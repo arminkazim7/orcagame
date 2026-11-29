@@ -153,7 +153,8 @@ test('boss identity, display name and world association share one canonical ID',
     assert.equal(world.bossId, id);
     assert.equal(definition.world, Math.ceil(world.levels[0] / 3));
   }
-  assert.equal(Object.keys(BOSS_DEFS).length, 7);
+  assert.equal(Object.keys(BOSS_DEFS).length, 14);
+  for (const id of ['coral-warden-ascendant','ruin-colossus-echo','abyss-emperor-void','kelp-guardian-thorn','ice-leviathan-whiteout','hadal-sovereign-pressure','frost-jotunn-ragnarok']) assert.ok(BOSS_DEFS[id], `missing alternate guardian ${id}`);
 });
 
 test('invalid campaign level numbers are rejected', () => {

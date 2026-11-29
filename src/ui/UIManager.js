@@ -138,7 +138,7 @@ export class UIManager {
     else if(a==='setup') this.showCharacterSetup();
     else if(a==='map') this.showWorldMap();
     else if(a==='bonus-campaign') this.showBonusCampaign();
-    else if(a==='bonus-level') { if(this.runtime.profile?.badges?.length===GAME_CONFIG.progression.totalLevels)this.onStartBonusLevel?.(Number(b.dataset.bonusIndex)); }
+    else if(a==='bonus-level') { const owned=new Set(this.runtime.profile?.badges??[]); if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>owned.has(n)))this.onStartBonusLevel?.(Number(b.dataset.bonusIndex)); }
     else if(a==='bonus-next') { const next=(this.runtime.world?.level?.bonusIndex??0)+1; if(next<=7)this.onStartBonusLevel?.(next); }
     else if(a==='settings') this.showSettings();
     else if(a==='load') this.showLoadSave();
