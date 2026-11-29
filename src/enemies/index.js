@@ -52,12 +52,14 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     const plat = point ? (platforms[point.platform] ?? platforms[0]) : platforms[i % platforms.length];
     const roll = rng();
     let type = 'walker';
-    if (level >= 4 && roll < 0.25) type = 'shooter';
-    else if (level >= 2 && roll < 0.5) type = 'flyer';
+    if (level >= 7 && roll < 0.12) type = 'electricRay';
+    else if (level >= 6 && roll < 0.26) type = 'razorfin';
+    else if (level >= 4 && roll < 0.48) type = 'shooter';
+    else if (level >= 2 && roll < 0.68) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
     const x = point ? point.x + (i >= spawnPoints.length ? (i % 3) * 34 : 0) : plat.x + margin + rng() * spanW;
-    const y = point ? point.y : (type === 'flyer' ? plat.y - 120 : plat.y - 28);
+    const y = point ? point.y : (['flyer', 'razorfin', 'electricRay'].includes(type) ? plat.y - (type === 'electricRay' ? 150 : 120) : plat.y - 28);
     spawned.push(createEnemy(type, x, y, { level, difficulty, platform: plat, rng, idFactory: nextId }));
   }
   state.enemies.push(...spawned);
@@ -66,9 +68,19 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
 
 /** Patrol + boundary turn + gravity/platform collision for one enemy. */
 function updateEnemyMovement(e, dt, world) {
-  if (e.type === 'flyer') {
+  if (['flyer', 'razorfin', 'electricRay'].includes(e.type)) {
     e.t += dt;
-    e.x += e.dir * e.speed * dt;
+    if (e.type === 'razorfin') {
+      e.dashTimer -= dt;
+      if (e.dashTimer <= 0) {
+        e.dashTimer = 1.15 + state.rng() * 0.9;
+        e.dir *= -1;
+        e.dashing = true;
+        e.dashDuration = 0.32;
+      }
+      if (e.dashing) { e.dashDuration -= dt; if (e.dashDuration <= 0) e.dashing = false; }
+      e.x += e.dir * e.speed * (e.dashing ? 2.35 : 0.58) * dt;
+    } else e.x += e.dir * e.speed * dt;
     e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
     if (e.x <= e.patrolMin) { e.x = e.patrolMin; e.dir = 1; }
     if (e.x + e.w >= e.patrolMax) { e.x = e.patrolMax - e.w; e.dir = -1; }
@@ -122,6 +134,19 @@ function updateEnemies(dt, world) {
         // Power-up protection honored through the shared interface.
         e.touchCooldown = state.contactGrace;
         emitPlayerDamage(world, getDifficulty(e.difficultyKey || 'easy').contactDamage, { source: 'contact', enemyType: e.type });
+      }
+    }
+
+    // --- Electric ray attack: aim a slow electric bolt toward the player ---
+    if (e.type === 'electricRay') {
+      e.fireTimer -= dt;
+      const pcx = playerBounds.x + playerBounds.w / 2, pcy = playerBounds.y + playerBounds.h / 2;
+      const dx = pcx - (e.x + e.w / 2), dy = pcy - (e.y + e.h / 2);
+      if (e.fireTimer <= 0 && Math.hypot(dx, dy) < e.range) {
+        e.fireTimer = e.fireCooldown;
+        const length = Math.hypot(dx, dy) || 1, speed = getDifficulty(e.difficultyKey || 'easy').projectileSpeed * 0.78;
+        state.projectiles.push(createProjectile(e.x + e.w / 2, e.y + e.h / 2, dx / length * speed, dy / length * speed,
+          { owner: 'enemy', damage: 1, radius: 6, color: '#67f5ff', ttl: 3, idFactory: nextId }));
       }
     }
 
@@ -432,6 +457,26 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       g.beginPath(); g.arc(9, -1, 1.1, 0, Math.PI * 2); g.fill();
       g.strokeStyle = '#243448'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(5, 3, 2.5, .15, Math.PI - .15); g.stroke();
+    } else if (e.type === 'razorfin') {
+      // Razorfin: streamlined predator with forked tail, dorsal fin and sharp teeth.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w*.28,0); g.lineTo(-e.w*.53,-e.h*.38); g.lineTo(-e.w*.48,e.h*.38); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-e.w*.12,-e.h*.22); g.lineTo(e.w*.02,-e.h*.58); g.lineTo(e.w*.2,-e.h*.2); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(1,0,e.w*.38,e.h*.34,0,0,Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#ffd18a'; g.beginPath(); g.moveTo(e.w*.18,1); g.lineTo(e.w*.48,0); g.lineTo(e.w*.18,7); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(e.w*.22,-e.h*.12,3,0,Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b'; g.beginPath(); g.arc(e.w*.25,-e.h*.12,1.3,0,Math.PI*2); g.fill();
+      g.fillStyle = '#fff';
+      for(let tooth=0;tooth<3;tooth++){g.beginPath();g.moveTo(e.w*.28+tooth*2,2);g.lineTo(e.w*.31+tooth*2,6);g.lineTo(e.w*.34+tooth*2,2);g.fill();}
+    } else if (e.type === 'electricRay') {
+      // Electric ray: broad diamond wings, tail and luminous electrical markings.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w*.48,0); g.quadraticCurveTo(-e.w*.28,-e.h*.22,0,-e.h*.38); g.quadraticCurveTo(e.w*.28,-e.h*.22,e.w*.48,0); g.lineTo(e.w*.18,e.h*.35); g.quadraticCurveTo(0,e.h*.5,-e.w*.18,e.h*.35); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#b9fbff'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0,e.h*.28); g.lineTo(-2,e.h*.48); g.lineTo(1,e.h*.62); g.stroke();
+      g.beginPath(); g.moveTo(-e.w*.22,-2); g.lineTo(-e.w*.08,-e.h*.16); g.lineTo(0,-2); g.lineTo(e.w*.1,-e.h*.16); g.lineTo(e.w*.22,-2); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-5,-1,2.4,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,2.4,0,Math.PI*2); g.fill();
+      g.fillStyle = '#17364a'; g.beginPath(); g.arc(-5,-1,1,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,1,0,Math.PI*2); g.fill();
     } else {
       // Spined puffer turret: round armored fish, fins and a cannon muzzle.
       g.strokeStyle = '#243448';
