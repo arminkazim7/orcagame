@@ -379,16 +379,85 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.fill();
   }
 
-  // Enemies
+  // Enemies: three distinct underwater creature silhouettes.
   for (const e of state.enemies) {
     if (e.dead) continue;
-    g.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.palette;
-    g.fillRect(e.x, e.y, e.w, e.h);
-    // eyes face travel direction
-    g.fillStyle = '#fff';
-    const ex = e.dir > 0 ? e.x + e.w - 10 : e.x + 4;
-    g.fillRect(ex, e.y + 5, 3, 6);
-    g.fillRect(ex + (e.dir > 0 ? 4 : -6), e.y + 5, 3, 6);
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    const facing = e.dir >= 0 ? 1 : -1;
+    const body = e.hitFlash > 0 ? '#ffffff' : e.palette;
+    g.save();
+    g.translate(cx, cy);
+    g.scale(facing, 1);
+    g.lineWidth = 2;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.strokeStyle = '#243448';
+    g.fillStyle = body;
+
+    if (e.type === 'walker') {
+      // Reef crawler: crab shell, pincers and articulated legs.
+      g.strokeStyle = '#243448';
+      for (const side of [-1, 1]) {
+        g.beginPath(); g.moveTo(side * 5, 4); g.lineTo(side * 9, 9); g.lineTo(side * 12, 7); g.stroke();
+        g.beginPath(); g.moveTo(side * 3, 6); g.lineTo(side * 4, 10); g.stroke();
+        g.beginPath(); g.moveTo(side * 8, 1); g.lineTo(side * 12, -3); g.lineTo(side * 13, 1); g.stroke();
+      }
+      g.fillStyle = body;
+      g.beginPath(); g.ellipse(0, 0, e.w * .43, e.h * .43, 0, Math.PI, Math.PI * 2); g.lineTo(e.w * .43, 5); g.quadraticCurveTo(0, e.h * .62, -e.w * .43, 5); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#f6c76b';
+      g.beginPath(); g.ellipse(0, 3, e.w * .25, e.h * .2, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#243448';
+      g.beginPath(); g.moveTo(-4, -5); g.lineTo(-2, -8); g.moveTo(4, -5); g.lineTo(6, -8); g.stroke();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(3, -5, 3, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(9, -4, 2.7, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(4, -5, 1.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(10, -4, 1.1, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'flyer') {
+      // Glow jellyfish: domed bell, flowing tentacles and bright core.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w * .48, 0); g.quadraticCurveTo(-e.w * .42, -e.h * .62, 0, -e.h * .55); g.quadraticCurveTo(e.w * .42, -e.h * .62, e.w * .48, 0); g.quadraticCurveTo(0, e.h * .2, -e.w * .48, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.28)';
+      g.beginPath(); g.ellipse(-2, -e.h * .28, e.w * .2, e.h * .12, -.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = body; g.lineWidth = 2.5;
+      for (const offset of [-7, -2, 4, 9]) {
+        g.beginPath(); g.moveTo(offset, 1); g.bezierCurveTo(offset - 3, 6, offset + 3, 9, offset, e.h * .55); g.stroke();
+      }
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(2, -1, 2.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(8, -1, 2.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(3, -1, 1.1, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(9, -1, 1.1, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#243448'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(5, 3, 2.5, .15, Math.PI - .15); g.stroke();
+    } else {
+      // Spined puffer turret: round armored fish, fins and a cannon muzzle.
+      g.strokeStyle = '#243448';
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+        g.beginPath();
+        g.moveTo(Math.cos(angle) * e.w * .32, Math.sin(angle) * e.h * .34);
+        g.lineTo(Math.cos(angle) * e.w * .53, Math.sin(angle) * e.h * .58);
+        g.stroke();
+      }
+      g.fillStyle = body;
+      g.beginPath(); g.ellipse(-1, 1, e.w * .39, e.h * .43, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#f6d58a';
+      g.beginPath(); g.ellipse(-1, 5, e.w * .22, e.h * .19, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w * .25, -2); g.lineTo(-e.w * .52, -8); g.lineTo(-e.w * .45, 5); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-e.w * .2, 4); g.lineTo(-e.w * .48, 10); g.lineTo(0, 8); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#33485d';
+      g.beginPath(); g.roundRect(e.w * .18, -5, e.w * .38, 8, 3); g.fill(); g.stroke();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(2, -7, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(8, -6, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(3, -7, 1.1, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(9, -6, 1.1, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
   }
 
   // Boss
