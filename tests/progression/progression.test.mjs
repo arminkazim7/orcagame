@@ -182,3 +182,24 @@ test('loseLife applies a supplied damage amount and caps loss at remaining lives
   assert.equal(result.lives, 3);
   assert.equal(lives.deathCount, 1);
 });
+
+
+test('bonus campaign unlock and cleared stages round-trip through progression serialization',()=>{
+  const p=new ProgressionManager({totalLevels:21});
+  assert.equal(p.bonusCampaignUnlocked,false);
+  p.unlockBonusCampaign();
+  p.completeBonusLevel(1);
+  p.completeBonusLevel(7);
+  const restored=new ProgressionManager({totalLevels:21,state:JSON.parse(JSON.stringify(p.serialize()))});
+  assert.equal(restored.bonusCampaignUnlocked,true);
+  assert.deepEqual(restored.completedBonusLevels,[1,7]);
+  assert.throws(()=>new ProgressionManager({totalLevels:21}).completeBonusLevel(1),/locked/);
+});
+
+
+test('bonus completion returns a campaign-safe level number for shared completion listeners',()=>{
+  const p=new ProgressionManager({totalLevels:21});p.unlockBonusCampaign();
+  const result=p.completeBonusLevel(3);
+  assert.equal(result.level,21);
+  assert.deepEqual(result.completedBonusLevels,[3]);
+});

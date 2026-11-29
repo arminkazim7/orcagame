@@ -10,6 +10,14 @@ export const BOSS_DEFS = {
   'ice-leviathan': { id:'ice-leviathan', world:5, name:'Ice Leviathan', shape:'sovereign', color:'#1c2833', accent:'#a569bd', eyeColor:'#d7bde2', w:100, h:110, easyHealth:76, walkSpeed:45, attackInterval:2.0, pattern:'teleport-barrage', projectile:{kind:'radial',color:'#c39bd3',damage:2,gravity:0,speed:280} },
   'hadal-sovereign': { id:'hadal-sovereign', world:6, name:'Hadal Sovereign', shape:'serpent', color:'#092f52', accent:'#36d7d0', eyeColor:'#b9fff4', w:116, h:62, easyHealth:88, walkSpeed:52, attackInterval:1.9, pattern:'dash-charge', projectile:{kind:'straight',color:'#65f0df',damage:2,gravity:150,speed:360} },
   'frost-jotunn': { id:'frost-jotunn', world:7, name:'Frost Jötunn', shape:'crystal', color:'#547f9b', accent:'#f1f8ff', eyeColor:'#fff2bf', w:108, h:116, easyHealth:96, walkSpeed:28, attackInterval:2.1, pattern:'ice-spread', projectile:{kind:'straight',color:'#c7f1ff',damage:2,gravity:0,speed:350} },
+
+  'coral-warden-ascendant': {id:'coral-warden-ascendant',world:1,name:'Coral Warden — Crown of Tides',shape:'brute',color:'#672c62',accent:'#ffb86b',eyeColor:'#fff2a6',w:108,h:102,easyHealth:68,walkSpeed:55,attackInterval:1.55,pattern:'tidal-surge',projectile:{kind:'straight',color:'#ff9d73',damage:2,gravity:0,speed:340}},
+  'ruin-colossus-echo': {id:'ruin-colossus-echo',world:2,name:'Ruin Colossus — Echo Titan',shape:'crystal',color:'#31506f',accent:'#f5d68a',eyeColor:'#fff4c4',w:100,h:116,easyHealth:78,walkSpeed:44,attackInterval:1.65,pattern:'rune-barrage',projectile:{kind:'straight',color:'#f4d58d',damage:2,gravity:0,speed:360}},
+  'abyss-emperor-void': {id:'abyss-emperor-void',world:3,name:'Abyss Emperor — Void Crown',shape:'serpent',color:'#101c43',accent:'#d36bff',eyeColor:'#f6c6ff',w:126,h:66,easyHealth:88,walkSpeed:68,attackInterval:1.45,pattern:'void-pulse',projectile:{kind:'radial',color:'#cf8aff',damage:2,gravity:0,speed:320}},
+  'kelp-guardian-thorn': {id:'kelp-guardian-thorn',world:4,name:'Kelp Guardian — Thorn Sovereign',shape:'warden',color:'#164c3e',accent:'#a8f07b',eyeColor:'#f4ffb2',w:108,h:118,easyHealth:98,walkSpeed:48,attackInterval:1.55,pattern:'thorn-ring',projectile:{kind:'radial',color:'#a9ef83',damage:2,gravity:0,speed:300}},
+  'ice-leviathan-whiteout': {id:'ice-leviathan-whiteout',world:5,name:'Ice Leviathan — Whiteout',shape:'sovereign',color:'#244d72',accent:'#f2fbff',eyeColor:'#fff',w:118,h:126,easyHealth:108,walkSpeed:58,attackInterval:1.4,pattern:'whiteout',projectile:{kind:'straight',color:'#d8f6ff',damage:2,gravity:0,speed:390}},
+  'hadal-sovereign-pressure': {id:'hadal-sovereign-pressure',world:6,name:'Hadal Sovereign — Pressure King',shape:'serpent',color:'#041a35',accent:'#4ef6e6',eyeColor:'#d0fff8',w:136,h:72,easyHealth:118,walkSpeed:72,attackInterval:1.35,pattern:'pressure-wave',projectile:{kind:'straight',color:'#4ef6e6',damage:2,gravity:0,speed:420}},
+  'frost-jotunn-ragnarok': {id:'frost-jotunn-ragnarok',world:7,name:'Frost Jötunn — Ragnarök',shape:'crystal',color:'#354b69',accent:'#f4c8ff',eyeColor:'#fff5ff',w:126,h:134,easyHealth:128,walkSpeed:42,attackInterval:1.4,pattern:'ragnarok-volley',projectile:{kind:'straight',color:'#f2caff',damage:2,gravity:0,speed:410}},
 };
 
 export const DEFEAT_ANIMATION_DURATION = 1.4;
@@ -111,6 +119,25 @@ export function runBossPattern(boss, dt, api) {
             { owner: 'enemy', damage: p.damage, color: p.color, gravity: 0, ttl: 5 });
         }
       }
+      break;
+    }
+
+    case 'tidal-surge':
+    case 'rune-barrage':
+    case 'whiteout':
+    case 'ragnarok-volley': {
+      const count = def.pattern === 'tidal-surge' ? 7 : def.pattern === 'rune-barrage' ? 9 : def.pattern === 'whiteout' ? 11 : 13;
+      const base = Math.atan2(py-cy,px-cx), spread = def.pattern === 'ragnarok-volley' ? 0.78 : 0.5;
+      for (let i=0;i<count;i++) { const angle=base+(i-(count-1)/2)*spread/(count-1); fireProjectile(cx,cy,Math.cos(angle)*p.speed,Math.sin(angle)*p.speed,{owner:'enemy',damage:p.damage,color:p.color,gravity:p.gravity,ttl:5}); }
+      break;
+    }
+    case 'void-pulse':
+    case 'thorn-ring':
+    case 'pressure-wave': {
+      const count = def.pattern === 'void-pulse' ? 16 : def.pattern === 'thorn-ring' ? 12 : 20;
+      const offset = def.pattern === 'pressure-wave' ? Math.PI/count : 0;
+      for (let i=0;i<count;i++) { const angle=2*Math.PI*i/count+offset; fireProjectile(cx,cy,Math.cos(angle)*p.speed,Math.sin(angle)*p.speed,{owner:'enemy',damage:p.damage,color:p.color,gravity:0,ttl:5}); }
+      if (def.pattern === 'thorn-ring' && boss.minionsSpawned < 2) { spawnMinion('razorfin',boss.x-50,boss.y-20); boss.minionsSpawned++; }
       break;
     }
     default:
