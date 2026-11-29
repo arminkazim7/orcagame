@@ -128,3 +128,18 @@ Collect **all 21 campaign badges** to unlock the hidden seven-stage bonus campai
 7. **Frost Jötunn — Ragnarök:** a heavy multi-shot frost volley.
 
 Bonus unlock and completion progress are stored separately from the 21 campaign level records in portable saves. Cleared echoes can be replayed.
+
+
+## Secret bonus campaign — The Seven Echoes
+
+Collect **all 21 campaign badges** to unlock the hidden seven-stage bonus campaign. These stages are separate from the main campaign records and do not award duplicate campaign badges. Each stage remixes its realm's guardian arena and pits the player against an empowered alternate form:
+
+1. **Coral Warden — Crown of Tides:** sweeping tidal fan volleys.
+2. **Ruin Colossus — Echo Titan:** dense rune-shot barrages.
+3. **Abyss Emperor — Void Crown:** a wide void pulse ring.
+4. **Kelp Guardian — Thorn Sovereign:** thorn rings and razorfin support.
+5. **Ice Leviathan — Whiteout:** a broad, faster ice storm.
+6. **Hadal Sovereign — Pressure King:** an expanded high-speed pressure wave.
+7. **Frost Jötunn — Ragnarök:** a heavy multi-shot frost volley.
+
+The bonus atlas tracks cleared echoes separately. Unlock and completion progress are included in portable saves; each cleared echo can be replayed.

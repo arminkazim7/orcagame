@@ -235,7 +235,7 @@ export class WorldSystem {
     if (this.hudElapsed >= 0.25) {
       this.hudElapsed = 0;
       this.ui?.updateHUD?.({
-        level: level.number, world: level.world.name,
+        level: level.bonus ? 'BONUS '+level.bonusIndex+'/7' : level.number, world: level.world.name,
         difficulty: this.progression.difficulty,
         bossHealth: boss && !boss.defeated ? boss.health / boss.maxHealth * 100 : null
       });

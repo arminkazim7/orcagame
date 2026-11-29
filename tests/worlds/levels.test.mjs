@@ -354,3 +354,33 @@ test('authored checkpoints are placed on reachable support surfaces', () => {
     assert.ok(support, `level ${level.number} checkpoint should align with a platform top`);
   }
 });
+
+
+test('seven bonus stages create distinct alternate guardian encounters without campaign badges', async () => {
+  const { createBonusLevel, BONUS_BOSS_IDS } = await import('../../src/worlds/levels.js');
+  assert.equal(BONUS_BOSS_IDS.length,7);
+  for(let i=1;i<=7;i++){
+    const level=createBonusLevel(i);
+    assert.equal(level.bonus,true);
+    assert.equal(level.bonusIndex,i);
+    assert.equal(level.boss.id,BONUS_BOSS_IDS[i-1]);
+    assert.ok(level.boss.arena.w>0);
+    assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
+  }
+  assert.throws(()=>createBonusLevel(0),RangeError);
+  assert.throws(()=>createBonusLevel(8),RangeError);
+});
+
+test('bonus campaign requires every badge and starts the requested alternate boss', () => {
+  const locked=createGameRuntime({audioEnabled:false});
+  try { assert.throws(()=>locked.world.startBonusLevel(1),/all 21 badges/); }
+  finally { locked.dispose(); }
+  const game=createGameRuntime({audioEnabled:false,profile:{badges:Array.from({length:21},(_,i)=>i+1)}});
+  try {
+    const level=game.startBonusLevel(4);
+    assert.equal(level.bonusIndex,4);
+    assert.equal(level.boss.id,'kelp-guardian-thorn');
+    assert.equal(game.state.status,'playing');
+    assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
+  } finally { game.dispose(); game.world.encounters.clearEnemies(); }
+});

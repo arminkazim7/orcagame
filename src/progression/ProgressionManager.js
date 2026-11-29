@@ -56,7 +56,7 @@ export class ProgressionManager {
     return result;
   }
   unlockBonusCampaign() { this.bonusCampaignUnlocked=true; this.#emit('bonus.unlocked',{stages:7}); return true; }
-  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>7) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); this.#emit('bonus.level.completed',{bonusIndex:n}); return {bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels]}; }
+  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>7) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); this.#emit('bonus.level.completed',{bonusIndex:n}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels]}; }
   unlockAllLevels() {
     const before = new Set(this.unlockedLevels);
     this.unlockedLevels = Array.from({ length: this.totalLevels }, (_, i) => i + 1);
