@@ -28,9 +28,10 @@ function makeAudio(options = {}) {
   return audio;
 }
 
-test('exports five distinct boss themes and gameplay music', () => {
-  assert.deepEqual(audioTrackIds, ['gameplay', 'boss-1', 'boss-2', 'boss-3', 'boss-4', 'boss-5']);
-  assert.equal(new Set(audioTrackIds).size, 6);
+test('exports seven campaign boss themes and seven distinct guardian echo themes',()=>{
+  assert.ok(audioTrackIds.includes('gameplay'));
+  for(let i=1;i<=7;i++){assert.ok(audioTrackIds.includes(`boss-${i}`));assert.ok(audioTrackIds.includes(`echo-${i}`));}
+  assert.equal(new Set(audioTrackIds).size,audioTrackIds.length);
 });
 
 test('retains a music request until browser audio is unlocked', async () => {
@@ -44,14 +45,15 @@ test('retains a music request until browser audio is unlocked', async () => {
   await audio.dispose();
 });
 
-test('each of the five boss tracks replaces the previous scheduler', async () => {
+test('each of the seven campaign boss tracks replaces the previous scheduler', async () => {
   const audio = makeAudio();
   await audio.unlockAudio();
   const openingNotes = [];
-  for (let i = 1; i <= 5; i += 1) {
+  const bossIds=['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan','hadal-sovereign','frost-jotunn'];
+  for (let i = 1; i <= 7; i += 1) {
     const oldScheduler = audio.scheduler;
     const previousNodeCount = audio.context.nodes.length;
-    audio.playBossMusic(`boss-${i}`);
+    audio.playBossMusic(bossIds[i-1]);
     assert.equal(audio.currentTrack, `boss-${i}`);
     assert.ok(audio.scheduler);
     if (oldScheduler !== null) assert.notEqual(audio.scheduler, oldScheduler);
@@ -59,18 +61,22 @@ test('each of the five boss tracks replaces the previous scheduler', async () =>
       .filter(node => node.frequency.value > 0);
     openingNotes.push(newOscillators[0]?.frequency.value);
   }
-  assert.equal(new Set(openingNotes).size, 5, 'boss themes must have distinct opening notes');
+  assert.equal(new Set(openingNotes).size, 7, 'boss themes must have distinct opening notes');
   await audio.dispose();
 });
 
 test('campaign boss IDs select their matching distinct music tracks', async () => {
   const audio = makeAudio();
   await audio.unlockAudio();
-  const ids = ['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan'];
+  const ids = ['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan','hadal-sovereign','frost-jotunn'];
   for (let i = 0; i < ids.length; i += 1) {
     audio.playBossMusic(ids[i]);
     assert.equal(audio.currentTrack, `boss-${i + 1}`, ids[i]);
   }
+  const echoes=['coral-warden-ascendant','ruin-colossus-echo','abyss-emperor-void','kelp-guardian-thorn','ice-leviathan-whiteout','hadal-sovereign-pressure','frost-jotunn-ragnarok'];
+  for(let i=0;i<echoes.length;i++){audio.playBossMusic(echoes[i]);assert.equal(audio.currentTrack,`echo-${i+1}`);}
+  for(let i=1;i<=7;i++){audio.playBonusMusic(i);assert.equal(audio.currentTrack,`echo-${i}`);}
+  assert.throws(()=>audio.playBonusMusic(0),/Unknown bonus music stage/);
   assert.throws(() => audio.playBossMusic('unknown-boss'), /Unknown boss ID/);
   assert.throws(() => audio.playBossMusic(1), /Unknown boss ID/);
   await audio.dispose();
@@ -105,13 +111,13 @@ test('all required effect identifiers are recognized', async () => {
 test('pause stops scheduling and resume restores the selected track', async () => {
   const audio = makeAudio();
   await audio.unlockAudio();
-  audio.playBossMusic('kelp-guardian');
+  audio.playBossMusic('kelp-guardian-thorn');
   await audio.pauseAudio();
   assert.equal(audio.paused, true);
   assert.equal(audio.scheduler, null);
   await audio.resumeAudio();
   assert.equal(audio.paused, false);
-  assert.equal(audio.currentTrack, 'boss-4');
+  assert.equal(audio.currentTrack, 'echo-4');
   assert.ok(audio.scheduler);
   await audio.dispose();
 });

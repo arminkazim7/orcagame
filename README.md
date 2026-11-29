@@ -83,6 +83,18 @@ Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage gu
 | 6 | **Hadal Sovereign — Pressure King** | A twenty-shot pressure wave |
 | 7 | **Frost Jötunn — Ragnarök** | A heavy thirteen-shot frost volley |
 
+Every echo stage has its own **original synthesized background-music remix** and a dedicated layered backdrop. Each soundtrack reshapes the melody and bass identity of its matching realm guardian theme, so it remains recognizable while sounding more urgent and otherworldly. The boss encounter keeps that stage's echo theme.
+
+| Bonus stage | Music identity | Dedicated backdrop |
+|---:|---|---|
+| 1 — Crown of Tides | Coral Warden motif, lifted into a faster tidal phrase | Dark coral arches and branching reef fans |
+| 2 — Echo Titan | Ruin Colossus motif, rearranged into a weightier rune march | Broken temple columns and carved lintels |
+| 3 — Void Crown | Abyss Emperor motif, transposed into a spectral phrase | Abyssal spires and violet rift halos |
+| 4 — Thorn Sovereign | Kelp Guardian motif, sharpened into a quicker rhythm | Towering kelp fronds and root arches |
+| 5 — Whiteout | Ice Leviathan motif, reshaped into a glacial battle theme | Jagged ice ridges and aurora ribbons |
+| 6 — Pressure King | Hadal Sovereign motif, deepened into a pulsing pressure march | Black-smoker chimneys and bioluminescent vent plumes |
+| 7 — Ragnarök | Frost Jötunn motif, transformed into a northern battle theme | Yggdrasil roots, rune stones and northern aurora |
+
 The echo fights attack more frequently as their health drops. Bonus-stage completion is tracked separately from the main 21-level campaign, and cleared echoes remain replayable. Bonus stages do not award duplicate campaign badges.
 
 ## Collectibles and power-ups
