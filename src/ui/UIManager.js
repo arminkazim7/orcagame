@@ -104,7 +104,7 @@ export class UIManager {
     const state = this.runtime.state, prog = this.#state(), milestone = this.runtime.score.getMilestoneProgress();
     const level = data.level ?? prog.currentLevel, world = data.world ?? GAME_CONFIG.worlds.find(w=>w.levels.includes(level))?.name ?? 'Unknown';
     const active = this.runtime.powerUps.getActivePowerUp();
-    const fields = [ ['PLAYER',data.playerName??this.runtime.player.name],['WORLD',world],['LEVEL',`${level}/${GAME_CONFIG.progression.totalLevels}`],['MODE',(data.difficulty??prog.difficulty).toUpperCase()],['LIVES',this.runtime.lives.getLives()],['SCORE',this.runtime.score.getScore().toLocaleString()],['NEXT LIFE',`${milestone.remaining.toLocaleString()} pts`],['DEATHS',this.runtime.lives.deathCount ?? state.player.deathCount ?? 0],['POWER-UP',active?.name??'None'],['BOSS',data.bossHealth==null?'—':`${Math.max(0,Math.round(data.bossHealth))}%`]];
+    const fields = [ ['PLAYER',data.playerName??this.runtime.player.name],['WORLD',world],['LEVEL',typeof level==='string'?level:`${level}/${GAME_CONFIG.progression.totalLevels}`],['MODE',(data.difficulty??prog.difficulty).toUpperCase()],['LIVES',this.runtime.lives.getLives()],['SCORE',this.runtime.score.getScore().toLocaleString()],['NEXT LIFE',`${milestone.remaining.toLocaleString()} pts`],['DEATHS',this.runtime.lives.deathCount ?? state.player.deathCount ?? 0],['POWER-UP',active?.name??'None'],['BOSS',data.bossHealth==null?'—':`${Math.max(0,Math.round(data.bossHealth))}%`]];
     const bar = Math.max(0,Math.min(100,milestone.progress/milestone.threshold*100));
     this.root.querySelector('[data-hud]')?.remove();
     const html=fields.map(([k,v])=>`<div class="${k==='BOSS'&&data.bossHealth!=null?'hud-boss':''}"><small>${esc(k)}</small><b>${esc(v)}</b>${k==='NEXT LIFE'?`<i style="--progress:${bar}%"></i>`:''}${k==='BOSS'&&data.bossHealth!=null?`<i class="boss-health-fill" style="--progress:${Math.max(0,Math.min(100,data.bossHealth))}%"></i>`:''}</div>`).join('');
@@ -138,7 +138,7 @@ export class UIManager {
     else if(a==='setup') this.showCharacterSetup();
     else if(a==='map') this.showWorldMap();
     else if(a==='bonus-campaign') this.showBonusCampaign();
-    else if(a==='bonus-level') this.onStartBonusLevel?.(Number(b.dataset.bonusIndex));
+    else if(a==='bonus-level') if(this.runtime.profile?.badges?.length===GAME_CONFIG.progression.totalLevels)this.onStartBonusLevel?.(Number(b.dataset.bonusIndex));
     else if(a==='bonus-next') this.onStartBonusLevel?.(Math.min(7,(this.runtime.world?.level?.bonusIndex??0)+1));
     else if(a==='settings') this.showSettings();
     else if(a==='load') this.showLoadSave();

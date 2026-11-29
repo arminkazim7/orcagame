@@ -123,6 +123,8 @@ export class SaveManager {
       for (const field of ['unlockedBosses', 'defeatedBosses']) if (!Array.isArray(p[field]) || !p[field].every(s => typeof s === 'string' && s.trim() && s.length <= 80) || new Set(p[field]).size !== p[field].length) fail(`progression.${field} must contain unique boss IDs`);
       if (Array.isArray(p.defeatedBosses)) for (const id of p.defeatedBosses) if (!p.unlockedBosses?.includes(id)) fail(`Defeated boss ${id} must be unlocked`);
       if (typeof p.orcalordUnlocked !== 'boolean') fail('progression.orcalordUnlocked must be boolean');
+      if (p.bonusCampaignUnlocked !== undefined && typeof p.bonusCampaignUnlocked !== 'boolean') fail('progression.bonusCampaignUnlocked must be boolean');
+      if (p.completedBonusLevels !== undefined && (!Array.isArray(p.completedBonusLevels) || !p.completedBonusLevels.every(n => isInt(n,1,7)) || new Set(p.completedBonusLevels).size !== p.completedBonusLevels.length)) fail('progression.completedBonusLevels is invalid');
       if(p.bonusCampaignUnlocked!==undefined&&typeof p.bonusCampaignUnlocked!=='boolean')fail('progression.bonusCampaignUnlocked must be boolean');
       if(p.completedBonusLevels!==undefined&&(!Array.isArray(p.completedBonusLevels)||!p.completedBonusLevels.every(n=>isInt(n,1,7))||new Set(p.completedBonusLevels).size!==p.completedBonusLevels.length))fail('progression.completedBonusLevels is invalid');
       if (p.difficulty !== undefined && p.difficulty !== input.difficulty) fail('Top-level and progression difficulty must match');
@@ -147,7 +149,7 @@ export class SaveManager {
     }
     if (isObject(input.gameplayState) && input.gameplayState.world !== undefined && input.gameplayState.world !== null) {
       const world = input.gameplayState.world;
-      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || !input.progression?.unlockedLevels?.includes(world.level) ||
+      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || (world.bonusIndex !== undefined && !isInt(world.bonusIndex,1,7)) || !input.progression?.unlockedLevels?.includes(world.level) ||
           typeof world.elapsed !== 'number' || !Number.isFinite(world.elapsed) || world.elapsed < 0 ||
           typeof world.cameraX !== 'number' || !Number.isFinite(world.cameraX) || world.cameraX < 0 ||
           typeof world.completed !== 'boolean' || !Array.isArray(world.collectibles) ||

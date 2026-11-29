@@ -384,3 +384,18 @@ test('bonus campaign requires every badge and starts the requested alternate bos
     assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
   } finally { game.dispose(); game.world.encounters.clearEnemies(); }
 });
+
+
+test('alternate guardian attacks emit their signature fan and radial patterns', async () => {
+  const {createBonusLevel}=await import('../../src/worlds/levels.js');
+  const {createBoss,runBossPattern}=await import('../../src/enemies/bosses.js');
+  const expected=[7,9,16,12,11,20,13];
+  for(let i=1;i<=7;i++){
+    const level=createBonusLevel(i), boss=createBoss(level.boss.id,'easy',level.boss.arena);
+    const shots=[]; let summons=0;
+    boss.attackTimer=0;
+    runBossPattern(boss,0,{playerBounds:{x:200,y:300,w:66,h:50},fireProjectile:(...args)=>shots.push(args),spawnMinion:()=>summons++,rng:()=>0.5});
+    assert.equal(shots.length,expected[i-1],level.boss.id+' signature volley');
+    if(i===4) assert.equal(summons,1);
+  }
+});

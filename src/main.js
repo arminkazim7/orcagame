@@ -62,8 +62,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
         player.y = Math.min(player.y, GAME_CONFIG.physics.groundY - player.height);
         player.physics.resetTransientState?.();
         player.shootWasDown = false;
-        ui?.showGameplay?.({ level: world.level.number, world: world.level.world.name });
-        ui?.updateHUD?.({ level: world.level.number, world: world.level.world.name, difficulty: progression.difficulty });
+        ui?.showGameplay?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name });
+        ui?.updateHUD?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name, difficulty: progression.difficulty });
       } else {
         ui?.showMainMenu?.();
       }
@@ -95,7 +95,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     if (action?.type === 'control') input.setControl(action.control, action.pressed);
     if (action?.type === 'resume' || action?.type === 'recover') {
       state.gameplay.paused = false;
-      if (world.level) ui?.showGameplay?.({ level: world.level.number, world: world.level.world.name });
+      if (world.level) ui?.showGameplay?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name });
     }
     onInput?.(action);
   };
