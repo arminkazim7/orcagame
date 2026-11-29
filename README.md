@@ -38,17 +38,22 @@ The Hadal Depths and Nordic Realms each add three authored stages, with individu
 
 ## Enemies and guardians
 
-Regular enemies have distinct silhouettes and behaviors:
+The game currently has **eight regular enemy types** and **seven world guardians**. Regular enemies have distinct silhouettes and behaviors:
 
-| Enemy | Visual design | Behavior |
+| Enemy | Visual design | Movement / attack pattern |
 |---|---|---|
-| Walker | Purple armored body, eyes and orange feet | Patrols platforms and turns at boundaries |
-| Flyer | Pink diamond body with wings and eyes | Flies on a hovering patrol |
-| Shooter | Green armored body with a raised cannon | Patrols and fires projectiles when the player is in range |
+| Walker | Purple reef-crawler with a domed shell, pincers and articulated legs | Ground patrol; turns at platform edges |
+| Flyer | Pink glow-jellyfish with a domed bell and trailing tentacles | Hovers and drifts along an aerial patrol |
+| Shooter | Green spined puffer turret with a cannon muzzle | Ground patrol; fires aimed shots when the player enters range |
+| Razorfin | Coral-red streamlined predator with a forked tail, dorsal fin and teeth | Fast aerial patrol; periodically reverses into a high-speed dash |
+| Electric Ray | Cyan diamond-shaped ray with a long tail and glowing electrical markings | Gliding patrol; aims slow electric bolts toward the player |
+| Undertow Eel | Violet ribbon-bodied eel with swept fins and a glowing lure | Circles in the water, telegraphs its target, then lunges toward the player's last position |
+| Bubble Mine | Pink floating orb with a scalloped shell rim and pulsing core | Bobs in place; releases a six-way radial burst of slow bubbles when the player is nearby |
+| Frost Wisp | Pale-blue spectral spirit with an icy crown and bright central eye | Drifts, briefly vanishes, reappears beside the player and fires a three-shard ice fan |
 
-All regular enemies are dangerous on contact. A successful downward stomp defeats them.
+All eight regular enemy types are dangerous on contact. A successful downward stomp defeats them. Ranged attacks can also damage the player; watch for the wind-up cues on lunges, bursts and blinks.
 
-Each world has its own guardian encounter:
+Each of the seven worlds has its own guardian encounter:
 
 | Guardian | World | Combat identity |
 |---|---|---|

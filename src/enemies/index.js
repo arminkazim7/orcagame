@@ -52,10 +52,13 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     const plat = point ? (platforms[point.platform] ?? platforms[0]) : platforms[i % platforms.length];
     const roll = rng();
     let type = 'walker';
-    if (level >= 7 && roll < 0.12) type = 'electricRay';
-    else if (level >= 6 && roll < 0.26) type = 'razorfin';
-    else if (level >= 4 && roll < 0.48) type = 'shooter';
-    else if (level >= 2 && roll < 0.68) type = 'flyer';
+    if (level >= 16 && roll < 0.12) type = 'frostWisp';
+    else if (level >= 10 && roll < 0.24) type = 'bubbleMine';
+    else if (level >= 8 && roll < 0.36) type = 'undertowEel';
+    else if (level >= 7 && roll < 0.48) type = 'electricRay';
+    else if (level >= 6 && roll < 0.60) type = 'razorfin';
+    else if (level >= 4 && roll < 0.78) type = 'shooter';
+    else if (level >= 2 && roll < 0.90) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
     const x = point ? point.x + (i >= spawnPoints.length ? (i % 3) * 34 : 0) : plat.x + margin + rng() * spanW;
@@ -68,43 +71,80 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
 
 /** Patrol + boundary turn + gravity/platform collision for one enemy. */
 function updateEnemyMovement(e, dt, world) {
-  if (['flyer', 'razorfin', 'electricRay'].includes(e.type)) {
+  const aerial = ['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'];
+  if (aerial.includes(e.type)) {
     e.t += dt;
     if (e.type === 'razorfin') {
       e.dashTimer -= dt;
-      if (e.dashTimer <= 0) {
-        e.dashTimer = 1.15 + state.rng() * 0.9;
-        e.dir *= -1;
-        e.dashing = true;
-        e.dashDuration = 0.32;
-      }
+      if (e.dashTimer <= 0) { e.dashTimer = 1.15 + state.rng() * 0.9; e.dir *= -1; e.dashing = true; e.dashDuration = 0.32; }
       if (e.dashing) { e.dashDuration -= dt; if (e.dashDuration <= 0) e.dashing = false; }
       e.x += e.dir * e.speed * (e.dashing ? 2.35 : 0.58) * dt;
-    } else e.x += e.dir * e.speed * dt;
-    e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
-    if (e.x <= e.patrolMin) { e.x = e.patrolMin; e.dir = 1; }
-    if (e.x + e.w >= e.patrolMax) { e.x = e.patrolMax - e.w; e.dir = -1; }
+      e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
+    } else if (e.type === 'undertowEel') {
+      const player = world.player.getBounds ? world.player.getBounds() : world.player;
+      if (e.lungeState === 'cruise') {
+        e.lungeCooldown -= dt;
+        e.x += e.dir * e.speed * 0.55 * dt;
+        e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
+        const dx = player.x + player.w/2 - (e.x + e.w/2), dy = player.y + player.h/2 - (e.y + e.h/2);
+        if (e.lungeCooldown <= 0 && Math.hypot(dx,dy) < e.lungeRange) {
+          e.lungeState = 'windup'; e.lungeTimer = 0.42;
+          e.lungeTargetX = player.x + player.w/2; e.lungeTargetY = player.y + player.h/2;
+        }
+      } else if (e.lungeState === 'windup') {
+        e.lungeTimer -= dt;
+        if (e.lungeTimer <= 0) {
+          const dx=e.lungeTargetX-(e.x+e.w/2), dy=e.lungeTargetY-(e.y+e.h/2), len=Math.hypot(dx,dy)||1;
+          e.lungeVx=dx/len*e.speed*4.2; e.lungeVy=dy/len*e.speed*4.2;
+          e.lungeState='lunge'; e.lungeTimer=0.38;
+        }
+      } else {
+        e.x += e.lungeVx*dt; e.y += e.lungeVy*dt; e.lungeTimer -= dt;
+        if (e.lungeTimer <= 0) { e.lungeState='cruise'; e.lungeCooldown=2.4; e.lungeVx=e.lungeVy=0; }
+      }
+    } else if (e.type === 'bubbleMine') {
+      e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;
+      e.x += Math.sin(e.t*0.55)*e.speed*dt;
+    } else if (e.type === 'frostWisp') {
+      e.blinkCooldown -= dt;
+      if (e.blinkState === 'drift') {
+        e.x += e.dir*e.speed*dt; e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;
+        if (e.blinkCooldown <= 0) {
+          const player=world.player.getBounds?world.player.getBounds():world.player;
+          const dx=player.x+player.w/2-(e.x+e.w/2), dy=player.y+player.h/2-(e.y+e.h/2);
+          if (Math.hypot(dx,dy)<e.blinkRange) { e.blinkState='vanish'; e.blinkTimer=0.28; }
+        }
+      } else {
+        e.blinkTimer -= dt;
+        if (e.blinkTimer <= 0) {
+          const player=world.player.getBounds?world.player.getBounds():world.player, side=e.dir>=0?-1:1;
+          e.x=Math.max(e.patrolMin,Math.min(e.patrolMax-e.w,player.x+side*115));
+          e.y=Math.max(70,player.y-75); e.blinkState='drift'; e.blinkCooldown=3.2; e.shardTimer=0.16;
+        }
+      }
+    } else {
+      e.x += e.dir*e.speed*dt; e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;
+    }
+    if (e.type !== 'undertowEel' || e.lungeState === 'cruise') {
+      if(e.x<=e.patrolMin){e.x=e.patrolMin;e.dir=1;}
+      if(e.x+e.w>=e.patrolMax){e.x=e.patrolMax-e.w;e.dir=-1;}
+    }
     return;
   }
-
-  // Walkers & shooters: gravity + land on platform tops.
   e.vy += (world.gravity ?? 1200) * dt;
   e.y += e.vy * dt;
   for (const p of world.platforms) {
-    const overlapping = e.x + e.w > p.x && e.x < p.x + p.w;
-    const crossingTop = e.vy >= 0 && e.y + e.h >= p.y && e.y + e.h - e.vy * dt <= p.y + 4;
-    if (overlapping && crossingTop) {
-      e.y = p.y - e.h;
-      e.vy = 0;
-      // Boundary turn: reverse when reaching the edge of the platform we stand on.
-      if (e.x <= e.patrolMin) { e.x = e.patrolMin; e.dir = 1; }
-      if (e.x + e.w >= e.patrolMax) { e.x = e.patrolMax - e.w; e.dir = -1; }
+    const overlapping=e.x+e.w>p.x&&e.x<p.x+p.w;
+    const crossingTop=e.vy>=0&&e.y+e.h>=p.y&&e.y+e.h-e.vy*dt<=p.y+4;
+    if(overlapping&&crossingTop){
+      e.y=p.y-e.h;e.vy=0;
+      if(e.x<=e.patrolMin){e.x=e.patrolMin;e.dir=1;}
+      if(e.x+e.w>=e.patrolMax){e.x=e.patrolMax-e.w;e.dir=-1;}
       break;
     }
   }
-  e.x += e.dir * e.speed * dt;
+  e.x += e.dir*e.speed*dt;
 }
-
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -147,6 +187,33 @@ function updateEnemies(dt, world) {
         const length = Math.hypot(dx, dy) || 1, speed = getDifficulty(e.difficultyKey || 'easy').projectileSpeed * 0.78;
         state.projectiles.push(createProjectile(e.x + e.w / 2, e.y + e.h / 2, dx / length * speed, dy / length * speed,
           { owner: 'enemy', damage: 1, radius: 6, color: '#67f5ff', ttl: 3, idFactory: nextId }));
+      }
+    }
+
+    // Bubble mine telegraphs with its pulsing core, then releases a six-way bubble burst.
+    if (e.type === 'bubbleMine') {
+      e.burstCooldown -= dt;
+      const dx=playerBounds.x+playerBounds.w/2-(e.x+e.w/2), dy=playerBounds.y+playerBounds.h/2-(e.y+e.h/2);
+      if(e.burstCooldown<=0&&Math.hypot(dx,dy)<e.burstRange){
+        e.burstCooldown=2.8;
+        for(let i=0;i<6;i++){
+          const angle=Math.PI*2*i/6, speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*0.42;
+          state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle)*speed,Math.sin(angle)*speed,
+            {owner:'enemy',damage:1,radius:5,color:'#f7b7e5',ttl:3.2,idFactory:nextId}));
+        }
+      }
+    }
+    // A frost wisp blinks beside the player and fans out three aimed ice shards.
+    if(e.type==='frostWisp'&&e.shardTimer!==undefined){
+      e.shardTimer-=dt;
+      if(e.shardTimer<=0){
+        e.shardTimer=undefined;
+        const dx=playerBounds.x+playerBounds.w/2-(e.x+e.w/2),dy=playerBounds.y+playerBounds.h/2-(e.y+e.h/2);
+        const angle=Math.atan2(dy,dx),speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*0.82;
+        for(const offset of [-0.28,0,0.28]){
+          state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle+offset)*speed,Math.sin(angle+offset)*speed,
+            {owner:'enemy',damage:1,radius:5,color:'#b8f1ff',ttl:2.8,idFactory:nextId}));
+        }
       }
     }
 
@@ -477,6 +544,28 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       g.beginPath(); g.moveTo(-e.w*.22,-2); g.lineTo(-e.w*.08,-e.h*.16); g.lineTo(0,-2); g.lineTo(e.w*.1,-e.h*.16); g.lineTo(e.w*.22,-2); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(-5,-1,2.4,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,2.4,0,Math.PI*2); g.fill();
       g.fillStyle = '#17364a'; g.beginPath(); g.arc(-5,-1,1,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,1,0,Math.PI*2); g.fill();
+    } else if (e.type === 'undertowEel') {
+      // Violet ribbon eel with swept fins and a glowing lure.
+      g.fillStyle=body;g.beginPath();g.moveTo(-e.w*.48,0);g.quadraticCurveTo(-e.w*.12,-e.h*.72,e.w*.38,-e.h*.18);
+      g.quadraticCurveTo(e.w*.55,0,e.w*.34,e.h*.22);g.quadraticCurveTo(-e.w*.12,e.h*.5,-e.w*.48,0);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#d7c8ff';g.beginPath();g.moveTo(-e.w*.22,-e.h*.18);g.lineTo(-e.w*.48,-e.h*.58);g.lineTo(-e.w*.05,-e.h*.28);g.closePath();g.fill();g.stroke();
+      g.strokeStyle='#e9dcff';g.beginPath();g.moveTo(e.w*.24,-e.h*.08);g.lineTo(e.w*.43,-e.h*.58);g.stroke();
+      g.fillStyle='#fff';g.beginPath();g.arc(e.w*.28,-e.h*.1,2.7,0,Math.PI*2);g.fill();
+      g.fillStyle='#292044';g.beginPath();g.arc(e.w*.3,-e.h*.1,1.2,0,Math.PI*2);g.fill();
+    } else if (e.type === 'bubbleMine') {
+      // Pink floating orb with scalloped shell spikes and a bright inner core.
+      g.fillStyle='rgba(255,255,255,0.22)';g.beginPath();g.arc(0,0,e.w*.48,0,Math.PI*2);g.fill();
+      g.fillStyle=body;g.beginPath();g.arc(0,0,e.w*.39,0,Math.PI*2);g.fill();g.stroke();
+      g.strokeStyle='#fff0fb';for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*e.w*.35,Math.sin(a)*e.h*.35);g.lineTo(Math.cos(a)*e.w*.52,Math.sin(a)*e.h*.52);g.stroke();}
+      g.fillStyle='#fff';g.beginPath();g.arc(-5,-5,4,0,Math.PI*2);g.fill();g.fillStyle='#8d4778';g.beginPath();g.arc(-4,-5,1.6,0,Math.PI*2);g.fill();
+      g.fillStyle='#ffe8f7';g.beginPath();g.arc(5,5,4,0,Math.PI*2);g.fill();
+    } else if (e.type === 'frostWisp') {
+      // Spectral frost spirit with an icy crown and luminous eye.
+      g.fillStyle=body;g.beginPath();g.moveTo(0,-e.h*.52);g.quadraticCurveTo(e.w*.55,-e.h*.18,e.w*.34,e.h*.24);
+      g.lineTo(0,e.h*.52);g.lineTo(-e.w*.34,e.h*.24);g.quadraticCurveTo(-e.w*.55,-e.h*.18,0,-e.h*.52);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#e9fbff';g.beginPath();g.moveTo(-e.w*.3,-e.h*.28);g.lineTo(-e.w*.38,-e.h*.62);g.lineTo(-e.w*.08,-e.h*.38);
+      g.lineTo(e.w*.08,-e.h*.38);g.lineTo(e.w*.38,-e.h*.62);g.lineTo(e.w*.3,-e.h*.28);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#fff';g.beginPath();g.arc(0,-2,4,0,Math.PI*2);g.fill();g.fillStyle='#3c647e';g.beginPath();g.arc(1,-2,1.6,0,Math.PI*2);g.fill();
     } else {
       // Spined puffer turret: round armored fish, fins and a cannon muzzle.
       g.strokeStyle = '#243448';
@@ -646,7 +735,7 @@ function clearEnemies() {
  */
 function serializeEncounter() {
   const fields = {
-    enemy: ['id','type','x','y','vx','vy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range'],
+    enemy: ['id','type','x','y','vx','vy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range','dashTimer','dashing','dashDuration','lungeCooldown','lungeTimer','lungeState','lungeVx','lungeVy','lungeRange','lungeTargetX','lungeTargetY','burstCooldown','burstTimer','burstRange','blinkCooldown','blinkTimer','blinkState','blinkRange','shardTimer'],
     projectile: ['id','x','y','vx','vy','owner','damage','radius','gravity','color','ttl'],
     particle: ['x','y','vx','vy','life','maxLife','size','color'],
     boss: ['id','world','arena','x','y','vx','vy','dir','w','h','health','maxHealth','attackTimer','dashState','teleportCooldown','minionsSpawned','phase','defeated','defeatTimer','hitFlash','difficultyKey','defeatEventSent','attackCount']
@@ -675,13 +764,17 @@ function validateEncounterSnapshot(snapshot) {
   const ids = [];
   for (const enemy of snapshot.enemies) {
     if (!enemy || !Number.isSafeInteger(enemy.id) || enemy.id < 0 ||
-        !['walker','flyer','shooter'].includes(enemy.type) ||
+        !['walker','flyer','shooter','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'].includes(enemy.type) ||
         !['x','y','vx','vy','w','h','hp','speed','dir'].every(key => finite(enemy[key])) ||
         typeof enemy.dead !== 'boolean' || !['easy','hard'].includes(enemy.difficultyKey) ||
         typeof enemy.palette !== 'string' ||
         !['patrolMin','patrolMax'].every(key => finite(enemy[key])) ||
-        (enemy.type === 'flyer' && !['hoverAmp','hoverFreq'].every(key => finite(enemy[key]))) ||
-        (enemy.type === 'shooter' && !['fireCooldown','fireTimer','range'].every(key => finite(enemy[key])))) {
+        (['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'].includes(enemy.type) && !['hoverAmp','hoverFreq'].every(key => finite(enemy[key]))) ||
+        (['shooter','electricRay'].includes(enemy.type) && !['fireCooldown','fireTimer','range'].every(key => finite(enemy[key]))) ||
+        (enemy.type === 'razorfin' && !finite(enemy.dashTimer)) ||
+        (enemy.type === 'undertowEel' && (!['lungeCooldown','lungeTimer','lungeVx','lungeVy','lungeRange'].every(key => finite(enemy[key])) || !['cruise','windup','lunge'].includes(enemy.lungeState))) ||
+        (enemy.type === 'bubbleMine' && !['burstCooldown','burstRange'].every(key => finite(enemy[key]))) ||
+        (enemy.type === 'frostWisp' && (!['blinkCooldown','blinkRange'].every(key => finite(enemy[key])) || !['drift','vanish'].includes(enemy.blinkState)))) {
       throw new TypeError('Encounter contains an invalid enemy');
     }
     ids.push(enemy.id);
