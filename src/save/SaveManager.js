@@ -125,8 +125,6 @@ export class SaveManager {
       if (typeof p.orcalordUnlocked !== 'boolean') fail('progression.orcalordUnlocked must be boolean');
       if (p.bonusCampaignUnlocked !== undefined && typeof p.bonusCampaignUnlocked !== 'boolean') fail('progression.bonusCampaignUnlocked must be boolean');
       if (p.completedBonusLevels !== undefined && (!Array.isArray(p.completedBonusLevels) || !p.completedBonusLevels.every(n => isInt(n,1,7)) || new Set(p.completedBonusLevels).size !== p.completedBonusLevels.length)) fail('progression.completedBonusLevels is invalid');
-      if(p.bonusCampaignUnlocked!==undefined&&typeof p.bonusCampaignUnlocked!=='boolean')fail('progression.bonusCampaignUnlocked must be boolean');
-      if(p.completedBonusLevels!==undefined&&(!Array.isArray(p.completedBonusLevels)||!p.completedBonusLevels.every(n=>isInt(n,1,7))||new Set(p.completedBonusLevels).size!==p.completedBonusLevels.length))fail('progression.completedBonusLevels is invalid');
       if (p.difficulty !== undefined && p.difficulty !== input.difficulty) fail('Top-level and progression difficulty must match');
     }
     if (!isInt(input.score, 0, this.limits.maxScore)) fail('score is invalid');
