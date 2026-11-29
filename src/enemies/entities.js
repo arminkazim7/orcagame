@@ -16,7 +16,7 @@ export function createEnemy(type, x, y, { level = 1, difficulty = 'easy', platfo
     touchCooldown: 0,
     t: rng() * Math.PI * 2,
     difficultyKey: difficulty,
-    palette: { walker: '#7a4fd0', flyer: '#c94f9e', shooter: '#4fae5c' }[type] || '#888',
+    palette: { walker: '#7a4fd0', flyer: '#c94f9e', shooter: '#4fae5c', razorfin: '#ed6b55', electricRay: '#45c8d8' }[type] || '#888',
   };
 
   if (type === 'walker') {
@@ -34,6 +34,19 @@ export function createEnemy(type, x, y, { level = 1, difficulty = 'easy', platfo
       patrolMax: platform ? platform.x + platform.w + 14 : Infinity,
     });
   }
+  if (type === 'razorfin') return Object.assign(base, {
+    w: 34, h: 20, hp: 2, speed: d.flyerSpeed * 1.25, dir: rng() < 0.5 ? -1 : 1,
+    hoverAmp: 5, hoverFreq: 4.5, dashTimer: 0.5 + rng() * 1.2,
+    patrolMin: platform ? platform.x - 24 : 0,
+    patrolMax: platform ? platform.x + platform.w + 24 : Infinity,
+  });
+  if (type === 'electricRay') return Object.assign(base, {
+    w: 38, h: 24, hp: 3, speed: d.flyerSpeed * 0.72, dir: rng() < 0.5 ? -1 : 1,
+    hoverAmp: 10, hoverFreq: 1.8, fireCooldown: 2.4 * d.fireRateScale,
+    fireTimer: 0.8 + rng(), range: 360,
+    patrolMin: platform ? platform.x - 48 : 0,
+    patrolMax: platform ? platform.x + platform.w + 48 : Infinity,
+  });
   // shooter
   return Object.assign(base, {
     w: 24, h: 28, hp: 3, speed: d.enemySpeed * 0.4, dir: 1,

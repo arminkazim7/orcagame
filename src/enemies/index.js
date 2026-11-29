@@ -52,12 +52,14 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     const plat = point ? (platforms[point.platform] ?? platforms[0]) : platforms[i % platforms.length];
     const roll = rng();
     let type = 'walker';
-    if (level >= 4 && roll < 0.25) type = 'shooter';
-    else if (level >= 2 && roll < 0.5) type = 'flyer';
+    if (level >= 7 && roll < 0.12) type = 'electricRay';
+    else if (level >= 6 && roll < 0.26) type = 'razorfin';
+    else if (level >= 4 && roll < 0.48) type = 'shooter';
+    else if (level >= 2 && roll < 0.68) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
     const x = point ? point.x + (i >= spawnPoints.length ? (i % 3) * 34 : 0) : plat.x + margin + rng() * spanW;
-    const y = point ? point.y : (type === 'flyer' ? plat.y - 120 : plat.y - 28);
+    const y = point ? point.y : (['flyer', 'razorfin', 'electricRay'].includes(type) ? plat.y - (type === 'electricRay' ? 150 : 120) : plat.y - 28);
     spawned.push(createEnemy(type, x, y, { level, difficulty, platform: plat, rng, idFactory: nextId }));
   }
   state.enemies.push(...spawned);
@@ -66,9 +68,19 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
 
 /** Patrol + boundary turn + gravity/platform collision for one enemy. */
 function updateEnemyMovement(e, dt, world) {
-  if (e.type === 'flyer') {
+  if (['flyer', 'razorfin', 'electricRay'].includes(e.type)) {
     e.t += dt;
-    e.x += e.dir * e.speed * dt;
+    if (e.type === 'razorfin') {
+      e.dashTimer -= dt;
+      if (e.dashTimer <= 0) {
+        e.dashTimer = 1.15 + state.rng() * 0.9;
+        e.dir *= -1;
+        e.dashing = true;
+        e.dashDuration = 0.32;
+      }
+      if (e.dashing) { e.dashDuration -= dt; if (e.dashDuration <= 0) e.dashing = false; }
+      e.x += e.dir * e.speed * (e.dashing ? 2.35 : 0.58) * dt;
+    } else e.x += e.dir * e.speed * dt;
     e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
     if (e.x <= e.patrolMin) { e.x = e.patrolMin; e.dir = 1; }
     if (e.x + e.w >= e.patrolMax) { e.x = e.patrolMax - e.w; e.dir = -1; }
@@ -122,6 +134,19 @@ function updateEnemies(dt, world) {
         // Power-up protection honored through the shared interface.
         e.touchCooldown = state.contactGrace;
         emitPlayerDamage(world, getDifficulty(e.difficultyKey || 'easy').contactDamage, { source: 'contact', enemyType: e.type });
+      }
+    }
+
+    // --- Electric ray attack: aim a slow electric bolt toward the player ---
+    if (e.type === 'electricRay') {
+      e.fireTimer -= dt;
+      const pcx = playerBounds.x + playerBounds.w / 2, pcy = playerBounds.y + playerBounds.h / 2;
+      const dx = pcx - (e.x + e.w / 2), dy = pcy - (e.y + e.h / 2);
+      if (e.fireTimer <= 0 && Math.hypot(dx, dy) < e.range) {
+        e.fireTimer = e.fireCooldown;
+        const length = Math.hypot(dx, dy) || 1, speed = getDifficulty(e.difficultyKey || 'easy').projectileSpeed * 0.78;
+        state.projectiles.push(createProjectile(e.x + e.w / 2, e.y + e.h / 2, dx / length * speed, dy / length * speed,
+          { owner: 'enemy', damage: 1, radius: 6, color: '#67f5ff', ttl: 3, idFactory: nextId }));
       }
     }
 
@@ -379,16 +404,105 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.fill();
   }
 
-  // Enemies
+  // Enemies: three distinct underwater creature silhouettes.
   for (const e of state.enemies) {
     if (e.dead) continue;
-    g.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.palette;
-    g.fillRect(e.x, e.y, e.w, e.h);
-    // eyes face travel direction
-    g.fillStyle = '#fff';
-    const ex = e.dir > 0 ? e.x + e.w - 10 : e.x + 4;
-    g.fillRect(ex, e.y + 5, 3, 6);
-    g.fillRect(ex + (e.dir > 0 ? 4 : -6), e.y + 5, 3, 6);
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    const facing = e.dir >= 0 ? 1 : -1;
+    const body = e.hitFlash > 0 ? '#ffffff' : e.palette;
+    g.save();
+    g.translate(cx, cy);
+    g.scale(facing, 1);
+    g.lineWidth = 2;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.strokeStyle = '#243448';
+    g.fillStyle = body;
+
+    if (e.type === 'walker') {
+      // Reef crawler: crab shell, pincers and articulated legs.
+      g.strokeStyle = '#243448';
+      for (const side of [-1, 1]) {
+        g.beginPath(); g.moveTo(side * 5, 4); g.lineTo(side * 9, 9); g.lineTo(side * 12, 7); g.stroke();
+        g.beginPath(); g.moveTo(side * 3, 6); g.lineTo(side * 4, 10); g.stroke();
+        g.beginPath(); g.moveTo(side * 8, 1); g.lineTo(side * 12, -3); g.lineTo(side * 13, 1); g.stroke();
+      }
+      g.fillStyle = body;
+      g.beginPath(); g.ellipse(0, 0, e.w * .43, e.h * .43, 0, Math.PI, Math.PI * 2); g.lineTo(e.w * .43, 5); g.quadraticCurveTo(0, e.h * .62, -e.w * .43, 5); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#f6c76b';
+      g.beginPath(); g.ellipse(0, 3, e.w * .25, e.h * .2, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#243448';
+      g.beginPath(); g.moveTo(-4, -5); g.lineTo(-2, -8); g.moveTo(4, -5); g.lineTo(6, -8); g.stroke();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(3, -5, 3, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(9, -4, 2.7, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(4, -5, 1.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(10, -4, 1.1, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'flyer') {
+      // Glow jellyfish: domed bell, flowing tentacles and bright core.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w * .48, 0); g.quadraticCurveTo(-e.w * .42, -e.h * .62, 0, -e.h * .55); g.quadraticCurveTo(e.w * .42, -e.h * .62, e.w * .48, 0); g.quadraticCurveTo(0, e.h * .2, -e.w * .48, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.28)';
+      g.beginPath(); g.ellipse(-2, -e.h * .28, e.w * .2, e.h * .12, -.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = body; g.lineWidth = 2.5;
+      for (const offset of [-7, -2, 4, 9]) {
+        g.beginPath(); g.moveTo(offset, 1); g.bezierCurveTo(offset - 3, 6, offset + 3, 9, offset, e.h * .55); g.stroke();
+      }
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(2, -1, 2.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(8, -1, 2.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(3, -1, 1.1, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(9, -1, 1.1, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#243448'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(5, 3, 2.5, .15, Math.PI - .15); g.stroke();
+    } else if (e.type === 'razorfin') {
+      // Razorfin: streamlined predator with forked tail, dorsal fin and sharp teeth.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w*.28,0); g.lineTo(-e.w*.53,-e.h*.38); g.lineTo(-e.w*.48,e.h*.38); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-e.w*.12,-e.h*.22); g.lineTo(e.w*.02,-e.h*.58); g.lineTo(e.w*.2,-e.h*.2); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(1,0,e.w*.38,e.h*.34,0,0,Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#ffd18a'; g.beginPath(); g.moveTo(e.w*.18,1); g.lineTo(e.w*.48,0); g.lineTo(e.w*.18,7); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(e.w*.22,-e.h*.12,3,0,Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b'; g.beginPath(); g.arc(e.w*.25,-e.h*.12,1.3,0,Math.PI*2); g.fill();
+      g.fillStyle = '#fff';
+      for(let tooth=0;tooth<3;tooth++){g.beginPath();g.moveTo(e.w*.28+tooth*2,2);g.lineTo(e.w*.31+tooth*2,6);g.lineTo(e.w*.34+tooth*2,2);g.fill();}
+    } else if (e.type === 'electricRay') {
+      // Electric ray: broad diamond wings, tail and luminous electrical markings.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w*.48,0); g.quadraticCurveTo(-e.w*.28,-e.h*.22,0,-e.h*.38); g.quadraticCurveTo(e.w*.28,-e.h*.22,e.w*.48,0); g.lineTo(e.w*.18,e.h*.35); g.quadraticCurveTo(0,e.h*.5,-e.w*.18,e.h*.35); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#b9fbff'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0,e.h*.28); g.lineTo(-2,e.h*.48); g.lineTo(1,e.h*.62); g.stroke();
+      g.beginPath(); g.moveTo(-e.w*.22,-2); g.lineTo(-e.w*.08,-e.h*.16); g.lineTo(0,-2); g.lineTo(e.w*.1,-e.h*.16); g.lineTo(e.w*.22,-2); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-5,-1,2.4,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,2.4,0,Math.PI*2); g.fill();
+      g.fillStyle = '#17364a'; g.beginPath(); g.arc(-5,-1,1,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,1,0,Math.PI*2); g.fill();
+    } else {
+      // Spined puffer turret: round armored fish, fins and a cannon muzzle.
+      g.strokeStyle = '#243448';
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+        g.beginPath();
+        g.moveTo(Math.cos(angle) * e.w * .32, Math.sin(angle) * e.h * .34);
+        g.lineTo(Math.cos(angle) * e.w * .53, Math.sin(angle) * e.h * .58);
+        g.stroke();
+      }
+      g.fillStyle = body;
+      g.beginPath(); g.ellipse(-1, 1, e.w * .39, e.h * .43, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#f6d58a';
+      g.beginPath(); g.ellipse(-1, 5, e.w * .22, e.h * .19, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w * .25, -2); g.lineTo(-e.w * .52, -8); g.lineTo(-e.w * .45, 5); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-e.w * .2, 4); g.lineTo(-e.w * .48, 10); g.lineTo(0, 8); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#33485d';
+      g.beginPath(); g.roundRect(e.w * .18, -5, e.w * .38, 8, 3); g.fill(); g.stroke();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(2, -7, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(8, -6, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(3, -7, 1.1, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(9, -6, 1.1, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
   }
 
   // Boss
