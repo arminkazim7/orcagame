@@ -74,4 +74,9 @@ Collectibles use unique silhouettes rather than a shared generic circle. Regular
 
 ## Level badges and player profile
 
-Each of the 15 levels contains one dedicated collectible badge placed on a platform route. Pick it up to add that level's badge to the profile collection. The in-world HUD provides a **Badges / Profile** button; opening the collection pauses the dive, and **Return to Dive** resumes. The profile shows all 15 level badges, including locked/uncollected ones, and marks collected badges. Badge ownership is stored in portable save files and survives loading. Badge pickup is permanent for the profile (revisiting a level does not duplicate it).
+Each of the 21 levels contains one dedicated collectible badge placed on a platform route. Pick it up to add that level's badge to the profile collection. The in-world HUD provides a **Badges / Profile** button; opening the collection pauses the dive, and **Return to Dive** resumes. The profile shows all 21 level badges, including locked/uncollected ones, and marks collected badges. Badge ownership is stored in portable save files and survives loading. Badge pickup is permanent for the profile (revisiting a level does not duplicate it).
+
+
+## Expansion worlds
+
+The campaign now spans 21 levels across seven worlds. World 6, **Hadal Depths**, adds three deep-sea dives through bioluminescent caverns, black-smoker vents and the hadal throne. World 7, **Nordic Realms**, adds three Norse-myth-inspired stages featuring frozen fjords, rune bridges, Yggdrasil roots and Valhalla architecture. Each new level has its own authored platform route, hazards, enemy placements, pickups, checkpoint and profile badge.

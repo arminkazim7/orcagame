@@ -4,7 +4,7 @@ import { AUTHORED_LEVELS, WORLD_THEMES } from './level-data.js';
 export function createLevel(levelNumber) {
   const number = Number(levelNumber);
   if (!Number.isInteger(number) || number < 1 || number > GAME_CONFIG.progression.totalLevels) {
-    throw new RangeError('Level must be between 1 and 15');
+    throw new RangeError('Level must be between 1 and ${GAME_CONFIG.progression.totalLevels}');
   }
   const authored = AUTHORED_LEVELS[number - 1];
   if (!authored || authored.number !== number) throw new Error(`Missing authored layout for level ${number}`);

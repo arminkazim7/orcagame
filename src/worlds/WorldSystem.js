@@ -250,7 +250,7 @@ export class WorldSystem {
     this.state.status = 'victory';
     if (result.newlyUnlocked.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
     this.events.emit('level.completed', result);
-    if (this.level.number === 15) this.ui?.showFinalEnding?.({ playerName: this.player.name });
+    if (this.level.number === GAME_CONFIG.progression.totalLevels) this.ui?.showFinalEnding?.({ playerName: this.player.name });
     else if (bossId) this.ui?.showBossVictory?.({ level: this.level.number, bossId, playerName: this.player.name });
     else this.ui?.showVictory?.({ level: this.level.number, playerName: this.player.name });
     return result;
@@ -270,7 +270,7 @@ export class WorldSystem {
 
   validateSnapshot(snapshot) {
     if (snapshot == null) return true;
-    if (!snapshot || !Number.isInteger(snapshot.level) || snapshot.level < 1 || snapshot.level > 15 ||
+    if (!snapshot || !Number.isInteger(snapshot.level) || snapshot.level < 1 || snapshot.level > GAME_CONFIG.progression.totalLevels ||
         !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
         !Number.isFinite(snapshot.cameraX) || snapshot.cameraX < 0 ||
         typeof snapshot.completed !== 'boolean' || !Array.isArray(snapshot.collectibles) ||
