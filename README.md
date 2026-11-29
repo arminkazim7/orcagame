@@ -22,48 +22,68 @@ Keep the server running while playing. The game uses ES modules and should be se
 
 ## Campaign
 
-The campaign contains **21 levels across seven worlds**, with three levels in each realm.
+The main campaign contains **21 levels across seven worlds**, with three levels in each realm. The sequence below follows the game's configured world order:
 
-| World | Realm | Theme |
+| World | Realm | Atmosphere |
 |---:|---|---|
-| 1 | Coral Cove | Bright coral reefs and warm-water hazards |
-| 2 | Kelp Forest | Dense kelp passages and forest guardians |
-| 3 | Arctic Depths | Frozen waters and icy encounters |
-| 4 | Sunken Ruins | Ancient underwater structures and traps |
-| 5 | Abyssal Reach | The deepest reaches before the hadal descent |
+| 1 | Coral Coast | Sunlit reefs, coral shelves and warm-water hazards |
+| 2 | Sunken Ruins | Ancient stonework, submerged halls and forgotten mechanisms |
+| 3 | Deep Sea Trench | Lightless depths, strange life and crushing pressure |
+| 4 | Kelp Forest | Towering kelp corridors and tangled underwater routes |
+| 5 | Arctic Ice Shelf | Frozen caverns, drifting ice and frigid currents |
 | 6 | Hadal Depths | Bioluminescent caverns, black-smoker vents and the hadal throne |
-| 7 | Nordic Realms | Frozen fjords, rune bridges, Yggdrasil roots and Valhalla-inspired architecture |
+| 7 | Nordic Realms | Frozen fjords, rune bridges, Yggdrasil roots and mythic architecture |
 
-The Hadal Depths and Nordic Realms each add three authored stages, with individual platform routes, hazards, enemy placements, pickups, checkpoints and level badges. Their guardians are the **Hadal Sovereign**, a deep-sea serpent, and the **Frost Jötunn**, a crystalline giant.
+Each realm has its own guardian encounter at the end of its three-level chapter. The Hadal Depths and Nordic Realms expand the campaign with individually authored stages, platform routes, hazards, enemy placements, pickups, checkpoints and badges.
 
 ## Enemies and guardians
 
-The game currently has **eight regular enemy types** and **seven world guardians**. Regular enemies have distinct silhouettes and behaviors:
+The game features **eight regular enemy types**, **seven campaign guardians**, and **seven empowered guardian echoes** in the secret bonus campaign. Regular enemies patrol, pursue or attack using their own movement patterns; guardians are larger set-piece encounters with dedicated attack logic.
 
-| Enemy | Visual design | Movement / attack pattern |
+### Regular enemies
+
+| Enemy | Silhouette and visual cues | Behaviour |
 |---|---|---|
-| Walker | Purple reef-crawler with a domed shell, pincers and articulated legs | Ground patrol; turns at platform edges |
-| Flyer | Pink glow-jellyfish with a domed bell and trailing tentacles | Hovers and drifts along an aerial patrol |
-| Shooter | Green spined puffer turret with a cannon muzzle | Ground patrol; fires aimed shots when the player enters range |
-| Razorfin | Coral-red streamlined predator with a forked tail, dorsal fin and teeth | Fast aerial patrol; periodically reverses into a high-speed dash |
-| Electric Ray | Cyan diamond-shaped ray with a long tail and glowing electrical markings | Gliding patrol; aims slow electric bolts toward the player |
-| Undertow Eel | Violet ribbon-bodied eel with swept fins and a glowing lure | Circles in the water, telegraphs its target, then lunges toward the player's last position |
-| Bubble Mine | Pink floating orb with a scalloped shell rim and pulsing core | Bobs in place; releases a six-way radial burst of slow bubbles when the player is nearby |
-| Frost Wisp | Pale-blue spectral spirit with an icy crown and bright central eye | Drifts, briefly vanishes, reappears beside the player and fires a three-shard ice fan |
+| **Walker** | Purple reef crawler with a domed shell, pincers and articulated legs | Patrols platforms and turns at platform edges |
+| **Flyer** | Pink glow-jellyfish with a rounded bell and trailing tentacles | Hovers and drifts along an aerial patrol |
+| **Shooter** | Green, spined puffer turret with a distinct cannon muzzle | Patrols the ground and fires aimed shots when the player enters range |
+| **Razorfin** | Coral-red predator with a streamlined body, dorsal fin, teeth and forked tail | Makes fast aerial passes and periodically commits to a high-speed dash |
+| **Electric Ray** | Cyan diamond-shaped ray with a long tail and luminous electrical markings | Glides through its patrol area and aims slow electric bolts at the player |
+| **Undertow Eel** | Violet ribbon-bodied eel with swept fins and a glowing lure | Circles in the water, signals its target, then lunges toward the player's last position |
+| **Bubble Mine** | Pink floating orb with a scalloped shell rim and a pulsing core | Bobs in place and releases a six-direction burst of slow bubbles when the player approaches |
+| **Frost Wisp** | Pale-blue spirit with an icy crown and a bright central eye | Drifts, briefly vanishes, reappears near the player and fires a three-shard ice fan |
 
-All eight regular enemy types are dangerous on contact. A successful downward stomp defeats them. Ranged attacks can also damage the player; watch for the wind-up cues on lunges, bursts and blinks.
+All regular enemies are dangerous on contact. A well-timed downward stomp defeats them. Keep moving when ranged enemies begin an attack, and watch for the wind-up before lunges, bursts and blink attacks.
 
-Each of the seven worlds has its own guardian encounter:
+### The seven campaign guardians
 
-| Guardian | World | Combat identity |
+Each guardian anchors one realm. Their attack patterns are deliberately different, so the safest approach is to learn the rhythm of each encounter rather than treating every boss as the same fight.
+
+| Guardian | Realm | Signature encounter |
 |---|---|---|
-| Coral Warden | 1 — Coral Cove | Brute guardian with fireball attacks |
-| Kelp Guardian | 2 — Kelp Forest | Crystal guardian with shard attacks |
-| Ice Leviathan | 3 — Arctic Depths | Serpent guardian with charging attacks |
-| Ruin Colossus | 4 — Sunken Ruins | Warden with radial attacks and minions |
-| Abyss Emperor | 5 — Abyssal Reach | Sovereign with teleporting barrages |
-| Hadal Sovereign | 6 — Hadal Depths | Serpent with deep-pressure dash attacks |
-| Frost Jötunn | 7 — Nordic Realms | Crystal giant with spreading ice shards |
+| **Coral Warden** | 1 — Coral Coast | A heavy reef brute that lobs arcing fire shots across the arena. Watch the projectile arcs and avoid standing still beneath them. |
+| **Ruin Colossus** | 2 — Sunken Ruins | An ancient crystal-armoured giant that sends a five-shard ice fan toward the player's position. Change elevation or move through the gaps. |
+| **Abyss Emperor** | 3 — Deep Sea Trench | A trench serpent that alternates a direct bolt with a telegraphed horizontal charge. Keep room to evade when it lines up a dash. |
+| **Kelp Guardian** | 4 — Kelp Forest | A root-bound warden that alternates radial projectile bursts with summoned ground minions. Control the arena and avoid being surrounded. |
+| **Ice Leviathan** | 5 — Arctic Ice Shelf | A massive sovereign that relocates near the player before releasing a projectile ring; its second phase intensifies the barrage. |
+| **Hadal Sovereign** | 6 — Hadal Depths | A deep-sea serpent that combines pressure-charged shots with fast arena-crossing dashes. Read its positioning before committing to an attack. |
+| **Frost Jötunn** | 7 — Nordic Realms | A crystalline giant that launches a broad fan of ice shards. Its heavy presence and hard-hitting volleys reward careful timing. |
+
+### Guardian echoes — secret bonus campaign
+
+Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians, with its own name, visual treatment, increased durability and a more demanding attack pattern.
+
+| Bonus stage | Alternate guardian | Enhanced attack identity |
+|---:|---|---|
+| 1 | **Coral Warden — Crown of Tides** | A sweeping seven-shot tidal fan |
+| 2 | **Ruin Colossus — Echo Titan** | A dense nine-shot rune barrage |
+| 3 | **Abyss Emperor — Void Crown** | A sixteen-projectile void pulse ring |
+| 4 | **Kelp Guardian — Thorn Sovereign** | A thorn ring backed by Razorfin support |
+| 5 | **Ice Leviathan — Whiteout** | A wide eleven-shot ice storm |
+| 6 | **Hadal Sovereign — Pressure King** | A twenty-shot pressure wave |
+| 7 | **Frost Jötunn — Ragnarök** | A heavy thirteen-shot frost volley |
+
+The echo fights attack more frequently as their health drops. Bonus-stage completion is tracked separately from the main 21-level campaign, and cleared echoes remain replayable. Bonus stages do not award duplicate campaign badges.
 
 ## Collectibles and power-ups
 
@@ -114,17 +134,3 @@ The tests live in the repository-level `tests/` directory. The build produces `s
 
 The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not authoritative current status. Use `architecture/INTEGRATION_STATUS.md`, the source code and the latest CI run for current integration state. Keep documentation aligned with implementation and tests.
 
-
-## Secret bonus campaign — The Seven Echoes
-
-Collect **all 21 campaign badges** to unlock the hidden seven-stage bonus campaign. These stages are separate from the main campaign records and do not award duplicate campaign badges. Each stage remixes its realm's guardian arena and pits the player against an empowered alternate form:
-
-1. **Coral Warden — Crown of Tides:** sweeping tidal fan volleys.
-2. **Ruin Colossus — Echo Titan:** dense rune-shot barrages.
-3. **Abyss Emperor — Void Crown:** a wide void pulse ring.
-4. **Kelp Guardian — Thorn Sovereign:** thorn rings and razorfin support.
-5. **Ice Leviathan — Whiteout:** a broad, faster ice storm.
-6. **Hadal Sovereign — Pressure King:** an expanded high-speed pressure wave.
-7. **Frost Jötunn — Ragnarök:** a heavy multi-shot frost volley.
-
-The bonus atlas tracks cleared echoes separately. Unlock and completion progress are included in portable saves; each cleared echo can be replayed.
