@@ -221,6 +221,11 @@ export class WorldSystem {
       if (item.type === 'badge') {
         const badges = this.profile?.badges ?? [];
         if (!badges.includes(item.badgeId)) { badges.push(item.badgeId); this.events.emit('badge.collected', { level: level.number, badgeId: item.badgeId }); }
+        const completeSet = new Set(badges);
+        if (Array.from({ length: GAME_CONFIG.progression.totalLevels }, (_, i) => i + 1).every(id => completeSet.has(id))) {
+          this.progression.unlockBonusCampaign();
+          this.events.emit('bonus.unlocked', { stages: 7, source: 'all-badges' });
+        }
       } else if (item.type === 'powerup') this.powerUps.collectPowerUp(item.powerUp);
       else if (item.type === 'life') this.lives.collectBonusLife(item);
       else if (item.type === 'checkpoint') this.checkpoints.activateCheckpoint({ id: item.id, x: item.x, y: item.y - this.player.height, level: level.number });
