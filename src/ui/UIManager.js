@@ -4,7 +4,26 @@ import { BOSS_DEFS } from '../enemies/bosses.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLOUR_HEX = { classic:'#101820', midnight:'#142d50', teal:'#075b62', rose:'#553448', gold:'#56451b' };
-const VICTORY_BY_LEVEL = ['tail slap','barrel roll','leap/splash','treasure chest spin','bubble-ring trick','tail flip','spiral swim','somersault','big tail splash','kelp weave','spinning dash','jump through bubbles','ice arch slide','double flip','grand victory leap'];
+
+const BADGE_PALETTES = [
+  ['#ffb06e','#713b45'], ['#62e3cf','#12546a'], ['#b5a2ff','#3e3977'],
+  ['#9fe7d2','#245e57'], ['#d4f1ff','#315f86'], ['#6be8df','#123f60'],
+  ['#d9f4ff','#456d91']
+];
+const BADGE_MARKS = [
+  '<path d="M25 42c8-13 22-13 30 0M25 51c8-13 22-13 30 0"/>',
+  '<path d="M40 58V28m0 12c-12 0-17-8-17-17 12 0 17 6 17 17Zm0-8c0-12 6-18 17-18 0 12-5 18-17 18Z"/>',
+  '<path d="M40 59V20m-14 8 14 12 14-12M28 52l12-10 12 10"/>',
+  '<path d="m40 17 15 18-15 25-15-25 15-18Zm0 0v43m-15-25h30"/>',
+  '<path d="M21 39c12-17 27-17 39 0-12 17-27 17-39 0Zm19-7 9 7-9 7Z"/>',
+  '<path d="M40 17c15 0 23 14 16 26-5 9-17 12-25 5-7-6-5-17 3-20 7-3 13 3 10 9"/>',
+  '<path d="M24 25h32v30H24zM31 19v12m18-12v12M31 43l9 8 9-8"/>'
+];
+function badgeArtwork(index, earned) {
+  const [accent, shadow] = BADGE_PALETTES[Math.floor(index / 3)] ?? BADGE_PALETTES[0];
+  return `<svg class="badge-emblem" viewBox="0 0 80 80" aria-hidden="true"><defs><linearGradient id="badge-metal-${index}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8d8"/><stop offset=".42" stop-color="${accent}"/><stop offset="1" stop-color="${shadow}"/></linearGradient></defs><path class="badge-ribbon" d="M25 55 20 73l20-9 20 9-5-18" fill="${shadow}" stroke="#f4e5bb" stroke-width="2"/><path d="M40 5 66 16 70 42 57 65 40 73 23 65 10 42 14 16Z" fill="url(#badge-metal-${index})" stroke="#fff1c4" stroke-width="3"/><path d="M40 12 60 21 63 41 52 59 40 65 28 59 17 41 20 21Z" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="1.5"/><g fill="none" stroke="${earned?'#fff9d8':'#d7e4eb'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="${earned?1:.7}">${BADGE_MARKS[index%7]}</g><circle cx="40" cy="40" r="29" fill="none" stroke="${shadow}" stroke-opacity=".55" stroke-width="1.5"/><path d="m15 17 4-5m42 5 4-5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+\nconst VICTORY_BY_LEVEL = ['tail slap','barrel roll','leap/splash','treasure chest spin','bubble-ring trick','tail flip','spiral swim','somersault','big tail splash','kelp weave','spinning dash','jump through bubbles','ice arch slide','double flip','grand victory leap'];
 
 /** DOM-only UI adapter. It owns presentation and input forwarding, never gameplay simulation. */
 export class UIManager {
@@ -82,7 +101,15 @@ export class UIManager {
     this.root.querySelector('.orca-ui')?.prepend(hud); return hud;
   }
   showGameplay({ level=1, world='' }={}) { const result=this.#shell('Dive in Progress', `<div class="orca-game-status" data-hud></div><div class="orca-actions">${this.#button('Badges / Profile','profile')}${this.#button('Pause','pause')}</div>`,'GAMEPLAY'); this.updateHUD({level,world}); this.mountMobileControls(); return result; }
-  showProfile({ returnToDive = true } = {}) { const owned=new Set(this.runtime.profile?.badges??[]); const worlds=GAME_CONFIG.worlds; const cards=Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>{const level=i+1,world=worlds[Math.floor(i/3)],got=owned.has(level),name=['Coral Crest','Reef Pearl','Tide Emblem','Kelp Knot','Green Current','Forest Seal','Frost Shard','Glacier Star','Ice Crown','Ruins Glyph','Ancient Coin','Temple Sigil','Abyss Gem','Void Mark','Deep Guardian','Hadal Lantern','Midnight Pearl','Trench Crown','Rune Compass','Bifrost Shard','Yggdrasil Heart'][i],colours=['#ff8a5b','#64d9c2','#a18bff','#ffdb68','#6cc8ff'];return `<article class="badge-card ${got?'earned':'locked'}"><div class="badge-art" style="--badge-colour:${colours[i%colours.length]}"><span>${got?'✦':'?'}</span><small>${String(level).padStart(2,'0')}</small></div><b>${esc(name)}</b><small>LEVEL ${level} · ${esc(world.name)}</small><strong>${got?'COLLECTED':'UNDISCOVERED'}</strong></article>`}).join(''); return this.#shell('Player Profile & Badge Collection',`<p class="orca-lead">Collect the unique badge hidden in every level. ${owned.size}/${GAME_CONFIG.progression.totalLevels} collected.</p><div class="badge-grid">${cards}</div><div class="orca-actions">${this.#button(returnToDive?'Return to Dive':'World Map',returnToDive?'profile-back':'map')}</div>`,'PERSONAL COLLECTION'); }
+  showProfile({ returnToDive = true } = {}) {
+    const owned=new Set(this.runtime.profile?.badges??[]), worlds=GAME_CONFIG.worlds;
+    const names=['Coral Crest','Reef Pearl','Tide Emblem','Kelp Knot','Green Current','Forest Seal','Frost Shard','Glacier Star','Ice Crown','Ruins Glyph','Ancient Coin','Temple Sigil','Abyss Gem','Void Mark','Deep Guardian','Hadal Lantern','Midnight Pearl','Trench Crown','Rune Compass','Bifrost Shard','Yggdrasil Heart'];
+    const cards=Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>{
+      const level=i+1,world=worlds[Math.floor(i/3)],got=owned.has(level),[accent,shadow]=BADGE_PALETTES[Math.floor(i/3)]??BADGE_PALETTES[0];
+      return `<article class="badge-card ${got?'earned':'locked'}" style="--badge-colour:${accent};--badge-shadow:${shadow}"><div class="badge-art">${badgeArtwork(i,got)}<small>${String(level).padStart(2,'0')}</small></div><b>${esc(names[i]??`World Badge ${level}`)}</b><small>LEVEL ${level} · ${esc(world.name)}</small><strong>${got?'✦ COLLECTED':'◈ UNDISCOVERED'}</strong></article>`;
+    }).join('');
+    return this.#shell('Player Profile & Badge Collection',`<p class="orca-lead">Collect the unique emblem hidden in every level. ${owned.size}/${GAME_CONFIG.progression.totalLevels} collected.</p><div class="badge-grid">${cards}</div><div class="orca-actions">${this.#button(returnToDive?'Return to Dive':'World Map',returnToDive?'profile-back':'map')}</div>`,'PERSONAL COLLECTION');
+  }
   showPauseMenu() { this.runtime.state.gameplay.paused=true; this.runtime.audio?.pauseAudio?.(); return this.#shell('Paused', `<p class="orca-lead">The current dive is suspended.</p><div class="orca-actions">${this.#button('Resume','resume','primary')}${this.#button('World Map','map')}${this.#button('Settings','settings')}${this.#button('Save Game','save')}${this.#button('Main Menu','menu')}</div>`,'PAUSE'); }
   showSettings() { const a=this.runtime.audio; return this.#shell('Settings', `<div class="orca-form"><label class="orca-toggle">Music <input type="checkbox" name="music" ${a?.musicEnabled!==false?'checked':''}></label><label class="orca-toggle">Sound effects <input type="checkbox" name="sound" ${a?.soundEnabled!==false?'checked':''}></label><div class="orca-actions">${this.#button('Back','back')}</div></div>`,'AUDIO & ACCESSIBILITY'); }
   #drawVictoryPreview(canvas, animation, duration=2.8) { if(!canvas || typeof requestAnimationFrame!=='function')return; const ctx=canvas.getContext('2d'); const player=new Orca({x:canvas.width/2-33,y:canvas.height/2-22,name:this.runtime.player.name,color:this.runtime.player.color,characterType:this.runtime.player.characterType}); player.triggerVictoryAnimation(animation,duration); this._previewPlayer=player; let previous=0; const draw=now=>{if(this._previewPlayer!==player)return;const dt=previous?Math.min((now-previous)/1000,.05):0;previous=now;player.animation.update(dt);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#07334d';ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<10;i++){ctx.fillStyle='rgba(180,245,255,.25)';ctx.beginPath();ctx.arc((i*31+now*.015)%canvas.width,(i*19+now*.01)%canvas.height,2+i%3,0,Math.PI*2);ctx.fill();}player.render(ctx,0);this._previewFrame=requestAnimationFrame(draw);};this._previewFrame=requestAnimationFrame(draw); }

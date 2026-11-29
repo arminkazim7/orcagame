@@ -104,17 +104,24 @@ export class LevelRenderer {
     ctx.save();
     ctx.translate(item.x + 15, item.y + 15);
     if (item.type === 'badge') {
-      const palette = ['#ff8a5b', '#64d9c2', '#a18bff', '#ffdb68', '#6cc8ff'];
-      ctx.fillStyle = palette[(item.badgeId - 1) % palette.length];
-      ctx.strokeStyle = '#fff5c6';
-      ctx.lineWidth = 2;
+      const palettes=[['#ffb06e','#713b45'],['#62e3cf','#12546a'],['#b5a2ff','#3e3977'],['#9fe7d2','#245e57'],['#d4f1ff','#315f86'],['#6be8df','#123f60'],['#d9f4ff','#456d91']];
+      const [accent,shadow]=palettes[Math.floor((item.badgeId-1)/3)]??palettes[0];
+      ctx.shadowColor=accent;ctx.shadowBlur=10;
+      ctx.fillStyle=shadow;ctx.strokeStyle='#fff2c8';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(12,-9);ctx.lineTo(14,3);ctx.lineTo(8,13);ctx.lineTo(0,17);ctx.lineTo(-8,13);ctx.lineTo(-14,3);ctx.lineTo(-12,-9);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.shadowBlur=0;ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(9,-6);ctx.lineTo(10,3);ctx.lineTo(0,12);ctx.lineTo(-10,3);ctx.lineTo(-9,-6);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#fff8dc';ctx.lineWidth=1.8;ctx.lineCap='round';ctx.lineJoin='round';
+      const motif=(item.badgeId-1)%7;
       ctx.beginPath();
-      ctx.moveTo(0, -13); ctx.lineTo(11, -7); ctx.lineTo(9, 8);
-      ctx.lineTo(0, 13); ctx.lineTo(-9, 8); ctx.lineTo(-11, -7);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#07344b'; ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(item.badgeId), 0, 0);
+      if(motif===0){ctx.moveTo(-5,0);ctx.quadraticCurveTo(0,-7,5,0);ctx.moveTo(-5,4);ctx.quadraticCurveTo(0,-3,5,4);}
+      else if(motif===1){ctx.moveTo(0,7);ctx.lineTo(0,-7);ctx.moveTo(0,-1);ctx.lineTo(-5,-6);ctx.moveTo(0,-3);ctx.lineTo(5,-8);}
+      else if(motif===2){ctx.moveTo(0,7);ctx.lineTo(0,-8);ctx.moveTo(-6,-4);ctx.lineTo(0,1);ctx.lineTo(6,-4);}
+      else if(motif===3){ctx.moveTo(0,-8);ctx.lineTo(7,0);ctx.lineTo(0,8);ctx.lineTo(-7,0);ctx.closePath();}
+      else if(motif===4){ctx.ellipse(0,0,7,4,0,0,Math.PI*2);ctx.moveTo(0,-4);ctx.lineTo(4,0);ctx.lineTo(0,4);}
+      else if(motif===5){ctx.arc(0,0,7,-1.2,2.4);ctx.arc(0,1,3,-1,2);}
+      else{ctx.rect(-6,-6,12,12);ctx.moveTo(-4,1);ctx.lineTo(0,5);ctx.lineTo(4,1);}
+      ctx.stroke();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-7,-8,2,0,Math.PI*2);ctx.fill();
     } else if (item.type === 'powerup' && item.powerUp === 'sea-berry') {
       ctx.fillStyle = '#f04e86'; ctx.strokeStyle = '#ffd4e3'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(0, 2, 10, 12, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
