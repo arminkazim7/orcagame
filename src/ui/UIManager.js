@@ -67,26 +67,29 @@ export class UIManager {
   #drawPreview(canvas, colour='classic', characterType=this.characterType??'orca') { if(!canvas)return; this.#stopPreview(); const ctx=canvas.getContext('2d'); const preview=new Orca({x:87,y:55,name:'Preview',color:colour,characterType}); preview.animationState='swim'; this._previewPlayer=preview; const draw=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#0a5970';ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<8;i++){ctx.fillStyle='rgba(180,245,255,.22)';ctx.fillRect((i*37+13)%230,(i*23+8)%140,3,3);}preview.render(ctx,0);};draw();if(typeof requestAnimationFrame==='function'){let previous=0;const animate=now=>{if(!this._previewPlayer||this._previewPlayer!==preview)return;const dt=previous?Math.min((now-previous)/1000,.05):0;previous=now;preview.animation.update(dt);draw();this._previewFrame=requestAnimationFrame(animate);};this._previewFrame=requestAnimationFrame(animate);} }
   showWorldMap() {
     const p=this.#state(), completed=p.completedLevels??{}, unlocked=new Set(p.unlockedLevels??[1]), gold=new Set(p.goldLevels??[]);
-    const worlds=GAME_CONFIG.worlds, coords=[], routeParts=[]; let nodes='', totalDone=0, totalGold=0;
+    const worlds=GAME_CONFIG.worlds, coords=[], bands=[]; let nodes='', totalDone=0, totalGold=0;
+    const worldGlyphs=['✿','❧','❄','⌘','◉','✧','ᚱ'];
+    const worldTones=[['#ffb56b','#713e4b'],['#72e6c8','#145b62'],['#b8a5ff','#433c7b'],['#9be7d4','#245d58'],['#d5f1ff','#315f86'],['#6be8df','#123f60'],['#e3d3a2','#62533e']];
     worlds.forEach((world,wi)=>{
-      const y=38+wi*67, regionTop=wi*(100/worlds.length);
-      nodes+=`<div class="map-region" style="top:${regionTop}%;--region-index:${wi}"></div><div class="orca-world-label" style="--world-row:${wi}"><span>WORLD 0${wi+1}</span><b>${esc(world.name)}</b></div>`;
+      const y=38+wi*67, regionTop=wi*(100/worlds.length), [accent,shadow]=worldTones[wi]??worldTones[0];
+      bands.push(`<div class="atlas-band" style="top:${regionTop}%;--world-accent:${accent};--world-shadow:${shadow}"><span class="atlas-band-glow"></span></div>`);
+      nodes+=`<div class="atlas-world-tag" style="top:${y/490*100}%;--world-accent:${accent};--world-shadow:${shadow}"><i>${worldGlyphs[wi]??'✦'}</i><span><small>WORLD 0${wi+1}</small><b>${esc(world.name)}</b></span></div>`;
       world.levels.forEach((level,li)=>{
-        const c={x:76+li*128,y}; coords[level-1]=c;
+        const x=145+li*112, point={x,y}; coords[level-1]=point;
         const done=completed[level]??completed[String(level)]??{}, isGold=gold.has(level)||!!done.hard, isGreen=!!done.easy;
         const status=isGold?'gold':isGreen?'green':unlocked.has(level)?'available':'locked';
         if(isGold||isGreen)totalDone++; if(isGold)totalGold++;
-        nodes+=`<button type="button" class="map-node ${status}" style="left:${c.x/510*100}%;top:${c.y/490*100}%" data-action="level" data-level="${level}" ${status==='locked'?'disabled':''} aria-label="Level ${level}, ${status}"><b>${String(level).padStart(2,'0')}</b><small>${status==='gold'?'GOLD':status==='green'?'CLEAR':status==='available'?'DIVE':'LOCKED'}</small></button>`;
+        nodes+=`<button type="button" class="map-node ${status}" style="left:${x/510*100}%;top:${y/490*100}%" data-action="level" data-level="${level}" ${status==='locked'?'disabled':''} aria-label="Level ${level}, ${status}"><b>${String(level).padStart(2,'0')}</b><small>${status==='gold'?'GOLD':status==='green'?'CLEAR':status==='available'?'DIVE':'LOCKED'}</small></button>`;
       });
-      const bossLevel=world.levels[2],c=coords[bossLevel-1],bossId=world.bossId,bossOpen=(p.unlockedBosses??[]).includes(bossId),bossDone=(p.defeatedBosses??[]).includes(bossId);
-      nodes+=`<div class="boss-marker-wrap" style="left:88%;top:${c.y/490*100}%" title="${esc(BOSS_DEFS[bossId]?.name ?? bossId)}"><span class="map-boss ${bossDone?'defeated':bossOpen?'open':'locked'}">${bossDone?'✦':'♛'}</span><small>BOSS</small></div>`;
+      const bossLevel=world.levels[2],point=coords[bossLevel-1],bossId=world.bossId,bossOpen=(p.unlockedBosses??[]).includes(bossId),bossDone=(p.defeatedBosses??[]).includes(bossId);
+      nodes+=`<div class="boss-marker-wrap" style="left:94%;top:${point.y/490*100}%" title="${esc(BOSS_DEFS[bossId]?.name ?? bossId)}"><span class="map-boss ${bossDone?'defeated':bossOpen?'open':'locked'}">${bossDone?'✦':'♛'}</span><small>GUARDIAN</small></div>`;
     });
     const allCoords=worlds.flatMap(w=>w.levels.map(level=>coords[level-1]));
-    const route=allCoords.map((c,i)=>i?`L ${c.x} ${c.y}`:`M ${c.x} ${c.y}`).join(' ');
-    const legend=`<div class="map-legend"><span><i class="gold"></i> Hard / Gold</span><span><i class="green"></i> Easy cleared</span><span><i class="available"></i> Ready</span><span><i class="locked"></i> Locked</span><span><i class="boss-key">♛</i> World boss</span></div>`;
+    const route=allCoords.map((point,i)=>i?`L ${point.x} ${point.y}`:`M ${point.x} ${point.y}`).join(' ');
+    const legend=`<div class="map-legend"><span><i class="gold"></i> Gold clear</span><span><i class="green"></i> Level cleared</span><span><i class="available"></i> Ready to dive</span><span><i class="locked"></i> Uncharted</span><span><i class="boss-key">♛</i> Guardian</span></div>`;
     const cheat=p.orcalordUnlocked?`<p class="orca-cheat">ORCALORD ACCESS UNLOCKED</p>`:'';
-    const totalLevels=GAME_CONFIG.progression.totalLevels, totalBosses=worlds.filter(world=>world.bossId).length; const progress=Math.round(totalDone/totalLevels*100);
-    return this.#shell('World Map',`<div class="map-intro"><p class="orca-lead">Chart your route through seven regions of the deep. Clear levels, earn Gold, and face each world guardian.</p><div class="map-progress"><div><b>${totalDone}/${totalLevels}</b><small>LEVELS CLEARED</small></div><div><b>${totalGold}</b><small>GOLD CLEAR</small></div><div><b>${totalBosses}</b><small>WORLD BOSSES</small></div><div class="map-progress-bar"><i style="--progress:${progress}%"></i></div></div></div><div class="orca-map map-atlas"><div class="map-grid" aria-hidden="true"></div><svg viewBox="0 0 510 490" preserveAspectRatio="none" aria-hidden="true"><path class="map-route-shadow" d="${route}"/><path class="map-route" d="${route}"/></svg>${nodes}<div class="map-compass" aria-hidden="true">N<br>✧</div><div class="map-depth" aria-hidden="true">ABYSSAL EXPEDITION · 00–5000m</div></div>${legend}${cheat}<div class="orca-actions">${this.#button('Return','menu')}</div>`,'EXPEDITION ATLAS · ${totalLevels} LEVELS · ${totalBosses} BOSSES');
+    const totalLevels=GAME_CONFIG.progression.totalLevels,totalBosses=worlds.filter(world=>world.bossId).length,progress=Math.round(totalDone/totalLevels*100);
+    return this.#shell('Expedition Atlas',`<div class="map-intro"><div><p class="atlas-kicker">THE SEVEN REALMS · FIELD CHART 07</p><p class="orca-lead">Follow the current through forgotten waters and mythic lands. Clear each trail, claim its relic, and challenge the guardian.</p></div><div class="map-progress"><div><b>${totalDone}<small>/${totalLevels}</small></b><small>DISCOVERED</small></div><div><b>${totalGold}</b><small>GOLD RELICS</small></div><div><b>${totalBosses}</b><small>GUARDIANS</small></div><div class="map-progress-bar"><i style="--progress:${progress}%"></i></div></div></div><div class="orca-map map-atlas map-atlas-v2"><div class="map-grid" aria-hidden="true"></div>${bands.join('')}<svg viewBox="0 0 510 490" preserveAspectRatio="none" aria-hidden="true"><path class="map-route-shadow" d="${route}"/><path class="map-route" d="${route}"/></svg>${nodes}<div class="map-compass" aria-hidden="true">N<br>✧</div><div class="map-depth" aria-hidden="true">NORTH → THE UNKNOWN</div><div class="atlas-seal" aria-hidden="true">✦<small>ORCA<br>EXPEDITION</small></div></div>${legend}${cheat}<div class="orca-actions">${this.#button('Return to Main Menu','menu')}</div>`,'EXPEDITION ATLAS · ${totalLevels} LEVELS · ${totalBosses} GUARDIANS');
   }
   updateHUD(data = {}) {
     const state = this.runtime.state, prog = this.#state(), milestone = this.runtime.score.getMilestoneProgress();
