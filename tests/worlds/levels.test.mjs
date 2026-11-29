@@ -358,13 +358,18 @@ test('authored checkpoints are placed on reachable support surfaces', () => {
 
 
 test('seven bonus stages create distinct alternate guardian encounters without campaign badges', async () => {
-  const { createBonusLevel, BONUS_BOSS_IDS } = await import('../../src/worlds/levels.js');
+  const { createBonusLevel, BONUS_BOSS_IDS, BONUS_BACKDROPS } = await import('../../src/worlds/levels.js');
   assert.equal(BONUS_BOSS_IDS.length,7);
+  assert.equal(BONUS_BACKDROPS.length,7);
+  assert.equal(new Set(BONUS_BACKDROPS.map(item=>item.style)).size,7);
   for(let i=1;i<=7;i++){
     const level=createBonusLevel(i);
     assert.equal(level.bonus,true);
     assert.equal(level.bonusIndex,i);
     assert.equal(level.boss.id,BONUS_BOSS_IDS[i-1]);
+    assert.equal(level.bonusBackdrop,BONUS_BACKDROPS[i-1]);
+    assert.notDeepEqual(level.background,level.world.palette);
+    assert.ok(level.bonusBackdrop.motif.length>10);
     assert.ok(level.boss.arena.w>0);
     assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
   }

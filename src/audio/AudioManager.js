@@ -10,7 +10,7 @@ const NOTE = Object.freeze({
   F5: 698.46, G5: 783.99, A5: 880.00, C6: 1046.50, REST: 0
 });
 
-const TRACKS = Object.freeze({
+const BASE_TRACKS = Object.freeze({
   gameplay: {
     bpm: 112,
     melody: [NOTE.C5, NOTE.G4, NOTE.A4, NOTE.E4, NOTE.G4, NOTE.E4, NOTE.D4, NOTE.REST,
@@ -25,12 +25,32 @@ const TRACKS = Object.freeze({
   'boss-5': { bpm: 124, melody: [NOTE.C6, NOTE.G5, NOTE.A5, NOTE.E5, NOTE.F5, NOTE.C5, NOTE.D5, NOTE.G5, NOTE.A5, NOTE.E5, NOTE.G5, NOTE.C6, NOTE.B4, NOTE.G5, NOTE.C6, NOTE.REST], bass: [NOTE.C3, NOTE.G3, NOTE.A3, NOTE.E3, NOTE.F4, NOTE.C3, NOTE.D3, NOTE.G3, NOTE.A3, NOTE.E3, NOTE.G3, NOTE.C3, NOTE.G3, NOTE.G3, NOTE.C3, NOTE.C3] }
 });
 
+const BOSS_TRACKS = Object.freeze({
+  'boss-6': { bpm:148, melody:[NOTE.E5,NOTE.B4,NOTE.G4,NOTE.B4,NOTE.D5,NOTE.B4,NOTE.G4,NOTE.REST,NOTE.E5,NOTE.G5,NOTE.D5,NOTE.B4,NOTE.A4,NOTE.G4,NOTE.E4,NOTE.REST], bass:[NOTE.E3,NOTE.E3,NOTE.B2,NOTE.B2,NOTE.G3,NOTE.G3,NOTE.D3,NOTE.D3,NOTE.E3,NOTE.E3,NOTE.B2,NOTE.B2,NOTE.A3,NOTE.A3,NOTE.E3,NOTE.E3] },
+  'boss-7': { bpm:160, melody:[NOTE.D5,NOTE.A4,NOTE.D5,NOTE.F5,NOTE.E5,NOTE.D5,NOTE.A4,NOTE.REST,NOTE.D5,NOTE.F5,NOTE.A5,NOTE.G5,NOTE.F5,NOTE.E5,NOTE.D5,NOTE.REST], bass:[NOTE.D3,NOTE.D3,NOTE.A3,NOTE.A3,NOTE.F3,NOTE.F3,NOTE.C3,NOTE.C3,NOTE.D3,NOTE.D3,NOTE.A3,NOTE.A3,NOTE.G3,NOTE.G3,NOTE.D3,NOTE.D3] }
+});
+const ECHO_MOTIF_ORDER=[0,2,1,3,4,6,5,7,8,10,9,11,12,14,13,15];
+function makeEchoTrack(source,bpm,semitones){
+  const ratio=Math.pow(2,semitones/12);
+  const remix=notes=>ECHO_MOTIF_ORDER.map((index,step)=>{const note=notes[index]??0;return note===0?0:note*ratio*(step%8===7?2:1);});
+  return {bpm,melody:remix(source.melody),bass:remix(source.bass).map(note=>note===0?0:note/2)};
+}
+const TRACKS=Object.freeze({
+  ...BASE_TRACKS,...BOSS_TRACKS,
+  ...Object.fromEntries([
+    ['echo-1',BASE_TRACKS['boss-1'],158,2],['echo-2',BASE_TRACKS['boss-2'],168,-2],
+    ['echo-3',BASE_TRACKS['boss-3'],146,3],['echo-4',BASE_TRACKS['boss-4'],176,-2],
+    ['echo-5',BASE_TRACKS['boss-5'],138,-3],['echo-6',BOSS_TRACKS['boss-6'],154,2],
+    ['echo-7',BOSS_TRACKS['boss-7'],166,-1]
+  ].map(([id,source,bpm,shift])=>[id,makeEchoTrack(source,bpm,shift)]))
+});
+
 const BOSS_TRACK_BY_ID = Object.freeze({
-  'coral-warden': 'boss-1',
-  'ruin-colossus': 'boss-2',
-  'abyss-emperor': 'boss-3',
-  'kelp-guardian': 'boss-4',
-  'ice-leviathan': 'boss-5'
+  'coral-warden':'boss-1','ruin-colossus':'boss-2','abyss-emperor':'boss-3',
+  'kelp-guardian':'boss-4','ice-leviathan':'boss-5','hadal-sovereign':'boss-6','frost-jotunn':'boss-7',
+  'coral-warden-ascendant':'echo-1','ruin-colossus-echo':'echo-2','abyss-emperor-void':'echo-3',
+  'kelp-guardian-thorn':'echo-4','ice-leviathan-whiteout':'echo-5',
+  'hadal-sovereign-pressure':'echo-6','frost-jotunn-ragnarok':'echo-7'
 });
 
 const SOUND_IDS = new Set([
@@ -94,6 +114,14 @@ export class AudioManager {
     this.currentTrack = 'gameplay';
     if (!this.musicEnabled || this.paused) return;
     this._requestTrack('gameplay');
+  }
+
+  playBonusMusic(index) {
+    const n=Number(index);
+    if(!Number.isInteger(n)||n<1||n>7)throw new RangeError(`Unknown bonus music stage: ${index}`);
+    const trackId=`echo-${n}`;this.currentBossId=null;this.currentTrack=trackId;
+    if(!this.musicEnabled||this.paused)return;
+    this._requestTrack(trackId);
   }
 
   stopMusic() {
@@ -258,6 +286,7 @@ export class AudioManager {
 }
 
 export const audioTrackIds = Object.freeze(Object.keys(TRACKS));
+export const bonusAudioTrackIds = Object.freeze(Array.from({length:7},(_,i)=>`echo-${i+1}`));
 export const audioSoundIds = Object.freeze([...SOUND_IDS]);
 
 export function createAudioManager(options) { return new AudioManager(options); }
