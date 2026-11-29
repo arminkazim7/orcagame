@@ -221,6 +221,7 @@ export class WorldSystem {
       if (item.type === 'badge') {
         const badges = this.profile?.badges ?? [];
         if (!badges.includes(item.badgeId)) { badges.push(item.badgeId); this.events.emit('badge.collected', { level: level.number, badgeId: item.badgeId }); }
+        if (!this.progression.bonusCampaignUnlocked && Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>badges.includes(n))) { this.progression.unlockBonusCampaign(); this.events.emit('bonus.unlocked', {stages:7,source:'all-badges'}); }
         const completeSet = new Set(badges);
         if (Array.from({ length: GAME_CONFIG.progression.totalLevels }, (_, i) => i + 1).every(id => completeSet.has(id))) {
           this.progression.unlockBonusCampaign();
