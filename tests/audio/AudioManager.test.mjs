@@ -49,10 +49,11 @@ test('each of the seven campaign boss tracks replaces the previous scheduler', a
   const audio = makeAudio();
   await audio.unlockAudio();
   const openingNotes = [];
+  const bossIds=['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan','hadal-sovereign','frost-jotunn'];
   for (let i = 1; i <= 7; i += 1) {
     const oldScheduler = audio.scheduler;
     const previousNodeCount = audio.context.nodes.length;
-    audio.playBossMusic(`boss-${i}`);
+    audio.playBossMusic(bossIds[i-1]);
     assert.equal(audio.currentTrack, `boss-${i}`);
     assert.ok(audio.scheduler);
     if (oldScheduler !== null) assert.notEqual(audio.scheduler, oldScheduler);
