@@ -96,7 +96,7 @@ export class SaveManager {
       if (typeof input.player.name !== 'string' || !input.player.name.trim() || input.player.name.length > 32) fail('player.name must be 1–32 characters');
       if (typeof input.player.colour !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(input.player.colour)) fail('player.colour must be a six-digit hex colour');
       if (input.player.characterType !== undefined && !['orca','raccoon','octopus'].includes(input.player.characterType)) fail('player.characterType is invalid');
-      if (input.player.badges !== undefined && (!Array.isArray(input.player.badges) || input.player.badges.length > 15 || !input.player.badges.every(n => isInt(n,1,15)) || new Set(input.player.badges).size !== input.player.badges.length)) fail('player.badges must contain unique level numbers 1–15');
+      if (input.player.badges !== undefined && (!Array.isArray(input.player.badges) || input.player.badges.length > this.totalLevels || !input.player.badges.every(n => isInt(n,1,this.totalLevels)) || new Set(input.player.badges).size !== input.player.badges.length)) fail('player.badges must contain unique level numbers within the campaign');
     }
     if (!['easy', 'hard'].includes(input.difficulty)) fail('difficulty must be easy or hard');
     if (typeof input.cheatUnlocked !== 'boolean') fail('cheatUnlocked must be boolean');
