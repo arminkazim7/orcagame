@@ -103,7 +103,7 @@ test('level world height and camera viewport are independent of canvas backing-s
 test('campaign contains twenty-one valid layouts across seven worlds', () => {
   assert.equal(LEVELS.length, 21);
   assert.deepEqual(LEVELS.map(level => level.worldIndex), [
-    1,1,1,2,2,2,3,3,3,4,4,4,5,5,5
+    1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7
   ]);
   for (const level of LEVELS) {
     assert.ok(level.platforms.length >= 12);
@@ -118,7 +118,7 @@ test('campaign contains twenty-one valid layouts across seven worlds', () => {
     assert.ok(level.theme?.style);
   }
   assert.equal(new Set(LEVELS.map(level => JSON.stringify(level.platforms))).size, 21,
-    'all fifteen levels must have independently authored terrain');
+    'all twenty-one levels must have independently authored terrain');
   assert.equal(new Set(LEVELS.map(level => level.theme.style)).size, 7,
     'the seven worlds must use seven distinct rendering themes');
 });
@@ -131,7 +131,7 @@ test('each third level has the matching world boss arena', () => {
     assert.equal(level.boss.id, level.world.bossId);
     assert.ok(level.boss.arena.w > 0);
   }
-  for (const number of [1,2,4,5,7,8,10,11,13,14]) {
+  for (const number of [1,2,4,5,7,8,10,11,13,14,16,17,19,20]) {
     assert.equal(createLevel(number).boss, null);
   }
 });
@@ -143,7 +143,7 @@ test('boss identity, display name and world association share one canonical ID',
     ['ruin-colossus', 'Ruin Colossus', 'sunken-ruins'],
     ['abyss-emperor', 'Abyss Emperor', 'deep-sea-trench'],
     ['kelp-guardian', 'Kelp Guardian', 'kelp-forest'],
-    ['ice-leviathan', 'Ice Leviathan', 'arctic-ice-shelf']
+    ['ice-leviathan', 'Ice Leviathan', 'arctic-ice-shelf'],\n    ['hadal-sovereign', 'Hadal Sovereign', 'hadal-depths'],\n    ['frost-jotunn', 'Frost Jötunn', 'nordic-realms']
   ];
   for (const [id, name, worldId] of expected) {
     const definition = BOSS_DEFS[id];
@@ -151,14 +151,14 @@ test('boss identity, display name and world association share one canonical ID',
     assert.equal(definition.id, id);
     assert.equal(definition.name, name);
     assert.equal(world.bossId, id);
-    assert.equal(definition.world, world.levels[0] === 1 ? 1 : Math.ceil(world.levels[0] / 3));
+    assert.equal(definition.world, Math.ceil(world.levels[0] / 3));
   }
-  assert.equal(Object.keys(BOSS_DEFS).length, 5);
+  assert.equal(Object.keys(BOSS_DEFS).length, 7);
 });
 
 test('invalid campaign level numbers are rejected', () => {
   assert.throws(() => createLevel(0), RangeError);
-  assert.throws(() => createLevel(16), RangeError);
+  assert.throws(() => createLevel(22), RangeError);
 });
 
 test('runtime starts a level, spawns enemies and creates the configured boss', () => {
