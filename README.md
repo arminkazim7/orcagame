@@ -58,7 +58,7 @@ The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not autho
 | Kelp Guardian | 2 — Kelp Forest | Crystal form; shard attacks |
 | Ice Leviathan | 3 — Arctic Depths | Serpent form; charging attacks |
 | Ruin Colossus | 4 — Sunken Ruins | Warden form; radial attacks and minions |
-| Abyss Emperor | 5 — Abyssal Reach | Sovereign form; teleporting barrages |
+| Abyss Emperor | 5 — Abyssal Reach | Sovereign form; teleporting barrages |\n| Hadal Sovereign | 6 — Hadal Depths | Serpent form; deep-pressure dash attacks |\n| Frost Jötunn | 7 — Nordic Realms | Crystal giant; spreading ice shards |
 
 ### Collectibles and power-ups
 

@@ -18,4 +18,4 @@ export const GAME_CONFIG = Object.freeze({
   playableCharacters: Object.freeze([{ id:'orca', name:'Orca', description:'Balanced ocean swimmer', unlocked:true }, { id:'raccoon', name:'Raccoon', description:'Quick paws and agile movement', unlocked:true }, { id:'octopus', name:'Octopus', description:'Eight tentacles with fluid swimming animation', unlocked:true }]),
   powerUps: Object.freeze(['sea-berry','golden-krill','bubble-shell'])
 });
-export const BOSS_UNLOCKS = Object.freeze({ 3:['coral-warden'], 6:['ruin-colossus'], 9:['abyss-emperor'], 12:['kelp-guardian'], 15:['ice-leviathan'], 18:['abyss-emperor'], 21:['ice-leviathan'] });
+export const BOSS_UNLOCKS = Object.freeze({ 3:['coral-warden'], 6:['ruin-colossus'], 9:['abyss-emperor'], 12:['kelp-guardian'], 15:['ice-leviathan'], 18:['hadal-sovereign'], 21:['frost-jotunn'] });
