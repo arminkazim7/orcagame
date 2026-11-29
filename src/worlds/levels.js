@@ -57,3 +57,27 @@ const deepFreeze = value => {
 
 // Immutable catalogue for menus/tests. Runtime code must call createLevel() for a fresh run.
 export const LEVELS = deepFreeze(Array.from({ length: GAME_CONFIG.progression.totalLevels }, (_, index) => createLevel(index + 1)));
+
+
+export const BONUS_BOSS_IDS = Object.freeze([
+  'coral-warden-ascendant','ruin-colossus-echo','abyss-emperor-void',
+  'kelp-guardian-thorn','ice-leviathan-whiteout','hadal-sovereign-pressure','frost-jotunn-ragnarok'
+]);
+export function createBonusLevel(index) {
+  const n = Number(index);
+  if (!Number.isInteger(n) || n < 1 || n > 7) throw new RangeError('Bonus stage must be between 1 and 7');
+  const source = createLevel(n * 3);
+  const bossId = BONUS_BOSS_IDS[n - 1];
+  return {
+    ...source,
+    id: 'bonus-' + String(n).padStart(2,'0'),
+    bonus: true,
+    bonusIndex: n,
+    name: source.world.name + ' — Echo ' + n,
+    collectibles: source.collectibles.filter(item => item.type !== 'badge').map(item => ({...item,id:'bonus-' + n + '-' + item.id})),
+    hazards: source.hazards.map((item,i) => ({...item,id:'bonus-' + n + '-' + item.id,x:Math.min(4500,item.x+(i%2===0?180:0))})),
+    platforms: source.platforms.map((item,i) => ({...item,y:item.oneWay?Math.max(300,item.y+(i%2?12:-10)):item.y})),
+    enemySpawnPoints: source.enemySpawnPoints.map(item => ({...item})),
+    boss: {...source.boss,id:bossId,arena:{...source.boss.arena}}
+  };
+}

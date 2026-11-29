@@ -27,10 +27,10 @@ const VICTORY_BY_LEVEL = ['tail slap','barrel roll','leap/splash','treasure ches
 
 /** DOM-only UI adapter. It owns presentation and input forwarding, never gameplay simulation. */
 export class UIManager {
-  constructor({ root, runtime, onStartLevel = null, onMainMenu = null, onInput = null } = {}) {
+  constructor({ root, runtime, onStartLevel = null, onStartBonusLevel = null, onMainMenu = null, onInput = null } = {}) {
     if (!root || typeof root.replaceChildren !== 'function') throw new TypeError('UIManager requires a DOM root element');
     if (!runtime) throw new TypeError('UIManager requires the composed game runtime');
-    this.root = root; this.runtime = runtime; this.onStartLevel = onStartLevel; this.onMainMenu = onMainMenu; this.onInput = onInput;
+    this.root = root; this.runtime = runtime; this.onStartLevel = onStartLevel; this.onStartBonusLevel=onStartBonusLevel; this.onMainMenu = onMainMenu; this.onInput = onInput;
     this.input = { left:false, right:false, jump:false, shoot:false, dropThrough:false }; this.characterType = runtime.player.characterType ?? 'orca';
     this._activePointers = new Map();
     this.screen = 'menu'; this._click = e => this.#handleClick(e); this._change = e => this.#handleChange(e); this._pointerDown = e => this.#handlePointer(e, true); this._pointerUp = e => this.#handlePointer(e, false);
@@ -88,9 +88,18 @@ export class UIManager {
     const route=allCoords.map((point,i)=>i?`L ${point.x} ${point.y}`:`M ${point.x} ${point.y}`).join(' ');
     const legend=`<div class="map-legend"><span><i class="gold"></i> Gold clear</span><span><i class="green"></i> Level cleared</span><span><i class="available"></i> Ready to dive</span><span><i class="locked"></i> Uncharted</span><span><i class="boss-key">♛</i> Guardian</span></div>`;
     const cheat=p.orcalordUnlocked?`<p class="orca-cheat">ORCALORD ACCESS UNLOCKED</p>`:'';
+    const badgeSet=new Set(this.runtime.profile?.badges??[]),bonusOpen=Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>badgeSet.has(n));
+    const bonusEntry=bonusOpen?this.#button('✦ Enter The Seven Echoes','bonus-campaign','primary'):`<p class="orca-hint">SECRET BONUS CAMPAIGN · ${badgeSet.size}/21 badges collected</p>`;
     const totalLevels=GAME_CONFIG.progression.totalLevels,totalBosses=worlds.filter(world=>world.bossId).length,progress=Math.round(totalDone/totalLevels*100);
-    return this.#shell('Expedition Atlas',`<div class="map-intro"><div><p class="atlas-kicker">THE SEVEN REALMS · FIELD CHART 07</p><p class="orca-lead">Follow the current through forgotten waters and mythic lands. Clear each trail, claim its relic, and challenge the guardian.</p></div><div class="map-progress"><div><b>${totalDone}<small>/${totalLevels}</small></b><small>DISCOVERED</small></div><div><b>${totalGold}</b><small>GOLD RELICS</small></div><div><b>${totalBosses}</b><small>GUARDIANS</small></div><div class="map-progress-bar"><i style="--progress:${progress}%"></i></div></div></div><div class="orca-map map-atlas map-atlas-v2"><div class="map-grid" aria-hidden="true"></div>${bands.join('')}<svg viewBox="0 0 510 490" preserveAspectRatio="none" aria-hidden="true"><path class="map-route-shadow" d="${route}"/><path class="map-route" d="${route}"/></svg>${nodes}<div class="map-compass" aria-hidden="true">N<br>✧</div><div class="map-depth" aria-hidden="true">NORTH → THE UNKNOWN</div><div class="atlas-seal" aria-hidden="true">✦<small>ORCA<br>EXPEDITION</small></div></div>${legend}${cheat}<div class="orca-actions">${this.#button('Return to Main Menu','menu')}</div>`,'EXPEDITION ATLAS · ${totalLevels} LEVELS · ${totalBosses} GUARDIANS');
+    return this.#shell('Expedition Atlas',`<div class="map-intro"><div><p class="atlas-kicker">THE SEVEN REALMS · FIELD CHART 07</p><p class="orca-lead">Follow the current through forgotten waters and mythic lands. Clear each trail, claim its relic, and challenge the guardian.</p></div><div class="map-progress"><div><b>${totalDone}<small>/${totalLevels}</small></b><small>DISCOVERED</small></div><div><b>${totalGold}</b><small>GOLD RELICS</small></div><div><b>${totalBosses}</b><small>GUARDIANS</small></div><div class="map-progress-bar"><i style="--progress:${progress}%"></i></div></div></div><div class="orca-map map-atlas map-atlas-v2"><div class="map-grid" aria-hidden="true"></div>${bands.join('')}<svg viewBox="0 0 510 490" preserveAspectRatio="none" aria-hidden="true"><path class="map-route-shadow" d="${route}"/><path class="map-route" d="${route}"/></svg>${nodes}<div class="map-compass" aria-hidden="true">N<br>✧</div><div class="map-depth" aria-hidden="true">NORTH → THE UNKNOWN</div><div class="atlas-seal" aria-hidden="true">✦<small>ORCA<br>EXPEDITION</small></div></div>${legend}${cheat}<div class="orca-actions">${bonusEntry}${this.#button('Return to Main Menu','menu')}</div>`,'EXPEDITION ATLAS · ${totalLevels} LEVELS · ${totalBosses} GUARDIANS');
   }
+  showBonusCampaign() {
+    const names=['Coral Warden — Crown of Tides','Ruin Colossus — Echo Titan','Abyss Emperor — Void Crown','Kelp Guardian — Thorn Sovereign','Ice Leviathan — Whiteout','Hadal Sovereign — Pressure King','Frost Jötunn — Ragnarök'];
+    const cleared=new Set(this.#state().completedBonusLevels??[]);
+    const cards=names.map((name,i)=>`<article class="bonus-stage"><small>DOMAIN ECHO · STAGE ${i+1}</small><h2>${esc(name)}</h2><p>${cleared.has(i+1)?'ECHO DEFEATED':'EMPOWERED GUARDIAN AWAITS'}</p><button class="orca-btn" data-action="bonus-level" data-bonus-index="${i+1}">${cleared.has(i+1)?'Replay Echo':'Enter Stage'}</button></article>`).join('');
+    return this.#shell('The Seven Echoes',`<p class="orca-lead">Seven remixed arenas. Seven guardians reborn with new attacks.</p><div class="bonus-stage-grid">${cards}</div><div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`,'SECRET BONUS CAMPAIGN');
+  }
+  showBonusVictory({bonusIndex=1,bossId,playerName=this.runtime.player.name}={}) { return this.#shell('Echo Vanquished',`<p class="orca-lead">${esc(playerName)} defeated ${esc(BOSS_DEFS[bossId]?.name??bossId)} — Bonus Stage ${bonusIndex}/7.</p><div class="orca-actions">${this.#button('Next Echo','bonus-next','primary')}${this.#button('Seven Echoes','bonus-campaign')}${this.#button('World Map','map')}</div>`,'BONUS GUARDIAN DEFEATED'); }
   updateHUD(data = {}) {
     const state = this.runtime.state, prog = this.#state(), milestone = this.runtime.score.getMilestoneProgress();
     const level = data.level ?? prog.currentLevel, world = data.world ?? GAME_CONFIG.worlds.find(w=>w.levels.includes(level))?.name ?? 'Unknown';
@@ -128,6 +137,9 @@ export class UIManager {
     else if(a==='back'){if(this.runtime.world?.level && this.runtime.state.gameplay.paused)this.showPauseMenu();else this.showMainMenu();}
     else if(a==='setup') this.showCharacterSetup();
     else if(a==='map') this.showWorldMap();
+    else if(a==='bonus-campaign') this.showBonusCampaign();
+    else if(a==='bonus-level') this.onStartBonusLevel?.(Number(b.dataset.bonusIndex));
+    else if(a==='bonus-next') this.onStartBonusLevel?.(Math.min(7,(this.runtime.world?.level?.bonusIndex??0)+1));
     else if(a==='settings') this.showSettings();
     else if(a==='load') this.showLoadSave();
     else if(a==='save'){try{this.runtime.saves.downloadSave();}catch(error){this.#shell('Save Failed',`<p class="orca-lead">${esc(error.message)}</p>${this.#button('Back','menu')}`,'SAVE ERROR');}}
