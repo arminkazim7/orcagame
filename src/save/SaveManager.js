@@ -153,15 +153,15 @@ export class SaveManager {
     }
     if (isObject(input.gameplayState) && input.gameplayState.world !== undefined && input.gameplayState.world !== null) {
       const world = input.gameplayState.world;
-      const bonusIndexValid = world.bonusIndex === undefined ||
+      const bonusIndexValid = isObject(world) && (world.bonusIndex === undefined ||
         (isInt(world.bonusIndex, 1, this.bonusStages) && world.level === world.bonusIndex * 3 &&
-          p?.bonusCampaignUnlocked === true);
-      const finalStageValid = world.finalStage === undefined ||
+          p?.bonusCampaignUnlocked === true));
+      const finalStageValid = isObject(world) && (world.finalStage === undefined ||
         (world.finalStage === true && world.bonusIndex === undefined &&
           world.level === this.totalLevels &&
           p?.bonusCampaignUnlocked === true &&
           Array.from({ length: this.bonusStages }, (_, i) => i + 1)
-            .every(index => p.completedBonusLevels?.includes(index)));
+            .every(index => p.completedBonusLevels?.includes(index))));
       if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) ||
           !bonusIndexValid || !finalStageValid ||
           !input.progression?.unlockedLevels?.includes(world.level) ||
