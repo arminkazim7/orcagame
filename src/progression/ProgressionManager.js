@@ -1,7 +1,7 @@
 /** Level unlocks, difficulty records, permanent Hard Gold, boss gates, and endgame unlock. */
 export class ProgressionManager {
-  constructor({ events = null, totalLevels = 25, bossUnlocks = {}, orcalordRequiresAllHard = true, state = null } = {}) {
-    this.events = events; this.totalLevels = Math.max(1, Math.floor(totalLevels)); this.bossUnlocks = bossUnlocks;
+  constructor({ events = null, totalLevels = 21, bonusStages = 7, bossUnlocks = {}, orcalordRequiresAllHard = true, state = null } = {}) {
+    this.events = events; this.totalLevels = Math.max(1, Math.floor(totalLevels)); this.bonusStages = Math.max(1, Math.floor(bonusStages)); this.bossUnlocks = bossUnlocks;
     this.orcalordRequiresAllHard = orcalordRequiresAllHard;
     this.currentLevel = 1; this.difficulty = 'easy';
     this.unlockedLevels = [1]; this.completedLevels = {};
@@ -56,8 +56,8 @@ export class ProgressionManager {
     return result;
   }
   unlockBonusCampaign({ source = null, stages = 7 } = {}) { if (this.bonusCampaignUnlocked) return true; this.bonusCampaignUnlocked = true; this.#emit('bonus.unlocked', { stages, ...(source ? { source } : {}) }); return true; }
-  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>7) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); const finalStageUnlocked=this.isFinalStageUnlocked(); this.#emit('bonus.level.completed',{bonusIndex:n,finalStageUnlocked}); if(finalStageUnlocked)this.#emit('final-stage.unlocked',{permanent:true}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels],finalStageUnlocked}; }
-  isFinalStageUnlocked() { return this.bonusCampaignUnlocked && [1,2,3,4,5,6,7].every(n=>this.completedBonusLevels.includes(n)); }
+  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>this.bonusStages) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); const finalStageUnlocked=this.isFinalStageUnlocked(); this.#emit('bonus.level.completed',{bonusIndex:n,finalStageUnlocked}); if(finalStageUnlocked)this.#emit('final-stage.unlocked',{permanent:true}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels],finalStageUnlocked}; }
+  isFinalStageUnlocked() { return this.bonusCampaignUnlocked && Array.from({ length: this.bonusStages }, (_, i) => i + 1).every(n => this.completedBonusLevels.includes(n)); }
   completeFinalStage() { if(!this.isFinalStageUnlocked()) throw new Error('Defeat all seven guardian echoes first'); this.finalStageCompleted=true; this.#emit('final-stage.completed',{permanent:true}); return {finalStageCompleted:true}; }
   unlockAllLevels() {
     const before = new Set(this.unlockedLevels);
@@ -80,13 +80,14 @@ export class ProgressionManager {
   }
   getProgressionState() { return this.serialize(); }
   serialize() {
-    return { totalLevels: this.totalLevels, currentLevel: this.currentLevel, difficulty: this.difficulty,
+    return { totalLevels: this.totalLevels, bonusStages: this.bonusStages, currentLevel: this.currentLevel, difficulty: this.difficulty,
       unlockedLevels: [...this.unlockedLevels], completedLevels: structuredCloneSafe(this.completedLevels),
       records: structuredCloneSafe(this.records), goldLevels: [...this.goldLevels],
       unlockedBosses: [...this.unlockedBosses], defeatedBosses: [...this.defeatedBosses], orcalordUnlocked: this.orcalordUnlocked, bonusCampaignUnlocked:this.bonusCampaignUnlocked, completedBonusLevels:[...this.completedBonusLevels], finalStageCompleted:this.finalStageCompleted };
   }
   deserialize(data = {}) {
     this.totalLevels = Math.max(1, Math.floor(Number(data.totalLevels) || this.totalLevels));
+    this.bonusStages = Math.max(1, Math.floor(Number(data.bonusStages) || this.bonusStages));
     this.currentLevel = Math.min(this.totalLevels, Math.max(1, Math.floor(Number(data.currentLevel) || 1)));
     this.difficulty = data.difficulty === 'hard' ? 'hard' : 'easy';
     this.unlockedLevels = [...new Set([1, ...(data.unlockedLevels ?? []).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= this.totalLevels)])].sort((a,b)=>a-b);
@@ -96,7 +97,7 @@ export class ProgressionManager {
     this.unlockedBosses = [...new Set((data.unlockedBosses ?? []).map(String))];
     this.defeatedBosses = [...new Set((data.defeatedBosses ?? []).map(String))];
     this.orcalordUnlocked = Boolean(data.orcalordUnlocked);
-    this.bonusCampaignUnlocked=Boolean(data.bonusCampaignUnlocked); this.completedBonusLevels=[...new Set((data.completedBonusLevels??[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=7))].sort((a,b)=>a-b); this.finalStageCompleted=Boolean(data.finalStageCompleted);
+    this.bonusCampaignUnlocked=Boolean(data.bonusCampaignUnlocked); this.completedBonusLevels=[...new Set((data.completedBonusLevels??[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=this.bonusStages))].sort((a,b)=>a-b); this.finalStageCompleted=Boolean(data.finalStageCompleted);
     return this.getProgressionState();
   }
 }
