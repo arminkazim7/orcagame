@@ -270,12 +270,12 @@ test('save validation rejects bonus and finale worlds without their progression 
 });
 
 
-test('malformed null world snapshots return validation errors instead of throwing', () => {
+test('malformed primitive world snapshots return validation errors instead of throwing', () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
     game.startLevel(1);
     const save = game.saves.createSave();
-    save.gameplayState.world = null;
+    save.gameplayState.world = 'not-a-world';
     const result = game.saves.validateSave(save);
     assert.equal(result.valid, false);
     assert.ok(result.errors.length > 0);
