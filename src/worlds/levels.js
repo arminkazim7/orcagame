@@ -9,7 +9,7 @@ function expandAuthoredLayout(authored) {
   const platforms = [], hazards = [], decorations = [], enemySpawnPoints = [], pickups = [];
   for (let section = 0; section < LEVEL_LENGTH_MULTIPLIER; section++) {
     const offset = section * AUTHORED_SEGMENT_WIDTH;
-    const mirrored = section % 2 === 1;
+    const mirrored = section % 2 === 1 && section < LEVEL_LENGTH_MULTIPLIER - 1;
     const mapX = (x, width = 0) => offset + (mirrored ? AUTHORED_SEGMENT_WIDTH - x - width : x);
     const platformOffset = platforms.length;
     for (const platform of authored.platforms) {
