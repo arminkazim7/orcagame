@@ -128,10 +128,11 @@ test('campaign contains twenty-one valid layouts across seven worlds', () => {
 test('campaign routes are five times longer while bonus arenas retain their original footprint', async () => {
   const { createBonusLevel } = await import('../../src/worlds/levels.js');
   for (const level of LEVELS) {
+    const authoredLength = createLevel(level.number, { lengthMultiplier: 1 });
     assert.equal(level.width, GAME_CONFIG.physics.worldWidth * 5);
-    assert.equal(level.enemySpawnPoints.length, 20);
-    assert.equal(level.hazards.length, 15);
-    assert.equal(level.decorations.length, 20);
+    assert.equal(level.enemySpawnPoints.length, authoredLength.enemySpawnPoints.length * 5);
+    assert.equal(level.hazards.length, authoredLength.hazards.length * 5);
+    assert.equal(level.decorations.length, authoredLength.decorations.length * 5);
     assert.equal(level.collectibles.filter(item => item.type === 'checkpoint').length, 5);
     assert.ok(level.enemySpawnPoints.at(-1).x > 19000, 'encounters should reach the final leg');
     if (level.boss) assert.ok(level.boss.arena.x > 19000, 'boss arena should remain at the end of the expanded route');
