@@ -758,6 +758,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
         break;
       }
     }
+    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8));
     // Signature silhouette pieces: each named guardian gets a readable identity,
     // not just a recolored member of its archetype family.
     g.save();
@@ -802,7 +803,6 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     // Premium material pass: layered light, engraved motifs and a living energy core.
     // These details are shared by every registry entry, while the motif follows its archetype.
     g.save();
-    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8));
     const aura = g.createRadialGradient(0, 0, Math.min(hw, hh) * .18, 0, 0, Math.max(hw, hh) * 1.18);
     aura.addColorStop(0, boss.phase === 2 ? `${detail}55` : `${detail}22`);
     aura.addColorStop(1, `${detail}00`);
