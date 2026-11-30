@@ -71,7 +71,7 @@ export class SaveManager {
         unlockedLevels: clone(progression.unlockedLevels ?? [1]), completedLevels: clone(progression.completedLevels ?? {}),
         records: clone(progression.records ?? { easy: {}, hard: {} }), goldLevels: clone(progression.goldLevels ?? []),
         unlockedBosses: clone(progression.unlockedBosses ?? []), defeatedBosses: clone(progression.defeatedBosses ?? []),
-        orcalordUnlocked: Boolean(progression.orcalordUnlocked), bonusCampaignUnlocked:Boolean(progression.bonusCampaignUnlocked), completedBonusLevels:clone(progression.completedBonusLevels??[])
+        orcalordUnlocked: Boolean(progression.orcalordUnlocked), bonusCampaignUnlocked:Boolean(progression.bonusCampaignUnlocked), completedBonusLevels:clone(progression.completedBonusLevels??[]), finalStageCompleted:Boolean(progression.finalStageCompleted)
       },
       score: scoreState.score, lives: lifeState.lives, deathCount: lifeState.deathCount,
       levelStart: clone(lifeState.levelStart ?? { x: 80, y: 300 }),
@@ -125,6 +125,7 @@ export class SaveManager {
       if (typeof p.orcalordUnlocked !== 'boolean') fail('progression.orcalordUnlocked must be boolean');
       if (p.bonusCampaignUnlocked !== undefined && typeof p.bonusCampaignUnlocked !== 'boolean') fail('progression.bonusCampaignUnlocked must be boolean');
       if (p.completedBonusLevels !== undefined && (!Array.isArray(p.completedBonusLevels) || !p.completedBonusLevels.every(n => isInt(n,1,7)) || new Set(p.completedBonusLevels).size !== p.completedBonusLevels.length)) fail('progression.completedBonusLevels is invalid');
+      if (p.finalStageCompleted !== undefined && typeof p.finalStageCompleted !== 'boolean') fail('progression.finalStageCompleted must be boolean');
       if (p.difficulty !== undefined && p.difficulty !== input.difficulty) fail('Top-level and progression difficulty must match');
     }
     if (!isInt(input.score, 0, this.limits.maxScore)) fail('score is invalid');
@@ -147,7 +148,7 @@ export class SaveManager {
     }
     if (isObject(input.gameplayState) && input.gameplayState.world !== undefined && input.gameplayState.world !== null) {
       const world = input.gameplayState.world;
-      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || (world.bonusIndex !== undefined && !isInt(world.bonusIndex,1,7)) || !input.progression?.unlockedLevels?.includes(world.level) ||
+      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || (world.bonusIndex !== undefined && !isInt(world.bonusIndex,1,7)) || (world.finalStage !== undefined && typeof world.finalStage !== 'boolean') || !input.progression?.unlockedLevels?.includes(world.level) ||
           typeof world.elapsed !== 'number' || !Number.isFinite(world.elapsed) || world.elapsed < 0 ||
           typeof world.cameraX !== 'number' || !Number.isFinite(world.cameraX) || world.cameraX < 0 ||
           typeof world.completed !== 'boolean' || !Array.isArray(world.collectibles) ||

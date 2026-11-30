@@ -1,4 +1,4 @@
-import { createLevel, createBonusLevel } from './levels.js';
+import { createLevel, createBonusLevel, createFinalLevel } from './levels.js';
 import { GAME_CONFIG } from '../game-config.js';
 import { LevelRenderer } from './LevelRenderer.js';
 import { CombatResolver } from './CombatResolver.js';
@@ -75,7 +75,8 @@ export class WorldSystem {
     if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).some(n=>!owned.has(n))) throw new Error('Collect all 21 badges to unlock the Seven Echoes');
     this.progression.unlockBonusCampaign(); return this.#startLevelData(createBonusLevel(index),true);
   }
-  #startLevelData(level,isBonus) {
+  startFinalLevel() { if(!this.progression.isFinalStageUnlocked?.()) throw new Error('Complete all seven Echo stages to unlock The Convergence'); return this.#startLevelData(createFinalLevel(),false,true); }
+  #startLevelData(level,isBonus,isFinal=false) {
     const number=level.number; if(!isBonus)this.progression.setCurrentLevel(number);
     this.encounters.clearEnemies();
     this.level = level;
@@ -107,15 +108,15 @@ export class WorldSystem {
     this.player.physics.gravity = level.gravity;
     this.player.physics.resetTransientState?.();
     this.player.setInvulnerable(900);
-    this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null });
+    this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null, finalStage:isFinal });
     this.encounters.spawnEnemies({
       level: number,
       difficulty: this.progression.difficulty,
       platforms: level.platforms,
       spawnPoints: level.enemySpawnPoints
     });
-    this.ui?.showGameplay?.({ level:isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name });
-    this.ui?.updateHUD?.({ level:isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name, difficulty:this.progression.difficulty });
+    this.ui?.showGameplay?.({ level:isFinal?'FINAL':isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name });
+    this.ui?.updateHUD?.({ level:isFinal?'FINAL':isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name, difficulty:this.progression.difficulty });
     return level;
   }
 
@@ -251,7 +252,7 @@ export class WorldSystem {
   #completeLevel(bossId = null) {
     if (this.completed || !this.level) return false;
     this.completed = true;
-    const result = this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
+    const result = this.level.finalStage ? this.progression.completeFinalStage() : this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
       level: this.level.number,
       difficulty: this.progression.difficulty,
       score: this.score.getScore(),
@@ -261,7 +262,8 @@ export class WorldSystem {
     this.state.status = 'victory';
     if (result.newlyUnlocked?.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
     this.events.emit('level.completed', result);
-    if (this.level.bonus) this.ui?.showBonusVictory?.({bonusIndex:this.level.bonusIndex,bossId,playerName:this.player.name});
+    if (this.level.finalStage) this.ui?.showFinalEnding?.({playerName:this.player.name,convergence:true});
+    else if (this.level.bonus) this.ui?.showBonusVictory?.({bonusIndex:this.level.bonusIndex,bossId,playerName:this.player.name});
     else if (this.level.number === GAME_CONFIG.progression.totalLevels) this.ui?.showFinalEnding?.({ playerName: this.player.name });
     else if (bossId) this.ui?.showBossVictory?.({ level: this.level.number, bossId, playerName: this.player.name });
     else this.ui?.showVictory?.({ level: this.level.number, playerName: this.player.name });
@@ -272,7 +274,7 @@ export class WorldSystem {
     if (!this.level) return null;
     return {
       level: this.level.number,
-      ...(this.level.bonus?{bonusIndex:this.level.bonusIndex}:{}),
+      ...(this.level.bonus?{bonusIndex:this.level.bonusIndex}:{}), ...(this.level.finalStage?{finalStage:true}:{}),
       elapsed: this.elapsed,
       cameraX: this.cameraX,
       completed: this.completed,
@@ -284,13 +286,13 @@ export class WorldSystem {
   validateSnapshot(snapshot) {
     if (snapshot == null) return true;
     if (!snapshot || !Number.isInteger(snapshot.level) || snapshot.level < 1 || snapshot.level > GAME_CONFIG.progression.totalLevels ||
-        (snapshot.bonusIndex!==undefined&&(!Number.isInteger(snapshot.bonusIndex)||snapshot.bonusIndex<1||snapshot.bonusIndex>7)) || !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
+        (snapshot.bonusIndex!==undefined&&(!Number.isInteger(snapshot.bonusIndex)||snapshot.bonusIndex<1||snapshot.bonusIndex>7)) || (snapshot.finalStage!==undefined&&typeof snapshot.finalStage!=='boolean') || !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
         !Number.isFinite(snapshot.cameraX) || snapshot.cameraX < 0 ||
         typeof snapshot.completed !== 'boolean' || !Array.isArray(snapshot.collectibles) ||
         !snapshot.encounter || typeof snapshot.encounter !== 'object') {
       throw new TypeError('Invalid saved world state');
     }
-    const expected = snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
+    const expected = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const expectedItems = new Map(expected.collectibles.map(item => [item.id, item]));
     if (snapshot.collectibles.length !== expected.collectibles.length ||
         snapshot.collectibles.some(item => !item || !expectedItems.has(item.id) || typeof item.collected !== 'boolean') ||
@@ -323,7 +325,7 @@ export class WorldSystem {
       return true;
     }
     this.validateSnapshot(snapshot);
-    const level = snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
+    const level = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const collected = new Map(snapshot.collectibles.map(item => [item.id, item.collected]));
     this.collectibleState = new Set([...collected].filter(([,isCollected]) => isCollected).map(([id]) => id));
     this.level = level;

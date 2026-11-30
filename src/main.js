@@ -36,7 +36,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('bonusLife.collected', () => audio.playSound('bonusLife'));
     bus.on('player.damaged', () => audio.playSound('playerDamage'));
     bus.on('checkpoint.activated', () => audio.playSound('checkpoint'));
-    bus.on('level.started', ({bonus,bonusIndex}) => bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic());
+    bus.on('level.started', ({bonus,bonusIndex,finalStage}) => finalStage ? audio.playConvergenceMusic() : bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic());
     bus.on('boss.started', ({ bossId }) => audio.playBossMusic(bossId));
     bus.on('boss.damaged', () => audio.playSound('bossDamage'));
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
@@ -103,8 +103,9 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const world = new WorldSystem({ canvas, player, state, events: bus, progression, score, lives, powerUps, checkpoints, profile: playerProfile, ui: null });
   const startLevel = level => { input.releaseAll(); const result = world.startLevel(level); onStartLevel?.(level); return result; };
   const startBonusLevel=index=>{input.releaseAll();const result=world.startBonusLevel(index);onStartBonusLevel?.(index);return result;};
+  const startFinalLevel=()=>{input.releaseAll();return world.startFinalLevel();};
   const returnToMenu = () => { world.stop(); onMainMenu?.(); };
-  const ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
+  const ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
   world.ui = ui;
   ui?.showMainMenu();
   const keyActions = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'dropThrough', KeyS: 'dropThrough', KeyX: 'shoot', KeyF: 'shoot' };
@@ -162,7 +163,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   return {
     config: GAME_CONFIG, state, events: bus, player, profile: playerProfile, checkpoints, powerUps, lives, score, progression, saves, audio, ui, input, world,
     startLevel,
-    startBonusLevel,
+    startBonusLevel, startFinalLevel,
     registerSystem(system) { if (!system || typeof system !== 'object') throw new TypeError('System must be an object'); systems.push(system); return () => { const i = systems.indexOf(system); if (i >= 0) systems.splice(i,1); }; },
     start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; raf = requestAnimationFrame(frame); return true; },
     stop() { running = false; if (raf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); raf = null; previous = null; input.releaseAll(); },
