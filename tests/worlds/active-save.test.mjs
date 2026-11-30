@@ -281,3 +281,19 @@ test('malformed null world snapshots return validation errors instead of throwin
     assert.ok(result.errors.length > 0);
   } finally { game.dispose(); }
 });
+
+
+test('malformed finale completion lists are rejected without throwing', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.progression.unlockAllLevels();
+    game.startLevel(21);
+    const save = game.saves.createSave();
+    save.gameplayState.world.finalStage = true;
+    save.progression.bonusCampaignUnlocked = true;
+    save.progression.completedBonusLevels = 7;
+    const result = game.saves.validateSave(save);
+    assert.equal(result.valid, false);
+    assert.ok(result.errors.length > 0);
+  } finally { game.dispose(); }
+});
