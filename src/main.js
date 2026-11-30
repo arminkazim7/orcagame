@@ -43,7 +43,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const powerUps = new PowerUpManager({ player, events: bus });
   const lives = new LifeManager({ player, powerUps, checkpoints, events: bus, levelStart: { ...GAME_CONFIG.gameplay.levelStart } });
   const score = new ScoreManager({ lives, events: bus });
-  const progression = new ProgressionManager({ events: bus, totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, characterTypes: GAME_CONFIG.playableCharacters.map(c => c.id), bossUnlocks: BOSS_UNLOCKS, orcalordRequiresAllHard: true });
+  const progression = new ProgressionManager({ events: bus, totalLevels: TOTAL_LEVELS, bossUnlocks: BOSS_UNLOCKS, orcalordRequiresAllHard: GAME_CONFIG.progression.orcalordRequiresAllHard });
   const paletteHex = { classic: '#101820', midnight: '#142d50', teal: '#075b62', rose: '#553448', gold: '#56451b' };
   const badgeCollection = sanitizeBadges(profile.badges);
   const playerProfile = Object.defineProperties({}, {
@@ -89,7 +89,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
         player.physics.resetTransientState?.();
         player.shootWasDown = false;
         ui?.showGameplay?.({ level: world.levelLabel, world: world.level.world.name });
-        ui?.updateHUD?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name, difficulty: progression.difficulty });
+        ui?.updateHUD?.({ level: world.levelLabel, world: world.level.world.name, difficulty: progression.difficulty });
       } else {
         ui?.showMainMenu?.();
       }
@@ -132,7 +132,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       if (state.gameplay.paused) {
         state.gameplay.paused = false;
         audio?.resumeAudio?.();
-        ui.showGameplay({ level: world.level.number, world: world.level.world.name });
+        ui.showGameplay({ level: world.levelLabel, world: world.level.world.name });
       } else ui.showPauseMenu();
       return;
     }
