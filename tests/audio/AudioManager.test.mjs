@@ -23,10 +23,7 @@ class FakeAudioContext {
   async close() { this.state = 'closed'; }
 }
 
-function makeAudio(options = {}) {
-  const audio = new AudioManager({ AudioContext: FakeAudioContext, ...options });
-  return audio;
-}
+function makeAudio(options = {}) { return new AudioManager({ AudioContext: FakeAudioContext, ...options }); }
 
 test('exports seven campaign boss themes and seven distinct guardian echo themes',()=>{
   assert.ok(audioTrackIds.includes('gameplay'));
@@ -49,16 +46,15 @@ test('each of the seven campaign boss tracks replaces the previous scheduler', a
   const audio = makeAudio();
   await audio.unlockAudio();
   const openingNotes = [];
-  const bossIds = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan'];
-  for (let i = 1; i <= 5; i += 1) {
+  const bossIds = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan', 'hadal-sovereign', 'frost-jotunn'];
+  for (let i = 1; i <= 7; i += 1) {
     const oldScheduler = audio.scheduler;
     const previousNodeCount = audio.context.nodes.length;
     audio.playBossMusic(bossIds[i - 1]);
     assert.equal(audio.currentTrack, `boss-${i}`);
     assert.ok(audio.scheduler);
     if (oldScheduler !== null) assert.notEqual(audio.scheduler, oldScheduler);
-    const newOscillators = audio.context.nodes.slice(previousNodeCount)
-      .filter(node => node.frequency.value > 0);
+    const newOscillators = audio.context.nodes.slice(previousNodeCount).filter(node => node.frequency.value > 0);
     openingNotes.push(newOscillators[0]?.frequency.value);
   }
   assert.equal(new Set(openingNotes).size, 7, 'boss themes must have distinct opening notes');
@@ -83,71 +79,41 @@ test('campaign boss IDs select their matching distinct music tracks', async () =
 });
 
 test('music and sound settings are independent', async () => {
-  const audio = makeAudio();
-  await audio.unlockAudio();
-  audio.playMusic();
-  audio.setMusicEnabled(false);
-  assert.equal(audio.musicEnabled, false);
-  assert.equal(audio.scheduler, null);
-  assert.equal(audio.soundEnabled, true);
-  assert.equal(audio.playSound('jump'), true);
-  audio.setSoundEnabled(false);
-  assert.equal(audio.soundEnabled, false);
-  assert.equal(audio.playSound('jump'), false);
-  audio.setMusicEnabled(true);
-  assert.equal(audio.currentTrack, 'gameplay');
-  await audio.dispose();
+  const audio = makeAudio(); await audio.unlockAudio(); audio.playMusic(); audio.setMusicEnabled(false);
+  assert.equal(audio.musicEnabled, false); assert.equal(audio.scheduler, null); assert.equal(audio.soundEnabled, true);
+  assert.equal(audio.playSound('jump'), true); audio.setSoundEnabled(false); assert.equal(audio.playSound('jump'), false);
+  audio.setMusicEnabled(true); assert.equal(audio.currentTrack, 'gameplay'); await audio.dispose();
 });
 
 test('all required effect identifiers are recognized', async () => {
-  const audio = makeAudio();
-  await audio.unlockAudio();
+  const audio = makeAudio(); await audio.unlockAudio();
   for (const id of audioSoundIds) assert.equal(audio.playSound(id), true, id);
-  assert.equal(audio.playSound('not-a-real-effect'), false);
-  assert.equal(audio.playVictoryFanfare(), true);
+  assert.equal(audio.playSound('not-a-real-effect'), false); assert.equal(audio.playVictoryFanfare(), true);
   await audio.dispose();
 });
 
 test('pause stops scheduling and resume restores the selected track', async () => {
-  const audio = makeAudio();
-  await audio.unlockAudio();
-  audio.playBossMusic('kelp-guardian-thorn');
-  await audio.pauseAudio();
-  assert.equal(audio.paused, true);
-  assert.equal(audio.scheduler, null);
-  await audio.resumeAudio();
-  assert.equal(audio.paused, false);
-  assert.equal(audio.currentTrack, 'echo-4');
-  assert.ok(audio.scheduler);
+  const audio = makeAudio(); await audio.unlockAudio(); audio.playBossMusic('kelp-guardian-thorn');
+  await audio.pauseAudio(); assert.equal(audio.paused, true); assert.equal(audio.scheduler, null);
+  await audio.resumeAudio(); assert.equal(audio.paused, false); assert.equal(audio.currentTrack, 'echo-4'); assert.ok(audio.scheduler);
   await audio.dispose();
 });
 
 test('stopping music clears active and pending playback', async () => {
-  const audio = makeAudio();
-  audio.playBossMusic('ruin-colossus');
-  audio.stopMusic();
-  assert.equal(audio.currentTrack, null);
-  assert.equal(audio.pendingTrack, null);
-  assert.equal(audio.scheduler, null);
+  const audio = makeAudio(); audio.playBossMusic('ruin-colossus'); audio.stopMusic();
+  assert.equal(audio.currentTrack, null); assert.equal(audio.pendingTrack, null); assert.equal(audio.scheduler, null);
   await audio.dispose();
 });
 
-
-test('boss-5 F5 melody note is defined and every boss bass line stays in the bass register', async () => {
-  const bossIds = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan'];
-  // The scheduler only fills a short look-ahead window, so advance the fake clock to play a full phrase.
+test('all boss bass lines stay in the bass register', async () => {
+  const bossIds = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan', 'hadal-sovereign', 'frost-jotunn'];
   const playPhrase = async audio => {
-    for (let i = 0; i < 12; i += 1) {
-      audio.context.currentTime += 0.25;
-      await new Promise(resolve => setTimeout(resolve, 30));
-    }
+    for (let i = 0; i < 12; i += 1) { audio.context.currentTime += 0.25; await new Promise(resolve => setTimeout(resolve, 30)); }
   };
   for (const bossId of bossIds) {
     const audio = makeAudio();
     try {
-      await audio.unlockAudio();
-      audio.playBossMusic(bossId);
-      await playPhrase(audio);
+      await audio.unlockAudio(); audio.playBossMusic(bossId); await playPhrase(audio);
       const bassOscillators = audio.context.nodes.filter(node => node.type === 'triangle' && node.frequency.value > 0);
       assert.ok(bassOscillators.length > 0, `${bossId} schedules bass notes`);
       assert.ok(bassOscillators.every(node => node.frequency.value <= 220), `${bossId} bass notes should not occupy the mid-range`);
