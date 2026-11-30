@@ -153,11 +153,22 @@ export class SaveManager {
     }
     if (isObject(input.gameplayState) && input.gameplayState.world !== undefined && input.gameplayState.world !== null) {
       const world = input.gameplayState.world;
-      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || (world.bonusIndex !== undefined && !isInt(world.bonusIndex,1,this.bonusStages)) || (world.finalStage !== undefined && typeof world.finalStage !== 'boolean') || !input.progression?.unlockedLevels?.includes(world.level) ||
+      const bonusIndexValid = world.bonusIndex === undefined ||
+        (isInt(world.bonusIndex, 1, this.bonusStages) && world.level === world.bonusIndex * 3 &&
+          p?.bonusCampaignUnlocked === true);
+      const finalStageValid = world.finalStage === undefined ||
+        (world.finalStage === true && world.bonusIndex === undefined &&
+          world.level === this.totalLevels &&
+          p?.bonusCampaignUnlocked === true &&
+          Array.from({ length: this.bonusStages }, (_, i) => i + 1)
+            .every(index => p.completedBonusLevels?.includes(index)));
+      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) ||
+          !bonusIndexValid || !finalStageValid ||
+          !input.progression?.unlockedLevels?.includes(world.level) ||
           typeof world.elapsed !== 'number' || !Number.isFinite(world.elapsed) || world.elapsed < 0 ||
           typeof world.cameraX !== 'number' || !Number.isFinite(world.cameraX) || world.cameraX < 0 ||
           typeof world.completed !== 'boolean' || !Array.isArray(world.collectibles) ||
-          !isObject(world.encounter)) fail('gameplayState.world is invalid');
+          !isObject(world.encounter)) fail('gameplayState.world is invalid or inconsistent with campaign progression');
       else {
         if (world.collectibles.length > 100 || !world.collectibles.every(item =>
           isObject(item) && typeof item.id === 'string' && typeof item.collected === 'boolean')) fail('gameplayState.world.collectibles is invalid');
