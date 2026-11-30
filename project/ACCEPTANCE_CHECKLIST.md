@@ -1,67 +1,76 @@
 # Final Acceptance Checklist
 
-## Game structure
-- [ ] Exactly 15 regular levels
-- [ ] Exactly five boss encounters
-- [ ] Five visually distinct underwater worlds
-- [ ] Levels have substantial length
-- [ ] Map shows all levels and boss locations
-- [ ] Progression unlocks correctly
-- [ ] Orcalord unlocks everything
+Use this checklist against the integrated game in `src/`. Keep browser-only items unchecked until they have been exercised in a real browser. Automated test success alone does not establish release acceptance.
+
+## Campaign structure
+- [ ] Exactly 21 regular campaign levels across seven worlds (three levels per world)
+- [ ] Seven distinct campaign guardians, one per world
+- [ ] Every regular level has one unique, reachable campaign badge
+- [ ] Every regular course uses the intended five-section, 24,000-world-unit layout
+- [ ] Expedition Atlas shows all 21 levels, world boundaries, unlock states and guardian locations
+- [ ] Level completion unlocks the next regular level without duplicating completion rewards
+- [ ] All seven worlds are visually distinct and authored as intended
+- [ ] Seven guardian-echo stages unlock only after all 21 campaign badges are collected
+- [ ] Echo stages are replayable and do not award duplicate campaign badges
+- [ ] The Convergence unlocks only after all seven echo stages are completed
+- [ ] The Primordial Convergence has a complete multi-phase finale and records final completion
 
 ## Difficulty and progression
-- [ ] Easy and Hard work
-- [ ] Hard spawns more enemies
-- [ ] Hard bosses have exactly twice the health
-- [ ] Hard completion upgrades green to gold
-- [ ] Easy completion never downgrades gold
-- [ ] Difficulty can change during recovery
+- [ ] Easy and Hard modes work throughout regular and bonus encounters
+- [ ] Hard mode applies the intended enemy difficulty/count changes
+- [ ] Hard guardian health and attack tuning match the documented design
+- [ ] Hard completion awards permanent Gold for that level
+- [ ] Easy completion never removes an earned Gold result
+- [ ] Difficulty changes are limited to setup and the permitted completion/recovery screens
+- [ ] Boss unlocks and defeated-boss records remain consistent with level completion
+- [ ] Orcalord unlock follows the configured all-Hard campaign requirement
 
-## Movement and platforms
-- [ ] Keyboard controls work
-- [ ] Touch controls work
-- [ ] Shooting works
-- [ ] Solid platforms block traversal
-- [ ] One-way platforms allow landing and upward passage
-- [ ] Down+Jump works only on one-way platforms
+## Movement, collision and controls
+- [ ] Keyboard movement, jump, drop-through and shooting work
+- [ ] Touch controls support simultaneous inputs and release safely on cancellation/blur
+- [ ] Solid platforms block traversal; one-way platforms allow upward passage and downward landing
+- [ ] Down+Jump drops through one-way platforms without dropping through solid terrain
+- [ ] Long frames are sub-stepped without tunnelling through platforms or hazards
+- [ ] Falling through a world gap costs a life and respawns safely
+- [ ] Pause, visibility changes and focus loss cannot leave controls stuck
+- [ ] All three playable characters move and animate correctly
 
-## Combat
-- [ ] Enemies patrol and can be defeated
-- [ ] Boss health bars, attacks, projectiles, damage, and defeat work
+## Combat and encounters
+- [ ] All eight regular enemy types spawn, move and attack as authored
+- [ ] Enemy contact damages the player; stomp/shoot defeat rules work
+- [ ] All seven campaign guardians have distinct, readable attack patterns
+- [ ] All seven empowered echoes use their intended enhanced patterns
+- [ ] The Primordial Convergence cycles through its intended multi-phase attack patterns
+- [ ] Boss health, damage feedback, defeat events and victory transitions work
+- [ ] Enemy, boss and player collision remain correct across all 21 regular levels and bonus/final stages
 
-## Power-ups and lives
-- [ ] Sea Berry, Golden Krill, Bubble Shell work
-- [ ] Only one power-up active; new item replaces old
-- [ ] Power-ups persist across levels and clear on all-lives-lost
-- [ ] Bonus Life grants exactly one life
-- [ ] Every 10,000 points grants exactly one extra life
-- [ ] No score milestone awards twice
-- [ ] HUD bonus progress is correct
-- [ ] Save preserves life count and threshold
+## Collectibles, lives and checkpoints
+- [ ] Sea Berry, Golden Krill and Bubble Shell apply their intended effects
+- [ ] Only one protective power-up is active; replacement and protection consumption work
+- [ ] Power-up state persists across level transitions and clears on all-lives-lost recovery
+- [ ] Bonus Life grants exactly one life and cannot be collected twice
+- [ ] Every crossed 10,000-point threshold grants exactly one extra life
+- [ ] Score milestones cannot be awarded twice after save/load
+- [ ] Every checkpoint is reachable and restores the correct position
+- [ ] Recovery restores three lives, preserves score/progression and returns the player to a safe floor
 
-## Recovery and checkpoints
-- [ ] Three starting lives
-- [ ] Death counter increments
-- [ ] Recovery restores three lives
-- [ ] Score and progression are preserved
-- [ ] Checkpoints work
-- [ ] Difficulty can change during recovery
+## UI, profile and audio
+- [ ] Setup validates and applies player name, colour, character and difficulty
+- [ ] HUD shows the correct world, level, mode, lives, score, next-life progress and boss health
+- [ ] Profile shows all 21 badges and pauses/resumes gameplay safely
+- [ ] Expedition Atlas, pause, recovery, victory, bonus and final-stage screens navigate correctly
+- [ ] Mobile layout and touch controls are usable at supported viewport sizes
+- [ ] Gameplay, seven guardian themes, seven echo remixes and Convergence music select correctly
+- [ ] Music/effect toggles and browser user-gesture audio activation work
+- [ ] Victory animations match the selected character and encounter
 
-## Audio and victory
-- [ ] Gameplay music loops
-- [ ] Five distinct boss tracks and transitions work
-- [ ] Jump sound and completion fanfare work
-- [ ] Audio toggles work
-- [ ] All 15 levels trigger distinct actual victory animations
-- [ ] Player name appears on victory screens
-- [ ] Final boss triggers proper ending
-
-## Save/Load and delivery
-- [ ] JSON download/upload work
-- [ ] Invalid saves rejected safely
-- [ ] All required state preserved
-- [ ] Five worlds and 15 levels visually varied
-- [ ] Mobile layout usable
-- [ ] No critical JavaScript errors
-- [ ] Final HTML opens directly without a server
-- [ ] Tests executed and results reported
+## Save/load, build and release
+- [ ] Portable save uses the current schema version and preserves profile, progression, score, lives, power-ups, checkpoints and active-world state
+- [ ] Valid saves round-trip without changing gameplay state unexpectedly
+- [ ] Invalid, oversized, malformed and unsupported-version saves are rejected without partial mutation
+- [ ] Save download and file-picker load work in a real browser
+- [ ] `npm test`, `npm run check` and `npm run build` pass from `src/`
+- [ ] GitHub Actions passes for the exact release commit and publishes the standalone HTML artifact
+- [ ] Standalone HTML launches and plays without runtime network dependencies
+- [ ] No critical JavaScript errors or unhandled promise rejections occur during a complete playthrough
+- [ ] Browser acceptance has been recorded for all worlds, guardians, echoes, finale, input modes, audio, save/load and responsive layout
