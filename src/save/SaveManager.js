@@ -1,4 +1,7 @@
 export const SAVE_VERSION = 3;
+export const DEFAULT_TOTAL_LEVELS = 21;
+export const DEFAULT_BONUS_STAGES = 7;
+export const DEFAULT_CHARACTER_TYPES = Object.freeze(['orca', 'raccoon', 'octopus']);
 export const DEFAULT_SAVE_LIMITS = Object.freeze({ maxLives: 99, maxScore: 2_000_000_000, maxDeathCount: 2_000_000_000, maxLevels: 1000, maxGameplayBytes: 1_000_000 });
 const POWER_UP_IDS = new Set(['sea-berry', 'golden-krill', 'bubble-shell']);
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -43,11 +46,13 @@ function migrateProgressionBossIds(progression) {
 /** Portable, manually transferable JSON save service. Browser APIs are used only by download/picker methods. */
 export class SaveManager {
   constructor({ player = null, progression = null, lives = null, score = null, powerUps = null, checkpoints = null,
-    profile = {}, getGameplayState = null, setGameplayState = null, validateGameplayState = null, totalLevels = null, limits = {} } = {}) {
+    profile = {}, getGameplayState = null, setGameplayState = null, validateGameplayState = null, totalLevels = null, limits = {}, bonusStages = DEFAULT_BONUS_STAGES, characterTypes = DEFAULT_CHARACTER_TYPES } = {}) {
     this.player = player; this.progression = progression; this.lives = lives; this.score = score;
     this.powerUps = powerUps; this.checkpoints = checkpoints; this.profile = profile;
     this.getGameplayState = getGameplayState; this.setGameplayState = setGameplayState; this.validateGameplayState = validateGameplayState;
-    this.totalLevels = totalLevels ?? progression?.totalLevels ?? 25;
+    this.totalLevels = totalLevels ?? progression?.totalLevels ?? DEFAULT_TOTAL_LEVELS;
+    this.bonusStages = bonusStages;
+    this.characterTypes = [...characterTypes];
     this.limits = { ...DEFAULT_SAVE_LIMITS, ...limits };
   }
   getSaveVersion() { return SAVE_VERSION; }
@@ -95,7 +100,7 @@ export class SaveManager {
     else {
       if (typeof input.player.name !== 'string' || !input.player.name.trim() || input.player.name.length > 32) fail('player.name must be 1–32 characters');
       if (typeof input.player.colour !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(input.player.colour)) fail('player.colour must be a six-digit hex colour');
-      if (input.player.characterType !== undefined && !['orca','raccoon','octopus'].includes(input.player.characterType)) fail('player.characterType is invalid');
+      if (input.player.characterType !== undefined && !this.characterTypes.includes(input.player.characterType)) fail('player.characterType is invalid');
       if (input.player.badges !== undefined && (!Array.isArray(input.player.badges) || input.player.badges.length > this.totalLevels || !input.player.badges.every(n => isInt(n,1,this.totalLevels)) || new Set(input.player.badges).size !== input.player.badges.length)) fail('player.badges must contain unique level numbers within the campaign');
     }
     if (!['easy', 'hard'].includes(input.difficulty)) fail('difficulty must be easy or hard');
@@ -124,7 +129,7 @@ export class SaveManager {
       if (Array.isArray(p.defeatedBosses)) for (const id of p.defeatedBosses) if (!p.unlockedBosses?.includes(id)) fail(`Defeated boss ${id} must be unlocked`);
       if (typeof p.orcalordUnlocked !== 'boolean') fail('progression.orcalordUnlocked must be boolean');
       if (p.bonusCampaignUnlocked !== undefined && typeof p.bonusCampaignUnlocked !== 'boolean') fail('progression.bonusCampaignUnlocked must be boolean');
-      if (p.completedBonusLevels !== undefined && (!Array.isArray(p.completedBonusLevels) || !p.completedBonusLevels.every(n => isInt(n,1,7)) || new Set(p.completedBonusLevels).size !== p.completedBonusLevels.length)) fail('progression.completedBonusLevels is invalid');
+      if (p.completedBonusLevels !== undefined && (!Array.isArray(p.completedBonusLevels) || !p.completedBonusLevels.every(n => isInt(n,1,this.bonusStages)) || new Set(p.completedBonusLevels).size !== p.completedBonusLevels.length)) fail('progression.completedBonusLevels is invalid');
       if (p.finalStageCompleted !== undefined && typeof p.finalStageCompleted !== 'boolean') fail('progression.finalStageCompleted must be boolean');
       if (p.difficulty !== undefined && p.difficulty !== input.difficulty) fail('Top-level and progression difficulty must match');
     }
@@ -148,7 +153,7 @@ export class SaveManager {
     }
     if (isObject(input.gameplayState) && input.gameplayState.world !== undefined && input.gameplayState.world !== null) {
       const world = input.gameplayState.world;
-      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || (world.bonusIndex !== undefined && !isInt(world.bonusIndex,1,7)) || (world.finalStage !== undefined && typeof world.finalStage !== 'boolean') || !input.progression?.unlockedLevels?.includes(world.level) ||
+      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || (world.bonusIndex !== undefined && !isInt(world.bonusIndex,1,this.bonusStages)) || (world.finalStage !== undefined && typeof world.finalStage !== 'boolean') || !input.progression?.unlockedLevels?.includes(world.level) ||
           typeof world.elapsed !== 'number' || !Number.isFinite(world.elapsed) || world.elapsed < 0 ||
           typeof world.cameraX !== 'number' || !Number.isFinite(world.cameraX) || world.cameraX < 0 ||
           typeof world.completed !== 'boolean' || !Array.isArray(world.collectibles) ||
@@ -269,7 +274,20 @@ export class SaveManager {
     return { progression: this.progression?.serialize?.(), lives: this.lives?.serialize?.(), score: this.score?.serialize?.(), powerUps: this.powerUps?.serialize?.(), checkpoints: this.checkpoints?.serialize?.(), profile: this.profile ? clone(this.profile) : null, player: capturePlayer(this.player), gameplayState: this.getGameplayState?.() ?? null };
   }
   #restoreRollback(s) {
-    try { if (s.progression) this.progression?.deserialize?.(s.progression); if (s.lives) this.lives?.deserialize?.(s.lives); if (s.score) this.score?.deserialize?.(s.score); if (s.checkpoints !== undefined) this.checkpoints?.deserialize?.(s.checkpoints); if (s.powerUps) (this.powerUps?.restore ?? this.powerUps?.deserialize)?.call(this.powerUps, s.powerUps); if (s.profile && this.profile) Object.assign(this.profile, s.profile); if (s.player && this.player) restorePlayer(this.player, s.player); if (s.gameplayState !== null) this.setGameplayState?.(s.gameplayState); } catch { /* rollback is best-effort; validation prevents ordinary invalid-state failures */ }
+    try {
+      if (s.progression) this.progression?.deserialize?.(s.progression);
+      if (s.lives) this.lives?.deserialize?.(s.lives);
+      if (s.score) this.score?.deserialize?.(s.score);
+      if (s.checkpoints !== undefined) this.checkpoints?.deserialize?.(s.checkpoints);
+      if (s.powerUps) (this.powerUps?.restore ?? this.powerUps?.deserialize)?.call(this.powerUps, s.powerUps);
+      if (s.profile && this.profile) Object.assign(this.profile, s.profile);
+      if (s.player && this.player) restorePlayer(this.player, s.player, this.characterTypes);
+      if (s.gameplayState !== null) this.setGameplayState?.(s.gameplayState);
+      return true;
+    } catch (error) {
+      console.error('[SaveManager] rollback failed:', error);
+      return false;
+    }
   }
 }
 function defaultProgression(totalLevels) { return { totalLevels, currentLevel: 1, difficulty: 'easy', unlockedLevels: [1], completedLevels: {}, records: { easy: {}, hard: {} }, goldLevels: [], unlockedBosses: [], defeatedBosses: [], orcalordUnlocked: false }; }
@@ -283,12 +301,12 @@ function capturePlayer(player) {
   }
   return state;
 }
-function restorePlayer(player, state) {
+function restorePlayer(player, state, characterTypes = DEFAULT_CHARACTER_TYPES) {
   if (!isObject(state)) throw new TypeError('gameplayState.player must be an object');
   for (const key of ['x', 'y', 'vx', 'vy', 'rotation']) if (state[key] !== undefined && (typeof state[key] !== 'number' || !Number.isFinite(state[key]) || Math.abs(state[key]) > 1e7)) throw new TypeError(`Invalid player ${key}`);
   for (const key of ['grounded']) if (state[key] !== undefined && typeof state[key] !== 'boolean') throw new TypeError(`Invalid player ${key}`);
   for (const key of ['facing', 'animationState']) if (state[key] !== undefined && typeof state[key] !== 'string') throw new TypeError(`Invalid player ${key}`);
-  if (state.characterType !== undefined && !['orca','raccoon','octopus'].includes(state.characterType)) throw new TypeError('Invalid player characterType');
+  if (state.characterType !== undefined && !characterTypes.includes(state.characterType)) throw new TypeError('Invalid player characterType');
   // Never merge untrusted save objects into the live player. In particular,
   // Object.assign would honor an own "__proto__" property from parsed JSON.
   const allowedKeys = ['x', 'y', 'vx', 'vy', 'grounded', 'facing', 'rotation', 'animationState', 'characterType'];
