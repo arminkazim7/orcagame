@@ -160,8 +160,9 @@ export class SaveManager {
         (world.finalStage === true && world.bonusIndex === undefined &&
           world.level === this.totalLevels &&
           p?.bonusCampaignUnlocked === true &&
+          Array.isArray(p.completedBonusLevels) &&
           Array.from({ length: this.bonusStages }, (_, i) => i + 1)
-            .every(index => p.completedBonusLevels?.includes(index))));
+            .every(index => p.completedBonusLevels.includes(index))));
       if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) ||
           !bonusIndexValid || !finalStageValid ||
           !input.progression?.unlockedLevels?.includes(world.level) ||
