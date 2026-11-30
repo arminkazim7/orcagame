@@ -1,37 +1,105 @@
 # Orca Adventure Shared Interface Contract
 
-**Owner:** Agent 0 · **Contract version:** 1.0.0 · **State schema:** 1
+**Contract:** 1.0.0 · **Runtime state version:** 1 · **Portable save version:** 3
 
-## Runtime decisions
-- HTML5 Canvas 2D, JavaScript ES modules, CSS; no runtime third-party dependencies.
-- One `createGameRuntime()` composition root, one `EventBus`, one mutable `gameState` snapshot, and one requestAnimationFrame loop using delta time in seconds.
-- World coordinates are pixels, origin at world top-left, positive X right / positive Y down. Camera offsets are render-only. Physics values use pixels and seconds.
-- Systems register with the runtime and expose optional `update(dt, state, events)` and `render(ctx, state, events)` methods. No specialist may create a second loop.
-- Stable level IDs are integers 1–15. World IDs: `coral-cove`, `kelp-forest`, `arctic-depths`, `sunken-ruins`, `abyssal-reach`. Boss IDs are defined in `game-config.js`.
-- Difficulty IDs: `easy`, `hard`. Power-up IDs: `sea-berry`, `golden-krill`, `bubble-shell`.
+This contract describes the integrated game in `src/`. Source code is authoritative when an implementation detail changes; update this document alongside public contract changes.
+
+## Runtime composition
+
+- Browser application: HTML Canvas 2D, CSS and JavaScript ES modules.
+- Composition root: `createGameRuntime()` in `src/main.js`.
+- One shared `EventBus`, one mutable app-state snapshot from `createGameState()`, and one requestAnimationFrame loop.
+- The campaign runtime is composed from the player, progression managers, save manager, audio manager, UI manager and `WorldSystem`.
+- The reusable modules in `src/engine/` are not automatically the active campaign loop, camera or collision implementation.
+- No subsystem should create a second application loop.
+
+## Canonical campaign identifiers
+
+The canonical configuration is `src/game-config.js`.
+
+- Regular level IDs: integers **1–21**.
+- World IDs, in campaign order: `coral-coast`, `sunken-ruins`, `deep-sea-trench`, `kelp-forest`, `arctic-ice-shelf`, `hadal-depths`, `nordic-realms`.
+- Three regular levels belong to each world; each world has one guardian encounter.
+- Guardian IDs: `coral-warden`, `ruin-colossus`, `abyss-emperor`, `kelp-guardian`, `ice-leviathan`, `hadal-sovereign`, `frost-jotunn`.
+- Bonus campaign: seven echo stages, separate from regular level IDs and campaign badge rewards.
+- Final stage ID: `final-convergence`; final boss ID: `primordial-convergence`.
+- Difficulty IDs: `easy`, `hard`.
+- Character IDs: `orca`, `raccoon`, `octopus`.
+- Power-up IDs: `sea-berry`, `golden-krill`, `bubble-shell`.
+
+## Coordinate and simulation rules
+
+- World coordinates use pixels, origin at the world top-left, positive X right and positive Y down.
+- Physics values use pixels and seconds.
+- The canonical physics tuning (including world dimensions and maximum sub-step) is in `GAME_CONFIG.physics`; do not duplicate numeric tuning in new systems.
+- Camera offsets are render/world-view state, not a second source of player world coordinates.
+- `main.js` bounds frame delta and divides simulation updates into sub-steps using `GAME_CONFIG.physics.maxStep`.
 
 ## Ownership
-- `game-state.js` creates the app snapshot. Domain managers remain authoritative for their own serializable state; sync to snapshot at integration boundaries, do not maintain duplicate manager instances.
-- `event-bus.js` owns synchronous event dispatch. `on` returns an unsubscribe function; `off`, `once`, `emit`, `clear` are supported.
-- Agent 2 owns player internals; Agent 5 owns progression; Agent 7 owns audio; Agent 8 owns save serialization. Agent 0 composes them, not rewrites them.
-- Engine/world/enemy/UI modules must consume the runtime's player, event bus, coordinate system, and loop.
 
-## Event contract v1
-`player.jump`, `player.dropThrough`, `player.shoot`, `player.damaged`, `player.protectionConsumed`, `player.recovered`, `enemy.defeated`, `powerup.collected`, `powerup.applied`, `powerup.consumed`, `bonusLife.collected`, `checkpoint.activated`, `level.completed`, `boss.started`, `boss.damaged`, `boss.defeated`, `difficulty.changed`, `player.victoryAnimationStarted`, `player.victoryAnimationComplete`.
+- `game-state.js` creates the shared application snapshot. Domain managers remain authoritative for their own serializable state; the composition root synchronizes UI-facing mirrors at integration boundaries.
+- `event-bus.js` owns synchronous event dispatch. `on` returns an unsubscribe function; `off`, `once`, `emit`, `clear` and listener counting are supported.
+- The player owns movement/animation state; progression managers own lives, score, checkpoints, power-ups and campaign progression.
+- `WorldSystem` owns active-level lifecycle, collectibles, encounters and world serialization/restoration.
+- `SaveManager` validates the complete portable save before applying it. Pass the same live manager instances used by the runtime; do not construct duplicate managers for save operations.
+- UI and audio consume the runtime and shared events; they must not maintain competing campaign progression state.
 
-Event payloads are plain JSON-compatible objects (never wrapped in a redundant `{ type, ...payload }` envelope). Agent-local colon-style combat events must be normalized to the dotted shared IDs at the WorldSystem boundary. `player.damaged` is emitted only when Orca damage is actually applied (not while invulnerable or when protection absorbs the hit), and progression consumes it exactly once. Producers emit once per actual occurrence. `level.completed` includes `{ level, difficulty, score, newlyUnlocked, gold, ... }`; `boss.started` includes `{ bossId }`. Audio listens to the above exact IDs. Do not repurpose `powerup.collected` for Bonus Life; use `bonusLife.collected` and map it to the `bonusLife` audio effect.
+## Event contract
 
-## Initialization order
-1. `EventBus` and shared state.
-2. Player.
-3. Checkpoint and power-up managers.
-4. Life manager, score manager, progression manager.
-5. Save manager and audio manager.
-6. World, enemy, UI and input systems.
-7. Start audio only after a user gesture; start the central loop once.
+Event names are dotted identifiers. Producers emit plain payload objects, not a redundant `{ type, ...payload }` envelope. Important shared events include:
+
+`player.jump`, `player.shoot`, `player.damaged`, `player.protectionConsumed`, `player.recovered`, `enemy.defeated`, `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `checkpoint.activated`, `score.changed`, `life.gained`, `life.lost`, `difficulty.changed`, `level.started`, `level.completed`, `boss.started`, `boss.damaged`, `boss.defeated`, `boss.unlocked`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked`, `final-stage.completed`.
+
+- `player.damaged` represents applied damage, not a blocked hit while invulnerable or a hit absorbed by protection.
+- Progression consumes each actual damage occurrence once.
+- Bonus Life uses `bonusLife.collected`, not `powerup.collected`.
+- `level.started` identifies normal, bonus and final-stage starts so audio can select the appropriate track.
+- Completion and unlock events must be idempotent where repeated frame/update paths could otherwise duplicate progression.
+
+## Runtime construction
+
+The composition root creates one shared set of instances in dependency order: state/input/event bus; player; checkpoint and power-up managers; life and score managers; progression manager; profile/audio/save services; world; then UI. Audio playback is unlocked from a user gesture. The root owns the sole animation loop and disposes listeners, systems and services together.
+
+Public entry point:
+
+```js
+import { createGameRuntime } from './src/main.js';
+
+const game = createGameRuntime({
+  canvas,                 // optional Canvas element
+  uiRoot,                 // optional UI mount element
+  profile,                // optional name, color, characterType and badges
+  audioEnabled: true,
+  onStartLevel,
+  onStartBonusLevel,
+  onMainMenu,
+  onInput
+});
+
+game.startLevel(1);
+game.start();
+game.dispose();
+```
+
+The runtime also exposes `startBonusLevel(index)`, `startFinalLevel()`, `stop()`, `unlockAudio()`, `registerSystem(system)`, the shared managers/state/event bus and the input controller.
 
 ## Save contract
-Use Agent 8 schema version 1. Load validates before mutation. The SaveManager receives the same live manager instances and callbacks for game-specific world/player snapshot fields. Never apply invalid state or silently migrate unknown versions.
 
-## Single-file build
-The release build must bundle ES modules, CSS, and assets into `dist/orca-adventure.html`; no runtime network fetches or external dependencies. Do not create a release build until the complete game and browser acceptance suite pass.
+- `GAME_CONFIG.stateVersion` is the in-memory runtime snapshot version (currently 1).
+- `SAVE_VERSION` in `src/save/SaveManager.js` is the portable JSON format version (currently 3). These versions are distinct and must not be conflated.
+- Save validation completes before mutation. Unknown save versions and inconsistent state are rejected.
+- Runtime pause state is transient and is not included in portable saves.
+- Active-world state is serialized through `WorldSystem.serializeState()` and restored through its validated, side-effect-free restore path.
+- Do not silently migrate an unknown future save version. Update `docs/SAVE_API.md` whenever the save schema changes.
+
+## Verification
+
+Run from `src/`:
+
+```sh
+npm test
+npm run check
+npm run build
+```
+
+Automated success does not replace browser acceptance of movement, collisions, UI, audio, save/load, responsive layout and all campaign/bonus/final encounters.
