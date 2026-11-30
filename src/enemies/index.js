@@ -920,21 +920,84 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.beginPath(); g.moveTo(-hw*.12,hh*.25); g.lineTo(-hw*.06,hh*.38); g.lineTo(0,hh*.26); g.lineTo(hw*.06,hh*.38); g.lineTo(hw*.12,hh*.25); g.closePath(); g.fill();
     g.restore();
 
+    // Attack rhythm telegraph: the core and orbiting sparks tighten as the next move approaches.
+    if (!boss.defeated) {
+      const interval = Math.max(.25, boss.def.attackInterval * (boss.phase === 2 ? .65 : 1));
+      const urgency = Math.max(0, Math.min(1, 1 - boss.attackTimer / interval));
+      if (urgency > .58) {
+        const charge = (urgency - .58) / .42;
+        g.save();
+        g.globalAlpha = .18 + charge * .48;
+        g.strokeStyle = boss.def.eyeColor;
+        g.lineWidth = 2 + charge * 2;
+        g.shadowColor = detail; g.shadowBlur = 10 + charge * 14;
+        const radius = Math.min(hw, hh) * (.28 + charge * .12);
+        g.beginPath(); g.arc(0, -hh * .08, radius, anim * 2, anim * 2 + Math.PI * (1.1 + charge * .8)); g.stroke();
+        for (let spark = 0; spark < 4; spark++) {
+          const a = anim * 2.4 + spark * Math.PI / 2;
+          const sx = Math.cos(a) * (hw * (.48 + charge * .1));
+          const sy = -hh * .08 + Math.sin(a) * (hh * (.48 + charge * .1));
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(sx, sy, 1.5 + charge * 2, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+      }
+    }
+
+    // Defeat finish: the body breaks into luminous fragments instead of simply fading.
+    if (boss.defeated) {
+      const progress = 1 - Math.max(0, boss.defeatTimer) / DEFEAT_ANIMATION_DURATION;
+      g.save();
+      g.globalAlpha = Math.min(1, progress * 1.8);
+      g.strokeStyle = detail; g.lineWidth = 2; g.shadowColor = detail; g.shadowBlur = 14;
+      for (let shard = 0; shard < 9; shard++) {
+        const angle = shard * Math.PI * 2 / 9 + anim * .7;
+        const travel = progress * (18 + shard % 3 * 9);
+        const sx = Math.cos(angle) * (hw * .35 + travel);
+        const sy = Math.sin(angle) * (hh * .35 + travel) - progress * 14;
+        g.save(); g.translate(sx, sy); g.rotate(angle + progress * 2);
+        g.beginPath(); g.moveTo(0, -4 - progress * 3); g.lineTo(3 + progress * 2, 0); g.lineTo(0, 5 + progress * 3); g.lineTo(-3 - progress * 2, 0); g.closePath(); g.stroke();
+        g.restore();
+      }
+      g.restore();
+    }
+
     // Health bar (top of screen, centered)
     const bw = 320, bh = 18;
     const bx = (g.canvas?.width ?? 800) / 2 - bw / 2;
     const by = 24;
     g.globalAlpha = 1;
-    g.fillStyle = '#222';
-    g.fillRect(bx + (camera?.x ?? 0) - 2, by + (camera?.y ?? 0) - 2, bw + 4, bh + 4);
-    g.fillStyle = '#444';
-    g.fillRect(bx + (camera?.x ?? 0), by + (camera?.y ?? 0), bw, bh);
-    g.fillStyle = boss.def.accent;
-    g.fillRect(bx + (camera?.x ?? 0), by + (camera?.y ?? 0), bw * Math.max(0, boss.health / boss.maxHealth), bh);
-    g.fillStyle = '#fff';
-    g.font = 'bold 12px sans-serif';
-    g.textAlign = 'center';
-    g.fillText(`${boss.def.name}`, bx + (camera?.x ?? 0) + bw / 2, by + (camera?.y ?? 0) + 13);
+    const hudX = bx + (camera?.x ?? 0), hudY = by + (camera?.y ?? 0);
+    const healthRatio = Math.max(0, Math.min(1, boss.health / boss.maxHealth));
+    g.save();
+    g.shadowColor = boss.def.accent; g.shadowBlur = 12;
+    g.fillStyle = 'rgba(2,12,25,0.9)';
+    g.beginPath(); g.roundRect(hudX - 7, hudY - 5, bw + 14, bh + 30, 8); g.fill();
+    g.shadowBlur = 0;
+    g.strokeStyle = boss.def.accent; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(hudX - 7, hudY - 5, bw + 14, bh + 30, 8); g.stroke();
+    g.fillStyle = '#172638'; g.beginPath(); g.roundRect(hudX, hudY, bw, bh, 4); g.fill();
+    const healthGradient = g.createLinearGradient(hudX, hudY, hudX, hudY + bh);
+    healthGradient.addColorStop(0, boss.def.eyeColor);
+    healthGradient.addColorStop(.38, boss.def.accent);
+    healthGradient.addColorStop(1, boss.def.color);
+    g.fillStyle = healthGradient;
+    if (healthRatio > 0) {
+      g.beginPath(); g.roundRect(hudX, hudY, bw * healthRatio, bh, 4); g.fill();
+    }
+    // Fine divisions communicate the boss's remaining health at a glance.
+    g.strokeStyle = 'rgba(4,15,28,0.45)'; g.lineWidth = 1;
+    for (let tick = 1; tick < 10; tick++) {
+      const tx = hudX + bw * tick / 10;
+      g.beginPath(); g.moveTo(tx, hudY + 2); g.lineTo(tx, hudY + bh - 2); g.stroke();
+    }
+    g.fillStyle = '#f5fbff'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center';
+    g.shadowColor = '#000'; g.shadowBlur = 4;
+    g.fillText(boss.def.name, hudX + bw / 2, hudY + bh + 16);
+    if (boss.phase === 2 && !boss.defeated) {
+      g.fillStyle = boss.def.accent; g.font = 'bold 9px sans-serif';
+      g.fillText('ENRAGED', hudX + bw - 30, hudY - 8);
+    }
+    g.restore();
   }
 }
 
