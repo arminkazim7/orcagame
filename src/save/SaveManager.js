@@ -215,7 +215,7 @@ export class SaveManager {
       this.score?.deserialize?.({ score: input.score, nextThreshold: input.nextBonusLifeThreshold, awardedThresholds: input.awardedBonusLifeThresholds, threshold: 10000 });
       this.checkpoints?.deserialize?.(input.checkpoint);
       (this.powerUps?.restore ?? this.powerUps?.deserialize)?.call(this.powerUps, { active: input.activePowerUp, protectionHits: input.powerUpProtectionHits });
-      if (input.gameplayState.player && this.player) restorePlayer(this.player, input.gameplayState.player);
+      if (input.gameplayState.player && this.player) restorePlayer(this.player, input.gameplayState.player, this.characterTypes);
       if (this.profile) { this.profile.name = input.player.name; this.profile.colour = input.player.colour; this.profile.characterType = input.player.characterType ?? 'orca'; this.profile.badges = [...(input.player.badges ?? [])]; this.profile.cheatUnlocked = input.cheatUnlocked; }
       this.setGameplayState?.(clone(input.gameplayState));
       return { applied: true, version: input.version };
@@ -290,7 +290,7 @@ export class SaveManager {
     }
   }
 }
-function defaultProgression(totalLevels) { return { totalLevels, currentLevel: 1, difficulty: 'easy', unlockedLevels: [1], completedLevels: {}, records: { easy: {}, hard: {} }, goldLevels: [], unlockedBosses: [], defeatedBosses: [], orcalordUnlocked: false }; }
+function defaultProgression(totalLevels) { return { totalLevels, currentLevel: 1, difficulty: 'easy', unlockedLevels: [1], completedLevels: {}, records: { easy: {}, hard: {} }, goldLevels: [], unlockedBosses: [], defeatedBosses: [], orcalordUnlocked: false, bonusCampaignUnlocked: false, completedBonusLevels: [], finalStageCompleted: false }; }
 
 function capturePlayer(player) {
   if (!player) return null;
