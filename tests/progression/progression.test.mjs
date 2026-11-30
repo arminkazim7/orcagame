@@ -203,3 +203,17 @@ test('bonus completion returns a campaign-safe level number for shared completio
   assert.equal(result.level,21);
   assert.deepEqual(result.completedBonusLevels,[3]);
 });
+
+
+test('The Convergence unlocks only after all seven unique Echo stages are cleared and persists',()=>{
+  const p=new ProgressionManager({totalLevels:21});
+  p.unlockBonusCampaign();
+  for(let n=1;n<=6;n++){p.completeBonusLevel(n);assert.equal(p.isFinalStageUnlocked(),false);}
+  p.completeBonusLevel(7);
+  assert.equal(p.isFinalStageUnlocked(),true);
+  assert.equal(p.completeBonusLevel(7).finalStageUnlocked,true);
+  const restored=new ProgressionManager({totalLevels:21,state:JSON.parse(JSON.stringify(p.serialize()))});
+  assert.equal(restored.isFinalStageUnlocked(),true);
+  restored.completeFinalStage();
+  assert.equal(new ProgressionManager({totalLevels:21,state:restored.serialize()}).finalStageCompleted,true);
+});

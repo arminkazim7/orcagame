@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLevel, LEVELS } from '../../src/worlds/levels.js';
+import { createLevel, createFinalLevel, LEVELS } from '../../src/worlds/levels.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 import { createGameRuntime } from '../../src/main.js';
 import { BOSS_DEFS } from '../../src/enemies/bosses.js';
@@ -404,4 +404,16 @@ test('alternate guardian attacks emit their signature fan and radial patterns', 
     assert.equal(shots.length,expected[i-1],level.boss.id+' signature volley');
     if(i===4) assert.equal(summons,1);
   }
+});
+
+
+test('The Convergence finale is a dedicated final arena with its own guardian and no campaign badge',()=>{
+  const level=createFinalLevel();
+  assert.equal(level.id,'final-convergence');
+  assert.equal(level.finalStage,true);
+  assert.equal(level.bonus,false);
+  assert.equal(level.boss.id,'primordial-convergence');
+  assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
+  assert.match(level.bonusBackdrop.motif,/seven realm fragments/);
+  assert.ok(level.platforms.length>=10);
 });
