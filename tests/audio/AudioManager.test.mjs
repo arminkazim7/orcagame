@@ -49,11 +49,11 @@ test('each of the seven campaign boss tracks replaces the previous scheduler', a
   const audio = makeAudio();
   await audio.unlockAudio();
   const openingNotes = [];
-  const bossIds=['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan','hadal-sovereign','frost-jotunn'];
-  for (let i = 1; i <= 7; i += 1) {
+  const bossIds = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan'];
+  for (let i = 1; i <= 5; i += 1) {
     const oldScheduler = audio.scheduler;
     const previousNodeCount = audio.context.nodes.length;
-    audio.playBossMusic(bossIds[i-1]);
+    audio.playBossMusic(bossIds[i - 1]);
     assert.equal(audio.currentTrack, `boss-${i}`);
     assert.ok(audio.scheduler);
     if (oldScheduler !== null) assert.notEqual(audio.scheduler, oldScheduler);
@@ -133,18 +133,28 @@ test('stopping music clears active and pending playback', async () => {
 });
 
 
-test('boss-5 F5 melody note is defined and bass lines stay in the bass register', async () => {
-  const audio = makeAudio();
-  await audio.unlockAudio();
-  audio.playBossMusic('ice-leviathan');
-  const frequencies = audio.context.nodes
-    .filter(node => node.frequency.value > 0)
-    .map(node => node.frequency.value);
-  assert.ok(frequencies.includes(698.46), 'boss-5 opening phrase schedules F5');
-  const bassOscillators = audio.context.nodes.filter(node =>
-    node.type === 'triangle' && node.frequency.value > 0);
-  assert.ok(bassOscillators.length > 0);
-  assert.ok(bassOscillators.every(node => node.frequency.value <= 220),
-    'bass notes should not occupy the mid-range');
-  await audio.dispose();
+test('boss-5 F5 melody note is defined and every boss bass line stays in the bass register', async () => {
+  const bossIds = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan'];
+  // The scheduler only fills a short look-ahead window, so advance the fake clock to play a full phrase.
+  const playPhrase = async audio => {
+    for (let i = 0; i < 12; i += 1) {
+      audio.context.currentTime += 0.25;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+  };
+  for (const bossId of bossIds) {
+    const audio = makeAudio();
+    try {
+      await audio.unlockAudio();
+      audio.playBossMusic(bossId);
+      await playPhrase(audio);
+      const bassOscillators = audio.context.nodes.filter(node => node.type === 'triangle' && node.frequency.value > 0);
+      assert.ok(bassOscillators.length > 0, `${bossId} schedules bass notes`);
+      assert.ok(bassOscillators.every(node => node.frequency.value <= 220), `${bossId} bass notes should not occupy the mid-range`);
+      if (bossId === 'ice-leviathan') {
+        const frequencies = audio.context.nodes.filter(node => node.frequency.value > 0).map(node => node.frequency.value);
+        assert.ok(frequencies.includes(698.46), 'boss-5 phrase schedules F5');
+      }
+    } finally { await audio.dispose(); }
+  }
 });

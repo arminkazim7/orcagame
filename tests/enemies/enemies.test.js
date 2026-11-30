@@ -2,16 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../../src/event-bus.js';
 import { EncounterSystem, BOSS_DEFS } from '../../src/enemies/index.js';
+const BOSS_IDS = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan'];
 const events = new EventBus();
 const encounters = new EncounterSystem(events);
 const { spawnEnemies, updateEnemies, spawnBoss, damageBoss, damageEnemy, updateBoss,
   isBossDefeated, clearEnemies, configure, renderEnemies, serializeEncounter } = encounters;
+
+// spawnEnemies places several enemies at once; keep only the first so tests count one interaction.
+function spawnSingle(options) {
+  const spawned = spawnEnemies(options);
+  for (const extra of spawned.slice(1)) extra.dead = true;
+  return spawned.slice(0, 1);
+}
 
 function fakePlayer(props = {}) {
   return {
     x: 500, y: 300, w: 20, h: 30, vy: 0,
     getBounds() { return this; },
     isInvulnerable() { return !!this.invulnerable; },
+    onDamaged() { return true; }, // contact damage only counts when the player reports it was applied
     ...props,
   };
 }
@@ -39,10 +48,10 @@ test('hard mode spawns more enemies than easy', () => {
 test('hard boss health is exactly twice easy boss health, for all five worlds', () => {
   for (const w of [1, 2, 3, 4, 5]) {
     clearEnemies();
-    const easy = spawnBoss({ world: w, difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
+    const easy = spawnBoss({ bossId: BOSS_IDS[w - 1], difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
     const easyHp = easy.maxHealth;
     clearEnemies();
-    const hard = spawnBoss({ world: w, difficulty: 'hard', arena: { x: 0, y: 400, w: 800, h: 400 } });
+    const hard = spawnBoss({ bossId: BOSS_IDS[w - 1], difficulty: 'hard', arena: { x: 0, y: 400, w: 800, h: 400 } });
     assert.equal(hard.maxHealth, easyHp * 2, `world ${w}`);
   }
 });
@@ -51,9 +60,9 @@ test('bosses exist for all five worlds with unique names/shapes/patterns', async
   
   const shapes = new Set(), patterns = new Set();
   for (const w of [1, 2, 3, 4, 5]) {
-    assert.ok(BOSS_DEFS[w], `world ${w} boss missing`);
-    shapes.add(BOSS_DEFS[w].shape);
-    patterns.add(BOSS_DEFS[w].pattern);
+    assert.ok(BOSS_DEFS[BOSS_IDS[w - 1]], `world ${w} boss missing`);
+    shapes.add(BOSS_DEFS[BOSS_IDS[w - 1]].shape);
+    patterns.add(BOSS_DEFS[BOSS_IDS[w - 1]].pattern);
   }
   assert.equal(shapes.size, 5);
   assert.equal(patterns.size, 5);
@@ -62,16 +71,16 @@ test('bosses exist for all five worlds with unique names/shapes/patterns', async
 test('walker patrols and turns at boundaries', () => {
   clearEnemies();
   const plat = { x: 100, y: 400, w: 200, h: 20 };
-  const [e] = spawnEnemies({
+  const [e] = spawnSingle({
     level: 1, difficulty: 'easy',
     platforms: [plat], rng: () => 0, // deterministic: type = walker at x = plat.x + 20
   });
   assert.equal(e.type, 'walker');
-  e.x = e.patrolMin; e.dir = -1;
+  e.x = e.patrolMin; e.dir = -1; e.y = plat.y - e.h; e.vy = 0; // standing on the platform
   const w = world();
   updateEnemies(0.016, w);
   assert.equal(e.dir, 1, 'must flip direction at left boundary');
-  e.x = e.patrolMax - e.w; e.dir = 1;
+  e.x = e.patrolMax - e.w; e.dir = 1; e.y = plat.y - e.h; e.vy = 0;
   updateEnemies(0.016, w);
   assert.equal(e.dir, -1, 'must flip direction at right boundary');
 });
@@ -80,7 +89,7 @@ test('player projectile damages and defeats an enemy, emitting events', () => {
   clearEnemies();
   const fired = [];
   events.on('enemy.defeated', fired.push.bind(fired));
-  const [e] = spawnEnemies({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
+  const [e] = spawnSingle({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
   damageEnemy(e, 1, { source: 'test' });
   assert.equal(e.dead, false, '2 HP enemy survives one hit');
   damageEnemy(e, 1, { source: 'test' });
@@ -94,7 +103,7 @@ test('contact damage emits player.damaged to progression', () => {
   configure({ contactGrace: 0 });
   const damaged = [];
   events.on('player.damaged', d => damaged.push(d));
-  const [e] = spawnEnemies({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
+  const [e] = spawnSingle({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
   const w = world({ player: fakePlayer({ x: e.x, y: e.y, w: 20, h: 30 }) });
   updateEnemies(0.016, w);
   assert.equal(damaged.length, 1);
@@ -106,7 +115,7 @@ test('invulnerable player (power-up protection) takes no contact damage', () => 
   configure({ contactGrace: 0 });
   const damaged = [];
   events.on('player.damaged', d => damaged.push(d));
-  const [e] = spawnEnemies({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
+  const [e] = spawnSingle({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
   const w = world({ player: fakePlayer({ x: e.x, y: e.y, w: 20, h: 30, invulnerable: true }) });
   updateEnemies(0.016, w);
   assert.equal(damaged.length, 0);
@@ -117,7 +126,7 @@ test('stomp defeats a grounded enemy and emits enemy.stomped', () => {
   configure({ stompEnabled: true, contactGrace: 0 });
   const stomps = [];
   events.on('enemy.stomped', stomps.push.bind(stomps));
-  const [e] = spawnEnemies({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
+  const [e] = spawnSingle({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
   const w = world({ player: fakePlayer({ x: e.x, y: e.y - 20, w: 20, h: 30, vy: 300 }) });
   updateEnemies(0.016, w);
   assert.equal(e.dead, true);
@@ -131,11 +140,11 @@ test('boss takes player-projectile damage and full defeat flow works', () => {
   events.on('boss.defeating', defeating.push.bind(defeating));
   events.on('boss.defeated', defeated.push.bind(defeated));
 
-  const boss = spawnBoss({ world: 1, difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
+  const boss = spawnBoss({ bossId: BOSS_IDS[0], difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
   const maxHp = boss.maxHealth;
   damageBoss(boss, maxHp);
   assert.equal(boss.health, 0);
-  assert.ok(isBossDefeated(1));
+  assert.ok(isBossDefeated(BOSS_IDS[0]));
   assert.equal(defeating.length, 1);
   assert.equal(defeated.length, 0, 'defeat event waits for the animation');
 
@@ -145,7 +154,7 @@ test('boss takes player-projectile damage and full defeat flow works', () => {
 
 test('player projectiles hit the boss', () => {
   clearEnemies();
-  const boss = spawnBoss({ world: 2, difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
+  const boss = spawnBoss({ bossId: BOSS_IDS[1], difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
   const before = boss.health;
   updateBoss(0.016, world({
     playerProjectiles: [{ x: boss.x + boss.w / 2, y: boss.y + boss.h / 2, radius: 5, damage: 3, consumed: false }],
@@ -155,7 +164,7 @@ test('player projectiles hit the boss', () => {
 
 test('boss attack pattern fires enemy projectiles; phase 2 accelerates', () => {
   clearEnemies();
-  const boss = spawnBoss({ world: 2, difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
+  const boss = spawnBoss({ bossId: BOSS_IDS[1], difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
   const w = world();
   updateBoss(5, w); // far longer than the attack interval
   assert.ok(serializeEncounter().projectiles.length > 0, 'Frost Sentinel spread shot must fire');
@@ -196,17 +205,17 @@ test('undertow eel, bubble mine and frost wisp have unique attacks and valid sav
 test('clearEnemies resets everything', () => {
   clearEnemies();
   spawnEnemies({ level: 9, difficulty: 'hard', platforms: [{ x: 0, y: 400, w: 600, h: 20 }] });
-  spawnBoss({ world: 5, difficulty: 'hard', arena: { x: 0, y: 400, w: 800, h: 400 } });
+  spawnBoss({ bossId: BOSS_IDS[4], difficulty: 'hard', arena: { x: 0, y: 400, w: 800, h: 400 } });
   clearEnemies();
   const s = serializeEncounter();
   assert.equal(s.enemies.length, 0);
   assert.equal(s.projectiles.length, 0);
-  assert.equal(s.bosses.size, 0);
-  assert.equal(s.activeBossWorld, null);
+  assert.equal(s.bosses.length, 0);
+  assert.equal(s.activeBossId ?? null, null);
 });
 
 
-test('regular enemy contact damage is active for walker, flyer, and shooter types',()=>{clearEnemies();configure({contactGrace:0});for(const type of ['walker','flyer','shooter']){const [e]=spawnEnemies({level:6,difficulty:'easy',platforms:[{x:0,y:400,w:600,h:20}],rng:()=>0});e.type=type;e.x=200;e.y=300;e.speed=0;e.vy=0;e.touchCooldown=0;const hits=[];const off=events.on('player.damaged',d=>hits.push(d));updateEnemies(0.016,world({player:fakePlayer({x:e.x,y:e.y,w:e.w,h:e.h})}));off?.();assert.ok(hits.some(d=>d.enemyType===type),type+' contact damage expected');clearEnemies();}});
+test('regular enemy contact damage is active for walker, flyer, and shooter types',()=>{clearEnemies();configure({contactGrace:0});for(const [type,roll] of [['walker',0.9],['flyer',0.3],['shooter',0]]){const [e]=spawnSingle({level:6,difficulty:'easy',platforms:[{x:0,y:400,w:600,h:20}],rng:()=>roll});assert.equal(e.type,type);e.x=200;e.y=300;e.speed=0;e.vy=0;e.touchCooldown=0;const hits=[];const off=events.on('player.damaged',d=>hits.push(d));updateEnemies(0.016,world({player:fakePlayer({x:e.x,y:e.y,w:e.w,h:e.h})}));off?.();assert.ok(hits.some(d=>d.enemyType===type),type+' contact damage expected');clearEnemies();}});
 
 test('renderEnemies draws without a camera argument and with a boss health bar', () => {
   clearEnemies();
@@ -216,7 +225,7 @@ test('renderEnemies draws without a camera argument and with a boss health bar',
     set: (t, k, v) => { t[k] = v; return true; }
   });
   spawnEnemies({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
-  spawnBoss({ world: 1, difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
+  spawnBoss({ bossId: BOSS_IDS[0], difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
   assert.doesNotThrow(() => renderEnemies(ctx));
   assert.doesNotThrow(() => renderEnemies(ctx, { x: 120, y: 30 }));
   assert.ok(calls.includes('fillText'), 'boss health bar label drawn');
@@ -238,7 +247,9 @@ test('two encounter instances keep entities, bosses, events and ids isolated', (
   a.damageEnemy(enemyA, 2);
   assert.equal(receivedA.length, 1);
   assert.equal(receivedB.length, 0);
+  const beforeClear = b.getEnemiesForCollision().length;
+  assert.ok(beforeClear > 0);
   assert.equal(b.getEnemiesForCollision()[0].dead, false);
   a.clearEnemies();
-  assert.equal(b.getEnemiesForCollision().length, 1);
+  assert.equal(b.getEnemiesForCollision().length, beforeClear);
 });
