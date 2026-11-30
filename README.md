@@ -34,7 +34,7 @@ The main campaign contains **21 levels across seven worlds**, with three levels 
 | 6 | Hadal Depths | Bioluminescent caverns, black-smoker vents and the hadal throne |
 | 7 | Nordic Realms | Frozen fjords, rune bridges, Yggdrasil roots and mythic architecture |
 
-Each realm has its own guardian encounter at the end of its three-level chapter. The Hadal Depths and Nordic Realms expand the campaign with individually authored stages, platform routes, hazards, enemy placements, pickups, checkpoints and badges.
+Each realm has its own guardian encounter at the end of its three-level chapter. The Hadal Depths and Nordic Realms expand the campaign with individually authored stages, platform routes, hazards, enemy placements, pickups, checkpoints and badges. Each standard level now spans five connected course sections (24,000 world units total), with the authored platforming rhythm repeated and varied across the longer route.
 
 ## Enemies and guardians
 
@@ -124,6 +124,12 @@ Every level has a dedicated badge collectible placed along its platform route. C
 ## World map
 
 The world map is presented as an **Expedition Atlas**, with a distinct visual identity for each of the seven realms. Its route and level markers communicate campaign progression, cleared levels, available stages, locked stages and guardian encounters.
+
+## Runtime reliability fixes
+
+The runtime now uses a shared configuration for level starts, simulation step limits, fall recovery, enemy-defeat scoring and bonus-stage counts. Keyboard controls are live state accessors and are ignored while menus, pause screens or editable UI controls have focus. Long animation frames are divided into bounded simulation steps to reduce collision tunnelling after a frame hitch.
+
+The event bus notifies every listener before surfacing listener errors. Bonus-campaign unlocks are idempotent, campaign completion is announced once, void-fall recovery returns the player to a safe start floor, and portable-save rollback failures are reported rather than silently swallowed. Regression coverage for these behaviours is in `tests/worlds/fixes.test.mjs`.
 
 ## Develop and verify
 
