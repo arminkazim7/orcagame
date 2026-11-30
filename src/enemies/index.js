@@ -604,7 +604,10 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     const anim = boss.animationTime ?? 0;
     const swim = Math.sin(anim * 3.2);
     const flutter = Math.sin(anim * 8.5);
+    const windup = boss.dashState?.phase === 'telegraph' ? 1 : 0;
     g.translate(boss.x + boss.w / 2, boss.y + boss.h / 2 + Math.sin(anim * 2.4) * 2.2);
+    g.rotate(Math.sin(anim * 1.6) * .025 - windup * boss.dir * .045);
+    g.scale(1 + Math.sin(anim * 2.4) * .012 + windup * .035, 1 - Math.sin(anim * 2.4) * .012 - windup * .07);
     g.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.def.color;
     g.strokeStyle = boss.def.accent;
     g.lineWidth = 4;
@@ -755,6 +758,97 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
         break;
       }
     }
+    // Premium material pass: layered light, engraved motifs and a living energy core.
+    // These details are shared by every registry entry, while the motif follows its archetype.
+    g.save();
+    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8));
+    const aura = g.createRadialGradient(0, 0, Math.min(hw, hh) * .18, 0, 0, Math.max(hw, hh) * 1.18);
+    aura.addColorStop(0, boss.phase === 2 ? `${detail}55` : `${detail}22`);
+    aura.addColorStop(1, `${detail}00`);
+    g.fillStyle = aura;
+    g.beginPath(); g.ellipse(0, 0, hw * 1.22, hh * 1.2, 0, 0, Math.PI * 2); g.fill();
+
+    // A soft top-lit enamel gradient makes the body read as dimensional instead of flat.
+    g.save();
+    g.beginPath(); g.ellipse(0, 0, hw * .78, hh * .78, 0, 0, Math.PI * 2); g.clip();
+    const enamel = g.createLinearGradient(-hw * .3, -hh, hw * .35, hh);
+    enamel.addColorStop(0, 'rgba(255,255,255,0.34)');
+    enamel.addColorStop(.34, 'rgba(255,255,255,0.08)');
+    enamel.addColorStop(.72, 'rgba(4,16,34,0.04)');
+    enamel.addColorStop(1, 'rgba(3,12,28,0.36)');
+    g.fillStyle = enamel; g.fillRect(-hw, -hh, boss.w, boss.h * 2);
+    const core = g.createRadialGradient(0, -hh * .1, 1, 0, -hh * .1, Math.min(hw, hh) * .62);
+    core.addColorStop(0, `${detail}${boss.phase === 2 ? '66' : '35'}`);
+    core.addColorStop(1, `${detail}00`);
+    g.fillStyle = core; g.fillRect(-hw, -hh, boss.w, boss.h * 2);
+    g.restore();
+
+    // Fine etched details are deliberately different for each silhouette family.
+    g.lineWidth = 1.6;
+    g.strokeStyle = boss.phase === 2 ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.34)';
+    if (boss.def.shape === 'crystal' || boss.def.shape === 'sovereign') {
+      for (let facet = -1; facet <= 1; facet++) {
+        const fx = facet * hw * .28;
+        g.beginPath(); g.moveTo(fx - 5, -hh * .42); g.lineTo(fx + 2, -hh * .08); g.lineTo(fx - 3, hh * .34); g.stroke();
+      }
+      g.strokeStyle = detail; g.globalAlpha = .75;
+      for (let rune = 0; rune < 3; rune++) {
+        const ry = -hh * .18 + rune * hh * .22;
+        g.beginPath(); g.moveTo(-hw * .18, ry); g.lineTo(0, ry - 5); g.lineTo(hw * .18, ry); g.stroke();
+      }
+    } else if (boss.def.shape === 'serpent') {
+      for (let row = 0; row < 3; row++) {
+        for (let scale = 0; scale < 7; scale++) {
+          const sx = -hw * .42 + scale * hw * .14 + (row % 2) * 4;
+          const sy = -hh * .02 + row * hh * .17;
+          g.beginPath(); g.arc(sx, sy, Math.max(2, hw * .045), .12, Math.PI - .12); g.stroke();
+        }
+      }
+      g.strokeStyle = detail; g.beginPath(); g.arc(hw * .16, -hh * .12, Math.min(hw, hh) * .24, .2, 2.8); g.stroke();
+    } else if (boss.def.shape === 'warden') {
+      for (const side of [-1, 1]) {
+        g.beginPath(); g.moveTo(side * hw * .16, hh * .52); g.quadraticCurveTo(side * hw * .3, hh * .12, side * hw * .48, -hh * .28); g.stroke();
+        for (let leaf = 0; leaf < 3; leaf++) {
+          const ly = hh * .12 - leaf * hh * .18;
+          g.beginPath(); g.moveTo(side * hw * .3, ly); g.lineTo(side * hw * .48, ly - 8); g.stroke();
+        }
+      }
+    } else {
+      // Coral armour pores and shell growth rings.
+      for (let pore = 0; pore < 12; pore++) {
+        const angle = pore * Math.PI * 2 / 12;
+        const px = Math.cos(angle) * hw * .43, py = Math.sin(angle) * hh * .43;
+        g.fillStyle = 'rgba(255,238,205,0.5)';
+        g.beginPath(); g.arc(px, py, 1.7 + (pore % 3) * .45, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = 'rgba(255,240,210,0.32)';
+      g.beginPath(); g.ellipse(0, -hh * .04, hw * .36, hh * .34, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    }
+    g.restore();
+
+    // Ascendant forms carry orbiting motes; their phase-two aura intensifies.
+    if (boss.phase === 2) {
+      g.save(); g.globalAlpha = .55 + phasePulse * .35; g.strokeStyle = detail; g.lineWidth = 2;
+      g.setLineDash([5, 8]); g.beginPath();
+      g.ellipse(0, 0, hw * (1.04 + phasePulse * .06), hh * (1.08 + phasePulse * .06), anim * .28, 0, Math.PI * 2);
+      g.stroke(); g.setLineDash([]);
+      for (let mote = 0; mote < 5; mote++) {
+        const angle = anim * (1.1 + mote * .08) + mote * Math.PI * 2 / 5;
+        const mx = Math.cos(angle) * hw * 1.02, my = Math.sin(angle) * hh * 1.08;
+        g.fillStyle = '#fff'; g.shadowColor = detail; g.shadowBlur = 12;
+        g.beginPath(); g.arc(mx, my, 2.2 + phasePulse, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+
+    // Telegraphs visibly gather energy before a charge, giving attacks readable anticipation.
+    if (boss.dashState?.phase === 'telegraph') {
+      g.save(); g.globalAlpha = .38 + phasePulse * .34; g.strokeStyle = '#fff2a6'; g.lineWidth = 4;
+      g.shadowColor = detail; g.shadowBlur = 18;
+      g.beginPath(); g.ellipse(0, 0, hw * (1.12 + phasePulse * .12), hh * (1.12 + phasePulse * .12), 0, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
     // Face: expressive eyes, brow ridges and a visible jaw/mouth on every boss.
     g.fillStyle = boss.def.eyeColor;
     g.beginPath(); g.ellipse(-boss.w*.18,-hh*.2,7,10,-.18,0,Math.PI*2); g.fill();
