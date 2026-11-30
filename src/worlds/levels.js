@@ -87,3 +87,18 @@ export function createBonusLevel(index) {
     bonusBackdrop
   };
 }
+
+/** One-off endgame arena unlocked after all seven Echoes are defeated. */
+export function createFinalLevel() {
+  const source = createBonusLevel(7);
+  const bossFloor = source.platforms.filter(platform => !platform.oneWay).at(-1);
+  return { ...source, id:'final-convergence', bonus:false, finalStage:true,
+    name:'The Convergence — Heart of All Realms',
+    collectibles:source.collectibles.map(item=>({...item,id:'final-'+item.id})),
+    hazards:source.hazards.map((item,i)=>({...item,id:'final-'+item.id,x:Math.min(4400,item.x+(i%2?140:260))})),
+    boss:{world:8,id:'primordial-convergence',arena:{x:bossFloor.x,y:GAME_CONFIG.physics.groundY,w:bossFloor.w,h:250}},
+    background:['#090d2c','#38285e'],
+    theme:{terrain:'#25284e',trim:'#8ce9e4',accent:'#f5bd72',detail:'#fff2cf',style:'convergence'},
+    bonusBackdrop:{style:'convergence',palette:['#090d2c','#38285e'],theme:{terrain:'#25284e',trim:'#8ce9e4',accent:'#f5bd72',detail:'#fff2cf'},glow:'#b8fff0',motif:'seven realm fragments orbiting a luminous central rift'}
+  };
+}

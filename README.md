@@ -97,6 +97,10 @@ Every echo stage has its own **original synthesized background-music remix** and
 
 The echo fights attack more frequently as their health drops. Bonus-stage completion is tracked separately from the main 21-level campaign, and cleared echoes remain replayable. Bonus stages do not award duplicate campaign badges.
 
+### Ultimate finale — The Convergence
+
+Defeat **all seven** guardian echoes to unlock one final endgame level: **The Convergence — Heart of All Realms**. Its route remixes the Nordic and hadal arenas with shifting realm fragments, cross-current hazards, and a final arena at the heart of a luminous rift. The final boss, **The Primordial Convergence**, is a many-form chimera that fuses the silhouettes, colours and signature attacks of all seven original guardians and their empowered echoes. Its multi-phase attack cycle rotates through arcing volleys, aimed shard fans, telegraphed charges, thorn and pressure rings, repositioning, and a mixed crossfire finale. Each pattern has readable gaps; the encounter grows more demanding as the boss loses health. Defeating it records the true endgame completion.
+
 ## Collectibles and power-ups
 
 | Item | Effect |

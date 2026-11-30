@@ -7,7 +7,7 @@ export class ProgressionManager {
     this.unlockedLevels = [1]; this.completedLevels = {};
     this.records = { easy: {}, hard: {} }; this.goldLevels = [];
     this.unlockedBosses = []; this.defeatedBosses = []; this.orcalordUnlocked = false;
-    this.bonusCampaignUnlocked = false; this.completedBonusLevels = [];
+    this.bonusCampaignUnlocked = false; this.completedBonusLevels = []; this.finalStageCompleted = false;
     if (state) this.deserialize(state);
   }
   #emit(name, data) { this.events?.emit?.(name, data); }
@@ -56,7 +56,9 @@ export class ProgressionManager {
     return result;
   }
   unlockBonusCampaign() { this.bonusCampaignUnlocked=true; this.#emit('bonus.unlocked',{stages:7}); return true; }
-  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>7) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); this.#emit('bonus.level.completed',{bonusIndex:n}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels]}; }
+  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>7) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); const finalStageUnlocked=this.isFinalStageUnlocked(); this.#emit('bonus.level.completed',{bonusIndex:n,finalStageUnlocked}); if(finalStageUnlocked)this.#emit('final-stage.unlocked',{permanent:true}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels],finalStageUnlocked}; }
+  isFinalStageUnlocked() { return this.bonusCampaignUnlocked && [1,2,3,4,5,6,7].every(n=>this.completedBonusLevels.includes(n)); }
+  completeFinalStage() { if(!this.isFinalStageUnlocked()) throw new Error('Defeat all seven guardian echoes first'); this.finalStageCompleted=true; this.#emit('final-stage.completed',{permanent:true}); return {finalStageCompleted:true}; }
   unlockAllLevels() {
     const before = new Set(this.unlockedLevels);
     this.unlockedLevels = Array.from({ length: this.totalLevels }, (_, i) => i + 1);
@@ -81,7 +83,7 @@ export class ProgressionManager {
     return { totalLevels: this.totalLevels, currentLevel: this.currentLevel, difficulty: this.difficulty,
       unlockedLevels: [...this.unlockedLevels], completedLevels: structuredCloneSafe(this.completedLevels),
       records: structuredCloneSafe(this.records), goldLevels: [...this.goldLevels],
-      unlockedBosses: [...this.unlockedBosses], defeatedBosses: [...this.defeatedBosses], orcalordUnlocked: this.orcalordUnlocked, bonusCampaignUnlocked:this.bonusCampaignUnlocked, completedBonusLevels:[...this.completedBonusLevels] };
+      unlockedBosses: [...this.unlockedBosses], defeatedBosses: [...this.defeatedBosses], orcalordUnlocked: this.orcalordUnlocked, bonusCampaignUnlocked:this.bonusCampaignUnlocked, completedBonusLevels:[...this.completedBonusLevels], finalStageCompleted:this.finalStageCompleted };
   }
   deserialize(data = {}) {
     this.totalLevels = Math.max(1, Math.floor(Number(data.totalLevels) || this.totalLevels));
@@ -94,7 +96,7 @@ export class ProgressionManager {
     this.unlockedBosses = [...new Set((data.unlockedBosses ?? []).map(String))];
     this.defeatedBosses = [...new Set((data.defeatedBosses ?? []).map(String))];
     this.orcalordUnlocked = Boolean(data.orcalordUnlocked);
-    this.bonusCampaignUnlocked=Boolean(data.bonusCampaignUnlocked); this.completedBonusLevels=[...new Set((data.completedBonusLevels??[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=7))].sort((a,b)=>a-b);
+    this.bonusCampaignUnlocked=Boolean(data.bonusCampaignUnlocked); this.completedBonusLevels=[...new Set((data.completedBonusLevels??[]).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=7))].sort((a,b)=>a-b); this.finalStageCompleted=Boolean(data.finalStageCompleted);
     return this.getProgressionState();
   }
 }
