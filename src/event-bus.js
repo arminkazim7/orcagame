@@ -1,4 +1,4 @@
-/** Synchronous shared event bus. Listeners are invoked in registration order. */
+/** Synchronous event bus. All listeners run in registration order before listener errors are rethrown. */
 export class EventBus {
   #listeners = new Map();
   on(type, callback) {
@@ -10,8 +10,19 @@ export class EventBus {
     const off = this.on(type, payload => { off(); callback(payload); }); return off;
   }
   off(type, callback) { const list = this.#listeners.get(type); if (!list) return false; const removed = list.delete(callback); if (!list.size) this.#listeners.delete(type); return removed; }
-  emit(type, payload) { const list = this.#listeners.get(type); if (!list) return 0; for (const callback of [...list]) callback(payload); return list.size; }
+  emit(type, payload) {
+    const list = this.#listeners.get(type);
+    if (!list) return 0;
+    const errors = [];
+    for (const callback of [...list]) {
+      try { callback(payload); } catch (error) { errors.push(error); }
+    }
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) throw new AggregateError(errors, `${errors.length} listeners for "${type}" threw`);
+    return list.size;
+  }
   clear(type) { if (type === undefined) this.#listeners.clear(); else this.#listeners.delete(type); }
   listenerCount(type) { return this.#listeners.get(type)?.size ?? 0; }
 }
+/** @deprecated The runtime creates its own EventBus; do not use this singleton in new code. */
 export const events = new EventBus();
