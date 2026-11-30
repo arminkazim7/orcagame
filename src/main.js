@@ -41,7 +41,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const powerUps = new PowerUpManager({ player, events: bus });
   const lives = new LifeManager({ player, powerUps, checkpoints, events: bus, levelStart: { ...GAME_CONFIG.gameplay.levelStart } });
   const score = new ScoreManager({ lives, events: bus });
-  const progression = new ProgressionManager({ events: bus, totalLevels: TOTAL_LEVELS, bossUnlocks: BOSS_UNLOCKS, orcalordRequiresAllHard: GAME_CONFIG.progression.orcalordRequiresAllHard });
+  const progression = new ProgressionManager({ events: bus, totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, bossUnlocks: BOSS_UNLOCKS, orcalordRequiresAllHard: GAME_CONFIG.progression.orcalordRequiresAllHard });
   const badgeCollection = sanitizeBadges(profile.badges);
   const playerProfile = Object.defineProperties({}, {
     name: { enumerable: true, get: () => player.name, set: value => player.customize({ name: value }) },
