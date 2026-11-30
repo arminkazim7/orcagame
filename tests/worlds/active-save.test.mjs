@@ -268,3 +268,16 @@ test('save validation rejects bonus and finale worlds without their progression 
       'a world snapshot cannot be both an echo stage and the finale');
   } finally { game.dispose(); }
 });
+
+
+test('malformed null world snapshots return validation errors instead of throwing', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.startLevel(1);
+    const save = game.saves.createSave();
+    save.gameplayState.world = null;
+    const result = game.saves.validateSave(save);
+    assert.equal(result.valid, false);
+    assert.ok(result.errors.length > 0);
+  } finally { game.dispose(); }
+});
