@@ -84,10 +84,12 @@ export class WorldSystem {
 
   startLevel(number) { return this.#startLevelData(createLevel(number),false); }
   startBonusLevel(index) {
+    // Validate the requested stage before changing progression state.
+    const level = createBonusLevel(index);
     const owned = new Set(this.profile?.badges ?? []);
     if (allBadgeIds().some(n => !owned.has(n))) throw new Error(`Collect all ${CAMPAIGN.totalLevels} badges to unlock the Seven Echoes`);
     this.progression.unlockBonusCampaign({ source: 'all-badges', stages: CAMPAIGN.bonusStages });
-    return this.#startLevelData(createBonusLevel(index), true);
+    return this.#startLevelData(level, true);
   }
   startFinalLevel() { if(!this.progression.isFinalStageUnlocked?.()) throw new Error('Complete all seven Echo stages to unlock The Convergence'); return this.#startLevelData(createFinalLevel(),false,true); }
   #startLevelData(level,isBonus,isFinal=false) {
