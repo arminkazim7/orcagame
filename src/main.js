@@ -36,7 +36,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('bonusLife.collected', () => audio.playSound('bonusLife'));
     bus.on('player.damaged', () => audio.playSound('playerDamage'));
     bus.on('checkpoint.activated', () => audio.playSound('checkpoint'));
-    bus.on('level.started', ({bonus,bonusIndex}) => bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic());
+    bus.on('level.started', ({bonus,bonusIndex,finalStage}) => finalStage ? audio.playConvergenceMusic() : bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic());
     bus.on('boss.started', ({ bossId }) => audio.playBossMusic(bossId));
     bus.on('boss.damaged', () => audio.playSound('bossDamage'));
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
