@@ -176,6 +176,7 @@ export class SaveManager {
           for (const key of ['x', 'y', 'vx', 'vy', 'rotation']) if (ps[key] !== undefined && (typeof ps[key] !== 'number' || !Number.isFinite(ps[key]) || Math.abs(ps[key]) > 1e7)) fail(`gameplayState.player.${key} is invalid`);
           if (ps.grounded !== undefined && typeof ps.grounded !== 'boolean') fail('gameplayState.player.grounded must be boolean');
           for (const key of ['facing', 'animationState', 'characterType']) if (ps[key] !== undefined && typeof ps[key] !== 'string') fail(`gameplayState.player.${key} must be a string`);
+          if (ps.characterType !== undefined && !this.characterTypes.includes(ps.characterType)) fail('gameplayState.player.characterType is invalid');
         }
       }
       try { const encoded = JSON.stringify(input.gameplayState); if (encoded === undefined || encoded.length > this.limits.maxGameplayBytes) fail('gameplayState is not serializable or exceeds size limit'); }
