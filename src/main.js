@@ -8,6 +8,32 @@ import { AudioManager } from './audio/index.js';
 import { createUIManager } from './ui/index.js';
 import { WorldSystem } from './worlds/WorldSystem.js';
 
+const { totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES } = GAME_CONFIG.progression;
+const MAX_STEP = GAME_CONFIG.physics.maxStep;
+const PALETTE_HEX = { classic: '#101820', midnight: '#142d50', teal: '#075b62', rose: '#553448', gold: '#56451b' };
+const CONTROL_NAMES = ['left', 'right', 'jump', 'down', 'shoot', 'dropThrough'];
+const CONTROL_ALIASES = { ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 'left', ArrowRight: 'right', KeyD: 'right', d: 'right', D: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', w: 'jump', W: 'jump', ArrowDown: 'down', KeyS: 'down', s: 'down', S: 'down', KeyX: 'shoot', KeyF: 'shoot', x: 'shoot', X: 'shoot', f: 'shoot', F: 'shoot' };
+const KEY_ACTIONS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'dropThrough', KeyS: 'dropThrough', KeyX: 'shoot', KeyF: 'shoot' };
+const KEY_FALLBACK = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ' ': 'Space', a: 'KeyA', A: 'KeyA', d: 'KeyD', D: 'KeyD', w: 'KeyW', W: 'KeyW', s: 'KeyS', S: 'KeyS', x: 'KeyX', X: 'KeyX', f: 'KeyF', F: 'KeyF' };
+const PREVENT_DEFAULT_CODES = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+const sanitizeBadges = list => [...new Set((list ?? []).filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_LEVELS))];
+
+function createInputController() {
+  const controls = Object.fromEntries(CONTROL_NAMES.map(name => [name, false]));
+  const input = {
+    isDown(action) { const key = CONTROL_ALIASES[action] ?? action; return Boolean(controls[key]); },
+    setControl(action, pressed) {
+      if (!Object.hasOwn(controls, action)) return false;
+      controls[action] = Boolean(pressed);
+      if (action === 'dropThrough') { controls.down = Boolean(pressed); controls.jump = Boolean(pressed); }
+      return true;
+    },
+    releaseAll() { for (const action of Object.keys(controls)) controls[action] = false; }
+  };
+  for (const name of CONTROL_NAMES) Object.defineProperty(input, name, { enumerable: true, get: () => controls[name], set: value => { controls[name] = Boolean(value); } });
+  return input;
+}
+
 /** Compose specialist systems around one state/event bus and one animation loop. */
 export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, audioEnabled = true, onStartLevel = null, onStartBonusLevel = null, onMainMenu = null, onInput = null } = {}) {
   const state = createGameState();
@@ -15,17 +41,17 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const player = new Orca({ x: state.player.x, y: state.player.y, name: profile.name ?? state.player.name, color: profile.color ?? state.player.color, characterType: profile.characterType ?? state.player.characterType ?? 'orca', events: bus });
   const checkpoints = new CheckpointManager({ events: bus });
   const powerUps = new PowerUpManager({ player, events: bus });
-  const lives = new LifeManager({ player, powerUps, checkpoints, events: bus, levelStart: { x: 80, y: 300 } });
+  const lives = new LifeManager({ player, powerUps, checkpoints, events: bus, levelStart: { ...GAME_CONFIG.gameplay.levelStart } });
   const score = new ScoreManager({ lives, events: bus });
-  const progression = new ProgressionManager({ events: bus, totalLevels: GAME_CONFIG.progression.totalLevels, bossUnlocks: BOSS_UNLOCKS, orcalordRequiresAllHard: true });
+  const progression = new ProgressionManager({ events: bus, totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, characterTypes: GAME_CONFIG.playableCharacters.map(c => c.id), bossUnlocks: BOSS_UNLOCKS, orcalordRequiresAllHard: true });
   const paletteHex = { classic: '#101820', midnight: '#142d50', teal: '#075b62', rose: '#553448', gold: '#56451b' };
-  const badgeCollection = [...new Set((profile.badges ?? []).filter(n => Number.isInteger(n) && n >= 1 && n <= GAME_CONFIG.progression.totalLevels))];
+  const badgeCollection = sanitizeBadges(profile.badges);
   const playerProfile = Object.defineProperties({}, {
     name: { enumerable: true, get: () => player.name, set: value => player.customize({ name: value }) },
     colour: { enumerable: true, get: () => paletteHex[player.color] ?? paletteHex.classic, set: value => { const match = Object.entries(paletteHex).find(([, hex]) => hex.toLowerCase() === String(value).toLowerCase()); player.customize({ color: match?.[0] ?? 'classic' }); } },
     characterType: { enumerable: true, get: () => player.characterType, set: value => player.customize({ characterType: value }) },
     cheatUnlocked: { enumerable: true, get: () => Boolean(state.progression.cheatUnlocked), set: value => { state.progression.cheatUnlocked = Boolean(value); } },
-    badges: { enumerable: true, get: () => badgeCollection, set: value => { badgeCollection.splice(0, badgeCollection.length, ...new Set((value ?? []).filter(n => Number.isInteger(n) && n >= 1 && n <= GAME_CONFIG.progression.totalLevels))); } }
+    badges: { enumerable: true, get: () => badgeCollection, set: value => { badgeCollection.splice(0, badgeCollection.length, ...sanitizeBadges(value)); } }
   });
   const audio = audioEnabled ? new AudioManager({ musicEnabled: state.settings.musicEnabled, soundEnabled: state.settings.soundEnabled }) : null;
   if (audio) {
@@ -62,7 +88,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
         player.y = Math.min(player.y, GAME_CONFIG.physics.groundY - player.height);
         player.physics.resetTransientState?.();
         player.shootWasDown = false;
-        ui?.showGameplay?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name });
+        ui?.showGameplay?.({ level: world.levelLabel, world: world.level.world.name });
         ui?.updateHUD?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name, difficulty: progression.difficulty });
       } else {
         ui?.showMainMenu?.();
@@ -78,24 +104,12 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   bus.on('level.completed', result => { state.progression.currentLevel = Math.min(GAME_CONFIG.progression.totalLevels, result.level + 1); });
   let raf = null, previous = null, running = false;
   const systems = [];
-  const controls = { left: false, right: false, jump: false, down: false, shoot: false, dropThrough: false };
-  const controlAliases = { ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 'left', ArrowRight: 'right', KeyD: 'right', d: 'right', D: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', w: 'jump', W: 'jump', ArrowDown: 'down', KeyS: 'down', s: 'down', S: 'down', KeyX: 'shoot', KeyF: 'shoot', x: 'shoot', X: 'shoot', f: 'shoot', F: 'shoot' };
-  const input = {
-    ...controls,
-    isDown(action) { const key = controlAliases[action] ?? action; return Boolean(controls[key]); },
-    setControl(action, pressed) {
-      if (!Object.hasOwn(controls, action)) return false;
-      controls[action] = Boolean(pressed);
-      if (action === 'dropThrough') { controls.down = Boolean(pressed); controls.jump = Boolean(pressed); }
-      return true;
-    },
-    releaseAll() { for (const action of Object.keys(controls)) controls[action] = false; }
-  };
+  const input = createInputController();
   const handleUIInput = action => {
     if (action?.type === 'control') input.setControl(action.control, action.pressed);
     if (action?.type === 'resume' || action?.type === 'recover') {
       state.gameplay.paused = false;
-      if (world.level) ui?.showGameplay?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name });
+      if (world.level) ui?.showGameplay?.({ level: world.levelLabel, world: world.level.world.name });
     }
     onInput?.(action);
   };
@@ -108,11 +122,10 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
   world.ui = ui;
   ui?.showMainMenu();
-  const keyActions = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'dropThrough', KeyS: 'dropThrough', KeyX: 'shoot', KeyF: 'shoot' };
   const keyTarget = typeof document !== 'undefined' ? document : (typeof window !== 'undefined' ? window : null);
   const blurTarget = typeof window !== 'undefined' ? window : keyTarget;
   const isInteractiveTarget = target => Boolean(target?.closest?.('input,textarea,select,[contenteditable="true"]'));
-  const codeFor = event => event.code || ({ ArrowLeft:'ArrowLeft', ArrowRight:'ArrowRight', ArrowUp:'ArrowUp', ArrowDown:'ArrowDown', ' ':'Space', a:'KeyA', A:'KeyA', d:'KeyD', D:'KeyD', w:'KeyW', W:'KeyW', s:'KeyS', S:'KeyS', x:'KeyX', X:'KeyX', f:'KeyF', F:'KeyF' }[event.key] ?? '');
+  const codeFor = event => event.code || (KEY_FALLBACK[event.key] ?? '');
   const onKeyDown = event => {
     if (event.code === 'Escape' && ui && world.level) {
       event.preventDefault();
@@ -123,14 +136,15 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       } else ui.showPauseMenu();
       return;
     }
+    if (!world.level || world.completed || state.gameplay.paused) return;
     if (isInteractiveTarget(event.target)) return;
     const code = codeFor(event);
-    const action = keyActions[code];
+    const action = KEY_ACTIONS[code];
     if (!action) return;
     input.setControl(action, true);
-    if (['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(code)) event.preventDefault();
+    if (PREVENT_DEFAULT_CODES.has(code)) event.preventDefault();
   };
-  const onKeyUp = event => { const action = keyActions[codeFor(event)]; if (action) input.setControl(action, false); };
+  const onKeyUp = event => { const action = KEY_ACTIONS[codeFor(event)]; if (action) input.setControl(action, false); };
   const onBlur = () => input.releaseAll();
   const onVisibilityChange = () => {
     if (typeof document !== 'undefined' && document.hidden) {
@@ -151,7 +165,11 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     const dt = previous === null ? 0 : Math.min((timestamp - previous) / 1000, 1 / 15); previous = timestamp;
     if (!state.gameplay.paused) {
       state.gameplay.elapsedSeconds += dt;
-      for (const system of systems) system.update?.(dt, state, bus, input);
+      const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
+      const stepDt = dt / steps;
+      for (let i = 0; i < steps && !state.gameplay.paused; i++) {
+        for (const system of systems) system.update?.(stepDt, state, bus, input);
+      }
     }
     if (canvas) {
       const ctx = canvas.getContext('2d');
