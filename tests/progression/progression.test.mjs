@@ -66,7 +66,7 @@ test('score milestone state round-trips without awarding an old threshold again'
 });
 test('starts with exactly three lives', () => { assert.equal(new LifeManager().getLives(),3); });
 test('life loss above zero does not recover prematurely', () => {
-  const l=new LifeManager(); assert.deepEqual(l.loseLife(),{lost:true,recovered:false,lives:2}); assert.equal(l.deathCount,0);
+  const l=new LifeManager(); assert.deepEqual(l.loseLife(),{lost:true,recovered:false,amount:1,lives:2}); assert.equal(l.deathCount,0);
 });
 test('zero lives increments death count, clears power, restores three lives and respawns at checkpoint', () => {
   const p=playerMock(), events=new Events(), power=new PowerUpManager({player:p,events}), cp=new CheckpointManager({events});

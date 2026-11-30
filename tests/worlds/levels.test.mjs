@@ -280,8 +280,10 @@ test('falling through an authored terrain gap costs a life and respawns safely',
 test('void falls bypass invulnerability and respawn safely in every campaign level', () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
+    game.progression.unlockAllLevels();
     for (let number = 1; number <= 15; number++) {
       const level = game.startLevel(number);
+      game.lives.deserialize({ lives: 3 }); // each level starts with a full set; losing the last life would trigger recovery
       const before = game.lives.getLives();
       // Simulate a fall while the player still has spawn/respawn protection.
       game.player.setInvulnerable(5000);
@@ -307,6 +309,7 @@ test('void falls bypass invulnerability and respawn safely in every campaign lev
 test('all-lives recovery places player safely on start floor and pauses for recovery UI', () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
+    game.progression.unlockAllLevels();
     const level = game.startLevel(4);
     game.events.emit('player.damaged', {amount:1, source:'test', applied:true});
     game.events.emit('player.damaged', {amount:1, source:'test', applied:true});

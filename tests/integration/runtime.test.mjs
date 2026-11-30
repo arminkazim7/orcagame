@@ -52,6 +52,9 @@ test('runtime selects gameplay music first and then the matching boss track', ()
     game.startLevel(1);
     assert.equal(game.audio.currentTrack, 'gameplay');
     game.startLevel(3);
+    assert.equal(game.audio.currentTrack, 'gameplay', 'boss theme waits for the arena');
+    game.player.x = game.world.level.boss.arena.x;
+    game.world.update(1 / 60, game.state, game.events, game.input);
     assert.equal(game.audio.currentTrack, 'boss-1');
   } finally {
     game.dispose();

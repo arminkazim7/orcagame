@@ -9,12 +9,12 @@ test('portable save restores active level, player position, collectibles and bos
     const level = game.startLevel(3);
     game.player.x = level.boss.arena.x;
     game.world.update(1 / 60, game.state, game.events, {});
-    level.collectibles[0].collected = true;
+    game.world.collectibleState.add(level.collectibles[0].id);
     game.player.x = 1777;
     game.player.y = 245;
     game.player.vx = 31;
-    game.world.encounters.damageBoss(1, 7);
-    const savedBossHealth = game.world.encounters.getBoss(1).health;
+    game.world.encounters.damageBoss('coral-warden', 7);
+    const savedBossHealth = game.world.encounters.getBoss('coral-warden').health;
     const save = game.saves.createSave();
     const replayed = [];
     const offLevel = game.events.on('level.started', event => replayed.push(['level.started', event]));
@@ -30,8 +30,8 @@ test('portable save restores active level, player position, collectibles and bos
     assert.equal(game.player.x, 1777);
     assert.equal(game.player.y, 245);
     assert.equal(game.player.vx, 31);
-    assert.equal(game.world.level.collectibles[0].collected, true);
-    assert.equal(game.world.encounters.getBoss(1).health, savedBossHealth);
+    assert.equal(game.world.collectibleState.has(game.world.level.collectibles[0].id), true);
+    assert.equal(game.world.encounters.getBoss('coral-warden').health, savedBossHealth);
     assert.deepEqual(replayed, [], 'restoration must not replay level or boss start events');
     offLevel(); offBoss();
   } finally {
@@ -124,15 +124,15 @@ test('boss spawns and starts its theme only when the player enters the arena', (
   try {
     game.progression.unlockAllLevels();
     const level = game.startLevel(3);
-    assert.equal(game.world.encounters.getBoss(1), null);
+    assert.equal(game.world.encounters.getBoss('coral-warden'), null);
     assert.equal(started.length, 0);
     game.player.x = level.boss.arena.x - game.player.width - 1;
     game.world.update(1 / 60, game.state, game.events, {});
-    assert.equal(game.world.encounters.getBoss(1), null);
+    assert.equal(game.world.encounters.getBoss('coral-warden'), null);
     assert.equal(started.length, 0);
     game.player.x = level.boss.arena.x;
     game.world.update(1 / 60, game.state, game.events, {});
-    assert.ok(game.world.encounters.getBoss(1));
+    assert.ok(game.world.encounters.getBoss('coral-warden'));
     assert.equal(started.length, 1);
   } finally { off?.(); game.dispose(); }
 });
@@ -145,7 +145,7 @@ test('boss-level save before arena entry restores without starting the encounter
     const save = game.saves.createSave();
     const result = await game.saves.loadSave(JSON.stringify(save));
     assert.equal(result.loaded, true, result.errors?.join('; '));
-    assert.equal(game.world.encounters.getBoss(1), null);
+    assert.equal(game.world.encounters.getBoss('coral-warden'), null);
   } finally { game.dispose(); }
 });
 
@@ -189,7 +189,7 @@ test('encounter save DTOs are versioned and legacy version 1 snapshots migrate',
     source.startLevel(1);
     const save = source.saves.createSave();
     const encounter = save.gameplayState.world.encounter;
-    assert.equal(encounter.schemaVersion, 1);
+    assert.equal(encounter.schemaVersion, 3);
     assert.ok(encounter.enemies.length > 0);
     assert.equal(Object.hasOwn(encounter.enemies[0], 'internalScratch'), false);
 
@@ -199,7 +199,7 @@ test('encounter save DTOs are versioned and legacy version 1 snapshots migrate',
     const result = await target.saves.loadSave(JSON.stringify(save));
     assert.equal(result.loaded, true, result.errors?.join('; '));
     assert.equal(target.world.encounters.getEnemiesForCollision()[0].internalScratch, undefined);
-    assert.equal(result.version, 2);
+    assert.equal(result.version, 3);
   } finally { source.dispose(); target.dispose(); }
 });
 
