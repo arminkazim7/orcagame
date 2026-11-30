@@ -294,7 +294,9 @@ export class WorldSystem {
     }
     const expected = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const expectedItems = new Map(expected.collectibles.map(item => [item.id, item]));
-    if (snapshot.collectibles.length !== expected.collectibles.length ||
+    // Older saves contain fewer pickups because campaign routes have since
+    // been extended. Accept a valid subset; newly introduced pickups remain fresh.
+    if (snapshot.collectibles.length > expected.collectibles.length ||
         snapshot.collectibles.some(item => !item || !expectedItems.has(item.id) || typeof item.collected !== 'boolean') ||
         new Set(snapshot.collectibles.map(item => item.id)).size !== snapshot.collectibles.length) {
       throw new TypeError('Saved collectibles do not match the active level');
