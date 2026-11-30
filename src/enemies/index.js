@@ -345,6 +345,7 @@ function damageBoss(target, amount, meta = {}) {
 function updateBoss(dt, world) {
   const boss = state.activeBossId != null ? state.bosses.get(state.activeBossId) : null;
   if (!boss) return;
+  boss.animationTime = (boss.animationTime ?? 0) + dt;
   boss.hitFlash = Math.max(0, boss.hitFlash - dt);
 
   if (boss.defeated) {
@@ -600,7 +601,10 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     const alpha = boss.defeated ? Math.max(0, boss.defeatTimer / DEFEAT_ANIMATION_DURATION) : 1;
     g.globalAlpha = alpha;
     g.save();
-    g.translate(boss.x + boss.w / 2, boss.y + boss.h / 2);
+    const anim = boss.animationTime ?? 0;
+    const swim = Math.sin(anim * 3.2);
+    const flutter = Math.sin(anim * 8.5);
+    g.translate(boss.x + boss.w / 2, boss.y + boss.h / 2 + Math.sin(anim * 2.4) * 2.2);
     g.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.def.color;
     g.strokeStyle = boss.def.accent;
     g.lineWidth = 4;
@@ -617,6 +621,72 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.fillStyle = body;
     g.strokeStyle = detail;
     stroke(3);
+
+    // Living appendages are drawn behind the body so their joints feel attached.
+    // Every motion is deterministic from the boss animation clock (no frame-rate dependence).
+    if (boss.def.shape === 'serpent' || boss.def.shape === 'sovereign') {
+      // A flexible two-joint tail and forked caudal fin, continuously swaying.
+      g.save();
+      g.translate(-hw * .68, hh * .05);
+      g.rotate(swim * .18);
+      g.strokeStyle = detail; g.lineWidth = Math.max(5, boss.h * .13);
+      g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(-hw*.42,hh*.2,-hw*.82,Math.sin(anim*3.2+.8)*hh*.34); g.stroke();
+      g.translate(-hw*.82,Math.sin(anim*3.2+.8)*hh*.34);
+      g.rotate(Math.sin(anim*3.2+.8)*.28);
+      g.fillStyle = detail;
+      path([[-2,0],[-hw*.36,-hh*.44],[-hw*.27,-hh*.05],[-hw*.4,hh*.42],[3,4]]);
+      g.restore();
+      // Paired pectoral fins flap in opposite phase, like a swimming shark.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.28,hh*.18); g.rotate(side*(.24+flutter*.2));
+        g.fillStyle = detail;
+        path([[0,0],[side*hw*.52,hh*.16],[side*hw*.34,hh*.55],[-side*hw*.05,hh*.24]]);
+        g.restore();
+      }
+      if (boss.def.shape === 'sovereign') {
+        // Small dorsal fins flex along the back of the leviathan.
+        for (let fin=0;fin<3;fin++) {
+          const fx=-hw*.28+fin*hw*.34;
+          g.save(); g.translate(fx,-hh*.65); g.rotate(Math.sin(anim*5+fin*.8)*.09);
+          g.fillStyle=detail; path([[-7,8],[0,-hh*(.28+fin%2*.08)],[12,8]]);
+          g.restore();
+        }
+      } else {
+        // Serpent whiskers/tendrils ripple independently beneath the jaw.
+        for (let tentacle=0;tentacle<3;tentacle++) {
+          const tx=hw*.18+tentacle*hw*.17;
+          g.save(); g.translate(tx,hh*.32); g.strokeStyle=detail; g.lineWidth=3;
+          const wave=Math.sin(anim*5.2+tentacle*1.1)*7;
+          g.beginPath(); g.moveTo(0,0); g.bezierCurveTo(8,wave, -5+wave,hh*.42, 4+wave,hh*.68); g.stroke();
+          g.restore();
+        }
+      }
+    } else if (boss.def.shape === 'warden') {
+      // Kelp/root antlers and shoulder leaves ripple like fronds in a current.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.55,-hh*.58); g.rotate(side*(.12+Math.sin(anim*3.8+side)*.16));
+        g.strokeStyle=detail; g.lineWidth=4;
+        g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(side*hw*.22,-hh*.5,side*hw*.42,-hh*.72); g.stroke();
+        g.fillStyle=detail; path([[side*hw*.25,-hh*.38],[side*hw*.55,-hh*.55],[side*hw*.42,-hh*.25]]);
+        g.restore();
+      }
+    } else if (boss.def.shape === 'brute') {
+      // Coral pincers open and close on alternating beats.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.72,hh*.05); g.rotate(side*(.08+Math.max(0,flutter)*.16));
+        g.strokeStyle=detail; g.lineWidth=5; g.beginPath(); g.moveTo(0,0); g.lineTo(side*hw*.28,hh*.22); g.stroke();
+        g.fillStyle=detail; path([[side*hw*.2,hh*.12],[side*hw*.48,hh*.02],[side*hw*.42,hh*.34]]);
+        g.restore();
+      }
+    } else if (boss.def.shape === 'crystal') {
+      // Shoulder crystals hover and counter-rotate, giving the golem a subtle magical pulse.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.55,-hh*.3+Math.sin(anim*2.7+side)*3); g.rotate(side*(.08+Math.sin(anim*2.2)*.08));
+        g.fillStyle=detail; path([[-7,8],[0,-hh*.32],[12,6],[3,hh*.18]]);
+        g.restore();
+      }
+    }
+
     switch (boss.def.shape) {
       case 'brute': { // Coral Warden: broad crab-knight with a shell and pincers.
         g.fillStyle = detail;
