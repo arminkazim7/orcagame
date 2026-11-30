@@ -71,7 +71,7 @@ export class SaveManager {
         unlockedLevels: clone(progression.unlockedLevels ?? [1]), completedLevels: clone(progression.completedLevels ?? {}),
         records: clone(progression.records ?? { easy: {}, hard: {} }), goldLevels: clone(progression.goldLevels ?? []),
         unlockedBosses: clone(progression.unlockedBosses ?? []), defeatedBosses: clone(progression.defeatedBosses ?? []),
-        orcalordUnlocked: Boolean(progression.orcalordUnlocked)
+        orcalordUnlocked: Boolean(progression.orcalordUnlocked), bonusCampaignUnlocked:Boolean(progression.bonusCampaignUnlocked), completedBonusLevels:clone(progression.completedBonusLevels??[])
       },
       score: scoreState.score, lives: lifeState.lives, deathCount: lifeState.deathCount,
       levelStart: clone(lifeState.levelStart ?? { x: 80, y: 300 }),
@@ -96,7 +96,7 @@ export class SaveManager {
       if (typeof input.player.name !== 'string' || !input.player.name.trim() || input.player.name.length > 32) fail('player.name must be 1–32 characters');
       if (typeof input.player.colour !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(input.player.colour)) fail('player.colour must be a six-digit hex colour');
       if (input.player.characterType !== undefined && !['orca','raccoon','octopus'].includes(input.player.characterType)) fail('player.characterType is invalid');
-      if (input.player.badges !== undefined && (!Array.isArray(input.player.badges) || input.player.badges.length > 15 || !input.player.badges.every(n => isInt(n,1,15)) || new Set(input.player.badges).size !== input.player.badges.length)) fail('player.badges must contain unique level numbers 1–15');
+      if (input.player.badges !== undefined && (!Array.isArray(input.player.badges) || input.player.badges.length > this.totalLevels || !input.player.badges.every(n => isInt(n,1,this.totalLevels)) || new Set(input.player.badges).size !== input.player.badges.length)) fail('player.badges must contain unique level numbers within the campaign');
     }
     if (!['easy', 'hard'].includes(input.difficulty)) fail('difficulty must be easy or hard');
     if (typeof input.cheatUnlocked !== 'boolean') fail('cheatUnlocked must be boolean');
@@ -123,6 +123,8 @@ export class SaveManager {
       for (const field of ['unlockedBosses', 'defeatedBosses']) if (!Array.isArray(p[field]) || !p[field].every(s => typeof s === 'string' && s.trim() && s.length <= 80) || new Set(p[field]).size !== p[field].length) fail(`progression.${field} must contain unique boss IDs`);
       if (Array.isArray(p.defeatedBosses)) for (const id of p.defeatedBosses) if (!p.unlockedBosses?.includes(id)) fail(`Defeated boss ${id} must be unlocked`);
       if (typeof p.orcalordUnlocked !== 'boolean') fail('progression.orcalordUnlocked must be boolean');
+      if (p.bonusCampaignUnlocked !== undefined && typeof p.bonusCampaignUnlocked !== 'boolean') fail('progression.bonusCampaignUnlocked must be boolean');
+      if (p.completedBonusLevels !== undefined && (!Array.isArray(p.completedBonusLevels) || !p.completedBonusLevels.every(n => isInt(n,1,7)) || new Set(p.completedBonusLevels).size !== p.completedBonusLevels.length)) fail('progression.completedBonusLevels is invalid');
       if (p.difficulty !== undefined && p.difficulty !== input.difficulty) fail('Top-level and progression difficulty must match');
     }
     if (!isInt(input.score, 0, this.limits.maxScore)) fail('score is invalid');
@@ -145,7 +147,7 @@ export class SaveManager {
     }
     if (isObject(input.gameplayState) && input.gameplayState.world !== undefined && input.gameplayState.world !== null) {
       const world = input.gameplayState.world;
-      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || !input.progression?.unlockedLevels?.includes(world.level) ||
+      if (!isObject(world) || !isInt(world.level, 1, this.totalLevels) || (world.bonusIndex !== undefined && !isInt(world.bonusIndex,1,7)) || !input.progression?.unlockedLevels?.includes(world.level) ||
           typeof world.elapsed !== 'number' || !Number.isFinite(world.elapsed) || world.elapsed < 0 ||
           typeof world.cameraX !== 'number' || !Number.isFinite(world.cameraX) || world.cameraX < 0 ||
           typeof world.completed !== 'boolean' || !Array.isArray(world.collectibles) ||

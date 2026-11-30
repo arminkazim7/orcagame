@@ -1,4 +1,4 @@
-import { createLevel } from './levels.js';
+import { createLevel, createBonusLevel } from './levels.js';
 import { GAME_CONFIG } from '../game-config.js';
 import { LevelRenderer } from './LevelRenderer.js';
 import { CombatResolver } from './CombatResolver.js';
@@ -69,9 +69,14 @@ export class WorldSystem {
     this.fallRecoveryMs = 1500;
   }
 
-  startLevel(number) {
-    const level = createLevel(number);
-    this.progression.setCurrentLevel(number);
+  startLevel(number) { return this.#startLevelData(createLevel(number),false); }
+  startBonusLevel(index) {
+    const owned=new Set(this.profile?.badges??[]);
+    if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).some(n=>!owned.has(n))) throw new Error('Collect all 21 badges to unlock the Seven Echoes');
+    this.progression.unlockBonusCampaign(); return this.#startLevelData(createBonusLevel(index),true);
+  }
+  #startLevelData(level,isBonus) {
+    const number=level.number; if(!isBonus)this.progression.setCurrentLevel(number);
     this.encounters.clearEnemies();
     this.level = level;
     this.collectibleState = new Set();
@@ -102,15 +107,15 @@ export class WorldSystem {
     this.player.physics.gravity = level.gravity;
     this.player.physics.resetTransientState?.();
     this.player.setInvulnerable(900);
-    this.events.emit('level.started', { level: number, world: level.world.id });
+    this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null });
     this.encounters.spawnEnemies({
       level: number,
       difficulty: this.progression.difficulty,
       platforms: level.platforms,
       spawnPoints: level.enemySpawnPoints
     });
-    this.ui?.showGameplay?.({ level: number, world: level.world.name });
-    this.ui?.updateHUD?.({ level: number, world: level.world.name, difficulty: this.progression.difficulty });
+    this.ui?.showGameplay?.({ level:isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name });
+    this.ui?.updateHUD?.({ level:isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name, difficulty:this.progression.difficulty });
     return level;
   }
 
@@ -216,6 +221,12 @@ export class WorldSystem {
       if (item.type === 'badge') {
         const badges = this.profile?.badges ?? [];
         if (!badges.includes(item.badgeId)) { badges.push(item.badgeId); this.events.emit('badge.collected', { level: level.number, badgeId: item.badgeId }); }
+        if (!this.progression.bonusCampaignUnlocked && Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>badges.includes(n))) { this.progression.unlockBonusCampaign(); this.events.emit('bonus.unlocked', {stages:7,source:'all-badges'}); }
+        const completeSet = new Set(badges);
+        if (Array.from({ length: GAME_CONFIG.progression.totalLevels }, (_, i) => i + 1).every(id => completeSet.has(id))) {
+          this.progression.unlockBonusCampaign();
+          this.events.emit('bonus.unlocked', { stages: 7, source: 'all-badges' });
+        }
       } else if (item.type === 'powerup') this.powerUps.collectPowerUp(item.powerUp);
       else if (item.type === 'life') this.lives.collectBonusLife(item);
       else if (item.type === 'checkpoint') this.checkpoints.activateCheckpoint({ id: item.id, x: item.x, y: item.y - this.player.height, level: level.number });
@@ -230,7 +241,7 @@ export class WorldSystem {
     if (this.hudElapsed >= 0.25) {
       this.hudElapsed = 0;
       this.ui?.updateHUD?.({
-        level: level.number, world: level.world.name,
+        level: level.bonus ? 'BONUS '+level.bonusIndex+'/7' : level.number, world: level.world.name,
         difficulty: this.progression.difficulty,
         bossHealth: boss && !boss.defeated ? boss.health / boss.maxHealth * 100 : null
       });
@@ -240,7 +251,7 @@ export class WorldSystem {
   #completeLevel(bossId = null) {
     if (this.completed || !this.level) return false;
     this.completed = true;
-    const result = this.progression.completeLevel({
+    const result = this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
       level: this.level.number,
       difficulty: this.progression.difficulty,
       score: this.score.getScore(),
@@ -248,9 +259,10 @@ export class WorldSystem {
       bossId
     });
     this.state.status = 'victory';
-    if (result.newlyUnlocked.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
+    if (result.newlyUnlocked?.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
     this.events.emit('level.completed', result);
-    if (this.level.number === 15) this.ui?.showFinalEnding?.({ playerName: this.player.name });
+    if (this.level.bonus) this.ui?.showBonusVictory?.({bonusIndex:this.level.bonusIndex,bossId,playerName:this.player.name});
+    else if (this.level.number === GAME_CONFIG.progression.totalLevels) this.ui?.showFinalEnding?.({ playerName: this.player.name });
     else if (bossId) this.ui?.showBossVictory?.({ level: this.level.number, bossId, playerName: this.player.name });
     else this.ui?.showVictory?.({ level: this.level.number, playerName: this.player.name });
     return result;
@@ -260,6 +272,7 @@ export class WorldSystem {
     if (!this.level) return null;
     return {
       level: this.level.number,
+      ...(this.level.bonus?{bonusIndex:this.level.bonusIndex}:{}),
       elapsed: this.elapsed,
       cameraX: this.cameraX,
       completed: this.completed,
@@ -270,14 +283,14 @@ export class WorldSystem {
 
   validateSnapshot(snapshot) {
     if (snapshot == null) return true;
-    if (!snapshot || !Number.isInteger(snapshot.level) || snapshot.level < 1 || snapshot.level > 15 ||
-        !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
+    if (!snapshot || !Number.isInteger(snapshot.level) || snapshot.level < 1 || snapshot.level > GAME_CONFIG.progression.totalLevels ||
+        (snapshot.bonusIndex!==undefined&&(!Number.isInteger(snapshot.bonusIndex)||snapshot.bonusIndex<1||snapshot.bonusIndex>7)) || !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
         !Number.isFinite(snapshot.cameraX) || snapshot.cameraX < 0 ||
         typeof snapshot.completed !== 'boolean' || !Array.isArray(snapshot.collectibles) ||
         !snapshot.encounter || typeof snapshot.encounter !== 'object') {
       throw new TypeError('Invalid saved world state');
     }
-    const expected = createLevel(snapshot.level);
+    const expected = snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const expectedItems = new Map(expected.collectibles.map(item => [item.id, item]));
     if (snapshot.collectibles.length !== expected.collectibles.length ||
         snapshot.collectibles.some(item => !item || !expectedItems.has(item.id) || typeof item.collected !== 'boolean') ||
@@ -310,7 +323,7 @@ export class WorldSystem {
       return true;
     }
     this.validateSnapshot(snapshot);
-    const level = createLevel(snapshot.level);
+    const level = snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const collected = new Map(snapshot.collectibles.map(item => [item.id, item.collected]));
     this.collectibleState = new Set([...collected].filter(([,isCollected]) => isCollected).map(([id]) => id));
     this.level = level;

@@ -1,5 +1,30 @@
 import { GAME_CONFIG } from '../game-config.js';
 
+function drawBonusBackdrop(ctx,backdrop,cameraX){
+  if(!backdrop)return;
+  const width=GAME_CONFIG.canvas.width;
+  const xAt=(x,factor=.12)=>((x-cameraX*factor)%(width+240)+(width+240))%(width+240)-120;
+  ctx.save();ctx.globalAlpha=.42;ctx.lineWidth=5;ctx.strokeStyle=backdrop.glow;ctx.fillStyle=backdrop.glow;
+  const xs=[80,360,660,930];
+  if(backdrop.style==='coral-reef'){
+    xs.forEach((v,i)=>{const x=xAt(v);ctx.beginPath();ctx.moveTo(x,540);ctx.bezierCurveTo(x-25,440,x+20,390,x,315-i%2*35);ctx.moveTo(x,445);ctx.quadraticCurveTo(x-70,390,x-82,350);ctx.moveTo(x+2,420);ctx.quadraticCurveTo(x+72,370,x+82,325);ctx.stroke();ctx.beginPath();ctx.arc(x,315-i%2*35,12,0,Math.PI*2);ctx.fill();});
+  }else if(backdrop.style==='sunken-ruins'){
+    xs.forEach(v=>{const x=xAt(v);ctx.fillRect(x-24,300,48,240);ctx.fillRect(x-38,292,76,15);ctx.fillRect(x-32,370,64,8);ctx.beginPath();ctx.moveTo(x-52,300);ctx.lineTo(x,245);ctx.lineTo(x+52,300);ctx.stroke();});
+  }else if(backdrop.style==='deep-trench'){
+    xs.forEach((v,i)=>{const x=xAt(v);ctx.beginPath();ctx.moveTo(x-42,540);ctx.lineTo(x-8,260+i%2*45);ctx.lineTo(x+18,540);ctx.closePath();ctx.fill();ctx.beginPath();ctx.ellipse(x,365+i%2*35,54,18,0,0,Math.PI*2);ctx.stroke();});
+  }else if(backdrop.style==='kelp-cathedral'){
+    xs.forEach(v=>{const x=xAt(v);ctx.beginPath();ctx.moveTo(x,540);ctx.bezierCurveTo(x-65,430,x+65,370,x+5,245);ctx.bezierCurveTo(x+65,360,x-35,430,x+10,540);ctx.stroke();ctx.beginPath();ctx.moveTo(x,420);ctx.quadraticCurveTo(x-58,385,x-72,335);ctx.moveTo(x+4,380);ctx.quadraticCurveTo(x+60,350,x+78,295);ctx.stroke();});
+  }else if(backdrop.style==='whiteout-glacier'){
+    xs.forEach((v,i)=>{const x=xAt(v);ctx.beginPath();ctx.moveTo(x-95,540);ctx.lineTo(x-42,370);ctx.lineTo(x-12,415);ctx.lineTo(x+28,285+i%2*35);ctx.lineTo(x+105,540);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(x-110,245+i%2*24);ctx.quadraticCurveTo(x,180-i%2*15,x+110,230);ctx.stroke();});
+  }else if(backdrop.style==='hadal-vent-cathedral'){
+    xs.forEach((v,i)=>{const x=xAt(v);ctx.fillRect(x-25,410,50,130);ctx.beginPath();ctx.moveTo(x-35,415);ctx.lineTo(x-20,330);ctx.lineTo(x+15,330);ctx.lineTo(x+35,415);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(x,300,24+i%2*10,Math.PI,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x-20,270,4,0,Math.PI*2);ctx.arc(x+18,250,6,0,Math.PI*2);ctx.fill();});
+  }else if(backdrop.style==='ragnarok-fjord'){
+    xs.forEach(v=>{const x=xAt(v);ctx.fillRect(x-18,340,36,200);ctx.beginPath();ctx.moveTo(x-32,340);ctx.lineTo(x,285);ctx.lineTo(x+32,340);ctx.stroke();ctx.beginPath();ctx.moveTo(x,540);ctx.bezierCurveTo(x-80,455,x-55,390,x-110,330);ctx.moveTo(x,465);ctx.bezierCurveTo(x+72,400,x+50,345,x+115,285);ctx.stroke();ctx.beginPath();ctx.moveTo(x-7,385);ctx.lineTo(x+7,385);ctx.moveTo(x,374);ctx.lineTo(x,396);ctx.stroke();});
+  }
+  ctx.restore();
+}
+
+
 /** Draws the active level and its world-space entities. */
 export class LevelRenderer {
   render(world, ctx) {
@@ -17,6 +42,8 @@ export class LevelRenderer {
     gradient.addColorStop(1, bottom);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, GAME_CONFIG.canvas.width, GAME_CONFIG.canvas.height);
+
+    drawBonusBackdrop(ctx,level.bonusBackdrop,world.cameraX);
 
     for (let i = 0; i < 12; i++) {
       const x = ((i * 173 - world.cameraX * 0.18 - world.cameraY * 0.08) % (GAME_CONFIG.canvas.width + 100) + GAME_CONFIG.canvas.width + 100) % (GAME_CONFIG.canvas.width + 100);
@@ -104,17 +131,24 @@ export class LevelRenderer {
     ctx.save();
     ctx.translate(item.x + 15, item.y + 15);
     if (item.type === 'badge') {
-      const palette = ['#ff8a5b', '#64d9c2', '#a18bff', '#ffdb68', '#6cc8ff'];
-      ctx.fillStyle = palette[(item.badgeId - 1) % palette.length];
-      ctx.strokeStyle = '#fff5c6';
-      ctx.lineWidth = 2;
+      const palettes=[['#ffb06e','#713b45'],['#62e3cf','#12546a'],['#b5a2ff','#3e3977'],['#9fe7d2','#245e57'],['#d4f1ff','#315f86'],['#6be8df','#123f60'],['#d9f4ff','#456d91']];
+      const [accent,shadow]=palettes[Math.floor((item.badgeId-1)/3)]??palettes[0];
+      ctx.shadowColor=accent;ctx.shadowBlur=10;
+      ctx.fillStyle=shadow;ctx.strokeStyle='#fff2c8';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(12,-9);ctx.lineTo(14,3);ctx.lineTo(8,13);ctx.lineTo(0,17);ctx.lineTo(-8,13);ctx.lineTo(-14,3);ctx.lineTo(-12,-9);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.shadowBlur=0;ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(9,-6);ctx.lineTo(10,3);ctx.lineTo(0,12);ctx.lineTo(-10,3);ctx.lineTo(-9,-6);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#fff8dc';ctx.lineWidth=1.8;ctx.lineCap='round';ctx.lineJoin='round';
+      const motif=(item.badgeId-1)%7;
       ctx.beginPath();
-      ctx.moveTo(0, -13); ctx.lineTo(11, -7); ctx.lineTo(9, 8);
-      ctx.lineTo(0, 13); ctx.lineTo(-9, 8); ctx.lineTo(-11, -7);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#07344b'; ctx.font = 'bold 11px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(item.badgeId), 0, 0);
+      if(motif===0){ctx.moveTo(-5,0);ctx.quadraticCurveTo(0,-7,5,0);ctx.moveTo(-5,4);ctx.quadraticCurveTo(0,-3,5,4);}
+      else if(motif===1){ctx.moveTo(0,7);ctx.lineTo(0,-7);ctx.moveTo(0,-1);ctx.lineTo(-5,-6);ctx.moveTo(0,-3);ctx.lineTo(5,-8);}
+      else if(motif===2){ctx.moveTo(0,7);ctx.lineTo(0,-8);ctx.moveTo(-6,-4);ctx.lineTo(0,1);ctx.lineTo(6,-4);}
+      else if(motif===3){ctx.moveTo(0,-8);ctx.lineTo(7,0);ctx.lineTo(0,8);ctx.lineTo(-7,0);ctx.closePath();}
+      else if(motif===4){ctx.ellipse(0,0,7,4,0,0,Math.PI*2);ctx.moveTo(0,-4);ctx.lineTo(4,0);ctx.lineTo(0,4);}
+      else if(motif===5){ctx.arc(0,0,7,-1.2,2.4);ctx.arc(0,1,3,-1,2);}
+      else{ctx.rect(-6,-6,12,12);ctx.moveTo(-4,1);ctx.lineTo(0,5);ctx.lineTo(4,1);}
+      ctx.stroke();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-7,-8,2,0,Math.PI*2);ctx.fill();
     } else if (item.type === 'powerup' && item.powerUp === 'sea-berry') {
       ctx.fillStyle = '#f04e86'; ctx.strokeStyle = '#ffd4e3'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(0, 2, 10, 12, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();

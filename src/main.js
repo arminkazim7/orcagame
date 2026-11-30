@@ -9,7 +9,7 @@ import { createUIManager } from './ui/index.js';
 import { WorldSystem } from './worlds/WorldSystem.js';
 
 /** Compose specialist systems around one state/event bus and one animation loop. */
-export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, audioEnabled = true, onStartLevel = null, onMainMenu = null, onInput = null } = {}) {
+export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, audioEnabled = true, onStartLevel = null, onStartBonusLevel = null, onMainMenu = null, onInput = null } = {}) {
   const state = createGameState();
   const bus = new EventBus();
   const player = new Orca({ x: state.player.x, y: state.player.y, name: profile.name ?? state.player.name, color: profile.color ?? state.player.color, characterType: profile.characterType ?? state.player.characterType ?? 'orca', events: bus });
@@ -36,7 +36,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('bonusLife.collected', () => audio.playSound('bonusLife'));
     bus.on('player.damaged', () => audio.playSound('playerDamage'));
     bus.on('checkpoint.activated', () => audio.playSound('checkpoint'));
-    bus.on('level.started', () => audio.playMusic());
+    bus.on('level.started', ({bonus,bonusIndex}) => bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic());
     bus.on('boss.started', ({ bossId }) => audio.playBossMusic(bossId));
     bus.on('boss.damaged', () => audio.playSound('bossDamage'));
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
@@ -62,8 +62,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
         player.y = Math.min(player.y, GAME_CONFIG.physics.groundY - player.height);
         player.physics.resetTransientState?.();
         player.shootWasDown = false;
-        ui?.showGameplay?.({ level: world.level.number, world: world.level.world.name });
-        ui?.updateHUD?.({ level: world.level.number, world: world.level.world.name, difficulty: progression.difficulty });
+        ui?.showGameplay?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name });
+        ui?.updateHUD?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name, difficulty: progression.difficulty });
       } else {
         ui?.showMainMenu?.();
       }
@@ -95,15 +95,16 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     if (action?.type === 'control') input.setControl(action.control, action.pressed);
     if (action?.type === 'resume' || action?.type === 'recover') {
       state.gameplay.paused = false;
-      if (world.level) ui?.showGameplay?.({ level: world.level.number, world: world.level.world.name });
+      if (world.level) ui?.showGameplay?.({ level: world.level.bonus ? 'BONUS '+world.level.bonusIndex+'/7' : world.level.number, world: world.level.world.name });
     }
     onInput?.(action);
   };
   const runtime = { get profile() { return playerProfile; }, get player() { return player; }, get state() { return state; }, get progression() { return progression; }, get score() { return score; }, get lives() { return lives; }, get powerUps() { return powerUps; }, get saves() { return saves; }, get audio() { return audio; }, get world() { return world; } };
   const world = new WorldSystem({ canvas, player, state, events: bus, progression, score, lives, powerUps, checkpoints, profile: playerProfile, ui: null });
   const startLevel = level => { input.releaseAll(); const result = world.startLevel(level); onStartLevel?.(level); return result; };
+  const startBonusLevel=index=>{input.releaseAll();const result=world.startBonusLevel(index);onStartBonusLevel?.(index);return result;};
   const returnToMenu = () => { world.stop(); onMainMenu?.(); };
-  const ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
+  const ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
   world.ui = ui;
   ui?.showMainMenu();
   const keyActions = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'dropThrough', KeyS: 'dropThrough', KeyX: 'shoot', KeyF: 'shoot' };
@@ -161,6 +162,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   return {
     config: GAME_CONFIG, state, events: bus, player, profile: playerProfile, checkpoints, powerUps, lives, score, progression, saves, audio, ui, input, world,
     startLevel,
+    startBonusLevel,
     registerSystem(system) { if (!system || typeof system !== 'object') throw new TypeError('System must be an object'); systems.push(system); return () => { const i = systems.indexOf(system); if (i >= 0) systems.splice(i,1); }; },
     start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; raf = requestAnimationFrame(frame); return true; },
     stop() { running = false; if (raf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); raf = null; previous = null; input.releaseAll(); },

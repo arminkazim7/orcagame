@@ -52,12 +52,17 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     const plat = point ? (platforms[point.platform] ?? platforms[0]) : platforms[i % platforms.length];
     const roll = rng();
     let type = 'walker';
-    if (level >= 4 && roll < 0.25) type = 'shooter';
-    else if (level >= 2 && roll < 0.5) type = 'flyer';
+    if (level >= 16 && roll < 0.12) type = 'frostWisp';
+    else if (level >= 10 && roll < 0.24) type = 'bubbleMine';
+    else if (level >= 8 && roll < 0.36) type = 'undertowEel';
+    else if (level >= 7 && roll < 0.48) type = 'electricRay';
+    else if (level >= 6 && roll < 0.60) type = 'razorfin';
+    else if (level >= 4 && roll < 0.78) type = 'shooter';
+    else if (level >= 2 && roll < 0.90) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
     const x = point ? point.x + (i >= spawnPoints.length ? (i % 3) * 34 : 0) : plat.x + margin + rng() * spanW;
-    const y = point ? point.y : (type === 'flyer' ? plat.y - 120 : plat.y - 28);
+    const y = point ? point.y : (['flyer', 'razorfin', 'electricRay'].includes(type) ? plat.y - (type === 'electricRay' ? 150 : 120) : plat.y - 28);
     spawned.push(createEnemy(type, x, y, { level, difficulty, platform: plat, rng, idFactory: nextId }));
   }
   state.enemies.push(...spawned);
@@ -66,33 +71,80 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
 
 /** Patrol + boundary turn + gravity/platform collision for one enemy. */
 function updateEnemyMovement(e, dt, world) {
-  if (e.type === 'flyer') {
+  const aerial = ['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'];
+  if (aerial.includes(e.type)) {
     e.t += dt;
-    e.x += e.dir * e.speed * dt;
-    e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
-    if (e.x <= e.patrolMin) { e.x = e.patrolMin; e.dir = 1; }
-    if (e.x + e.w >= e.patrolMax) { e.x = e.patrolMax - e.w; e.dir = -1; }
+    if (e.type === 'razorfin') {
+      e.dashTimer -= dt;
+      if (e.dashTimer <= 0) { e.dashTimer = 1.15 + state.rng() * 0.9; e.dir *= -1; e.dashing = true; e.dashDuration = 0.32; }
+      if (e.dashing) { e.dashDuration -= dt; if (e.dashDuration <= 0) e.dashing = false; }
+      e.x += e.dir * e.speed * (e.dashing ? 2.35 : 0.58) * dt;
+      e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
+    } else if (e.type === 'undertowEel') {
+      const player = world.player.getBounds ? world.player.getBounds() : world.player;
+      if (e.lungeState === 'cruise') {
+        e.lungeCooldown -= dt;
+        e.x += e.dir * e.speed * 0.55 * dt;
+        e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
+        const dx = player.x + player.w/2 - (e.x + e.w/2), dy = player.y + player.h/2 - (e.y + e.h/2);
+        if (e.lungeCooldown <= 0 && Math.hypot(dx,dy) < e.lungeRange) {
+          e.lungeState = 'windup'; e.lungeTimer = 0.42;
+          e.lungeTargetX = player.x + player.w/2; e.lungeTargetY = player.y + player.h/2;
+        }
+      } else if (e.lungeState === 'windup') {
+        e.lungeTimer -= dt;
+        if (e.lungeTimer <= 0) {
+          const dx=e.lungeTargetX-(e.x+e.w/2), dy=e.lungeTargetY-(e.y+e.h/2), len=Math.hypot(dx,dy)||1;
+          e.lungeVx=dx/len*e.speed*4.2; e.lungeVy=dy/len*e.speed*4.2;
+          e.lungeState='lunge'; e.lungeTimer=0.38;
+        }
+      } else {
+        e.x += e.lungeVx*dt; e.y += e.lungeVy*dt; e.lungeTimer -= dt;
+        if (e.lungeTimer <= 0) { e.lungeState='cruise'; e.lungeCooldown=2.4; e.lungeVx=e.lungeVy=0; }
+      }
+    } else if (e.type === 'bubbleMine') {
+      e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;
+      e.x += Math.sin(e.t*0.55)*e.speed*dt;
+    } else if (e.type === 'frostWisp') {
+      e.blinkCooldown -= dt;
+      if (e.blinkState === 'drift') {
+        e.x += e.dir*e.speed*dt; e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;
+        if (e.blinkCooldown <= 0) {
+          const player=world.player.getBounds?world.player.getBounds():world.player;
+          const dx=player.x+player.w/2-(e.x+e.w/2), dy=player.y+player.h/2-(e.y+e.h/2);
+          if (Math.hypot(dx,dy)<e.blinkRange) { e.blinkState='vanish'; e.blinkTimer=0.28; }
+        }
+      } else {
+        e.blinkTimer -= dt;
+        if (e.blinkTimer <= 0) {
+          const player=world.player.getBounds?world.player.getBounds():world.player, side=e.dir>=0?-1:1;
+          e.x=Math.max(e.patrolMin,Math.min(e.patrolMax-e.w,player.x+side*115));
+          e.y=Math.max(70,player.y-75); e.blinkState='drift'; e.blinkCooldown=3.2; e.shardTimer=0.16;
+        }
+      }
+    } else {
+      e.x += e.dir*e.speed*dt; e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;
+    }
+    if (e.type !== 'undertowEel' || e.lungeState === 'cruise') {
+      if(e.x<=e.patrolMin){e.x=e.patrolMin;e.dir=1;}
+      if(e.x+e.w>=e.patrolMax){e.x=e.patrolMax-e.w;e.dir=-1;}
+    }
     return;
   }
-
-  // Walkers & shooters: gravity + land on platform tops.
   e.vy += (world.gravity ?? 1200) * dt;
   e.y += e.vy * dt;
   for (const p of world.platforms) {
-    const overlapping = e.x + e.w > p.x && e.x < p.x + p.w;
-    const crossingTop = e.vy >= 0 && e.y + e.h >= p.y && e.y + e.h - e.vy * dt <= p.y + 4;
-    if (overlapping && crossingTop) {
-      e.y = p.y - e.h;
-      e.vy = 0;
-      // Boundary turn: reverse when reaching the edge of the platform we stand on.
-      if (e.x <= e.patrolMin) { e.x = e.patrolMin; e.dir = 1; }
-      if (e.x + e.w >= e.patrolMax) { e.x = e.patrolMax - e.w; e.dir = -1; }
+    const overlapping=e.x+e.w>p.x&&e.x<p.x+p.w;
+    const crossingTop=e.vy>=0&&e.y+e.h>=p.y&&e.y+e.h-e.vy*dt<=p.y+4;
+    if(overlapping&&crossingTop){
+      e.y=p.y-e.h;e.vy=0;
+      if(e.x<=e.patrolMin){e.x=e.patrolMin;e.dir=1;}
+      if(e.x+e.w>=e.patrolMax){e.x=e.patrolMax-e.w;e.dir=-1;}
       break;
     }
   }
-  e.x += e.dir * e.speed * dt;
+  e.x += e.dir*e.speed*dt;
 }
-
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -122,6 +174,46 @@ function updateEnemies(dt, world) {
         // Power-up protection honored through the shared interface.
         e.touchCooldown = state.contactGrace;
         emitPlayerDamage(world, getDifficulty(e.difficultyKey || 'easy').contactDamage, { source: 'contact', enemyType: e.type });
+      }
+    }
+
+    // --- Electric ray attack: aim a slow electric bolt toward the player ---
+    if (e.type === 'electricRay') {
+      e.fireTimer -= dt;
+      const pcx = playerBounds.x + playerBounds.w / 2, pcy = playerBounds.y + playerBounds.h / 2;
+      const dx = pcx - (e.x + e.w / 2), dy = pcy - (e.y + e.h / 2);
+      if (e.fireTimer <= 0 && Math.hypot(dx, dy) < e.range) {
+        e.fireTimer = e.fireCooldown;
+        const length = Math.hypot(dx, dy) || 1, speed = getDifficulty(e.difficultyKey || 'easy').projectileSpeed * 0.78;
+        state.projectiles.push(createProjectile(e.x + e.w / 2, e.y + e.h / 2, dx / length * speed, dy / length * speed,
+          { owner: 'enemy', damage: 1, radius: 6, color: '#67f5ff', ttl: 3, idFactory: nextId }));
+      }
+    }
+
+    // Bubble mine telegraphs with its pulsing core, then releases a six-way bubble burst.
+    if (e.type === 'bubbleMine') {
+      e.burstCooldown -= dt;
+      const dx=playerBounds.x+playerBounds.w/2-(e.x+e.w/2), dy=playerBounds.y+playerBounds.h/2-(e.y+e.h/2);
+      if(e.burstCooldown<=0&&Math.hypot(dx,dy)<e.burstRange){
+        e.burstCooldown=2.8;
+        for(let i=0;i<6;i++){
+          const angle=Math.PI*2*i/6, speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*0.42;
+          state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle)*speed,Math.sin(angle)*speed,
+            {owner:'enemy',damage:1,radius:5,color:'#f7b7e5',ttl:3.2,idFactory:nextId}));
+        }
+      }
+    }
+    // A frost wisp blinks beside the player and fans out three aimed ice shards.
+    if(e.type==='frostWisp'&&e.shardTimer!==undefined){
+      e.shardTimer-=dt;
+      if(e.shardTimer<=0){
+        e.shardTimer=undefined;
+        const dx=playerBounds.x+playerBounds.w/2-(e.x+e.w/2),dy=playerBounds.y+playerBounds.h/2-(e.y+e.h/2);
+        const angle=Math.atan2(dy,dx),speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*0.82;
+        for(const offset of [-0.28,0,0.28]){
+          state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle+offset)*speed,Math.sin(angle+offset)*speed,
+            {owner:'enemy',damage:1,radius:5,color:'#b8f1ff',ttl:2.8,idFactory:nextId}));
+        }
       }
     }
 
@@ -253,6 +345,7 @@ function damageBoss(target, amount, meta = {}) {
 function updateBoss(dt, world) {
   const boss = state.activeBossId != null ? state.bosses.get(state.activeBossId) : null;
   if (!boss) return;
+  boss.animationTime = (boss.animationTime ?? 0) + dt;
   boss.hitFlash = Math.max(0, boss.hitFlash - dt);
 
   if (boss.defeated) {
@@ -379,16 +472,127 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.fill();
   }
 
-  // Enemies
+  // Enemies: three distinct underwater creature silhouettes.
   for (const e of state.enemies) {
     if (e.dead) continue;
-    g.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.palette;
-    g.fillRect(e.x, e.y, e.w, e.h);
-    // eyes face travel direction
-    g.fillStyle = '#fff';
-    const ex = e.dir > 0 ? e.x + e.w - 10 : e.x + 4;
-    g.fillRect(ex, e.y + 5, 3, 6);
-    g.fillRect(ex + (e.dir > 0 ? 4 : -6), e.y + 5, 3, 6);
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    const facing = e.dir >= 0 ? 1 : -1;
+    const body = e.hitFlash > 0 ? '#ffffff' : e.palette;
+    g.save();
+    g.translate(cx, cy);
+    g.scale(facing, 1);
+    g.lineWidth = 2;
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    g.strokeStyle = '#243448';
+    g.fillStyle = body;
+
+    if (e.type === 'walker') {
+      // Reef crawler: crab shell, pincers and articulated legs.
+      g.strokeStyle = '#243448';
+      for (const side of [-1, 1]) {
+        g.beginPath(); g.moveTo(side * 5, 4); g.lineTo(side * 9, 9); g.lineTo(side * 12, 7); g.stroke();
+        g.beginPath(); g.moveTo(side * 3, 6); g.lineTo(side * 4, 10); g.stroke();
+        g.beginPath(); g.moveTo(side * 8, 1); g.lineTo(side * 12, -3); g.lineTo(side * 13, 1); g.stroke();
+      }
+      g.fillStyle = body;
+      g.beginPath(); g.ellipse(0, 0, e.w * .43, e.h * .43, 0, Math.PI, Math.PI * 2); g.lineTo(e.w * .43, 5); g.quadraticCurveTo(0, e.h * .62, -e.w * .43, 5); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#f6c76b';
+      g.beginPath(); g.ellipse(0, 3, e.w * .25, e.h * .2, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#243448';
+      g.beginPath(); g.moveTo(-4, -5); g.lineTo(-2, -8); g.moveTo(4, -5); g.lineTo(6, -8); g.stroke();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(3, -5, 3, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(9, -4, 2.7, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(4, -5, 1.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(10, -4, 1.1, 0, Math.PI * 2); g.fill();
+    } else if (e.type === 'flyer') {
+      // Glow jellyfish: domed bell, flowing tentacles and bright core.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w * .48, 0); g.quadraticCurveTo(-e.w * .42, -e.h * .62, 0, -e.h * .55); g.quadraticCurveTo(e.w * .42, -e.h * .62, e.w * .48, 0); g.quadraticCurveTo(0, e.h * .2, -e.w * .48, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.28)';
+      g.beginPath(); g.ellipse(-2, -e.h * .28, e.w * .2, e.h * .12, -.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = body; g.lineWidth = 2.5;
+      for (const offset of [-7, -2, 4, 9]) {
+        g.beginPath(); g.moveTo(offset, 1); g.bezierCurveTo(offset - 3, 6, offset + 3, 9, offset, e.h * .55); g.stroke();
+      }
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(2, -1, 2.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(8, -1, 2.6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(3, -1, 1.1, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(9, -1, 1.1, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#243448'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(5, 3, 2.5, .15, Math.PI - .15); g.stroke();
+    } else if (e.type === 'razorfin') {
+      // Razorfin: streamlined predator with forked tail, dorsal fin and sharp teeth.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w*.28,0); g.lineTo(-e.w*.53,-e.h*.38); g.lineTo(-e.w*.48,e.h*.38); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-e.w*.12,-e.h*.22); g.lineTo(e.w*.02,-e.h*.58); g.lineTo(e.w*.2,-e.h*.2); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(1,0,e.w*.38,e.h*.34,0,0,Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#ffd18a'; g.beginPath(); g.moveTo(e.w*.18,1); g.lineTo(e.w*.48,0); g.lineTo(e.w*.18,7); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(e.w*.22,-e.h*.12,3,0,Math.PI*2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b'; g.beginPath(); g.arc(e.w*.25,-e.h*.12,1.3,0,Math.PI*2); g.fill();
+      g.fillStyle = '#fff';
+      for(let tooth=0;tooth<3;tooth++){g.beginPath();g.moveTo(e.w*.28+tooth*2,2);g.lineTo(e.w*.31+tooth*2,6);g.lineTo(e.w*.34+tooth*2,2);g.fill();}
+    } else if (e.type === 'electricRay') {
+      // Electric ray: broad diamond wings, tail and luminous electrical markings.
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w*.48,0); g.quadraticCurveTo(-e.w*.28,-e.h*.22,0,-e.h*.38); g.quadraticCurveTo(e.w*.28,-e.h*.22,e.w*.48,0); g.lineTo(e.w*.18,e.h*.35); g.quadraticCurveTo(0,e.h*.5,-e.w*.18,e.h*.35); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#b9fbff'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0,e.h*.28); g.lineTo(-2,e.h*.48); g.lineTo(1,e.h*.62); g.stroke();
+      g.beginPath(); g.moveTo(-e.w*.22,-2); g.lineTo(-e.w*.08,-e.h*.16); g.lineTo(0,-2); g.lineTo(e.w*.1,-e.h*.16); g.lineTo(e.w*.22,-2); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(-5,-1,2.4,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,2.4,0,Math.PI*2); g.fill();
+      g.fillStyle = '#17364a'; g.beginPath(); g.arc(-5,-1,1,0,Math.PI*2); g.fill(); g.beginPath(); g.arc(5,-1,1,0,Math.PI*2); g.fill();
+    } else if (e.type === 'undertowEel') {
+      // Violet ribbon eel with swept fins and a glowing lure.
+      g.fillStyle=body;g.beginPath();g.moveTo(-e.w*.48,0);g.quadraticCurveTo(-e.w*.12,-e.h*.72,e.w*.38,-e.h*.18);
+      g.quadraticCurveTo(e.w*.55,0,e.w*.34,e.h*.22);g.quadraticCurveTo(-e.w*.12,e.h*.5,-e.w*.48,0);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#d7c8ff';g.beginPath();g.moveTo(-e.w*.22,-e.h*.18);g.lineTo(-e.w*.48,-e.h*.58);g.lineTo(-e.w*.05,-e.h*.28);g.closePath();g.fill();g.stroke();
+      g.strokeStyle='#e9dcff';g.beginPath();g.moveTo(e.w*.24,-e.h*.08);g.lineTo(e.w*.43,-e.h*.58);g.stroke();
+      g.fillStyle='#fff';g.beginPath();g.arc(e.w*.28,-e.h*.1,2.7,0,Math.PI*2);g.fill();
+      g.fillStyle='#292044';g.beginPath();g.arc(e.w*.3,-e.h*.1,1.2,0,Math.PI*2);g.fill();
+    } else if (e.type === 'bubbleMine') {
+      // Pink floating orb with scalloped shell spikes and a bright inner core.
+      g.fillStyle='rgba(255,255,255,0.22)';g.beginPath();g.arc(0,0,e.w*.48,0,Math.PI*2);g.fill();
+      g.fillStyle=body;g.beginPath();g.arc(0,0,e.w*.39,0,Math.PI*2);g.fill();g.stroke();
+      g.strokeStyle='#fff0fb';for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*e.w*.35,Math.sin(a)*e.h*.35);g.lineTo(Math.cos(a)*e.w*.52,Math.sin(a)*e.h*.52);g.stroke();}
+      g.fillStyle='#fff';g.beginPath();g.arc(-5,-5,4,0,Math.PI*2);g.fill();g.fillStyle='#8d4778';g.beginPath();g.arc(-4,-5,1.6,0,Math.PI*2);g.fill();
+      g.fillStyle='#ffe8f7';g.beginPath();g.arc(5,5,4,0,Math.PI*2);g.fill();
+    } else if (e.type === 'frostWisp') {
+      // Spectral frost spirit with an icy crown and luminous eye.
+      g.fillStyle=body;g.beginPath();g.moveTo(0,-e.h*.52);g.quadraticCurveTo(e.w*.55,-e.h*.18,e.w*.34,e.h*.24);
+      g.lineTo(0,e.h*.52);g.lineTo(-e.w*.34,e.h*.24);g.quadraticCurveTo(-e.w*.55,-e.h*.18,0,-e.h*.52);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#e9fbff';g.beginPath();g.moveTo(-e.w*.3,-e.h*.28);g.lineTo(-e.w*.38,-e.h*.62);g.lineTo(-e.w*.08,-e.h*.38);
+      g.lineTo(e.w*.08,-e.h*.38);g.lineTo(e.w*.38,-e.h*.62);g.lineTo(e.w*.3,-e.h*.28);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#fff';g.beginPath();g.arc(0,-2,4,0,Math.PI*2);g.fill();g.fillStyle='#3c647e';g.beginPath();g.arc(1,-2,1.6,0,Math.PI*2);g.fill();
+    } else {
+      // Spined puffer turret: round armored fish, fins and a cannon muzzle.
+      g.strokeStyle = '#243448';
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+        g.beginPath();
+        g.moveTo(Math.cos(angle) * e.w * .32, Math.sin(angle) * e.h * .34);
+        g.lineTo(Math.cos(angle) * e.w * .53, Math.sin(angle) * e.h * .58);
+        g.stroke();
+      }
+      g.fillStyle = body;
+      g.beginPath(); g.ellipse(-1, 1, e.w * .39, e.h * .43, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#f6d58a';
+      g.beginPath(); g.ellipse(-1, 5, e.w * .22, e.h * .19, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = body;
+      g.beginPath(); g.moveTo(-e.w * .25, -2); g.lineTo(-e.w * .52, -8); g.lineTo(-e.w * .45, 5); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-e.w * .2, 4); g.lineTo(-e.w * .48, 10); g.lineTo(0, 8); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#33485d';
+      g.beginPath(); g.roundRect(e.w * .18, -5, e.w * .38, 8, 3); g.fill(); g.stroke();
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(2, -7, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.arc(8, -6, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#17212b';
+      g.beginPath(); g.arc(3, -7, 1.1, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(9, -6, 1.1, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
   }
 
   // Boss
@@ -397,22 +601,171 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     const alpha = boss.defeated ? Math.max(0, boss.defeatTimer / DEFEAT_ANIMATION_DURATION) : 1;
     g.globalAlpha = alpha;
     g.save();
-    g.translate(boss.x + boss.w / 2, boss.y + boss.h / 2);
+    const anim = boss.animationTime ?? 0;
+    const swim = Math.sin(anim * 3.2);
+    const flutter = Math.sin(anim * 8.5);
+    g.translate(boss.x + boss.w / 2, boss.y + boss.h / 2 + Math.sin(anim * 2.4) * 2.2);
     g.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.def.color;
     g.strokeStyle = boss.def.accent;
     g.lineWidth = 4;
     const hw = boss.w / 2, hh = boss.h / 2;
-    switch (boss.def.shape) {
-      case 'brute':    g.fillRect(-hw, -hh, boss.w, boss.h); g.strokeRect(-hw, -hh, boss.w, boss.h); break;
-      case 'crystal':  g.beginPath(); g.moveTo(0, -hh); g.lineTo(hw, 0); g.lineTo(0, hh); g.lineTo(-hw, 0); g.closePath(); g.fill(); g.stroke(); break;
-      case 'serpent':  g.beginPath(); g.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2); g.fill(); g.stroke(); break;
-      case 'warden':   g.fillRect(-hw * 0.7, -hh, boss.w * 0.7, boss.h); g.beginPath(); g.arc(0, -hh, hw * 0.45, 0, Math.PI, true); g.fill(); g.stroke(); break;
-      case 'sovereign':g.beginPath(); g.moveTo(0, -hh); g.lineTo(hw, hh * 0.4); g.lineTo(hw * 0.5, hh); g.lineTo(-hw * 0.5, hh); g.lineTo(-hw, hh * 0.4); g.closePath(); g.fill(); g.stroke(); break;
+    const body = boss.hitFlash > 0 ? '#fff' : boss.def.color;
+    const detail = boss.def.accent;
+    const stroke = (width = 3) => { g.lineWidth = width; g.lineJoin = 'round'; g.lineCap = 'round'; };
+    const path = (points, close = true) => {
+      g.beginPath();
+      points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+      if (close) g.closePath();
+      g.fill(); g.stroke();
+    };
+    g.fillStyle = body;
+    g.strokeStyle = detail;
+    stroke(3);
+
+    // Living appendages are drawn behind the body so their joints feel attached.
+    // Every motion is deterministic from the boss animation clock (no frame-rate dependence).
+    if (boss.def.shape === 'serpent' || boss.def.shape === 'sovereign') {
+      // A flexible two-joint tail and forked caudal fin, continuously swaying.
+      g.save();
+      g.translate(-hw * .68, hh * .05);
+      g.rotate(swim * .18);
+      g.strokeStyle = detail; g.lineWidth = Math.max(5, boss.h * .13);
+      g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(-hw*.42,hh*.2,-hw*.82,Math.sin(anim*3.2+.8)*hh*.34); g.stroke();
+      g.translate(-hw*.82,Math.sin(anim*3.2+.8)*hh*.34);
+      g.rotate(Math.sin(anim*3.2+.8)*.28);
+      g.fillStyle = detail;
+      path([[-2,0],[-hw*.36,-hh*.44],[-hw*.27,-hh*.05],[-hw*.4,hh*.42],[3,4]]);
+      g.restore();
+      // Paired pectoral fins flap in opposite phase, like a swimming shark.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.28,hh*.18); g.rotate(side*(.24+flutter*.2));
+        g.fillStyle = detail;
+        path([[0,0],[side*hw*.52,hh*.16],[side*hw*.34,hh*.55],[-side*hw*.05,hh*.24]]);
+        g.restore();
+      }
+      if (boss.def.shape === 'sovereign') {
+        // Small dorsal fins flex along the back of the leviathan.
+        for (let fin=0;fin<3;fin++) {
+          const fx=-hw*.28+fin*hw*.34;
+          g.save(); g.translate(fx,-hh*.65); g.rotate(Math.sin(anim*5+fin*.8)*.09);
+          g.fillStyle=detail; path([[-7,8],[0,-hh*(.28+fin%2*.08)],[12,8]]);
+          g.restore();
+        }
+      } else {
+        // Serpent whiskers/tendrils ripple independently beneath the jaw.
+        for (let tentacle=0;tentacle<3;tentacle++) {
+          const tx=hw*.18+tentacle*hw*.17;
+          g.save(); g.translate(tx,hh*.32); g.strokeStyle=detail; g.lineWidth=3;
+          const wave=Math.sin(anim*5.2+tentacle*1.1)*7;
+          g.beginPath(); g.moveTo(0,0); g.bezierCurveTo(8,wave, -5+wave,hh*.42, 4+wave,hh*.68); g.stroke();
+          g.restore();
+        }
+      }
+    } else if (boss.def.shape === 'warden') {
+      // Kelp/root antlers and shoulder leaves ripple like fronds in a current.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.55,-hh*.58); g.rotate(side*(.12+Math.sin(anim*3.8+side)*.16));
+        g.strokeStyle=detail; g.lineWidth=4;
+        g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(side*hw*.22,-hh*.5,side*hw*.42,-hh*.72); g.stroke();
+        g.fillStyle=detail; path([[side*hw*.25,-hh*.38],[side*hw*.55,-hh*.55],[side*hw*.42,-hh*.25]]);
+        g.restore();
+      }
+    } else if (boss.def.shape === 'brute') {
+      // Coral pincers open and close on alternating beats.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.72,hh*.05); g.rotate(side*(.08+Math.max(0,flutter)*.16));
+        g.strokeStyle=detail; g.lineWidth=5; g.beginPath(); g.moveTo(0,0); g.lineTo(side*hw*.28,hh*.22); g.stroke();
+        g.fillStyle=detail; path([[side*hw*.2,hh*.12],[side*hw*.48,hh*.02],[side*hw*.42,hh*.34]]);
+        g.restore();
+      }
+    } else if (boss.def.shape === 'crystal') {
+      // Shoulder crystals hover and counter-rotate, giving the golem a subtle magical pulse.
+      for (const side of [-1,1]) {
+        g.save(); g.translate(side*hw*.55,-hh*.3+Math.sin(anim*2.7+side)*3); g.rotate(side*(.08+Math.sin(anim*2.2)*.08));
+        g.fillStyle=detail; path([[-7,8],[0,-hh*.32],[12,6],[3,hh*.18]]);
+        g.restore();
+      }
     }
-    // eyes
+
+    switch (boss.def.shape) {
+      case 'brute': { // Coral Warden: broad crab-knight with a shell and pincers.
+        g.fillStyle = detail;
+        path([[-hw*.72,-hh*.08],[-hw-12,-hh*.55],[-hw-18,-hh*.25],[-hw*.78,hh*.18]]);
+        path([[hw*.72,-hh*.08],[hw+12,-hh*.55],[hw+18,-hh*.25],[hw*.78,hh*.18]]);
+        g.fillStyle = body;
+        path([[-hw*.72,-hh*.42],[-hw*.48,-hh*.82],[0,-hh*.96],[hw*.48,-hh*.82],[hw*.72,-hh*.42],[hw*.65,hh*.52],[0,hh*.78],[-hw*.65,hh*.52]]);
+        g.fillStyle = detail;
+        path([[-hw*.52,-hh*.65],[-hw*.22,-hh*.94],[0,-hh*.68],[hw*.22,-hh*.94],[hw*.52,-hh*.65],[0,-hh*.48]]);
+        g.fillStyle = body;
+        for (const side of [-1,1]) {
+          g.beginPath(); g.moveTo(side*hw*.55,hh*.2); g.lineTo(side*hw*.92,hh*.48); g.lineTo(side*hw*.7,hh*.64); g.lineTo(side*hw*.42,hh*.48); g.closePath(); g.fill(); g.stroke();
+        }
+        break;
+      }
+      case 'crystal': { // Ruin Colossus: faceted golem with shoulder shards.
+        g.fillStyle = detail;
+        path([[-hw*.72,-hh*.42],[-hw-7,-hh*.78],[-hw*.42,-hh*.62],[-hw*.2,-hh*.92],[0,-hh*.7],[hw*.2,-hh*.92],[hw*.42,-hh*.62],[hw+7,-hh*.78],[hw*.72,-hh*.42]]);
+        g.fillStyle = body;
+        path([[-hw*.56,-hh*.62],[-hw*.28,-hh],[hw*.18,-hh*.94],[hw*.58,-hh*.54],[hw*.48,hh*.62],[0,hh],[ -hw*.5,hh*.58]]);
+        g.fillStyle = detail;
+        path([[-hw*.28,-hh*.78],[0,-hh*.42],[hw*.22,-hh*.78],[hw*.08,-hh*.2],[0,hh*.22],[-hw*.12,-hh*.18]]);
+        g.fillStyle = body;
+        path([[-hw*.45,hh*.35],[-hw*.72,hh*.78],[-hw*.2,hh*.7]]);
+        path([[hw*.45,hh*.35],[hw*.72,hh*.78],[hw*.2,hh*.7]]);
+        break;
+      }
+      case 'serpent': { // Abyss Emperor: long sea-dragon head, horns and fins.
+        g.fillStyle = detail;
+        path([[-hw*.58,-hh*.28],[-hw*.92,-hh*.95],[-hw*.18,-hh*.62],[-hw*.05,-hh*.95],[hw*.2,-hh*.58],[hw*.78,-hh*.82],[hw*.52,-hh*.12]]);
+        g.fillStyle = body;
+        g.beginPath(); g.ellipse(0,0,hw*.86,hh*.62,0,0,Math.PI*2); g.fill(); g.stroke();
+        g.fillStyle = detail;
+        path([[hw*.35,-hh*.18],[hw*.98,0],[hw*.36,hh*.34],[hw*.62,hh*.08]]);
+        path([[-hw*.48,hh*.12],[-hw*.88,hh*.68],[-hw*.2,hh*.42]]);
+        // layered neck scales
+        for(let i=0;i<4;i++){ g.beginPath(); g.arc(-hw*.42+i*13,hh*.18,5,0,Math.PI); g.stroke(); }
+        break;
+      }
+      case 'warden': { // Kelp Guardian: armored plant sentinel with branching antlers.
+        g.fillStyle = detail;
+        path([[-hw*.48,-hh*.55],[-hw*.95,-hh*.98],[-hw*.78,-hh*.38],[-hw*.38,-hh*.2]]);
+        path([[hw*.48,-hh*.55],[hw*.95,-hh*.98],[hw*.78,-hh*.38],[hw*.38,-hh*.2]]);
+        g.fillStyle = body;
+        path([[-hw*.56,-hh*.48],[-hw*.4,-hh*.9],[hw*.4,-hh*.9],[hw*.56,-hh*.48],[hw*.48,hh*.62],[0,hh*.9],[-hw*.48,hh*.62]]);
+        g.fillStyle = detail;
+        path([[-hw*.3,-hh*.72],[0,-hh*.96],[hw*.3,-hh*.72],[hw*.18,-hh*.34],[0,-hh*.48],[-hw*.18,-hh*.34]]);
+        // leafy shoulder plates and root legs
+        path([[-hw*.52,-hh*.12],[-hw*.98,hh*.12],[-hw*.72,hh*.48],[-hw*.38,hh*.28]]);
+        path([[hw*.52,-hh*.12],[hw*.98,hh*.12],[hw*.72,hh*.48],[hw*.38,hh*.28]]);
+        g.fillStyle = body;
+        path([[-hw*.42,hh*.52],[-hw*.55,hh*.94],[-hw*.08,hh*.78]]);
+        path([[hw*.42,hh*.52],[hw*.55,hh*.94],[hw*.08,hh*.78]]);
+        break;
+      }
+      case 'sovereign': { // Ice Leviathan: crowned armored sea-beast with dorsal spikes.
+        g.fillStyle = detail;
+        path([[-hw*.68,-hh*.48],[-hw*.92,-hh*.98],[-hw*.42,-hh*.72],[-hw*.18,-hh],[0,-hh*.68],[hw*.18,-hh],[hw*.42,-hh*.72],[hw*.92,-hh*.98],[hw*.68,-hh*.48]]);
+        g.fillStyle = body;
+        path([[-hw*.68,-hh*.48],[-hw*.42,-hh*.82],[hw*.42,-hh*.82],[hw*.68,-hh*.48],[hw*.82,hh*.38],[hw*.38,hh*.88],[-hw*.38,hh*.88],[-hw*.82,hh*.38]]);
+        g.fillStyle = detail;
+        path([[-hw*.55,-hh*.4],[0,-hh*.66],[hw*.55,-hh*.4],[hw*.35,hh*.48],[0,hh*.68],[-hw*.35,hh*.48]]);
+        // icy cheek fins
+        path([[-hw*.62,-hh*.04],[-hw-8,hh*.28],[-hw*.58,hh*.48]]);
+        path([[hw*.62,-hh*.04],[hw+8,hh*.28],[hw*.58,hh*.48]]);
+        break;
+      }
+    }
+    // Face: expressive eyes, brow ridges and a visible jaw/mouth on every boss.
     g.fillStyle = boss.def.eyeColor;
-    g.fillRect(-boss.w * 0.18, -hh * 0.4, 8, 14);
-    g.fillRect(boss.w * 0.08, -hh * 0.4, 8, 14);
+    g.beginPath(); g.ellipse(-boss.w*.18,-hh*.2,7,10,-.18,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(boss.w*.12,-hh*.2,7,10,.18,0,Math.PI*2); g.fill();
+    g.fillStyle = '#17212b';
+    g.beginPath(); g.arc(-boss.w*.17,-hh*.2,3,0,Math.PI*2); g.fill();
+    g.beginPath(); g.arc(boss.w*.13,-hh*.2,3,0,Math.PI*2); g.fill();
+    g.strokeStyle = '#17212b'; stroke(3);
+    g.beginPath(); g.moveTo(-hw*.28,hh*.22); g.quadraticCurveTo(0,hh*.43,hw*.28,hh*.22); g.stroke();
+    g.fillStyle = '#f7f2dc';
+    g.beginPath(); g.moveTo(-hw*.12,hh*.25); g.lineTo(-hw*.06,hh*.38); g.lineTo(0,hh*.26); g.lineTo(hw*.06,hh*.38); g.lineTo(hw*.12,hh*.25); g.closePath(); g.fill();
     g.restore();
 
     // Health bar (top of screen, centered)
@@ -452,7 +805,7 @@ function clearEnemies() {
  */
 function serializeEncounter() {
   const fields = {
-    enemy: ['id','type','x','y','vx','vy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range'],
+    enemy: ['id','type','x','y','vx','vy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range','dashTimer','dashing','dashDuration','lungeCooldown','lungeTimer','lungeState','lungeVx','lungeVy','lungeRange','lungeTargetX','lungeTargetY','burstCooldown','burstTimer','burstRange','blinkCooldown','blinkTimer','blinkState','blinkRange','shardTimer'],
     projectile: ['id','x','y','vx','vy','owner','damage','radius','gravity','color','ttl'],
     particle: ['x','y','vx','vy','life','maxLife','size','color'],
     boss: ['id','world','arena','x','y','vx','vy','dir','w','h','health','maxHealth','attackTimer','dashState','teleportCooldown','minionsSpawned','phase','defeated','defeatTimer','hitFlash','difficultyKey','defeatEventSent','attackCount']
@@ -481,13 +834,17 @@ function validateEncounterSnapshot(snapshot) {
   const ids = [];
   for (const enemy of snapshot.enemies) {
     if (!enemy || !Number.isSafeInteger(enemy.id) || enemy.id < 0 ||
-        !['walker','flyer','shooter'].includes(enemy.type) ||
+        !['walker','flyer','shooter','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'].includes(enemy.type) ||
         !['x','y','vx','vy','w','h','hp','speed','dir'].every(key => finite(enemy[key])) ||
         typeof enemy.dead !== 'boolean' || !['easy','hard'].includes(enemy.difficultyKey) ||
         typeof enemy.palette !== 'string' ||
         !['patrolMin','patrolMax'].every(key => finite(enemy[key])) ||
-        (enemy.type === 'flyer' && !['hoverAmp','hoverFreq'].every(key => finite(enemy[key]))) ||
-        (enemy.type === 'shooter' && !['fireCooldown','fireTimer','range'].every(key => finite(enemy[key])))) {
+        (['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'].includes(enemy.type) && !['hoverAmp','hoverFreq'].every(key => finite(enemy[key]))) ||
+        (['shooter','electricRay'].includes(enemy.type) && !['fireCooldown','fireTimer','range'].every(key => finite(enemy[key]))) ||
+        (enemy.type === 'razorfin' && !finite(enemy.dashTimer)) ||
+        (enemy.type === 'undertowEel' && (!['lungeCooldown','lungeTimer','lungeVx','lungeVy','lungeRange'].every(key => finite(enemy[key])) || !['cruise','windup','lunge'].includes(enemy.lungeState))) ||
+        (enemy.type === 'bubbleMine' && !['burstCooldown','burstRange'].every(key => finite(enemy[key]))) ||
+        (enemy.type === 'frostWisp' && (!['blinkCooldown','blinkRange'].every(key => finite(enemy[key])) || !['drift','vanish'].includes(enemy.blinkState)))) {
       throw new TypeError('Encounter contains an invalid enemy');
     }
     ids.push(enemy.id);

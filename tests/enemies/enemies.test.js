@@ -173,6 +173,35 @@ test('boss attack pattern fires enemy projectiles; phase 2 accelerates', () => {
   assert.equal(boss.phase, 2);
 });
 
+
+test('undertow eel, bubble mine and frost wisp have unique attacks and valid save state', () => {
+  const platforms=[{x:0,y:400,w:700,h:20}];
+  clearEnemies();
+  const [eel]=spawnEnemies({level:8,difficulty:'easy',platforms,rng:()=>0.30});
+  assert.equal(eel.type,'undertowEel');
+  const eelPlayer=fakePlayer({x:eel.x+100,y:eel.y+10,w:20,h:30});
+  for(let i=0;i<30;i++) updateEnemies(0.1,world({player:eelPlayer,platforms}));
+  assert.notEqual(eel.lungeState,'cruise','eel should enter its telegraphed lunge cycle');
+
+  clearEnemies();
+  const [mine]=spawnEnemies({level:10,difficulty:'easy',platforms,rng:()=>0.18});
+  assert.equal(mine.type,'bubbleMine');
+  mine.burstCooldown=0;
+  updateEnemies(0.02,world({player:fakePlayer({x:mine.x+30,y:mine.y,w:20,h:30}),platforms}));
+  assert.ok(serializeEncounter().projectiles.length>=6,'mine releases a radial bubble burst');
+
+  clearEnemies();
+  const [wisp]=spawnEnemies({level:16,difficulty:'easy',platforms,rng:()=>0.05});
+  assert.equal(wisp.type,'frostWisp');
+  const wispPlayer=fakePlayer({x:wisp.x+35,y:wisp.y+10,w:20,h:30});
+  for(let i=0;i<50;i++) updateEnemies(0.1,world({player:wispPlayer,platforms}));
+  assert.ok(serializeEncounter().projectiles.length>=3,'wisp fires a three-shard fan after blinking');
+  assert.equal(validateEncounterSnapshot(serializeEncounter()),true);
+  const ctx=new Proxy({canvas:{width:960,height:540}},{get:(t,k)=>k in t?t[k]:()=>{},set:(t,k,v)=>(t[k]=v,true)});
+  assert.doesNotThrow(()=>renderEnemies(ctx));
+  clearEnemies();
+});
+
 test('clearEnemies resets everything', () => {
   clearEnemies();
   spawnEnemies({ level: 9, difficulty: 'hard', platforms: [{ x: 0, y: 400, w: 600, h: 20 }] });

@@ -1,19 +1,125 @@
 # Orca Adventure
 
-A browser-based underwater platform game built with HTML5 Canvas and JavaScript ES modules.
+A browser-based underwater platform adventure built with HTML5 Canvas and JavaScript ES modules. Explore seven themed worlds, defeat distinct guardians, collect power-ups and level badges, and track campaign progress in your player profile.
 
 ## Play locally
 
-Requires Python 3 and Node.js 20+.
+**Requirements:** Python 3 and Node.js 20+.
 
-From the repository root, start a local server:
+From the repository root, start a local web server:
 
 ```bash
-py -m http.server 8000        # Windows
-python3 -m http.server 8000   # macOS / Linux
+# Windows
+py -m http.server 8000
+
+# macOS / Linux
+python3 -m http.server 8000
 ```
 
-Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo/orca-adventure.html). Keep the server running while playing; ES modules should not be opened through `file://`.
+Then open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo/orca-adventure.html).
+
+Keep the server running while playing. The game uses ES modules and should be served over HTTP rather than opened directly through `file://`.
+
+## Campaign
+
+The main campaign contains **21 levels across seven worlds**, with three levels in each realm. The sequence below follows the game's configured world order:
+
+| World | Realm | Atmosphere |
+|---:|---|---|
+| 1 | Coral Coast | Sunlit reefs, coral shelves and warm-water hazards |
+| 2 | Sunken Ruins | Ancient stonework, submerged halls and forgotten mechanisms |
+| 3 | Deep Sea Trench | Lightless depths, strange life and crushing pressure |
+| 4 | Kelp Forest | Towering kelp corridors and tangled underwater routes |
+| 5 | Arctic Ice Shelf | Frozen caverns, drifting ice and frigid currents |
+| 6 | Hadal Depths | Bioluminescent caverns, black-smoker vents and the hadal throne |
+| 7 | Nordic Realms | Frozen fjords, rune bridges, Yggdrasil roots and mythic architecture |
+
+Each realm has its own guardian encounter at the end of its three-level chapter. The Hadal Depths and Nordic Realms expand the campaign with individually authored stages, platform routes, hazards, enemy placements, pickups, checkpoints and badges.
+
+## Enemies and guardians
+
+The game features **eight regular enemy types**, **seven campaign guardians**, and **seven empowered guardian echoes** in the secret bonus campaign. Regular enemies patrol, pursue or attack using their own movement patterns; guardians are larger set-piece encounters with dedicated attack logic.
+
+### Regular enemies
+
+| Enemy | Silhouette and visual cues | Behaviour |
+|---|---|---|
+| **Walker** | Purple reef crawler with a domed shell, pincers and articulated legs | Patrols platforms and turns at platform edges |
+| **Flyer** | Pink glow-jellyfish with a rounded bell and trailing tentacles | Hovers and drifts along an aerial patrol |
+| **Shooter** | Green, spined puffer turret with a distinct cannon muzzle | Patrols the ground and fires aimed shots when the player enters range |
+| **Razorfin** | Coral-red predator with a streamlined body, dorsal fin, teeth and forked tail | Makes fast aerial passes and periodically commits to a high-speed dash |
+| **Electric Ray** | Cyan diamond-shaped ray with a long tail and luminous electrical markings | Glides through its patrol area and aims slow electric bolts at the player |
+| **Undertow Eel** | Violet ribbon-bodied eel with swept fins and a glowing lure | Circles in the water, signals its target, then lunges toward the player's last position |
+| **Bubble Mine** | Pink floating orb with a scalloped shell rim and a pulsing core | Bobs in place and releases a six-direction burst of slow bubbles when the player approaches |
+| **Frost Wisp** | Pale-blue spirit with an icy crown and a bright central eye | Drifts, briefly vanishes, reappears near the player and fires a three-shard ice fan |
+
+All regular enemies are dangerous on contact. A well-timed downward stomp defeats them. Keep moving when ranged enemies begin an attack, and watch for the wind-up before lunges, bursts and blink attacks.
+
+### The seven campaign guardians
+
+Each guardian anchors one realm. Their attack patterns are deliberately different, so the safest approach is to learn the rhythm of each encounter rather than treating every boss as the same fight.
+
+| Guardian | Realm | Signature encounter |
+|---|---|---|
+| **Coral Warden** | 1 — Coral Coast | A heavy reef brute that lobs arcing fire shots across the arena. Watch the projectile arcs and avoid standing still beneath them. |
+| **Ruin Colossus** | 2 — Sunken Ruins | An ancient crystal-armoured giant that sends a five-shard ice fan toward the player's position. Change elevation or move through the gaps. |
+| **Abyss Emperor** | 3 — Deep Sea Trench | A trench serpent that alternates a direct bolt with a telegraphed horizontal charge. Keep room to evade when it lines up a dash. |
+| **Kelp Guardian** | 4 — Kelp Forest | A root-bound warden that alternates radial projectile bursts with summoned ground minions. Control the arena and avoid being surrounded. |
+| **Ice Leviathan** | 5 — Arctic Ice Shelf | A massive sovereign that relocates near the player before releasing a projectile ring; its second phase intensifies the barrage. |
+| **Hadal Sovereign** | 6 — Hadal Depths | A deep-sea serpent that combines pressure-charged shots with fast arena-crossing dashes. Read its positioning before committing to an attack. |
+| **Frost Jötunn** | 7 — Nordic Realms | A crystalline giant that launches a broad fan of ice shards. Its heavy presence and hard-hitting volleys reward careful timing. |
+
+### Guardian echoes — secret bonus campaign
+
+Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians, with its own name, visual treatment, increased durability and a more demanding attack pattern.
+
+| Bonus stage | Alternate guardian | Enhanced attack identity |
+|---:|---|---|
+| 1 | **Coral Warden — Crown of Tides** | A sweeping seven-shot tidal fan |
+| 2 | **Ruin Colossus — Echo Titan** | A dense nine-shot rune barrage |
+| 3 | **Abyss Emperor — Void Crown** | A sixteen-projectile void pulse ring |
+| 4 | **Kelp Guardian — Thorn Sovereign** | A thorn ring backed by Razorfin support |
+| 5 | **Ice Leviathan — Whiteout** | A wide eleven-shot ice storm |
+| 6 | **Hadal Sovereign — Pressure King** | A twenty-shot pressure wave |
+| 7 | **Frost Jötunn — Ragnarök** | A heavy thirteen-shot frost volley |
+
+Every echo stage has its own **original synthesized background-music remix** and a dedicated layered backdrop. Each soundtrack reshapes the melody and bass identity of its matching realm guardian theme, so it remains recognizable while sounding more urgent and otherworldly. The boss encounter keeps that stage's echo theme.
+
+| Bonus stage | Music identity | Dedicated backdrop |
+|---:|---|---|
+| 1 — Crown of Tides | Coral Warden motif, lifted into a faster tidal phrase | Dark coral arches and branching reef fans |
+| 2 — Echo Titan | Ruin Colossus motif, rearranged into a weightier rune march | Broken temple columns and carved lintels |
+| 3 — Void Crown | Abyss Emperor motif, transposed into a spectral phrase | Abyssal spires and violet rift halos |
+| 4 — Thorn Sovereign | Kelp Guardian motif, sharpened into a quicker rhythm | Towering kelp fronds and root arches |
+| 5 — Whiteout | Ice Leviathan motif, reshaped into a glacial battle theme | Jagged ice ridges and aurora ribbons |
+| 6 — Pressure King | Hadal Sovereign motif, deepened into a pulsing pressure march | Black-smoker chimneys and bioluminescent vent plumes |
+| 7 — Ragnarök | Frost Jötunn motif, transformed into a northern battle theme | Yggdrasil roots, rune stones and northern aurora |
+
+The echo fights attack more frequently as their health drops. Bonus-stage completion is tracked separately from the main 21-level campaign, and cleared echoes remain replayable. Bonus stages do not award duplicate campaign badges.
+
+## Collectibles and power-ups
+
+| Item | Effect |
+|---|---|
+| Sea Berry | Enlarges the player and absorbs one hit |
+| Golden Krill | Enlarges the player, boosts jump and absorbs one hit |
+| Bubble Shell | Provides a protective hit |
+| Bonus Life | Adds one life |
+| Checkpoint | Sets the player's recovery point |
+
+## Level badges and player profile
+
+Every level has a dedicated badge collectible placed along its platform route. Collecting it adds that level's badge to the profile collection.
+
+- Use the in-game **Badges / Profile** control to open the collection.
+- The collection displays all 21 level badges, including locked or uncollected badges.
+- Earned badges receive their own illustrated medallion treatment; unearned badges remain visually subdued.
+- Opening the profile pauses the dive. Choose **Return to Dive** to resume.
+- Badge ownership is included in portable save files and persists when a save is loaded. Replaying a level does not award duplicate copies.
+
+## World map
+
+The world map is presented as an **Expedition Atlas**, with a distinct visual identity for each of the seven realms. Its route and level markers communicate campaign progression, cleared levels, available stages, locked stages and guardian encounters.
 
 ## Develop and verify
 
@@ -26,52 +132,17 @@ npm run check
 npm run build
 ```
 
-The tests live in the repository-level `tests/` directory. The build produces `dist/orca-adventure.html` (under `src/`) and CI uploads it as an artifact. Browser playtesting remains a separate acceptance requirement; passing unit tests is not proof of visual/gameplay acceptance.
+The tests live in the repository-level `tests/` directory. The build produces `src/dist/orca-adventure.html`, and CI uploads the build as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
 
 ## Repository guide
 
 - `src/` — integrated game runtime and production source
 - `tests/` — automated tests for the integrated project
 - `demo/` — browser entry points and demos
-- `docs/` — current public module/API documentation
+- `docs/` — current public module and API documentation
 - `architecture/` — shared contracts and integration status
 - `agents/` — original specialist work briefs, retained as historical planning material
 - `project/` — project-wide rules and acceptance checklist
 
-The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not authoritative current status. Use `architecture/INTEGRATION_STATUS.md`, the source code, and the latest CI run for current integration state. Keep documentation changes aligned with implementation and tests.
+The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not authoritative current status. Use `architecture/INTEGRATION_STATUS.md`, the source code and the latest CI run for current integration state. Keep documentation aligned with implementation and tests.
 
-## Enemy and collectible field guide
-
-### Regular enemies
-
-| Enemy | Visual design | Behavior | Contact damage |
-|---|---|---|---|
-| Walker | Rounded purple armored body, eyes and orange feet | Ground patrol; turns at platform boundaries | **Yes**; a successful downward stomp defeats it |
-| Flyer | Pink diamond body with wing accents and eyes | Flying patrol with hover motion | **Yes**; can be stomped from above |
-| Shooter | Green armored body with raised cannon and muzzle | Ground patrol; fires green projectiles when player is within range | **Yes**, plus projectile damage |
-
-### Bosses
-
-| Boss | World | Visual shape / attack |
-|---|---:|---|
-| Coral Warden | 1 — Coral Cove | Brute form; fireball attacks |
-| Kelp Guardian | 2 — Kelp Forest | Crystal form; shard attacks |
-| Ice Leviathan | 3 — Arctic Depths | Serpent form; charging attacks |
-| Ruin Colossus | 4 — Sunken Ruins | Warden form; radial attacks and minions |
-| Abyss Emperor | 5 — Abyssal Reach | Sovereign form; teleporting barrages |
-
-### Collectibles and power-ups
-
-| Item | Distinct design | Effect |
-|---|---|---|
-| Sea Berry | Pink berry silhouette with green leaf and shine | Enlarges player; absorbs one hit |
-| Golden Krill | Gold angular krill badge | Enlarges player and boosts jump; absorbs one hit |
-| Bubble Shell | Cyan shell/bubble with ribs and highlight | Standard size; absorbs one hit |
-| Bonus Life | Yellow diamond with plus | Adds one life |
-| Checkpoint | White ring with teal center marker | Sets recovery checkpoint |
-
-Collectibles use unique silhouettes rather than a shared generic circle. Regular enemies have separate silhouettes and detailing. All regular enemies are damaging on contact, except a successful downward stomp defeats them instead of hurting the player.
-
-## Level badges and player profile
-
-Each of the 15 levels contains one dedicated collectible badge placed on a platform route. Pick it up to add that level's badge to the profile collection. The in-world HUD provides a **Badges / Profile** button; opening the collection pauses the dive, and **Return to Dive** resumes. The profile shows all 15 level badges, including locked/uncollected ones, and marks collected badges. Badge ownership is stored in portable save files and survives loading. Badge pickup is permanent for the profile (revisiting a level does not duplicate it).
