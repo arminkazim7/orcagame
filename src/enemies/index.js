@@ -46,7 +46,7 @@ function configure({ stompEnabled, rng, contactGrace } = {}) {
 function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints = [], rng = state.rng }) {
   if (!platforms.length) return [];
   // Five authored sections make up each extended course; preserve the original enemy density per section.
-  const sectionMultiplier = spawnPoints.length ? Math.max(1, Math.ceil(spawnPoints.length / 4)) : 1;
+  const sectionMultiplier = spawnPoints.length ? Math.max(1, Math.floor(spawnPoints.length / 4)) : 1;
   const count = enemyCountFor(level, difficulty) * sectionMultiplier;
   const spawned = [];
   for (let i = 0; i < count; i++) {
@@ -63,7 +63,11 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     else if (level >= 2 && roll < 0.90) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
-    const x = point ? point.x + (i >= spawnPoints.length ? (i % 3) * 34 : 0) : plat.x + margin + rng() * spanW;
+    const sectionVisit = spawnPoints.length ? Math.floor(i / spawnPoints.length) : 0;
+    const spread = sectionVisit ? (sectionVisit * 43) % Math.max(1, spanW - 30) : 0;
+    const x = point
+      ? Math.max(plat.x + margin, Math.min(plat.x + plat.w - margin - 30, point.x + spread))
+      : plat.x + margin + rng() * spanW;
     const y = point ? point.y : (['flyer', 'razorfin', 'electricRay'].includes(type) ? plat.y - (type === 'electricRay' ? 150 : 120) : plat.y - 28);
     spawned.push(createEnemy(type, x, y, { level, difficulty, platform: plat, rng, idFactory: nextId }));
   }
