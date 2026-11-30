@@ -34,7 +34,7 @@ The main campaign contains **21 levels across seven worlds**, with three levels 
 | 6 | Hadal Depths | Bioluminescent caverns, black-smoker vents and the hadal throne |
 | 7 | Nordic Realms | Frozen fjords, rune bridges, Yggdrasil roots and mythic architecture |
 
-Each realm has its own guardian encounter at the end of its three-level chapter. The Hadal Depths and Nordic Realms expand the campaign with individually authored stages, platform routes, hazards, enemy placements, pickups, checkpoints and badges.
+Each realm has its own guardian encounter at the end of its three-level chapter. Every campaign level now spans five connected traversal legs (24,000 world units total), with alternating mirrored terrain, repeated world-themed hazards and decorations, distributed enemy encounters, and multiple checkpoints. The guardian arena remains at the far end of each boss level. The Seven Echoes bonus stages retain their original compact arena length.
 
 ## Enemies and guardians
 
