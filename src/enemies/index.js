@@ -45,7 +45,9 @@ function configure({ stompEnabled, rng, contactGrace } = {}) {
  */
 function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints = [], rng = state.rng }) {
   if (!platforms.length) return [];
-  const count = enemyCountFor(level, difficulty);
+  // Five authored sections make up each extended course; preserve the original enemy density per section.
+  const sectionMultiplier = spawnPoints.length ? Math.max(1, Math.ceil(spawnPoints.length / 4)) : 1;
+  const count = enemyCountFor(level, difficulty) * sectionMultiplier;
   const spawned = [];
   for (let i = 0; i < count; i++) {
     const point = spawnPoints.length ? spawnPoints[i % spawnPoints.length] : null;
