@@ -422,3 +422,16 @@ test('The Convergence finale is a dedicated final arena with its own guardian an
   assert.match(level.bonusBackdrop.motif,/seven realm fragments/);
   assert.ok(level.platforms.length>=10);
 });
+
+
+test('invalid echo stage requests do not unlock the bonus campaign', () => {
+  const game = createGameRuntime({
+    audioEnabled: false,
+    profile: { badges: Array.from({ length: 21 }, (_, index) => index + 1) }
+  });
+  try {
+    assert.equal(game.progression.bonusCampaignUnlocked, false);
+    assert.throws(() => game.startBonusLevel(8), RangeError);
+    assert.equal(game.progression.bonusCampaignUnlocked, false);
+  } finally { game.dispose(); }
+});
