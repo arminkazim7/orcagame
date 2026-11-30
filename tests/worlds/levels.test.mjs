@@ -114,13 +114,31 @@ test('campaign contains twenty-one valid layouts across seven worlds', () => {
     assert.ok(level.decorations.length >= 3);
     assert.ok(level.enemySpawnPoints.length >= 4);
     assert.ok(level.exit.x > level.start.x);
-    assert.equal(level.width, 4800);
+    assert.equal(level.width, 24000);
     assert.ok(level.theme?.style);
   }
   assert.equal(new Set(LEVELS.map(level => JSON.stringify(level.platforms))).size, 21,
     'all twenty-one levels must have independently authored terrain');
   assert.equal(new Set(LEVELS.map(level => level.theme.style)).size, 7,
     'the seven worlds must use seven distinct rendering themes');
+});
+
+
+
+test('campaign routes are five times longer while bonus arenas retain their original footprint', async () => {
+  const { createBonusLevel } = await import('../../src/worlds/levels.js');
+  for (const level of LEVELS) {
+    assert.equal(level.width, GAME_CONFIG.physics.worldWidth * 5);
+    assert.equal(level.enemySpawnPoints.length, 20);
+    assert.equal(level.hazards.length, 15);
+    assert.equal(level.decorations.length, 20);
+    assert.equal(level.collectibles.filter(item => item.type === 'checkpoint').length, 5);
+    assert.ok(level.enemySpawnPoints.at(-1).x > 19000, 'encounters should reach the final leg');
+    if (level.boss) assert.ok(level.boss.arena.x > 19000, 'boss arena should remain at the end of the expanded route');
+  }
+  for (let index = 1; index <= 7; index++) {
+    assert.equal(createBonusLevel(index).width, GAME_CONFIG.physics.worldWidth);
+  }
 });
 
 test('each third level has the matching world boss arena', () => {
@@ -254,7 +272,7 @@ test('runtime uses authored enemy spawn positions rather than cycling across pla
   try {
     const level = game.startLevel(1);
     const enemies = game.world.encounters.getEnemiesForCollision();
-    assert.equal(enemies.length, 4);
+    assert.equal(enemies.length, 20, 'five-leg routes should distribute five times the baseline encounter count');
     for (let i = 0; i < level.enemySpawnPoints.length; i++) {
       assert.equal(enemies[i].x, level.enemySpawnPoints[i].x);
       assert.equal(enemies[i].y, level.enemySpawnPoints[i].y);
