@@ -20,9 +20,13 @@ Then open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000
 
 Keep the server running while playing. The game uses ES modules and should be served over HTTP rather than opened directly through `file://`.
 
+## Runtime reliability
+
+The simulation uses bounded sub-steps after long frames, menu-safe keyboard handling, and a single canonical level label. Respawns share one safe-start routine with configurable invulnerability and recovery timing. Event dispatch continues through all listeners before reporting subscriber failures; bonus unlock and level-completion notifications are idempotent.
+
 ## Campaign
 
-The main campaign contains **21 levels across seven worlds**, with three levels in each realm. The sequence below follows the game's configured world order:
+The main campaign contains **21 levels across seven worlds**, with three levels in each realm. Each course is expanded into five 4,800-unit sections (24,000 world units total). The sequence below follows the game's configured world order:
 
 | World | Realm | Atmosphere |
 |---:|---|---|
