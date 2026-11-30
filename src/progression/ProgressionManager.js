@@ -55,7 +55,7 @@ export class ProgressionManager {
     this.#emit('level.completed', result);
     return result;
   }
-  unlockBonusCampaign() { this.bonusCampaignUnlocked=true; this.#emit('bonus.unlocked',{stages:7}); return true; }
+  unlockBonusCampaign({ source = null, stages = 7 } = {}) { if (this.bonusCampaignUnlocked) return true; this.bonusCampaignUnlocked = true; this.#emit('bonus.unlocked', { stages, ...(source ? { source } : {}) }); return true; }
   completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>7) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); const finalStageUnlocked=this.isFinalStageUnlocked(); this.#emit('bonus.level.completed',{bonusIndex:n,finalStageUnlocked}); if(finalStageUnlocked)this.#emit('final-stage.unlocked',{permanent:true}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels],finalStageUnlocked}; }
   isFinalStageUnlocked() { return this.bonusCampaignUnlocked && [1,2,3,4,5,6,7].every(n=>this.completedBonusLevels.includes(n)); }
   completeFinalStage() { if(!this.isFinalStageUnlocked()) throw new Error('Defeat all seven guardian echoes first'); this.finalStageCompleted=true; this.#emit('final-stage.completed',{permanent:true}); return {finalStageCompleted:true}; }
