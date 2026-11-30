@@ -102,6 +102,7 @@ export class WorldSystem {
     this.completed = false;
     this.bossEncounterStarted = false;
     this.elapsed = 0;
+    this.fallRecoveryMs = 0;
     this.cameraX = 0;
     this.cameraY = 0;
     this.state.status = 'playing';
@@ -156,7 +157,7 @@ export class WorldSystem {
     }
     this.player.x = Math.max(0, Math.min(level.width - this.player.width, this.player.x));
     this.cameraX = Math.max(0, Math.min(level.width - GAME_CONFIG.canvas.width,
-      this.player.x - GAME_CONFIG.canvas.width * 0.36));
+      this.player.x - GAME_CONFIG.canvas.width * GAME_CONFIG.gameplay.cameraLead));
     state.gameplay.cameraX = this.cameraX;
     // Campaign levels are side-scrolling and have no vertical traversal; keep the ground near the viewport bottom.
     this.cameraY = 0;
