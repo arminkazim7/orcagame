@@ -758,6 +758,47 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
         break;
       }
     }
+    // Signature silhouette pieces: each named guardian gets a readable identity,
+    // not just a recolored member of its archetype family.
+    g.save();
+    g.shadowColor = detail; g.shadowBlur = boss.phase === 2 ? 18 : 8;
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const crest = (points, color = detail) => { g.fillStyle = color; path(points); };
+    if (boss.id.startsWith('coral-warden')) {
+      // Crown of branching coral and a central pearl.
+      crest([[-hw*.36,-hh*.7],[-hw*.53,-hh*1.22],[-hw*.25,-hh*.98],[-hw*.1,-hh*1.3],[0,-hh*.88],[hw*.16,-hh*1.27],[hw*.28,-hh*.96],[hw*.52,-hh*1.18],[hw*.36,-hh*.68]]);
+      g.fillStyle = '#fff0c2'; g.beginPath(); g.arc(0,-hh*.78,5+phasePulse*1.5,0,Math.PI*2); g.fill();
+    } else if (boss.id.startsWith('ruin-colossus')) {
+      // Floating keystone halo and three orbiting shards.
+      g.strokeStyle = detail; g.lineWidth = 3; g.beginPath(); g.ellipse(0,-hh*.72,hw*.48,hh*.17,0,Math.PI,Math.PI*2); g.stroke();
+      for(let shard=0;shard<3;shard++){const a=anim*1.15+shard*Math.PI*2/3;g.save();g.translate(Math.cos(a)*hw*.62,-hh*.72+Math.sin(a)*hh*.16);g.rotate(a);crest([[0,-8],[6,0],[0,9],[-6,0]],'#e9fbff');g.restore();}
+    } else if (boss.id.startsWith('abyss-emperor')) {
+      // A split abyssal crown with a glowing third eye.
+      crest([[-hw*.48,-hh*.42],[-hw*.72,-hh*1.02],[-hw*.18,-hh*.7],[0,-hh*1.18],[hw*.2,-hh*.7],[hw*.72,-hh*1.02],[hw*.48,-hh*.42]]);
+      g.fillStyle = '#fff4a8'; g.shadowBlur = 20; g.beginPath(); g.arc(0,-hh*.53,5+phasePulse*2,0,Math.PI*2); g.fill();
+    } else if (boss.id.startsWith('kelp-guardian')) {
+      // Antler canopy with animated leaf tips.
+      for(const side of [-1,1]){g.strokeStyle=detail;g.lineWidth=5;g.beginPath();g.moveTo(side*hw*.18,-hh*.62);g.bezierCurveTo(side*hw*.4,-hh*1.08,side*hw*.62,-hh*.95,side*hw*.68,-hh*1.24);g.stroke();crest([[side*hw*.57,-hh*1.08],[side*hw*.86,-hh*1.28],[side*hw*.78,-hh*.96]],'#d5ff9b');}
+    } else if (boss.id.startsWith('ice-leviathan')) {
+      // Six-point glacial diadem and a suspended ice crystal.
+      crest([[-hw*.58,-hh*.68],[-hw*.64,-hh*1.12],[-hw*.34,-hh*.86],[-hw*.18,-hh*1.28],[0,-hh*.9],[hw*.18,-hh*1.28],[hw*.34,-hh*.86],[hw*.64,-hh*1.12],[hw*.58,-hh*.68]]);
+      g.save();g.translate(0,-hh*1.12+Math.sin(anim*2.8)*3);g.rotate(anim*.35);crest([[0,-11],[8,0],[0,11],[-8,0]],'#efffff');g.restore();
+    } else if (boss.id.startsWith('hadal-sovereign')) {
+      // Pressure-ring crown and bioluminescent side gills.
+      g.strokeStyle=detail;g.lineWidth=4;g.beginPath();g.arc(0,-hh*.42,hw*.5,Math.PI*1.08,Math.PI*1.92);g.stroke();
+      for(const side of [-1,1])for(let gill=0;gill<3;gill++){g.globalAlpha=.55+phasePulse*.4;g.beginPath();g.moveTo(side*hw*.48,hh*(gill*.13-.05));g.quadraticCurveTo(side*hw*.78,hh*(gill*.13),side*hw*.58,hh*(gill*.13+.16));g.stroke();}
+    } else if (boss.id.startsWith('frost-jotunn')) {
+      // Heavy horned ice helm, with a bright brow gem.
+      crest([[-hw*.48,-hh*.58],[-hw*.82,-hh*1.08],[-hw*.3,-hh*.9],[0,-hh*1.02],[hw*.3,-hh*.9],[hw*.82,-hh*1.08],[hw*.48,-hh*.58]]);
+      g.fillStyle='#fff';g.shadowBlur=22;g.beginPath();g.arc(0,-hh*.73,6+phasePulse*2,0,Math.PI*2);g.fill();
+    } else if (boss.id === 'primordial-convergence') {
+      // Seven orbiting world-shards make the final encounter visually distinct.
+      const colors=['#ff9d73','#f4d58d','#cf8aff','#a9ef83','#d8f6ff','#4ef6e6','#f2caff'];
+      g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(0,0,hw*1.22,hh*1.12,-anim*.12,0,Math.PI*2);g.stroke();
+      for(let shard=0;shard<7;shard++){const a=-anim*.72+shard*Math.PI*2/7;g.save();g.translate(Math.cos(a)*hw*1.18,Math.sin(a)*hh*1.1);g.rotate(a+anim*.3);crest([[0,-9],[7,0],[0,9],[-7,0]],colors[shard]);g.restore();}
+    }
+    g.restore();
+
     // Premium material pass: layered light, engraved motifs and a living energy core.
     // These details are shared by every registry entry, while the motif follows its archetype.
     g.save();
@@ -846,6 +887,23 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       g.save(); g.globalAlpha = .38 + phasePulse * .34; g.strokeStyle = '#fff2a6'; g.lineWidth = 4;
       g.shadowColor = detail; g.shadowBlur = 18;
       g.beginPath(); g.ellipse(0, 0, hw * (1.12 + phasePulse * .12), hh * (1.12 + phasePulse * .12), 0, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    // Defeat choreography: an expanding energy rupture and fracture lines precede the fade.
+    if (boss.defeated) {
+      const progress = Math.max(0, Math.min(1, 1 - boss.defeatTimer / DEFEAT_ANIMATION_DURATION));
+      g.save();
+      g.globalAlpha = Math.max(0, 1 - progress) * .85;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 3 + progress * 5;
+      g.shadowColor = detail; g.shadowBlur = 24;
+      g.beginPath(); g.ellipse(0, 0, hw * (.35 + progress * 1.65), hh * (.35 + progress * 1.65), 0, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = Math.max(0, 1 - progress * 1.35);
+      g.strokeStyle = detail; g.lineWidth = 2;
+      for(let crack=0;crack<8;crack++){
+        const a=crack*Math.PI/4+anim*.15, r=Math.min(hw,hh)*.18;
+        g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(Math.cos(a+.12)*(r+progress*hw*.9),Math.sin(a+.12)*(r+progress*hh*.9));g.stroke();
+      }
       g.restore();
     }
 
