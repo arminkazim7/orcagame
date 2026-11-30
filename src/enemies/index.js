@@ -45,10 +45,16 @@ function configure({ stompEnabled, rng, contactGrace } = {}) {
  */
 function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints = [], rng = state.rng }) {
   if (!platforms.length) return [];
-  const count = enemyCountFor(level, difficulty);
+  // Five-leg campaign maps carry five times the authored spawn anchors.
+  // Scale encounters with route length and distribute them across the whole dive.
+  const routeScale = Math.max(1, spawnPoints.length / 4);
+  const count = Math.ceil(enemyCountFor(level, difficulty) * routeScale);
   const spawned = [];
   for (let i = 0; i < count; i++) {
-    const point = spawnPoints.length ? spawnPoints[i % spawnPoints.length] : null;
+    const pointIndex = spawnPoints.length
+      ? Math.min(spawnPoints.length - 1, Math.floor(i * spawnPoints.length / count))
+      : 0;
+    const point = spawnPoints.length ? spawnPoints[pointIndex] : null;
     const plat = point ? (platforms[point.platform] ?? platforms[0]) : platforms[i % platforms.length];
     const roll = rng();
     let type = 'walker';
