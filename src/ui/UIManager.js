@@ -79,10 +79,11 @@ export class UIManager {
         const done=completed[level]??completed[String(level)]??{}, isGold=gold.has(level)||!!done.hard, isGreen=!!done.easy;
         const status=isGold?'gold':isGreen?'green':unlocked.has(level)?'available':'locked';
         if(isGold||isGreen)totalDone++; if(isGold)totalGold++;
-        nodes+=`<button type="button" class="map-node ${status}" style="left:${x/510*100}%;top:${y/490*100}%" data-action="level" data-level="${level}" ${status==='locked'?'disabled':''} aria-label="Level ${level}, ${status}"><b>${String(level).padStart(2,'0')}</b><small>${status==='gold'?'GOLD':status==='green'?'CLEAR':status==='available'?'DIVE':'LOCKED'}</small></button>`;
+        nodes+=`<button type="button" class="map-node ${status}" style="left:${x/510*100}%;top:${y/490*100}%" data-action="level" data-level="${level}" ${status==='locked'?'disabled':''} aria-label="${esc(world.name)}, level ${level}, ${status}" title="${esc(world.name)} · Level ${level} · ${status}"><b>${String(level).padStart(2,'0')}</b><small>${status==='gold'?'GOLD':status==='green'?'CLEAR':status==='available'?'DIVE':'LOCKED'}</small></button>`;
       });
       const bossLevel=world.levels[2],point=coords[bossLevel-1],bossId=world.bossId,bossOpen=(p.unlockedBosses??[]).includes(bossId),bossDone=(p.defeatedBosses??[]).includes(bossId);
-      nodes+=`<div class="boss-marker-wrap" style="left:94%;top:${point.y/490*100}%" title="${esc(BOSS_DEFS[bossId]?.name ?? bossId)}"><span class="map-boss ${bossDone?'defeated':bossOpen?'open':'locked'}">${bossDone?'✦':'♛'}</span><small>GUARDIAN</small></div>`;
+      const guardianName=BOSS_DEFS[bossId]?.name ?? bossId;
+      nodes+=`<div class="boss-marker-wrap ${bossDone?'is-defeated':bossOpen?'is-open':'is-locked'}" style="left:94%;top:${point.y/490*100}%" title="${esc(guardianName)}" role="img" aria-label="${esc(guardianName)}, guardian ${bossDone?'defeated':bossOpen?'unlocked':'locked'}"><span class="map-boss ${bossDone?'defeated':bossOpen?'open':'locked'}">${bossDone?'✦':'♛'}</span><small>${bossDone?'FALLEN':bossOpen?'AWAKENED':'GUARDIAN'}</small></div>`;
     });
     const allCoords=worlds.flatMap(w=>w.levels.map(level=>coords[level-1]));
     const route=allCoords.map((point,i)=>i?`L ${point.x} ${point.y}`:`M ${point.x} ${point.y}`).join(' ');
