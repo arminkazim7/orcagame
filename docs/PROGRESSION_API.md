@@ -1,86 +1,94 @@
-# Agent 5 — Progression API
+# Progression API
 
-All managers are ES modules under `src/progression/`. They own only their domain state; the score manager talks to the life manager through `grantLife`, while the life manager talks to the power-up, checkpoint and player adapters. No manager creates a game loop or uses timers.
+The integrated game composes the progression managers from `src/progression/` in `src/main.js`. They own their respective domains and share the runtime's single player and event bus. They do not create a game loop or use timers.
+
+## Integrated campaign configuration
+
+The canonical configuration is `src/game-config.js`:
+
+- 21 regular levels across seven worlds (three levels per world).
+- Seven guardian unlock milestones at regular levels 3, 6, 9, 12, 15, 18 and 21.
+- Seven bonus echo stages, unlocked by collecting all 21 campaign badges.
+- The separate final stage unlocks after all seven echo stages are complete.
+- Difficulty IDs: `easy` and `hard`.
+
+The composition root passes `GAME_CONFIG.progression.totalLevels`, `bonusStages`, `BOSS_UNLOCKS` and `orcalordRequiresAllHard` to `ProgressionManager`. Avoid copying campaign counts or boss milestone mappings into callers; use the canonical configuration.
 
 ## Initialization
 
 ```js
+import { GAME_CONFIG, BOSS_UNLOCKS } from './src/game-config.js';
 import {
   PowerUpManager, LifeManager, ScoreManager,
   CheckpointManager, ProgressionManager
 } from './src/progression/index.js';
 
 const checkpoints = new CheckpointManager({ events });
-const powerUps = new PowerUpManager({ player: orca, events });
-const lives = new LifeManager({ player: orca, powerUps, checkpoints, events,
-  levelStart: { x: 80, y: 300 } });
+const powerUps = new PowerUpManager({ player, events });
+const lives = new LifeManager({
+  player, powerUps, checkpoints, events,
+  levelStart: { ...GAME_CONFIG.gameplay.levelStart }
+});
 const score = new ScoreManager({ lives, events });
-const progression = new ProgressionManager({ events, totalLevels: 15,
-  bossUnlocks: { 5: ['kelp-guardian'], 10: ['ice-leviathan'] } });
+const progression = new ProgressionManager({
+  events,
+  totalLevels: GAME_CONFIG.progression.totalLevels,
+  bonusStages: GAME_CONFIG.progression.bonusStages,
+  bossUnlocks: BOSS_UNLOCKS,
+  orcalordRequiresAllHard: GAME_CONFIG.progression.orcalordRequiresAllHard
+});
 ```
 
-Pass the Agent 2 `Orca` instance as `player`. Its `applyPowerUp`, `clearPowerUp`, `recover`, `setSize`, and `setJumpStrength` methods are used directly. `PowerUpManager` listens for `player.protectionConsumed` on the supplied event bus so Agent 2's native damage path also consumes the progression-owned shield slot. Ensure the same event bus instance is passed to the player and manager.
+Pass the same player instance and event bus to all relevant managers. In the integrated runtime, prefer `createGameRuntime()` in `src/main.js`, which constructs these dependencies in the required order.
 
 ## Power-ups
 
-- `collectPowerUp(type)` — accepts `sea-berry`, `golden-krill`, `bubble-shell` plus short/space aliases. Replaces any active item and applies the player effect immediately.
+- `collectPowerUp(type)` — accepts `sea-berry`, `golden-krill` and `bubble-shell` (plus supported short/space aliases); replaces the active item and applies the player effect.
 - `applyPowerUp()` — reapplies the saved active item to the player after load/reinitialization.
-- `consumeProtection()` — consumes the one hit, clears the active slot and resets player size/jump to normal. Returns `false` if no protection is available.
-- `getActivePowerUp()` — returns a serializable definition or `null`.
-- `clearPowerUp(reason)` — explicit clear, used for all-lives-lost recovery.
-- `serialize()` / `deserialize(state)` — preserve the single active item and remaining protection. There is no timer or level-transition expiration.
+- `consumeProtection()` — consumes the one protected hit, clears the active slot and resets player size/jump; returns `false` when no protection is available.
+- `getActivePowerUp()` — returns the active serializable definition or `null`.
+- `clearPowerUp(reason)` — explicitly clears the active effect, including on all-lives-lost recovery.
+- `serialize()` / `deserialize(state)` — preserve the active item and protection count.
 
-Effects: Sea Berry size 1.4/jump 1; Golden Krill size 1.8/jump 1.35; Bubble Shell size 1/jump 1. Each grants exactly one protected hit.
+Sea Berry applies size 1.4/jump 1; Golden Krill size 1.8/jump 1.35; Bubble Shell size 1/jump 1. Each protects against one hit.
 
 ## Lives and Bonus Life
 
-- `getLives()` — current count; new game starts at 3.
-- `grantLife(amount, source)` — internal/general life grant; Bonus Life uses exactly one.
-- `collectBonusLife(item)` — marks a collectible object as collected and grants one life. A second call with that same object returns `{ collected: false }`. This is separate from score milestones and does not inspect difficulty.
-- `loseLife(options)` — subtracts one life. Above zero, no recovery occurs. At zero, calls `recoverPlayer`.
-- `recoverPlayer({ levelStart })` — increments persistent death count, clears power-up, restores player normal size/jump, moves to checkpoint or level start, clears velocity/projectiles through `player.recover()`, restores three lives and emits `player.recovered`. Score and progression are independent and remain unchanged.
-- `serialize()` / `deserialize(state)` — stores lives, death count and level-start coordinates.
+- `getLives()` — current count; a new game starts with three lives.
+- `grantLife(amount, source)` — grants lives; a Bonus Life pickup grants exactly one.
+- `collectBonusLife(item)` — marks a collectible object and grants one life; collecting the same object again returns `{ collected: false }`.
+- `loseLife(options)` — subtracts one life and invokes recovery at zero.
+- `recoverPlayer({ levelStart })` — increments death count, clears the active power-up, restores normal player size/jump, respawns at the active checkpoint or level start, clears transient movement/projectile state, restores three lives and emits `player.recovered`. Score and campaign progression are retained.
+- `serialize()` / `deserialize(state)` — preserve lives, death count and recovery level-start coordinates.
 
-## Score
+## Score and checkpoints
 
-- `addScore(points)` — adds a finite non-negative score amount. Every crossed 10,000-point boundary grants exactly one life, including when a single award crosses multiple boundaries. Awarded thresholds are recorded to prevent duplicate grants after loading.
-- `getScore()` — total score.
+- `ScoreManager.addScore(points)` — adds a finite non-negative amount. Every crossed 10,000-point threshold grants one life, including multiple thresholds crossed by a single award. Awarded thresholds are persisted to prevent duplicate grants after load.
+- `getScore()` — current score.
 - `getMilestoneProgress()` — `{ score, nextThreshold, remaining, progress, threshold }` for the HUD.
-- `serialize()` / `deserialize(state)` — stores score, next threshold and already-awarded thresholds.
+- `CheckpointManager.activateCheckpoint({ id, x, y, level })` — records a world-space respawn point and emits `checkpoint.activated`.
+- `getRespawnPosition(levelStart)` — returns the active checkpoint or supplied level start.
+- Both managers expose `serialize()` / `deserialize(state)`.
 
-## Checkpoints
+## Campaign progression
 
-- `activateCheckpoint({ id, x, y, level })` — records a world-space respawn position and emits `checkpoint.activated`.
-- `getRespawnPosition(levelStart)` — returns the checkpoint if one exists, otherwise the supplied level start.
-- `serialize()` / `deserialize(state)` — stores the active checkpoint. Camera offsets must not be included.
+- `completeLevel({ level, difficulty, score, time, bossId })` — records Easy/Hard completion and records, unlocks the next level, awards permanent Gold for Hard completion, applies configured boss unlocks and emits `level.completed`.
+- `setDifficulty(value, { reason })` — accepts `easy` or `hard`; permitted reasons are `level-complete`, `all-lives-lost` and `initialization`. Difficulty cannot be changed during active play.
+- `setCurrentLevel(level)` — selects only an unlocked regular campaign level.
+- `unlockAllLevels()` — unlocks all configured regular levels and returns newly unlocked IDs.
+- `unlockBoss(bossId)` / `defeatBoss(bossId)` — explicitly records guardian unlock and defeat state.
+- `unlockBonusCampaign({ source, stages })` — idempotently unlocks the echo campaign.
+- `completeBonusLevel(index)` — records a cleared echo stage and reports whether the final stage is unlocked.
+- `isFinalStageUnlocked()` — true only when the bonus campaign is unlocked and every configured echo stage is complete.
+- `completeFinalStage()` — records final completion; throws if the echo prerequisite is not met.
+- `getProgressionState()`, `serialize()` and `deserialize(state)` — expose and restore the complete campaign progression, including bonus and final-stage state.
 
-## Progression
-
-- `completeLevel({ level, difficulty, score, time, bossId })` — records Easy or Hard completion, increments per-mode completion count, tracks best score/time, unlocks the next level, awards permanent Gold for Hard completion, applies configured boss unlocks and emits `level.completed`.
-- `setDifficulty(value, { reason })` — accepts `easy` or `hard`; reason must be `level-complete` or `all-lives-lost` (or `initialization` during setup). Difficulty cannot be changed mid-level.
-- `setCurrentLevel(level)` — moves only to an unlocked level.
-- `unlockAllLevels()` — unlocks all configured levels and returns the newly unlocked level numbers.
-- `unlockBoss(bossId)` / `defeatBoss(bossId)` — explicit boss unlock and defeat tracking.
-- `getProgressionState()` — serializable full state: unlocked/completed levels, separate Easy/Hard records, permanent Gold, boss unlocks/defeats and Orcalord unlock.
-- `serialize()` / `deserialize(state)` — save/load all progression data.
-
-Boss unlock milestones are configuration, not hard-coded assumptions: supply `{ levelNumber: bossId | [bossIds] }` as `bossUnlocks`. Orcalord unlocks permanently after Hard completion of every configured level by default. Set `orcalordRequiresAllHard: false` to use final-level Hard completion as the gate instead.
+Boss unlock milestones are supplied as configuration, not hard-coded assumptions. The integrated game uses `BOSS_UNLOCKS` from `src/game-config.js`. Orcalord unlocks permanently after Hard completion of every configured regular level by default; `orcalordRequiresAllHard: false` uses final-level Hard completion as the gate.
 
 ## Event contract
 
-Emitted events include `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `life.gained`, `life.lost`, `life.scoreMilestone`, `score.changed`, `checkpoint.activated`, `player.recovered`, `difficulty.changed`, `level.goldEarned`, `boss.unlocked`, `boss.defeated`, `orcalord.unlocked`, `levels.unlockedAll`, and `level.completed`.
+Progression and related managers emit dotted events including `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `life.gained`, `life.lost`, `life.scoreMilestone`, `score.changed`, `checkpoint.activated`, `player.recovered`, `difficulty.changed`, `level.goldEarned`, `boss.unlocked`, `boss.defeated`, `orcalord.unlocked`, `levels.unlockedAll`, `level.completed`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked` and `final-stage.completed`.
 
 ## Save integration
 
-```js
-const save = {
-  powerUps: powerUps.serialize(),
-  lives: lives.serialize(),
-  score: score.serialize(),
-  checkpoint: checkpoints.serialize(),
-  progression: progression.serialize()
-};
-// JSON.stringify(save) is safe; restore the player before calling powerUps.deserialize.
-```
-
-For load order, construct the player and event bus first, then checkpoint/power-up/life/score/progression managers. Restore checkpoint and progression, restore lives and score, then restore power-ups so the player receives the correct visual/physics state.
+The integrated `SaveManager` serializes each manager through the live instances passed at construction. Portable save schema version is `SAVE_VERSION = 3`; this is distinct from the in-memory runtime state version. See [SAVE_API.md](./SAVE_API.md) for the validated JSON shape, migration rules and restoration sequence.
