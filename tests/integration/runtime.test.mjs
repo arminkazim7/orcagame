@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 
-test('composition root creates one shared event bus and 15-level progression', () => {
+test('composition root creates one shared event bus and 21-level progression', () => {
   const game = createGameRuntime({ audioEnabled: false });
-  assert.equal(game.config.progression.totalLevels, 15);
-  assert.equal(game.progression.totalLevels, 15);
+  assert.equal(game.config.progression.totalLevels, 21);
+  assert.equal(game.progression.totalLevels, 21);
   assert.equal(game.player.events, game.events);
   assert.equal(game.state.player.lives, 3);
   game.dispose();
@@ -38,11 +38,11 @@ test('save round trip restores score, player profile, and active power-up', asyn
   game.dispose();
 });
 
-test('canonical configuration contains five worlds with three levels each and five bosses', () => {
-  assert.equal(GAME_CONFIG.worlds.length, 5);
-  assert.deepEqual(GAME_CONFIG.worlds.map(w => w.levels.length), [3,3,3,3,3]);
-  assert.equal(GAME_CONFIG.worlds.flatMap(w => w.levels).length, 15);
-  assert.equal(GAME_CONFIG.bosses.length, 5);
+test('canonical configuration contains seven worlds with three levels each and seven bosses', () => {
+  assert.equal(GAME_CONFIG.worlds.length, 7);
+  assert.deepEqual(GAME_CONFIG.worlds.map(w => w.levels.length), [3,3,3,3,3,3,3]);
+  assert.equal(GAME_CONFIG.worlds.flatMap(w => w.levels).length, 21);
+  assert.equal(GAME_CONFIG.bosses.length, 7);
 });
 
 test('runtime selects gameplay music first and then the matching boss track', () => {
@@ -56,9 +56,7 @@ test('runtime selects gameplay music first and then the matching boss track', ()
     game.player.x = game.world.level.boss.arena.x;
     game.world.update(1 / 60, game.state, game.events, game.input);
     assert.equal(game.audio.currentTrack, 'boss-1');
-  } finally {
-    game.dispose();
-  }
+  } finally { game.dispose(); }
 });
 
 test('world event listeners are removed when the runtime is disposed', () => {
@@ -113,7 +111,7 @@ test('losing all lives shows the recovery screen, and resuming respawns a playab
     assert.equal(game.ui.screen, 'back-to-the-current', 'recovery screen is shown (ui must be resolved after construction)');
     assert.equal(game.lives.getLives(), 3, 'lives are restored');
     assert.equal(game.player.grounded, true, 'orca is placed on the start floor');
-    game.state.gameplay.paused = false; // what the Resume Dive button does
+    game.state.gameplay.paused = false;
     const x0 = game.player.x;
     game.input.setControl('right', true);
     for (let i = 0; i < 90; i++) game.world.update(1 / 60, game.state, game.events, game.input);
