@@ -3,6 +3,7 @@ import { OrcaAnimation } from './OrcaAnimation.js';
 import { Projectiles } from './Projectiles.js';
 import { drawRaccoonSprite } from './RaccoonSprite.js';
 import { drawOctopusSprite } from './OctopusSprite.js';
+import { drawOrcaSprite } from './OrcaSprite.js';
 
 const PALETTES = Object.freeze({
   classic: { body: '#101820', belly: '#f7f8f4', patch: '#f4f7f5', fin: '#0a1119', eye: '#07111a', accent: '#9beaff' },
@@ -57,6 +58,14 @@ export class Orca {
       else if (Math.abs(this.vx) > 12) this.animationState = 'swim';
       else this.animationState = 'idle';
     }
+    else if (this.characterType === 'orca') {
+      if (this.shootWasDown) this.animationState = 'attack';
+      else if (this.invulnerabilityMs > 0) this.animationState = 'hurt';
+      else if (this.vy < -12) this.animationState = 'swimUp';
+      else if (this.vy > 12) this.animationState = 'swimDown';
+      else if (Math.abs(this.vx) > 12) this.animationState = 'swim';
+      else this.animationState = 'idle';
+    }
     this.projectiles.update(dt, options.projectileBounds ?? null);
     const completed = this.animation.update(dt);
     if (completed) this.#emit('player.victoryAnimationComplete', { name: completed, playerName: this.name });
@@ -69,6 +78,19 @@ export class Orca {
     const blink = this.invulnerabilityMs > 0 && Math.floor(this.invulnerabilityMs / 75) % 2 === 0;
     if (blink) return;
     this.animation.renderEffects(ctx, x, y, this.width, pose);
+    if (this.characterType === 'orca' && drawOrcaSprite(ctx, x, y, this.width, this.height, {
+      color: this.color,
+      state: this.animation.victory ? 'victory' : this.animationState,
+      frame: this.animation.time,
+      facing: this.facing,
+      rotation: pose.rotation ?? 0,
+      scale: pose.scale ?? 1,
+      shielded: this.protectionHits > 0 || this.invulnerabilityMs > 0
+    })) {
+      this.projectiles.render(ctx);
+      this.#renderName(ctx);
+      return;
+    }
     if (this.characterType === 'raccoon') { this.#renderRaccoon(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
     if (this.characterType === 'octopus') { this.#renderOctopus(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
     ctx.save();
