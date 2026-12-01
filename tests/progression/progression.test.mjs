@@ -235,3 +235,16 @@ test('progression emits unlock and completion events only for new state transiti
   assert.equal(count('final-stage.unlocked'),1);
   assert.equal(count('final-stage.completed'),1);
 });
+
+test('combined power-up state round-trips with size tier and shield independently represented', () => {
+  const player=playerMock(), manager=new PowerUpManager({player});
+  manager.collectPowerUp('golden-krill');
+  manager.collectPowerUp('bubble-shell');
+  const saved=JSON.parse(JSON.stringify(manager.serialize()));
+  const restoredPlayer=playerMock();
+  const restored=new PowerUpManager({player:restoredPlayer,state:saved});
+  assert.deepEqual(restored.serialize(),{active:'golden-krill',protectionHits:1});
+  assert.equal(restoredPlayer.sizeScale,1.8);
+  assert.equal(restoredPlayer.jumpScale,1.35);
+  assert.equal(restoredPlayer.protectionHits,1);
+});

@@ -116,11 +116,13 @@ Defeat **all seven** guardian echoes to unlock one final endgame level: **The Co
 
 | Item | Effect |
 |---|---|
-| Sea Berry | Enlarges the player and absorbs one hit |
-| Golden Krill | Enlarges the player, boosts jump and absorbs one hit |
-| Bubble Shell | Provides a protective hit |
+| Sea Berry | Enlarges the player to 1.4× and grants one shield hit |
+| Golden Krill | Enlarges the player to 1.8×, boosts jump to 1.35× and grants one shield hit |
+| Bubble Shell | Grants one shield hit without changing size or jump; combines with either size upgrade |
 | Bonus Life | Adds one life |
 | Checkpoint | Sets the player's recovery point |
+
+Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one replaces the other. Bubble Shell is an independent defensive layer and can be collected before or after either size upgrade without shrinking the Orca. When the shield absorbs a hit, only protection is consumed; size and jump boosts remain until power-ups are explicitly cleared during recovery.
 
 ## Level badges and player profile
 
