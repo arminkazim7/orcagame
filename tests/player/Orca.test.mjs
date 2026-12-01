@@ -21,34 +21,43 @@ test('left/right controls accelerate and set facing', () => {
   assert.equal(o.facing, -1);
 });
 
-test('jump fires once, gravity returns orca to solid platform', () => {
-  let jumps = 0;
-  const o = new Orca({ onEvent: name => { if (name === 'player.jump') jumps++; } });
-  const ground = [{ x: 0, y: 220, width: 500, height: 40 }];
-  o.y = 177; o.grounded = true;
-  step(o, { Space: true }, ground, 1);
-  assert.ok(o.vy < 0); assert.equal(jumps, 1);
-  step(o, {}, ground, 100);
-  assert.equal(o.grounded, true); assert.equal(o.y, 220 - o.height);
+test('neutral buoyancy holds depth; jump swims up and S swims down', () => {
+  let strokes = 0;
+  const o = new Orca({ onEvent: name => { if (name === 'player.jump') strokes++; } });
+  o.y = 177;
+  step(o, {}, [], 120);
+  assert.ok(Math.abs(o.y - 177) < 0.01, 'no input must preserve depth');
+  assert.equal(o.vy, 0);
+  step(o, { Space: true }, [], 30);
+  assert.ok(o.y < 177 - 20, 'holding jump swims upward');
+  assert.equal(strokes, 1, 'swim-up event fires once per press');
+  const upperDepth = o.y;
+  step(o, { Space: true }, [], 10);
+  assert.ok(o.y < upperDepth, 'continued hold keeps swimming up');
+  step(o, {}, [], 90);
+  const heldDepth = o.y;
+  assert.ok(Math.abs(o.vy) < 0.1, 'neutral input brakes vertical motion');
+  step(o, { KeyS: true }, [], 30);
+  assert.ok(o.y > heldDepth + 20, 'holding S swims downward');
 });
 
-test('one-way platform allows upward passage and landing from above', () => {
+test('one-way platform allows upward swimming and blocks downward swimming', () => {
   const o = new Orca(); const platform = [{ x: 0, y: 180, width: 300, height: 12, oneWay: true }];
-  o.x = 30; o.y = 220; o.vy = -600;
-  step(o, {}, platform, 20);
-  assert.ok(o.y + o.height < 180, 'orca should pass upward through platform');
-  o.vy = 400;
-  step(o, {}, platform, 60);
-  assert.equal(o.grounded, true); assert.equal(o.y, 180 - o.height);
+  o.x = 30; o.y = 220;
+  step(o, { Space: true }, platform, 35);
+  assert.ok(o.y + o.height < 180, 'orca should swim upward through platform');
+  step(o, { KeyS: true }, platform, 60);
+  assert.equal(o.y, 180 - o.height, 'downward swim stops at the platform');
+  assert.equal(o.vy, 0);
 });
 
-test('Down+Jump drops through one-way platform without emitting jump', () => {
-  let jumps = 0, drops = 0;
-  const o = new Orca({ onEvent: name => { if (name === 'player.jump') jumps++; if (name === 'player.dropThrough') drops++; } });
+test('S swims down but cannot pass through a one-way platform', () => {
+  const o = new Orca();
   const platform = [{ x: 0, y: 200, width: 300, height: 10, oneWay: true }];
-  o.y = 200 - o.height; o.grounded = true;
-  step(o, { ArrowDown: true, Space: true }, platform, 1);
-  assert.equal(drops, 1); assert.equal(jumps, 0); assert.ok(o.vy > 0);
+  o.y = 200 - o.height;
+  step(o, { KeyS: true }, platform, 30);
+  assert.equal(o.y, 200 - o.height);
+  assert.equal(o.vy, 0);
 });
 
 test('solid platform blocks horizontal traversal and head collision', () => {
@@ -132,16 +141,14 @@ test('raccoon and octopus characters have dedicated animated motion profiles', (
   assert.throws(()=>new Orca({characterType:'dragon'}),/Unknown character type/);
 });
 
-test('named runtime actions drive movement, jump, shooting and drop-through touch controls', () => {
-  const actions = { left:false, right:false, jump:false, down:false, shoot:false, dropThrough:false,
+test('named runtime actions drive horizontal movement, swimming and shooting', () => {
+  const actions = { left:false, right:false, jump:false, down:false, shoot:false,
     isDown(action) { return this[action] === true; } };
   const o = new Orca();
   actions.right = true; step(o, actions, [], 8); assert.ok(o.x > 80, 'right action moves the player');
-  actions.right = false; actions.jump = true; o.grounded = true; step(o, actions, [], 1); assert.ok(o.vy < 0, 'jump action triggers jump');
-  actions.jump = false; actions.shoot = true; step(o, actions, [], 1); assert.equal(o.projectiles.items.length, 1, 'shoot action fires');
-  const drops = []; const d = new Orca({ onEvent:name=>{if(name==='player.dropThrough')drops.push(name);} });
-  const oneWay = [{x:0,y:200,width:300,height:12,oneWay:true}]; d.y=200-d.height; d.grounded=true;
-  actions.shoot=false; actions.dropThrough=true; step(d,actions,oneWay,1); assert.equal(drops.length,1); assert.ok(d.vy>0,'drop-through action passes downward');
+  actions.right = false; actions.jump = true; step(o, actions, [], 20); assert.ok(o.y < 300, 'jump action swims up');
+  actions.jump = false; actions.down = true; const depth = o.y; step(o, actions, [], 20); assert.ok(o.y > depth, 'down action swims down');
+  actions.down = false; actions.shoot = true; step(o, actions, [], 1); assert.equal(o.projectiles.items.length, 1, 'shoot action fires');
 });
 
 
