@@ -123,9 +123,9 @@ export class Orca {
   }
 
   #renderOctopus(ctx, x, y, pose) {
-    // Animate by selecting a frame from the illustrated sprite sheet.
-    const frame = Math.floor(this.animation.time * 7) % 4;
-    drawOctopusSprite(ctx, x, y, this.width, this.height, frame,
+    const state = this.shootWasDown ? 'attack' : this.animationState;
+    const frame = Math.floor(this.animation.time * (state === 'attack' ? 12 : 7)) % 4;
+    drawOctopusSprite(ctx, x, y, this.width, this.height, frame, state,
       this.facing, pose.rotation ?? 0, pose.scale ?? 1);
   }
 
