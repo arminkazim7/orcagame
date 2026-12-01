@@ -270,6 +270,22 @@ test('save validation rejects bonus and finale worlds without their progression 
 });
 
 
+
+test('world snapshot validation rejects contradictory bonus and finale stage markers', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.startLevel(21);
+    const ambiguous = game.world.serializeState();
+    ambiguous.finalStage = true;
+    ambiguous.bonusIndex = 1;
+    assert.throws(() => game.world.validateSnapshot(ambiguous), /Invalid saved world state/);
+    const falseFinale = game.world.serializeState();
+    falseFinale.finalStage = false;
+    assert.throws(() => game.world.validateSnapshot(falseFinale), /Invalid saved world state/);
+  } finally { game.dispose(); }
+});
+
+
 test('malformed primitive world snapshots return validation errors instead of throwing', () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {

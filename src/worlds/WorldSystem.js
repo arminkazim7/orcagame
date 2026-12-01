@@ -287,7 +287,7 @@ export class WorldSystem {
   validateSnapshot(snapshot) {
     if (snapshot == null) return true;
     if (!snapshot || !Number.isInteger(snapshot.level) || snapshot.level < 1 || snapshot.level > GAME_CONFIG.progression.totalLevels ||
-        (snapshot.bonusIndex!==undefined&&(!Number.isInteger(snapshot.bonusIndex)||snapshot.bonusIndex<1||snapshot.bonusIndex>7)) || (snapshot.finalStage!==undefined&&typeof snapshot.finalStage!=='boolean') || !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
+        (snapshot.bonusIndex!==undefined&&(!Number.isInteger(snapshot.bonusIndex)||snapshot.bonusIndex<1||snapshot.bonusIndex>CAMPAIGN.bonusStages)) || (snapshot.finalStage!==undefined&&snapshot.finalStage!==true) || (snapshot.finalStage===true&&snapshot.bonusIndex!==undefined) || !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
         !Number.isFinite(snapshot.cameraX) || snapshot.cameraX < 0 ||
         typeof snapshot.completed !== 'boolean' || !Array.isArray(snapshot.collectibles) ||
         !snapshot.encounter || typeof snapshot.encounter !== 'object') {
