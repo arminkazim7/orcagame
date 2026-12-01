@@ -1,7 +1,9 @@
-# Octopus animation sprite sheet
+# Character sprite assets
 
-`octopus-spirit-companions.svg` is a transparent 4-column × 4-row sprite sheet (16 frames total). Rows are, in order: idle, swim, jump/fall, and attack. Each frame is 256 × 256 pixels.
+The orca palette sheets in `characters/orca/` are transparent 4-column × 7-row SVG sprite sheets (28 frames each). Each frame is 384 × 256 pixels. Rows are, in order: idle, swim, swim up, swim down, attack, hurt, and victory. The five palette variants are classic, midnight, teal, rose, and gold.
 
-`src/player/OctopusSprite.js` loads the SVG as an image and draws a cropped frame with Canvas `drawImage`. `src/player/Orca.js` selects the row from the current player animation state and advances through the four frames. Character artwork is image-based rather than procedurally drawn with Canvas paths or polygons.
+`src/player/OrcaSprite.js` loads the selected palette sheet and draws the current animation frame. The sheet is presentation-only: the existing buoyant physics, collision dimensions, projectile behavior, power-ups, and save data remain independent of sprite frames.
 
-The existing movement physics and the orca/raccoon renderers are unchanged.
+The template images in `templates/` are source-art guides and are not loaded by the game at runtime.
+
+The raccoon and octopus renderers remain separate and unchanged.

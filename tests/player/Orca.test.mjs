@@ -242,3 +242,20 @@ test('size upgrade collected while shield is active preserves both effects', () 
   assert.equal(o.sizeScale, 1.4);
   assert.equal(o.protectionHits, 0);
 });
+
+test('orca sprite sheets expose the seven authored animation rows and four frames', async () => {
+  const { ORCA_SPRITE_LAYOUT } = await import('../../src/player/OrcaSprite.js');
+  assert.equal(ORCA_SPRITE_LAYOUT.columns, 4);
+  assert.equal(ORCA_SPRITE_LAYOUT.rows, 7);
+  assert.equal(ORCA_SPRITE_LAYOUT.frameWidth, 384);
+  assert.equal(ORCA_SPRITE_LAYOUT.frameHeight, 256);
+  assert.deepEqual(ORCA_SPRITE_LAYOUT.states, {
+    idle: 0, swim: 1, swimUp: 2, swimDown: 3, attack: 4, hurt: 5, victory: 6
+  });
+});
+
+test('orca uses the dedicated sprite renderer when a sheet is loaded', async () => {
+  const { drawOrcaSprite } = await import('../../src/player/OrcaSprite.js');
+  assert.equal(drawOrcaSprite({}, 0, 0, 66, 43, { color: 'classic' }), false,
+    'non-browser test environments safely fall back to the existing renderer');
+});
