@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node run-tests.mjs",
-    "check": "node --check main.js && node --check worlds/levels.js && node --check worlds/WorldSystem.js && node --check ui/UIManager.js && node --check browser-entry.js && node --check build.mjs",
+    "check": "node check-all.mjs",
     "build": "node build.mjs"
   },
   "devDependencies": {
