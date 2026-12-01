@@ -120,7 +120,7 @@ export class Orca {
     const bob=pose.bob??0, stroke=pose.stroke??0, tailWave=pose.tail??0;
     ctx.save();
     ctx.translate(x+w/2,y+h/2+bob);
-    ctx.scale(this.facing,1);
+    // Raccoon is a front-facing mascot: keep the face symmetrical regardless of movement direction.
     ctx.rotate(pose.rotation??0);
     ctx.scale(pose.scale??1,1.22);
 
