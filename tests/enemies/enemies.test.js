@@ -215,7 +215,7 @@ test('clearEnemies resets everything', () => {
 });
 
 
-test('regular enemy contact damage is active for walker, flyer, and shooter types',()=>{clearEnemies();configure({contactGrace:0});for(const [type,roll] of [['walker',0.9],['flyer',0.3],['shooter',0]]){const [e]=spawnSingle({level:6,difficulty:'easy',platforms:[{x:0,y:400,w:600,h:20}],rng:()=>roll});assert.equal(e.type,type);e.x=200;e.y=300;e.speed=0;e.vy=0;e.touchCooldown=0;const hits=[];const off=events.on('player.damaged',d=>hits.push(d));updateEnemies(0.016,world({player:fakePlayer({x:e.x,y:e.y,w:e.w,h:e.h})}));off?.();assert.ok(hits.some(d=>d.enemyType===type),type+' contact damage expected');clearEnemies();}});
+test('regular enemy contact damage is active for walker, flyer, shooter and razorfin types',()=>{clearEnemies();configure({contactGrace:0});for(const [type,roll] of [['walker',0.95],['flyer',0.85],['shooter',0.7],['razorfin',0.55]]){const [e]=spawnSingle({level:6,difficulty:'easy',platforms:[{x:0,y:400,w:600,h:20}],rng:()=>roll});assert.equal(e.type,type);e.x=200;e.y=300;e.speed=0;e.vy=0;e.touchCooldown=0;const hits=[];const off=events.on('player.damaged',d=>hits.push(d));updateEnemies(0.016,world({player:fakePlayer({x:e.x,y:e.y,w:e.w,h:e.h})}));off?.();assert.ok(hits.some(d=>d.enemyType===type),type+' contact damage expected');clearEnemies();}});
 
 test('renderEnemies draws without a camera argument and with a boss health bar', () => {
   clearEnemies();
