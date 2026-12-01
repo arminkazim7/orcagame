@@ -2,7 +2,7 @@
 export class LifeManager {
   constructor({ player = null, powerUps = null, checkpoints = null, events = null, lives = 3, deathCount = 0, levelStart = { x: 80, y: 300 }, state = null } = {}) {
     this.player = player; this.powerUps = powerUps; this.checkpoints = checkpoints; this.events = events;
-    this.startingLives = 3; this.lives = Math.max(0, Math.floor(lives)); this.deathCount = Math.max(0, Math.floor(deathCount));
+    this.startingLives = 3; this.maxLives = 99; this.lives = Math.min(this.maxLives, Math.max(0, Math.floor(lives))); this.deathCount = Math.max(0, Math.floor(deathCount));
     this.levelStart = { x: Number(levelStart.x), y: Number(levelStart.y) };
     if (state) this.deserialize(state);
   }
@@ -11,7 +11,7 @@ export class LifeManager {
   grantLife(amount = 1, source = 'bonus') {
     const count = Math.max(0, Math.floor(Number(amount) || 0));
     if (!count) return this.lives;
-    this.lives += count;
+    this.lives = Math.min(this.maxLives, this.lives + count);
     this.#emit('life.gained', { amount: count, source, lives: this.lives });
     return this.lives;
   }

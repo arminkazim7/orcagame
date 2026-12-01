@@ -18,6 +18,7 @@ export const BOSS_DEFS = {
   'ice-leviathan-whiteout': {id:'ice-leviathan-whiteout',world:5,name:'Ice Leviathan — Whiteout',shape:'sovereign',color:'#244d72',accent:'#f2fbff',eyeColor:'#fff',w:118,h:126,easyHealth:108,walkSpeed:58,attackInterval:1.4,pattern:'whiteout',projectile:{kind:'straight',color:'#d8f6ff',damage:2,gravity:0,speed:390}},
   'hadal-sovereign-pressure': {id:'hadal-sovereign-pressure',world:6,name:'Hadal Sovereign — Pressure King',shape:'serpent',color:'#041a35',accent:'#4ef6e6',eyeColor:'#d0fff8',w:136,h:72,easyHealth:118,walkSpeed:72,attackInterval:1.35,pattern:'pressure-wave',projectile:{kind:'straight',color:'#4ef6e6',damage:2,gravity:0,speed:420}},
   'frost-jotunn-ragnarok': {id:'frost-jotunn-ragnarok',world:7,name:'Frost Jötunn — Ragnarök',shape:'crystal',color:'#354b69',accent:'#f4c8ff',eyeColor:'#fff5ff',w:126,h:134,easyHealth:128,walkSpeed:42,attackInterval:1.4,pattern:'ragnarok-volley',projectile:{kind:'straight',color:'#f2caff',damage:2,gravity:0,speed:410}},
+  'primordial-convergence': {id:'primordial-convergence',world:8,name:'The Primordial Convergence',shape:'sovereign',color:'#26345c',accent:'#f5bd72',eyeColor:'#ffffff',w:174,h:150,easyHealth:260,walkSpeed:24,attackInterval:1.7,pattern:'convergence',projectile:{kind:'radial',color:'#9df5e7',damage:2,gravity:0,speed:330}},
 };
 
 export const DEFEAT_ANIMATION_DURATION = 1.4;
@@ -122,6 +123,19 @@ export function runBossPattern(boss, dt, api) {
       break;
     }
 
+    case 'convergence': {
+      // Seven-motif cycle: arcing volleys, aimed shards, a telegraphed charge,
+      // thorn and pressure rings, a short reposition, then mixed crossfire.
+      const cycle=(boss.attackCount=(boss.attackCount||0)+1)%7, colors=['#ff9d73','#f4d58d','#cf8aff','#a9ef83','#d8f6ff','#4ef6e6','#f2caff'];
+      const speed=p.speed*(boss.phase===2?1.12:1);
+      if(cycle===0){for(let i=-1;i<=1;i++)fireProjectile(cx,cy,Math.sign(px-cx||1)*speed,i*95,{owner:'enemy',damage:1,color:colors[0],gravity:180,ttl:5});}
+      else if(cycle===1){const a=Math.atan2(py-cy,px-cx);for(let i=-2;i<=2;i++){const t=a+i*.22;fireProjectile(cx,cy,Math.cos(t)*speed,Math.sin(t)*speed,{owner:'enemy',damage:1,color:colors[1],gravity:0,ttl:5});}}
+      else if(cycle===2){boss.dashState={phase:'telegraph',timer:.55,auto:true};boss.vx=Math.sign(px-cx||1)*360;fireProjectile(cx,cy,Math.sign(px-cx||1)*speed,0,{owner:'enemy',damage:1,color:colors[2],gravity:0,ttl:4});}
+      else if(cycle===3||cycle===5){const count=cycle===3?10:14;for(let i=0;i<count;i++){const a=2*Math.PI*i/count+(cycle===5?Math.PI/count:0);fireProjectile(cx,cy,Math.cos(a)*speed,Math.sin(a)*speed,{owner:'enemy',damage:1,color:colors[cycle],gravity:0,ttl:5});}}
+      else if(cycle===4){boss.x=Math.min(Math.max(px-boss.w/2,boss.arena.x+10),boss.arena.x+boss.arena.w-boss.w-10);const bx=boss.x+boss.w/2;for(let i=0;i<8;i++){const a=2*Math.PI*i/8;fireProjectile(bx,cy,Math.cos(a)*speed,Math.sin(a)*speed,{owner:'enemy',damage:1,color:colors[4],gravity:0,ttl:4});}}
+      else {const a=Math.atan2(py-cy,px-cx);for(let i=-2;i<=2;i++){const t=a+i*.32;fireProjectile(cx,cy,Math.cos(t)*speed,Math.sin(t)*speed,{owner:'enemy',damage:1,color:colors[6],gravity:0,ttl:5});}for(let i=0;i<8;i++){const t=2*Math.PI*i/8;fireProjectile(cx,cy,Math.cos(t)*speed*.72,Math.sin(t)*speed*.72,{owner:'enemy',damage:1,color:colors[5],gravity:0,ttl:4});}}
+      break;
+    }
     case 'tidal-surge':
     case 'rune-barrage':
     case 'whiteout':

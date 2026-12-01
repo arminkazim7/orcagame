@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLevel, LEVELS } from '../../src/worlds/levels.js';
+import { createLevel, createFinalLevel, LEVELS } from '../../src/worlds/levels.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 import { createGameRuntime } from '../../src/main.js';
 import { BOSS_DEFS } from '../../src/enemies/bosses.js';
@@ -18,7 +18,7 @@ test('level two opening platform is within a comfortable jump from the starting 
 });
 
 
-test('all authored platforms in all fifteen levels are reachable by a safe jump chain', () => {
+test('all authored platforms in all twenty-one levels are reachable by a safe jump chain', () => {
   const jumpVelocity = 570;
   const moveSpeed = 250;
   const acceleration = 1800;
@@ -114,7 +114,9 @@ test('campaign contains twenty-one valid layouts across seven worlds', () => {
     assert.ok(level.decorations.length >= 3);
     assert.ok(level.enemySpawnPoints.length >= 4);
     assert.ok(level.exit.x > level.start.x);
-    assert.equal(level.width, 4800);
+    assert.equal(level.width, 24000);
+    assert.equal(level.platforms.filter(platform => !platform.oneWay).length >= 20, true, 'each level should span five playable sections');
+    assert.equal(level.enemySpawnPoints.length, 20, 'each section should have its own enemy placements');
     assert.ok(level.theme?.style);
   }
   assert.equal(new Set(LEVELS.map(level => JSON.stringify(level.platforms))).size, 21,
@@ -143,7 +145,9 @@ test('boss identity, display name and world association share one canonical ID',
     ['ruin-colossus', 'Ruin Colossus', 'sunken-ruins'],
     ['abyss-emperor', 'Abyss Emperor', 'deep-sea-trench'],
     ['kelp-guardian', 'Kelp Guardian', 'kelp-forest'],
-    ['ice-leviathan', 'Ice Leviathan', 'arctic-ice-shelf'],\n    ['hadal-sovereign', 'Hadal Sovereign', 'hadal-depths'],\n    ['frost-jotunn', 'Frost Jötunn', 'nordic-realms']
+    ['ice-leviathan', 'Ice Leviathan', 'arctic-ice-shelf'],
+    ['hadal-sovereign', 'Hadal Sovereign', 'hadal-depths'],
+    ['frost-jotunn', 'Frost Jötunn', 'nordic-realms']
   ];
   for (const [id, name, worldId] of expected) {
     const definition = BOSS_DEFS[id];
@@ -254,7 +258,7 @@ test('runtime uses authored enemy spawn positions rather than cycling across pla
   try {
     const level = game.startLevel(1);
     const enemies = game.world.encounters.getEnemiesForCollision();
-    assert.equal(enemies.length, 4);
+    assert.equal(enemies.length, 20);
     for (let i = 0; i < level.enemySpawnPoints.length; i++) {
       assert.equal(enemies[i].x, level.enemySpawnPoints[i].x);
       assert.equal(enemies[i].y, level.enemySpawnPoints[i].y);
@@ -407,4 +411,29 @@ test('alternate guardian attacks emit their signature fan and radial patterns', 
     assert.equal(shots.length,expected[i-1],level.boss.id+' signature volley');
     if(i===4) assert.equal(summons,1);
   }
+});
+
+
+test('The Convergence finale is a dedicated final arena with its own guardian and no campaign badge',()=>{
+  const level=createFinalLevel();
+  assert.equal(level.id,'final-convergence');
+  assert.equal(level.finalStage,true);
+  assert.equal(level.bonus,false);
+  assert.equal(level.boss.id,'primordial-convergence');
+  assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
+  assert.match(level.bonusBackdrop.motif,/seven realm fragments/);
+  assert.ok(level.platforms.length>=10);
+});
+
+
+test('invalid echo stage requests do not unlock the bonus campaign', () => {
+  const game = createGameRuntime({
+    audioEnabled: false,
+    profile: { badges: Array.from({ length: 21 }, (_, index) => index + 1) }
+  });
+  try {
+    assert.equal(game.progression.bonusCampaignUnlocked, false);
+    assert.throws(() => game.startBonusLevel(8), RangeError);
+    assert.equal(game.progression.bonusCampaignUnlocked, false);
+  } finally { game.dispose(); }
 });

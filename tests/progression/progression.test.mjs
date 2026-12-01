@@ -203,3 +203,35 @@ test('bonus completion returns a campaign-safe level number for shared completio
   assert.equal(result.level,21);
   assert.deepEqual(result.completedBonusLevels,[3]);
 });
+
+
+test('The Convergence unlocks only after all seven unique Echo stages are cleared and persists',()=>{
+  const p=new ProgressionManager({totalLevels:21});
+  p.unlockBonusCampaign();
+  for(let n=1;n<=6;n++){p.completeBonusLevel(n);assert.equal(p.isFinalStageUnlocked(),false);}
+  p.completeBonusLevel(7);
+  assert.equal(p.isFinalStageUnlocked(),true);
+  assert.equal(p.completeBonusLevel(7).finalStageUnlocked,true);
+  const restored=new ProgressionManager({totalLevels:21,state:JSON.parse(JSON.stringify(p.serialize()))});
+  assert.equal(restored.isFinalStageUnlocked(),true);
+  restored.completeFinalStage();
+  assert.equal(new ProgressionManager({totalLevels:21,state:restored.serialize()}).finalStageCompleted,true);
+});
+
+
+test('progression emits unlock and completion events only for new state transitions',()=>{
+  const events=new Events(),p=new ProgressionManager({events,totalLevels:2});
+  p.unlockAllLevels();p.unlockAllLevels();
+  p.unlockBoss('reef-guardian');p.unlockBoss('reef-guardian');
+  p.defeatBoss('reef-guardian');p.defeatBoss('reef-guardian');
+  p.unlockBonusCampaign();
+  for(let n=1;n<=7;n++)p.completeBonusLevel(n);
+  p.completeBonusLevel(7);p.completeFinalStage();p.completeFinalStage();
+  const count=name=>events.emitted.filter(event=>event.name===name).length;
+  assert.equal(count('levels.unlockedAll'),1);
+  assert.equal(count('boss.unlocked'),1);
+  assert.equal(count('boss.defeated'),1);
+  assert.equal(count('bonus.level.completed'),7);
+  assert.equal(count('final-stage.unlocked'),1);
+  assert.equal(count('final-stage.completed'),1);
+});

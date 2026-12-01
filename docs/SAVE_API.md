@@ -1,6 +1,13 @@
-# Agent 8 — Save/Load API
+# Save/Load API
 
-`src/save/SaveManager.js` exports `SaveManager`, `SAVE_VERSION`, and `DEFAULT_SAVE_LIMITS`.
+`src/save/SaveManager.js` exports `SaveManager`, `SAVE_VERSION`, `DEFAULT_TOTAL_LEVELS`, `DEFAULT_BONUS_STAGES`, `DEFAULT_CHARACTER_TYPES` and `DEFAULT_SAVE_LIMITS`.
+
+## Current versions
+
+- Portable JSON save schema: **version 3** (`SAVE_VERSION`).
+- In-memory runtime state schema: **version 1** (`GAME_CONFIG.stateVersion`).
+- Campaign defaults: **21 regular levels** and **7 bonus stages**.
+- These version numbers describe different formats and must not be interchanged.
 
 ## Construction
 
@@ -8,54 +15,69 @@
 import { SaveManager } from './src/save/index.js';
 
 const saves = new SaveManager({
-  player: orca,
-  progression: progressionManager,
-  lives: lifeManager,
-  score: scoreManager,
-  powerUps: powerUpManager,
-  checkpoints: checkpointManager,
-  profile: playerProfile, // mutable { name, colour, cheatUnlocked }
-  getGameplayState: () => ({ world: worldManager.serialize() }),
-  setGameplayState: state => worldManager.deserialize(state.world),
-  totalLevels: 15
+  player,
+  progression,
+  lives,
+  score,
+  powerUps,
+  checkpoints,
+  profile, // live profile adapter
+  getGameplayState: () => ({
+    world: worldSystem.serializeState(),
+    player: capturePlayerState()
+  }),
+  validateGameplayState: snapshot => worldSystem.validateSnapshot(snapshot),
+  setGameplayState: snapshot => worldSystem.restore(snapshot.world),
+  totalLevels: 21,
+  bonusStages: 7,
+  characterTypes: ['orca', 'raccoon', 'octopus']
 });
 ```
 
-Manager dependencies are optional. The save service uses the managers' `serialize()` and `deserialize()` methods; it does not own their runtime state. Pass the same live manager instances used by the game.
+Manager dependencies are optional. In the integrated runtime, pass the same live manager instances used by `createGameRuntime()`; do not construct duplicate managers for save operations. The profile adapter exposes `name`, `colour`, `characterType`, `badges` and `cheatUnlocked`.
 
 ## Public methods
 
-- `getSaveVersion()` — returns the current schema version (`2`).
-- `createSave(overrides?)` — returns a plain JSON-compatible object. `overrides.profile` can override profile fields; `overrides.gameplayState` can supply a complete gameplay snapshot.
-- `validateSave(data)` — returns `{ valid, errors }`; does not mutate runtime state.
-- `applySave(data)` — validates first, then applies state; returns `{ applied, version }` or `{ applied: false, errors }`.
-- `loadSave(jsonTextOrFile)` — parses JSON text or a browser `File`, validates, and applies it. Returns `{ loaded, ... }`.
-- `downloadSave(save?, filename?)` — downloads a validated JSON file. Defaults to a newly created save and `orca-adventure-save.json`.
-- `pickAndLoadSave(options?)` — opens a browser file picker and loads the selected JSON file. Returns a cancellation result if the picker is dismissed.
+- `getSaveVersion()` — returns the current portable schema version (3).
+- `createSave(overrides?)` — returns a JSON-compatible save; `overrides.profile` can override profile fields and `overrides.gameplayState` can supply the gameplay snapshot.
+- `validateSave(data)` — returns `{ valid, errors }` without mutating runtime state.
+- `migrateSave(data)` — clones input and migrates supported legacy versions 1 and 2 to version 3; unknown versions are left for validation to reject.
+- `applySave(data)` — migrates and validates before mutation; returns `{ applied, version }` or `{ applied: false, errors }`. If application throws, it attempts to restore the previous runtime snapshot.
+- `loadSave(jsonTextOrFile)` — parses JSON text or a File-like object, then migrates, validates and applies it. Returns `{ loaded, version }` or `{ loaded: false, errors }`.
+- `downloadSave(save?, filename?)` — downloads a validated JSON file; defaults to a new save and `orca-adventure-save.json`.
 
-`downloadSave` and `pickAndLoadSave` require a browser DOM. Parsing, validation, creation, and application can be tested in Node.
+Download requires a browser DOM, `Blob` and `URL`. Parsing, validation, migration, creation and application can be exercised in Node.
 
-## Version 2 schema
+## Version 3 data
 
-The integrated campaign configures 15 levels; standalone SaveManager callers may pass a different `totalLevels` only when intentionally using it outside the campaign. The JSON includes `version`, `savedAt`, player `name` and hex `colour`, `difficulty`, `cheatUnlocked`, progression level unlocks/completions, Easy/Hard records, permanent Gold levels, boss unlock/defeat state, Orcalord unlock state, `score`, `lives`, `deathCount`, `activePowerUp`, `powerUpProtectionHits`, `checkpoint`, `nextBonusLifeThreshold`, `awardedBonusLifeThresholds`, and `gameplayState`.
+The portable JSON includes:
 
-`gameplayState.player` captures common position/physics fields (`x`, `y`, `vx`, `vy`, `grounded`, `facing`, `rotation`, `animationState`). The active world stores level/time/camera/completion state, collectible flags, and a versioned encounter DTO (`encounter.schemaVersion: 1`) with explicit enemy, projectile, particle, and boss fields. Runtime-only properties are not serialized. Pause state is intentionally excluded; imported games resume unpaused.
+- `version` and `savedAt`
+- Player name, hex colour, character type and owned campaign badge IDs
+- Top-level difficulty and cheat-unlock flag
+- Progression: configured level count, current/unlocked/completed levels, Easy/Hard records, permanent Gold levels, boss unlock/defeat records, Orcalord unlock, bonus-campaign unlock, completed echo stages and final-stage completion
+- Score, lives, death count and recovery level-start coordinates
+- Active power-up and protection-hit count
+- Active checkpoint
+- Next bonus-life threshold and already-awarded thresholds
+- Gameplay snapshot: active world/encounter state and player position/physics/animation fields
 
-## Validation and safety
+Pause state is transient and removed from portable saves. Loaded games resume unpaused. Active-world state is serialized by `WorldSystem.serializeState()`, validated through the supplied `validateGameplayState` callback, and restored through the side-effect-free `WorldSystem.restore()` path. Encounter data uses an explicit allow-listed DTO rather than copying arbitrary runtime objects.
 
-- Version 2 is the current format. Version 1 saves are migrated on load: pause state is discarded and legacy encounter objects are projected into the versioned encounter DTO. Unknown future versions are rejected.
-- IDs, level ranges, score/life/death bounds, colour format, power-up IDs, milestone progression, Gold/completion rules, and boss progression are checked.
-- The complete save is validated before manager mutation, including world/collectible consistency and deep encounter entity validation. World restoration uses `WorldSystem.restore(snapshot)` and does not replay level/boss start events, reset checkpoints, or require `startLevel()`; the same side-effect-free restore path is used for rollback.
-- Encounter entity snapshots use a versioned DTO rather than copying complete runtime objects. `EncounterSystem` validates the DTO before applying it.
-- Invalid JSON, unsupported versions, unknown IDs, and inconsistent state return errors instead of throwing through the game loop.
-- Manual JSON download and file-picker load are the primary persistence path. No local-storage dependency is used.
+## Migration and validation
+
+- Version 1 and 2 saves are migrated to version 3, including legacy guardian IDs and encounter snapshots.
+- Unknown or future versions are rejected.
+- Player names, colour, character type, badge IDs, progression consistency, boss records, score/life/death bounds, power-up state, score milestones, checkpoint state, world snapshot, encounter entity counts/fields and gameplay snapshot size are validated.
+- Validation completes before any live manager is mutated.
+- A failed application attempts to restore the previously captured manager/profile/gameplay state.
+- Runtime-only state (including pause) is not serialized. Do not silently add unvalidated fields to the save DTO.
 
 ## Integration notes
 
-1. Construct `SaveManager` after the progression/life/score/power-up/checkpoint managers.
-2. Pass the live player profile object so loaded name/colour/cheat state updates the game profile.
-3. Supply `getGameplayState`, `validateGameplayState`, and `setGameplayState` for game-specific state not represented by the listed managers. `setGameplayState` should call the world system's side-effect-free `restore()` method.
-4. Wire a Save UI action to `downloadSave()` and a Load UI action to `pickAndLoadSave()`.
-5. On load failure, show the returned `errors`; do not reset or partially initialize the game.
-
-The recovery `levelStart` world coordinate is also persisted separately from the active checkpoint, so an all-lives-lost recovery after loading retains the correct fallback spawn point.
+1. Construct the player and event bus first, then checkpoint/power-up/life/score/progression managers.
+2. Construct `SaveManager` with those same live instances and the live profile adapter.
+3. Supply `getGameplayState`, `validateGameplayState` and `setGameplayState` for world/player data not owned by the managers.
+4. Restore the world through `WorldSystem.restore(snapshot)`, not by replaying `startLevel()`; loading must not re-fire start events or reset checkpoints.
+5. On load failure, show returned `errors`; do not reset or partially initialize the game.
+6. Keep this document synchronized with `SAVE_VERSION` and the validation/migration implementation.

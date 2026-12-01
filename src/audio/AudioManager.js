@@ -35,8 +35,9 @@ function makeEchoTrack(source,bpm,semitones){
   const remix=notes=>ECHO_MOTIF_ORDER.map((index,step)=>{const note=notes[index]??0;return note===0?0:note*ratio*(step%8===7?2:1);});
   return {bpm,melody:remix(source.melody),bass:remix(source.bass).map(note=>note===0?0:note/2)};
 }
+const FINAL_TRACK={bpm:174,melody:[NOTE.C6,NOTE.G5,NOTE.E5,NOTE.C5,NOTE.D5,NOTE.A5,NOTE.F5,NOTE.D5,NOTE.E5,NOTE.B5,NOTE.G5,NOTE.E5,NOTE.F5,NOTE.C6,NOTE.A5,NOTE.REST],bass:[NOTE.C3,NOTE.G3,NOTE.C4,NOTE.G3,NOTE.D3,NOTE.A3,NOTE.D4,NOTE.A3,NOTE.E3,NOTE.B3,NOTE.E4,NOTE.B3,NOTE.F3,NOTE.C4,NOTE.F4,NOTE.C4]};
 const TRACKS=Object.freeze({
-  ...BASE_TRACKS,...BOSS_TRACKS,
+  ...BASE_TRACKS,...BOSS_TRACKS, convergence:FINAL_TRACK,
   ...Object.fromEntries([
     ['echo-1',BASE_TRACKS['boss-1'],158,2],['echo-2',BASE_TRACKS['boss-2'],168,-2],
     ['echo-3',BASE_TRACKS['boss-3'],146,3],['echo-4',BASE_TRACKS['boss-4'],176,-2],
@@ -47,7 +48,7 @@ const TRACKS=Object.freeze({
 
 const BOSS_TRACK_BY_ID = Object.freeze({
   'coral-warden':'boss-1','ruin-colossus':'boss-2','abyss-emperor':'boss-3',
-  'kelp-guardian':'boss-4','ice-leviathan':'boss-5','hadal-sovereign':'boss-6','frost-jotunn':'boss-7',
+  'kelp-guardian':'boss-4','ice-leviathan':'boss-5','hadal-sovereign':'boss-6','frost-jotunn':'boss-7','primordial-convergence':'convergence',
   'coral-warden-ascendant':'echo-1','ruin-colossus-echo':'echo-2','abyss-emperor-void':'echo-3',
   'kelp-guardian-thorn':'echo-4','ice-leviathan-whiteout':'echo-5',
   'hadal-sovereign-pressure':'echo-6','frost-jotunn-ragnarok':'echo-7'
@@ -108,6 +109,8 @@ export class AudioManager {
     this.musicGain.gain.value = this.musicEnabled ? 0.24 : 0;
     this.sfxGain.gain.value = this.soundEnabled ? 0.8 : 0;
   }
+
+  playConvergenceMusic() { this.currentBossId='primordial-convergence'; return this._requestTrack('convergence'); }
 
   playMusic() {
     this.currentBossId = null;
@@ -289,6 +292,7 @@ export class AudioManager {
 
 export const audioTrackIds = Object.freeze(Object.keys(TRACKS));
 export const bonusAudioTrackIds = Object.freeze(Array.from({length:7},(_,i)=>`echo-${i+1}`));
+export const finalAudioTrackId = 'convergence';
 export const audioSoundIds = Object.freeze([...SOUND_IDS]);
 
 export function createAudioManager(options) { return new AudioManager(options); }

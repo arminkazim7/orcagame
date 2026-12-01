@@ -1,6 +1,42 @@
 import { GAME_CONFIG } from '../game-config.js';
 import { AUTHORED_LEVELS, WORLD_THEMES } from './level-data.js';
 
+const LEVEL_LENGTH_MULTIPLIER = 5;
+const AUTHORED_SEGMENT_WIDTH = 4800;
+
+/** Tile an authored course five times, alternating direction to keep the extended route varied. */
+function expandAuthoredLayout(authored) {
+  const platforms = [], hazards = [], decorations = [], enemySpawnPoints = [], pickups = [];
+  for (let section = 0; section < LEVEL_LENGTH_MULTIPLIER; section++) {
+    const offset = section * AUTHORED_SEGMENT_WIDTH;
+    const mirrored = section % 2 === 1 && section < LEVEL_LENGTH_MULTIPLIER - 1;
+    const mapX = (x, width = 0) => offset + (mirrored ? AUTHORED_SEGMENT_WIDTH - x - width : x);
+    const platformOffset = platforms.length;
+    for (const platform of authored.platforms) {
+      platforms.push({
+        ...platform,
+        id: section === 0 ? platform.id : `${platform.id}-stretch-${section + 1}`,
+        x: mapX(platform.x, platform.w)
+      });
+    }
+    for (const hazard of authored.hazards) {
+      hazards.push({
+        ...hazard,
+        id: section === 0 ? hazard.id : `${hazard.id}-stretch-${section + 1}`,
+        x: mapX(hazard.x, hazard.w)
+      });
+    }
+    for (const decoration of authored.decorations) {
+      decorations.push({ ...decoration, x: mapX(decoration.x) });
+    }
+    for (const point of authored.enemySpawnPoints) {
+      enemySpawnPoints.push({ ...point, x: mapX(point.x), platform: point.platform + platformOffset });
+    }
+    for (const [x, y, type] of authored.pickups) pickups.push([mapX(x), y, type]);
+  }
+  return { platforms, hazards, decorations, enemySpawnPoints, pickups };
+}
+
 export function createLevel(levelNumber) {
   const number = Number(levelNumber);
   if (!Number.isInteger(number) || number < 1 || number > GAME_CONFIG.progression.totalLevels) {
@@ -10,8 +46,9 @@ export function createLevel(levelNumber) {
   if (!authored || authored.number !== number) throw new Error(`Missing authored layout for level ${number}`);
   const worldIndex = Math.floor((number - 1) / 3);
   const world = GAME_CONFIG.worlds[worldIndex];
-  const platforms = authored.platforms.map(platform => ({ ...platform }));
-  const collectibles = authored.pickups.map(([authoredX,authoredY,type], index) => {
+  const layout = expandAuthoredLayout(authored);
+  const { platforms, hazards, decorations, enemySpawnPoints, pickups } = layout;
+  const collectibles = pickups.map(([authoredX,authoredY,type], index) => {
     let x = authoredX, y = authoredY;
     if (type === 'checkpoint') {
       const support = platforms.reduce((best, platform) => {
@@ -36,9 +73,7 @@ export function createLevel(levelNumber) {
     name: `${world.name} — Dive ${((number - 1) % 3) + 1}`,
     world, worldIndex: worldIndex + 1, width: GAME_CONFIG.physics.worldWidth,
     height: GAME_CONFIG.physics.worldHeight, gravity: GAME_CONFIG.physics.gravity,
-    platforms, hazards: authored.hazards.map(item => ({ ...item })),
-    decorations: authored.decorations.map(item => ({ ...item })),
-    enemySpawnPoints: authored.enemySpawnPoints.map(point => ({ ...point })),
+    platforms, hazards, decorations, enemySpawnPoints,
     collectibles, start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
     exit: { x: GAME_CONFIG.physics.worldWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
     boss: number % 3 === 0 ? { world: worldIndex + 1, id: world.bossId,
@@ -78,12 +113,27 @@ export function createBonusLevel(index) {
     bonusIndex: n,
     name: source.world.name + ' — Echo ' + n,
     collectibles: source.collectibles.filter(item => item.type !== 'badge').map(item => ({...item,id:'bonus-' + n + '-' + item.id})),
-    hazards: source.hazards.map((item,i) => ({...item,id:'bonus-' + n + '-' + item.id,x:Math.min(4500,item.x+(i%2===0?180:0))})),
+    hazards: source.hazards.map((item,i) => ({...item,id:'bonus-' + n + '-' + item.id,x:item.x+(i%2===0?180:0)})),
     platforms: source.platforms.map((item,i) => ({...item,y:item.oneWay?Math.max(300,item.y+(i%2?12:-10)):item.y})),
     enemySpawnPoints: source.enemySpawnPoints.map(item => ({...item})),
     boss: {...source.boss,id:bossId,arena:{...source.boss.arena}},
     background: bonusBackdrop.palette,
     theme: bonusBackdrop.theme,
     bonusBackdrop
+  };
+}
+
+/** One-off endgame arena unlocked after all seven Echoes are defeated. */
+export function createFinalLevel() {
+  const source = createBonusLevel(7);
+  const bossFloor = source.platforms.filter(platform => !platform.oneWay).at(-1);
+  return { ...source, id:'final-convergence', bonus:false, finalStage:true,
+    name:'The Convergence — Heart of All Realms',
+    collectibles:source.collectibles.map(item=>({...item,id:'final-'+item.id})),
+    hazards:source.hazards.map((item,i)=>({...item,id:'final-'+item.id,x:item.x+(i%2?140:260)})),
+    boss:{world:8,id:'primordial-convergence',arena:{x:bossFloor.x,y:GAME_CONFIG.physics.groundY,w:bossFloor.w,h:250}},
+    background:['#090d2c','#38285e'],
+    theme:{terrain:'#25284e',trim:'#8ce9e4',accent:'#f5bd72',detail:'#fff2cf',style:'convergence'},
+    bonusBackdrop:{style:'convergence',palette:['#090d2c','#38285e'],theme:{terrain:'#25284e',trim:'#8ce9e4',accent:'#f5bd72',detail:'#fff2cf'},glow:'#b8fff0',motif:'seven realm fragments orbiting a luminous central rift'}
   };
 }

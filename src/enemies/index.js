@@ -45,7 +45,9 @@ function configure({ stompEnabled, rng, contactGrace } = {}) {
  */
 function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints = [], rng = state.rng }) {
   if (!platforms.length) return [];
-  const count = enemyCountFor(level, difficulty);
+  // Five authored sections make up each extended course; preserve the original enemy density per section.
+  const sectionMultiplier = spawnPoints.length ? Math.max(1, Math.floor(spawnPoints.length / 4)) : 1;
+  const count = enemyCountFor(level, difficulty) * sectionMultiplier;
   const spawned = [];
   for (let i = 0; i < count; i++) {
     const point = spawnPoints.length ? spawnPoints[i % spawnPoints.length] : null;
@@ -61,7 +63,11 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     else if (level >= 2 && roll < 0.90) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
-    const x = point ? point.x + (i >= spawnPoints.length ? (i % 3) * 34 : 0) : plat.x + margin + rng() * spanW;
+    const sectionVisit = spawnPoints.length ? Math.floor(i / spawnPoints.length) : 0;
+    const spread = sectionVisit ? (sectionVisit * 43) % Math.max(1, spanW - 30) : 0;
+    const x = point
+      ? Math.max(plat.x + margin, Math.min(plat.x + plat.w - margin - 30, point.x + spread))
+      : plat.x + margin + rng() * spanW;
     const y = point ? point.y : (['flyer', 'razorfin', 'electricRay'].includes(type) ? plat.y - (type === 'electricRay' ? 150 : 120) : plat.y - 28);
     spawned.push(createEnemy(type, x, y, { level, difficulty, platform: plat, rng, idFactory: nextId }));
   }
@@ -374,6 +380,7 @@ function updateBoss(dt, world) {
     if (boss.dashState.timer <= 0) { boss.vx = 0; boss.dashState = null; }
   } else if (boss.dashState?.phase === 'telegraph') {
     boss.dashState.timer -= dt;
+    if (boss.dashState.auto && boss.dashState.timer <= 0) boss.dashState = { phase: 'dashing', timer: 0.45 };
   }
 
   runBossPattern(boss, dt, {
@@ -604,7 +611,10 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     const anim = boss.animationTime ?? 0;
     const swim = Math.sin(anim * 3.2);
     const flutter = Math.sin(anim * 8.5);
+    const windup = boss.dashState?.phase === 'telegraph' ? 1 : 0;
     g.translate(boss.x + boss.w / 2, boss.y + boss.h / 2 + Math.sin(anim * 2.4) * 2.2);
+    g.rotate(Math.sin(anim * 1.6) * .025 - windup * boss.dir * .045);
+    g.scale(1 + Math.sin(anim * 2.4) * .012 + windup * .035, 1 - Math.sin(anim * 2.4) * .012 - windup * .07);
     g.fillStyle = boss.hitFlash > 0 ? '#fff' : boss.def.color;
     g.strokeStyle = boss.def.accent;
     g.lineWidth = 4;
@@ -755,6 +765,155 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
         break;
       }
     }
+    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8));
+    // Signature silhouette pieces: each named guardian gets a readable identity,
+    // not just a recolored member of its archetype family.
+    g.save();
+    g.shadowColor = detail; g.shadowBlur = boss.phase === 2 ? 18 : 8;
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const crest = (points, color = detail) => { g.fillStyle = color; path(points); };
+    if (boss.id.startsWith('coral-warden')) {
+      // Crown of branching coral and a central pearl.
+      crest([[-hw*.36,-hh*.7],[-hw*.53,-hh*1.22],[-hw*.25,-hh*.98],[-hw*.1,-hh*1.3],[0,-hh*.88],[hw*.16,-hh*1.27],[hw*.28,-hh*.96],[hw*.52,-hh*1.18],[hw*.36,-hh*.68]]);
+      g.fillStyle = '#fff0c2'; g.beginPath(); g.arc(0,-hh*.78,5+phasePulse*1.5,0,Math.PI*2); g.fill();
+    } else if (boss.id.startsWith('ruin-colossus')) {
+      // Floating keystone halo and three orbiting shards.
+      g.strokeStyle = detail; g.lineWidth = 3; g.beginPath(); g.ellipse(0,-hh*.72,hw*.48,hh*.17,0,Math.PI,Math.PI*2); g.stroke();
+      for(let shard=0;shard<3;shard++){const a=anim*1.15+shard*Math.PI*2/3;g.save();g.translate(Math.cos(a)*hw*.62,-hh*.72+Math.sin(a)*hh*.16);g.rotate(a);crest([[0,-8],[6,0],[0,9],[-6,0]],'#e9fbff');g.restore();}
+    } else if (boss.id.startsWith('abyss-emperor')) {
+      // A split abyssal crown with a glowing third eye.
+      crest([[-hw*.48,-hh*.42],[-hw*.72,-hh*1.02],[-hw*.18,-hh*.7],[0,-hh*1.18],[hw*.2,-hh*.7],[hw*.72,-hh*1.02],[hw*.48,-hh*.42]]);
+      g.fillStyle = '#fff4a8'; g.shadowBlur = 20; g.beginPath(); g.arc(0,-hh*.53,5+phasePulse*2,0,Math.PI*2); g.fill();
+    } else if (boss.id.startsWith('kelp-guardian')) {
+      // Antler canopy with animated leaf tips.
+      for(const side of [-1,1]){g.strokeStyle=detail;g.lineWidth=5;g.beginPath();g.moveTo(side*hw*.18,-hh*.62);g.bezierCurveTo(side*hw*.4,-hh*1.08,side*hw*.62,-hh*.95,side*hw*.68,-hh*1.24);g.stroke();crest([[side*hw*.57,-hh*1.08],[side*hw*.86,-hh*1.28],[side*hw*.78,-hh*.96]],'#d5ff9b');}
+    } else if (boss.id.startsWith('ice-leviathan')) {
+      // Six-point glacial diadem and a suspended ice crystal.
+      crest([[-hw*.58,-hh*.68],[-hw*.64,-hh*1.12],[-hw*.34,-hh*.86],[-hw*.18,-hh*1.28],[0,-hh*.9],[hw*.18,-hh*1.28],[hw*.34,-hh*.86],[hw*.64,-hh*1.12],[hw*.58,-hh*.68]]);
+      g.save();g.translate(0,-hh*1.12+Math.sin(anim*2.8)*3);g.rotate(anim*.35);crest([[0,-11],[8,0],[0,11],[-8,0]],'#efffff');g.restore();
+    } else if (boss.id.startsWith('hadal-sovereign')) {
+      // Pressure-ring crown and bioluminescent side gills.
+      g.strokeStyle=detail;g.lineWidth=4;g.beginPath();g.arc(0,-hh*.42,hw*.5,Math.PI*1.08,Math.PI*1.92);g.stroke();
+      for(const side of [-1,1])for(let gill=0;gill<3;gill++){g.globalAlpha=.55+phasePulse*.4;g.beginPath();g.moveTo(side*hw*.48,hh*(gill*.13-.05));g.quadraticCurveTo(side*hw*.78,hh*(gill*.13),side*hw*.58,hh*(gill*.13+.16));g.stroke();}
+    } else if (boss.id.startsWith('frost-jotunn')) {
+      // Heavy horned ice helm, with a bright brow gem.
+      crest([[-hw*.48,-hh*.58],[-hw*.82,-hh*1.08],[-hw*.3,-hh*.9],[0,-hh*1.02],[hw*.3,-hh*.9],[hw*.82,-hh*1.08],[hw*.48,-hh*.58]]);
+      g.fillStyle='#fff';g.shadowBlur=22;g.beginPath();g.arc(0,-hh*.73,6+phasePulse*2,0,Math.PI*2);g.fill();
+    } else if (boss.id === 'primordial-convergence') {
+      // Seven orbiting world-shards make the final encounter visually distinct.
+      const colors=['#ff9d73','#f4d58d','#cf8aff','#a9ef83','#d8f6ff','#4ef6e6','#f2caff'];
+      g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.beginPath();g.ellipse(0,0,hw*1.22,hh*1.12,-anim*.12,0,Math.PI*2);g.stroke();
+      for(let shard=0;shard<7;shard++){const a=-anim*.72+shard*Math.PI*2/7;g.save();g.translate(Math.cos(a)*hw*1.18,Math.sin(a)*hh*1.1);g.rotate(a+anim*.3);crest([[0,-9],[7,0],[0,9],[-7,0]],colors[shard]);g.restore();}
+    }
+    g.restore();
+
+    // Premium material pass: layered light, engraved motifs and a living energy core.
+    // These details are shared by every registry entry, while the motif follows its archetype.
+    g.save();
+    const aura = g.createRadialGradient(0, 0, Math.min(hw, hh) * .18, 0, 0, Math.max(hw, hh) * 1.18);
+    aura.addColorStop(0, boss.phase === 2 ? `${detail}55` : `${detail}22`);
+    aura.addColorStop(1, `${detail}00`);
+    g.fillStyle = aura;
+    g.beginPath(); g.ellipse(0, 0, hw * 1.22, hh * 1.2, 0, 0, Math.PI * 2); g.fill();
+
+    // A soft top-lit enamel gradient makes the body read as dimensional instead of flat.
+    g.save();
+    g.beginPath(); g.ellipse(0, 0, hw * .78, hh * .78, 0, 0, Math.PI * 2); g.clip();
+    const enamel = g.createLinearGradient(-hw * .3, -hh, hw * .35, hh);
+    enamel.addColorStop(0, 'rgba(255,255,255,0.34)');
+    enamel.addColorStop(.34, 'rgba(255,255,255,0.08)');
+    enamel.addColorStop(.72, 'rgba(4,16,34,0.04)');
+    enamel.addColorStop(1, 'rgba(3,12,28,0.36)');
+    g.fillStyle = enamel; g.fillRect(-hw, -hh, boss.w, boss.h * 2);
+    const core = g.createRadialGradient(0, -hh * .1, 1, 0, -hh * .1, Math.min(hw, hh) * .62);
+    core.addColorStop(0, `${detail}${boss.phase === 2 ? '66' : '35'}`);
+    core.addColorStop(1, `${detail}00`);
+    g.fillStyle = core; g.fillRect(-hw, -hh, boss.w, boss.h * 2);
+    g.restore();
+
+    // Fine etched details are deliberately different for each silhouette family.
+    g.lineWidth = 1.6;
+    g.strokeStyle = boss.phase === 2 ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.34)';
+    if (boss.def.shape === 'crystal' || boss.def.shape === 'sovereign') {
+      for (let facet = -1; facet <= 1; facet++) {
+        const fx = facet * hw * .28;
+        g.beginPath(); g.moveTo(fx - 5, -hh * .42); g.lineTo(fx + 2, -hh * .08); g.lineTo(fx - 3, hh * .34); g.stroke();
+      }
+      g.strokeStyle = detail; g.globalAlpha = .75;
+      for (let rune = 0; rune < 3; rune++) {
+        const ry = -hh * .18 + rune * hh * .22;
+        g.beginPath(); g.moveTo(-hw * .18, ry); g.lineTo(0, ry - 5); g.lineTo(hw * .18, ry); g.stroke();
+      }
+    } else if (boss.def.shape === 'serpent') {
+      for (let row = 0; row < 3; row++) {
+        for (let scale = 0; scale < 7; scale++) {
+          const sx = -hw * .42 + scale * hw * .14 + (row % 2) * 4;
+          const sy = -hh * .02 + row * hh * .17;
+          g.beginPath(); g.arc(sx, sy, Math.max(2, hw * .045), .12, Math.PI - .12); g.stroke();
+        }
+      }
+      g.strokeStyle = detail; g.beginPath(); g.arc(hw * .16, -hh * .12, Math.min(hw, hh) * .24, .2, 2.8); g.stroke();
+    } else if (boss.def.shape === 'warden') {
+      for (const side of [-1, 1]) {
+        g.beginPath(); g.moveTo(side * hw * .16, hh * .52); g.quadraticCurveTo(side * hw * .3, hh * .12, side * hw * .48, -hh * .28); g.stroke();
+        for (let leaf = 0; leaf < 3; leaf++) {
+          const ly = hh * .12 - leaf * hh * .18;
+          g.beginPath(); g.moveTo(side * hw * .3, ly); g.lineTo(side * hw * .48, ly - 8); g.stroke();
+        }
+      }
+    } else {
+      // Coral armour pores and shell growth rings.
+      for (let pore = 0; pore < 12; pore++) {
+        const angle = pore * Math.PI * 2 / 12;
+        const px = Math.cos(angle) * hw * .43, py = Math.sin(angle) * hh * .43;
+        g.fillStyle = 'rgba(255,238,205,0.5)';
+        g.beginPath(); g.arc(px, py, 1.7 + (pore % 3) * .45, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = 'rgba(255,240,210,0.32)';
+      g.beginPath(); g.ellipse(0, -hh * .04, hw * .36, hh * .34, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    }
+    g.restore();
+
+    // Ascendant forms carry orbiting motes; their phase-two aura intensifies.
+    if (boss.phase === 2) {
+      g.save(); g.globalAlpha = .55 + phasePulse * .35; g.strokeStyle = detail; g.lineWidth = 2;
+      g.setLineDash([5, 8]); g.beginPath();
+      g.ellipse(0, 0, hw * (1.04 + phasePulse * .06), hh * (1.08 + phasePulse * .06), anim * .28, 0, Math.PI * 2);
+      g.stroke(); g.setLineDash([]);
+      for (let mote = 0; mote < 5; mote++) {
+        const angle = anim * (1.1 + mote * .08) + mote * Math.PI * 2 / 5;
+        const mx = Math.cos(angle) * hw * 1.02, my = Math.sin(angle) * hh * 1.08;
+        g.fillStyle = '#fff'; g.shadowColor = detail; g.shadowBlur = 12;
+        g.beginPath(); g.arc(mx, my, 2.2 + phasePulse, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+
+    // Telegraphs visibly gather energy before a charge, giving attacks readable anticipation.
+    if (boss.dashState?.phase === 'telegraph') {
+      g.save(); g.globalAlpha = .38 + phasePulse * .34; g.strokeStyle = '#fff2a6'; g.lineWidth = 4;
+      g.shadowColor = detail; g.shadowBlur = 18;
+      g.beginPath(); g.ellipse(0, 0, hw * (1.12 + phasePulse * .12), hh * (1.12 + phasePulse * .12), 0, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    // Defeat choreography: an expanding energy rupture and fracture lines precede the fade.
+    if (boss.defeated) {
+      const progress = Math.max(0, Math.min(1, 1 - boss.defeatTimer / DEFEAT_ANIMATION_DURATION));
+      g.save();
+      g.globalAlpha = Math.max(0, 1 - progress) * .85;
+      g.strokeStyle = '#ffffff'; g.lineWidth = 3 + progress * 5;
+      g.shadowColor = detail; g.shadowBlur = 24;
+      g.beginPath(); g.ellipse(0, 0, hw * (.35 + progress * 1.65), hh * (.35 + progress * 1.65), 0, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = Math.max(0, 1 - progress * 1.35);
+      g.strokeStyle = detail; g.lineWidth = 2;
+      for(let crack=0;crack<8;crack++){
+        const a=crack*Math.PI/4+anim*.15, r=Math.min(hw,hh)*.18;
+        g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(Math.cos(a+.12)*(r+progress*hw*.9),Math.sin(a+.12)*(r+progress*hh*.9));g.stroke();
+      }
+      g.restore();
+    }
+
     // Face: expressive eyes, brow ridges and a visible jaw/mouth on every boss.
     g.fillStyle = boss.def.eyeColor;
     g.beginPath(); g.ellipse(-boss.w*.18,-hh*.2,7,10,-.18,0,Math.PI*2); g.fill();
@@ -768,21 +927,84 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.beginPath(); g.moveTo(-hw*.12,hh*.25); g.lineTo(-hw*.06,hh*.38); g.lineTo(0,hh*.26); g.lineTo(hw*.06,hh*.38); g.lineTo(hw*.12,hh*.25); g.closePath(); g.fill();
     g.restore();
 
+    // Attack rhythm telegraph: the core and orbiting sparks tighten as the next move approaches.
+    if (!boss.defeated) {
+      const interval = Math.max(.25, boss.def.attackInterval * (boss.phase === 2 ? .65 : 1));
+      const urgency = Math.max(0, Math.min(1, 1 - boss.attackTimer / interval));
+      if (urgency > .58) {
+        const charge = (urgency - .58) / .42;
+        g.save();
+        g.globalAlpha = .18 + charge * .48;
+        g.strokeStyle = boss.def.eyeColor;
+        g.lineWidth = 2 + charge * 2;
+        g.shadowColor = detail; g.shadowBlur = 10 + charge * 14;
+        const radius = Math.min(hw, hh) * (.28 + charge * .12);
+        g.beginPath(); g.arc(0, -hh * .08, radius, anim * 2, anim * 2 + Math.PI * (1.1 + charge * .8)); g.stroke();
+        for (let spark = 0; spark < 4; spark++) {
+          const a = anim * 2.4 + spark * Math.PI / 2;
+          const sx = Math.cos(a) * (hw * (.48 + charge * .1));
+          const sy = -hh * .08 + Math.sin(a) * (hh * (.48 + charge * .1));
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(sx, sy, 1.5 + charge * 2, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+      }
+    }
+
+    // Defeat finish: the body breaks into luminous fragments instead of simply fading.
+    if (boss.defeated) {
+      const progress = 1 - Math.max(0, boss.defeatTimer) / DEFEAT_ANIMATION_DURATION;
+      g.save();
+      g.globalAlpha = Math.min(1, progress * 1.8);
+      g.strokeStyle = detail; g.lineWidth = 2; g.shadowColor = detail; g.shadowBlur = 14;
+      for (let shard = 0; shard < 9; shard++) {
+        const angle = shard * Math.PI * 2 / 9 + anim * .7;
+        const travel = progress * (18 + shard % 3 * 9);
+        const sx = Math.cos(angle) * (hw * .35 + travel);
+        const sy = Math.sin(angle) * (hh * .35 + travel) - progress * 14;
+        g.save(); g.translate(sx, sy); g.rotate(angle + progress * 2);
+        g.beginPath(); g.moveTo(0, -4 - progress * 3); g.lineTo(3 + progress * 2, 0); g.lineTo(0, 5 + progress * 3); g.lineTo(-3 - progress * 2, 0); g.closePath(); g.stroke();
+        g.restore();
+      }
+      g.restore();
+    }
+
     // Health bar (top of screen, centered)
     const bw = 320, bh = 18;
     const bx = (g.canvas?.width ?? 800) / 2 - bw / 2;
     const by = 24;
     g.globalAlpha = 1;
-    g.fillStyle = '#222';
-    g.fillRect(bx + (camera?.x ?? 0) - 2, by + (camera?.y ?? 0) - 2, bw + 4, bh + 4);
-    g.fillStyle = '#444';
-    g.fillRect(bx + (camera?.x ?? 0), by + (camera?.y ?? 0), bw, bh);
-    g.fillStyle = boss.def.accent;
-    g.fillRect(bx + (camera?.x ?? 0), by + (camera?.y ?? 0), bw * Math.max(0, boss.health / boss.maxHealth), bh);
-    g.fillStyle = '#fff';
-    g.font = 'bold 12px sans-serif';
-    g.textAlign = 'center';
-    g.fillText(`${boss.def.name}`, bx + (camera?.x ?? 0) + bw / 2, by + (camera?.y ?? 0) + 13);
+    const hudX = bx + (camera?.x ?? 0), hudY = by + (camera?.y ?? 0);
+    const healthRatio = Math.max(0, Math.min(1, boss.health / boss.maxHealth));
+    g.save();
+    g.shadowColor = boss.def.accent; g.shadowBlur = 12;
+    g.fillStyle = 'rgba(2,12,25,0.9)';
+    g.beginPath(); g.roundRect(hudX - 7, hudY - 5, bw + 14, bh + 30, 8); g.fill();
+    g.shadowBlur = 0;
+    g.strokeStyle = boss.def.accent; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(hudX - 7, hudY - 5, bw + 14, bh + 30, 8); g.stroke();
+    g.fillStyle = '#172638'; g.beginPath(); g.roundRect(hudX, hudY, bw, bh, 4); g.fill();
+    const healthGradient = g.createLinearGradient(hudX, hudY, hudX, hudY + bh);
+    healthGradient.addColorStop(0, boss.def.eyeColor);
+    healthGradient.addColorStop(.38, boss.def.accent);
+    healthGradient.addColorStop(1, boss.def.color);
+    g.fillStyle = healthGradient;
+    if (healthRatio > 0) {
+      g.beginPath(); g.roundRect(hudX, hudY, bw * healthRatio, bh, 4); g.fill();
+    }
+    // Fine divisions communicate the boss's remaining health at a glance.
+    g.strokeStyle = 'rgba(4,15,28,0.45)'; g.lineWidth = 1;
+    for (let tick = 1; tick < 10; tick++) {
+      const tx = hudX + bw * tick / 10;
+      g.beginPath(); g.moveTo(tx, hudY + 2); g.lineTo(tx, hudY + bh - 2); g.stroke();
+    }
+    g.fillStyle = '#f5fbff'; g.font = 'bold 12px sans-serif'; g.textAlign = 'center';
+    g.shadowColor = '#000'; g.shadowBlur = 4;
+    g.fillText(boss.def.name, hudX + bw / 2, hudY + bh + 16);
+    if (boss.phase === 2 && !boss.defeated) {
+      g.fillStyle = boss.def.accent; g.font = 'bold 9px sans-serif';
+      g.fillText('ENRAGED', hudX + bw - 30, hudY - 8);
+    }
+    g.restore();
   }
 }
 

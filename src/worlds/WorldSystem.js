@@ -1,15 +1,18 @@
-import { createLevel, createBonusLevel } from './levels.js';
+import { createLevel, createBonusLevel, createFinalLevel } from './levels.js';
 import { GAME_CONFIG } from '../game-config.js';
 import { LevelRenderer } from './LevelRenderer.js';
 import { CombatResolver } from './CombatResolver.js';
 import { EncounterSystem } from '../enemies/index.js';
 
-const intersects = (a, b) =>
-  a.x < b.x + b.w && a.x + a.w > b.x &&
-  a.y < b.y + b.h && a.y + a.h > b.y;
+const { gameplay: TUNING, physics: PHYSICS, progression: CAMPAIGN } = GAME_CONFIG;
+const overlaps = (a, x, y, w, h) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
+const intersects = (a, b) => overlaps(a, b.x, b.y, b.w, b.h);
+const allBadgeIds = () => Array.from({ length: CAMPAIGN.totalLevels }, (_, i) => i + 1);
 
 /** Owns the active level lifecycle and composes player, enemies, bosses and progression. */
 export class WorldSystem {
+  #playerRect = { x: 0, y: 0, w: 0, h: 0 };
+
   constructor({ canvas, player, state, events, progression, score, lives, powerUps, checkpoints, profile = null, ui }) {
     this.canvas = canvas;
     this.player = player;
@@ -40,42 +43,65 @@ export class WorldSystem {
       get y() { return player.y; },
       get vx() { return player.vx; },
       get vy() { return player.vy; },
-      isInvulnerable: () => player.isInvulnerable,
+      // Only timed grace blocks hits; a shield must reach takeDamage() to absorb one.
+      isInvulnerable: () => player.invulnerabilityMs > 0,
       onDamaged: (amount, source) => player.takeDamage({ emitEvent: false, source })
     };
     this.unsubscribers = [
-      events.on('enemy.defeated', () => this.score.addScore(250)),
+      events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
       events.on('enemy.stomped', () => { this.player.vy = -300; this.player.grounded = false; }),
-      events.on('boss.defeated', event => this.#completeLevel(this.level?.boss?.id ?? event?.bossId)),
-      events.on('player.recovered', () => this.#placeOnSafeStartFloor())
+      // Progression can emit boss.defeated independently; only the active level's boss completes it.
+      events.on('boss.defeated', event => { if (this.level?.boss && (!event?.bossId || event.bossId === this.level.boss.id)) this.#completeLevel(this.level.boss.id); }),
+      events.on('player.recovered', () => this.#respawnAtStart(TUNING.respawn, { useCheckpoint: true }))
     ];
 
   }
 
-  #placeOnSafeStartFloor() {
+  get levelLabel() {
+    const level = this.level;
+    if (!level) return '';
+    if (level.finalStage) return 'FINAL';
+    if (level.bonus) return `BONUS ${level.bonusIndex}/${CAMPAIGN.bonusStages}`;
+    return level.number;
+  }
+
+  #playerBounds() {
+    const rect = this.#playerRect, player = this.player;
+    rect.x = player.x; rect.y = player.y; rect.w = player.width; rect.h = player.height;
+    return rect;
+  }
+
+  #respawnAtStart({ invulnerableMs, freezeMs }, { useCheckpoint = false } = {}) {
     if (!this.level) return;
     const level = this.level;
-    const x = level.start.x;
-    const floor = level.platforms
-      .filter(platform => !platform.oneWay && x + this.player.width > platform.x && x < platform.x + platform.w)
-      .sort((a, b) => a.y - b.y)[0];
+    const checkpoint = useCheckpoint ? this.checkpoints?.serialize?.() : null;
+    let x = level.start.x, floor = null;
+    if (checkpoint && (checkpoint.level == null || checkpoint.level === level.number)) {
+      const feet = checkpoint.y + this.player.height - 2;
+      floor = level.platforms.filter(platform => checkpoint.x + this.player.width > platform.x && checkpoint.x < platform.x + platform.w && platform.y >= feet).sort((a,b)=>a.y-b.y)[0] ?? null;
+      if (floor) x = checkpoint.x;
+    }
+    if (!floor) floor = level.platforms.find(platform => !platform.oneWay && x + this.player.width > platform.x && x < platform.x + platform.w) ?? null;
     this.player.x = x;
     this.player.y = floor ? floor.y - this.player.height : level.start.y;
-    this.player.vx = 0;
-    this.player.vy = 0;
+    this.player.vx = 0; this.player.vy = 0;
     this.player.grounded = Boolean(floor);
     this.player.physics.resetTransientState?.();
-    this.player.setInvulnerable(1500);
-    this.fallRecoveryMs = 1500;
+    this.player.setInvulnerable(invulnerableMs);
+    this.fallRecoveryMs = freezeMs;
   }
 
   startLevel(number) { return this.#startLevelData(createLevel(number),false); }
   startBonusLevel(index) {
-    const owned=new Set(this.profile?.badges??[]);
-    if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).some(n=>!owned.has(n))) throw new Error('Collect all 21 badges to unlock the Seven Echoes');
-    this.progression.unlockBonusCampaign(); return this.#startLevelData(createBonusLevel(index),true);
+    // Validate the requested stage before changing progression state.
+    const level = createBonusLevel(index);
+    const owned = new Set(this.profile?.badges ?? []);
+    if (allBadgeIds().some(n => !owned.has(n))) throw new Error(`Collect all ${CAMPAIGN.totalLevels} badges to unlock the Seven Echoes`);
+    this.progression.unlockBonusCampaign({ source: 'all-badges', stages: CAMPAIGN.bonusStages });
+    return this.#startLevelData(level, true);
   }
-  #startLevelData(level,isBonus) {
+  startFinalLevel() { if(!this.progression.isFinalStageUnlocked?.()) throw new Error('Complete all seven Echo stages to unlock The Convergence'); return this.#startLevelData(createFinalLevel(),false,true); }
+  #startLevelData(level,isBonus,isFinal=false) {
     const number=level.number; if(!isBonus)this.progression.setCurrentLevel(number);
     this.encounters.clearEnemies();
     this.level = level;
@@ -85,6 +111,8 @@ export class WorldSystem {
     this.elapsed = 0;
     this.cameraX = 0;
     this.cameraY = 0;
+    this.fallRecoveryMs = 0;
+    this.hudElapsed = 0;
     this.state.status = 'playing';
     this.state.gameplay.paused = false;
     this.state.gameplay.elapsedSeconds = 0;
@@ -106,17 +134,23 @@ export class WorldSystem {
     this.player.projectiles.clear();
     this.player.physics.gravity = level.gravity;
     this.player.physics.resetTransientState?.();
-    this.player.setInvulnerable(900);
-    this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null });
+    this.player.setInvulnerable(TUNING.levelStartInvulnerableMs);
+    this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null, finalStage:isFinal });
     this.encounters.spawnEnemies({
       level: number,
       difficulty: this.progression.difficulty,
       platforms: level.platforms,
       spawnPoints: level.enemySpawnPoints
     });
-    this.ui?.showGameplay?.({ level:isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name });
-    this.ui?.updateHUD?.({ level:isBonus?'BONUS '+level.bonusIndex+'/7':number, world:level.world.name, difficulty:this.progression.difficulty });
+    const label = isFinal ? 'FINAL' : this.levelLabel;
+    this.ui?.showGameplay?.({ level: label, world: level.world.name });
+    this.ui?.updateHUD?.({ level: label, world: level.world.name, difficulty: this.progression.difficulty });
     return level;
+  }
+
+  #checkBonusUnlock(badges) {
+    if (this.progression.bonusCampaignUnlocked) return;
+    if (allBadgeIds().every(n => badges.includes(n))) this.progression.unlockBonusCampaign({ source: 'all-badges', stages: CAMPAIGN.bonusStages });
   }
 
   update(dt, state, events, input) {
@@ -137,7 +171,7 @@ export class WorldSystem {
     }
     this.player.x = Math.max(0, Math.min(level.width - this.player.width, this.player.x));
     this.cameraX = Math.max(0, Math.min(level.width - GAME_CONFIG.canvas.width,
-      this.player.x - GAME_CONFIG.canvas.width * 0.36));
+      this.player.x - GAME_CONFIG.canvas.width * TUNING.cameraLead));
     state.gameplay.cameraX = this.cameraX;
     // Campaign levels are side-scrolling and have no vertical traversal; keep the ground near the viewport bottom.
     this.cameraY = 0;
@@ -167,40 +201,23 @@ export class WorldSystem {
 
     // Authored hazards deal ordinary combat damage through the shared event bus.
     for (const hazard of level.hazards ?? []) {
-      if (!intersects(this.playerCombatant.getBounds(), hazard) || this.player.isInvulnerable) continue;
+      if (this.player.invulnerabilityMs > 0 || !intersects(this.#playerBounds(), hazard)) continue;
       if (this.player.takeDamage({ emitEvent: false, source: 'hazard' })) {
         this.events.emit('player.damaged', { amount: 1, source: 'hazard', hazardId: hazard.id, applied: true });
       }
       break;
     }
 
-    // Void fall: respawn at the level's canonical start anchor, not the checkpoint.
-    // The start floor is always a solid floor (oneWay=false), so place the player
-    // exactly on its top and suppress the fall trigger during recovery.
-    if (this.player.y > GAME_CONFIG.physics.groundY + 120) {
+    // A void fall costs a life and uses the same safe, timed respawn path as recovery.
+    if (this.player.y > PHYSICS.groundY + PHYSICS.fallMargin) {
       this.events.emit('player.damaged', { amount: 1, source: 'fall', applied: true });
-      const startFloor = level.platforms
-        .filter(platform => !platform.oneWay && this.player.x + this.player.width > platform.x &&
-          this.player.x < platform.x + platform.w)
-        .sort((a, b) => a.y - b.y)[0];
-      const respawnX = level.start.x;
-      const safeFloor = level.platforms.find(platform => !platform.oneWay &&
-        respawnX + this.player.width > platform.x && respawnX < platform.x + platform.w);
-      this.player.x = respawnX;
-      this.player.y = (safeFloor ?? startFloor)?.y - this.player.height ?? level.start.y;
-      this.player.vx = 0;
-      this.player.vy = 0;
-      this.player.grounded = Boolean(safeFloor ?? startFloor);
-      this.player.physics.resetTransientState?.();
-      this.player.setInvulnerable(1100);
-      this.fallRecoveryMs = 1200;
+      this.#respawnAtStart(TUNING.voidFall);
     }
-    if (this.fallRecoveryMs > 0) this.fallRecoveryMs = Math.max(0, this.fallRecoveryMs - dt * 1000);
 
     // Enemies are solid obstacles: stop horizontal player movement at their sides.
     // Stomped/dead enemies and upward bounce motion are intentionally not blocked.
     for (const enemy of this.encounters.getEnemiesForCollision()) {
-      if (enemy.dead || !intersects(this.playerCombatant.getBounds(), { x: enemy.x, y: enemy.y, w: enemy.w, h: enemy.h })) continue;
+      if (enemy.dead || !overlaps(this.#playerBounds(), enemy.x, enemy.y, enemy.w, enemy.h)) continue;
       if (this.player.vy < 0) continue;
       const playerRight = this.player.x + this.player.width;
       const enemyRight = enemy.x + enemy.w;
@@ -215,18 +232,12 @@ export class WorldSystem {
 
     for (const item of level.collectibles) {
       if (this.collectibleState.has(item.id)) continue;
-      const bounds = { x: item.x, y: item.y, w: 30, h: 30 };
-      if (!intersects(this.playerCombatant.getBounds(), bounds)) continue;
+      if (!overlaps(this.#playerBounds(), item.x, item.y, 30, 30)) continue;
       this.collectibleState.add(item.id);
       if (item.type === 'badge') {
         const badges = this.profile?.badges ?? [];
         if (!badges.includes(item.badgeId)) { badges.push(item.badgeId); this.events.emit('badge.collected', { level: level.number, badgeId: item.badgeId }); }
-        if (!this.progression.bonusCampaignUnlocked && Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>badges.includes(n))) { this.progression.unlockBonusCampaign(); this.events.emit('bonus.unlocked', {stages:7,source:'all-badges'}); }
-        const completeSet = new Set(badges);
-        if (Array.from({ length: GAME_CONFIG.progression.totalLevels }, (_, i) => i + 1).every(id => completeSet.has(id))) {
-          this.progression.unlockBonusCampaign();
-          this.events.emit('bonus.unlocked', { stages: 7, source: 'all-badges' });
-        }
+        this.#checkBonusUnlock(badges);
       } else if (item.type === 'powerup') this.powerUps.collectPowerUp(item.powerUp);
       else if (item.type === 'life') this.lives.collectBonusLife(item);
       else if (item.type === 'checkpoint') this.checkpoints.activateCheckpoint({ id: item.id, x: item.x, y: item.y - this.player.height, level: level.number });
@@ -234,14 +245,14 @@ export class WorldSystem {
 
     const boss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
     const exit = level.exit;
-    const atExit = intersects(this.playerCombatant.getBounds(), exit);
+    const atExit = intersects(this.#playerBounds(), exit);
     if (atExit && (!level.boss || boss?.defeatEventSent)) this.#completeLevel(level.boss?.id ?? null);
 
     this.hudElapsed += dt;
     if (this.hudElapsed >= 0.25) {
       this.hudElapsed = 0;
       this.ui?.updateHUD?.({
-        level: level.bonus ? 'BONUS '+level.bonusIndex+'/7' : level.number, world: level.world.name,
+        level: this.levelLabel, world: level.world.name,
         difficulty: this.progression.difficulty,
         bossHealth: boss && !boss.defeated ? boss.health / boss.maxHealth * 100 : null
       });
@@ -251,28 +262,52 @@ export class WorldSystem {
   #completeLevel(bossId = null) {
     if (this.completed || !this.level) return false;
     this.completed = true;
-    const result = this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
+    const isCampaign = !this.level.finalStage && !this.level.bonus;
+    let result;
+    try {
+    result = this.level.finalStage ? this.progression.completeFinalStage() : this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
       level: this.level.number,
       difficulty: this.progression.difficulty,
       score: this.score.getScore(),
       time: this.elapsed,
       bossId
     });
+    } catch (error) {
+      this.completed = false;
+      throw error;
+    }
     this.state.status = 'victory';
-    if (result.newlyUnlocked?.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
-    this.events.emit('level.completed', result);
-    if (this.level.bonus) this.ui?.showBonusVictory?.({bonusIndex:this.level.bonusIndex,bossId,playerName:this.player.name});
-    else if (this.level.number === GAME_CONFIG.progression.totalLevels) this.ui?.showFinalEnding?.({ playerName: this.player.name });
-    else if (bossId) this.ui?.showBossVictory?.({ level: this.level.number, bossId, playerName: this.player.name });
-    else this.ui?.showVictory?.({ level: this.level.number, playerName: this.player.name });
+    if (isCampaign && this.level.number < CAMPAIGN.totalLevels) {
+      const nextLevel = this.level.number + 1;
+      if (nextLevel > this.progression.currentLevel) this.progression.setCurrentLevel(nextLevel);
+    } else if (result.newlyUnlocked?.length && result.newlyUnlocked[0] > this.progression.currentLevel) {
+      this.progression.setCurrentLevel(result.newlyUnlocked[0]);
+    }
+    const alreadyAnnounced = isCampaign && this.progression.events === this.events;
+    let announceError = null;
+    try { if (!alreadyAnnounced) this.events.emit('level.completed', result); } catch (error) { announceError = error; }
+    this.showCompletionScreen(bossId);
+    if (announceError) throw announceError;
     return result;
+  }
+
+  /** Re-display the correct completion screen after a completed save is loaded. */
+  showCompletionScreen(bossId = this.level?.boss?.id ?? null) {
+    if (!this.level || !this.completed) return false;
+    const level = this.level, playerName = this.player.name;
+    if (level.finalStage) this.ui?.showFinalEnding?.({ playerName, convergence: true });
+    else if (level.bonus) this.ui?.showBonusVictory?.({ bonusIndex: level.bonusIndex, bossId, playerName });
+    else if (level.number === CAMPAIGN.totalLevels) this.ui?.showFinalEnding?.({ playerName });
+    else if (bossId) this.ui?.showBossVictory?.({ level: level.number, bossId, playerName });
+    else this.ui?.showVictory?.({ level: level.number, playerName });
+    return true;
   }
 
   serializeState() {
     if (!this.level) return null;
     return {
       level: this.level.number,
-      ...(this.level.bonus?{bonusIndex:this.level.bonusIndex}:{}),
+      ...(this.level.bonus?{bonusIndex:this.level.bonusIndex}:{}), ...(this.level.finalStage?{finalStage:true}:{}),
       elapsed: this.elapsed,
       cameraX: this.cameraX,
       completed: this.completed,
@@ -284,13 +319,13 @@ export class WorldSystem {
   validateSnapshot(snapshot) {
     if (snapshot == null) return true;
     if (!snapshot || !Number.isInteger(snapshot.level) || snapshot.level < 1 || snapshot.level > GAME_CONFIG.progression.totalLevels ||
-        (snapshot.bonusIndex!==undefined&&(!Number.isInteger(snapshot.bonusIndex)||snapshot.bonusIndex<1||snapshot.bonusIndex>7)) || !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
+        (snapshot.bonusIndex!==undefined&&(!Number.isInteger(snapshot.bonusIndex)||snapshot.bonusIndex<1||snapshot.bonusIndex>CAMPAIGN.bonusStages)) || (snapshot.finalStage!==undefined&&snapshot.finalStage!==true) || (snapshot.finalStage===true&&snapshot.bonusIndex!==undefined) || !Number.isFinite(snapshot.elapsed) || snapshot.elapsed < 0 ||
         !Number.isFinite(snapshot.cameraX) || snapshot.cameraX < 0 ||
         typeof snapshot.completed !== 'boolean' || !Array.isArray(snapshot.collectibles) ||
         !snapshot.encounter || typeof snapshot.encounter !== 'object') {
       throw new TypeError('Invalid saved world state');
     }
-    const expected = snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
+    const expected = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const expectedItems = new Map(expected.collectibles.map(item => [item.id, item]));
     if (snapshot.collectibles.length !== expected.collectibles.length ||
         snapshot.collectibles.some(item => !item || !expectedItems.has(item.id) || typeof item.collected !== 'boolean') ||
@@ -318,12 +353,13 @@ export class WorldSystem {
       this.cameraX = 0;
       this.cameraY = 0;
       this.state.status = 'menu';
+      this.fallRecoveryMs = 0;
       this.state.gameplay.elapsedSeconds = 0;
       this.state.gameplay.cameraX = 0;
       return true;
     }
     this.validateSnapshot(snapshot);
-    const level = snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
+    const level = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const collected = new Map(snapshot.collectibles.map(item => [item.id, item.collected]));
     this.collectibleState = new Set([...collected].filter(([,isCollected]) => isCollected).map(([id]) => id));
     this.level = level;
@@ -333,6 +369,7 @@ export class WorldSystem {
     this.completed = snapshot.completed;
     this.bossEncounterStarted = Boolean(level.boss && snapshot.encounter.bosses.some(boss => boss.id === level.boss.id));
     this.hudElapsed = 0;
+    this.fallRecoveryMs = 0;
     this.state.status = this.completed ? 'victory' : 'playing';
     this.state.gameplay.elapsedSeconds = this.elapsed;
     this.state.gameplay.cameraX = this.cameraX;
@@ -355,6 +392,7 @@ export class WorldSystem {
 
   stop() {
     this.state.status = 'menu';
+    this.fallRecoveryMs = 0;
     this.state.gameplay.paused = true;
     this.level = null;
     this.collectibleState.clear();

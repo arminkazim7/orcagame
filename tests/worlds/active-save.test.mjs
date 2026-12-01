@@ -239,3 +239,77 @@ test('loading releases held controls while preserving the saved player motion', 
     assert.equal(game.player.vy, -12);
   } finally { game.dispose(); }
 });
+
+
+test('save validation rejects bonus and finale worlds without their progression unlocks', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.progression.unlockAllLevels();
+    game.startLevel(3);
+    const bonus = game.saves.createSave();
+    bonus.gameplayState.world.bonusIndex = 1;
+    assert.equal(game.saves.validateSave(bonus).valid, false,
+      'an echo-stage snapshot requires the bonus campaign unlock');
+
+    const finale = game.saves.createSave();
+    finale.gameplayState.world.level = 21;
+    finale.gameplayState.world.finalStage = true;
+    finale.progression.bonusCampaignUnlocked = true;
+    finale.progression.completedBonusLevels = [1, 2, 3, 4, 5, 6];
+    assert.equal(game.saves.validateSave(finale).valid, false,
+      'the finale requires all seven echo completions');
+
+    const ambiguous = game.saves.createSave();
+    ambiguous.gameplayState.world.bonusIndex = 1;
+    ambiguous.gameplayState.world.finalStage = true;
+    ambiguous.progression.bonusCampaignUnlocked = true;
+    ambiguous.progression.completedBonusLevels = [1, 2, 3, 4, 5, 6, 7];
+    assert.equal(game.saves.validateSave(ambiguous).valid, false,
+      'a world snapshot cannot be both an echo stage and the finale');
+  } finally { game.dispose(); }
+});
+
+
+
+test('world snapshot validation rejects contradictory bonus and finale stage markers', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.startLevel(21);
+    const ambiguous = game.world.serializeState();
+    ambiguous.finalStage = true;
+    ambiguous.bonusIndex = 1;
+    assert.throws(() => game.world.validateSnapshot(ambiguous), /Invalid saved world state/);
+    const falseFinale = game.world.serializeState();
+    falseFinale.finalStage = false;
+    assert.throws(() => game.world.validateSnapshot(falseFinale), /Invalid saved world state/);
+  } finally { game.dispose(); }
+});
+
+
+test('malformed primitive world snapshots return validation errors instead of throwing', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.startLevel(1);
+    const save = game.saves.createSave();
+    save.gameplayState.world = 'not-a-world';
+    const result = game.saves.validateSave(save);
+    assert.equal(result.valid, false);
+    assert.ok(result.errors.length > 0);
+  } finally { game.dispose(); }
+});
+
+
+test('malformed finale completion lists are rejected without throwing', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.progression.unlockAllLevels();
+    game.startLevel(21);
+    const save = game.saves.createSave();
+    save.gameplayState.world.finalStage = true;
+    save.progression.bonusCampaignUnlocked = true;
+    save.progression.completedBonusLevels = 7;
+    const result = game.saves.validateSave(save);
+    assert.equal(result.valid, false);
+    assert.ok(result.errors.length > 0);
+  } finally { game.dispose(); }
+});

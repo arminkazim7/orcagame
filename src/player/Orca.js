@@ -175,7 +175,10 @@ export class Orca {
 
   /** Set absolute visual/physical size multiplier. */
   setSize(scale = 1) {
-    const value = Number(scale); this.sizeScale = Math.max(.65, Math.min(2.25, Number.isFinite(value) ? value : 1));
+    const value = Number(scale);
+    const feet = this.y + this.height;
+    this.sizeScale = Math.max(.65, Math.min(2.25, Number.isFinite(value) ? value : 1));
+    this.y = feet - this.height;
     this.#emit('player.sizeChanged', { sizeScale: this.sizeScale });
     return this.sizeScale;
   }

@@ -2,8 +2,16 @@
 export const GAME_CONFIG = Object.freeze({
   title: 'Orca Adventure', version: '0.1.0', stateVersion: 1,
   canvas: Object.freeze({ width: 960, height: 540, background: '#063b58' }),
-  physics: Object.freeze({ gravity: 1550, worldWidth: 4800, worldHeight: 840, groundY: 480 }),
-  progression: Object.freeze({ totalLevels: 21, startingLives: 3, scoreLifeThreshold: 10000, orcalordRequiresAllHard: true }),
+  physics: Object.freeze({ gravity: 1550, worldWidth: 24000, worldHeight: 840, groundY: 480, maxStep: 1 / 60, fallMargin: 120 }),
+  progression: Object.freeze({ totalLevels: 21, bonusStages: 7, startingLives: 3, scoreLifeThreshold: 10000, orcalordRequiresAllHard: true }),
+  gameplay: Object.freeze({
+    levelStart: Object.freeze({ x: 80, y: 300 }),
+    enemyDefeatScore: 250,
+    cameraLead: 0.36,
+    levelStartInvulnerableMs: 900,
+    respawn: Object.freeze({ invulnerableMs: 1500, freezeMs: 750 }),
+    voidFall: Object.freeze({ invulnerableMs: 1100, freezeMs: 600 })
+  }),
   worlds: Object.freeze([
     Object.freeze({ id: 'coral-coast', name: 'Coral Coast', levels: [1,2,3], bossId: 'coral-warden', palette: ['#0b7189','#43c6ac'] }),
     Object.freeze({ id: 'sunken-ruins', name: 'Sunken Ruins', levels: [4,5,6], bossId: 'ruin-colossus', palette: ['#725a3a','#d6b36a'] }),
