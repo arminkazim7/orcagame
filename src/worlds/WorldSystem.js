@@ -277,8 +277,12 @@ export class WorldSystem {
       throw error;
     }
     this.state.status = 'victory';
-    if (isCampaign && this.level.number < CAMPAIGN.totalLevels) this.progression.setCurrentLevel(this.level.number + 1);
-    else if (result.newlyUnlocked?.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
+    if (isCampaign && this.level.number < CAMPAIGN.totalLevels) {
+      const nextLevel = this.level.number + 1;
+      if (nextLevel > this.progression.currentLevel) this.progression.setCurrentLevel(nextLevel);
+    } else if (result.newlyUnlocked?.length && result.newlyUnlocked[0] > this.progression.currentLevel) {
+      this.progression.setCurrentLevel(result.newlyUnlocked[0]);
+    }
     const alreadyAnnounced = isCampaign && this.progression.events === this.events;
     let announceError = null;
     try { if (!alreadyAnnounced) this.events.emit('level.completed', result); } catch (error) { announceError = error; }
