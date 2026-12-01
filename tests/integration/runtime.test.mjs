@@ -118,3 +118,22 @@ test('losing all lives shows the recovery screen, and resuming respawns a playab
     assert.ok(game.player.x > x0 + 20, 'player can move after recovery');
   } finally { game.dispose(); }
 });
+
+test('dispose removes every document and window listener the runtime added', async () => {
+  const { getEventListeners } = await import('node:events');
+  const previous = { document: globalThis.document, window: globalThis.window };
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  const win = new EventTarget();
+  globalThis.document = doc; globalThis.window = win;
+  try {
+    const counts = () => ['keydown', 'keyup', 'visibilitychange'].map(name => getEventListeners(doc, name).length)
+      .concat(['blur', 'keydown', 'keyup'].map(name => getEventListeners(win, name).length));
+    const before = counts();
+    const game = createGameRuntime({ audioEnabled: false });
+    assert.notDeepEqual(counts(), before, 'runtime registers listeners');
+    game.dispose();
+    assert.deepEqual(counts(), before, 'dispose leaves no listeners behind (a dead runtime must not keep handling keys)');
+  } finally {
+    for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
+  }
+});

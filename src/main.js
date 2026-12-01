@@ -154,8 +154,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       audio?.resumeAudio?.()?.catch?.(() => {});
     }
   };
-  keyTarget?.addEventListener('keydown', onKeyDown, true);
-  keyTarget?.addEventListener('keyup', onKeyUp, true);
+  keyTarget?.addEventListener('keydown', onKeyDown, { capture: true });
+  keyTarget?.addEventListener('keyup', onKeyUp, { capture: true });
   blurTarget?.addEventListener('blur', onBlur);
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange);
   systems.push(world);
@@ -187,6 +187,6 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; raf = requestAnimationFrame(frame); return true; },
     stop() { running = false; if (raf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); raf = null; previous = null; input.releaseAll(); },
     async unlockAudio() { return audio?.unlockAudio(); },
-    dispose() { this.stop(); keyTarget?.removeEventListener('keydown', onKeyDown, true); keyTarget?.removeEventListener('keyup', onKeyUp, true); blurTarget?.removeEventListener('blur', onBlur); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); world.dispose(); ui?.dispose?.(); audio?.dispose?.(); bus.clear(); }
+    dispose() { this.stop(); keyTarget?.removeEventListener('keydown', onKeyDown, { capture: true }); keyTarget?.removeEventListener('keyup', onKeyUp, { capture: true }); blurTarget?.removeEventListener('blur', onBlur); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); world.dispose(); ui?.dispose?.(); audio?.dispose?.(); bus.clear(); }
   };
 }
