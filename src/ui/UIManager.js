@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from '../game-config.js';
 import { Orca } from '../player/index.js';
+import { drawOctopusSprite } from '../player/OctopusSprite.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
 import { LEVEL_INTRODUCTIONS } from '../worlds/level-introductions.js';
 
@@ -66,7 +67,38 @@ export class UIManager {
     return result;
   }
   #stopPreview(){if(this._previewFrame!==undefined&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(this._previewFrame);this._previewFrame=undefined;this._previewPlayer=null;}
-  #drawPreview(canvas, colour='classic', characterType=this.characterType??'orca') { if(!canvas)return; this.#stopPreview(); const ctx=canvas.getContext('2d'); const preview=new Orca({x:87,y:55,name:'Preview',color:colour,characterType}); preview.animationState='swim'; this._previewPlayer=preview; const draw=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#0a5970';ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<8;i++){ctx.fillStyle='rgba(180,245,255,.22)';ctx.fillRect((i*37+13)%230,(i*23+8)%140,3,3);}preview.render(ctx,0);};draw();if(typeof requestAnimationFrame==='function'){let previous=0;const animate=now=>{if(!this._previewPlayer||this._previewPlayer!==preview)return;const dt=previous?Math.min((now-previous)/1000,.05):0;previous=now;preview.animation.update(dt);draw();this._previewFrame=requestAnimationFrame(animate);};this._previewFrame=requestAnimationFrame(animate);} }
+  #drawPreview(canvas, colour='classic', characterType=this.characterType??'orca') {
+    if(!canvas)return;
+    this.#stopPreview();
+    const ctx=canvas.getContext('2d');
+    const preview=new Orca({x:87,y:55,name:'Preview',color:colour,characterType});
+    preview.animationState='idle';
+    this._previewPlayer=preview;
+    const draw=()=>{
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle='#0a5970';ctx.fillRect(0,0,canvas.width,canvas.height);
+      for(let i=0;i<8;i++){ctx.fillStyle='rgba(180,245,255,.22)';ctx.fillRect((i*37+13)%230,(i*23+8)%140,3,3);}
+      if(characterType==='octopus') {
+        // The selection preview is an anchored showcase: animate only the sprite frames.
+        // Do not run movement poses, physics, or world-space offsets in this canvas.
+        const frame=Math.floor(preview.animation.time*7)%4;
+        drawOctopusSprite(ctx,87,48,66,66,frame,'idle',1,0,1);
+        ctx.save();ctx.fillStyle='rgba(235,249,255,.9)';ctx.font='12px system-ui, sans-serif';ctx.textAlign='center';ctx.fillText('Preview',120,43);ctx.restore();
+      } else {
+        preview.x=87;preview.y=55;preview.vx=0;preview.vy=0;preview.facing=1;
+        preview.render(ctx,0);
+      }
+    };
+    draw();
+    if(typeof requestAnimationFrame==='function'){
+      const animate=now=>{
+        if(!this._previewPlayer||this._previewPlayer!==preview)return;
+        preview.animation.update(1/60);draw();
+        this._previewFrame=requestAnimationFrame(animate);
+      };
+      this._previewFrame=requestAnimationFrame(animate);
+    }
+  }
   showWorldMap() {
     const p=this.#state(), completed=p.completedLevels??{}, unlocked=new Set(p.unlockedLevels??[1]), gold=new Set(p.goldLevels??[]);
     const worlds=GAME_CONFIG.worlds, coords=[], bands=[]; let nodes='', totalDone=0, totalGold=0;
