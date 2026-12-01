@@ -221,7 +221,7 @@ test('renderEnemies draws without a camera argument and with a boss health bar',
   clearEnemies();
   const calls = [];
   const ctx = new Proxy({ canvas: { width: 960, height: 540 } }, {
-    get: (t, k) => (k in t ? t[k] : (...a) => { calls.push(k); }),
+    get: (t, k) => (k in t ? t[k] : (...a) => { calls.push(k); return /Gradient$/.test(String(k)) ? { addColorStop() {} } : undefined; }),
     set: (t, k, v) => { t[k] = v; return true; }
   });
   spawnEnemies({ level: 1, difficulty: 'easy', platforms: [{ x: 0, y: 400, w: 600, h: 20 }], rng: () => 0 });
