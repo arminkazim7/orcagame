@@ -12,6 +12,7 @@ import { Camera } from './Camera.js';
 import { CollisionSystem } from './Collision.js';
 import { InputManager } from './InputManager.js';
 import { Renderer } from './Renderer.js';
+import { FixedStepper } from './FixedStepper.js';
 
 // =============================================================================================
 // Entity
@@ -254,9 +255,11 @@ export class GameEngine {
 
     this.width = options.width ?? 960;
     this.height = options.height ?? 540;
-    this.fixedTimeStep = options.fixedTimeStep ?? 1 / 60;
-    this.maxFrameTime = options.maxFrameTime ?? 0.25;
-    this.maxSubSteps = options.maxSubSteps ?? 5;
+    this._stepper = new FixedStepper({
+      step: options.fixedTimeStep ?? 1 / 60,
+      maxFrameTime: options.maxFrameTime ?? 0.25,
+      maxSubSteps: options.maxSubSteps ?? 5,
+    });
     this.pauseOnHidden = options.pauseOnHidden ?? true;
     this.showTouchControls = options.showTouchControls ?? 'auto';
 
@@ -308,6 +311,16 @@ export class GameEngine {
     };
     this._onVisibility = () => this._handleVisibility();
   }
+
+  // Timing settings live on the shared stepper; keep them readable/writable on the engine.
+  get fixedTimeStep() { return this._stepper.step; }
+  set fixedTimeStep(value) { this._stepper.step = value; }
+  get maxFrameTime() { return this._stepper.maxFrameTime; }
+  set maxFrameTime(value) { this._stepper.maxFrameTime = value; }
+  get maxSubSteps() { return this._stepper.maxSubSteps; }
+  set maxSubSteps(value) { this._stepper.maxSubSteps = value; }
+  get _acc() { return this._stepper.accumulator; }
+  set _acc(value) { this._stepper.accumulator = value; }
 
   // ---- public API: lifecycle ---------------------------------------------------------------
 
@@ -451,20 +464,7 @@ export class GameEngine {
 
     let alpha = 1;
     if (this.state === 'running') {
-      const fixed = this.fixedTimeStep;
-      if (fixed > 0) {
-        this._acc += frameDt;
-        let steps = 0;
-        while (this._acc >= fixed && steps < this.maxSubSteps && this.state === 'running') {
-          this.update(fixed);
-          this._acc -= fixed;
-          steps++;
-        }
-        if (steps === this.maxSubSteps && this._acc >= fixed) this._acc = 0; // drop, don't spiral
-        alpha = this._acc / fixed;
-      } else if (frameDt > 0) {
-        this.update(frameDt);
-      }
+      alpha = this._stepper.advance(frameDt, dt => this.update(dt), () => this.state === 'running').alpha;
     } else {
       this.input.endStep(); // nothing consumes step edges while paused
     }
