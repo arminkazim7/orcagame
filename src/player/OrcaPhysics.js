@@ -1,4 +1,4 @@
-/** Deterministic, frame-rate independent platform physics for the orca. */
+/** Buoyant, frame-rate independent swimming physics shared by every playable character. */
 export const PLAYER_CONTROLS = Object.freeze({
   left: ['ArrowLeft', 'KeyA', 'a', 'A'],
   right: ['ArrowRight', 'KeyD', 'd', 'D'],
@@ -13,7 +13,6 @@ const isOneWay = p => p.oneWay === true || p.isOneWay === true || p.type === 'on
 
 export function inputDown(input, keys, action = null) {
   if (!input) return false;
-  // Query named actions first so keyboard and touch share the same controls.
   if (action && typeof input.isDown === 'function' && input.isDown(action)) return true;
   if (action && input[action] === true) return true;
   for (const key of keys) {
@@ -24,24 +23,27 @@ export function inputDown(input, keys, action = null) {
   return false;
 }
 
+const approach = (value, target, amount) => value < target
+  ? Math.min(target, value + amount)
+  : Math.max(target, value - amount);
+
 export class OrcaPhysics {
   constructor(options = {}) {
     this.moveSpeed = options.moveSpeed ?? 250;
     this.acceleration = options.acceleration ?? 1800;
-    this.gravity = options.gravity ?? 1450;
-    this.maxFallSpeed = options.maxFallSpeed ?? 900;
-    this.jumpVelocity = options.jumpVelocity ?? 570;
-    this.airControl = options.airControl ?? 0.82;
-    this.dropThroughMs = 180;
+    this.swimSpeed = options.swimSpeed ?? 230;
+    this.swimAcceleration = options.swimAcceleration ?? 1400;
+    this.waterDrag = options.waterDrag ?? 8;
+    // Retained as readable compatibility settings; buoyant movement never applies gravity.
+    this.gravity = 0;
+    this.maxFallSpeed = this.swimSpeed;
+    this.jumpVelocity = this.swimSpeed;
+    this.airControl = 1;
     this.jumpWasDown = false;
-    this.dropWasDown = false;
-    this.dropTimer = 0;
   }
 
   resetTransientState() {
     this.jumpWasDown = false;
-    this.dropWasDown = false;
-    this.dropTimer = 0;
   }
 
   update(orca, deltaTime, input, platforms = [], hooks = {}) {
@@ -50,84 +52,79 @@ export class OrcaPhysics {
     const right = inputDown(input, PLAYER_CONTROLS.right, 'right');
     const down = inputDown(input, PLAYER_CONTROLS.down, 'down');
     const jump = inputDown(input, PLAYER_CONTROLS.jump, 'jump');
-    const drop = inputDown(input, ['dropThrough'], 'dropThrough');
     const jumpPressed = jump && !this.jumpWasDown;
-    const dropPressed = drop && !this.dropWasDown;
     this.jumpWasDown = jump;
-    this.dropWasDown = drop;
 
     const direction = (right ? 1 : 0) - (left ? 1 : 0);
     if (direction) orca.facing = direction;
-    const control = orca.grounded ? 1 : this.airControl;
     const targetVx = direction * this.moveSpeed * orca.sizeScale;
-    const step = this.acceleration * control * dt;
-    orca.vx += Math.max(-step, Math.min(step, targetVx - orca.vx));
-    if (!direction && orca.grounded) orca.vx *= Math.max(0, 1 - 12 * dt);
+    orca.vx = approach(orca.vx, targetVx, this.acceleration * dt);
+    if (!direction) orca.vx *= Math.exp(-this.waterDrag * dt);
 
-    if ((dropPressed || (jumpPressed && down)) && this.#standingOnOneWay(orca, platforms)) {
-      this.dropTimer = this.dropThroughMs;
-      orca.y += 3;
-      orca.grounded = false;
-      orca.vy = Math.max(80, orca.vy);
-      hooks.onDropThrough?.();
-    } else if (jumpPressed && orca.grounded && !dropPressed) {
-      orca.vy = -this.jumpVelocity * orca.jumpScale;
-      orca.grounded = false;
-      hooks.onJump?.();
-    }
+    const verticalDirection = (down ? 1 : 0) - (jump ? 1 : 0);
+    const targetVy = verticalDirection * this.swimSpeed * (verticalDirection < 0 ? orca.jumpScale : 1);
+    orca.vy = approach(orca.vy, targetVy, this.swimAcceleration * dt);
+    if (!verticalDirection) orca.vy *= Math.exp(-this.waterDrag * dt);
+    if (jumpPressed) hooks.onJump?.();
 
-    this.dropTimer = Math.max(0, this.dropTimer - dt * 1000);
+    const previousTop = orca.y;
     const previousBottom = orca.y + orca.height;
-    orca.x += orca.vx * dt;
-    this.#resolveHorizontal(orca, platforms);
+    const previousLeft = orca.x;
+    const previousRight = orca.x + orca.width;
 
-    orca.vy = Math.min(this.maxFallSpeed, orca.vy + this.gravity * dt);
+    orca.x += orca.vx * dt;
+    this.#resolveHorizontal(orca, platforms, previousLeft, previousRight);
+
     orca.y += orca.vy * dt;
     orca.grounded = false;
-    this.#resolveVertical(orca, platforms, previousBottom);
-    orca.animationState = !orca.grounded ? (orca.vy < 0 ? 'jump' : 'fall') : Math.abs(orca.vx) > 12 ? 'swim' : 'idle';
+    this.#resolveVertical(orca, platforms, previousTop, previousBottom);
+    // "Grounded" now means resting against a support surface, not being required
+    // for movement. In open water the player remains buoyant with grounded=false.
+    if (Math.abs(orca.vy) < 0.01) {
+      const feet = orca.y + orca.height;
+      orca.grounded = platforms.some(p =>
+        orca.x + orca.width > p.x &&
+        orca.x < p.x + pw(p) &&
+        Math.abs(feet - p.y) <= 0.5
+      );
+    }
+    orca.animationState = Math.abs(orca.vx) > 12 || Math.abs(orca.vy) > 12
+      ? 'swim'
+      : 'idle';
   }
 
-  #standingOnOneWay(orca, platforms) {
-    const feet = orca.y + orca.height;
-    return platforms.some(p => isOneWay(p) && Math.abs(feet - p.y) <= 5 && orca.x + orca.width > p.x && orca.x < p.x + pw(p));
-  }
-
-  #resolveHorizontal(orca, platforms) {
+  #resolveHorizontal(orca, platforms, previousLeft, previousRight) {
     for (const p of platforms) {
-      if (isOneWay(p) || !this.#overlapY(orca, p)) continue;
-      if (orca.vx > 0 && orca.x < p.x && orca.x + orca.width > p.x) {
+      if (isOneWay(p) || orca.y + orca.height <= p.y || orca.y >= p.y + ph(p)) continue;
+      if (orca.vx > 0 && previousRight <= p.x && orca.x + orca.width > p.x) {
         orca.x = p.x - orca.width;
-      } else if (orca.vx < 0 && orca.x + orca.width > p.x + pw(p) && orca.x < p.x + pw(p)) {
+        orca.vx = 0;
+      } else if (orca.vx < 0 && previousLeft >= p.x + pw(p) && orca.x < p.x + pw(p)) {
         orca.x = p.x + pw(p);
+        orca.vx = 0;
       }
     }
   }
 
-  #resolveVertical(orca, platforms, previousBottom) {
+  #resolveVertical(orca, platforms, previousTop, previousBottom) {
     for (const p of platforms) {
       if (orca.x + orca.width <= p.x || orca.x >= p.x + pw(p)) continue;
       if (isOneWay(p)) {
-        if (this.dropTimer > 0 || orca.vy < 0) continue;
+        // One-way surfaces allow swimming upward through them, but stop downward movement.
+        if (orca.vy <= 0) continue;
         if (previousBottom <= p.y + 2 && orca.y + orca.height >= p.y) {
           orca.y = p.y - orca.height;
           orca.vy = 0;
-          orca.grounded = true;
         }
         continue;
       }
-      if (orca.vy >= 0 && previousBottom <= p.y + 2 && orca.y + orca.height >= p.y) {
+      if (orca.vy > 0 && previousBottom <= p.y + 2 && orca.y + orca.height > p.y) {
         orca.y = p.y - orca.height;
         orca.vy = 0;
-        orca.grounded = true;
-      } else if (orca.vy < 0 && orca.y <= p.y + ph(p) && orca.y + orca.height > p.y + ph(p)) {
+      } else if (orca.vy < 0 && previousTop >= p.y + ph(p) - 2 && orca.y < p.y + ph(p)) {
         orca.y = p.y + ph(p);
         orca.vy = 0;
       }
     }
-  }
-
-  #overlapY(orca, p) {
-    return orca.y + orca.height > p.y && orca.y < p.y + ph(p);
   }
 }
