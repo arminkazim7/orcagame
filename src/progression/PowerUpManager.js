@@ -33,7 +33,7 @@ export class PowerUpManager {
     else if (!this.active) this.active = id;
     this.protectionHits = 1;
     if (this.player?.applyPowerUp) this.player.applyPowerUp(id);
-    else this.#applyToPlayer();
+    this.#applyToPlayer();
     const result = this.getActivePowerUp();
     this.#emit('powerup.collected', { ...result, collected: id, replaced: previous !== this.active ? previous : null });
     this.#emit('powerup.applied', { ...DEFINITIONS[id], protectionHits: this.protectionHits });
