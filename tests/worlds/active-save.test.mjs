@@ -274,6 +274,7 @@ test('save validation rejects bonus and finale worlds without their progression 
 test('world snapshot validation rejects contradictory bonus and finale stage markers', () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
+    game.progression.unlockAllLevels();
     game.startLevel(21);
     const ambiguous = game.world.serializeState();
     ambiguous.finalStage = true;
