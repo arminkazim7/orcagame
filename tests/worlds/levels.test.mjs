@@ -18,7 +18,7 @@ test('level two opening platform is within a comfortable jump from the starting 
 });
 
 
-test('all authored platforms in all fifteen levels are reachable by a safe jump chain', () => {
+test('all authored platforms in all twenty-one levels are reachable by a safe jump chain', () => {
   const jumpVelocity = 570;
   const moveSpeed = 250;
   const acceleration = 1800;
