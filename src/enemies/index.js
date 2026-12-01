@@ -1144,7 +1144,7 @@ function validateEncounterSnapshot(snapshot) {
         typeof enemy.dead !== 'boolean' || !['easy','hard'].includes(enemy.difficultyKey) ||
         typeof enemy.palette !== 'string' ||
         !['patrolMin','patrolMax'].every(key => finite(enemy[key])) ||
-        (['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'].includes(enemy.type) && !['hoverAmp','hoverFreq'].every(key => finite(enemy[key]))) ||
+        (['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp','angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'].includes(enemy.type) && !['hoverAmp','hoverFreq'].every(key => finite(enemy[key]))) ||
         (['shooter','electricRay'].includes(enemy.type) && !['fireCooldown','fireTimer','range'].every(key => finite(enemy[key]))) ||
         (enemy.type === 'razorfin' && !finite(enemy.dashTimer)) ||
         (enemy.type === 'undertowEel' && (!['lungeCooldown','lungeTimer','lungeVx','lungeVy','lungeRange'].every(key => finite(enemy[key])) || !['cruise','windup','lunge'].includes(enemy.lungeState))) ||
