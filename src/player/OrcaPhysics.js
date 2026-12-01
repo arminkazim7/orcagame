@@ -78,7 +78,16 @@ export class OrcaPhysics {
     orca.y += orca.vy * dt;
     orca.grounded = false;
     this.#resolveVertical(orca, platforms, previousTop, previousBottom);
-    // In water, vertical position is maintained by neutral buoyancy rather than a grounded state.
+    // "Grounded" now means resting against a support surface, not being required
+    // for movement. In open water the player remains buoyant with grounded=false.
+    if (Math.abs(orca.vy) < 0.01) {
+      const feet = orca.y + orca.height;
+      orca.grounded = platforms.some(p =>
+        orca.x + orca.width > p.x &&
+        orca.x < p.x + pw(p) &&
+        Math.abs(feet - p.y) <= 0.5
+      );
+    }
     orca.animationState = Math.abs(orca.vx) > 12 || Math.abs(orca.vy) > 12
       ? 'swim'
       : 'idle';
