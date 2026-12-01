@@ -50,6 +50,13 @@ export class Orca {
     const shooting = inputDown(input, PLAYER_CONTROLS.shoot, 'shoot');
     if (shooting) this.shoot();
     this.shootWasDown = shooting;
+    // Select the matching octopus sprite row from real movement, not horizontal drift alone.
+    if (this.characterType === 'octopus') {
+      if (this.vy < -18) this.animationState = 'jump';
+      else if (this.vy > 18) this.animationState = 'fall';
+      else if (Math.abs(this.vx) > 12) this.animationState = 'swim';
+      else this.animationState = 'idle';
+    }
     this.projectiles.update(dt, options.projectileBounds ?? null);
     const completed = this.animation.update(dt);
     if (completed) this.#emit('player.victoryAnimationComplete', { name: completed, playerName: this.name });
