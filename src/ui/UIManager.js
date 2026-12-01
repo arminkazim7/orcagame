@@ -74,24 +74,34 @@ export class UIManager {
     const preview=new Orca({x:87,y:55,name:'Preview',color:colour,characterType});
     preview.animationState='idle';
     this._previewPlayer=preview;
-    const draw=()=>{
+    const paintBackground=()=>{
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.fillStyle='#0a5970';ctx.fillRect(0,0,canvas.width,canvas.height);
       for(let i=0;i<8;i++){ctx.fillStyle='rgba(180,245,255,.22)';ctx.fillRect((i*37+13)%230,(i*23+8)%140,3,3);}
-      if(characterType==='octopus') {
-        // The selection preview is an anchored showcase: animate only the sprite frames.
-        // Do not run movement poses, physics, or world-space offsets in this canvas.
-        const frame=Math.floor(preview.animation.time*7)%4;
-        drawOctopusSprite(ctx,87,48,66,66,frame,'idle',1,0,1);
-        ctx.save();ctx.fillStyle='rgba(235,249,255,.9)';ctx.font='12px system-ui, sans-serif';ctx.textAlign='center';ctx.fillText('Preview',120,43);ctx.restore();
-      } else {
-        preview.x=87;preview.y=55;preview.vx=0;preview.vy=0;preview.facing=1;
-        preview.render(ctx,0);
-      }
+    };
+    if(characterType==='octopus') {
+      // Draw exactly one still sprite in the selector. No animation loop means
+      // no frame trails or accumulated copies can appear on this canvas.
+      const drawOnce=()=>{
+        if(!this._previewPlayer||this._previewPlayer!==preview)return;
+        paintBackground();
+        if(drawOctopusSprite(ctx,87,48,66,66,0,'idle',1,0,1)) {
+          this._previewFrame=undefined;
+          return;
+        }
+        if(typeof requestAnimationFrame==='function')this._previewFrame=requestAnimationFrame(drawOnce);
+      };
+      drawOnce();
+      return;
+    }
+    const draw=()=>{
+      paintBackground();
+      preview.x=87;preview.y=55;preview.vx=0;preview.vy=0;preview.facing=1;
+      preview.render(ctx,0);
     };
     draw();
     if(typeof requestAnimationFrame==='function'){
-      const animate=now=>{
+      const animate=()=>{
         if(!this._previewPlayer||this._previewPlayer!==preview)return;
         preview.animation.update(1/60);draw();
         this._previewFrame=requestAnimationFrame(animate);
