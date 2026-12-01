@@ -135,6 +135,16 @@ export class UIManager {
   showLoadSave() { return this.#shell('Load Save', `<div class="orca-form"><label>Choose JSON save<input type="file" accept="application/json,.json" data-save-file></label><p class="orca-hint" data-save-message>Choose a save file to validate and load it.</p>${this.#button('Back','menu')}</div>`,'PORTABLE SAVE'); }
   showMobileControls() { return `<nav class="orca-mobile-controls" aria-label="Touch controls">${[['left','◀'],['right','▶'],['jump','JUMP'],['shoot','SHOOT'],['dropThrough','DROP']].map(([k,l])=>`<button type="button" data-control="${k}">${l}</button>`).join('')}</nav>`; }
   #handleClick(e) {
+    const control = e.target.closest?.('[data-control]');
+    if (control?.dataset?.control) {
+      // Pointer input is handled by pointerdown/up. Only synthesize a short press
+      // for keyboard/assistive-technology clicks, which have detail === 0.
+      if (e.detail !== 0) return;
+      const key = control.dataset.control;
+      this.onInput?.({ type: 'control', control: key, pressed: true });
+      queueMicrotask(() => this.onInput?.({ type: 'control', control: key, pressed: false }));
+      return;
+    }
     const b=e.target.closest('[data-action]'); if(!b) return; const a=b.dataset.action;
     if(a==='menu'){this.runtime.state.gameplay.paused=false;this.onMainMenu?.();this.showMainMenu();}
     else if(a==='back'){if(this.runtime.world?.level && this.runtime.state.gameplay.paused)this.showPauseMenu();else this.showMainMenu();}
@@ -196,12 +206,6 @@ export class UIManager {
       button.addEventListener('pointerup',this._pointerUp);
       button.addEventListener('pointercancel',this._pointerUp);
       button.addEventListener('lostpointercapture',this._pointerUp);
-      button.addEventListener('click',event=>{
-        if(event.detail===0) return;
-        const key=button.dataset.control;
-        this.onInput?.({type:'control',control:key,pressed:true});
-        queueMicrotask(()=>this.onInput?.({type:'control',control:key,pressed:false}));
-      });
     });
     return nav;
   }
