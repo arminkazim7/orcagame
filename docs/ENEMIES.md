@@ -8,8 +8,8 @@ Orca Adventure has **15 regular enemy types** and 15 registered boss encounters 
 |---|---:|---|
 | Walker | Level 1 | Platform patrol; turns at platform boundaries |
 | Flyer | Level 1 | Hover patrol |
-| Shooter | Level 3 | Ground patrol and aimed projectile shots |
-| Razorfin | Level 5 | Fast aerial patrol with burst dash |
+| Shooter | Level 4 | Ground patrol and aimed projectile shots |
+| Razorfin | Level 6 | Fast aerial patrol with burst dash |
 | Electric Ray | Level 7 | Hovering patrol and aimed electric bolts |
 | Undertow Eel | Level 8 | Telegraphs and lunges toward the player |
 | Bubble Mine | Level 10 | Stationary bob and radial bubble burst |
