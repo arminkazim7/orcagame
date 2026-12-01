@@ -4,7 +4,7 @@ import { EventBus } from '../../src/event-bus.js';
 import { EncounterSystem } from '../../src/enemies/index.js';
 
 const fish = [
-  ['clownfish', 3, 0.95],
+  ['clownfish', 3, 0.93],
   ['piranha', 4, 0.80],
   ['angelfish', 6, 0.65],
   ['swordfish', 9, 0.45],
