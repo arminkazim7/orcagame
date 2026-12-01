@@ -117,7 +117,8 @@ export class Orca {
 
   #renderRaccoon(ctx, x, y, pose) {
     drawRaccoonSprite(ctx, x, y, this.width, this.height, pose, this.facing,
-      this.animation.time, this.protectionHits > 0 || this.invulnerabilityMs > 0);
+      this.animation.time, this.protectionHits > 0 || this.invulnerabilityMs > 0,
+      PALETTES[this.color] ?? PALETTES.classic);
   }
 
   #renderOctopus(ctx, x, y, pose) {
