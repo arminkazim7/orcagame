@@ -141,31 +141,27 @@ export class Orca {
     ctx.restore();
 
     // Rounded torso and oversized soft white tummy.
-    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(0,h*.22,w*.32,h*.35,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(0,h*.20,w*.29,h*.32,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.belly;ctx.beginPath();ctx.ellipse(w*.035,h*.25,w*.22,h*.27,.04,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(-w*.015,h*.22,w*.265,h*.35,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(-w*.015,h*.20,w*.24,h*.32,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.belly;ctx.beginPath();ctx.ellipse(w*.105,h*.25,w*.125,h*.27,.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(0,h*.20,w*.27,Math.PI*1.1,Math.PI*1.85);ctx.stroke();
 
-    // Short rounded feet, visible beneath the plush body.
-    for(const fx of [-w*.13,w*.13]){
-      ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(fx,h*.48,w*.095,h*.095,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-      ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(fx,h*.47,w*.08,h*.07,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-      ctx.strokeStyle=c.patch;ctx.lineWidth=.8;
-      for(let toe=-1;toe<=1;toe++){ctx.beginPath();ctx.moveTo(fx+toe*w*.025,h*.49);ctx.lineTo(fx+toe*w*.025,h*.51);ctx.stroke();}
-    }
+    // One near-side hind foot in profile; far-side leg is occluded by the torso.
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(w*.08,h*.48,w*.15,h*.09,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(w*.09,h*.46,w*.13,h*.065,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.strokeStyle=c.patch;ctx.lineWidth=.9;
+    for(let toe=0;toe<3;toe++){ctx.beginPath();ctx.moveTo(w*(.13+toe*.035),h*.48);ctx.lineTo(w*(.15+toe*.035),h*.50);ctx.stroke();}
 
-    // Raised arms and large rounded paws, with a gentle swim/wave motion.
-    for(let side of [-1,1]){
-      const armSwing=Math.sin(phase*6+side)* (swim?.12:.035)+stroke*.06;
-      ctx.save();ctx.translate(side*w*.24,-h*.02);ctx.rotate(side*(-.48+armSwing));
-      ctx.fillStyle=c.fin;ctx.beginPath();ctx.moveTo(0,h*.06);ctx.quadraticCurveTo(side*w*.10,-h*.23,side*w*.20,-h*.34);ctx.quadraticCurveTo(side*w*.30,-h*.38,side*w*.30,-h*.26);ctx.quadraticCurveTo(side*w*.24,-h*.13,side*w*.13,h*.11);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-      ctx.fillStyle=c.body;ctx.beginPath();ctx.moveTo(0,h*.04);ctx.quadraticCurveTo(side*w*.10,-h*.20,side*w*.20,-h*.31);ctx.quadraticCurveTo(side*w*.27,-h*.34,side*w*.27,-h*.25);ctx.quadraticCurveTo(side*w*.22,-h*.12,side*w*.12,h*.10);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-      ctx.fillStyle=c.fin;ctx.beginPath();ctx.arc(side*w*.28,-h*.28,h*.13,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-      ctx.fillStyle=c.body;ctx.beginPath();ctx.arc(side*w*.28,-h*.28,h*.105,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-      ctx.strokeStyle=c.patch;ctx.lineWidth=.8;
-      for(let toe=-1;toe<=1;toe++){ctx.beginPath();ctx.moveTo(side*w*.27+toe*w*.025,-h*.33);ctx.lineTo(side*w*.28+toe*w*.025,-h*.30);ctx.stroke();}
-      ctx.restore();
-    }
+    // Single visible near-side forearm and paw. The far arm is hidden behind the torso.
+    const armSwing=Math.sin(phase*6)* (swim?.12:.035)+stroke*.06;
+    ctx.save();ctx.translate(w*.13,-h*.02);ctx.rotate(-.30+armSwing);
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.moveTo(0,h*.08);ctx.quadraticCurveTo(w*.02,-h*.18,w*.17,-h*.31);ctx.quadraticCurveTo(w*.27,-h*.36,w*.29,-h*.26);ctx.quadraticCurveTo(w*.22,-h*.12,w*.15,h*.12);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.body;ctx.beginPath();ctx.moveTo(w*.02,h*.06);ctx.quadraticCurveTo(w*.04,-h*.16,w*.18,-h*.28);ctx.quadraticCurveTo(w*.25,-h*.32,w*.26,-h*.25);ctx.quadraticCurveTo(w*.20,-h*.11,w*.13,h*.10);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.arc(w*.27,-h*.28,h*.13,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.body;ctx.beginPath();ctx.arc(w*.27,-h*.28,h*.105,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.strokeStyle=c.patch;ctx.lineWidth=.8;
+    for(let toe=-1;toe<=1;toe++){ctx.beginPath();ctx.moveTo(w*.26+toe*w*.025,-h*.33);ctx.lineTo(w*.27+toe*w*.025,-h*.30);ctx.stroke();}
+    ctx.restore();
 
     // Side-profile head: rear ear, rounded skull and a forward-projecting muzzle.
     ctx.fillStyle=c.fin;ctx.beginPath();
