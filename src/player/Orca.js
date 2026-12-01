@@ -183,11 +183,21 @@ export class Orca {
     };
     const effect = effects[String(type).toLowerCase()];
     if (!effect) throw new RangeError(`Unknown power-up: ${type}`);
-    this.activePowerUp = effect.label;
-    this.setSize(effect.size); this.setJumpStrength(effect.jump);
-    this.protectionHits = 1;
-    this.#emit('player.powerUpApplied', { type: effect.label, protectionHits: 1 });
-    return { ...effect, protectionHits: 1 };
+    // The Bubble Shell is a separate defensive layer: collecting it must never
+    // overwrite an existing size or jump upgrade.
+    if (effect.label === 'Bubble Shell') {
+      this.protectionHits = 1;
+      this.activePowerUp = this.sizeScale > 1 ? this.activePowerUp : effect.label;
+    } else {
+      this.activePowerUp = effect.label;
+      this.setSize(effect.size);
+      this.setJumpStrength(effect.jump);
+      // Size pickups also grant their own one-hit protection. Reapplying one
+      // refreshes protection without changing the independent size calculation.
+      this.protectionHits = 1;
+    }
+    this.#emit('player.powerUpApplied', { type: effect.label, protectionHits: this.protectionHits, sizeScale: this.sizeScale, jumpScale: this.jumpScale });
+    return { ...effect, protectionHits: this.protectionHits };
   }
 
   clearPowerUp() {
@@ -204,7 +214,9 @@ export class Orca {
       this.protectionHits -= 1;
       this.invulnerabilityMs = options.invulnerabilityMs ?? 650;
       this.#emit('player.protectionConsumed', { powerUp: this.activePowerUp, remaining: this.protectionHits });
-      if (this.protectionHits === 0) this.clearPowerUp();
+      // Consuming protection removes only the shield. Keep size and jump boosts
+      // until an explicit level/recovery clear or another size pickup replaces them.
+      if (this.protectionHits === 0 && this.activePowerUp === 'Bubble Shell') this.activePowerUp = null;
       return false;
     }
     this.invulnerabilityMs = options.invulnerabilityMs ?? 1100;
