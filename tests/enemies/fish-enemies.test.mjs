@@ -26,7 +26,7 @@ test('all seven fish spawn at their campaign introduction and serialize their be
     assert.ok(enemy, `expected ${type} in level ${level}`);
     const snapshot = system.serializeEncounter();
     assert.ok(snapshot.enemies.some(e => e.type === type));
-    assert.equal(system.validateEncounterSnapshot(snapshot), true);
+    try { assert.equal(system.validateEncounterSnapshot(snapshot), true); } catch (error) { throw new Error(`${type} snapshot invalid: ${error.message}`); }
     system.clearEnemies();
   }
 });
