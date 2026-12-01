@@ -11,10 +11,17 @@ export function createEnemy(type, x, y, { level = 1, difficulty = 'easy', platfo
     palette: {
       walker: '#7a4fd0', flyer: '#c94f9e', shooter: '#4fae5c',
       razorfin: '#ed6b55', electricRay: '#45c8d8',
-      undertowEel: '#8a72dc', bubbleMine: '#f1a8d7', frostWisp: '#a9eaff'
+      undertowEel: '#8a72dc', bubbleMine: '#f1a8d7', frostWisp: '#a9eaff', angelfish: '#ffb86b', clownfish: '#ff7b42', piranha: '#d94a4a', swordfish: '#91b9d8', lionfish: '#c76bce', lanternfish: '#62e3ed', barracuda: '#5d8dbb'
     }[type] || '#888',
   };
 
+  if (type === 'angelfish') return Object.assign(base, { w: 34, h: 26, hp: 2, speed: d.flyerSpeed * 0.62, dir: rng() < .5 ? -1 : 1, hoverAmp: 18, hoverFreq: 1.7, patrolMin: platform ? platform.x - 45 : 0, patrolMax: platform ? platform.x + platform.w + 45 : Infinity });
+  if (type === 'clownfish') return Object.assign(base, { w: 30, h: 22, hp: 2, speed: d.flyerSpeed * 1.12, dir: rng() < .5 ? -1 : 1, hoverAmp: 8, hoverFreq: 5.2, zigzagTimer: .3 + rng() * .6, patrolMin: platform ? platform.x - 30 : 0, patrolMax: platform ? platform.x + platform.w + 30 : Infinity });
+  if (type === 'piranha') return Object.assign(base, { w: 34, h: 22, hp: 2, speed: d.flyerSpeed * 1.05, dir: rng() < .5 ? -1 : 1, hoverAmp: 4, hoverFreq: 2.8, biteCooldown: 1.3 + rng(), biteState: 'patrol', biteTimer: 0, patrolMin: platform ? platform.x - 50 : 0, patrolMax: platform ? platform.x + platform.w + 50 : Infinity });
+  if (type === 'swordfish') return Object.assign(base, { w: 46, h: 22, hp: 3, speed: d.flyerSpeed * 1.1, dir: rng() < .5 ? -1 : 1, hoverAmp: 4, hoverFreq: 2, chargeCooldown: 2 + rng(), chargeState: 'cruise', chargeTimer: 0, chargeVx: 0, chargeVy: 0, chargeRange: 380, patrolMin: platform ? platform.x - 55 : 0, patrolMax: platform ? platform.x + platform.w + 55 : Infinity });
+  if (type === 'lionfish') return Object.assign(base, { w: 40, h: 30, hp: 3, speed: d.flyerSpeed * .42, dir: rng() < .5 ? -1 : 1, hoverAmp: 10, hoverFreq: 1.6, spineCooldown: 2.5 * d.fireRateScale, spineTimer: 1 + rng(), spineRange: 340, patrolMin: platform ? platform.x - 45 : 0, patrolMax: platform ? platform.x + platform.w + 45 : Infinity });
+  if (type === 'lanternfish') return Object.assign(base, { w: 32, h: 26, hp: 2, speed: d.flyerSpeed * .5, dir: rng() < .5 ? -1 : 1, hoverAmp: 15, hoverFreq: 2.1, lureCooldown: 2.2 * d.fireRateScale, lureTimer: 1 + rng(), lureRange: 360, patrolMin: platform ? platform.x - 45 : 0, patrolMax: platform ? platform.x + platform.w + 45 : Infinity });
+  if (type === 'barracuda') return Object.assign(base, { w: 44, h: 24, hp: 3, speed: d.flyerSpeed * 1.2, dir: rng() < .5 ? -1 : 1, hoverAmp: 6, hoverFreq: 3.1, chaseCooldown: 2.1 + rng(), chaseState: 'patrol', chaseTimer: 0, chaseVx: 0, chaseVy: 0, chaseRange: 420, patrolMin: platform ? platform.x - 60 : 0, patrolMax: platform ? platform.x + platform.w + 60 : Infinity });
   if (type === 'walker') return Object.assign(base, {
     w: 26, h: 24, hp: 2, speed: d.enemySpeed, dir: rng() < 0.5 ? -1 : 1,
     patrolMin: platform ? platform.x : 0, patrolMax: platform ? platform.x + platform.w - 26 : Infinity,
