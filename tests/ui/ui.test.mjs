@@ -62,3 +62,17 @@ test('character setup includes orca raccoon and octopus with selected-character 
 test('gameplay HUD has a profile badge collection button and profile page shows all 21 badges',()=>{const {root,runtime,ui}=fixture();ui.showGameplay({level:4,world:'Sunken Ruins'});assert.match(root.innerHTML,/data-action="profile"/);ui.showProfile();assert.equal((root.innerHTML.match(/class="badge-card/g)||[]).length,21);assert.match(root.innerHTML,/0\/21 collected|0\/21 collected/i);runtime.profile.badges.push(4);ui.showProfile();assert.match(root.innerHTML,/LEVEL 4 · Sunken Ruins/);assert.match(root.innerHTML,/COLLECTED/);});
 test('badge collection uses illustrated world-themed SVG medallions',()=>{const {root,ui}=fixture();ui.showProfile();assert.equal((root.innerHTML.match(/class="badge-emblem"/g)||[]).length,21);assert.match(root.innerHTML,/badge-ribbon/);assert.match(root.innerHTML,/Yggdrasil Heart/);});
 test('profile button opens collection and return resumes gameplay',()=>{const {root,runtime,ui}=fixture();ui.showGameplay({level:2,world:'Coral Cove'});root.listeners.click({target:{closest:()=>({dataset:{action:'profile'}})}});assert.equal(runtime.state.gameplay.paused,true);assert.match(root.innerHTML,/Player Profile/);root.listeners.click({target:{closest:()=>({dataset:{action:'profile-back'}})}});assert.equal(runtime.state.gameplay.paused,false);assert.match(root.innerHTML,/Badges \/ Profile/);});
+
+test('mobile control clicks do not duplicate pointer input and remain keyboard accessible',async()=>{
+  const {root,ui}=fixture();
+  const actions=[];
+  ui.onInput=action=>actions.push(action);
+  const control={dataset:{control:'jump'}};
+  // A pointer-generated click follows pointerdown/up and must not send a second pulse.
+  root.listeners.click({detail:1,target:{closest:selector=>selector==='[data-control]'?control:null}});
+  assert.deepEqual(actions,[]);
+  // Keyboard/assistive-technology activation has detail === 0.
+  root.listeners.click({detail:0,target:{closest:selector=>selector==='[data-control]'?control:null}});
+  await new Promise(resolve=>queueMicrotask(resolve));
+  assert.deepEqual(actions.map(action=>[action.control,action.pressed]),[['jump',true],['jump',false]]);
+});
