@@ -305,6 +305,8 @@ test('malformed finale completion lists are rejected without throwing', () => {
   try {
     game.progression.unlockAllLevels();
     game.startLevel(21);
+    // This test targets malformed progression metadata, not random encounter composition.
+    game.world.encounters.clearEnemies();
     const save = game.saves.createSave();
     save.gameplayState.world.finalStage = true;
     save.progression.bonusCampaignUnlocked = true;
