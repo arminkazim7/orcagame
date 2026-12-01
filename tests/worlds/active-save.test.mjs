@@ -356,3 +356,22 @@ test('portable save/load preserves all seven fish-specific AI state fields', asy
     assert.deepEqual([restored.barracuda.chaseState,restored.barracuda.chaseTimer,restored.barracuda.chaseTargetX,restored.barracuda.chaseTargetY],['windup',0.29,690,310]);
   } finally { source.dispose(); target.dispose(); }
 });
+
+test('world snapshot validation requires bonus and finale stage IDs to match their canonical level', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.profile.badges = Array.from({ length: 21 }, (_, index) => index + 1);
+    game.startBonusLevel(1);
+    const wrongBonusLevel = game.world.serializeState();
+    wrongBonusLevel.level = 21;
+    assert.throws(() => game.world.validateSnapshot(wrongBonusLevel), /Invalid saved world state/);
+
+    game.progression.unlockBonusCampaign();
+    for (let index = 1; index <= 7; index++) game.progression.completeBonusLevel(index);
+    game.progression.unlockAllLevels();
+    game.startFinalLevel();
+    const wrongFinaleLevel = game.world.serializeState();
+    wrongFinaleLevel.level = 18;
+    assert.throws(() => game.world.validateSnapshot(wrongFinaleLevel), /Invalid saved world state/);
+  } finally { game.dispose(); }
+});
