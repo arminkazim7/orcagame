@@ -45,7 +45,7 @@ test('hard mode spawns more enemies than easy', () => {
   assert.ok(hard.length > easy.length, `hard (${hard.length}) must exceed easy (${easy.length})`);
 });
 
-test('hard boss health is exactly twice easy boss health, for all five worlds', () => {
+test('hard boss health is exactly twice easy boss health, for all seven worlds', () => {
   for (const w of [1, 2, 3, 4, 5, 6, 7]) {
     clearEnemies();
     const easy = spawnBoss({ bossId: BOSS_IDS[w - 1], difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
@@ -56,10 +56,10 @@ test('hard boss health is exactly twice easy boss health, for all five worlds', 
   }
 });
 
-test('bosses exist for all five worlds with unique names/shapes/patterns', async () => {
+test('campaign bosses exist for all seven worlds with unique names, shapes and registered patterns', async () => {
   
   const shapes = new Set(), patterns = new Set();
-  for (const w of [1, 2, 3, 4, 5]) {
+  for (const w of [1, 2, 3, 4, 5, 6, 7]) {
     assert.ok(BOSS_DEFS[BOSS_IDS[w - 1]], `world ${w} boss missing`);
     shapes.add(BOSS_DEFS[BOSS_IDS[w - 1]].shape);
     patterns.add(BOSS_DEFS[BOSS_IDS[w - 1]].pattern);
