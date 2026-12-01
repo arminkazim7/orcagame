@@ -54,18 +54,22 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     const plat = point ? (platforms[point.platform] ?? platforms[0]) : platforms[i % platforms.length];
     const roll = rng();
     let type = 'walker';
+    // Keep legacy enemy bands while adding fish in dedicated probability windows.
+    // The fallback remains walker, preserving the original level-1 enemy.
     if (level >= 19 && roll < 0.10) type = 'barracuda';
-    else if (level >= 16 && roll < 0.18) type = 'frostWisp';
-    else if (level >= 14 && roll < 0.28) type = 'lanternfish';
-    else if (level >= 12 && roll < 0.38) type = 'lionfish';
-    else if (level >= 9 && roll < 0.48) type = 'swordfish';
-    else if (level >= 7 && roll < 0.58) type = 'electricRay';
-    else if (level >= 6 && roll < 0.68) type = 'angelfish';
-    else if (level >= 5 && roll < 0.76) type = 'razorfin';
-    else if (level >= 4 && roll < 0.84) type = 'piranha';
-    else if (level >= 3 && roll < 0.91) type = 'shooter';
-    else if (level >= 2 && roll < 0.97) type = 'clownfish';
-    else if (level >= 2) type = 'flyer';
+    else if (level >= 16 && roll < 0.12) type = 'frostWisp';
+    else if (level >= 14 && roll >= 0.18 && roll < 0.28) type = 'lanternfish';
+    else if (level >= 12 && roll >= 0.28 && roll < 0.38) type = 'lionfish';
+    else if (level >= 10 && roll < 0.24) type = 'bubbleMine';
+    else if (level >= 9 && roll >= 0.40 && roll < 0.48) type = 'swordfish';
+    else if (level >= 8 && roll >= 0.24 && roll < 0.36) type = 'undertowEel';
+    else if (level >= 7 && roll < 0.48) type = 'electricRay';
+    else if (level >= 6 && roll >= 0.60 && roll < 0.68) type = 'angelfish';
+    else if (level >= 6 && roll < 0.60) type = 'razorfin';
+    else if (level >= 4 && level <= 5 && roll >= 0.78 && roll < 0.84) type = 'piranha';
+    else if (level >= 4 && roll < 0.78) type = 'shooter';
+    else if (level >= 2 && roll >= 0.91 && roll < 0.95) type = 'clownfish';
+    else if (level >= 2 && roll < 0.90) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
     const sectionVisit = spawnPoints.length ? Math.floor(i / spawnPoints.length) : 0;
