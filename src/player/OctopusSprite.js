@@ -3,7 +3,7 @@ let sheet;
 function getSheet() {
   if (sheet || typeof Image === 'undefined') return sheet;
   sheet = new Image();
-  sheet.src = new URL('../assets/octopus-sprite-sheet.svg', import.meta.url).href;
+  sheet.src = new URL('../assets/octopus-spirit-companions.svg', import.meta.url).href;
   return sheet;
 }
 
