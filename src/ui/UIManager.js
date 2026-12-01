@@ -136,7 +136,7 @@ export class UIManager {
   showMobileControls() { return `<nav class="orca-mobile-controls" aria-label="Touch controls">${[['left','◀'],['right','▶'],['jump','JUMP'],['shoot','SHOOT'],['dropThrough','DROP']].map(([k,l])=>`<button type="button" data-control="${k}">${l}</button>`).join('')}</nav>`; }
   #handleClick(e) {
     const control = e.target.closest?.('[data-control]');
-    if (control) {
+    if (control?.dataset?.control) {
       // Pointer input is handled by pointerdown/up. Only synthesize a short press
       // for keyboard/assistive-technology clicks, which have detail === 0.
       if (e.detail !== 0) return;
