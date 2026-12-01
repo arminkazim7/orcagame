@@ -1,6 +1,7 @@
 import { OrcaPhysics, PLAYER_CONTROLS, inputDown } from './OrcaPhysics.js';
 import { OrcaAnimation } from './OrcaAnimation.js';
 import { Projectiles } from './Projectiles.js';
+import { drawRaccoonSprite } from './RaccoonSprite.js';
 
 const PALETTES = Object.freeze({
   classic: { body: '#101820', belly: '#f7f8f4', patch: '#f4f7f5', fin: '#0a1119', eye: '#07111a', accent: '#9beaff' },
@@ -115,170 +116,10 @@ export class Orca {
   #renderName(ctx) { ctx.save(); ctx.fillStyle = 'rgba(235,249,255,.9)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(this.name, this.centerX, this.y-8); ctx.restore(); }
 
   #renderRaccoon(ctx, x, y, pose) {
-    const w=this.width,h=this.height, phase=this.animation.time;
-    const swim=pose.name==='swim', blink=Math.sin(phase*1.17+1.3)>.985;
-    const bob=pose.bob??0, stroke=pose.stroke??0, tailWave=pose.tail??0;
-    // Raccoon colours are deliberately independent of the orca colour presets.
-    const fur='#91877d', furLight='#b7ada1', furShadow='#514a49';
-    const cream='#f3eadb', creamShade='#d8cbb9', mask='#29272d';
-    ctx.save();
-    ctx.lineJoin='round'; ctx.lineCap='round';
-    ctx.translate(x+w/2,y+h/2+bob);
-    ctx.scale(this.facing,1);
-    ctx.rotate(pose.rotation??0);
-    ctx.scale(pose.scale??1,1.22);
-
-    // Large, rounded, bushy tail. Alternating curved bands wrap around the tail.
-    ctx.save();
-    ctx.translate(-w*.27,h*.10);
-    ctx.rotate(tailWave*.18+Math.sin(phase*2.7)*.055);
-    ctx.fillStyle=furShadow;
-    ctx.beginPath();
-    ctx.moveTo(-w*.04,h*.04);
-    ctx.bezierCurveTo(-w*.19,-h*.31,-w*.49,-h*.47,-w*.65,-h*.22);
-    ctx.bezierCurveTo(-w*.79,-h*.02,-w*.65,h*.22,-w*.43,h*.23);
-    ctx.bezierCurveTo(-w*.22,h*.23,-w*.11,h*.12,-w*.04,h*.04);
-    ctx.closePath();ctx.fill();ctx.strokeStyle='#28252a';ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle=furLight;
-    ctx.beginPath();
-    ctx.moveTo(-w*.10,h*.015);
-    ctx.bezierCurveTo(-w*.26,-h*.25,-w*.49,-h*.36,-w*.61,-h*.19);
-    ctx.bezierCurveTo(-w*.70,-h*.02,-w*.58,h*.15,-w*.42,h*.16);
-    ctx.bezierCurveTo(-w*.25,h*.16,-w*.16,h*.08,-w*.10,h*.015);
-    ctx.closePath();ctx.fill();
-    // Five broad dark rings, clipped to the tail silhouette.
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(-w*.04,h*.04);
-    ctx.bezierCurveTo(-w*.19,-h*.31,-w*.49,-h*.47,-w*.65,-h*.22);
-    ctx.bezierCurveTo(-w*.79,-h*.02,-w*.65,h*.22,-w*.43,h*.23);
-    ctx.bezierCurveTo(-w*.22,h*.23,-w*.11,h*.12,-w*.04,h*.04);
-    ctx.closePath();ctx.clip();
-    for(let i=0;i<5;i++){
-      const tx=-w*(.18+i*.105);
-      ctx.strokeStyle=i%2===0?mask:'#e9dfd0';
-      ctx.lineWidth=h*.105;
-      ctx.beginPath();ctx.ellipse(tx,-h*.085,h*.115,h*.31,-.42,0,Math.PI*2);ctx.stroke();
-    }
-    ctx.restore();
-    // Small fur points at the tip keep the tail plush rather than mouse-like.
-    ctx.fillStyle=furShadow;
-    for(let i=0;i<5;i++){
-      const tx=-w*(.57+i*.018),ty=-h*(.20-i*.075);
-      ctx.beginPath();ctx.moveTo(tx,ty);ctx.quadraticCurveTo(tx-w*.075,ty-h*.08,tx-w*.045,ty-h*.16);ctx.quadraticCurveTo(tx+w*.025,ty-h*.08,tx,ty);ctx.fill();
-    }
-    ctx.restore();
-
-    // Stocky side-on torso, with a large pale chest and belly.
-    ctx.fillStyle='#28252a';
-    ctx.beginPath();ctx.ellipse(-w*.015,h*.15,w*.34,h*.36,-.02,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=fur;
-    ctx.beginPath();ctx.ellipse(-w*.015,h*.13,w*.325,h*.345,-.02,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#302c30';ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle=cream;
-    ctx.beginPath();
-    ctx.moveTo(-w*.05,-h*.12);
-    ctx.bezierCurveTo(w*.13,-h*.17,w*.29,h*.015,w*.25,h*.34);
-    ctx.quadraticCurveTo(w*.08,h*.47,-w*.12,h*.34);
-    ctx.quadraticCurveTo(-w*.20,h*.02,-w*.05,-h*.12);
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle=creamShade;ctx.lineWidth=1.1;ctx.stroke();
-
-    // One near-side hind leg and broad paw; the far leg stays hidden in profile.
-    ctx.fillStyle=furShadow;
-    ctx.beginPath();ctx.moveTo(-w*.17,h*.30);ctx.quadraticCurveTo(-w*.12,h*.48,w*.04,h*.48);
-    ctx.quadraticCurveTo(w*.20,h*.49,w*.20,h*.40);ctx.lineTo(w*.08,h*.31);ctx.closePath();ctx.fill();
-    ctx.fillStyle=fur;
-    ctx.beginPath();ctx.ellipse(w*.10,h*.44,w*.17,h*.075,-.04,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#302c30';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.strokeStyle=creamShade;ctx.lineWidth=1;
-    for(let toe=0;toe<3;toe++){ctx.beginPath();ctx.moveTo(w*(.12+toe*.035),h*.445);ctx.lineTo(w*(.15+toe*.035),h*.475);ctx.stroke();}
-
-    // A single visible forearm reaches forward, ending in a rounded paw.
-    const armSwing=Math.sin(phase*5.5)*(swim?.12:.035)+stroke*.06;
-    ctx.save();ctx.translate(w*.08,-h*.015);ctx.rotate(-.30+armSwing);
-    ctx.fillStyle=furShadow;
-    ctx.beginPath();ctx.moveTo(0,h*.12);ctx.quadraticCurveTo(w*.08,-h*.04,w*.20,-h*.24);
-    ctx.quadraticCurveTo(w*.28,-h*.31,w*.33,-h*.24);ctx.quadraticCurveTo(w*.25,-h*.05,w*.17,h*.18);
-    ctx.quadraticCurveTo(w*.08,h*.25,0,h*.12);ctx.closePath();ctx.fill();
-    ctx.fillStyle=furLight;
-    ctx.beginPath();ctx.moveTo(w*.045,h*.105);ctx.quadraticCurveTo(w*.11,-h*.035,w*.22,-h*.21);
-    ctx.quadraticCurveTo(w*.28,-h*.26,w*.29,-h*.22);ctx.quadraticCurveTo(w*.22,-h*.04,w*.14,h*.15);
-    ctx.quadraticCurveTo(w*.08,h*.19,w*.045,h*.105);ctx.closePath();ctx.fill();
-    ctx.fillStyle=furShadow;ctx.beginPath();ctx.ellipse(w*.30,-h*.24,w*.105,h*.09,-.25,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=cream;ctx.beginPath();ctx.ellipse(w*.32,-h*.25,w*.055,h*.05,-.25,0,Math.PI*2);ctx.fill();
-    ctx.restore();
-
-    // Broad raccoon head with only the near-side ear visible.
-    ctx.fillStyle='#28252a';
-    ctx.beginPath();
-    ctx.moveTo(-w*.29,-h*.13);
-    ctx.quadraticCurveTo(-w*.37,-h*.35,-w*.25,-h*.58);
-    ctx.quadraticCurveTo(-w*.10,-h*.62,-w*.045,-h*.40);
-    ctx.quadraticCurveTo(w*.08,-h*.51,w*.22,-h*.40);
-    ctx.quadraticCurveTo(w*.36,-h*.34,w*.38,-h*.13);
-    ctx.quadraticCurveTo(w*.49,-h*.08,w*.49,h*.045);
-    ctx.quadraticCurveTo(w*.43,h*.20,w*.23,h*.19);
-    ctx.quadraticCurveTo(-w*.06,h*.20,-w*.25,h*.08);
-    ctx.closePath();ctx.fill();
-    ctx.fillStyle=fur;
-    ctx.beginPath();
-    ctx.moveTo(-w*.27,-h*.14);
-    ctx.quadraticCurveTo(-w*.33,-h*.34,-w*.23,-h*.54);
-    ctx.quadraticCurveTo(-w*.11,-h*.56,-w*.075,-h*.36);
-    ctx.quadraticCurveTo(w*.08,-h*.46,w*.20,-h*.35);
-    ctx.quadraticCurveTo(w*.33,-h*.29,w*.35,-h*.12);
-    ctx.quadraticCurveTo(w*.45,-h*.06,w*.45,h*.035);
-    ctx.quadraticCurveTo(w*.39,h*.15,w*.22,h*.14);
-    ctx.quadraticCurveTo(-w*.06,h*.16,-w*.23,h*.045);
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle='#302c30';ctx.lineWidth=2;ctx.stroke();
-
-    // Inner ear: triangular and visible, not a second ear on the far side.
-    ctx.fillStyle='#d99b91';
-    ctx.beginPath();ctx.moveTo(-w*.265,-h*.34);ctx.quadraticCurveTo(-w*.25,-h*.48,-w*.18,-h*.43);
-    ctx.quadraticCurveTo(-w*.13,-h*.36,-w*.265,-h*.34);ctx.fill();
-
-    // Pale cheek surrounds the unmistakable dark raccoon eye mask.
-    ctx.fillStyle=cream;
-    ctx.beginPath();ctx.ellipse(w*.15,-h*.075,w*.245,h*.17,.08,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=mask;
-    ctx.beginPath();
-    ctx.moveTo(-w*.045,-h*.20);
-    ctx.quadraticCurveTo(w*.13,-h*.34,w*.32,-h*.19);
-    ctx.quadraticCurveTo(w*.38,-h*.10,w*.30,-h*.015);
-    ctx.quadraticCurveTo(w*.15,-h*.075,w*.015,-h*.035);
-    ctx.quadraticCurveTo(-w*.07,-h*.08,-w*.045,-h*.20);
-    ctx.closePath();ctx.fill();
-    if(!blink){
-      ctx.fillStyle='#f7f1e8';ctx.beginPath();ctx.ellipse(w*.18,-h*.16,w*.105,h*.095,-.08,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#2674c9';ctx.beginPath();ctx.ellipse(w*.205,-h*.16,w*.065,h*.075,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#101522';ctx.beginPath();ctx.ellipse(w*.22,-h*.16,w*.035,h*.06,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(w*.18,-h*.19,h*.025,0,Math.PI*2);ctx.fill();
-    } else {
-      ctx.strokeStyle='#24232a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(w*.11,-h*.16);ctx.quadraticCurveTo(w*.19,-h*.12,w*.27,-h*.16);ctx.stroke();
-    }
-
-    // Strong pale muzzle projects forward; small dark nose and simple mouth line.
-    ctx.fillStyle=cream;
-    ctx.beginPath();ctx.moveTo(w*.17,-h*.035);ctx.quadraticCurveTo(w*.34,-h*.09,w*.49,-h*.015);
-    ctx.quadraticCurveTo(w*.55,h*.045,w*.47,h*.12);ctx.quadraticCurveTo(w*.30,h*.16,w*.17,h*.075);ctx.closePath();ctx.fill();
-    ctx.strokeStyle=creamShade;ctx.lineWidth=1;ctx.stroke();
-    ctx.fillStyle='#242128';ctx.beginPath();ctx.ellipse(w*.50,-h*.015,w*.055,h*.045,-.1,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#4b3b3a';ctx.lineWidth=1.4;ctx.beginPath();
-    ctx.moveTo(w*.31,h*.09);ctx.quadraticCurveTo(w*.39,h*.14,w*.47,h*.09);ctx.stroke();
-    // Short whisker dots and cheek fur strokes.
-    ctx.fillStyle='#75675f';
-    for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(w*(.34+i*.045),h*(.045+i%2*.035),1.1,0,Math.PI*2);ctx.fill();}
-    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;
-    for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-w*.18+i*w*.045,-h*.01+i*h*.025);ctx.lineTo(-w*.14+i*w*.045,-h*.06+i*h*.025);ctx.stroke();}
-
-    if(this.protectionHits>0||this.invulnerabilityMs>0){
-      ctx.strokeStyle='rgba(125,231,255,.8)';ctx.lineWidth=2;
-      ctx.beginPath();ctx.ellipse(0,h*.05,w*.56,h*.66,0,0,Math.PI*2);ctx.stroke();
-    }
-    ctx.restore();
+    drawRaccoonSprite(ctx, x, y, this.width, this.height, pose, this.facing,
+      this.animation.time, this.protectionHits > 0 || this.invulnerabilityMs > 0);
   }
+
   #renderOctopus(ctx, x, y, pose) {
     const w=this.width,h=this.height, phase=this.animation.time, wave=pose.tentacles??0;
     const c=PALETTES[this.color]??PALETTES.classic;
