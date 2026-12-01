@@ -2,6 +2,7 @@ import { OrcaPhysics, PLAYER_CONTROLS, inputDown } from './OrcaPhysics.js';
 import { OrcaAnimation } from './OrcaAnimation.js';
 import { Projectiles } from './Projectiles.js';
 import { drawRaccoonSprite } from './RaccoonSprite.js';
+import { drawOctopusSprite } from './OctopusSprite.js';
 
 const PALETTES = Object.freeze({
   classic: { body: '#101820', belly: '#f7f8f4', patch: '#f4f7f5', fin: '#0a1119', eye: '#07111a', accent: '#9beaff' },
@@ -122,24 +123,10 @@ export class Orca {
   }
 
   #renderOctopus(ctx, x, y, pose) {
-    const w=this.width,h=this.height, phase=this.animation.time, wave=pose.tentacles??0;
-    const c=PALETTES[this.color]??PALETTES.classic;
-    ctx.save();ctx.translate(x+w/2,y+h*.38);ctx.scale(this.facing,1);ctx.rotate(pose.rotation??0);
-    // Alternating palette shades keep tentacles distinct while matching the selected color.
-    const colors=[c.body,c.fin,c.accent,c.body];
-    for(let i=0;i<8;i++){
-      const angle=-Math.PI*.85+i*Math.PI*1.7/7, len=h*(.55+(i%3)*.12), startX=Math.cos(angle)*w*.19,startY=h*.08+Math.sin(angle)*h*.08;
-      ctx.strokeStyle=colors[i%colors.length];ctx.lineWidth=h*.14;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(startX,startY);
-      const sway=Math.sin(phase*5+i*.8+wave)*len*.34;
-      ctx.bezierCurveTo(startX+Math.cos(angle)*len*.45+sway,startY+len*.4,startX+Math.sin(phase*3+i)*len*.3,startY+len*.7,startX+Math.cos(angle)*len*.65+sway,startY+len);
-      ctx.stroke();
-      ctx.fillStyle=c.patch;for(let s=1;s<=3;s++){const sx=startX+Math.cos(angle)*len*s*.19+sway*s*.2,sy=startY+len*s*.24;ctx.beginPath();ctx.arc(sx,sy,h*.035,0,Math.PI*2);ctx.fill();}
-    }
-    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(0,-h*.1,w*.34,h*.42,-.08,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=c.belly;ctx.beginPath();ctx.ellipse(0,h*.12,w*.22,h*.22,0,0,Math.PI*2);ctx.fill();
-    for(const ex of [-w*.12,w*.12]){ctx.fillStyle=c.patch;ctx.beginPath();ctx.arc(ex,-h*.1,h*.12,0,Math.PI*2);ctx.fill();ctx.fillStyle=c.eye;ctx.beginPath();ctx.arc(ex+w*.025,-h*.08,h*.055,0,Math.PI*2);ctx.fill();}
-    ctx.strokeStyle=c.fin;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,h*.2,w*.075,.15,Math.PI-.15);ctx.stroke();
-    ctx.restore();
+    const state = this.shootWasDown ? 'attack' : this.animationState;
+    const frame = Math.floor(this.animation.time * (state === 'attack' ? 12 : 7)) % 4;
+    drawOctopusSprite(ctx, x, y, this.width, this.height, frame, state,
+      this.facing, pose.rotation ?? 0, pose.scale ?? 1);
   }
 
   shoot() {
