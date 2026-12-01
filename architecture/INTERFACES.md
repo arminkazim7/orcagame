@@ -27,6 +27,14 @@ The canonical configuration is `src/game-config.js`.
 - Character IDs: `orca`, `raccoon`, `octopus`.
 - Power-up IDs: `sea-berry`, `golden-krill`, `bubble-shell`.
 
+### Power-up composition
+
+- Sea Berry and Golden Krill are mutually exclusive size/jump upgrade tiers; collecting one replaces the other.
+- Bubble Shell is an independent one-hit protection effect and can coexist with either size/jump tier, regardless of pickup order.
+- Every power-up pickup refreshes protection to one hit.
+- Consuming protection clears only the shield. An active Sea Berry or Golden Krill size/jump effect remains.
+- `clearPowerUp()` and all-lives-lost recovery clear all effects. The manager's serialized state retains the `active` and `protectionHits` fields.
+
 ## Coordinate and simulation rules
 
 - World coordinates use pixels, origin at the world top-left, positive X right and positive Y down.
