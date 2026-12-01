@@ -14,17 +14,22 @@ const FRAMES = [
  {x:100.5,y:118.25,w:53.75,h:50.75},
  {x:179.25,y:122.25,w:66.25,h:42.75}
 ];
-const SWIM = [2,4,5,6,3];
 export function drawRaccoonSprite(ctx,x,y,width,height,pose,facing=1,time=0,shielded=false,palette=null) {
   // Expose the selected palette on the canvas context even while the sprite
   // image is still loading (and in non-browser render/test environments).
   if (palette) { ctx.fillStyle = palette.body; ctx.strokeStyle = palette.fin; }
   if (!sheet || !sheet.complete || !sheet.naturalWidth) return false;
-  let index=0;
-  if (pose?.name==='swim') index=SWIM[Math.floor(time*7.5)%SWIM.length];
-  else if (pose?.name==='swimUp'||pose?.name==='jump') index=8;
-  else if (pose?.name==='swimDown'||pose?.name==='fall') index=1;
-  else if (pose?.name && pose.name!=='idle') index=Math.floor(time*5)%FRAMES.length;
+  // These are distinct illustrations, not animation cels. Cycling through them
+  // as if they were consecutive frames makes the raccoon visibly jump between
+  // unrelated body positions while swimming. Hold one matching sprite per
+  // movement state and let the existing pose bob/rotation provide subtle motion.
+  const poseName = pose?.name ?? 'idle';
+  const index = poseName === 'swim' ? 4
+    : poseName === 'swimUp' ? 7
+    : poseName === 'swimDown' ? 8
+    : poseName === 'jump' ? 1
+    : poseName === 'fall' ? 8
+    : 0;
   const frame=FRAMES[index], aspect=frame.w/frame.h;
   const dw=Math.min(width,height*aspect), dh=Math.min(height,width/aspect);
   const sx=(index%3)*85+frame.x, sy=Math.floor(index/3)*57+frame.y;
