@@ -169,6 +169,12 @@ export class WorldSystem {
         projectileBounds: { left: 0, right: level.width }
       });
     }
+    // Enforce the level's authored ceiling for every playable character. Swimming upward
+    // stops at the same world-space boundary regardless of camera position or canvas size.
+    if (this.player.y < level.upperBound) {
+      this.player.y = level.upperBound;
+      if (this.player.vy < 0) this.player.vy = 0;
+    }
     this.player.x = Math.max(0, Math.min(level.width - this.player.width, this.player.x));
     this.cameraX = Math.max(0, Math.min(level.width - GAME_CONFIG.canvas.width,
       this.player.x - GAME_CONFIG.canvas.width * TUNING.cameraLead));
