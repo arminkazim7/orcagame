@@ -122,7 +122,7 @@ Defeat **all seven** guardian echoes to unlock one final endgame level: **The Co
 | Bonus Life | Adds one life |
 | Checkpoint | Sets the player's recovery point |
 
-## Level badges and player profile
+Size upgrades (Sea Berry and Golden Krill) replace one another. Bubble Shell is a separate defensive layer: collecting it before or after a size upgrade preserves the enlarged Orca. When the shield absorbs a hit, only protection is consumed; the size and jump boost remain until power-ups are explicitly cleared during recovery.\n\n## Level badges and player profile
 
 Every level has a dedicated badge collectible placed along its platform route. Collecting it adds that level's badge to the profile collection.
 
