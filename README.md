@@ -42,7 +42,7 @@ Each realm has its own guardian encounter at the end of its three-level chapter.
 
 ## Enemies and guardians
 
-The game features **eight regular enemy types**, **seven campaign guardians**, and **seven empowered guardian echoes** in the secret bonus campaign. Regular enemies patrol, pursue or attack using their own movement patterns; guardians are larger set-piece encounters with dedicated attack logic.
+The game features **15 regular enemy types**, **seven campaign guardians**, and **seven empowered guardian echoes** in the secret bonus campaign. Regular enemies patrol, pursue or attack using their own movement patterns; guardians are larger set-piece encounters with dedicated attack logic.
 
 ### Regular enemies
 
@@ -56,8 +56,15 @@ The game features **eight regular enemy types**, **seven campaign guardians**, a
 | **Undertow Eel** | Violet ribbon-bodied eel with swept fins and a glowing lure | Circles in the water, signals its target, then lunges toward the player's last position |
 | **Bubble Mine** | Pink floating orb with a scalloped shell rim and a pulsing core | Bobs in place and releases a six-direction burst of slow bubbles when the player approaches |
 | **Frost Wisp** | Pale-blue spirit with an icy crown and a bright central eye | Drifts, briefly vanishes, reappears near the player and fires a three-shard ice fan |
+| **Angelfish** | Golden tropical fish with tall fins and vertical markings | Slow, gentle hovering patrol |
+| **Clownfish** | Orange fish with bright white bands | Quick zigzag movement with frequent direction changes |
+| **Piranha** | Red fish with visible teeth and a sharp tail | Patrols and snaps at nearby players with a short bite |
+| **Swordfish** | Streamlined blue fish with a long pointed bill | Telegraphs and launches a targeted charge |
+| **Lionfish** | Purple-red fish with long striped venom spines | Fires a three-projectile spine fan |
+| **Lanternfish** | Deep-sea fish with a glowing lure | Fires a single luminous projectile |
+| **Barracuda** | Long blue predator with a narrow head and sharp teeth | Hunts at range and dashes toward the player after a wind-up |
 
-All regular enemies are dangerous on contact. A well-timed downward stomp defeats them. Keep moving when ranged enemies begin an attack, and watch for the wind-up before lunges, bursts and blink attacks.
+Fish are introduced progressively from level 2 through level 19; the full encounter progression and save-state details are documented in [Enemy Types and Encounter Progression](docs/ENEMIES.md).\n\nAll regular enemies are dangerous on contact. A well-timed downward stomp defeats them. Keep moving when ranged enemies begin an attack, and watch for the wind-up before lunges, bursts and blink attacks.
 
 ### The seven campaign guardians
 
