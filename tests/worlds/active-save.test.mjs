@@ -368,6 +368,7 @@ test('world snapshot validation requires bonus and finale stage IDs to match the
 
     game.progression.unlockBonusCampaign();
     for (let index = 1; index <= 7; index++) game.progression.completeBonusLevel(index);
+    game.progression.unlockAllLevels();
     game.startFinalLevel();
     const wrongFinaleLevel = game.world.serializeState();
     wrongFinaleLevel.level = 18;
