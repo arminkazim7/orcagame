@@ -136,7 +136,19 @@ export class Orca {
     ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-w*.25,-h*.35,-w*.46,-h*.08);ctx.stroke();
     ctx.strokeStyle=c.body;ctx.lineWidth=h*.37;
     ctx.beginPath();ctx.moveTo(-w*.05,-h*.06);ctx.quadraticCurveTo(-w*.24,-h*.34,-w*.43,-h*.08);ctx.stroke();
-    for(let i=0;i<5;i++){ctx.strokeStyle=i%2===0?'#d8d1bd':c.patch;ctx.lineWidth=h*.105;ctx.beginPath();ctx.arc(-w*(.13+i*.065),-h*(.17-i*.025),h*.19,0,Math.PI*2);ctx.stroke();}
+    // Broad curved bands follow the tail instead of looking like spots.
+    for(let i=0;i<5;i++){
+      const tx=-w*(.105+i*.066), ty=-h*(.13-i*.018);
+      ctx.strokeStyle=i%2===0?'#e7e0d1':'#26232b';
+      ctx.lineWidth=h*.105;ctx.beginPath();
+      ctx.ellipse(tx,ty,h*.145,h*.19,-.48,0,Math.PI*2);ctx.stroke();
+    }
+    // Uneven fur tufts give the tail its plush, brush-like silhouette.
+    ctx.fillStyle=c.fin;
+    for(let i=0;i<7;i++){
+      const tx=-w*(.12+i*.048), ty=-h*(.30-i*.014);
+      ctx.beginPath();ctx.moveTo(tx-h*.09,ty+h*.05);ctx.quadraticCurveTo(tx-h*.015,ty-h*.13,tx+h*.09,ty-h*.02);ctx.quadraticCurveTo(tx+h*.025,ty+h*.07,tx-h*.09,ty+h*.05);ctx.fill();
+    }
     ctx.fillStyle=c.fin;ctx.beginPath();ctx.arc(-w*.45,-h*.08,h*.13,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.restore();
 
@@ -165,14 +177,20 @@ export class Orca {
 
     // Side-profile head: rear ear, rounded skull and a forward-projecting muzzle.
     ctx.fillStyle=c.fin;ctx.beginPath();
-    ctx.moveTo(-w*.30,-h*.22);ctx.quadraticCurveTo(-w*.39,-h*.52,-w*.22,-h*.55);
-    ctx.quadraticCurveTo(-w*.04,-h*.57,w*.00,-h*.32);
-    ctx.quadraticCurveTo(w*.20,-h*.43,w*.31,-h*.20);
+    ctx.moveTo(-w*.30,-h*.22);
+    // Two upright, pointed ears are a defining raccoon silhouette feature.
+    ctx.quadraticCurveTo(-w*.42,-h*.43,-w*.31,-h*.62);
+    ctx.quadraticCurveTo(-w*.16,-h*.60,-w*.12,-h*.43);
+    ctx.quadraticCurveTo(-w*.02,-h*.62,w*.10,-h*.58);
+    ctx.quadraticCurveTo(w*.22,-h*.49,w*.20,-h*.31);
+    ctx.quadraticCurveTo(w*.29,-h*.34,w*.31,-h*.20);
     ctx.quadraticCurveTo(w*.47,-h*.13,w*.48,-h*.005);
     ctx.quadraticCurveTo(w*.45,h*.13,w*.25,h*.13);
     ctx.quadraticCurveTo(-w*.04,h*.17,-w*.22,h*.10);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.fin;ctx.beginPath();ctx.arc(-w*.22,-h*.34,h*.145,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.patch;ctx.beginPath();ctx.arc(-w*.22,-h*.34,h*.095,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    // Pale inner ear triangles sit inside the pointed outer ear shapes.
+    ctx.fillStyle=c.patch;ctx.beginPath();ctx.moveTo(-w*.34,-h*.43);ctx.quadraticCurveTo(-w*.32,-h*.55,-w*.24,-h*.47);ctx.closePath();ctx.fill();
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.moveTo(-w*.02,-h*.43);ctx.quadraticCurveTo(w*.04,-h*.55,w*.12,-h*.43);ctx.closePath();ctx.fill();
+    ctx.fillStyle=c.patch;ctx.beginPath();ctx.moveTo(w*.015,-h*.43);ctx.quadraticCurveTo(w*.045,-h*.50,w*.085,-h*.43);ctx.closePath();ctx.fill();
 
     // Dark raccoon eye mask, with one clearly visible side-facing eye.
     ctx.fillStyle=c.fin;ctx.beginPath();
