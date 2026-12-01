@@ -34,7 +34,7 @@ Tests are stored in the repository-level `tests/` directory. The standalone HTML
 
 - `main.js`, `game-state.js`, `game-config.js` — runtime composition and shared configuration
 - `player/` — Orca, Raccoon and Octopus player rendering, physics, animation and projectiles
-- `worlds/` — 15-level campaign and world lifecycle
+- `worlds/` — 21-level campaign and world lifecycle
 - `enemies/` — enemy and boss encounters
 - `progression/` — score, lives, checkpoints, power-ups and unlocks
 - `ui/` — menus, character selection, map, HUD, recovery and victory screens

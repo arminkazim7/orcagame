@@ -20,6 +20,8 @@ Terrain uses separated solid floor sections and one-way platforms. Gaps between 
 
 Enemy spawn points refer to authored coordinates and platform indices. The encounter system retains difficulty-based enemy counts and type selection, while using authored spawn coordinates when they are available.
 
+The encounter roster has 15 regular types, introduced progressively from level 2 through level 19. Fish-specific movement/attack state is validated and persisted in portable saves; see `docs/ENEMIES.md` for the type roster, introduction gates, behavior and the checklist for adding new enemy types.
+
 ## Adding or changing a level
 
 When adding a regular level:

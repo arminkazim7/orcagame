@@ -18,10 +18,10 @@ The canonical configuration is `src/game-config.js`:
 
 | Area | Current implementation | Verification / remaining gap |
 |---|---|---|
-| Runtime / composition | `src/main.js` composes player, progression, audio, save, UI and campaign world systems under one application loop. | Node tests and syntax/build checks are available. Browser acceptance remains outstanding. |
+| Runtime / composition | `src/main.js` composes player, progression, audio, save, UI and campaign world systems under one application loop. | Node tests, repository-wide syntax checks and build checks are available. Browser acceptance remains outstanding. |
 | Player / characters | Orca, Raccoon and Octopus share the player runtime with character-specific animation and victory moves. | Automated player tests; verify animation appearance and character movement in browser. |
 | Worlds / levels | `src/worlds/WorldSystem.js` manages 21 campaign levels, seven world themes, bonus echoes and the final Convergence stage. | Automated level/layout/runtime tests; visual level-by-level review remains outstanding. |
-| Enemies / bosses | Eight regular enemy types, seven campaign guardians, seven empowered echo encounters and the Primordial Convergence finale. | Automated encounter tests; verify collision, combat feel and every boss pattern in browser. |
+| Enemies / bosses | Fifteen regular enemy types (including seven fish), seven campaign guardians, seven empowered echo encounters and the Primordial Convergence finale. | Automated encounter tests; verify collision, combat feel and every boss pattern in browser. |
 | Progression | Lives, score milestones, checkpoints, power-ups, difficulty records, campaign badges, boss progression, bonus unlocks and final-stage completion. | Automated unit/integration tests; verify progression end-to-end in browser. |
 | UI / map | Setup, character selection, Expedition Atlas, HUD, pause, profile/badges, victory, recovery, save/load and touch controls. | DOM tests; browser visual, keyboard, accessibility and device acceptance outstanding. |
 | Audio | Synthesized music/effects, guardian tracks, bonus-stage remixes and Convergence music are integrated with runtime events. | Automated audio tests; real-browser audio activation and playback remain unverified. |

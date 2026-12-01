@@ -159,9 +159,9 @@ test('life state round-trips the persistent death count', () => {
 
 
 test('canonical boss IDs unlock and defeat tracking match spawned boss IDs', () => {
-  const bossIds = ['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan'];
-  const unlocks = {3:['coral-warden'],6:['ruin-colossus'],9:['abyss-emperor'],12:['kelp-guardian'],15:['ice-leviathan']};
-  const p = new ProgressionManager({totalLevels:15,bossUnlocks:unlocks});
+  const bossIds = ['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan','hadal-sovereign','frost-jotunn'];
+  const unlocks = {3:['coral-warden'],6:['ruin-colossus'],9:['abyss-emperor'],12:['kelp-guardian'],15:['ice-leviathan'],18:['hadal-sovereign'],21:['frost-jotunn']};
+  const p = new ProgressionManager({totalLevels:21,bossUnlocks:unlocks});
   for (const [level,id] of Object.entries(unlocks)) {
     p.completeLevel({level:Number(level),bossId:id[0]});
     assert.ok(p.unlockedBosses.includes(id[0]), `boss unlock ${id[0]} at level ${level}`);

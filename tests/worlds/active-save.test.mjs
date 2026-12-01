@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
+import { createEnemy } from '../../src/enemies/entities.js';
 
 test('portable save restores active level, player position, collectibles and boss encounter', async () => {
   const game = createGameRuntime({ audioEnabled: false });
@@ -305,6 +306,8 @@ test('malformed finale completion lists are rejected without throwing', () => {
   try {
     game.progression.unlockAllLevels();
     game.startLevel(21);
+    // This test targets malformed progression metadata, not random encounter composition.
+    game.world.encounters.clearEnemies();
     const save = game.saves.createSave();
     save.gameplayState.world.finalStage = true;
     save.progression.bonusCampaignUnlocked = true;
@@ -313,4 +316,43 @@ test('malformed finale completion lists are rejected without throwing', () => {
     assert.equal(result.valid, false);
     assert.ok(result.errors.length > 0);
   } finally { game.dispose(); }
+});
+
+
+test('portable save/load preserves all seven fish-specific AI state fields', async () => {
+  const source = createGameRuntime({ audioEnabled: false });
+  const target = createGameRuntime({ audioEnabled: false });
+  const types = ['angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'];
+  try {
+    source.startLevel(1);
+    source.world.encounters.clearEnemies();
+    const level = source.world.level;
+    let id = 1000;
+    const fish = types.map(type => createEnemy(type, 200 + id, 280, {
+      level: 1, difficulty: 'easy', platform: level.platforms[0], rng: () => 0.5, idFactory: () => id++
+    }));
+    const byType = Object.fromEntries(fish.map(e => [e.type, e]));
+    byType.clownfish.zigzagTimer = 0.17;
+    byType.piranha.biteState = 'bite'; byType.piranha.biteTimer = 0.22; byType.piranha.biteVx = 71; byType.piranha.biteVy = -12;
+    byType.swordfish.chargeState = 'windup'; byType.swordfish.chargeTimer = 0.31; byType.swordfish.chargeTargetX = 701; byType.swordfish.chargeTargetY = 333;
+    byType.lionfish.spineTimer = 0.19;
+    byType.lanternfish.lureTimer = 0.23;
+    byType.barracuda.chaseState = 'windup'; byType.barracuda.chaseTimer = 0.29; byType.barracuda.chaseTargetX = 690; byType.barracuda.chaseTargetY = 310;
+    const encounter = source.world.encounters.serializeEncounter();
+    encounter.enemies = fish;
+    source.world.encounters.restoreEncounter(encounter);
+    const save = source.saves.createSave();
+    const savedEnemies = save.gameplayState.world.encounter.enemies;
+    assert.equal(savedEnemies.length, 7);
+    for (const type of types) assert.ok(savedEnemies.some(e => e.type === type), type);
+    const loaded = await target.saves.loadSave(JSON.stringify(save));
+    assert.equal(loaded.loaded, true, loaded.errors?.join('; '));
+    const restored = Object.fromEntries(target.world.encounters.getEnemiesForCollision().map(e => [e.type, e]));
+    assert.equal(restored.clownfish.zigzagTimer, 0.17);
+    assert.deepEqual([restored.piranha.biteState,restored.piranha.biteTimer,restored.piranha.biteVx,restored.piranha.biteVy],['bite',0.22,71,-12]);
+    assert.deepEqual([restored.swordfish.chargeState,restored.swordfish.chargeTimer,restored.swordfish.chargeTargetX,restored.swordfish.chargeTargetY],['windup',0.31,701,333]);
+    assert.equal(restored.lionfish.spineTimer,0.19);
+    assert.equal(restored.lanternfish.lureTimer,0.23);
+    assert.deepEqual([restored.barracuda.chaseState,restored.barracuda.chaseTimer,restored.barracuda.chaseTargetX,restored.barracuda.chaseTargetY],['windup',0.29,690,310]);
+  } finally { source.dispose(); target.dispose(); }
 });
