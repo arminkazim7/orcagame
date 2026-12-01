@@ -7,6 +7,7 @@ import { SaveManager } from './save/index.js';
 import { AudioManager } from './audio/index.js';
 import { createUIManager } from './ui/index.js';
 import { WorldSystem } from './worlds/WorldSystem.js';
+import { bindWorldEvents } from './ui/bindWorldEvents.js';
 import { FixedStepper } from './engine/FixedStepper.js';
 
 const { totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES } = GAME_CONFIG.progression;
@@ -117,13 +118,13 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     onInput?.(action);
   };
   const runtime = { get profile() { return playerProfile; }, get player() { return player; }, get state() { return state; }, get progression() { return progression; }, get score() { return score; }, get lives() { return lives; }, get powerUps() { return powerUps; }, get saves() { return saves; }, get audio() { return audio; }, get world() { return world; } };
-  world = new WorldSystem({ canvas, player, state, events: bus, progression, score, lives, powerUps, checkpoints, profile: playerProfile, ui: null });
+  world = new WorldSystem({ canvas, player, state, events: bus, progression, score, lives, powerUps, checkpoints, profile: playerProfile });
   const startLevel = level => { input.releaseAll(); const result = world.startLevel(level); onStartLevel?.(level); return result; };
   const startBonusLevel=index=>{input.releaseAll();const result=world.startBonusLevel(index);onStartBonusLevel?.(index);return result;};
   const startFinalLevel=()=>{input.releaseAll();return world.startFinalLevel();};
   const returnToMenu = () => { world.stop(); onMainMenu?.(); };
   ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
-  world.ui = ui;
+  const unbindUi = bindWorldEvents(bus, ui);
   ui?.showMainMenu();
     const keyTarget = typeof document !== 'undefined' ? document : (typeof window !== 'undefined' ? window : null);
   const blurTarget = typeof window !== 'undefined' ? window : keyTarget;
@@ -189,6 +190,6 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; stepper.reset(); raf = requestAnimationFrame(frame); return true; },
     stop() { running = false; if (raf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); raf = null; previous = null; input.releaseAll(); },
     async unlockAudio() { return audio?.unlockAudio(); },
-    dispose() { this.stop(); keyTarget?.removeEventListener('keydown', onKeyDown, { capture: true }); keyTarget?.removeEventListener('keyup', onKeyUp, { capture: true }); blurTarget?.removeEventListener('blur', onBlur); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); world.dispose(); ui?.dispose?.(); audio?.dispose?.(); bus.clear(); }
+    dispose() { this.stop(); keyTarget?.removeEventListener('keydown', onKeyDown, { capture: true }); keyTarget?.removeEventListener('keyup', onKeyUp, { capture: true }); blurTarget?.removeEventListener('blur', onBlur); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); unbindUi(); world.dispose(); ui?.dispose?.(); audio?.dispose?.(); bus.clear(); }
   };
 }

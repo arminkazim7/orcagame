@@ -13,7 +13,7 @@ const allBadgeIds = () => Array.from({ length: CAMPAIGN.totalLevels }, (_, i) =>
 export class WorldSystem {
   #playerRect = { x: 0, y: 0, w: 0, h: 0 };
 
-  constructor({ canvas, player, state, events, progression, score, lives, powerUps, checkpoints, profile = null, ui }) {
+  constructor({ canvas, player, state, events, progression, score, lives, powerUps, checkpoints, profile = null }) {
     this.canvas = canvas;
     this.player = player;
     this.state = state;
@@ -24,7 +24,6 @@ export class WorldSystem {
     this.powerUps = powerUps;
     this.checkpoints = checkpoints;
     this.profile = profile;
-    this.ui = ui;
     this.level = null;
     this.collectibleState = new Set();
     this.cameraX = 0;
@@ -36,7 +35,7 @@ export class WorldSystem {
     this.fallRecoveryMs = 0;
     this.encounters = new EncounterSystem(events);
     this.renderer = new LevelRenderer();
-    this.combat = new CombatResolver({ events, lives, state, player, getUi: () => this.ui, getLevel: () => this.level });
+    this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     this.playerCombatant = {
       getBounds: () => ({ x: player.x, y: player.y, w: player.width, h: player.height }),
       get x() { return player.x; },
@@ -143,8 +142,7 @@ export class WorldSystem {
       spawnPoints: level.enemySpawnPoints
     });
     const label = isFinal ? 'FINAL' : this.levelLabel;
-    this.ui?.showGameplay?.({ level: label, world: level.world.name });
-    this.ui?.updateHUD?.({ level: label, world: level.world.name, difficulty: this.progression.difficulty });
+    this.events.emit('world.entered', { level: label, world: level.world.name, difficulty: this.progression.difficulty });
     return level;
   }
 
@@ -257,7 +255,7 @@ export class WorldSystem {
     this.hudElapsed += dt;
     if (this.hudElapsed >= 0.25) {
       this.hudElapsed = 0;
-      this.ui?.updateHUD?.({
+      this.events.emit('hud.updated', {
         level: this.levelLabel, world: level.world.name,
         difficulty: this.progression.difficulty,
         bossHealth: boss && !boss.defeated ? boss.health / boss.maxHealth * 100 : null
@@ -301,11 +299,12 @@ export class WorldSystem {
   showCompletionScreen(bossId = this.level?.boss?.id ?? null) {
     if (!this.level || !this.completed) return false;
     const level = this.level, playerName = this.player.name;
-    if (level.finalStage) this.ui?.showFinalEnding?.({ playerName, convergence: true });
-    else if (level.bonus) this.ui?.showBonusVictory?.({ bonusIndex: level.bonusIndex, bossId, playerName });
-    else if (level.number === CAMPAIGN.totalLevels) this.ui?.showFinalEnding?.({ playerName });
-    else if (bossId) this.ui?.showBossVictory?.({ level: level.number, bossId, playerName });
-    else this.ui?.showVictory?.({ level: level.number, playerName });
+    const screen = level.finalStage ? { kind: 'final-ending', playerName, convergence: true }
+      : level.bonus ? { kind: 'bonus-victory', bonusIndex: level.bonusIndex, bossId, playerName }
+      : level.number === CAMPAIGN.totalLevels ? { kind: 'final-ending', playerName }
+      : bossId ? { kind: 'boss-victory', level: level.number, bossId, playerName }
+      : { kind: 'victory', level: level.number, playerName };
+    this.events.emit('level.completionScreen', screen);
     return true;
   }
 
