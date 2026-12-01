@@ -66,7 +66,7 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     else if (level >= 7 && roll < 0.48) type = 'electricRay';
     else if (level >= 6 && roll >= 0.60 && roll < 0.68) type = 'angelfish';
     else if (level >= 6 && roll < 0.60) type = 'razorfin';
-    else if (level >= 4 && level <= 5 && roll >= 0.78 && roll < 0.84) type = 'piranha';
+    else if (level >= 4 && roll >= 0.78 && roll < 0.84) type = 'piranha';
     else if (level >= 4 && roll < 0.78) type = 'shooter';
     else if (level >= 2 && roll >= 0.91 && roll < 0.95) type = 'clownfish';
     else if (level >= 2 && roll < 0.90) type = 'flyer';
