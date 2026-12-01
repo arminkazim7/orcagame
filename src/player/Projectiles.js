@@ -31,11 +31,12 @@ export class Projectiles {
       p.x += p.vx * dt;
       if (bounds && (p.x < bounds.left || p.x > bounds.right)) p.alive = false;
     }
-    this.items = this.items.filter(p => p.alive);
+    this.items = this.items.filter(p => p.alive && !p.consumed);
   }
 
   render(ctx) {
     for (const p of this.items) {
+      if (p.consumed) continue;
       const x = p.x;
       ctx.save();
       ctx.shadowColor = '#8ff7ff';

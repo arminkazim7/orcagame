@@ -149,7 +149,10 @@ export class SaveManager {
     if (input.checkpoint !== null) {
       const c = input.checkpoint;
       if (!isObject(c) || !Number.isFinite(c.x) || !Number.isFinite(c.y) || (c.id !== null && c.id !== undefined && (typeof c.id !== 'string' || c.id.length > 100)) || (c.level !== null && c.level !== undefined && !isInt(c.level, 1, p?.totalLevels ?? this.totalLevels))) fail('checkpoint is invalid');
-      else if (c.level != null && p?.currentLevel !== c.level) fail('checkpoint level must match current level');
+      else if (c.level != null) {
+        const activeLevel = input.gameplayState?.world?.level ?? p?.currentLevel;
+        if (activeLevel !== c.level) fail('checkpoint level must match current level');
+      }
     }
     if (isObject(input.gameplayState) && input.gameplayState.world !== undefined && input.gameplayState.world !== null) {
       const world = input.gameplayState.world;

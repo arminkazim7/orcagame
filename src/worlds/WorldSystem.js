@@ -43,14 +43,16 @@ export class WorldSystem {
       get y() { return player.y; },
       get vx() { return player.vx; },
       get vy() { return player.vy; },
-      isInvulnerable: () => player.isInvulnerable,
+      // Only timed grace blocks hits; a shield must reach takeDamage() to absorb one.
+      isInvulnerable: () => player.invulnerabilityMs > 0,
       onDamaged: (amount, source) => player.takeDamage({ emitEvent: false, source })
     };
     this.unsubscribers = [
       events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
       events.on('enemy.stomped', () => { this.player.vy = -300; this.player.grounded = false; }),
-      events.on('boss.defeated', event => this.#completeLevel(this.level?.boss?.id ?? event?.bossId)),
-      events.on('player.recovered', () => this.#respawnAtStart(TUNING.respawn))
+      // Progression can emit boss.defeated independently; only the active level's boss completes it.
+      events.on('boss.defeated', event => { if (this.level?.boss && (!event?.bossId || event.bossId === this.level.boss.id)) this.#completeLevel(this.level.boss.id); }),
+      events.on('player.recovered', () => this.#respawnAtStart(TUNING.respawn, { useCheckpoint: true }))
     ];
 
   }
@@ -69,10 +71,17 @@ export class WorldSystem {
     return rect;
   }
 
-  #respawnAtStart({ invulnerableMs, freezeMs }) {
+  #respawnAtStart({ invulnerableMs, freezeMs }, { useCheckpoint = false } = {}) {
     if (!this.level) return;
-    const level = this.level, x = level.start.x;
-    const floor = level.platforms.find(platform => !platform.oneWay && x + this.player.width > platform.x && x < platform.x + platform.w);
+    const level = this.level;
+    const checkpoint = useCheckpoint ? this.checkpoints?.serialize?.() : null;
+    let x = level.start.x, floor = null;
+    if (checkpoint && (checkpoint.level == null || checkpoint.level === level.number)) {
+      const feet = checkpoint.y + this.player.height - 2;
+      floor = level.platforms.filter(platform => checkpoint.x + this.player.width > platform.x && checkpoint.x < platform.x + platform.w && platform.y >= feet).sort((a,b)=>a.y-b.y)[0] ?? null;
+      if (floor) x = checkpoint.x;
+    }
+    if (!floor) floor = level.platforms.find(platform => !platform.oneWay && x + this.player.width > platform.x && x < platform.x + platform.w) ?? null;
     this.player.x = x;
     this.player.y = floor ? floor.y - this.player.height : level.start.y;
     this.player.vx = 0; this.player.vy = 0;
@@ -102,6 +111,8 @@ export class WorldSystem {
     this.elapsed = 0;
     this.cameraX = 0;
     this.cameraY = 0;
+    this.fallRecoveryMs = 0;
+    this.hudElapsed = 0;
     this.state.status = 'playing';
     this.state.gameplay.paused = false;
     this.state.gameplay.elapsedSeconds = 0;
@@ -190,7 +201,7 @@ export class WorldSystem {
 
     // Authored hazards deal ordinary combat damage through the shared event bus.
     for (const hazard of level.hazards ?? []) {
-      if (!intersects(this.playerCombatant.getBounds(), hazard) || this.player.isInvulnerable) continue;
+      if (this.player.invulnerabilityMs > 0 || !intersects(this.#playerBounds(), hazard)) continue;
       if (this.player.takeDamage({ emitEvent: false, source: 'hazard' })) {
         this.events.emit('player.damaged', { amount: 1, source: 'hazard', hazardId: hazard.id, applied: true });
       }
@@ -234,7 +245,7 @@ export class WorldSystem {
 
     const boss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
     const exit = level.exit;
-    const atExit = intersects(this.playerCombatant.getBounds(), exit);
+    const atExit = intersects(this.#playerBounds(), exit);
     if (atExit && (!level.boss || boss?.defeatEventSent)) this.#completeLevel(level.boss?.id ?? null);
 
     this.hudElapsed += dt;
@@ -252,23 +263,40 @@ export class WorldSystem {
     if (this.completed || !this.level) return false;
     this.completed = true;
     const isCampaign = !this.level.finalStage && !this.level.bonus;
-    const result = this.level.finalStage ? this.progression.completeFinalStage() : this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
+    let result;
+    try {
+    result = this.level.finalStage ? this.progression.completeFinalStage() : this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
       level: this.level.number,
       difficulty: this.progression.difficulty,
       score: this.score.getScore(),
       time: this.elapsed,
       bossId
     });
+    } catch (error) {
+      this.completed = false;
+      throw error;
+    }
     this.state.status = 'victory';
-    if (result.newlyUnlocked?.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
+    if (isCampaign && this.level.number < CAMPAIGN.totalLevels) this.progression.setCurrentLevel(this.level.number + 1);
+    else if (result.newlyUnlocked?.length) this.progression.setCurrentLevel(result.newlyUnlocked[0]);
     const alreadyAnnounced = isCampaign && this.progression.events === this.events;
-    if (!alreadyAnnounced) this.events.emit('level.completed', result);
-    if (this.level.finalStage) this.ui?.showFinalEnding?.({playerName:this.player.name,convergence:true});
-    else if (this.level.bonus) this.ui?.showBonusVictory?.({bonusIndex:this.level.bonusIndex,bossId,playerName:this.player.name});
-    else if (this.level.number === GAME_CONFIG.progression.totalLevels) this.ui?.showFinalEnding?.({ playerName: this.player.name });
-    else if (bossId) this.ui?.showBossVictory?.({ level: this.level.number, bossId, playerName: this.player.name });
-    else this.ui?.showVictory?.({ level: this.level.number, playerName: this.player.name });
+    let announceError = null;
+    try { if (!alreadyAnnounced) this.events.emit('level.completed', result); } catch (error) { announceError = error; }
+    this.showCompletionScreen(bossId);
+    if (announceError) throw announceError;
     return result;
+  }
+
+  /** Re-display the correct completion screen after a completed save is loaded. */
+  showCompletionScreen(bossId = this.level?.boss?.id ?? null) {
+    if (!this.level || !this.completed) return false;
+    const level = this.level, playerName = this.player.name;
+    if (level.finalStage) this.ui?.showFinalEnding?.({ playerName, convergence: true });
+    else if (level.bonus) this.ui?.showBonusVictory?.({ bonusIndex: level.bonusIndex, bossId, playerName });
+    else if (level.number === CAMPAIGN.totalLevels) this.ui?.showFinalEnding?.({ playerName });
+    else if (bossId) this.ui?.showBossVictory?.({ level: level.number, bossId, playerName });
+    else this.ui?.showVictory?.({ level: level.number, playerName });
+    return true;
   }
 
   serializeState() {
@@ -321,6 +349,7 @@ export class WorldSystem {
       this.cameraX = 0;
       this.cameraY = 0;
       this.state.status = 'menu';
+      this.fallRecoveryMs = 0;
       this.state.gameplay.elapsedSeconds = 0;
       this.state.gameplay.cameraX = 0;
       return true;
@@ -336,6 +365,7 @@ export class WorldSystem {
     this.completed = snapshot.completed;
     this.bossEncounterStarted = Boolean(level.boss && snapshot.encounter.bosses.some(boss => boss.id === level.boss.id));
     this.hudElapsed = 0;
+    this.fallRecoveryMs = 0;
     this.state.status = this.completed ? 'victory' : 'playing';
     this.state.gameplay.elapsedSeconds = this.elapsed;
     this.state.gameplay.cameraX = this.cameraX;
@@ -358,6 +388,7 @@ export class WorldSystem {
 
   stop() {
     this.state.status = 'menu';
+    this.fallRecoveryMs = 0;
     this.state.gameplay.paused = true;
     this.level = null;
     this.collectibleState.clear();

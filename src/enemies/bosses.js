@@ -130,9 +130,9 @@ export function runBossPattern(boss, dt, api) {
       const speed=p.speed*(boss.phase===2?1.12:1);
       if(cycle===0){for(let i=-1;i<=1;i++)fireProjectile(cx,cy,Math.sign(px-cx||1)*speed,i*95,{owner:'enemy',damage:1,color:colors[0],gravity:180,ttl:5});}
       else if(cycle===1){const a=Math.atan2(py-cy,px-cx);for(let i=-2;i<=2;i++){const t=a+i*.22;fireProjectile(cx,cy,Math.cos(t)*speed,Math.sin(t)*speed,{owner:'enemy',damage:1,color:colors[1],gravity:0,ttl:5});}}
-      else if(cycle===2){boss.dashState={phase:'telegraph',timer:.55};boss.vx=Math.sign(px-cx||1)*360;fireProjectile(cx,cy,Math.sign(px-cx||1)*speed,0,{owner:'enemy',damage:1,color:colors[2],gravity:0,ttl:4});}
+      else if(cycle===2){boss.dashState={phase:'telegraph',timer:.55,auto:true};boss.vx=Math.sign(px-cx||1)*360;fireProjectile(cx,cy,Math.sign(px-cx||1)*speed,0,{owner:'enemy',damage:1,color:colors[2],gravity:0,ttl:4});}
       else if(cycle===3||cycle===5){const count=cycle===3?10:14;for(let i=0;i<count;i++){const a=2*Math.PI*i/count+(cycle===5?Math.PI/count:0);fireProjectile(cx,cy,Math.cos(a)*speed,Math.sin(a)*speed,{owner:'enemy',damage:1,color:colors[cycle],gravity:0,ttl:5});}}
-      else if(cycle===4){boss.x=Math.min(Math.max(px-boss.w/2,boss.arena.x+10),boss.arena.x+boss.arena.w-boss.w-10);for(let i=0;i<8;i++){const a=2*Math.PI*i/8;fireProjectile(cx,cy,Math.cos(a)*speed,Math.sin(a)*speed,{owner:'enemy',damage:1,color:colors[4],gravity:0,ttl:4});}}
+      else if(cycle===4){boss.x=Math.min(Math.max(px-boss.w/2,boss.arena.x+10),boss.arena.x+boss.arena.w-boss.w-10);const bx=boss.x+boss.w/2;for(let i=0;i<8;i++){const a=2*Math.PI*i/8;fireProjectile(bx,cy,Math.cos(a)*speed,Math.sin(a)*speed,{owner:'enemy',damage:1,color:colors[4],gravity:0,ttl:4});}}
       else {const a=Math.atan2(py-cy,px-cx);for(let i=-2;i<=2;i++){const t=a+i*.32;fireProjectile(cx,cy,Math.cos(t)*speed,Math.sin(t)*speed,{owner:'enemy',damage:1,color:colors[6],gravity:0,ttl:5});}for(let i=0;i<8;i++){const t=2*Math.PI*i/8;fireProjectile(cx,cy,Math.cos(t)*speed*.72,Math.sin(t)*speed*.72,{owner:'enemy',damage:1,color:colors[5],gravity:0,ttl:4});}}
       break;
     }

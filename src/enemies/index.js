@@ -380,6 +380,7 @@ function updateBoss(dt, world) {
     if (boss.dashState.timer <= 0) { boss.vx = 0; boss.dashState = null; }
   } else if (boss.dashState?.phase === 'telegraph') {
     boss.dashState.timer -= dt;
+    if (boss.dashState.auto && boss.dashState.timer <= 0) boss.dashState = { phase: 'dashing', timer: 0.45 };
   }
 
   runBossPattern(boss, dt, {

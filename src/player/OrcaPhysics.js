@@ -70,7 +70,7 @@ export class OrcaPhysics {
       orca.grounded = false;
       orca.vy = Math.max(80, orca.vy);
       hooks.onDropThrough?.();
-    } else if (jumpPressed && orca.grounded) {
+    } else if (jumpPressed && orca.grounded && !dropPressed) {
       orca.vy = -this.jumpVelocity * orca.jumpScale;
       orca.grounded = false;
       hooks.onJump?.();

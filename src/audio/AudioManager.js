@@ -48,7 +48,7 @@ const TRACKS=Object.freeze({
 
 const BOSS_TRACK_BY_ID = Object.freeze({
   'coral-warden':'boss-1','ruin-colossus':'boss-2','abyss-emperor':'boss-3',
-  'kelp-guardian':'boss-4','ice-leviathan':'boss-5','hadal-sovereign':'boss-6','frost-jotunn':'boss-7','primordial-convergence':'convergence','primordial-convergence':'boss-7',
+  'kelp-guardian':'boss-4','ice-leviathan':'boss-5','hadal-sovereign':'boss-6','frost-jotunn':'boss-7','primordial-convergence':'convergence',
   'coral-warden-ascendant':'echo-1','ruin-colossus-echo':'echo-2','abyss-emperor-void':'echo-3',
   'kelp-guardian-thorn':'echo-4','ice-leviathan-whiteout':'echo-5',
   'hadal-sovereign-pressure':'echo-6','frost-jotunn-ragnarok':'echo-7'

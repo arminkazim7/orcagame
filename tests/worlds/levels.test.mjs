@@ -145,7 +145,9 @@ test('boss identity, display name and world association share one canonical ID',
     ['ruin-colossus', 'Ruin Colossus', 'sunken-ruins'],
     ['abyss-emperor', 'Abyss Emperor', 'deep-sea-trench'],
     ['kelp-guardian', 'Kelp Guardian', 'kelp-forest'],
-    ['ice-leviathan', 'Ice Leviathan', 'arctic-ice-shelf'],\n    ['hadal-sovereign', 'Hadal Sovereign', 'hadal-depths'],\n    ['frost-jotunn', 'Frost Jötunn', 'nordic-realms']
+    ['ice-leviathan', 'Ice Leviathan', 'arctic-ice-shelf'],
+    ['hadal-sovereign', 'Hadal Sovereign', 'hadal-depths'],
+    ['frost-jotunn', 'Frost Jötunn', 'nordic-realms']
   ];
   for (const [id, name, worldId] of expected) {
     const definition = BOSS_DEFS[id];

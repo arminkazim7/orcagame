@@ -59,7 +59,10 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('bonusLife.collected', () => audio.playSound('bonusLife'));
     bus.on('player.damaged', () => audio.playSound('playerDamage'));
     bus.on('checkpoint.activated', () => audio.playSound('checkpoint'));
-    bus.on('level.started', ({bonus,bonusIndex,finalStage}) => finalStage ? audio.playConvergenceMusic() : bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic());
+    bus.on('level.started', ({bonus,bonusIndex,finalStage}) => {
+      audio.resumeAudio?.()?.catch?.(() => {});
+      return finalStage ? audio.playConvergenceMusic() : bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic();
+    });
     bus.on('boss.started', ({ bossId }) => audio.playBossMusic(bossId));
     bus.on('boss.damaged', () => audio.playSound('bossDamage'));
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
@@ -95,7 +98,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   bus.on('score.changed', ({ score: value }) => { state.player.score = value; });
   bus.on('life.gained', ({ lives: value }) => { state.player.lives = value; });
   bus.on('life.lost', ({ lives: value }) => { state.player.lives = value; });
-  bus.on('player.recovered', ({ lives: value, deathCount }) => { state.player.lives = value; state.player.deathCount = deathCount; });
+  bus.on('player.recovered', ({ lives: value, deathCount } = {}) => { if (typeof value !== 'number') return; state.player.lives = value; state.player.deathCount = deathCount; });
   bus.on('checkpoint.activated', checkpoint => { state.checkpoint = checkpoint; });
   bus.on('difficulty.changed', ({ difficulty }) => { state.progression.difficulty = difficulty; });
   bus.on('level.completed', result => { state.progression.currentLevel = Math.min(GAME_CONFIG.progression.totalLevels, result.level + 1); });
@@ -147,6 +150,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       input.releaseAll();
       if (world.level && !state.gameplay.paused) ui?.showPauseMenu?.();
       audio?.pauseAudio?.();
+    } else if (!world.level) {
+      audio?.resumeAudio?.()?.catch?.(() => {});
     }
   };
   keyTarget?.addEventListener('keydown', onKeyDown, true);
