@@ -4,8 +4,9 @@ const DEFINITIONS = Object.freeze({
   'bubble-shell': Object.freeze({ id: 'bubble-shell', name: 'Bubble Shell', size: 1, jump: 1, protectionHits: 1 })
 });
 const ALIASES = Object.freeze({ berry: 'sea-berry', 'sea berry': 'sea-berry', krill: 'golden-krill', 'golden krill': 'golden-krill', bubble: 'bubble-shell', 'bubble shell': 'bubble-shell' });
+const isSizeUpgrade = id => id === 'sea-berry' || id === 'golden-krill';
 
-/** Owns the single persistent, serializable power-up slot. No duration/timer exists. */
+/** Owns the persistent size-upgrade slot and the independent one-hit shield. */
 export class PowerUpManager {
   constructor({ player = null, events = null, state = null } = {}) {
     this.player = player;
@@ -13,11 +14,9 @@ export class PowerUpManager {
     this.active = null;
     this.protectionHits = 0;
     if (state) this.deserialize(state);
-    // Agent 2's Orca emits this when its own takeDamage() consumes the shield.
-    this._protectionListener = (event) => {
-      if (this.active && this.protectionHits > 0 && (!event?.powerUp || event.powerUp === DEFINITIONS[this.active].name)) {
-        this.protectionHits = 0; this.active = null;
-        this.#emit('powerup.consumed', { id: event?.powerUp ?? null, name: event?.powerUp ?? null });
+    this._protectionListener = event => {
+      if (this.protectionHits > 0 && (!event?.powerUp || !this.active || event.powerUp === DEFINITIONS[this.active].name)) {
+        this.#consumeShield(event?.powerUp ?? this.active);
       }
     };
     this.events?.on?.('player.protectionConsumed', this._protectionListener);
@@ -28,34 +27,47 @@ export class PowerUpManager {
     const id = this.#id(type);
     if (!id) throw new RangeError(`Unknown power-up: ${type}`);
     const previous = this.active;
-    this.active = id;
+    // Bubble Shell overlays the current size upgrade. Size pickups replace only
+    // the size tier; all pickups refresh the independent one-hit shield.
+    if (id !== 'bubble-shell') this.active = id;
+    else if (!this.active) this.active = id;
     this.protectionHits = 1;
-    this.applyPowerUp();
+    if (this.player?.applyPowerUp) this.player.applyPowerUp(id);
+    else this.#applyToPlayer();
     const result = this.getActivePowerUp();
-    this.#emit('powerup.collected', { ...result, replaced: previous });
+    this.#emit('powerup.collected', { ...result, collected: id, replaced: previous !== this.active ? previous : null });
+    this.#emit('powerup.applied', { ...DEFINITIONS[id], protectionHits: this.protectionHits });
     return result;
   }
   applyPowerUp() {
-    if (!this.active) { this.player?.clearPowerUp?.(); return null; }
+    this.#applyToPlayer();
+    if (!this.active) return null;
     const effect = DEFINITIONS[this.active];
-    if (this.player?.applyPowerUp) this.player.applyPowerUp(this.active);
-    else if (this.player) {
-      this.player.setSize?.(effect.size);
-      this.player.setJumpStrength?.(effect.jump);
-      this.player.activePowerUp = effect.name;
-      this.player.protectionHits = this.protectionHits;
-    }
     this.#emit('powerup.applied', { ...effect, protectionHits: this.protectionHits });
     return this.getActivePowerUp();
   }
-  consumeProtection() {
-    if (!this.active || this.protectionHits <= 0) return false;
-    const consumed = this.active;
+  #applyToPlayer() {
+    if (!this.player) return;
+    const effect = this.active ? DEFINITIONS[this.active] : null;
+    this.player.sizeScale = effect && isSizeUpgrade(this.active) ? effect.size : 1;
+    this.player.jumpScale = effect && isSizeUpgrade(this.active) ? effect.jump : 1;
+    this.player.protectionHits = this.protectionHits;
+    this.player.activePowerUp = effect?.name ?? null;
+    if (effect && this.player.setSize) this.player.setSize(this.player.sizeScale);
+    if (effect && this.player.setJumpStrength) this.player.setJumpStrength(this.player.jumpScale);
+  }
+  #consumeShield(source = this.active) {
+    if (this.protectionHits <= 0) return false;
     this.protectionHits = 0;
-    this.active = null;
-    this.player?.clearPowerUp?.();
-    this.#emit('powerup.consumed', { id: consumed, name: DEFINITIONS[consumed].name });
+    if (this.player) this.player.protectionHits = 0;
+    if (this.active === 'bubble-shell') this.active = null;
+    this.#emit('powerup.consumed', { id: typeof source === 'string' ? (this.#id(source) ?? source) : null,
+      name: typeof source === 'string' ? (DEFINITIONS[this.#id(source)]?.name ?? source) : null });
     return true;
+  }
+  consumeProtection() {
+    if (this.protectionHits <= 0) return false;
+    return this.#consumeShield(this.active);
   }
   clearPowerUp(reason = 'cleared') {
     const previous = this.active;
@@ -73,14 +85,8 @@ export class PowerUpManager {
     const id = this.#id(data.active ?? data.id);
     this.active = id;
     this.protectionHits = id ? Math.max(0, Math.min(1, Number(data.protectionHits ?? 1) || 0)) : 0;
-    if (this.protectionHits === 0) this.active = null;
-    const effect = this.active ? DEFINITIONS[this.active] : null;
-    if (this.player) {
-      this.player.activePowerUp = effect?.name ?? null;
-      this.player.protectionHits = this.protectionHits;
-      this.player.sizeScale = effect?.size ?? 1;
-      this.player.jumpScale = effect?.jump ?? 1;
-    }
+    if (this.protectionHits === 0 && id === 'bubble-shell') this.active = null;
+    this.#applyToPlayer();
     return this.getActivePowerUp();
   }
   deserialize(data = {}) { return this.restore(data); }
