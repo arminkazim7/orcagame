@@ -171,7 +171,6 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     const frameDt = previous === null ? 0 : (timestamp - previous) / 1000; previous = timestamp;
     if (!state.gameplay.paused) {
       stepper.advance(frameDt, stepDt => {
-        state.gameplay.elapsedSeconds += stepDt;
         for (const system of systems) system.update?.(stepDt, state, bus, input);
       }, () => !state.gameplay.paused);
     } else stepper.reset();

@@ -114,7 +114,6 @@ export class WorldSystem {
     this.hudElapsed = 0;
     this.state.status = 'playing';
     this.state.gameplay.paused = false;
-    this.state.gameplay.elapsedSeconds = 0;
     this.state.gameplay.cameraX = 0;
     this.checkpoints.clear();
     this.lives.levelStart = { ...level.start };
@@ -150,6 +149,10 @@ export class WorldSystem {
     if (this.progression.bonusCampaignUnlocked) return;
     if (allBadgeIds().every(n => badges.includes(n))) this.progression.unlockBonusCampaign({ source: 'all-badges', stages: CAMPAIGN.bonusStages });
   }
+
+  /** Level time lives in the shared gameplay state, so the HUD, saves and the world can never disagree. */
+  get elapsed() { return this.state.gameplay.elapsedSeconds; }
+  set elapsed(seconds) { this.state.gameplay.elapsedSeconds = seconds; }
 
   update(dt, state, events, input) {
     if (!this.level || this.completed || state.gameplay.paused) return;
@@ -359,7 +362,6 @@ export class WorldSystem {
       this.cameraY = 0;
       this.state.status = 'menu';
       this.fallRecoveryMs = 0;
-      this.state.gameplay.elapsedSeconds = 0;
       this.state.gameplay.cameraX = 0;
       return true;
     }
@@ -376,7 +378,6 @@ export class WorldSystem {
     this.hudElapsed = 0;
     this.fallRecoveryMs = 0;
     this.state.status = this.completed ? 'victory' : 'playing';
-    this.state.gameplay.elapsedSeconds = this.elapsed;
     this.state.gameplay.cameraX = this.cameraX;
     this.state.gameplay.paused = false;
     this.player.physics.gravity = level.gravity;
