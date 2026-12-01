@@ -103,6 +103,7 @@ test('all 21 campaign levels have concise world-specific introduction text',()=>
 test('choosing a campaign level shows its briefing before invoking the start callback',()=>{
   const root=new FakeRoot(),runtime=createGameRuntime({audioEnabled:false});let started=null;
   const ui=new UIManager({root,runtime,onStartLevel:level=>{started=level;}});
+  runtime.progression.unlockAllLevels();
   ui.showWorldMap();
   ui._click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'level',level:'4'}}:null}});
   assert.equal(started,null);
@@ -116,8 +117,9 @@ test('choosing a campaign level shows its briefing before invoking the start cal
 test('disabling level introductions in settings starts selected levels immediately',()=>{
   const root=new FakeRoot(),runtime=createGameRuntime({audioEnabled:false});let started=null;
   const ui=new UIManager({root,runtime,onStartLevel:level=>{started=level;}});
+  runtime.progression.unlockAllLevels();
   ui.showSettings();
-  ui._change({target:{name:'showLevelIntroductions',checked:false}});
+  ui._change({target:{name:'showLevelIntroductions',checked:false,matches:()=>false}});
   ui.showWorldMap();
   ui._click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'level',level:'7'}}:null}});
   assert.equal(started,7);
