@@ -184,3 +184,31 @@ test('raccoon and octopus render with the selected character palette', () => {
     assert.ok(roseColors.includes(PALETTES.rose.body), `${characterType} updates to rose body color`);
   }
 });
+
+
+test('raccoon animation has distinct buoyant idle, horizontal, swim-up and swim-down poses', () => {
+  const raccoon = new Orca({ characterType: 'raccoon' });
+  const idle = raccoon.animation.getMotionPose('idle');
+  const swim = raccoon.animation.getMotionPose('swim');
+  const up = raccoon.animation.getMotionPose('swimUp');
+  const down = raccoon.animation.getMotionPose('swimDown');
+  assert.notEqual(idle.rotation, up.rotation);
+  assert.notEqual(up.rotation, down.rotation);
+  assert.ok(up.bubbles && down.bubbles, 'vertical swimming adds a subtle bubble trail');
+  assert.notEqual(up.tail, down.tail);
+  raccoon.animation.update(.4);
+  const later = raccoon.animation.getMotionPose('swim');
+  assert.notEqual(swim.tail, later.tail, 'tail animation progresses over time');
+  assert.notEqual(swim.stroke, later.stroke, 'paddle animation progresses over time');
+});
+
+test('raccoon rendering remains palette-safe and animation pose does not alter hitbox', () => {
+  const raccoon = new Orca({ characterType: 'raccoon', color: 'gold' });
+  const dimensions = [raccoon.width, raccoon.height];
+  const pose = raccoon.animation.getMotionPose('swimDown');
+  assert.equal(pose.name, 'swimDown');
+  assert.deepEqual([raccoon.width, raccoon.height], dimensions);
+  raccoon.customize({ color: 'midnight' });
+  assert.equal(raccoon.color, 'midnight');
+  assert.deepEqual([raccoon.width, raccoon.height], dimensions);
+});
