@@ -1,12 +1,18 @@
 # Agent 8 — Save and Load
-**Owns:** `src/save/`
 
-Implement portable JSON Save/Load. Save version, player name/colour, difficulty, cheat status, unlocked/completed levels, Easy/Hard records, permanent Gold achievements, boss progression, score, lives, death counter, active power-up, checkpoint, next bonus-life threshold, and relevant current gameplay state.
+Own `src/save/`. `SaveManager.js` is composed by `createGameRuntime()` and receives the player, progression, lives, score, power-up, checkpoint, and profile managers, plus callbacks for gameplay-state capture/validation/restoration.
 
-Save generates a downloadable JSON file. Load uses a file picker.
+## Current save boundary
+Save data must remain compatible with the current configured campaign (21 regular levels, seven bonus stages, final-stage progress), three playable character types, difficulty records, permanent achievements, boss progression, score/lives/death count, power-up state, checkpoints, and relevant active gameplay/world state. The exact schema and version in `SaveManager.js` are authoritative.
 
-Validate version, required fields, numbers, level IDs, power-up IDs, malformed JSON, and progression consistency. Reject invalid files safely; never crash or create impossible state. Optional local storage may supplement but must not replace manual JSON.
+## Responsibilities
+- Maintain portable JSON save creation, download, file selection/load, validation, and safe application.
+- Validate version, required fields, finite numeric values, configured IDs, and progression consistency before mutating runtime state.
+- Preserve power-up serialization as `{ active, protectionHits }` and retain the independent shield/size-upgrade semantics.
+- Preserve world snapshot validation/restoration through callbacks supplied by `main.js`.
+- Reject malformed or incompatible data safely without leaving partially applied state.
 
-Expose documented APIs equivalent to `createSave`, `downloadSave`, `loadSave`, `validateSave`, `applySave`, and `getSaveVersion`.
-
-Deliver source, docs, automated round-trip tests, malformed-file tests, and incompatible-version tests.
+## Integration rules
+- Do not invent save fields based only on an older brief; inspect the current serializer and validator.
+- Keep manual JSON export/import as the supported portable path; treat browser storage as optional only if the implementation explicitly supports it.
+- Deliver round-trip, malformed-input, incompatible-version, and runtime restoration tests. Document the real schema/version and public methods.

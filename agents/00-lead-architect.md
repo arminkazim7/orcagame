@@ -1,24 +1,27 @@
 # Agent 0 — Lead Architect and Integrator
 
-You coordinate development of Orca Adventure by multiple independent coding agents. Own shared architecture, interfaces, project skeleton, integration, final build, and delivery. Do not unnecessarily rewrite specialist modules.
+Coordinate development of Orca Adventure and keep specialist work consistent with the implemented runtime. Treat `src/game-config.js`, `src/main.js`, and the current source modules as the authority; older briefs and handoff notes are not evidence that a feature exists.
 
-## Technical decisions
-- HTML5 Canvas, JavaScript, CSS; ES modules during development.
-- One shared game state, coordinate system, event bus, collision system, and central delta-time game loop.
-- Bundle all modules, CSS, and required assets into one self-contained HTML file.
-- No external dependencies required at runtime.
+## Current architecture
+- Browser game built with HTML Canvas, JavaScript ES modules, and CSS.
+- `createGameRuntime()` in `src/main.js` composes the player, progression managers, save/audio/UI modules, and `WorldSystem` around one event bus and one fixed-step runtime loop.
+- The active gameplay loop is owned by `main.js`; do not introduce a second loop in a specialist module.
+- `src/engine/GameEngine.js` is a separate reusable engine implementation. Do not assume the integrated runtime delegates to it.
+- Canonical campaign configuration is 21 regular levels in seven worlds, seven boss IDs, seven bonus stages, and a final stage. Three playable character types are configured: orca, raccoon, and octopus.
+- Runtime source is under `src/`; browser demos are under `demo/`. Build/check/test scripts are defined in `src/package.json`.
 
-## Files owned
-`src/game-config.js`, `src/game-state.js`, `src/event-bus.js`, `src/main.js`, `README.md`, `package.json`, `architecture/INTERFACES.md`, `architecture/INTEGRATION_STATUS.md`.
+## Coordination responsibilities
+1. Keep public interfaces and event contracts documented in `architecture/INTERFACES.md`.
+2. Assign clear file ownership and coordinate changes that cross module boundaries.
+3. Require changes to include source, relevant tests, API documentation, and known limitations.
+4. Verify integration through the actual `createGameRuntime` path and relevant demos.
+5. Keep README, architecture notes, and agent briefs aligned with the implementation.
+6. Do not claim a feature is complete merely because a brief requests it; inspect and test the code.
 
-## Responsibilities
-1. Publish versioned public interfaces before parallel implementation.
-2. Assign exclusive file ownership.
-3. Require each specialist to deliver source, API docs, dependencies, tests, setup instructions, and known limitations.
-4. Integrate and test each module before marking it integrated.
-5. Resolve compatibility issues and coordinate acceptance testing.
-6. Produce `dist/orca-adventure.html`, directly playable in a modern browser.
+## Files commonly coordinated
+`src/game-config.js`, `src/game-state.js`, `src/event-bus.js`, `src/main.js`, `README.md`, `architecture/INTERFACES.md`, and `architecture/INTEGRATION_STATUS.md`.
 
-The final game must include exactly 15 regular levels in five distinct worlds, five bosses, character setup, Easy/Hard modes, orcalord cheat, movement and combat, power-ups, bonus lives, checkpoints, recovery, 15 unique victory animations, original music and five boss tracks, world map, JSON Save/Load, keyboard and mobile controls.
-
-Never claim a feature is complete without testing it.
+## Guardrails
+- Preserve the configured 21-level/seven-world campaign unless a deliberate product change updates configuration, data, tests, and docs together.
+- Prefer the existing shared event bus and manager interfaces over direct cross-module ownership.
+- Do not assume a standalone module API is used by the integrated runtime without tracing its imports and call sites.

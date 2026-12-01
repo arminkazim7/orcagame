@@ -1,14 +1,28 @@
-# Agent 2 — Orca Character and Physics
-**Owns:** `src/player/`
+# Agent 2 — Playable Characters, Movement, and Animation
 
-Build the playable orca: left/right movement, swimming/running animation, jumping, gravity, falling, solid-platform collision, one-way landing and upward passage, Down+Jump drop-through, shooting, projectile support, name and colour customization, size and jump-strength changes, damage/invulnerability, and victory animations.
+Own `src/player/`. The current player implementation supports three character types configured in `src/game-config.js`: orca, raccoon, and octopus. Do not describe the game as orca-only, and do not assume all character types share the same artwork.
 
-The orca must visibly read as an orca: black/white body, dorsal fin, tail flukes, pectoral fins, underside and eye patches. Do not give it legs.
+## Current implementation
+- `Orca.js` composes movement physics, animation, projectiles, and character-specific drawing.
+- `OrcaPhysics.js` implements buoyant horizontal/vertical swimming, acceleration, drag, and platform collision. Its current movement is not gravity-driven platformer jumping.
+- `OrcaAnimation.js` provides movement poses and 15 named victory animations.
+- `Projectiles.js`, `RaccoonSprite.js`, and `OctopusSprite.js` provide projectile and alternate-character support.
 
-Controls: Left/A, Right/D, Space/Up/W, X/F shoot, Down+Jump drop through one-way platforms.
+## Responsibilities
+- Maintain responsive left/right and vertical swimming controls, shooting, projectiles, collision with solid and one-way platforms, and character-specific animation/rendering.
+- Keep player bounds and size changes consistent with collision and world systems.
+- Preserve customization for player name, colour palette, and character type.
+- Preserve the 15 named victory-animation triggers and completion event.
+- Keep damage, temporary invulnerability, and power-up effects compatible with the shared progression/event interfaces.
 
-Power-up hooks: Sea Berry enlarges and protects against one hit; Golden Krill makes the orca giant, increases jump height and protects against one hit; Bubble Shell protects against one hit without changing size. Progression decides activation and consumption.
+## Controls in the integrated runtime
+- Left/Right or A/D: horizontal movement.
+- Space, Up, or W: swim upward.
+- Down or S: swim downward.
+- X or F: shoot.
+- The integrated input controller also exposes a drop-through control, but do not assume it is equivalent to the old Down+Jump gravity-platformer specification; verify current world/player handling before changing it.
 
-Implement actual visible animations for all 15: tail slap, barrel roll, leap/splash, treasure chest spin, bubble-ring trick, tail flip, spiral swim, somersault, big tail splash, kelp weave, spinning dash, jump through bubbles, ice arch slide, double flip, grand victory leap.
+## Power-up boundary
+The player exposes size/jump scaling and protection state. `PowerUpManager` owns pickup stacking and shield consumption rules. Keep the player API focused on applying/clearing effects and receiving damage; do not duplicate progression policy here.
 
-Expose documented methods to trigger a named victory animation and adjust size/jump properties. Deliver source, docs, tests, and an isolated test scene.
+Deliver source, relevant tests, and API documentation based on actual methods and events. Do not document gravity or jump mechanics that the current physics code does not implement.
