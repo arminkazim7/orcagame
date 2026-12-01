@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Orca, VICTORY_ANIMATIONS, OrcaAnimation, OrcaPhysics, Projectiles } from '../../src/player/index.js';
+import { Orca, PALETTES, VICTORY_ANIMATIONS, OrcaAnimation, OrcaPhysics, Projectiles } from '../../src/player/index.js';
 
 const step = (orca, input, platforms, n = 1, dt = 1 / 60) => {
   for (let i = 0; i < n; i++) orca.update(dt, input, platforms);
@@ -142,4 +142,38 @@ test('named runtime actions drive movement, jump, shooting and drop-through touc
   const drops = []; const d = new Orca({ onEvent:name=>{if(name==='player.dropThrough')drops.push(name);} });
   const oneWay = [{x:0,y:200,width:300,height:12,oneWay:true}]; d.y=200-d.height; d.grounded=true;
   actions.shoot=false; actions.dropThrough=true; step(d,actions,oneWay,1); assert.equal(drops.length,1); assert.ok(d.vy>0,'drop-through action passes downward');
+});
+
+
+test('raccoon and octopus render with the selected character palette', () => {
+  const renderColors = player => {
+    const colors = [];
+    const gradient = { addColorStop() {} };
+    const ctx = new Proxy({}, {
+      get: (_target, key) => {
+        if (key === 'canvas') return { width: 960, height: 540 };
+        if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => gradient;
+        return () => {};
+      },
+      set: (_target, key, value) => {
+        if (key === 'fillStyle' || key === 'strokeStyle') colors.push(value);
+        return true;
+      }
+    });
+    player.render(ctx, 0);
+    return colors;
+  };
+
+  for (const characterType of ['raccoon', 'octopus']) {
+    const player = new Orca({ characterType, color: 'teal' });
+    const colors = renderColors(player);
+    assert.ok(colors.includes(PALETTES.teal.body), `${characterType} uses teal body color`);
+    assert.ok(colors.includes(PALETTES.teal.fin), `${characterType} uses teal fin color`);
+    if (characterType === 'octopus') {
+      assert.ok(colors.includes(PALETTES.teal.accent), 'octopus tentacles include the selected palette accent');
+    }
+    player.customize({ color: 'rose' });
+    const roseColors = renderColors(player);
+    assert.ok(roseColors.includes(PALETTES.rose.body), `${characterType} updates to rose body color`);
+  }
 });
