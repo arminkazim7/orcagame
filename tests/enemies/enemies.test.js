@@ -6,7 +6,7 @@ const BOSS_IDS = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardi
 const events = new EventBus();
 const encounters = new EncounterSystem(events);
 const { spawnEnemies, updateEnemies, spawnBoss, damageBoss, damageEnemy, updateBoss,
-  isBossDefeated, clearEnemies, configure, renderEnemies, serializeEncounter } = encounters;
+  isBossDefeated, clearEnemies, configure, renderEnemies, serializeEncounter, validateEncounterSnapshot } = encounters;
 
 // spawnEnemies places several enemies at once; keep only the first so tests count one interaction.
 function spawnSingle(options) {
@@ -180,8 +180,11 @@ test('undertow eel, bubble mine and frost wisp have unique attacks and valid sav
   const [eel]=spawnEnemies({level:8,difficulty:'easy',platforms,rng:()=>0.30});
   assert.equal(eel.type,'undertowEel');
   const eelPlayer=fakePlayer({x:eel.x+100,y:eel.y+10,w:20,h:30});
-  for(let i=0;i<30;i++) updateEnemies(0.1,world({player:eelPlayer,platforms}));
-  assert.notEqual(eel.lungeState,'cruise','eel should enter its telegraphed lunge cycle');
+  const eelPhases=new Set();
+  for(let i=0;i<30;i++){updateEnemies(0.1,world({player:eelPlayer,platforms}));eelPhases.add(eel.lungeState);}
+  // The eel returns to cruise (cooldown) after lunging, so check the phases it passed through, not the final state.
+  assert.ok(eelPhases.has('windup'),'eel telegraphs with a windup');
+  assert.ok(eelPhases.has('lunge'),'eel lunges after the windup');
 
   clearEnemies();
   const [mine]=spawnEnemies({level:10,difficulty:'easy',platforms,rng:()=>0.18});
