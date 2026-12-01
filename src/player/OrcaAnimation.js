@@ -59,7 +59,21 @@ export class OrcaAnimation {
     if (this.victory) return this.getVictoryPose();
     const phase = this.time * (state === 'swim' ? 9 : 4);
     const swim = state === 'swim', idle = state === 'idle', jump = state === 'jump', fall = state === 'fall';
-    if (this.characterType === 'raccoon') {\n      const swimUp=state==='swimUp', swimDown=state==='swimDown', moving=swim||swimUp||swimDown;\n      const cycle=this.time*(idle?2.2:8.5);\n      return { name:state, rotation:swimUp?-.22:swimDown?.20:jump?-.12:fall?.12:moving?Math.sin(cycle)*.07:Math.sin(cycle)*.025, tail:Math.sin(cycle*.72)*(idle?.20:moving?.82:.35), stroke:Math.sin(cycle)*.8, bob:idle?Math.sin(cycle)*1.1:Math.sin(cycle)*1.5, dy:moving?Math.sin(cycle)*1.4:idle?Math.sin(cycle)*.6:0, scale:1+Math.sin(cycle)*.012, bubbles:swimUp||swimDown, splash:false,rings:false,spin:false, paws:Math.sin(cycle+1)*.55, facing };\n    }
+    if (this.characterType === 'raccoon') {
+      const swimUp = state === 'swimUp', swimDown = state === 'swimDown', moving = swim || swimUp || swimDown;
+      const cycle = this.time * (idle ? 2.2 : 8.5);
+      return {
+        name: state,
+        rotation: swimUp ? -.22 : swimDown ? .20 : jump ? -.12 : fall ? .12 : moving ? Math.sin(cycle) * .07 : Math.sin(cycle) * .025,
+        tail: Math.sin(cycle * .72) * (idle ? .20 : moving ? .82 : .35),
+        stroke: Math.sin(cycle) * .8,
+        bob: idle ? Math.sin(cycle) * 1.1 : Math.sin(cycle) * 1.5,
+        dy: moving ? Math.sin(cycle) * 1.4 : idle ? Math.sin(cycle) * .6 : 0,
+        scale: 1 + Math.sin(cycle) * .012,
+        bubbles: swimUp || swimDown, splash: false, rings: false, spin: false,
+        paws: Math.sin(cycle + 1) * .55, facing
+      };
+    }
     if (this.characterType === 'octopus') return { name:state, rotation: jump?-.16:fall?.14:Math.sin(phase)*.06, tail:0, fin:0, dx:0, dy:swim?Math.sin(phase)*4:idle?Math.sin(phase)*2:0, scale:1, bubbles:swim, splash:false,rings:false,spin:false, tentacles:Math.sin(phase)*.65, curl:Math.sin(phase+1)*.4, facing };
     return { name: state, rotation: jump ? -0.12 : fall ? 0.12 : 0,
       tail: Math.sin(phase) * (idle ? .16 : .58), fin: Math.sin(phase + Math.PI / 2) * .22,
