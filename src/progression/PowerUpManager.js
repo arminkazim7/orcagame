@@ -60,7 +60,10 @@ export class PowerUpManager {
     if (this.protectionHits <= 0) return false;
     this.protectionHits = 0;
     if (this.player) this.player.protectionHits = 0;
-    if (this.active === 'bubble-shell') this.active = null;
+    if (this.active === 'bubble-shell') {
+      this.active = null;
+      if (this.player) this.player.activePowerUp = null;
+    }
     this.#emit('powerup.consumed', { id: typeof source === 'string' ? (this.#id(source) ?? source) : null,
       name: typeof source === 'string' ? (DEFINITIONS[this.#id(source)]?.name ?? source) : null });
     return true;
