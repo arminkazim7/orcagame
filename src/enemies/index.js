@@ -54,13 +54,18 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     const plat = point ? (platforms[point.platform] ?? platforms[0]) : platforms[i % platforms.length];
     const roll = rng();
     let type = 'walker';
-    if (level >= 16 && roll < 0.12) type = 'frostWisp';
-    else if (level >= 10 && roll < 0.24) type = 'bubbleMine';
-    else if (level >= 8 && roll < 0.36) type = 'undertowEel';
-    else if (level >= 7 && roll < 0.48) type = 'electricRay';
-    else if (level >= 6 && roll < 0.60) type = 'razorfin';
-    else if (level >= 4 && roll < 0.78) type = 'shooter';
-    else if (level >= 2 && roll < 0.90) type = 'flyer';
+    if (level >= 19 && roll < 0.10) type = 'barracuda';
+    else if (level >= 16 && roll < 0.18) type = 'frostWisp';
+    else if (level >= 14 && roll < 0.28) type = 'lanternfish';
+    else if (level >= 12 && roll < 0.38) type = 'lionfish';
+    else if (level >= 9 && roll < 0.48) type = 'swordfish';
+    else if (level >= 7 && roll < 0.58) type = 'electricRay';
+    else if (level >= 6 && roll < 0.68) type = 'angelfish';
+    else if (level >= 5 && roll < 0.76) type = 'razorfin';
+    else if (level >= 4 && roll < 0.84) type = 'piranha';
+    else if (level >= 3 && roll < 0.91) type = 'shooter';
+    else if (level >= 2 && roll < 0.97) type = 'clownfish';
+    else if (level >= 2) type = 'flyer';
     const margin = 20;
     const spanW = Math.max(plat.w - margin * 2, 10);
     const sectionVisit = spawnPoints.length ? Math.floor(i / spawnPoints.length) : 0;
@@ -77,7 +82,7 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
 
 /** Patrol + boundary turn + gravity/platform collision for one enemy. */
 function updateEnemyMovement(e, dt, world) {
-  const aerial = ['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'];
+  const aerial = ['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp','angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'];
   if (aerial.includes(e.type)) {
     e.t += dt;
     if (e.type === 'razorfin') {
@@ -86,6 +91,23 @@ function updateEnemyMovement(e, dt, world) {
       if (e.dashing) { e.dashDuration -= dt; if (e.dashDuration <= 0) e.dashing = false; }
       e.x += e.dir * e.speed * (e.dashing ? 2.35 : 0.58) * dt;
       e.y += Math.sin(e.t * e.hoverFreq) * e.hoverAmp * dt * 8;
+    } else if (e.type === 'clownfish') {
+      e.zigzagTimer -= dt; if(e.zigzagTimer<=0){e.zigzagTimer=.35+state.rng()*.45;e.dir*=-1;}
+      e.x += e.dir*e.speed*dt; e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*9;
+    } else if (e.type === 'piranha') {
+      e.biteCooldown-=dt;
+      if(e.biteState==='patrol'){e.x+=e.dir*e.speed*.5*dt;e.y+=Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;}
+      else {e.x+=e.biteVx*dt;e.y+=e.biteVy*dt;e.biteTimer-=dt;if(e.biteTimer<=0){e.biteState='patrol';e.biteCooldown=1.7;}}
+    } else if (e.type === 'swordfish') {
+      e.chargeCooldown-=dt;
+      if(e.chargeState==='cruise'){e.x+=e.dir*e.speed*.45*dt;e.y+=Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;}
+      else if(e.chargeState==='windup'){e.chargeTimer-=dt;if(e.chargeTimer<=0){const dx=e.chargeTargetX-(e.x+e.w/2),dy=e.chargeTargetY-(e.y+e.h/2),len=Math.hypot(dx,dy)||1;e.chargeVx=dx/len*e.speed*4.8;e.chargeVy=dy/len*e.speed*4.8;e.chargeState='charge';e.chargeTimer=.34;}}
+      else {e.x+=e.chargeVx*dt;e.y+=e.chargeVy*dt;e.chargeTimer-=dt;if(e.chargeTimer<=0){e.chargeState='cruise';e.chargeCooldown=2.8;}}
+    } else if (e.type === 'barracuda') {
+      e.chaseCooldown-=dt;
+      if(e.chaseState==='patrol'){e.x+=e.dir*e.speed*.48*dt;e.y+=Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;}
+      else if(e.chaseState==='windup'){e.chaseTimer-=dt;if(e.chaseTimer<=0){const dx=e.chaseTargetX-(e.x+e.w/2),dy=e.chaseTargetY-(e.y+e.h/2),len=Math.hypot(dx,dy)||1;e.chaseVx=dx/len*e.speed*4.4;e.chaseVy=dy/len*e.speed*4.4;e.chaseState='dash';e.chaseTimer=.48;}}
+      else {e.x+=e.chaseVx*dt;e.y+=e.chaseVy*dt;e.chaseTimer-=dt;if(e.chaseTimer<=0){e.chaseState='patrol';e.chaseCooldown=3.0;}}
     } else if (e.type === 'undertowEel') {
       const player = world.player.getBounds ? world.player.getBounds() : world.player;
       if (e.lungeState === 'cruise') {
@@ -196,6 +218,33 @@ function updateEnemies(dt, world) {
       }
     }
 
+    // Fish special behaviors: piranha bite and swordfish/barracuda targeted dashes.
+    if(e.type==='piranha'&&e.biteState==='patrol'&&e.biteCooldown<=0){
+      const dx=playerBounds.x+playerBounds.w/2-(e.x+e.w/2),dy=playerBounds.y+playerBounds.h/2-(e.y+e.h/2);
+      if(Math.hypot(dx,dy)<220){const len=Math.hypot(dx,dy)||1;e.biteVx=dx/len*e.speed*3.2;e.biteVy=dy/len*e.speed*3.2;e.biteState='bite';e.biteTimer=.24;e.biteCooldown=2.2;}
+    }
+    if(['swordfish','barracuda'].includes(e.type)){
+      const cooldown=e.type==='swordfish'?e.chargeCooldown:e.chaseCooldown;
+      const mode=e.type==='swordfish'?e.chargeState:e.chaseState;
+      if(mode==='cruise'||mode==='patrol'){
+        const dx=playerBounds.x+playerBounds.w/2-(e.x+e.w/2),dy=playerBounds.y+playerBounds.h/2-(e.y+e.h/2);
+        const range=e.type==='swordfish'?e.chargeRange:e.chaseRange;
+        if(cooldown<=0&&Math.hypot(dx,dy)<range){
+          if(e.type==='swordfish'){e.chargeState='windup';e.chargeTimer=.42;e.chargeTargetX=playerBounds.x+playerBounds.w/2;e.chargeTargetY=playerBounds.y+playerBounds.h/2;}
+          else {e.chaseState='windup';e.chaseTimer=.5;e.chaseTargetX=playerBounds.x+playerBounds.w/2;e.chaseTargetY=playerBounds.y+playerBounds.h/2;}
+        }
+      }
+    }
+    // Lionfish launches a fan of venom spines; lanternfish sends a glowing lure-bolt.
+    if(['lionfish','lanternfish'].includes(e.type)){
+      const isLion=e.type==='lionfish';const timerKey=isLion?'spineTimer':'lureTimer',cooldownKey=isLion?'spineCooldown':'lureCooldown',range=isLion?e.spineRange:e.lureRange;
+      e[timerKey]-=dt;const dx=playerBounds.x+playerBounds.w/2-(e.x+e.w/2),dy=playerBounds.y+playerBounds.h/2-(e.y+e.h/2);
+      if(e[timerKey]<=0&&Math.hypot(dx,dy)<range){
+        e[timerKey]=e[cooldownKey];const angle=Math.atan2(dy,dx),speed=getDifficulty(e.difficultyKey||'easy').projectileSpeed*(isLion?.58:.72);
+        const offsets=isLion?[-.36,0,.36]:[0];
+        for(const offset of offsets)state.projectiles.push(createProjectile(e.x+e.w/2,e.y+e.h/2,Math.cos(angle+offset)*speed,Math.sin(angle+offset)*speed,{owner:'enemy',damage:1,radius:isLion?4:6,color:isLion?'#f3a5ff':'#8cffff',ttl:3,idFactory:nextId}));
+      }
+    }
     // Bubble mine telegraphs with its pulsing core, then releases a six-way bubble burst.
     if (e.type === 'bubbleMine') {
       e.burstCooldown -= dt;
@@ -532,6 +581,40 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       g.beginPath(); g.arc(9, -1, 1.1, 0, Math.PI * 2); g.fill();
       g.strokeStyle = '#243448'; g.lineWidth = 1.5;
       g.beginPath(); g.arc(5, 3, 2.5, .15, Math.PI - .15); g.stroke();
+    } else if (['angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'].includes(e.type)) {
+      // Fish family: readable species silhouettes, with distinct fins, stripes, spines and lure.
+      g.fillStyle=body;
+      if(e.type==='angelfish'){
+        g.beginPath();g.ellipse(0,0,e.w*.34,e.h*.38,0,0,Math.PI*2);g.fill();g.stroke();
+        g.fillStyle='#ffe9a8';g.beginPath();g.moveTo(-e.w*.12,-e.h*.38);g.lineTo(-e.w*.05,-e.h*.9);g.lineTo(e.w*.1,-e.h*.35);g.closePath();g.fill();g.stroke();
+        for(let band=-1;band<=1;band++){g.strokeStyle='#fff0ce';g.lineWidth=3;g.beginPath();g.moveTo(band*7,-e.h*.22);g.lineTo(band*7,e.h*.24);g.stroke();}
+        g.fillStyle=body;g.beginPath();g.moveTo(-e.w*.25,0);g.lineTo(-e.w*.52,-e.h*.3);g.lineTo(-e.w*.48,e.h*.3);g.closePath();g.fill();g.stroke();
+      }else if(e.type==='clownfish'){
+        g.beginPath();g.ellipse(0,0,e.w*.36,e.h*.38,0,0,Math.PI*2);g.fill();g.stroke();
+        g.fillStyle='#fff5e8';for(const stripeX of [-e.w*.12,e.w*.12]){g.beginPath();g.ellipse(stripeX,0,3,e.h*.3,0,0,Math.PI*2);g.fill();g.stroke();}
+        g.fillStyle=body;g.beginPath();g.moveTo(-e.w*.3,0);g.lineTo(-e.w*.55,-e.h*.3);g.lineTo(-e.w*.52,e.h*.3);g.closePath();g.fill();g.stroke();
+      }else if(e.type==='piranha'){
+        g.beginPath();g.ellipse(0,0,e.w*.36,e.h*.4,0,0,Math.PI*2);g.fill();g.stroke();
+        g.fillStyle='#fff';for(let tooth=0;tooth<4;tooth++){g.beginPath();g.moveTo(e.w*.18+tooth*3,2);g.lineTo(e.w*.2+tooth*3,7);g.lineTo(e.w*.23+tooth*3,2);g.fill();}
+        g.fillStyle=body;g.beginPath();g.moveTo(-e.w*.25,0);g.lineTo(-e.w*.52,-e.h*.35);g.lineTo(-e.w*.48,e.h*.35);g.closePath();g.fill();g.stroke();
+      }else if(e.type==='swordfish'){
+        g.beginPath();g.ellipse(-e.w*.08,0,e.w*.32,e.h*.34,0,0,Math.PI*2);g.fill();g.stroke();
+        g.fillStyle=body;g.beginPath();g.moveTo(e.w*.18,-2);g.lineTo(e.w*.58,-e.h*.05);g.lineTo(e.w*.18,3);g.closePath();g.fill();g.stroke();
+        g.beginPath();g.moveTo(-e.w*.25,0);g.lineTo(-e.w*.52,-e.h*.3);g.lineTo(-e.w*.48,e.h*.3);g.closePath();g.fill();g.stroke();
+      }else if(e.type==='lionfish'){
+        g.beginPath();g.ellipse(0,0,e.w*.32,e.h*.34,0,0,Math.PI*2);g.fill();g.stroke();
+        for(let spine=0;spine<9;spine++){const a=-Math.PI*.82+spine*Math.PI*.205;g.strokeStyle='#ffe1a0';g.beginPath();g.moveTo(Math.cos(a)*e.w*.25,Math.sin(a)*e.h*.25);g.lineTo(Math.cos(a)*e.w*.6,Math.sin(a)*e.h*.6);g.stroke();}
+      }else if(e.type==='lanternfish'){
+        g.beginPath();g.ellipse(0,0,e.w*.34,e.h*.34,0,0,Math.PI*2);g.fill();g.stroke();
+        g.strokeStyle='#9effff';g.beginPath();g.moveTo(e.w*.08,-e.h*.25);g.lineTo(e.w*.25,-e.h*.5);g.lineTo(e.w*.34,-e.h*.48);g.stroke();
+        g.fillStyle='#d5ffff';g.shadowColor='#69ffff';g.shadowBlur=14;g.beginPath();g.arc(e.w*.34,-e.h*.48,4,0,Math.PI*2);g.fill();g.shadowBlur=0;
+      }else{
+        g.beginPath();g.ellipse(0,0,e.w*.36,e.h*.34,0,0,Math.PI*2);g.fill();g.stroke();
+        g.fillStyle=body;g.beginPath();g.moveTo(-e.w*.25,0);g.lineTo(-e.w*.55,-e.h*.3);g.lineTo(-e.w*.48,e.h*.3);g.closePath();g.fill();g.stroke();
+        g.beginPath();g.moveTo(e.w*.1,-e.h*.28);g.lineTo(e.w*.2,-e.h*.5);g.lineTo(e.w*.3,-e.h*.25);g.closePath();g.fill();g.stroke();
+      }
+      g.fillStyle='#fff';g.beginPath();g.arc(e.w*.2,-e.h*.1,3,0,Math.PI*2);g.fill();g.stroke();
+      g.fillStyle='#17212b';g.beginPath();g.arc(e.w*.21,-e.h*.1,1.3,0,Math.PI*2);g.fill();
     } else if (e.type === 'razorfin') {
       // Razorfin: streamlined predator with forked tail, dorsal fin and sharp teeth.
       g.fillStyle = body;
