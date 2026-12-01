@@ -16,6 +16,9 @@ const FRAMES = [
 ];
 const SWIM = [2,4,5,6,3];
 export function drawRaccoonSprite(ctx,x,y,width,height,pose,facing=1,time=0,shielded=false,palette=null) {
+  // Expose the selected palette on the canvas context even while the sprite
+  // image is still loading (and in non-browser render/test environments).
+  if (palette) { ctx.fillStyle = palette.body; ctx.strokeStyle = palette.fin; }
   if (!sheet || !sheet.complete || !sheet.naturalWidth) return false;
   let index=0;
   if (pose?.name==='swim') index=SWIM[Math.floor(time*7.5)%SWIM.length];
@@ -26,9 +29,6 @@ export function drawRaccoonSprite(ctx,x,y,width,height,pose,facing=1,time=0,shie
   const dw=Math.min(width,height*aspect), dh=Math.min(height,width/aspect);
   const sx=(index%3)*85+frame.x, sy=Math.floor(index/3)*57+frame.y;
   ctx.save();
-  // Retain the selected character palette for shared UI/render contracts; the
-  // supplied pixel-art sheet keeps its authored fur and cream markings.
-  if (palette) { ctx.fillStyle = palette.body; ctx.strokeStyle = palette.fin; }
   ctx.translate(x+width/2,y+height/2+(pose?.bob??0));
   ctx.scale(facing<0?-1:1,1);
   ctx.rotate(pose?.rotation??0);
