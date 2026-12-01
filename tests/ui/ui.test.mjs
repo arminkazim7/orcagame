@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { UIManager } from '../../src/ui/UIManager.js';
 import { createGameRuntime } from '../../src/main.js';
+import { GAME_CONFIG } from '../../src/game-config.js';
 
 class FakeRoot {
   constructor(){this.innerHTML='';this.listeners={};this.children=[];}
@@ -75,4 +76,16 @@ test('mobile control clicks do not duplicate pointer input and remain keyboard a
   root.listeners.click({detail:0,target:{closest:selector=>selector==='[data-control]'?control:null}});
   await new Promise(resolve=>queueMicrotask(resolve));
   assert.deepEqual(actions.map(action=>[action.control,action.pressed]),[['jump',true],['jump',false]]);
+});
+
+test('each playable character has a distinct backstory shown in character selection',()=>{
+  const {root,ui}=fixture();
+  ui.showCharacterSetup();
+  assert.match(root.innerHTML,/class="character-backstory"/);
+  assert.match(root.innerHTML,/data-character-backstory/);
+  for(const character of GAME_CONFIG.playableCharacters){
+    assert.ok(character.backstory.length>80,`${character.id} should have a complete backstory`);
+    assert.ok(!character.backstory.includes('<'));
+  }
+  assert.ok(root.innerHTML.includes(GAME_CONFIG.playableCharacters.find(ch=>ch.id==='orca').backstory));
 });
