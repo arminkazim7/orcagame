@@ -205,9 +205,16 @@ export class SaveManager {
 
   migrateSave(input) {
     if (!isObject(input)) return input;
-    if (input.version === SAVE_VERSION) return clone(input);
-    if (input.version === 1 || input.version === 2) {
+    if (input.version === SAVE_VERSION || input.version === 1 || input.version === 2) {
       const migrated = clone(input);
+      // Older campaign releases had fewer levels/stages. Expand their progression
+      // catalogue to the current campaign without unlocking newly added content.
+      if (isObject(migrated.progression)) {
+        const p = migrated.progression;
+        if (isInt(p.totalLevels, 1, this.totalLevels)) p.totalLevels = this.totalLevels;
+        if (p.bonusStages === undefined || isInt(p.bonusStages, 1, this.bonusStages)) p.bonusStages = this.bonusStages;
+      }
+      if (input.version === SAVE_VERSION) return migrated;
       migrated.version = SAVE_VERSION;
       migrateProgressionBossIds(migrated.progression);
       if (isObject(migrated.gameplayState)) {
