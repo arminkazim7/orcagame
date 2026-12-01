@@ -56,27 +56,27 @@ export class ProgressionManager {
     return result;
   }
   unlockBonusCampaign({ source = null, stages = 7 } = {}) { if (this.bonusCampaignUnlocked) return true; this.bonusCampaignUnlocked = true; this.#emit('bonus.unlocked', { stages, ...(source ? { source } : {}) }); return true; }
-  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>this.bonusStages) throw new RangeError('Invalid bonus stage'); if(!this.completedBonusLevels.includes(n)) this.completedBonusLevels.push(n); const finalStageUnlocked=this.isFinalStageUnlocked(); this.#emit('bonus.level.completed',{bonusIndex:n,finalStageUnlocked}); if(finalStageUnlocked)this.#emit('final-stage.unlocked',{permanent:true}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels],finalStageUnlocked}; }
+  completeBonusLevel(index) { const n=Number(index); if(!this.bonusCampaignUnlocked) throw new Error('Bonus campaign is locked'); if(!Number.isInteger(n)||n<1||n>this.bonusStages) throw new RangeError('Invalid bonus stage'); const wasFinalStageUnlocked=this.isFinalStageUnlocked(); const newlyCompleted=!this.completedBonusLevels.includes(n); if(newlyCompleted)this.completedBonusLevels.push(n); const finalStageUnlocked=this.isFinalStageUnlocked(); if(newlyCompleted)this.#emit('bonus.level.completed',{bonusIndex:n,finalStageUnlocked}); if(finalStageUnlocked&&!wasFinalStageUnlocked)this.#emit('final-stage.unlocked',{permanent:true}); return {level:this.totalLevels,bonusIndex:n,completedBonusLevels:[...this.completedBonusLevels],finalStageUnlocked}; }
   isFinalStageUnlocked() { return this.bonusCampaignUnlocked && Array.from({ length: this.bonusStages }, (_, i) => i + 1).every(n => this.completedBonusLevels.includes(n)); }
-  completeFinalStage() { if(!this.isFinalStageUnlocked()) throw new Error('Defeat all seven guardian echoes first'); this.finalStageCompleted=true; this.#emit('final-stage.completed',{permanent:true}); return {finalStageCompleted:true}; }
+  completeFinalStage() { if(!this.isFinalStageUnlocked()) throw new Error('Defeat all seven guardian echoes first'); if(!this.finalStageCompleted){this.finalStageCompleted=true;this.#emit('final-stage.completed',{permanent:true});} return {finalStageCompleted:true}; }
   unlockAllLevels() {
     const before = new Set(this.unlockedLevels);
     this.unlockedLevels = Array.from({ length: this.totalLevels }, (_, i) => i + 1);
     const newlyUnlocked = this.unlockedLevels.filter(n => !before.has(n));
-    this.#emit('levels.unlockedAll', { levels: [...this.unlockedLevels] });
+    if (newlyUnlocked.length) this.#emit('levels.unlockedAll', { levels: [...this.unlockedLevels] });
     return newlyUnlocked;
   }
   unlockBoss(bossId) {
     const id = String(bossId);
     if (!id.trim()) throw new TypeError('bossId is required');
-    if (!this.unlockedBosses.includes(id)) this.unlockedBosses.push(id);
-    this.#emit('boss.unlocked', { bossId: id, manual: true }); return id;
+    if (!this.unlockedBosses.includes(id)) { this.unlockedBosses.push(id); this.#emit('boss.unlocked', { bossId: id, manual: true }); }
+    return id;
   }
   defeatBoss(bossId) {
     const id = String(bossId);
     if (!this.unlockedBosses.includes(id)) throw new Error(`Boss ${id} is locked`);
-    if (!this.defeatedBosses.includes(id)) this.defeatedBosses.push(id);
-    this.#emit('boss.defeated', { bossId: id }); return true;
+    if (!this.defeatedBosses.includes(id)) { this.defeatedBosses.push(id); this.#emit('boss.defeated', { bossId: id }); }
+    return true;
   }
   getProgressionState() { return this.serialize(); }
   serialize() {
