@@ -132,29 +132,29 @@ export class Orca {
     ctx.translate(-w*.27,h*.17);
     ctx.rotate(tailWave*.18+Math.sin(phase*2.7)*.07);
     ctx.lineCap='round';
-    ctx.strokeStyle=c.fin;ctx.lineWidth=h*.34;
+    ctx.strokeStyle=c.fin;ctx.lineWidth=h*.48;
     ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-w*.25,-h*.35,-w*.46,-h*.08);ctx.stroke();
-    ctx.strokeStyle=c.body;ctx.lineWidth=h*.27;
+    ctx.strokeStyle=c.body;ctx.lineWidth=h*.37;
     ctx.beginPath();ctx.moveTo(-w*.05,-h*.06);ctx.quadraticCurveTo(-w*.24,-h*.34,-w*.43,-h*.08);ctx.stroke();
-    for(let i=0;i<3;i++){ctx.strokeStyle=c.patch;ctx.lineWidth=h*.095;ctx.beginPath();ctx.arc(-w*(.18+i*.075),-h*(.15-i*.035),h*.13,0,Math.PI*2);ctx.stroke();}
+    for(let i=0;i<5;i++){ctx.strokeStyle=i%2===0?'#d8d1bd':c.patch;ctx.lineWidth=h*.105;ctx.beginPath();ctx.arc(-w*(.13+i*.065),-h*(.17-i*.025),h*.19,0,Math.PI*2);ctx.stroke();}
     ctx.fillStyle=c.fin;ctx.beginPath();ctx.arc(-w*.45,-h*.08,h*.13,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.restore();
 
     // Rounded torso and oversized soft white tummy.
-    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(-w*.015,h*.22,w*.265,h*.35,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(-w*.015,h*.20,w*.24,h*.32,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.belly;ctx.beginPath();ctx.ellipse(w*.105,h*.25,w*.125,h*.27,.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(-w*.005,h*.19,w*.34,h*.39,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(-w*.005,h*.17,w*.315,h*.36,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.belly;ctx.beginPath();ctx.ellipse(w*.12,h*.25,w*.19,h*.27,.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(0,h*.20,w*.27,Math.PI*1.1,Math.PI*1.85);ctx.stroke();
 
     // One near-side hind foot in profile; far-side leg is occluded by the torso.
-    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(w*.08,h*.48,w*.15,h*.09,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(w*.09,h*.46,w*.13,h*.065,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(w*.10,h*.47,w*.19,h*.11,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.body;ctx.beginPath();ctx.ellipse(w*.11,h*.45,w*.165,h*.08,-.08,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.strokeStyle=c.patch;ctx.lineWidth=.9;
     for(let toe=0;toe<3;toe++){ctx.beginPath();ctx.moveTo(w*(.13+toe*.035),h*.48);ctx.lineTo(w*(.15+toe*.035),h*.50);ctx.stroke();}
 
     // Single visible near-side forearm and paw. The far arm is hidden behind the torso.
     const armSwing=Math.sin(phase*6)* (swim?.12:.035)+stroke*.06;
-    ctx.save();ctx.translate(w*.13,-h*.02);ctx.rotate(-.30+armSwing);
+    ctx.save();ctx.translate(w*.10,-h*.015);ctx.rotate(-.18+armSwing);
     ctx.fillStyle=c.fin;ctx.beginPath();ctx.moveTo(0,h*.08);ctx.quadraticCurveTo(w*.02,-h*.18,w*.17,-h*.31);ctx.quadraticCurveTo(w*.27,-h*.36,w*.29,-h*.26);ctx.quadraticCurveTo(w*.22,-h*.12,w*.15,h*.12);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.fillStyle=c.body;ctx.beginPath();ctx.moveTo(w*.02,h*.06);ctx.quadraticCurveTo(w*.04,-h*.16,w*.18,-h*.28);ctx.quadraticCurveTo(w*.25,-h*.32,w*.26,-h*.25);ctx.quadraticCurveTo(w*.20,-h*.11,w*.13,h*.10);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.fillStyle=c.fin;ctx.beginPath();ctx.arc(w*.27,-h*.28,h*.13,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
@@ -165,20 +165,21 @@ export class Orca {
 
     // Side-profile head: rear ear, rounded skull and a forward-projecting muzzle.
     ctx.fillStyle=c.fin;ctx.beginPath();
-    ctx.moveTo(-w*.27,-h*.23);ctx.quadraticCurveTo(-w*.36,-h*.50,-w*.22,-h*.53);
-    ctx.quadraticCurveTo(-w*.08,-h*.56,-w*.04,-h*.35);
-    ctx.quadraticCurveTo(w*.22,-h*.40,w*.30,-h*.19);
-    ctx.quadraticCurveTo(w*.40,-h*.13,w*.43,-h*.02);
-    ctx.quadraticCurveTo(w*.38,h*.08,w*.24,h*.09);
-    ctx.lineTo(-w*.19,h*.13);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.patch;ctx.beginPath();ctx.arc(-w*.22,-h*.34,h*.12,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.moveTo(-w*.30,-h*.22);ctx.quadraticCurveTo(-w*.39,-h*.52,-w*.22,-h*.55);
+    ctx.quadraticCurveTo(-w*.04,-h*.57,w*.00,-h*.32);
+    ctx.quadraticCurveTo(w*.20,-h*.43,w*.31,-h*.20);
+    ctx.quadraticCurveTo(w*.47,-h*.13,w*.48,-h*.005);
+    ctx.quadraticCurveTo(w*.45,h*.13,w*.25,h*.13);
+    ctx.quadraticCurveTo(-w*.04,h*.17,-w*.22,h*.10);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.arc(-w*.22,-h*.34,h*.145,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.patch;ctx.beginPath();ctx.arc(-w*.22,-h*.34,h*.095,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
 
     // Dark raccoon eye mask, with one clearly visible side-facing eye.
     ctx.fillStyle=c.fin;ctx.beginPath();
-    ctx.moveTo(-w*.02,-h*.29);ctx.quadraticCurveTo(w*.19,-h*.36,w*.31,-h*.20);
-    ctx.quadraticCurveTo(w*.28,-h*.05,w*.12,-h*.08);
-    ctx.quadraticCurveTo(w*.02,-h*.10,-w*.02,-h*.29);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.patch;ctx.beginPath();ctx.ellipse(w*.17,-h*.19,w*.105,h*.115,-.15,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.moveTo(-w*.07,-h*.30);ctx.quadraticCurveTo(w*.17,-h*.42,w*.34,-h*.22);
+    ctx.quadraticCurveTo(w*.30,-h*.025,w*.11,-h*.055);
+    ctx.quadraticCurveTo(-w*.02,-h*.12,-w*.07,-h*.30);ctx.closePath();ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.patch;ctx.beginPath();ctx.ellipse(w*.18,-h*.20,w*.12,h*.13,-.15,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     if(!blink){
       ctx.fillStyle='#174cae';ctx.beginPath();ctx.ellipse(w*.19,-h*.19,w*.073,h*.09,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
       ctx.fillStyle='#061326';ctx.beginPath();ctx.ellipse(w*.205,-h*.19,w*.048,h*.07,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
@@ -187,9 +188,9 @@ export class Orca {
     }
 
     // Cream cheek and protruding muzzle; nose sits at the front of the profile.
-    ctx.fillStyle=c.patch;ctx.beginPath();ctx.ellipse(w*.25,-h*.005,w*.16,h*.13,.12,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.belly;ctx.beginPath();ctx.ellipse(w*.36,h*.015,w*.105,h*.075,.05,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
-    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(w*.435,-h*.025,w*.055,h*.04,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.patch;ctx.beginPath();ctx.ellipse(w*.29,h*.005,w*.19,h*.145,.12,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.belly;ctx.beginPath();ctx.ellipse(w*.40,h*.02,w*.13,h*.085,.05,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
+    ctx.fillStyle=c.fin;ctx.beginPath();ctx.ellipse(w*.49,-h*.025,w*.065,h*.05,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.fillStyle='#42121b';ctx.beginPath();ctx.ellipse(w*.34,h*.085,w*.075,h*.07,.05,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     ctx.fillStyle='#ef4559';ctx.beginPath();ctx.ellipse(w*.35,h*.12,w*.05,h*.03,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c.fin;ctx.lineWidth=1.35;ctx.stroke();
     // Graphic fur marks and cheek accents reinforce the illustrated comic style.
