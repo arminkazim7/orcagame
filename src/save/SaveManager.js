@@ -72,7 +72,7 @@ export class SaveManager {
       player: { name: profile.name, colour: profile.colour, characterType: profile.characterType, badges: [...profile.badges] },
       difficulty: progression.difficulty ?? 'easy', cheatUnlocked: Boolean(progression.cheatUnlocked ?? this.profile?.cheatUnlocked ?? false),
       progression: {
-        totalLevels: progression.totalLevels ?? this.totalLevels, currentLevel: progression.currentLevel ?? 1,
+        totalLevels: progression.totalLevels ?? this.totalLevels, bonusStages: progression.bonusStages ?? this.bonusStages, currentLevel: progression.currentLevel ?? 1,
         unlockedLevels: clone(progression.unlockedLevels ?? [1]), completedLevels: clone(progression.completedLevels ?? {}),
         records: clone(progression.records ?? { easy: {}, hard: {} }), goldLevels: clone(progression.goldLevels ?? []),
         unlockedBosses: clone(progression.unlockedBosses ?? []), defeatedBosses: clone(progression.defeatedBosses ?? []),
@@ -110,7 +110,9 @@ export class SaveManager {
     else {
       const total = p.totalLevels;
       if (!isInt(total, 1, this.limits.maxLevels)) fail('progression.totalLevels is out of range');
-      const maxLevel = isInt(total, 1, this.limits.maxLevels) ? total : this.totalLevels;
+      else if (total !== this.totalLevels) fail(`progression.totalLevels must match this campaign (${this.totalLevels})`);
+      if (p.bonusStages !== undefined && (!isInt(p.bonusStages, 1, this.limits.maxLevels) || p.bonusStages !== this.bonusStages)) fail(`progression.bonusStages must match this campaign (${this.bonusStages})`);
+      const maxLevel = this.totalLevels;
       if (!isInt(p.currentLevel, 1, maxLevel)) fail('progression.currentLevel is invalid');
       if (!Array.isArray(p.unlockedLevels) || !p.unlockedLevels.length || !p.unlockedLevels.every(n => isInt(n, 1, maxLevel)) || new Set(p.unlockedLevels).size !== p.unlockedLevels.length || !p.unlockedLevels.includes(1) || !p.unlockedLevels.includes(p.currentLevel)) fail('progression.unlockedLevels is inconsistent');
       if (!isObject(p.completedLevels)) fail('progression.completedLevels must be an object');
@@ -203,9 +205,16 @@ export class SaveManager {
 
   migrateSave(input) {
     if (!isObject(input)) return input;
-    if (input.version === SAVE_VERSION) return clone(input);
-    if (input.version === 1 || input.version === 2) {
+    if (input.version === SAVE_VERSION || input.version === 1 || input.version === 2) {
       const migrated = clone(input);
+      // Older campaign releases had fewer levels/stages. Expand their progression
+      // catalogue to the current campaign without unlocking newly added content.
+      if (isObject(migrated.progression)) {
+        const p = migrated.progression;
+        if (isInt(p.totalLevels, 1, this.totalLevels)) p.totalLevels = this.totalLevels;
+        if (p.bonusStages === undefined || isInt(p.bonusStages, 1, this.bonusStages)) p.bonusStages = this.bonusStages;
+      }
+      if (input.version === SAVE_VERSION) return migrated;
       migrated.version = SAVE_VERSION;
       migrateProgressionBossIds(migrated.progression);
       if (isObject(migrated.gameplayState)) {

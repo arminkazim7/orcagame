@@ -171,3 +171,39 @@ test('save v2 migrates world-number boss keys to semantic IDs', () => {
   assert.equal(encounter.bosses[0].id, 'coral-warden');
   assert.equal('activeBossWorld' in encounter, false);
 });
+
+test('save rejects campaign sizes that do not match the configured game', () => {
+  const h = makeHarness();
+  const oversized = h.save.createSave();
+  oversized.progression.totalLevels = 1000;
+  oversized.progression.currentLevel = 99;
+  oversized.progression.unlockedLevels = [1, 99];
+  assert.equal(h.save.validateSave(oversized).valid, false);
+  assert.match(h.save.validateSave(oversized).errors.join(' '), /totalLevels must match this campaign/);
+
+  const wrongBonusCount = h.save.createSave();
+  wrongBonusCount.progression.bonusStages = 99;
+  assert.equal(h.save.validateSave(wrongBonusCount).valid, false);
+  assert.match(h.save.validateSave(wrongBonusCount).errors.join(' '), /bonusStages must match this campaign/);
+});
+
+test('legacy saves without an explicit bonus-stage count remain compatible', () => {
+  const h = makeHarness();
+  const legacy = h.save.createSave();
+  delete legacy.progression.bonusStages;
+  assert.equal(h.save.validateSave(legacy).valid, true);
+});
+
+test('older smaller campaign saves expand to the current campaign without unlocking new levels', () => {
+  const h = makeHarness();
+  const older = h.save.createSave();
+  older.version = 2;
+  older.progression.totalLevels = 3;
+  older.progression.unlockedLevels = [1, 2, 3];
+  delete older.progression.bonusStages;
+  const migrated = h.save.migrateSave(older);
+  assert.equal(migrated.progression.totalLevels, 5);
+  assert.equal(migrated.progression.bonusStages, 7);
+  assert.deepEqual(migrated.progression.unlockedLevels, [1, 2, 3]);
+  assert.equal(h.save.validateSave(migrated).valid, true);
+});
