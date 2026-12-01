@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../../src/event-bus.js';
 import { EncounterSystem, BOSS_DEFS } from '../../src/enemies/index.js';
-const BOSS_IDS = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan'];
+const BOSS_IDS = ['coral-warden', 'ruin-colossus', 'abyss-emperor', 'kelp-guardian', 'ice-leviathan', 'hadal-sovereign', 'frost-jotunn'];
 const events = new EventBus();
 const encounters = new EncounterSystem(events);
 const { spawnEnemies, updateEnemies, spawnBoss, damageBoss, damageEnemy, updateBoss,
@@ -46,7 +46,7 @@ test('hard mode spawns more enemies than easy', () => {
 });
 
 test('hard boss health is exactly twice easy boss health, for all five worlds', () => {
-  for (const w of [1, 2, 3, 4, 5]) {
+  for (const w of [1, 2, 3, 4, 5, 6, 7]) {
     clearEnemies();
     const easy = spawnBoss({ bossId: BOSS_IDS[w - 1], difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
     const easyHp = easy.maxHealth;
@@ -255,4 +255,19 @@ test('two encounter instances keep entities, bosses, events and ids isolated', (
   assert.equal(b.getEnemiesForCollision()[0].dead, false);
   a.clearEnemies();
   assert.equal(b.getEnemiesForCollision().length, beforeClear);
+});
+
+
+test('all campaign, echo and finale bosses have registered IDs and exact Hard health scaling', () => {
+  const allIds = Object.keys(BOSS_DEFS);
+  assert.equal(allIds.length, 15, '7 campaign guardians, 7 echoes and the finale');
+  assert.equal(new Set(allIds).size, allIds.length);
+  for (const id of allIds) {
+    clearEnemies();
+    const easy = spawnBoss({ bossId: id, difficulty: 'easy', arena: { x: 0, y: 400, w: 800, h: 400 } });
+    clearEnemies();
+    const hard = spawnBoss({ bossId: id, difficulty: 'hard', arena: { x: 0, y: 400, w: 800, h: 400 } });
+    assert.equal(hard.maxHealth, easy.maxHealth * 2, id);
+  }
+  clearEnemies();
 });
