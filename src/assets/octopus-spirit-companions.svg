@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-labelledby="title desc">
+  <title id="title">Octopus and friendly sea spirits</title>
+  <desc id="desc">A warm orange octopus surrounded by four softly glowing aqua spirits, bubbles and sparkles. All silhouettes use rounded curves.</desc>
+  <defs>
+    <radialGradient id="oceanGlow"><stop stop-color="#b9fff4" stop-opacity=".38"/><stop offset="1" stop-color="#27c8dc" stop-opacity="0"/></radialGradient>
+    <radialGradient id="body" cx=".32" cy=".2" r=".85"><stop stop-color="#ffb05e"/><stop offset=".48" stop-color="#ff713c"/><stop offset="1" stop-color="#b83d4b"/></radialGradient>
+    <linearGradient id="tentacle" x2=".8" y2="1"><stop stop-color="#ffb66c"/><stop offset=".55" stop-color="#ff7845"/><stop offset="1" stop-color="#d94e54"/></linearGradient>
+    <radialGradient id="spirit"><stop stop-color="#fffef0" stop-opacity=".98"/><stop offset=".52" stop-color="#b9fff4" stop-opacity=".9"/><stop offset="1" stop-color="#63dff2" stop-opacity=".12"/></radialGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+  <ellipse cx="320" cy="248" rx="270" ry="205" fill="url(#oceanGlow)"/>
+  <g fill="none" stroke="#a8f5f2" stroke-linecap="round" opacity=".36">
+    <path d="M75 360 Q34 300 78 250 Q105 220 86 178" stroke-width="5"/>
+    <path d="M558 366 Q604 302 561 255 Q538 222 563 172" stroke-width="5"/>
+  </g>
+  <g filter="url(#glow)" fill="url(#spirit)" stroke="#d8fff7" stroke-width="2">
+    <path d="M132 104 C102 65 139 28 180 43 C217 56 222 98 194 123 C176 139 153 138 139 158 C131 170 142 184 160 178 C184 169 191 150 209 151 C196 184 165 205 133 193 C95 179 98 133 132 104Z"/>
+    <path d="M446 90 C466 48 518 46 540 82 C561 117 536 153 502 157 C478 160 463 145 449 158 C437 170 451 187 470 181 C489 175 501 164 516 169 C502 201 464 215 435 194 C401 170 411 116 446 90Z"/>
+    <path d="M70 270 C48 240 72 209 105 215 C137 221 146 253 126 276 C114 290 98 292 91 308 C85 322 99 330 111 320 C126 308 131 295 145 296 C137 324 110 343 84 333 C55 322 51 292 70 270Z"/>
+    <path d="M524 274 C546 240 584 250 590 282 C596 313 566 333 540 322 C522 314 519 296 503 296 C488 297 487 315 502 324 C517 333 531 331 540 342 C513 360 480 347 475 319 C469 293 499 281 524 274Z"/>
+  </g>
+  <g fill="#4d9eaa" stroke="none">
+    <path d="M151 94 Q160 83 169 94 Q160 101 151 94Z"/><path d="M181 94 Q190 83 199 94 Q190 101 181 94Z"/>
+    <path d="M467 104 Q476 93 485 104 Q476 111 467 104Z"/><path d="M497 104 Q506 93 515 104 Q506 111 497 104Z"/>
+    <path d="M87 267 Q94 257 101 267 Q94 274 87 267Z"/><path d="M112 267 Q119 257 126 267 Q119 274 112 267Z"/>
+    <path d="M533 289 Q540 279 547 289 Q540 296 533 289Z"/><path d="M557 289 Q564 279 571 289 Q564 296 557 289Z"/>
+  </g>
+  <g fill="none" stroke="#4d9eaa" stroke-width="3" stroke-linecap="round">
+    <path d="M160 111 Q175 124 190 111"/><path d="M476 121 Q491 134 506 121"/><path d="M94 284 Q106 296 118 284"/><path d="M540 306 Q552 318 564 306"/>
+  </g>
+  <g stroke="url(#tentacle)" stroke-width="35" stroke-linecap="round" fill="none">
+    <path d="M287 300 C245 332 207 359 169 347 C135 337 150 296 181 301 C203 304 207 325 193 333"/>
+    <path d="M306 310 C285 369 266 411 222 411 C186 411 190 373 219 367 C238 363 248 378 238 393"/>
+    <path d="M333 311 C348 368 366 416 405 413 C442 410 436 370 405 369 C384 369 377 389 391 401"/>
+    <path d="M354 297 C397 331 443 359 475 338 C504 318 479 287 454 300 C437 309 441 329 458 333"/>
+    <path d="M270 281 C218 277 176 266 171 231 C167 201 205 195 218 222 C227 241 211 253 194 245"/>
+    <path d="M367 279 C418 260 454 232 441 200 C428 169 392 185 398 214 C402 232 422 235 430 219"/>
+    <path d="M299 315 C277 348 292 377 320 382 C348 386 359 359 339 347"/>
+    <path d="M344 314 C367 346 385 355 409 344 C432 333 420 309 402 313"/>
+  </g>
+  <g fill="#ffe2c4" opacity=".9">
+    <g><circle cx="158" cy="332" r="6"/><circle cx="173" cy="339" r="6"/><circle cx="190" cy="337" r="6"/><circle cx="211" cy="391" r="6"/><circle cx="229" cy="388" r="6"/></g>
+    <g><circle cx="402" cy="393" r="6"/><circle cx="421" cy="394" r="6"/><circle cx="452" cy="330" r="6"/><circle cx="470" cy="326" r="6"/><circle cx="180" cy="225" r="6"/><circle cx="196" cy="218" r="6"/><circle cx="420" cy="204" r="6"/></g>
+  </g>
+  <ellipse cx="320" cy="251" rx="92" ry="91" fill="url(#body)"/>
+  <ellipse cx="320" cy="279" rx="57" ry="46" fill="#ffb47b" opacity=".55"/>
+  <ellipse cx="287" cy="242" rx="20" ry="26" fill="#fff5e8"/><ellipse cx="353" cy="242" rx="20" ry="26" fill="#fff5e8"/>
+  <ellipse cx="292" cy="244" rx="11" ry="16" fill="#342b3b"/><ellipse cx="358" cy="244" rx="11" ry="16" fill="#342b3b"/>
+  <circle cx="296" cy="238" r="4.5" fill="#fff"/><circle cx="362" cy="238" r="4.5" fill="#fff"/>
+  <path d="M306 286 Q320 300 335 286" fill="none" stroke="#873c45" stroke-width="4" stroke-linecap="round"/>
+  <g fill="none" stroke="#d8fff7" stroke-width="3" opacity=".8">
+    <circle cx="247" cy="150" r="8"/><circle cx="407" cy="128" r="5"/><circle cx="490" cy="220" r="7"/><circle cx="126" cy="222" r="5"/>
+  </g>
+  <g fill="#fff4b8" filter="url(#glow)">
+    <circle cx="244" cy="92" r="3"/><circle cx="385" cy="69" r="3"/><circle cx="575" cy="188" r="3"/><circle cx="65" cy="155" r="3"/><circle cx="480" cy="390" r="3"/>
+  </g>
+</svg>
