@@ -200,7 +200,6 @@ test('older smaller campaign saves expand to the current campaign without unlock
   older.version = 2;
   older.progression.totalLevels = 3;
   older.progression.unlockedLevels = [1, 2, 3];
-  older.progression.currentLevel = 3;
   delete older.progression.bonusStages;
   const migrated = h.save.migrateSave(older);
   assert.equal(migrated.progression.totalLevels, 5);
