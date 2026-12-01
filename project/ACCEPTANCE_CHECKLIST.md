@@ -36,7 +36,7 @@ Use this checklist against the integrated game in `src/`. Keep browser-only item
 - [ ] All three playable characters move and animate correctly
 
 ## Combat and encounters
-- [ ] All eight regular enemy types spawn, move and attack as authored
+- [ ] All 15 regular enemy types spawn, move and attack as authored
 - [ ] Enemy contact damages the player; stomp/shoot defeat rules work
 - [ ] All seven campaign guardians have distinct, readable attack patterns
 - [ ] All seven empowered echoes use their intended enhanced patterns
