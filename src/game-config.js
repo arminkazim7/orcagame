@@ -2,7 +2,7 @@
 export const GAME_CONFIG = Object.freeze({
   title: 'Orca Adventure', version: '0.1.0', stateVersion: 1,
   canvas: Object.freeze({ width: 960, height: 540, background: '#063b58' }),
-  physics: Object.freeze({ gravity: 1550, worldWidth: 24000, worldHeight: 840, groundY: 480, maxStep: 1 / 60, fallMargin: 120 }),
+  physics: Object.freeze({ gravity: 1550, worldWidth: 24000, worldHeight: 840, upperBound: 48, groundY: 480, maxStep: 1 / 60, fallMargin: 120 }),
   progression: Object.freeze({ totalLevels: 21, bonusStages: 7, startingLives: 3, scoreLifeThreshold: 10000, orcalordRequiresAllHard: true }),
   gameplay: Object.freeze({
     levelStart: Object.freeze({ x: 80, y: 300 }),

@@ -72,7 +72,7 @@ export function createLevel(levelNumber) {
     id: `level-${String(number).padStart(2, '0')}`, number,
     name: `${world.name} — Dive ${((number - 1) % 3) + 1}`,
     world, worldIndex: worldIndex + 1, width: GAME_CONFIG.physics.worldWidth,
-    height: GAME_CONFIG.physics.worldHeight, gravity: GAME_CONFIG.physics.gravity,
+    height: GAME_CONFIG.physics.worldHeight, upperBound: GAME_CONFIG.physics.upperBound, gravity: GAME_CONFIG.physics.gravity,
     platforms, hazards, decorations, enemySpawnPoints,
     collectibles, start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
     exit: { x: GAME_CONFIG.physics.worldWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
