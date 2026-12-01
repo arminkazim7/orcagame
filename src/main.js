@@ -7,9 +7,11 @@ import { SaveManager } from './save/index.js';
 import { AudioManager } from './audio/index.js';
 import { createUIManager } from './ui/index.js';
 import { WorldSystem } from './worlds/WorldSystem.js';
+import { FixedStepper } from './engine/FixedStepper.js';
 
 const { totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES } = GAME_CONFIG.progression;
-const MAX_STEP = GAME_CONFIG.physics.maxStep;
+const FIXED_STEP = GAME_CONFIG.physics.maxStep;
+const MAX_FRAME_TIME = 1 / 15; // slower than 15 fps runs in slow motion instead of jumping
 const PALETTE_HEX = { classic: '#101820', midnight: '#142d50', teal: '#075b62', rose: '#553448', gold: '#56451b' };
 const CONTROL_NAMES = ['left', 'right', 'jump', 'down', 'shoot', 'dropThrough'];
 const CONTROL_ALIASES = { ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 'left', ArrowRight: 'right', KeyD: 'right', d: 'right', D: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', w: 'jump', W: 'jump', ArrowDown: 'down', KeyS: 'down', s: 'down', S: 'down', KeyX: 'shoot', KeyF: 'shoot', x: 'shoot', X: 'shoot', f: 'shoot', F: 'shoot' };
@@ -103,6 +105,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   bus.on('difficulty.changed', ({ difficulty }) => { state.progression.difficulty = difficulty; });
   bus.on('level.completed', result => { state.progression.currentLevel = Math.min(GAME_CONFIG.progression.totalLevels, result.level + 1); });
   let raf = null, previous = null, running = false;
+  // One fixed-step simulation clock: identical physics at 30, 60 or 144 fps.
+  const stepper = new FixedStepper({ step: FIXED_STEP, maxFrameTime: MAX_FRAME_TIME, maxSubSteps: 5 });
   const systems = [];
   const handleUIInput = action => {
     if (action?.type === 'control') input.setControl(action.control, action.pressed);
@@ -163,15 +167,13 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     if (!running) return;
     // Schedule first so a throwing system cannot silently kill the loop (and freeze all input).
     raf = requestAnimationFrame(frame);
-    const dt = previous === null ? 0 : Math.min((timestamp - previous) / 1000, 1 / 15); previous = timestamp;
+    const frameDt = previous === null ? 0 : (timestamp - previous) / 1000; previous = timestamp;
     if (!state.gameplay.paused) {
-      state.gameplay.elapsedSeconds += dt;
-      const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
-      const stepDt = dt / steps;
-      for (let i = 0; i < steps && !state.gameplay.paused; i++) {
+      stepper.advance(frameDt, stepDt => {
+        state.gameplay.elapsedSeconds += stepDt;
         for (const system of systems) system.update?.(stepDt, state, bus, input);
-      }
-    }
+      }, () => !state.gameplay.paused);
+    } else stepper.reset();
     if (canvas) {
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -184,7 +186,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     startLevel,
     startBonusLevel, startFinalLevel,
     registerSystem(system) { if (!system || typeof system !== 'object') throw new TypeError('System must be an object'); systems.push(system); return () => { const i = systems.indexOf(system); if (i >= 0) systems.splice(i,1); }; },
-    start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; raf = requestAnimationFrame(frame); return true; },
+    start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; stepper.reset(); raf = requestAnimationFrame(frame); return true; },
     stop() { running = false; if (raf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); raf = null; previous = null; input.releaseAll(); },
     async unlockAudio() { return audio?.unlockAudio(); },
     dispose() { this.stop(); keyTarget?.removeEventListener('keydown', onKeyDown, { capture: true }); keyTarget?.removeEventListener('keyup', onKeyUp, { capture: true }); blurTarget?.removeEventListener('blur', onBlur); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); world.dispose(); ui?.dispose?.(); audio?.dispose?.(); bus.clear(); }

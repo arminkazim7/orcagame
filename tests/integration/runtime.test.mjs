@@ -137,3 +137,43 @@ test('dispose removes every document and window listener the runtime added', asy
     for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }
   }
 });
+
+test('the simulation is frame-rate independent: 30, 60 and 144 fps play out the same', () => {
+  const previous = { raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  const run = fps => {
+    let callback = null;
+    globalThis.requestAnimationFrame = fn => { callback = fn; return 1; };
+    globalThis.cancelAnimationFrame = () => {};
+    const game = createGameRuntime({ audioEnabled: false });
+    try {
+      game.startLevel(1);
+      game.world.encounters.clearEnemies(); // keep the comparison free of enemy interactions
+      game.start();
+      let now = 1000;
+      callback(now); // first frame only establishes the time base
+      game.input.setControl('right', true);
+      const frames = fps * 2; // two seconds of real time
+      let apexY = Infinity;
+      for (let i = 0; i < frames; i++) {
+        now += 1000 / fps;
+        const t = (i + 1) / fps; // seconds of real time; hold jump for a realistic 120 ms tap
+        if (t >= 1 && t < 1.12) game.input.setControl('jump', true); else game.input.setControl('jump', false);
+        callback(now);
+        apexY = Math.min(apexY, game.player.y);
+      }
+      return { x: game.player.x, apexY, elapsed: game.state.gameplay.elapsedSeconds };
+    } finally { game.dispose(); }
+  };
+  try {
+    const a = run(30), b = run(60), c = run(144);
+    for (const other of [a, c]) {
+      assert.ok(Math.abs(other.x - b.x) < 6, `distance travelled matches 60 fps (${other.x.toFixed(1)} vs ${b.x.toFixed(1)})`);
+      assert.ok(Math.abs(other.apexY - b.apexY) < 0.5, `jump height matches 60 fps (${other.apexY.toFixed(1)} vs ${b.apexY.toFixed(1)})`);
+      assert.ok(Math.abs(other.elapsed - b.elapsed) < 0.05, 'simulated time matches real time');
+    }
+  } finally {
+    globalThis.requestAnimationFrame = previous.raf; globalThis.cancelAnimationFrame = previous.caf;
+    if (previous.raf === undefined) delete globalThis.requestAnimationFrame;
+    if (previous.caf === undefined) delete globalThis.cancelAnimationFrame;
+  }
+});

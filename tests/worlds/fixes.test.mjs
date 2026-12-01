@@ -113,9 +113,9 @@ test('long animation frames are split into bounded simulation steps', () => {
   try {
     assert.equal(game.start(), true);
     tick(0);
-    assert.equal(steps.length, 1);
+    assert.equal(steps.length, 0, 'the first frame only establishes the time base');
     tick(1000 / 15);
-    const hitch = steps.slice(1);
+    const hitch = steps; // nothing ran on the first frame, so every recorded step belongs to the hitch
     assert.ok(hitch.length >= 4);
     assert.ok(hitch.every(dt => dt <= GAME_CONFIG.physics.maxStep + 1e-9));
     assert.ok(Math.abs(hitch.reduce((a, b) => a + b, 0) - 1 / 15) < 1e-9);
