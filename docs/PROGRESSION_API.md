@@ -11,6 +11,8 @@ The canonical configuration is `src/game-config.js`:
 - Seven bonus echo stages, unlocked by collecting all 21 campaign badges.
 - The separate final stage unlocks after all seven echo stages are complete.
 - Difficulty IDs: `easy` and `hard`.
+- 15 regular enemies with level-gated fish additions; see `docs/ENEMIES.md` for introduction gates and behavior.
+- `npm run check` syntax-checks all JavaScript files under `src/`, `tests/` and `demo/`.
 
 The composition root passes `GAME_CONFIG.progression.totalLevels`, `bonusStages`, `BOSS_UNLOCKS` and `orcalordRequiresAllHard` to `ProgressionManager`. Avoid copying campaign counts or boss milestone mappings into callers; use the canonical configuration.
 
