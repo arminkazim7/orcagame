@@ -3,7 +3,7 @@
 ## Module contents
 
 - `Orca.js` — playable orca entity, customization, damage, power-up hooks, shooting, and event emission.
-- `OrcaPhysics.js` — deterministic movement, gravity, jump and platform collision.
+- `OrcaPhysics.js` — buoyant swimming, neutral depth-hold, swim controls and platform collision.
 - `OrcaAnimation.js` — character-specific idle/swim/jump/fall motion profiles and 15 named victory moves.
 - `Projectiles.js` — world-space projectile lifecycle and rendering.
 
@@ -20,7 +20,7 @@ The engine owns the only animation loop. Call `orca.update(deltaTime, input, pla
 
 `input` may be the shared input manager (`isDown(key)` or `isKeyDown(key)`) or a plain object whose keys are `ArrowLeft`, `KeyA`, `ArrowRight`, `KeyD`, `Space`, `ArrowUp`, `KeyW`, `ArrowDown`, `KeyS`, `KeyX`, and `KeyF`. If the engine exposes `getInput()`, pass that result directly.
 
-Platforms use `{ x, y, width, height, oneWay }`. `oneWay: true` permits upward passage and landing from above. Solid platforms block horizontal movement, upward passage, and downward passage. Down+Jump drops through only a one-way platform. Drop-through emits `player.dropThrough`, not `player.jump`.
+Controls are water-native: Left/Right move horizontally, Space (or Up/W) swims upward, and S (or Down) swims downward. With no vertical input, buoyancy and water drag bring vertical velocity to rest so the character holds depth; gravity is not applied. Holding swim controls produces continuous movement. Platforms use `{ x, y, width, height, oneWay }`. One-way platforms allow upward passage and stop downward swimming; solid platforms block movement in all four directions.
 
 ## Public methods
 
@@ -77,4 +77,4 @@ Each move has its own motion profile and visible effect layer. All poses preserv
 - `raccoon`: grey-brown raccoon with face mask, ears, ringed bushy tail, and animated paws.
 - `octopus`: purple octopus with mantle, expressive eyes, and eight animated tentacles.
 
-Character IDs are `orca`, `raccoon`, and `octopus`. Choose one in the character setup menu; the selection is included in portable saves. Character animations reuse shared physics and the runtime's single animation loop.
+Character IDs are `orca`, `raccoon`, and `octopus`. Choose one in the character setup menu; the selection is included in portable saves. Character animations reuse shared buoyant swimming physics and the runtime's single animation loop.
