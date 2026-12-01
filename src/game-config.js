@@ -23,7 +23,11 @@ export const GAME_CONFIG = Object.freeze({
   ]),
   bosses: Object.freeze(['coral-warden','ruin-colossus','abyss-emperor','kelp-guardian','ice-leviathan','hadal-sovereign','frost-jotunn']),
   playerColours: Object.freeze(['classic','midnight','teal','rose','gold']),
-  playableCharacters: Object.freeze([{ id:'orca', name:'Orca', description:'Balanced ocean swimmer', unlocked:true }, { id:'raccoon', name:'Raccoon', description:'Quick paws and agile movement', unlocked:true }, { id:'octopus', name:'Octopus', description:'Eight tentacles with fluid swimming animation', unlocked:true }]),
+  playableCharacters: Object.freeze([
+    Object.freeze({ id:'orca', name:'Orca', description:'Balanced ocean swimmer', backstory:'Born beneath the northern lights, Koa grew up guiding lost pods through dangerous currents. When a strange darkness began swallowing the reefs, Koa left the family waters to find its source—and to bring every creature home safely.', unlocked:true }),
+    Object.freeze({ id:'raccoon', name:'Raccoon', description:'Quick paws and agile movement', backstory:'Pip was once the clever scavenger of a quiet coastal village, famous for recovering treasures from shipwrecks. After discovering an ancient compass that points toward troubled waters, Pip set out to return the lost relics and uncover who scattered them across the deep.', unlocked:true }),
+    Object.freeze({ id:'octopus', name:'Octopus', description:'Eight tentacles with fluid swimming animation', backstory:'Neri guarded a hidden library inside a sunken volcanic maze, where the ocean’s oldest stories were kept. When its pages began vanishing, Neri followed a trail of glowing ink through the seven realms, determined to restore the memories before they disappear forever.', unlocked:true })
+  ]),
   powerUps: Object.freeze(['sea-berry','golden-krill','bubble-shell'])
 });
 export const BOSS_UNLOCKS = Object.freeze({ 3:['coral-warden'], 6:['ruin-colossus'], 9:['abyss-emperor'], 12:['kelp-guardian'], 15:['ice-leviathan'], 18:['hadal-sovereign'], 21:['frost-jotunn'] });
