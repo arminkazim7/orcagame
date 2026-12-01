@@ -87,7 +87,39 @@ export class LevelRenderer {
     ctx.fillStyle = theme.accent;
     ctx.strokeStyle = theme.detail;
     ctx.lineWidth = 3;
-    if (['coral','kelp','flower','fan','root-tree'].includes(item.type)) {
+    if (['coral','kelp','flower','fan','root-tree','reef-fan','coral-tower','kelp-arch','leaf-canopy','forest-flower','ice-crystal','glow-sponge'].includes(item.type)) {
+      const height = item.type.includes('tower') || item.type.includes('arch') ? 92 : 64;
+      for (let i=-2;i<=2;i++) {
+        const sway = i * 18;
+        ctx.beginPath(); ctx.moveTo(sway,0);
+        ctx.quadraticCurveTo(sway*1.3,-height*.45,sway*.6,-height);
+        ctx.stroke();
+        ctx.beginPath();ctx.arc(sway*.6,-height,7,0,Math.PI*2);ctx.fill();
+      }
+      if(item.type==='kelp-arch'||item.type==='root-tree'){ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-44,0);ctx.quadraticCurveTo(-55,-100,0,-118);ctx.quadraticCurveTo(55,-100,44,0);ctx.stroke();}
+      if(item.type==='forest-flower'||item.type==='flower'){ctx.fillStyle=theme.detail;for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(Math.cos(i*Math.PI/3)*10,-58+Math.sin(i*Math.PI/3)*10,6,0,Math.PI*2);ctx.fill();}}
+    } else if (['arch','coral-arch','ruin-arch','ice-arch','rune-arch','fjord-bridge'].includes(item.type)) {
+      ctx.lineWidth=10;ctx.strokeStyle=theme.trim;ctx.beginPath();ctx.moveTo(-52,0);ctx.lineTo(-45,-65);ctx.quadraticCurveTo(0,-118,45,-65);ctx.lineTo(52,0);ctx.stroke();
+      ctx.lineWidth=4;ctx.strokeStyle=theme.detail;ctx.beginPath();ctx.arc(0,-65,38,Math.PI,0);ctx.stroke();
+      for(const side of [-1,1]){ctx.fillStyle=theme.accent;ctx.beginPath();ctx.arc(side*48,-10,8,0,Math.PI*2);ctx.fill();}
+    } else if (['pillar','statue','broken-column','root-pillar','rune-stones','biolume-pillar','vent-stack','hadal-chimney','trench-rock','glacier-spire'].includes(item.type)) {
+      ctx.fillStyle=theme.terrain;ctx.beginPath();ctx.moveTo(-25,0);ctx.lineTo(-20,-72);ctx.lineTo(-12,-92);ctx.lineTo(0,-80);ctx.lineTo(15,-98);ctx.lineTo(22,-70);ctx.lineTo(25,0);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=theme.trim;ctx.fillRect(-28,-8,56,8);ctx.fillRect(-22,-55,44,5);
+      if(item.type.includes('rune')){ctx.strokeStyle=theme.detail;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-60);ctx.lineTo(0,-24);ctx.moveTo(-10,-50);ctx.lineTo(10,-40);ctx.stroke();}
+    } else if (['crystal','iceberg','abyss-crystal','ice-crystal'].includes(item.type)) {
+      ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(-14,-58);ctx.lineTo(0,-95);ctx.lineTo(20,-45);ctx.lineTo(32,0);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=theme.detail;ctx.beginPath();ctx.moveTo(0,-95);ctx.lineTo(4,-35);ctx.lineTo(18,-45);ctx.closePath();ctx.fill();
+    } else if (['mosaic','shell-bed','glow-sponge'].includes(item.type)) {
+      for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse((i-3)*11,-8-(i%3)*6,9,5,i*.25,0,Math.PI*2);ctx.fill();ctx.stroke();}
+    } else if (['bubble-column','pressure-rift','rift-portal','frozen-cave','sunken-vault','aurora-ribbon','angler-lantern'].includes(item.type)) {
+      ctx.globalAlpha=.72;ctx.strokeStyle=theme.accent;ctx.lineWidth=6;
+      ctx.beginPath();ctx.ellipse(0,-40,32,55,0,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=.25;ctx.fillStyle=theme.detail;ctx.beginPath();ctx.ellipse(0,-40,24,44,0,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;ctx.fillStyle=theme.detail;for(let i=0;i<5;i++){ctx.beginPath();ctx.arc((i-2)*9,-70-i%2*10,3+i%2,0,Math.PI*2);ctx.fill();}
+    } else if (['wreck','vine-wall','rift-spire'].includes(item.type)) {
+      ctx.beginPath();ctx.moveTo(-38,0);ctx.lineTo(-28,-42);ctx.lineTo(-8,-28);ctx.lineTo(8,-72);ctx.lineTo(28,-45);ctx.lineTo(40,0);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle=theme.detail;ctx.beginPath();ctx.moveTo(-25,-20);ctx.lineTo(24,-20);ctx.moveTo(-10,-42);ctx.lineTo(18,-55);ctx.stroke();
+    } else if (['coral','kelp','flower','fan','root-tree'].includes(item.type)) {
       for (let i = -1; i <= 1; i++) {
         ctx.beginPath();
         ctx.moveTo(0, 0);
