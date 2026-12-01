@@ -167,3 +167,11 @@
 .character-backstory h2{margin:0 0 8px;color:#f2d58a;font-size:10px;letter-spacing:.18em}
 .character-backstory p{margin:0;color:#d0edf1;font-size:11px;line-height:1.65}
 @media(max-width:620px){.character-backstory{width:100%;margin-top:8px;padding:10px 12px}.character-backstory p{font-size:10px}}
+
+
+/* Per-level story briefing */
+.level-introduction{max-width:680px;margin:12px auto 4px;padding:clamp(18px,4vw,30px);border:1px solid #65cbd0;border-left:4px solid #f2c14e;border-radius:12px;background:radial-gradient(ellipse at 85% 0%,#1b718055,transparent 48%),linear-gradient(145deg,#082f4beF,#041d34f5);box-shadow:inset 0 1px #e4ffff2b,0 12px 28px #00101e77;text-align:left}
+.level-intro-kicker{margin:0 0 16px;color:#f2d58a;font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}
+.level-intro-copy{margin:0;color:#e0f6f7;font-size:clamp(14px,2vw,17px);line-height:1.8}
+.level-intro-objective{margin:20px 0 0;padding-top:13px;border-top:1px solid #79cbd044;color:#9ddbe1;font-size:10px;font-weight:800;letter-spacing:.1em;line-height:1.6}
+@media(max-width:620px){.level-introduction{padding:16px}.level-intro-copy{font-size:13px;line-height:1.7}.level-intro-objective{font-size:9px}}
