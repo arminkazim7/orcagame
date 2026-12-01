@@ -1,17 +1,7 @@
-# Octopus and sea-spirit art
+# Octopus animation sprite sheet
 
-`octopus-spirit-companions.svg` is a transparent-background, scalable vector illustration for the underwater game. It depicts the orange octopus with four friendly glowing sea spirits, bubbles and soft highlights.
+`octopus-spirit-companions.svg` is a transparent four-frame horizontal sprite sheet for the playable octopus. The game loads it as an image and selects one of its four frames over time; the octopus is not redrawn from canvas polygons.
 
-## Use in the browser
+The renderer lives in `src/player/OctopusSprite.js` and is called by the existing player render lifecycle. Each frame has the same 256 × 256 cell size, so frame selection is a simple source-rectangle crop.
 
-The SVG can be used directly as an image:
-
-```html
-<img src="../src/assets/octopus-spirit-companions.svg" alt="Octopus surrounded by friendly sea spirits">
-```
-
-Or load it into the HTML5 Canvas renderer with an `Image` and draw it with `ctx.drawImage(image, x, y, width, height)` after the image has loaded.
-
-## Art constraints
-
-All character silhouettes are built from smooth Bézier curves, ellipses and circles. There are no polygonal character meshes or sharp geometric outlines. The SVG is self-contained and has no external font, image or runtime dependency.
+All character artwork uses smooth, rounded curves and soft shading.
