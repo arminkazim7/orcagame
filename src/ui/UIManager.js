@@ -135,11 +135,11 @@ export class UIManager {
     this.pendingLevel=number;
     return this.#shell(story.title, `<div class="level-introduction"><p class="level-intro-kicker">${esc(story.world)} · LEVEL ${String(number).padStart(2,'0')}</p><p class="level-intro-copy">${esc(story.text)}</p><p class="level-intro-objective">YOUR MISSION: Reach the far end of the course and uncover what waits beyond.</p><div class="orca-actions">${this.#button('Begin Level','start-level-confirm','primary')}${this.#button('Back to World Map','level-intro-back')}</div></div>`,'EXPEDITION BRIEFING');
   }
+  #launchLevel(level) { this.pendingLevel=null; this.onStartLevel?.(level); this.onInput?.({type:'startLevel',level}); }
   #requestLevelStart(level) {
     const number=Number(level);
     if(this.showLevelIntroductions) return this.showLevelIntroduction(number);
-    this.pendingLevel=null;
-    return this.onStartLevel?.(number);
+    return this.#launchLevel(number);
   }
   #drawVictoryPreview(canvas, animation, duration=2.8) { if(!canvas || typeof requestAnimationFrame!=='function')return; const ctx=canvas.getContext('2d'); const player=new Orca({x:canvas.width/2-33,y:canvas.height/2-22,name:this.runtime.player.name,color:this.runtime.player.color,characterType:this.runtime.player.characterType}); player.triggerVictoryAnimation(animation,duration); this._previewPlayer=player; let previous=0; const draw=now=>{if(this._previewPlayer!==player)return;const dt=previous?Math.min((now-previous)/1000,.05):0;previous=now;player.animation.update(dt);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#07334d';ctx.fillRect(0,0,canvas.width,canvas.height);for(let i=0;i<10;i++){ctx.fillStyle='rgba(180,245,255,.25)';ctx.beginPath();ctx.arc((i*31+now*.015)%canvas.width,(i*19+now*.01)%canvas.height,2+i%3,0,Math.PI*2);ctx.fill();}player.render(ctx,0);this._previewFrame=requestAnimationFrame(draw);};this._previewFrame=requestAnimationFrame(draw); }
   showVictory({ level=this.#state().currentLevel, animation=null, playerName=this.runtime.player.name }={}) { const chosen=animation??VICTORY_BY_LEVEL[(level-1)%VICTORY_BY_LEVEL.length]; this.runtime.player.triggerVictoryAnimation(chosen); const root=this.#shell('Level Complete', `<p class="orca-lead">${esc(playerName)} cleared level ${level}.</p><canvas class="orca-victory-preview" data-victory-preview width="320" height="160" aria-label="${esc(chosen)} victory animation"></canvas><div class="orca-actions">${this.#button('World Map','map')}${this.#button('Continue','continue','primary')}</div>`,'VICTORY'); this.#drawVictoryPreview(root.querySelector('[data-victory-preview]'),chosen); return root; }
@@ -178,7 +178,7 @@ export class UIManager {
     else if(a==='begin') this.#submitSetup();
     else if(a==='level'){const level=Number(b.dataset.level);this.runtime.progression.setCurrentLevel(level);this.#requestLevelStart(level);}
     else if(a==='continue'){const level=this.#state().currentLevel;this.#requestLevelStart(level);}
-    else if(a==='start-level-confirm'){const level=this.pendingLevel;if(level){this.pendingLevel=null;this.onStartLevel?.(level);this.onInput?.({type:'startLevel',level});}}
+    else if(a==='start-level-confirm'){const level=this.pendingLevel;if(level)this.#launchLevel(level);}
     else if(a==='level-intro-back'){this.pendingLevel=null;this.showWorldMap();}
     else if(a==='recover'){const d=this.root.querySelector('[name="recoveryDifficulty"]')?.value;if(d!==this.#state().difficulty)this.runtime.progression.setDifficulty(d,{reason:'all-lives-lost'});this.runtime.state.gameplay.paused=false;this.onInput?.({type:'recover'});}
     else if(a==='boss-celebrate') this.runtime.player.triggerVictoryAnimation(b.dataset.animation??'grand victory leap');
