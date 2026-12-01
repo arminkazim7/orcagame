@@ -1,14 +1,24 @@
-# Agent 4 — Enemies, Combat, and Bosses
-**Owns:** `src/enemies/`
+# Agent 4 — Enemies, Combat, and Boss Encounters
 
-Implement enemy spawning, patrols, boundary turns, platform collision, contact damage, projectile hit detection, defeat effects, and optional stomp defeat. Hard mode must spawn more enemies than Easy.
+Own `src/enemies/`. The configured campaign contains seven bosses, not five. Boss IDs are defined in `src/game-config.js`: `coral-warden`, `ruin-colossus`, `abyss-emperor`, `kelp-guardian`, `ice-leviathan`, `hadal-sovereign`, and `frost-jotunn`.
 
-Create five visually distinct bosses, one per world, appearing after levels 3, 6, 9, 12, and 15. Each needs unique appearance, health bar, damage handling, attack patterns, projectiles, collision, defeat condition, defeat animation, and defeat event.
+## Current implementation
+- `index.js` exports the instance-scoped `EncounterSystem` and `DIFFICULTIES`/`BOSS_DEFS`.
+- `entities.js` creates enemy, projectile, and particle entities.
+- `difficulty.js` defines difficulty tuning and enemy counts.
+- `bosses.js` defines boss data, creation, attack patterns, and defeat animation behavior.
+- `WorldSystem` creates and updates the encounter system and resolves combat with the player.
 
-Hard boss health must be exactly twice Easy boss health. Support player projectile damage, enemy projectiles, player hit detection, power-up protection via shared interfaces, and boss health updates.
+## Responsibilities
+- Maintain enemy spawning, movement/patrol behavior, enemy-specific attacks, projectiles, hit detection, defeat effects, and optional stomp defeats.
+- Ensure Hard difficulty has the intended increased enemy challenge and boss health scaling as defined by current difficulty/boss code.
+- Maintain all seven configured boss encounters, their distinct attacks/health/defeat behavior, and event integration.
+- Emit damage/defeat events through the shared event bus. The progression/lives managers own lives and power-up policy.
+- Keep encounter state isolated per game runtime; avoid shared mutable module-level state between game instances.
 
-Do not own lives or power-up rules; emit damage events to progression.
+## Integration boundaries
+- Player damage must flow through the shared combat/event interfaces so protection and invulnerability are applied consistently.
+- Boss defeat events must identify the boss where possible; world progression should only complete the matching active encounter.
+- Verify actual exported methods before documenting APIs. The implementation is an `EncounterSystem` class, not necessarily the set of free functions described in the original brief.
 
-Expose documented APIs equivalent to `spawnEnemies`, `updateEnemies`, `renderEnemies`, `spawnBoss`, `damageBoss`, `damageEnemy`, `updateBoss`, `isBossDefeated`, and `clearEnemies`.
-
-Deliver source, docs, and tests covering all bosses, both difficulties, patrols, projectiles, collisions, and defeat.
+Deliver focused tests for enemy types, difficulty tuning, projectiles, collisions, each boss, and runtime event integration.

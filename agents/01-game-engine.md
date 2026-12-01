@@ -1,17 +1,25 @@
-# Agent 1 — Game Engine
-**Owns:** `src/engine/`
+# Agent 1 — Engine and Runtime Foundation
 
-Build only the engine foundation; do not implement the player, levels, enemies, bosses, menus, or progression.
+Own the reusable engine foundation in `src/engine/` and coordinate carefully with the integrated runtime in `src/main.js`.
 
-Implement Canvas initialization, responsive scaling, central `requestAnimationFrame` loop, delta time, rendering pipeline, camera scrolling, keyboard/touch input, collision utilities, entity lifecycle, pause/resume/restart, and scene transitions.
+## Implemented engine modules
+- `GameEngine.js`: canvas lifecycle, frame scheduling, fixed-step updates, pause/resume/stop/restart, scene transitions, visibility handling, and engine events.
+- `Renderer.js`: canvas rendering support.
+- `Camera.js`: camera position and world/screen coordination.
+- `Collision.js`: collision utilities.
+- `InputManager.js`: keyboard and touch input.
+- `FixedStepper.js`: fixed-step accumulator used directly by `main.js`.
 
-Files: `GameEngine.js`, `Renderer.js`, `Camera.js`, `Collision.js`, `InputManager.js`.
+The integrated game currently creates its own input controller and fixed-step loop in `main.js`, and composes `WorldSystem`; it does not instantiate `GameEngine`. Keep that distinction explicit when changing or documenting engine behavior.
 
-Requirements:
-- Consistent world coordinates; camera never mutates entity world positions.
-- Collision distinguishes solid and one-way platforms.
-- Simultaneous input supported; touch does not block keyboard.
-- Avoid physics jumps after tab suspension.
-- Expose stable documented APIs: `start`, `pause`, `resume`, `restart`, `update(deltaTime)`, `render`, `setScene`, `getInput`, `getCamera`, `getCollisionSystem`.
+## Responsibilities
+- Maintain frame-rate-independent stepping and guard against large time jumps after tab suspension.
+- Preserve world-space entity positions when the camera moves.
+- Keep keyboard and touch input compatible and avoid stuck controls on blur/visibility changes.
+- Maintain documented scene, input, camera, collision, and lifecycle APIs for consumers of `GameEngine`.
+- Coordinate collision/platform semantics with player and world modules.
 
-Deliver complete source, API docs, tests, and a small test scene demonstrating scrolling, input, and collision. Do not create another game loop in a specialist module.
+## Integration rules
+- Do not add a second animation loop to `main.js` or another specialist module.
+- Before claiming an engine feature is used by the game, verify the integrated runtime imports and calls it.
+- Deliver focused tests for the engine module and integration tests when behavior affects `createGameRuntime`.
