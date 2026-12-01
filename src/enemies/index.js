@@ -73,7 +73,7 @@ function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints 
     const x = point
       ? Math.max(plat.x + margin, Math.min(plat.x + plat.w - margin - 30, point.x + spread))
       : plat.x + margin + rng() * spanW;
-    const y = point ? point.y : (['flyer', 'razorfin', 'electricRay'].includes(type) ? plat.y - (type === 'electricRay' ? 150 : 120) : plat.y - 28);
+    const y = point ? point.y : (['flyer', 'razorfin', 'electricRay', 'angelfish', 'clownfish', 'piranha', 'swordfish', 'lionfish', 'lanternfish', 'barracuda'].includes(type) ? plat.y - (type === 'electricRay' ? 150 : 120) : plat.y - 28);
     spawned.push(createEnemy(type, x, y, { level, difficulty, platform: plat, rng, idFactory: nextId }));
   }
   state.enemies.push(...spawned);
@@ -1110,7 +1110,7 @@ function clearEnemies() {
  */
 function serializeEncounter() {
   const fields = {
-    enemy: ['id','type','x','y','vx','vy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range','dashTimer','dashing','dashDuration','lungeCooldown','lungeTimer','lungeState','lungeVx','lungeVy','lungeRange','lungeTargetX','lungeTargetY','burstCooldown','burstTimer','burstRange','blinkCooldown','blinkTimer','blinkState','blinkRange','shardTimer'],
+    enemy: ['id','type','x','y','vx','vy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range','dashTimer','dashing','dashDuration','lungeCooldown','lungeTimer','lungeState','lungeVx','lungeVy','lungeRange','lungeTargetX','lungeTargetY','burstCooldown','burstTimer','burstRange','blinkCooldown','blinkTimer','blinkState','blinkRange','shardTimer','zigzagTimer','biteCooldown','biteState','biteTimer','biteVx','biteVy','chargeCooldown','chargeState','chargeTimer','chargeVx','chargeVy','chargeRange','chargeTargetX','chargeTargetY','spineCooldown','spineTimer','spineRange','lureCooldown','lureTimer','lureRange','chaseCooldown','chaseState','chaseTimer','chaseVx','chaseVy','chaseRange','chaseTargetX','chaseTargetY'],
     projectile: ['id','x','y','vx','vy','owner','damage','radius','gravity','color','ttl'],
     particle: ['x','y','vx','vy','life','maxLife','size','color'],
     boss: ['id','world','arena','x','y','vx','vy','dir','w','h','health','maxHealth','attackTimer','dashState','teleportCooldown','minionsSpawned','phase','defeated','defeatTimer','hitFlash','difficultyKey','defeatEventSent','attackCount']
@@ -1139,7 +1139,7 @@ function validateEncounterSnapshot(snapshot) {
   const ids = [];
   for (const enemy of snapshot.enemies) {
     if (!enemy || !Number.isSafeInteger(enemy.id) || enemy.id < 0 ||
-        !['walker','flyer','shooter','razorfin','electricRay','undertowEel','bubbleMine','frostWisp'].includes(enemy.type) ||
+        !['walker','flyer','shooter','razorfin','electricRay','undertowEel','bubbleMine','frostWisp','angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'].includes(enemy.type) ||
         !['x','y','vx','vy','w','h','hp','speed','dir'].every(key => finite(enemy[key])) ||
         typeof enemy.dead !== 'boolean' || !['easy','hard'].includes(enemy.difficultyKey) ||
         typeof enemy.palette !== 'string' ||
@@ -1149,7 +1149,13 @@ function validateEncounterSnapshot(snapshot) {
         (enemy.type === 'razorfin' && !finite(enemy.dashTimer)) ||
         (enemy.type === 'undertowEel' && (!['lungeCooldown','lungeTimer','lungeVx','lungeVy','lungeRange'].every(key => finite(enemy[key])) || !['cruise','windup','lunge'].includes(enemy.lungeState))) ||
         (enemy.type === 'bubbleMine' && !['burstCooldown','burstRange'].every(key => finite(enemy[key]))) ||
-        (enemy.type === 'frostWisp' && (!['blinkCooldown','blinkRange'].every(key => finite(enemy[key])) || !['drift','vanish'].includes(enemy.blinkState)))) {
+        (enemy.type === 'frostWisp' && (!['blinkCooldown','blinkRange'].every(key => finite(enemy[key])) || !['drift','vanish'].includes(enemy.blinkState))) ||
+        (enemy.type === 'clownfish' && !finite(enemy.zigzagTimer)) ||
+        (enemy.type === 'piranha' && (!['biteCooldown','biteTimer','biteVx','biteVy'].every(key => finite(enemy[key])) || !['patrol','bite'].includes(enemy.biteState))) ||
+        (enemy.type === 'swordfish' && (!['chargeCooldown','chargeTimer','chargeVx','chargeVy','chargeRange'].every(key => finite(enemy[key])) || !['cruise','windup','charge'].includes(enemy.chargeState))) ||
+        (enemy.type === 'lionfish' && !['spineCooldown','spineTimer','spineRange'].every(key => finite(enemy[key]))) ||
+        (enemy.type === 'lanternfish' && !['lureCooldown','lureTimer','lureRange'].every(key => finite(enemy[key]))) ||
+        (enemy.type === 'barracuda' && (!['chaseCooldown','chaseTimer','chaseVx','chaseVy','chaseRange'].every(key => finite(enemy[key])) || !['patrol','windup','dash'].includes(enemy.chaseState)))) {
       throw new TypeError('Encounter contains an invalid enemy');
     }
     ids.push(enemy.id);
