@@ -349,7 +349,7 @@ function emitPlayerDamage(world, amount, meta) {
 // ---------------------------------------------------------------------------
 
 /**
- * Spawn the boss for a world (bosses belong to worlds 1-5, met after levels 3, 6, 9, 12, 15).
+ * Spawn the boss for a world (bosses belong to worlds 1-7, met after levels 3, 6, 9, 12, 15, 18, 21).
  * Hard boss health is exactly twice Easy boss health (guaranteed).
  * @param {{world:number, difficulty:'easy'|'hard', arena:{x,y,w,h}}} opts
  */
