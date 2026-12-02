@@ -55,7 +55,7 @@ export class UIManager {
   #button(label, action, extra='') { return `<button type="button" class="orca-btn ${extra}" data-action="${esc(action)}">${esc(label)}</button>`; }
   #state() { return this.runtime.progression.getProgressionState(); }
   showMainMenu() {
-    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div><p class="orca-hint">Keyboard: arrows / A-D · Space: jump · X: shoot · S: drop through</p>`,'MAIN MENU');
+    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div><p class="orca-hint">Keyboard: arrows / A-D · Space / W: swim up · S: swim down · X: shoot</p>`,'MAIN MENU');
   }
   showCharacterSetup({ name = this.runtime.player.name, colour = this.runtime.player.color, difficulty = this.#state().difficulty, characterType = this.runtime.player.characterType ?? 'orca' } = {}) {
     const colors = GAME_CONFIG.playerColours.map(c => `<option value="${c}" ${c===colour?'selected':''}>${c[0].toUpperCase()+c.slice(1)}</option>`).join('');
