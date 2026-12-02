@@ -15,6 +15,29 @@ class FakeRoot {
 }
 function fixture(){const root=new FakeRoot();const runtime=createGameRuntime({audioEnabled:false});const ui=new UIManager({root,runtime});return {root,runtime,ui};}
 
+test('every level briefing clearly identifies Koa the orca as the story protagonist',()=>{
+  const {root,ui}=fixture();
+  for(let level=1;level<=GAME_CONFIG.progression.totalLevels;level++){
+    ui.showLevelIntroduction(level);
+    assert.ok(root.innerHTML.includes('STORY PROTAGONIST: KOA THE ORCA'),`level ${level} identifies Koa as the orca protagonist`);
+  }
+});
+
+test('all level briefings feature the wider playable cast alongside Koa',()=>{
+  const {root,ui}=fixture();
+  const featured=new Set();
+  for(let level=1;level<=GAME_CONFIG.progression.totalLevels;level++){
+    ui.showLevelIntroduction(level);
+    assert.ok(root.innerHTML.includes('STORY PROTAGONIST: KOA THE ORCA'));
+    assert.ok(root.innerHTML.includes('ALLY IN THIS CHAPTER:'));
+    assert.ok(root.innerHTML.includes('Pip the Raccoon')||root.innerHTML.includes('Neri the Octopus')||root.innerHTML.includes('Fenn the Fox'));
+    if(root.innerHTML.includes('Pip the Raccoon'))featured.add('raccoon');
+    if(root.innerHTML.includes('Neri the Octopus'))featured.add('octopus');
+    if(root.innerHTML.includes('Fenn the Fox'))featured.add('fox');
+  }
+  assert.deepEqual([...featured].sort(),['fox','octopus','raccoon']);
+});
+
 test('main menu exposes adventure, map, save/load and settings actions',()=>{const {root,ui}=fixture();ui.showMainMenu();for(const x of ['Start Adventure','World Map','Load Save','Save Game','Settings'])assert.ok(root.innerHTML.includes(x));});
 test('character setup renders name, palette, difficulty and orca preview canvas',()=>{const {root,ui}=fixture();ui.showCharacterSetup();for(const x of ['name="name"','name="colour"','name="difficulty"','data-preview'])assert.ok(root.innerHTML.includes(x));});
 test('world map renders all twenty-one level nodes and seven boss markers',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.equal((root.innerHTML.match(/class="map-node/g)||[]).length,21);assert.equal((root.innerHTML.match(/class="map-boss/g)||[]).length,7);});
