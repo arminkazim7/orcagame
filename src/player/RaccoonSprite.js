@@ -55,6 +55,9 @@ if (sheet) {
       cleaned.onload = () => { sheet.cleanedImage = cleaned; };
     }
   };
+  // Start loading only after onload is attached. The speckle-cleanup change dropped
+  // this line, so the sheet never loaded and the raccoon was never drawn.
+  sheet.src = DATA;
 }
 const FRAMES = [
  {x:15.5,y:8.75,w:53.75,h:39.75},

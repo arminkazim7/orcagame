@@ -91,7 +91,8 @@ export class Orca {
       this.#renderName(ctx);
       return;
     }
-    if (this.characterType === 'raccoon') { this.#renderRaccoon(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
+    // Until the sprite sheet has loaded, fall through to the shared body drawing rather than drawing nothing.
+    if (this.characterType === 'raccoon' && this.#renderRaccoon(ctx, x, y, pose)) { this.projectiles.render(ctx); this.#renderName(ctx); return; }
     if (this.characterType === 'octopus') { this.#renderOctopus(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
     ctx.save();
     ctx.translate(x + this.width / 2, y + this.height / 2);
@@ -146,7 +147,7 @@ export class Orca {
   #renderName(ctx) { ctx.save(); ctx.fillStyle = 'rgba(235,249,255,.9)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(this.name, this.centerX, this.y-8); ctx.restore(); }
 
   #renderRaccoon(ctx, x, y, pose) {
-    drawRaccoonSprite(ctx, x, y, this.width, this.height, pose, this.facing,
+    return drawRaccoonSprite(ctx, x, y, this.width, this.height, pose, this.facing,
       this.animation.time, this.protectionHits > 0 || this.invulnerabilityMs > 0,
       PALETTES[this.color] ?? PALETTES.classic);
   }
