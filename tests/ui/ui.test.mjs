@@ -15,6 +15,14 @@ class FakeRoot {
 }
 function fixture(){const root=new FakeRoot();const runtime=createGameRuntime({audioEnabled:false});const ui=new UIManager({root,runtime});return {root,runtime,ui};}
 
+test('every level briefing clearly identifies Koa the orca as the story protagonist',()=>{
+  const {root,ui}=fixture();
+  for(let level=1;level<=GAME_CONFIG.progression.totalLevels;level++){
+    ui.showLevelIntroduction(level);
+    assert.ok(root.innerHTML.includes('STORY PROTAGONIST: KOA THE ORCA'),`level ${level} identifies Koa as the orca protagonist`);
+  }
+});
+
 test('main menu exposes adventure, map, save/load and settings actions',()=>{const {root,ui}=fixture();ui.showMainMenu();for(const x of ['Start Adventure','World Map','Load Save','Save Game','Settings'])assert.ok(root.innerHTML.includes(x));});
 test('character setup renders name, palette, difficulty and orca preview canvas',()=>{const {root,ui}=fixture();ui.showCharacterSetup();for(const x of ['name="name"','name="colour"','name="difficulty"','data-preview'])assert.ok(root.innerHTML.includes(x));});
 test('world map renders all twenty-one level nodes and seven boss markers',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.equal((root.innerHTML.match(/class="map-node/g)||[]).length,21);assert.equal((root.innerHTML.match(/class="map-boss/g)||[]).length,7);});
