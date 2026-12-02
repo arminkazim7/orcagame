@@ -53,7 +53,8 @@ export class Orca {
     this.shootWasDown = shooting;
     // Select the matching octopus sprite row from real movement, not horizontal drift alone.
     if (this.characterType === 'octopus') {
-      if (this.vy < -18) this.animationState = 'jump';
+      if (this.invulnerabilityMs > 0) this.animationState = 'hurt';
+      else if (this.vy < -18) this.animationState = 'jump';
       else if (this.vy > 18) this.animationState = 'fall';
       else if (Math.abs(this.vx) > 12) this.animationState = 'swim';
       else this.animationState = 'idle';
@@ -157,8 +158,11 @@ export class Orca {
     const frame = Math.floor(this.animation.time * (state === 'attack' ? 12 : 7)) % 4;
     // The sheet loads asynchronously (and not at all outside a browser), so draw the
     // palette-based octopus until the illustrated frame is ready instead of nothing.
-    if (!drawOctopusSprite(ctx, x, y, this.width, this.height, frame, state,
-      this.facing, pose.rotation ?? 0, pose.scale ?? 1)) this.#renderOctopusProcedural(ctx, x, y, pose);
+    if (!drawOctopusSprite(ctx, x, y, this.width, this.height, {
+      color: this.color, state, frame, facing: this.facing,
+      rotation: pose.rotation ?? 0, scale: pose.scale ?? 1,
+      shielded: this.protectionHits > 0 || this.invulnerabilityMs > 0
+    })) this.#renderOctopusProcedural(ctx, x, y, pose);
   }
 
   #renderOctopusProcedural(ctx, x, y, pose) {
