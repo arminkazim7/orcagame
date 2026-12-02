@@ -4,7 +4,6 @@
 //   3. add it to GAME_CONFIG.playableCharacters.
 // Until the sheet exists/loads, Orca draws its procedural fallback, so nothing breaks.
 import { registerCharacterSprites } from './CharacterSprites.js';
-import { drawRaccoonSprite } from './RaccoonSprite.js';
 
 const GRID = { columns: 4, frameWidth: 384, frameHeight: 256 };
 
@@ -20,7 +19,8 @@ registerCharacterSprites('octopus', {
   fps: { default: 7, attack: 12 }
 });
 
-// The raccoon's art is an irregular pixel-art sheet (not a uniform grid), so it keeps a custom drawer.
 registerCharacterSprites('raccoon', {
-  draw: (ctx, x, y, w, h, o) => drawRaccoonSprite(ctx, x, y, w, h, o.pose, o.facing, o.time, o.shielded, o.palette)
+  layout: { ...GRID, rows: 6 },
+  states: { idle: 0, swim: 1, jump: 2, fall: 3, attack: 4, hurt: 5 },
+  fps: { default: 7, attack: 10 }
 });
