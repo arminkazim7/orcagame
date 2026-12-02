@@ -52,7 +52,7 @@ export class Orca {
     if (shooting) this.shoot();
     this.shootWasDown = shooting;
     // Select the matching octopus sprite row from real movement, not horizontal drift alone.
-    if (this.characterType === 'octopus') {
+    if (this.characterType === 'octopus' || this.characterType === 'fox') {
       if (this.invulnerabilityMs > 0) this.animationState = 'hurt';
       else if (this.vy < -18) this.animationState = 'jump';
       else if (this.vy > 18) this.animationState = 'fall';
