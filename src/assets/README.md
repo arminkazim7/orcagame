@@ -1,6 +1,6 @@
 # Character sprite assets
 
-The orca palette sheets in `characters/orca/` are transparent 4-column × 7-row SVG sprite sheets (28 frames each, 384 × 256 per frame). Rows are, in order: idle, swim, swim up, swim down, attack, hurt, and victory. The five palette variants are classic, midnight, teal, rose, and gold. All three character sets (orca, octopus, raccoon) are generated: edit the `generate-sheets.mjs` next to the sheets and run it with `node` rather than editing the SVGs by hand.
+The orca palette sheets in `characters/orca/` are transparent 4-column × 7-row SVG sprite sheets (28 frames each, 384 × 256 per frame). Rows are, in order: idle, swim, swim up, swim down, attack, hurt, and victory. The five palette variants are classic, midnight, teal, rose, and gold. The orca, octopus and raccoon sheets have local generators next to their artwork. The fox sheets are original transparent SVG artwork in the same 4 × 6 format, with five palette variants.
 
 All characters share one loader, `src/player/CharacterSprites.js`, driven by the manifests in `src/player/characterManifests.js`. The sheet is presentation-only: physics, collision dimensions, projectiles, power-ups and save data stay independent of sprite frames.
 
@@ -16,4 +16,4 @@ The template images in `templates/` are source-art guides and are not loaded by 
 
 The octopus sheets in `characters/octopus/` are transparent 4-column × 6-row SVG sheets (24 frames each, 384 × 256 per frame, same five palettes). Rows are idle, swim, jump, fall, attack and hurt. They are generated: edit `characters/octopus/generate-sheets.mjs` and run `node src/assets/characters/octopus/generate-sheets.mjs` rather than editing the SVGs by hand. `src/player/OctopusSprite.js` loads the selected palette sheet and Orca falls back to its procedural octopus until the sheet has loaded.
 
-The raccoon sheets in `characters/raccoon/` follow the octopus layout (4 columns × 6 rows: idle, swim, jump, fall, attack, hurt; five palettes) and are generated the same way with `node src/assets/characters/raccoon/generate-sheets.mjs`.
+The raccoon sheets in `characters/raccoon/` follow the octopus layout (4 columns × 6 rows: idle, swim, jump, fall, attack, hurt; five palettes) and are generated the same way with `node src/assets/characters/raccoon/generate-sheets.mjs`. The fox sheets in `characters/fox/` use the same 4 × 6 layout and five palettes, with a pointed-eared fox, cream muzzle and chest, and a large pale-tipped brush tail.
