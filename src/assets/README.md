@@ -1,6 +1,6 @@
 # Character sprite assets
 
-The orca palette sheets in `characters/orca/` are transparent 4-column × 7-row SVG sprite sheets (28 frames each). Each frame is 384 × 256 pixels. Rows are, in order: idle, swim, swim up, swim down, attack, hurt, and victory. The five palette variants are classic, midnight, teal, rose, and gold.
+The orca palette sheets in `characters/orca/` are transparent 4-column × 7-row SVG sprite sheets (28 frames each, 384 × 256 per frame). Rows are, in order: idle, swim, swim up, swim down, attack, hurt, and victory. The five palette variants are classic, midnight, teal, rose, and gold. All three character sets (orca, octopus, raccoon) are generated: edit the `generate-sheets.mjs` next to the sheets and run it with `node` rather than editing the SVGs by hand.
 
 All characters share one loader, `src/player/CharacterSprites.js`, driven by the manifests in `src/player/characterManifests.js`. The sheet is presentation-only: physics, collision dimensions, projectiles, power-ups and save data stay independent of sprite frames.
 

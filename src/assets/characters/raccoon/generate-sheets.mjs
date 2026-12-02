@@ -25,7 +25,7 @@ function pose(state, phase) {
     case 'jump': return { rot: -0.3, sx: 0.96, sy: 1.04, bodyY: 2 + s * 2, paddle: 0.6, tailLift: 18, tailWave: 9, tailCurl: 0.3, mouth: 'smile', pawFwd: 0 };
     case 'fall': return { rot: 0.28, sx: 1, sy: 1, bodyY: 0 + c * 2, paddle: 1.6, tailLift: -38, tailWave: 12, tailCurl: -0.4, mouth: 'open', pawFwd: 0, flail: true };
     case 'attack': return { rot: 0.02, sx: 1.02, sy: 0.98, bodyY: s * 2, paddle: 0.4, tailLift: -6, tailWave: 8, tailCurl: 0, mouth: 'open', pawFwd: 0.6 + 0.4 * Math.abs(s), swipe: true };
-    case 'hurt': return { rot: 0.1 * s, sx: 1.08, sy: 0.9, bodyY: 5 + s * 2, paddle: 0.2, tailLift: 24, tailWave: 4, tailCurl: 0.9, mouth: 'frown', pawFwd: 0, hurt: true };
+    case 'hurt': return { rot: 0.1 * s, sx: 1.0, sy: 0.9, bodyY: 5 + s * 2, paddle: 0.2, tailLift: 24, tailWave: 4, tailCurl: 0.9, mouth: 'frown', pawFwd: 0, hurt: true };
     default: return { rot: 0, sx: 1, sy: 1, bodyY: s * 3, paddle: 0.35, tailLift: 4, tailWave: 8, tailCurl: 0.2, mouth: 'smile', pawFwd: 0 };
   }
 }
