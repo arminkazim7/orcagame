@@ -52,7 +52,7 @@ export class Orca {
     if (shooting) this.shoot();
     this.shootWasDown = shooting;
     // Select the matching octopus sprite row from real movement, not horizontal drift alone.
-    if (this.characterType === 'octopus') {
+    if (this.characterType === 'octopus' || this.characterType === 'fox') {
       if (this.invulnerabilityMs > 0) this.animationState = 'hurt';
       else if (this.vy < -18) this.animationState = 'jump';
       else if (this.vy > 18) this.animationState = 'fall';
@@ -95,6 +95,18 @@ export class Orca {
       return;
     }
     if (this.characterType === 'octopus') { this.#renderOctopusProcedural(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
+    if (this.characterType === 'fox') {
+      // Do not display the orca fallback as a fox. Keep the character selectable
+      // and its gameplay active while its image sheet is awaiting user upload.
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,205,125,.9)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.strokeRect(x, y, this.width, this.height);
+      ctx.setLineDash([]); ctx.fillStyle = 'rgba(255,235,205,.95)';
+      ctx.font = '10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('FOX ART PENDING', x + this.width / 2, y + this.height / 2 + 3);
+      ctx.restore();
+      this.projectiles.render(ctx); this.#renderName(ctx); return;
+    }
     ctx.save();
     ctx.translate(x + this.width / 2, y + this.height / 2);
     ctx.scale(this.facing, 1);

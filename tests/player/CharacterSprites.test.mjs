@@ -20,6 +20,13 @@ test('grid characters ship a correctly sized sheet for every palette', () => {
   for (const id of CHARACTER_TYPES) {
     const manifest = getCharacterSprites(id);
     if (manifest.draw) continue; // custom drawers (raccoon) have their own art pipeline
+    if (id === 'fox') {
+      const template = new URL('../../src/assets/templates/fox-sprite-sheet-template.svg', import.meta.url);
+      assert.ok(existsSync(template), 'fox upload template exists');
+      const svg = readFileSync(template, 'utf8');
+      assert.match(svg, /width="1536" height="1536"/, 'fox template uses the standard 4x6 sheet dimensions');
+      continue; // fox artwork is intentionally supplied by the user later
+    }
     const { columns, rows, frameWidth, frameHeight } = manifest.layout;
     for (const palette of PALETTES) {
       const file = new URL(`../../src/assets/characters/${id}/sheet-${palette}.svg`, import.meta.url);
