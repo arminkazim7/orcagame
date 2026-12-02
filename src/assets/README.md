@@ -2,7 +2,15 @@
 
 The orca palette sheets in `characters/orca/` are transparent 4-column × 7-row SVG sprite sheets (28 frames each). Each frame is 384 × 256 pixels. Rows are, in order: idle, swim, swim up, swim down, attack, hurt, and victory. The five palette variants are classic, midnight, teal, rose, and gold.
 
-`src/player/OrcaSprite.js` loads the selected palette sheet and draws the current animation frame. The sheet is presentation-only: the existing buoyant physics, collision dimensions, projectile behavior, power-ups, and save data remain independent of sprite frames.
+All characters share one loader, `src/player/CharacterSprites.js`, driven by the manifests in `src/player/characterManifests.js`. The sheet is presentation-only: physics, collision dimensions, projectiles, power-ups and save data stay independent of sprite frames.
+
+## Adding a character
+
+1. Put a sheet at `src/assets/characters/<id>/sheet-classic.svg`: a uniform grid, one row per animation state, frames 384 × 256. Add `sheet-<palette>.svg` for the other palettes if you want per-palette art; any palette without a sheet uses `classic`.
+2. Add a manifest entry (grid size and row numbers) in `characterManifests.js`, and the character to `GAME_CONFIG.playableCharacters` (also `DEFAULT_CHARACTER_TYPES` in `SaveManager.js`; a test checks they match).
+3. Missing rows fall back automatically (for example `swimUp` uses `jump`, then `swim`, then `idle`), so a sheet may start with just `idle`. Only `idle` is required.
+
+If a sheet is missing, still loading or fails to load, `drawCharacterSprite` returns false and Orca draws its procedural fallback (a built-in octopus, otherwise the shared body), so a character without art never disappears. Art that is not a uniform grid (the raccoon) can register a custom `draw` function instead.
 
 The template images in `templates/` are source-art guides and are not loaded by the game at runtime.
 

@@ -1,6 +1,5 @@
 import { GAME_CONFIG } from '../game-config.js';
 import { Orca } from '../player/index.js';
-import { drawOctopusSprite } from '../player/OctopusSprite.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
 import { LEVEL_INTRODUCTIONS } from '../worlds/level-introductions.js';
 
@@ -79,21 +78,6 @@ export class UIManager {
       ctx.fillStyle='#0a5970';ctx.fillRect(0,0,canvas.width,canvas.height);
       for(let i=0;i<8;i++){ctx.fillStyle='rgba(180,245,255,.22)';ctx.fillRect((i*37+13)%230,(i*23+8)%140,3,3);}
     };
-    if(characterType==='octopus') {
-      // Draw exactly one still sprite in the selector. No animation loop means
-      // no frame trails or accumulated copies can appear on this canvas.
-      const drawOnce=()=>{
-        if(!this._previewPlayer||this._previewPlayer!==preview)return;
-        paintBackground();
-        if(drawOctopusSprite(ctx,87,48,66,66,0,'idle',1,0,1)) {
-          this._previewFrame=undefined;
-          return;
-        }
-        if(typeof requestAnimationFrame==='function')this._previewFrame=requestAnimationFrame(drawOnce);
-      };
-      drawOnce();
-      return;
-    }
     const draw=()=>{
       paintBackground();
       preview.x=87;preview.y=55;preview.vx=0;preview.vy=0;preview.facing=1;

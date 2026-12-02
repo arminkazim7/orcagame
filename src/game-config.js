@@ -30,4 +30,6 @@ export const GAME_CONFIG = Object.freeze({
   ]),
   powerUps: Object.freeze(['sea-berry','golden-krill','bubble-shell'])
 });
+/** Ids of the playable characters; the single source for validation elsewhere. */
+export const CHARACTER_TYPES = Object.freeze(GAME_CONFIG.playableCharacters.map(character => character.id));
 export const BOSS_UNLOCKS = Object.freeze({ 3:['coral-warden'], 6:['ruin-colossus'], 9:['abyss-emperor'], 12:['kelp-guardian'], 15:['ice-leviathan'], 18:['hadal-sovereign'], 21:['frost-jotunn'] });

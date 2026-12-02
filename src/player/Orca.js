@@ -1,9 +1,9 @@
 import { OrcaPhysics, PLAYER_CONTROLS, inputDown } from './OrcaPhysics.js';
 import { OrcaAnimation } from './OrcaAnimation.js';
 import { Projectiles } from './Projectiles.js';
-import { drawRaccoonSprite } from './RaccoonSprite.js';
-import { drawOctopusSprite } from './OctopusSprite.js';
-import { drawOrcaSprite } from './OrcaSprite.js';
+import { drawCharacterSprite } from './CharacterSprites.js';
+import './characterManifests.js';
+import { CHARACTER_TYPES } from '../game-config.js';
 
 const PALETTES = Object.freeze({
   classic: { body: '#101820', belly: '#f7f8f4', patch: '#f4f7f5', fin: '#0a1119', eye: '#07111a', accent: '#9beaff' },
@@ -24,7 +24,7 @@ export class Orca {
     this.sizeScale = 1; this.jumpScale = 1;
     this.vx = 0; this.vy = 0; this.facing = 1; this.grounded = false;
     this.name = options.name ?? 'Orca'; this.color = options.color ?? 'classic'; this.characterType = options.characterType ?? 'orca';
-    if (!['orca','raccoon','octopus'].includes(this.characterType)) throw new RangeError(`Unknown character type: ${this.characterType}`);
+    if (!CHARACTER_TYPES.includes(this.characterType)) throw new RangeError(`Unknown character type: ${this.characterType}`);
     this.physics = options.physics ?? new OrcaPhysics(options.physicsOptions);
     this.animation = options.animation ?? new OrcaAnimation({ characterType: this.characterType });
     this.projectiles = options.projectiles ?? new Projectiles(options.projectileOptions);
@@ -79,22 +79,22 @@ export class Orca {
     const blink = this.invulnerabilityMs > 0 && Math.floor(this.invulnerabilityMs / 75) % 2 === 0;
     if (blink) return;
     this.animation.renderEffects(ctx, x, y, this.width, pose);
-    if (this.characterType === 'orca' && drawOrcaSprite(ctx, x, y, this.width, this.height, {
+    // Every character goes through the same registry: sprite sheet if available, otherwise the fallback below.
+    if (drawCharacterSprite(ctx, this.characterType, x, y, this.width, this.height, {
       color: this.color,
-      state: this.animation.victory ? 'victory' : this.animationState,
-      frame: this.animation.time,
+      state: this.animation.victory ? 'victory' : (this.shootWasDown ? 'attack' : this.animationState),
+      time: this.animation.time,
       facing: this.facing,
       rotation: pose.rotation ?? 0,
       scale: pose.scale ?? 1,
-      shielded: this.protectionHits > 0 || this.invulnerabilityMs > 0
+      shielded: this.protectionHits > 0 || this.invulnerabilityMs > 0,
+      pose, palette: PALETTES[this.color] ?? PALETTES.classic
     })) {
       this.projectiles.render(ctx);
       this.#renderName(ctx);
       return;
     }
-    // Until the sprite sheet has loaded, fall through to the shared body drawing rather than drawing nothing.
-    if (this.characterType === 'raccoon' && this.#renderRaccoon(ctx, x, y, pose)) { this.projectiles.render(ctx); this.#renderName(ctx); return; }
-    if (this.characterType === 'octopus') { this.#renderOctopus(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
+    if (this.characterType === 'octopus') { this.#renderOctopusProcedural(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
     ctx.save();
     ctx.translate(x + this.width / 2, y + this.height / 2);
     ctx.scale(this.facing, 1);
@@ -147,24 +147,6 @@ export class Orca {
 
   #renderName(ctx) { ctx.save(); ctx.fillStyle = 'rgba(235,249,255,.9)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(this.name, this.centerX, this.y-8); ctx.restore(); }
 
-  #renderRaccoon(ctx, x, y, pose) {
-    return drawRaccoonSprite(ctx, x, y, this.width, this.height, pose, this.facing,
-      this.animation.time, this.protectionHits > 0 || this.invulnerabilityMs > 0,
-      PALETTES[this.color] ?? PALETTES.classic);
-  }
-
-  #renderOctopus(ctx, x, y, pose) {
-    const state = this.shootWasDown ? 'attack' : this.animationState;
-    const frame = Math.floor(this.animation.time * (state === 'attack' ? 12 : 7)) % 4;
-    // The sheet loads asynchronously (and not at all outside a browser), so draw the
-    // palette-based octopus until the illustrated frame is ready instead of nothing.
-    if (!drawOctopusSprite(ctx, x, y, this.width, this.height, {
-      color: this.color, state, frame, facing: this.facing,
-      rotation: pose.rotation ?? 0, scale: pose.scale ?? 1,
-      shielded: this.protectionHits > 0 || this.invulnerabilityMs > 0
-    })) this.#renderOctopusProcedural(ctx, x, y, pose);
-  }
-
   #renderOctopusProcedural(ctx, x, y, pose) {
     const w=this.width,h=this.height, phase=this.animation.time, wave=pose.tentacles??0;
     const c=PALETTES[this.color]??PALETTES.classic;
@@ -196,7 +178,7 @@ export class Orca {
   customize({ name, color, characterType } = {}) {
     if (typeof name === 'string' && name.trim()) this.name = name.trim().slice(0, 24);
     if (color && PALETTES[color]) this.color = color;
-    if (characterType !== undefined) { if (!['orca','raccoon','octopus'].includes(characterType)) throw new RangeError(`Unknown character type: ${characterType}`); this.characterType = characterType; this.animation.characterType = characterType; }
+    if (characterType !== undefined) { if (!CHARACTER_TYPES.includes(characterType)) throw new RangeError(`Unknown character type: ${characterType}`); this.characterType = characterType; this.animation.characterType = characterType; }
     this.#emit('player.customized', { name: this.name, color: this.color, characterType: this.characterType });
     return { name: this.name, color: this.color, characterType: this.characterType };
   }
