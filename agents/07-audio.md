@@ -1,14 +1,15 @@
 # Agent 7 — Music and Sound
-**Owns:** `src/audio/`
 
-Create original synthesized 8-bit underwater audio. Do not use copyrighted game music, commercial music, or copied sound effects.
+Own `src/audio/`. `AudioManager.js` is instantiated by `createGameRuntime()` when audio is enabled and receives gameplay events through the shared event bus.
 
-Implement looping gameplay music; music toggle; five distinct boss tracks; jump, shooting, enemy defeat, power-up collection, Bonus Life collection, player damage, checkpoint, boss damage/defeat, level completion, and final victory sounds.
+## Current integration
+The runtime routes jump, shoot, enemy defeat, power-up collection, Bonus Life collection, player damage, checkpoint activation, level start, boss start/damage/defeat, and level completion to audio methods. Level starts distinguish regular, bonus, and final-stage music paths. Boss start selects boss music; level completion resumes regular music and plays completion/fanfare sounds.
 
-Each boss track starts immediately at encounter start, replaces normal music, loops until boss defeat, then transitions to victory audio or regular music. Respect music settings. Jump sound plays whenever the orca jumps, including platform jumps. Level fanfare is short, original, clearly distinguishable from gameplay music, and plays at every regular level completion alongside victory animation.
+## Responsibilities
+- Maintain original synthesized/audio-generated music and sound effects; do not add copyrighted game music or copied commercial effects.
+- Preserve separate music and sound enable settings, browser audio-unlock behavior, and pause/resume/disposal lifecycle.
+- Prevent duplicate or conflicting tracks and make transitions robust when events arrive close together.
+- Keep boss tracks associated with the actual configured boss IDs and verify all seven encounters.
+- Keep audio event names and method names aligned with `main.js` and the API docs.
 
-Use Web Audio API or original embedded audio; no external dependencies. Handle browser audio activation restrictions, prevent duplicate overlapping tracks, support pause/resume, and separate music/sound controls.
-
-Expose documented APIs equivalent to `playMusic`, `stopMusic`, `playBossMusic(bossId)`, `playSound(soundId)`, `playVictoryFanfare`, `setMusicEnabled`, `setSoundEnabled`, `pauseAudio`, and `resumeAudio`.
-
-Deliver source, docs, and tests demonstrating all five boss tracks and transitions.
+Do not claim a sound/track is integrated merely because an AudioManager method exists: verify the event binding and test the actual runtime path. Deliver source, audio docs, and tests for event-to-audio behavior, toggles, unlock restrictions, and transitions.

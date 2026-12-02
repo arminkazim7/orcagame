@@ -194,7 +194,8 @@ export class SaveManager {
         else {
           for (const key of ['x', 'y', 'vx', 'vy', 'rotation']) if (ps[key] !== undefined && (typeof ps[key] !== 'number' || !Number.isFinite(ps[key]) || Math.abs(ps[key]) > 1e7)) fail(`gameplayState.player.${key} is invalid`);
           if (ps.grounded !== undefined && typeof ps.grounded !== 'boolean') fail('gameplayState.player.grounded must be boolean');
-          for (const key of ['facing', 'animationState', 'characterType']) if (ps[key] !== undefined && typeof ps[key] !== 'string') fail(`gameplayState.player.${key} must be a string`);
+          for (const key of ['animationState', 'characterType']) if (ps[key] !== undefined && typeof ps[key] !== 'string') fail(`gameplayState.player.${key} must be a string`);
+          if (ps.facing !== undefined && !FACINGS.includes(ps.facing)) fail("gameplayState.player.facing must be 'left' or 'right'");
         }
       }
       try { const encoded = JSON.stringify(input.gameplayState); if (encoded === undefined || encoded.length > this.limits.maxGameplayBytes) fail('gameplayState is not serializable or exceeds size limit'); }
@@ -316,26 +317,31 @@ export class SaveManager {
 }
 function defaultProgression(totalLevels) { return { totalLevels, currentLevel: 1, difficulty: 'easy', unlockedLevels: [1], completedLevels: {}, records: { easy: {}, hard: {} }, goldLevels: [], unlockedBosses: [], defeatedBosses: [], orcalordUnlocked: false, bonusCampaignUnlocked: false, completedBonusLevels: [], finalStageCompleted: false }; }
 
+const FACINGS = ['left', 'right'];
 function capturePlayer(player) {
   if (!player) return null;
   const state = {};
-  for (const key of ['x', 'y', 'vx', 'vy', 'grounded', 'facing', 'rotation', 'animationState', 'characterType']) {
+  for (const key of ['x', 'y', 'vx', 'vy', 'grounded', 'rotation', 'animationState', 'characterType']) {
     const value = player[key];
     if (value === null || ['string', 'boolean'].includes(typeof value) || (typeof value === 'number' && Number.isFinite(value))) state[key] = value;
   }
+  // Saves store facing as 'left' | 'right'; the live player uses -1 | 1.
+  if (typeof player.facing === 'number') state.facing = player.facing < 0 ? 'left' : 'right';
+  else if (FACINGS.includes(player.facing)) state.facing = player.facing;
   return state;
 }
 function restorePlayer(player, state, characterTypes = DEFAULT_CHARACTER_TYPES) {
   if (!isObject(state)) throw new TypeError('gameplayState.player must be an object');
   for (const key of ['x', 'y', 'vx', 'vy', 'rotation']) if (state[key] !== undefined && (typeof state[key] !== 'number' || !Number.isFinite(state[key]) || Math.abs(state[key]) > 1e7)) throw new TypeError(`Invalid player ${key}`);
   for (const key of ['grounded']) if (state[key] !== undefined && typeof state[key] !== 'boolean') throw new TypeError(`Invalid player ${key}`);
-  for (const key of ['facing', 'animationState']) if (state[key] !== undefined && typeof state[key] !== 'string') throw new TypeError(`Invalid player ${key}`);
+  if (state.animationState !== undefined && typeof state.animationState !== 'string') throw new TypeError('Invalid player animationState');
+  if (state.facing !== undefined && !FACINGS.includes(state.facing)) throw new TypeError('Invalid player facing');
   if (state.characterType !== undefined && !characterTypes.includes(state.characterType)) throw new TypeError('Invalid player characterType');
   // Never merge untrusted save objects into the live player. In particular,
   // Object.assign would honor an own "__proto__" property from parsed JSON.
-  const allowedKeys = ['x', 'y', 'vx', 'vy', 'grounded', 'facing', 'rotation', 'animationState', 'characterType'];
-  for (const key of allowedKeys) {
+  for (const key of ['x', 'y', 'vx', 'vy', 'grounded', 'rotation', 'animationState', 'characterType']) {
     if (Object.prototype.hasOwnProperty.call(state, key)) player[key] = state[key];
   }
+  if (state.facing !== undefined) player.facing = state.facing === 'left' ? -1 : 1;
   if (state.characterType && player.animation) player.animation.characterType = state.characterType;
 }

@@ -22,15 +22,19 @@ test('all three power-ups apply the specified player changes and one-hit protect
     assert.equal(got.id,id); assert.equal(p.sizeScale,size); assert.equal(p.jumpScale,jump); assert.equal(p.protectionHits,1);
   }
 });
-test('only one power-up is active; new pickup replaces prior power-up', () => {
+test('size pickups replace each other; Bubble Shell overlays the current size tier', () => {
   const p=playerMock(), m=new PowerUpManager({player:p});
-  m.collectPowerUp('sea-berry'); const next=m.collectPowerUp('bubble-shell');
-  assert.equal(next.id,'bubble-shell'); assert.equal(m.getActivePowerUp().id,'bubble-shell'); assert.equal(p.sizeScale,1);
+  m.collectPowerUp('sea-berry'); m.collectPowerUp('golden-krill');
+  assert.equal(m.getActivePowerUp().id,'golden-krill'); assert.equal(p.sizeScale,1.8);
+  m.collectPowerUp('bubble-shell');
+  assert.equal(m.getActivePowerUp().id,'golden-krill','shell keeps the size tier'); assert.equal(p.sizeScale,1.8); assert.equal(p.protectionHits,1);
 });
-test('power-up protection consumes once and returns player to normal properties', () => {
+test('protection consumes once, keeps the size tier, and clearPowerUp returns the player to normal', () => {
   const p=playerMock(), m=new PowerUpManager({player:p}); m.collectPowerUp('golden-krill');
   assert.equal(m.consumeProtection(),true); assert.equal(m.consumeProtection(),false);
-  assert.equal(m.getActivePowerUp(),null); assert.equal(p.sizeScale,1); assert.equal(p.jumpScale,1);
+  assert.equal(m.getActivePowerUp().id,'golden-krill','only the shield is spent'); assert.equal(p.protectionHits,0);
+  assert.equal(p.sizeScale,1.8); assert.equal(p.jumpScale,1.35);
+  m.clearPowerUp(); assert.equal(m.getActivePowerUp(),null); assert.equal(p.sizeScale,1); assert.equal(p.jumpScale,1);
 });
 test('power-up state serializes and restores without timers', () => {
   const p=playerMock(), m=new PowerUpManager({player:p}); m.collectPowerUp('sea-berry');
@@ -139,11 +143,12 @@ test('completion and collection emit integration events', () => {
   for (const name of ['bonusLife.collected','life.scoreMilestone','score.changed','level.completed']) assert.ok(names.includes(name),name);
 });
 
-test('Agent 2 player.protectionConsumed event clears progression power-up slot', () => {
+test('Agent 2 player.protectionConsumed event spends the progression shield', () => {
   const events=new Events(), p=playerMock(), manager=new PowerUpManager({player:p,events});
   manager.collectPowerUp('sea-berry');
   events.emit('player.protectionConsumed',{powerUp:'Sea Berry',remaining:0});
-  assert.equal(manager.getActivePowerUp(),null);
+  assert.equal(manager.protectionHits,0,'shield slot is synchronized');
+  assert.equal(manager.getActivePowerUp().id,'sea-berry','size tier stays active');
 });
 test('locked levels cannot be selected before progression unlocks them', () => {
   const p=new ProgressionManager({totalLevels:3});
@@ -234,4 +239,17 @@ test('progression emits unlock and completion events only for new state transiti
   assert.equal(count('bonus.level.completed'),7);
   assert.equal(count('final-stage.unlocked'),1);
   assert.equal(count('final-stage.completed'),1);
+});
+
+test('combined power-up state round-trips with size tier and shield independently represented', () => {
+  const player=playerMock(), manager=new PowerUpManager({player});
+  manager.collectPowerUp('golden-krill');
+  manager.collectPowerUp('bubble-shell');
+  const saved=JSON.parse(JSON.stringify(manager.serialize()));
+  const restoredPlayer=playerMock();
+  const restored=new PowerUpManager({player:restoredPlayer,state:saved});
+  assert.deepEqual(restored.serialize(),{active:'golden-krill',protectionHits:1});
+  assert.equal(restoredPlayer.sizeScale,1.8);
+  assert.equal(restoredPlayer.jumpScale,1.35);
+  assert.equal(restoredPlayer.protectionHits,1);
 });

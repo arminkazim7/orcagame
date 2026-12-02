@@ -46,7 +46,10 @@ Use this checklist against the integrated game in `src/`. Keep browser-only item
 
 ## Collectibles, lives and checkpoints
 - [ ] Sea Berry, Golden Krill and Bubble Shell apply their intended effects
-- [ ] Only one protective power-up is active; replacement and protection consumption work
+- [ ] Sea Berry and Golden Krill are mutually exclusive size/jump upgrades; collecting either replaces the other
+- [ ] Bubble Shell protection can coexist with either size upgrade, regardless of pickup order
+- [ ] Consuming one protection hit removes only the shield and preserves any active size/jump upgrade
+- [ ] Collecting any power-up refreshes protection to one hit; explicit clear/recovery removes all effects
 - [ ] Power-up state persists across level transitions and clears on all-lives-lost recovery
 - [ ] Bonus Life grants exactly one life and cannot be collected twice
 - [ ] Every crossed 10,000-point threshold grants exactly one extra life

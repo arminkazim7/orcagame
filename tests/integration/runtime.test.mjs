@@ -16,8 +16,9 @@ test('player protection consumption synchronizes the progression-owned power-up 
   const game = createGameRuntime({ audioEnabled: false });
   game.powerUps.collectPowerUp('golden-krill');
   game.player.takeDamage();
-  assert.equal(game.powerUps.getActivePowerUp(), null);
-  assert.equal(game.player.sizeScale, 1);
+  assert.equal(game.powerUps.protectionHits, 0, 'the shield is spent in both places');
+  assert.equal(game.powerUps.getActivePowerUp().id, 'golden-krill', 'the size tier survives the hit');
+  assert.equal(game.player.sizeScale, 1.8);
   game.dispose();
 });
 

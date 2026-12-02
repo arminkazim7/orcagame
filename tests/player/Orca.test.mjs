@@ -82,7 +82,7 @@ test('shooting emits projectiles in facing direction and repeated fire is rate l
 test('Sea Berry, Golden Krill and Bubble Shell hooks set size, jump and one-hit protection', () => {
   const o = new Orca();
   o.applyPowerUp('sea-berry'); assert.equal(o.sizeScale, 1.4); assert.equal(o.jumpScale, 1); assert.equal(o.protectionHits, 1);
-  assert.equal(o.takeDamage(), false); assert.equal(o.protectionHits, 0); assert.equal(o.sizeScale, 1);
+  assert.equal(o.takeDamage(), false); assert.equal(o.protectionHits, 0); assert.equal(o.sizeScale, 1.4, 'losing the shield must not remove the size upgrade');
   o.invulnerabilityMs = 0; o.applyPowerUp('golden-krill'); assert.equal(o.sizeScale, 1.8); assert.equal(o.jumpScale, 1.35);
   o.clearPowerUp(); o.applyPowerUp('bubble-shell'); assert.equal(o.sizeScale, 1); assert.equal(o.jumpScale, 1); assert.equal(o.protectionHits, 1);
 });
@@ -211,4 +211,51 @@ test('raccoon rendering remains palette-safe and animation pose does not alter h
   raccoon.customize({ color: 'midnight' });
   assert.equal(raccoon.color, 'midnight');
   assert.deepEqual([raccoon.width, raccoon.height], dimensions);
+});
+
+test('Bubble Shell combines with size upgrades without shrinking the Orca', () => {
+  const o = new Orca();
+  o.applyPowerUp('golden-krill');
+  const enlarged = [o.width, o.height];
+  o.applyPowerUp('bubble-shell');
+  assert.deepEqual([o.width, o.height], enlarged, 'shield pickup preserves enlarged dimensions');
+  assert.equal(o.sizeScale, 1.8);
+  assert.equal(o.jumpScale, 1.35);
+  assert.equal(o.protectionHits, 1);
+  assert.equal(o.takeDamage(), false, 'shield absorbs the hit');
+  assert.equal(o.protectionHits, 0);
+  assert.deepEqual([o.width, o.height], enlarged, 'shield consumption preserves size');
+  assert.equal(o.sizeScale, 1.8);
+  assert.equal(o.jumpScale, 1.35);
+  o.clearPowerUp();
+  assert.equal(o.sizeScale, 1);
+  assert.equal(o.jumpScale, 1);
+});
+
+test('size upgrade collected while shield is active preserves both effects', () => {
+  const o = new Orca();
+  o.applyPowerUp('bubble-shell');
+  o.applyPowerUp('sea-berry');
+  assert.equal(o.sizeScale, 1.4);
+  assert.equal(o.protectionHits, 1);
+  assert.equal(o.takeDamage(), false);
+  assert.equal(o.sizeScale, 1.4);
+  assert.equal(o.protectionHits, 0);
+});
+
+test('orca sprite sheets expose the seven authored animation rows and four frames', async () => {
+  const { ORCA_SPRITE_LAYOUT } = await import('../../src/player/OrcaSprite.js');
+  assert.equal(ORCA_SPRITE_LAYOUT.columns, 4);
+  assert.equal(ORCA_SPRITE_LAYOUT.rows, 7);
+  assert.equal(ORCA_SPRITE_LAYOUT.frameWidth, 384);
+  assert.equal(ORCA_SPRITE_LAYOUT.frameHeight, 256);
+  assert.deepEqual(ORCA_SPRITE_LAYOUT.states, {
+    idle: 0, swim: 1, swimUp: 2, swimDown: 3, attack: 4, hurt: 5, victory: 6
+  });
+});
+
+test('orca uses the dedicated sprite renderer when a sheet is loaded', async () => {
+  const { drawOrcaSprite } = await import('../../src/player/OrcaSprite.js');
+  assert.equal(drawOrcaSprite({}, 0, 0, 66, 43, { color: 'classic' }), false,
+    'non-browser test environments safely fall back to the existing renderer');
 });

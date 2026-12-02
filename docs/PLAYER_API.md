@@ -32,7 +32,7 @@ Controls are water-native: Left/Right move horizontally, Space (or Up/W) swims u
 | `customize({ name?, color?, characterType? })` | Set display name and palette (`classic`, `midnight`, `teal`, `rose`, `gold`). |
 | `setSize(scale)` | Set absolute size multiplier; clamped to 0.65–2.25. |
 | `setJumpStrength(multiplier)` | Set jump velocity multiplier; clamped to 0.5–2.5. |
-| `applyPowerUp(type)` | Apply one progression-selected power-up and replace any previous one. |
+| `applyPowerUp(type)` | Apply a size upgrade or overlay Bubble Shell protection without resetting an existing size/jump upgrade. |
 | `clearPowerUp()` | Remove active power-up effects. |
 | `takeDamage(options?)` | Consume one protection hit or register damage; returns `true` only when damage was applied. |
 | `setInvulnerable(milliseconds)` | Set temporary invulnerability. |
@@ -48,7 +48,7 @@ Progression owns collection, persistence, and consumption decisions. It calls `a
 - Golden Krill: size ×1.8, jump strength ×1.35, one-hit protection.
 - Bubble Shell: unchanged size/jump, one-hit protection.
 
-Only one power-up is active; applying another replaces the previous one. `recover()` clears it on all-lives recovery. The player module does not manage score, lives, level persistence, or collection.
+Size upgrades are mutually exclusive: Sea Berry and Golden Krill replace each other's size/jump tier. Bubble Shell is an independent one-hit shield and can be collected before or after either size upgrade without shrinking the player. Consuming protection removes only the shield; the size/jump tier remains until `clearPowerUp()` or `recover()`. `recover()` clears all effects on all-lives recovery. The player module does not manage score, lives, level persistence, or collection.
 
 ### Events emitted
 

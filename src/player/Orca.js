@@ -2,6 +2,8 @@ import { OrcaPhysics, PLAYER_CONTROLS, inputDown } from './OrcaPhysics.js';
 import { OrcaAnimation } from './OrcaAnimation.js';
 import { Projectiles } from './Projectiles.js';
 import { drawRaccoonSprite } from './RaccoonSprite.js';
+import { drawOctopusSprite } from './OctopusSprite.js';
+import { drawOrcaSprite } from './OrcaSprite.js';
 
 const PALETTES = Object.freeze({
   classic: { body: '#101820', belly: '#f7f8f4', patch: '#f4f7f5', fin: '#0a1119', eye: '#07111a', accent: '#9beaff' },
@@ -49,6 +51,21 @@ export class Orca {
     const shooting = inputDown(input, PLAYER_CONTROLS.shoot, 'shoot');
     if (shooting) this.shoot();
     this.shootWasDown = shooting;
+    // Select the matching octopus sprite row from real movement, not horizontal drift alone.
+    if (this.characterType === 'octopus') {
+      if (this.vy < -18) this.animationState = 'jump';
+      else if (this.vy > 18) this.animationState = 'fall';
+      else if (Math.abs(this.vx) > 12) this.animationState = 'swim';
+      else this.animationState = 'idle';
+    }
+    else if (this.characterType === 'orca') {
+      if (this.shootWasDown) this.animationState = 'attack';
+      else if (this.invulnerabilityMs > 0) this.animationState = 'hurt';
+      else if (this.vy < -12) this.animationState = 'swimUp';
+      else if (this.vy > 12) this.animationState = 'swimDown';
+      else if (Math.abs(this.vx) > 12) this.animationState = 'swim';
+      else this.animationState = 'idle';
+    }
     this.projectiles.update(dt, options.projectileBounds ?? null);
     const completed = this.animation.update(dt);
     if (completed) this.#emit('player.victoryAnimationComplete', { name: completed, playerName: this.name });
@@ -61,6 +78,19 @@ export class Orca {
     const blink = this.invulnerabilityMs > 0 && Math.floor(this.invulnerabilityMs / 75) % 2 === 0;
     if (blink) return;
     this.animation.renderEffects(ctx, x, y, this.width, pose);
+    if (this.characterType === 'orca' && drawOrcaSprite(ctx, x, y, this.width, this.height, {
+      color: this.color,
+      state: this.animation.victory ? 'victory' : this.animationState,
+      frame: this.animation.time,
+      facing: this.facing,
+      rotation: pose.rotation ?? 0,
+      scale: pose.scale ?? 1,
+      shielded: this.protectionHits > 0 || this.invulnerabilityMs > 0
+    })) {
+      this.projectiles.render(ctx);
+      this.#renderName(ctx);
+      return;
+    }
     if (this.characterType === 'raccoon') { this.#renderRaccoon(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
     if (this.characterType === 'octopus') { this.#renderOctopus(ctx, x, y, pose); this.projectiles.render(ctx); this.#renderName(ctx); return; }
     ctx.save();
@@ -122,6 +152,15 @@ export class Orca {
   }
 
   #renderOctopus(ctx, x, y, pose) {
+    const state = this.shootWasDown ? 'attack' : this.animationState;
+    const frame = Math.floor(this.animation.time * (state === 'attack' ? 12 : 7)) % 4;
+    // The sheet loads asynchronously (and not at all outside a browser), so draw the
+    // palette-based octopus until the illustrated frame is ready instead of nothing.
+    if (!drawOctopusSprite(ctx, x, y, this.width, this.height, frame, state,
+      this.facing, pose.rotation ?? 0, pose.scale ?? 1)) this.#renderOctopusProcedural(ctx, x, y, pose);
+  }
+
+  #renderOctopusProcedural(ctx, x, y, pose) {
     const w=this.width,h=this.height, phase=this.animation.time, wave=pose.tentacles??0;
     const c=PALETTES[this.color]??PALETTES.classic;
     ctx.save();ctx.translate(x+w/2,y+h*.38);ctx.scale(this.facing,1);ctx.rotate(pose.rotation??0);
@@ -189,11 +228,21 @@ export class Orca {
     };
     const effect = effects[String(type).toLowerCase()];
     if (!effect) throw new RangeError(`Unknown power-up: ${type}`);
-    this.activePowerUp = effect.label;
-    this.setSize(effect.size); this.setJumpStrength(effect.jump);
-    this.protectionHits = 1;
-    this.#emit('player.powerUpApplied', { type: effect.label, protectionHits: 1 });
-    return { ...effect, protectionHits: 1 };
+    // The Bubble Shell is a separate defensive layer: collecting it must never
+    // overwrite an existing size or jump upgrade.
+    if (effect.label === 'Bubble Shell') {
+      this.protectionHits = 1;
+      this.activePowerUp = this.sizeScale > 1 ? this.activePowerUp : effect.label;
+    } else {
+      this.activePowerUp = effect.label;
+      this.setSize(effect.size);
+      this.setJumpStrength(effect.jump);
+      // Size pickups also grant their own one-hit protection. Reapplying one
+      // refreshes protection without changing the independent size calculation.
+      this.protectionHits = 1;
+    }
+    this.#emit('player.powerUpApplied', { type: effect.label, protectionHits: this.protectionHits, sizeScale: this.sizeScale, jumpScale: this.jumpScale });
+    return { ...effect, protectionHits: this.protectionHits };
   }
 
   clearPowerUp() {
@@ -210,7 +259,9 @@ export class Orca {
       this.protectionHits -= 1;
       this.invulnerabilityMs = options.invulnerabilityMs ?? 650;
       this.#emit('player.protectionConsumed', { powerUp: this.activePowerUp, remaining: this.protectionHits });
-      if (this.protectionHits === 0) this.clearPowerUp();
+      // Consuming protection removes only the shield. Keep size and jump boosts
+      // until an explicit level/recovery clear or another size pickup replaces them.
+      if (this.protectionHits === 0 && this.activePowerUp === 'Bubble Shell') this.activePowerUp = null;
       return false;
     }
     this.invulnerabilityMs = options.invulnerabilityMs ?? 1100;
