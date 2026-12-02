@@ -159,7 +159,7 @@ export class UIManager {
     const number=Number(level), story=LEVEL_INTRODUCTIONS[number-1];
     if(!Number.isInteger(number)||!story) throw new RangeError(`No introduction is defined for level ${level}`);
     this.pendingLevel=number;
-    return this.#shell(story.title, `<div class="level-introduction"><p class="level-intro-kicker">${esc(story.world)} · LEVEL ${String(number).padStart(2,'0')}</p><p class="level-intro-protagonist"><strong>STORY PROTAGONIST: KOA THE ORCA</strong></p><p class="level-intro-copy">${esc(story.text)}</p><p class="level-intro-objective">YOUR MISSION: Reach the far end of the course and uncover what waits beyond.</p><div class="orca-actions">${this.#button('Begin Level','start-level-confirm','primary')}${this.#button('Back to World Map','level-intro-back')}</div></div>`,'EXPEDITION BRIEFING');
+    return this.#shell(story.title, `<div class="level-introduction"><p class="level-intro-kicker">${esc(story.world)} · LEVEL ${String(number).padStart(2,'0')}</p><p class="level-intro-protagonist"><strong>STORY PROTAGONIST: KOA THE ORCA</strong></p><p class="level-intro-companion"><strong>ALLY IN THIS CHAPTER: ${esc(story.companion.name)}</strong><br>${esc(story.companion.role)}</p><p class="level-intro-copy">${esc(story.text)}</p><p class="level-intro-objective">YOUR MISSION: Reach the far end of the course and uncover what waits beyond.</p><div class="orca-actions">${this.#button('Begin Level','start-level-confirm','primary')}${this.#button('Back to World Map','level-intro-back')}</div></div>`,'EXPEDITION BRIEFING');
   }
   #launchLevel(level) { this.pendingLevel=null; this.onStartLevel?.(level); this.onInput?.({type:'startLevel',level}); }
   #requestLevelStart(level) {
