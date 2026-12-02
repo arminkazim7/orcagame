@@ -64,7 +64,9 @@ The game features **15 regular enemy types**, **seven campaign guardians**, and 
 | **Lanternfish** | Deep-sea fish with a glowing lure | Fires a single luminous projectile |
 | **Barracuda** | Long blue predator with a narrow head and sharp teeth | Hunts at range and dashes toward the player after a wind-up |
 
-Fish are introduced progressively from level 2 through level 19; the full encounter progression and save-state details are documented in [Enemy Types and Encounter Progression](docs/ENEMIES.md).\n\nAll regular enemies are dangerous on contact. A well-timed downward stomp defeats them. Keep moving when ranged enemies begin an attack, and watch for the wind-up before lunges, bursts and blink attacks.
+Fish are introduced progressively from level 2 through level 19; the full encounter progression and save-state details are documented in [Enemy Types and Encounter Progression](docs/ENEMIES.md).
+
+All regular enemies are dangerous on contact. A well-timed downward stomp defeats them. Keep moving when ranged enemies begin an attack, and watch for the wind-up before lunges, bursts and blink attacks.
 
 ### The seven campaign guardians
 
