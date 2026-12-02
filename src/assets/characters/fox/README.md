@@ -1,16 +1,27 @@
-# Fox sprite-sheet upload template
+# Fox sprite-sheet upload
 
-The fox is registered as a playable character, but its artwork is intentionally not included yet.
+Fox is playable now and uses the same sprite-sheet loader as the other characters.
+
+## Temporary artwork
+
+All five fox palette sheets currently contain a copy of the raccoon artwork so the character renders immediately. Replace these files with your fox artwork when it is ready:
+
+- `sheet-classic.svg`
+- `sheet-midnight.svg`
+- `sheet-teal.svg`
+- `sheet-rose.svg`
+- `sheet-gold.svg`
+
+You can replace only `sheet-classic.svg` initially; if another palette is selected and its file is missing, the loader falls back to the classic sheet. Replacing all five gives each palette its own fox colors.
 
 ## Required sprite-sheet format
 
-- Runtime asset folder: `src/assets/characters/fox/`
-- Runtime filenames: `sheet-classic.svg`, `sheet-midnight.svg`, `sheet-teal.svg`, `sheet-rose.svg`, `sheet-gold.svg`
+- Folder: `src/assets/characters/fox/`
 - Canvas: **1536 × 1536 px**
 - Grid: **4 columns × 6 rows**
 - Frame size: **384 × 256 px**
-- Character faces right; the game mirrors it for left-facing movement.
-- Keep the character centered consistently in each frame and leave transparent padding around the silhouette.
+- Face right; the game mirrors the sprite for left-facing movement.
+- Keep the character centered consistently in each frame with transparent padding.
 
 ## Animation rows
 
@@ -23,8 +34,10 @@ The fox is registered as a playable character, but its artwork is intentionally 
 | 5 | Attack | 4 |
 | 6 | Hurt | 4 |
 
-The guide file is `fox-sprite-sheet-template.svg` in `src/assets/templates/`. It contains only grid guides and row labels, not character artwork. Use it as a layout reference; remove the guides and labels from the finished export.
+The blank guide is `src/assets/templates/fox-sprite-sheet-template.svg`. It contains grid guides and row labels only; remove the guides and labels from the finished artwork.
 
-When your artwork is ready, add the palette sheet files to `src/assets/characters/fox/`. If you only supply `sheet-classic.svg`, the sprite loader can fall back to that sheet when another palette is selected. Until a sheet is present, the game displays a small **FOX ART PENDING** placeholder rather than drawing the orca as a fox.
+## Replacing the temporary artwork
 
-No movement physics, hitboxes, or controls are changed by this character addition.
+Export the finished sheet as SVG using the same dimensions and grid, then overwrite the matching `sheet-*.svg` files above. Keep the filenames and folder unchanged. No code changes are needed for a correctly formatted replacement sheet; the existing loader reads the new artwork automatically after the game reloads.
+
+Fox uses the existing player physics, controls, projectiles, and animation states. Its movement state selects the matching sprite row (idle/swim/jump/fall); attack and hurt use their corresponding rows.
