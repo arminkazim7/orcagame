@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1536" viewBox="0 0 1536 1536">
+  <title>Fox sprite sheet upload template — 4 columns by 6 rows, 384 by 256 pixels per frame</title>
+  <desc>Transparent guide sheet only. No fox artwork is included. Remove guide lines and labels before exporting a finished sprite sheet.</desc>
+  <defs>
+    <pattern id="grid" width="384" height="256" patternUnits="userSpaceOnUse">
+      <path d="M384 0H0V256" fill="none" stroke="#55aadd" stroke-width="2" stroke-dasharray="8 8" opacity=".55"/>
+    </pattern>
+  </defs>
+  <rect width="1536" height="1536" fill="url(#grid)"/>
+  <g fill="#55aadd" font-family="sans-serif" font-size="18" opacity=".75">
+    <text x="12" y="24">IDLE</text><text x="12" y="280">SWIM</text>
+    <text x="12" y="536">JUMP</text><text x="12" y="792">FALL</text>
+    <text x="12" y="1048">ATTACK</text><text x="12" y="1304">HURT</text>
+  </g>
+</svg>
