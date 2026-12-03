@@ -42,8 +42,12 @@ For each level, document:
 
 Study the design principles of underwater and platform-adventure games such as Super Mario 64's Dire, Dire Docks (underwater exploration and landmarks), Donkey Kong Country: Tropical Freeze (environmental rhythm and set-piece variety), and Zelda dungeon design (interconnected rooms and world-state changes). Borrow principles, not level layouts, names, art, or puzzle sequences.
 
-## Current implementation constraint
+## Current implementation and extension constraints
 
-The current campaign builder in `src/worlds/levels.js` expands each authored layout into five alternating sections. `src/worlds/level-data.js` currently describes platforms, hazards, decorations, enemy spawn points, and pickups. `WorldSystem` currently completes ordinary levels by reaching the exit (boss levels additionally require boss defeat); it does not yet evaluate puzzle objectives. `LevelRenderer` draws those existing entities but does not implement functional valves, movable blocks, pressure plates, light routing, or persistent environmental mechanisms.
+The shared puzzle runtime is in `src/worlds/PuzzleSystem.js`; puzzle definitions for campaign levels 1–9 are in `src/worlds/puzzle-data.js`. Those nine levels use their authored 4,800px layouts directly, rather than fivefold mirrored expansion. The existing five-section expansion remains for later worlds.
 
-Therefore, puzzle concepts that need those systems must be delivered as explicit design/specification first and must be paired with a runtime implementation plan. Do not disguise an unimplemented puzzle as decoration or ship a level whose exit can be reached without solving its intended objective. Keep the existing campaign count and progression unless a coordinated product decision changes them.
+Implemented puzzle primitives include edge-triggered interact/sonar controls, activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveal, player-affecting current volumes, authored light-beam segments, scripted glowfish route progression, objective progress rendering, puzzle-gated exits and bosses, and save/restore validation.
+
+Do not overstate the current primitives. Step-position weights are not yet pushable physics objects; current zones do not move objects or creatures and do not simulate water levels; glowfish are not yet lure-steerable AI; light paths do not yet perform ray tracing or occlusion; pressure plates are not general collision sensors; and boss vulnerabilities are not yet linked to individual puzzle stations. If a level brief depends on one of these missing behaviours, either extend the runtime and tests or redesign the puzzle around a supported primitive. Never represent a decorative element as a functional puzzle.
+
+Keep the existing campaign count and progression unless a coordinated product decision changes them. Any new mechanic must include interaction rules, readable visual/audio feedback, recoverable failure, save/restore behaviour where state persists, and automated tests.
