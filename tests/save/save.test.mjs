@@ -65,8 +65,10 @@ test('unknown power-up IDs and invalid level IDs are rejected', () => {
 test('score milestone and protection state inconsistencies are rejected', () => {
   const h = makeHarness(); const a = h.save.createSave(); a.nextBonusLifeThreshold = 10000;
   assert.equal(h.save.validateSave(a).valid, false);
-  const b = h.save.createSave(); b.powerUpProtectionHits = 0;
+  const b = h.save.createSave(); b.activePowerUp = 'bubble-shell'; b.powerUpProtectionHits = 0;
   assert.equal(h.save.validateSave(b).valid, false);
+  const doubleShot = h.save.createSave(); doubleShot.activePowerUp = 'double-shot'; doubleShot.powerUpProtectionHits = 0;
+  assert.equal(h.save.validateSave(doubleShot).valid, true, 'Double Shot remains active after its one-hit shield is consumed');
 });
 
 test('completed levels, Gold and boss progression must be consistent', () => {
