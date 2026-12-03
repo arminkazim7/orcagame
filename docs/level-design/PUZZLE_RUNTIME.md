@@ -46,7 +46,7 @@ The following are real runtime behaviours:
 - Beam segments change brightness when their associated rotatable device reaches the target orientation.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
 - Hidden sonar devices appear temporarily when a pulse reaches them.
-- After solving the main puzzle on boss levels 3, 6 and 9, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
+- After solving the main puzzle on boss levels 3, 6, 9 and 12, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
 - Puzzle completion prevents further interaction, so a solved mechanism cannot accidentally be undone.
 
 The following are intentionally not claimed as complete:
