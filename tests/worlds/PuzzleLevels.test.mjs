@@ -134,3 +134,39 @@ test('puzzle device areas are kept clear of the authored enemy spawn points', ()
     }
   }
 });
+
+test('all campaign puzzle graphs have valid device, phase, plate and beam references', () => {
+  for (let number = 1; number <= 21; number += 1) {
+    const puzzle = createLevel(number).puzzle;
+    const devices = puzzle.devices;
+    const byId = new Map(devices.map(item => [item.id, item]));
+    const phaseIds = new Set((puzzle.phases ?? []).map(phase => phase.id));
+
+    assert.equal(byId.size, devices.length, `level ${number} device IDs are unique`);
+    for (const requirement of puzzle.required ?? []) {
+      assert.ok(byId.has(requirement.deviceId), `level ${number} requirement references ${requirement.deviceId}`);
+    }
+    for (const id of puzzle.sequence ?? []) {
+      assert.ok(byId.has(id), `level ${number} sequence references ${id}`);
+    }
+    for (const plate of devices.filter(item => item.type === 'plate')) {
+      const linked = byId.get(plate.linkedObject);
+      assert.ok(linked?.pushable, `level ${number} plate ${plate.id} links to a pushable device`);
+    }
+    for (const item of devices.filter(device => device.pushable)) {
+      assert.ok(item.bounds && item.stops?.length >= 2, `level ${number} pushable ${item.id} has bounds and recovery stops`);
+    }
+    for (const beam of puzzle.beams ?? []) {
+      assert.ok(byId.has(beam.deviceId), `level ${number} beam references ${beam.deviceId}`);
+    }
+    for (const current of puzzle.currents ?? []) {
+      const condition = current.when;
+      if (condition?.phaseId) assert.ok(phaseIds.has(condition.phaseId), `level ${number} current references phase ${condition.phaseId}`);
+      if (condition?.deviceId) assert.ok(byId.has(condition.deviceId), `level ${number} current references device ${condition.deviceId}`);
+    }
+    for (const phase of puzzle.phases ?? []) {
+      assert.ok(phase.id && Number.isFinite(phase.periodMs) && phase.periodMs > 0);
+      assert.ok(Number.isFinite(phase.activeMs) && phase.activeMs >= 0 && phase.activeMs <= phase.periodMs);
+    }
+  }
+});
