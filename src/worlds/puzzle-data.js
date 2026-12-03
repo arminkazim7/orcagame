@@ -211,7 +211,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         pushable: true,
         w: 52,
         h: 42,
-        bounds: { minX: 3140, maxX: 3510, minY: 300, maxY: 420 },
+        bounds: { minX: 3140, maxX: 3470, minY: 300, maxY: 420 },
         stops: [{ x: 3190, y: 350 }, { x: 3470, y: 350 }]
       }),
       device('root-cradle', 'plate', 3470, 350, 'Root pillar pressure cradle', {
