@@ -1,0 +1,21 @@
+// One entry per boss with authored sprite art. Bosses without a manifest keep their procedural renderer.
+import { registerCharacterSprites } from '../player/CharacterSprites.js';
+
+export const BOSS_GRID = Object.freeze({ columns: 4, frameWidth: 512, frameHeight: 512 });
+export const BOSS_STATES = Object.freeze({ idle: 0, move: 1, telegraph: 2, attack: 3, hurt: 4, defeat: 5 });
+export const BOSS_DRAW_SCALE = 1.6;
+
+const bossSheet = id => () => new URL(`../assets/bosses/${id}/sheet.svg`, import.meta.url).href;
+
+export function registerBossSprites(id, overrides = {}) {
+  registerCharacterSprites(id, {
+    layout: { ...BOSS_GRID, rows: Object.keys(BOSS_STATES).length },
+    states: BOSS_STATES,
+    fps: { default: 6, move: 7, telegraph: 8, attack: 10, hurt: 24, defeat: 3 },
+    sheet: bossSheet(id),
+    drawScale: BOSS_DRAW_SCALE,
+    ...overrides
+  });
+}
+
+registerBossSprites('coral-warden');
