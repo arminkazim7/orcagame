@@ -253,11 +253,12 @@ export class Orca {
       this.protectionHits = 1;
     } else {
       this.doubleShot = false;
-      this.activePowerUp = effect.label;
-      this.setSize(effect.size);
-      this.setJumpStrength(effect.jump);
-      // Size pickups also grant their own one-hit protection. Reapplying one
-      // refreshes protection without changing the independent size calculation.
+      // A weaker size pickup must never downgrade a stronger active boost.
+      if (effect.size >= this.sizeScale) {
+        this.activePowerUp = effect.label;
+        this.setSize(effect.size);
+        this.setJumpStrength(effect.jump);
+      }
       this.protectionHits = 1;
     }
     this.#emit('player.powerUpApplied', { type: effect.label, protectionHits: this.protectionHits, sizeScale: this.sizeScale, jumpScale: this.jumpScale });
