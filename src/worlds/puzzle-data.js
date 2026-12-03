@@ -289,6 +289,28 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'east-floe', value: 1 }, { deviceId: 'east-mooring', value: true }, { deviceId: 'east-current-valve', value: true }
     ]
   },
+  16: {
+    id: 'pressure-stations', title: 'Equalize the Three Hadal Stations', sonarRange: 900,
+    devices: [
+      device('north-station-valve', 'toggle', 700, 340, 'Open the north station valve'),
+      device('north-deflector', 'rotate', 1450, 335, 'Align the north pressure deflector', { target: 2 }),
+      device('hidden-sponge-receiver', 'activate', 2500, 330, 'Wake the sponge gallery receiver', { hidden: true }),
+      device('lower-lock-valve', 'toggle', 3500, 340, 'Open the lower transit lock'),
+      device('transit-relief-wheel', 'rotate', 4250, 330, 'Set the transit relief wheel', { target: 1 })
+    ],
+    currents: [
+      { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-station-valve', value: true } },
+      { x: 1900, y: 280, w: 820, h: 180, vx: -125, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
+      { x: 3000, y: 280, w: 900, h: 180, vx: 115, vy: 0, when: { deviceId: 'lower-lock-valve', value: true } }
+    ],
+    required: [
+      { deviceId: 'north-station-valve', value: true },
+      { deviceId: 'north-deflector', value: 2 },
+      { deviceId: 'hidden-sponge-receiver', value: true },
+      { deviceId: 'lower-lock-valve', value: true },
+      { deviceId: 'transit-relief-wheel', value: 1 }
+    ]
+  },
   15: {
     id: 'aurora-vault', title: 'Wake the Aurora Vault',
     sequence: ['low-beacon', 'vault-beacon', 'crown-beacon'],
