@@ -142,7 +142,7 @@ export const PUZZLE_LEVELS = Object.freeze({
   },
   10: {
     id: 'tangled-forest', title: 'Open the Three Root Gates',
-    sequence: ['seedling-bud', 'side-root-switch', 'heart-root-gate'],
+    sequence: ['seedling-bud', 'side-root-switch'],
     devices: [
       device('seedling-bud', 'activate', 540, 340, 'Wake the seedling bud'),
       device('kelp-fan', 'rotate', 1370, 330, 'Turn the kelp fan', { target: 1 }),
@@ -166,7 +166,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('amber-spore-bell', 'activate', 520, 340, 'Amber spore bell'),
       device('teal-spore-bell', 'activate', 1710, 330, 'Teal spore bell'),
-      device('crosswind-fan', 'rotate', 2200, 330, 'Align the crosswind fan', { target: 2 }),
+      device('crosswind-fan', 'rotate', 2200, 330, 'Align the crosswind fan', { target: 1 }),
       device('violet-spore-bell', 'activate', 3020, 335, 'Violet spore bell'),
       device('mooncap-frond', 'toggle', 3650, 340, 'Fold back the mooncap frond'),
       device('central-bloom', 'activate', 4200, 320, 'Wake the central bloom', { requiresSequence: true })
@@ -184,13 +184,13 @@ export const PUZZLE_LEVELS = Object.freeze({
       ]
     }],
     currents: [
-      { x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0, when: { deviceId: 'crosswind-fan', value: 2 } }
+      { x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0, when: { deviceId: 'crosswind-fan', value: 1 } }
     ],
     required: [
       { deviceId: 'amber-spore-bell', value: true },
       { deviceId: 'teal-spore-bell', value: true },
       { deviceId: 'violet-spore-bell', value: true },
-      { deviceId: 'crosswind-fan', value: 2 },
+      { deviceId: 'crosswind-fan', value: 1 },
       { deviceId: 'mooncap-frond', value: true },
       { deviceId: 'central-bloom', value: true }
     ]
