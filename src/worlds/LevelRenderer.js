@@ -95,7 +95,8 @@ export class LevelRenderer {
       const hasPushable = world.puzzles.devices.some(device => device.pushable);
       ctx.fillStyle = '#d8eaf5'; ctx.font = '10px system-ui, sans-serif';
       const bossHint = world.puzzles.config.bossWeakness && world.puzzles.isComplete() ? 'Q / NUM .: SONAR TO EXPOSE BOSS CORE' : null;
-      ctx.fillText(bossHint ?? (hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR' : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH' : 'E / NUM 0: INTERACT'), 28, 63);
+      const controlHint = hasSonar && hasPushable ? 'E: INTERACT   ·   SWIM TO PUSH   ·   Q: SONAR' : hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR' : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH' : 'E / NUM 0: INTERACT';
+      ctx.fillText(bossHint ?? controlHint, 28, 63);
       if (world.bossEncounterStarted && world.puzzles.config.bossWeakness) {
         ctx.fillStyle = world.puzzles.isBossVulnerable() ? '#9cf5ca' : '#ffc879';
         ctx.font = 'bold 11px system-ui, sans-serif';
