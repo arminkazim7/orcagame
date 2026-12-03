@@ -47,3 +47,22 @@ test('campaign level count and authored layouts stay aligned', () => {
   assert.equal(createLevel(21).number, 21);
   assert.throws(() => createLevel(22), RangeError);
 });
+
+test('each world finale has a configured sonar weak-point window', () => {
+  for (const number of [3, 6, 9, 12, 15, 18, 21]) {
+    const weakness = createLevel(number).puzzle.bossWeakness;
+    assert.ok(weakness?.label, `level ${number} should name its boss weak point`);
+    assert.ok(weakness.windowMs > 0, `level ${number} should define a positive exposure window`);
+  }
+});
+
+test('pushable puzzle devices define recoverable bounds and authored stops', () => {
+  for (let number = 1; number <= 21; number += 1) {
+    for (const device of createLevel(number).puzzle.devices.filter(item => item.pushable)) {
+      assert.ok(device.bounds, `level ${number} pushable ${device.id} needs bounds`);
+      assert.ok(device.stops?.length >= 2, `level ${number} pushable ${device.id} needs at least two stops`);
+      assert.ok(device.bounds.minX <= device.stops[0].x && device.bounds.maxX >= device.stops.at(-1).x,
+        `level ${number} pushable ${device.id} stops must fit inside bounds`);
+    }
+  }
+});
