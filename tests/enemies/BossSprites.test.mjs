@@ -7,7 +7,7 @@ import { BOSS_GRID, BOSS_STATES } from '../../src/enemies/bossManifests.js';
 import { chooseBossState, resolveBossState, drawBossSprite } from '../../src/enemies/BossSprites.js';
 import { getCharacterSprites } from '../../src/player/CharacterSprites.js';
 
-const SPRITE_BOSSES = ['coral-warden'];
+const SPRITE_BOSSES = ['coral-warden', 'ruin-colossus', 'frost-jotunn'];
 const makeBoss = (patch = {}) => ({
   id: 'coral-warden', def: BOSS_DEFS['coral-warden'], w: 96, h: 92, dir: -1, phase: 1,
   attackTimer: 1.5, hitFlash: 0, defeated: false, defeatTimer: 0, dashState: null, animationTime: 3, ...patch
@@ -59,4 +59,13 @@ test('no sprite for a boss, or no Image support, means the caller draws the poly
   const g = new Proxy({}, { get: () => { throw new Error('canvas must not be touched'); } });
   assert.equal(drawBossSprite(g, makeBoss({ id: 'ruin-colossus' })), false);
   if (typeof Image === 'undefined') assert.equal(drawBossSprite(g, makeBoss()), false);
+});
+
+test('generated boss sheets are exactly what the generator produces', async () => {
+  const { DESIGNS, sheetFor } = await import('../../src/assets/bosses/generate-sheets.mjs');
+  for (const id of Object.keys(DESIGNS)) {
+    const file = fileURLToPath(new URL(`../../src/assets/bosses/${id}/sheet.svg`, import.meta.url));
+    assert.equal(readFileSync(file, 'utf8'), sheetFor(id), `${id}/sheet.svg is stale: run node src/assets/bosses/generate-sheets.mjs`);
+    assert.ok(getCharacterSprites(id), `${id} is registered`);
+  }
 });

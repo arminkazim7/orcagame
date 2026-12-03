@@ -20,3 +20,5 @@ export function registerBossSprites(id, overrides = {}) {
 }
 
 registerBossSprites('coral-warden');
+registerBossSprites('ruin-colossus');
+registerBossSprites('frost-jotunn');
