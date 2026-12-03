@@ -10,7 +10,7 @@
 - Prefer environmental dependencies over key hunts: change a world state to open the route.
 - Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, authored beam feedback, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
 - A proposed mechanic is not implemented merely because it appears in this plan. See the [Mechanic Backlog](MECHANIC_BACKLOG.md).
-- Levels 10–16 now use individual authored 4,800px layouts. Levels 17–21 still need their layout pass before visual sign-off.
+- Levels 10–17 now use individual authored 4,800px layouts. Levels 18–21 still need their layout pass before visual sign-off.
 
 ## World 4 — Kelp Forest
 
@@ -142,13 +142,13 @@
 
 **Spatial composition:** Smoker Rim shows three chimneys pulsing at distinct rates; Basalt Baffles contains two rotatable deflectors; Quiet Pocket has a sonar-revealed receiver; Crystal Junction brings three route indicators together.
 
-**Puzzle chain:** observe the repeating chimney glow pattern → rotate the first baffle to route the slow pulse → reveal and activate the hidden receiver → rotate the second baffle to route the faster pulse → activate the regulator → all chimneys settle into a steady glow.
+**Puzzle chain:** pulse sonar to reveal the hidden smoker receiver → rotate the western baffle to align the first current lane → watch the repeating SURGE/QUIET cue as the surge carries the basalt core toward its linked cradle → rotate the eastern baffle to settle the final vent → activate the regulator once the core is seated.
 
 **Optional secret:** Enter a safe pocket during the longest lull to find a trench record and collectible; the lull repeats and is never a one-shot window.
 
 **Hazards and recovery:** Vent attacks are telegraphed by bubbles and brightness. Timing windows repeat indefinitely and the player can wait in a safe observation alcove.
 
-**Runtime fit:** A non-timed routing version is implementable now. If pulse rhythm changes gameplay state, a reusable periodic phase/timing device is needed from the backlog.
+**Runtime fit:** Implemented with a data-authored periodic phase controller, a visible SURGE/QUIET world cue, phase-gated current movement, a linked pushable core and snapshot persistence. The phase is a deterministic gameplay window, not a physical pressure simulation.
 
 ### Level 18 — Abyssal Engine
 **Role:** Master pressure routing, sonar and current deflection; culminate in the Hadal Sovereign encounter.
@@ -230,9 +230,9 @@
 1. **Completed:** author data-driven puzzle definitions and individual 4,800px layouts for Levels 10–12.
 2. **Completed:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
 3. **Completed in this pass:** implement Level 16 Pressure Stations with sonar discovery, three conditional current routes and relief-wheel alignment; use its individual 4,800px layout.
-4. Add a reusable, save-safe pulse-phase primitive before making Level 17's smoker rhythm gameplay-critical.
+4. **Completed in this pass:** add the reusable save-safe pulse-phase primitive and use it in Level 17 Black Smoker Fields.
 5. Author Levels 18–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
-6. Replace legacy repeated layout expansion for Levels 17–21 with individually authored regions before visual sign-off.
+6. Replace legacy repeated layout expansion for Levels 18–21 with individually authored regions before visual sign-off.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 
 ## Definition of done for Levels 10–21
