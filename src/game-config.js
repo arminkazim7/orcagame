@@ -29,7 +29,7 @@ export const GAME_CONFIG = Object.freeze({
     Object.freeze({ id:'octopus', name:'Octopus', description:'Eight tentacles with fluid swimming animation', backstory:'Neri guarded a hidden library inside a sunken volcanic maze, where the ocean’s oldest stories were kept. When its pages began vanishing, Neri followed a trail of glowing ink through the seven realms, determined to restore the memories before they disappear forever.', unlocked:true }),
     Object.freeze({ id:'fox', name:'Fox', description:'Agile all-rounder — sprite sheet ready for your artwork', backstory:'A quick-footed wanderer from the storm-washed northern coast, the fox follows a trail of ancient sea-glass through the ocean realms. Its story and appearance are ready to be completed with a custom sprite sheet.', unlocked:true })
   ]),
-  powerUps: Object.freeze(['sea-berry','golden-krill','bubble-shell'])
+  powerUps: Object.freeze(['sea-berry','golden-krill','bubble-shell','double-shot'])
 });
 /** Ids of the playable characters; the single source for validation elsewhere. */
 export const CHARACTER_TYPES = Object.freeze(GAME_CONFIG.playableCharacters.map(character => character.id));
