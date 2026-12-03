@@ -337,3 +337,32 @@ test('Pressure Stations completes after sonar discovery and the three station ro
   assert.equal(h.puzzles.states.get('transit-relief-wheel'), 1);
   assert.equal(h.puzzles.isComplete(), true);
 });
+
+
+test('Black Smoker Fields repeats a save-safe surge phase to move its basalt core', () => {
+  const h = harness(PUZZLE_LEVELS[17]);
+  h.player.x = 760 - h.player.width / 2;
+  h.player.y = 323;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-smoker-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 760, 335);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1500, 335);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
+  interactAt(h, 4250, 330);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 650; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('smoker-core'), 1);
+  assert.equal(h.puzzles.states.get('smoker-cradle'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  assert.ok(saved.phases['smoker-pulse'] >= 0 && saved.phases['smoker-pulse'] < 4200);
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[17]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+  assert.equal(restored.serialize().phases['smoker-pulse'], saved.phases['smoker-pulse']);
+});
