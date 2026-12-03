@@ -1,0 +1,246 @@
+# Remaining Worlds — Level Design Plan
+
+**Scope:** Worlds 4–7, campaign Levels 10–21. This plan completes the authored design brief for the existing 21-level campaign; it does not add campaign levels or claim new simulation features are implemented.
+
+## Design contract
+
+- Preserve seven worlds and three regular levels per world.
+- Every level needs a distinct spatial composition, objective, puzzle chain, optional discovery and visible success feedback.
+- Design for the current 2D side-scrolling swimming movement. Do not rely on free 3D navigation, precision platform jumps or invisible barriers.
+- Prefer environmental dependencies over key hunts: change a world state to open the route.
+- Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, authored beam feedback, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
+- A proposed mechanic is not implemented merely because it appears in this plan. See the [Mechanic Backlog](MECHANIC_BACKLOG.md).
+- Levels 10–21 still use the legacy expanded layout path. Their puzzle plan must be paired with an individual spatial-layout pass before visual sign-off.
+
+## World 4 — Kelp Forest
+
+**World fantasy:** A living maze of towering kelp, root arches, drifting spores and hidden clearings. The player learns to read growth patterns and redirect gentle water movement. Move from sunlit green-gold shallows to deep emerald cathedral spaces.
+
+**World vocabulary:** kelp gates, spore pods, root anchors, seed clusters, gentle currents and sonar-readable growth patterns.
+
+### Level 10 — Tangled Forest
+**Role:** Introduce living route logic without relying on creature AI.
+
+**Objective:** Open the three root gates that lead to the forest clearing.
+
+**Spatial composition:** Canopy Entrance frames three closed root arches and luminous root veins; Snag Corridor contains a rotating kelp fan and a blocked side channel; Seedling Grotto houses a dormant root switch; Heart Clearing displays three gate indicators converging on a central arch.
+
+**Puzzle chain:** activate the visible seedling switch → rotate the kelp fan to align a current with Snag Corridor → activate the side-root switch revealed by the changed flow → set the final root gate → return to the clearing as all three veins glow and the arch opens.
+
+**Optional secret:** Follow a faint spore trail against the main current to a collectible behind a root curtain.
+
+**Hazards and recovery:** One slow patrol enemy in the outer clearing. The current guides but never traps the player. Switches persist and the fan can be re-aimed.
+
+**Runtime fit:** Implementable with activate/rotate devices, conditional current zones and persistent requirements. Actual kelp growth animation and physical gate movement are presentation work; collision must not depend on unimplemented plant growth.
+
+### Level 11 — Spore Gardens
+**Role:** Combine ordered interactions with route-reading and a deliberate exploration loop.
+
+**Objective:** Activate the garden's three spore bells in the correct ecological sequence to wake the central bloom.
+
+**Spatial composition:** Pollen Pool presents a dark central bloom and three coloured spore streams; Amber Beds teach the first bell; Crosswind Bowl has two channels controlled by a rotating fan; Mooncap Conservatory hides the last bell behind a folded frond; Bloom Chamber shows the central flower opening step by step.
+
+**Puzzle chain:** read the three spore colours → activate amber, teal, then violet bell → rotate the fan to route the current through Crosswind Bowl → activate the paired frond control → complete the final bell → the bloom opens the exit.
+
+**Optional secret:** A harmless wrong-order sequence reveals a brief spore constellation pointing to a collectible; it never resets main progress.
+
+**Hazards and recovery:** Spore clouds are slow, visible hazard volumes with wide safe lanes. A wrong order gives clear audio/visual feedback and a recoverable sequence reset.
+
+**Runtime fit:** Implementable with ordered sequences, rotate/toggle devices, currents and persistent objective state. Spore streams are authored visual guidance, not a simulated wind field.
+
+### Level 12 — Kelp Cathedral
+**Role:** Master the living forest vocabulary and culminate in the Kelp Guardian encounter.
+
+**Objective:** Restore the three ancient root pillars to open the cathedral heart and challenge the Kelp Guardian.
+
+**Spatial composition:** Root Nave displays three dark pillars; Tide Pillar is a current-routing branch; Spore Pillar contains an ordered three-bell sequence; Anchor Pillar uses a swim-pushable seed stone and linked root cradle; Guardian Choir is a wide arena with three visible pillar emblems.
+
+**Puzzle chain:** restore Tide, Spore and Anchor pillars in any order → each sends a pulse to the nave → the cathedral heart opens → the Kelp Guardian awakens. Sonar core exposure may be used after the arena objective is complete; station-driven attack phases remain backlog work.
+
+**Optional secret:** A fourth, unlit root vein leads to a collectible alcove and environmental mural.
+
+**Hazards and recovery:** Keep branches mostly enemy-free. The seed stone has a return route and authored stops. Boss attacks need clear telegraphs and safe swim lanes.
+
+**Runtime fit:** Implementable with currents, sequences, step-position weights and a generic bossWeakness definition. Full plant growth, root entanglement physics and boss station phases are backlog items.
+
+## World 5 — Arctic Ice Shelf
+
+**World fantasy:** A cold, open shelf of ice caverns, drifting floes, blue crevasses and aurora-lit ruins. The player learns to read reflection and the slow movement of large ice masses. Keep the visual language crisp and high-contrast.
+
+**World vocabulary:** mirror ice, ice gates, floe weights, reflected light, thermal vents and aurora prisms.
+
+### Level 13 — Frozen Labyrinth
+**Role:** Introduce reflection and orientation in a compact frozen ruin.
+
+**Objective:** Align the ice mirrors to guide the beacon through the frozen labyrinth.
+
+**Spatial composition:** Blue Crevasse shows the exit beacon through translucent ice; Mirror Alcove teaches quarter-turn alignment; Shatter Gallery contains a sonar-revealed passage and second mirror; Beacon Hall shows three beam segments converging on the seal.
+
+**Puzzle chain:** pulse sonar to reveal the side passage → rotate the first mirror to align the authored beam → swim around the gallery and rotate the second mirror → set the final reflector → all beam links brighten and the seal opens.
+
+**Optional secret:** Aim one reflector at a secondary receiver to illuminate a collectible alcove; the main route remains recoverable.
+
+**Hazards and recovery:** Slow frost wisps patrol outside mirror alcoves. Mirrors snap to four readable orientations and may always be re-aimed.
+
+**Runtime fit:** Implementable with rotatable devices, sonar reveals and authored beam feedback. Real optical reflection, refraction through ice and ray occlusion are backlog items.
+
+### Level 14 — Drifting Ice Fields
+**Role:** Teach movable-object routing in a more open environment.
+
+**Objective:** Bring three marked floes into their matching moorings to stabilise the crossing.
+
+**Spatial composition:** Floe Nursery shows three marked floes and matching moorings; Crossing Current carries one floe toward a visible stop; Shelter Pocket contains a second floe and a return current; Mooring Basin displays three cradles and the sealed crossing gate.
+
+**Puzzle chain:** move the first floe through authored stops → toggle the crossing current to bring the second floe out of its pocket → move the third floe to its matching stop → each linked cradle registers its own floe → the gate opens when all three are in place.
+
+**Optional secret:** A temporary current diversion exposes a quiet ice cave with a collectible.
+
+**Hazards and recovery:** Use slow, predictable current changes and broad swim lanes. Floes need authored bounds and recovery stops; do not require free-form rigid-body stacking.
+
+**Runtime fit:** Needs extension or a constrained prototype. Existing step-position objects and linked-weight plates may support a simplified version, but three independently linked objects and sensors need verification. Real drifting ice physics, collisions and momentum are backlog items.
+
+### Level 15 — Aurora Vault
+**Role:** Combine reflection, sonar discovery and multi-step environmental state as the world capstone.
+
+**Objective:** Focus the aurora through three prism locks to open the vault and face the Ice Leviathan.
+
+**Spatial composition:** Aurora Threshold frames a sealed door under a ribbon of light; Prism Gallery contains rotatable reflectors; Hidden Ice Archive has a sonar-revealed receiver; Thermal Chamber has two toggles controlling safe vent channels; Vault Arena displays three prism emblems around the guardian.
+
+**Puzzle chain:** reveal the archive receiver with sonar → align the first and second prisms → open the thermal channel to clear frost from the final prism → align the last reflector → three emblems light and the vault opens → defeat the guardian.
+
+**Optional secret:** A fourth beam route lights a hidden aurora mural and collectible without being required.
+
+**Hazards and recovery:** Thermal bursts are telegraphed with safe gaps. Prism orientations persist and can be reconfigured; frost-clear toggles are reversible.
+
+**Runtime fit:** A simplified version is implementable with sonar, rotate/toggle devices and authored beam feedback. Temperature simulation, refraction and multi-stage boss prism stations are backlog items.
+
+## World 6 — Hadal Depths
+
+**World fantasy:** A vast, pressurised trench of black-smoker chimneys, glowing sponge forests and ancient pressure machinery. The player learns to read pressure rhythms and use safe flow corridors. Keep the mood immense and dark but never visually unreadable.
+
+**World vocabulary:** pressure valves, vent deflectors, glow markers, pressure locks, sonar silhouettes and black-smoker pulses.
+
+### Level 16 — Pressure Stations
+**Role:** Introduce pressure routing as a clear cause-and-effect network.
+
+**Objective:** Bring three pressure stations online to open the trench transit gate.
+
+**Spatial composition:** Transit Hub shows the sealed gate and three dark lamps; North Chimney has a valve/current channel and visible turbine marker; Sponge Gallery contains a sonar-revealed receiver; Lower Lock has the final valve; Transit Gate displays all three indicators.
+
+**Puzzle chain:** open the North Chimney valve → rotate the deflector to align the current with the turbine marker → sonar-reveal and activate the Sponge Gallery receiver → open the Lower Lock valve → all station lamps light and the gate opens.
+
+**Optional secret:** Redirect a side current to reveal a warm sponge grotto with a collectible.
+
+**Hazards and recovery:** Current lanes push gently and never pin the player against hazards. The player can swim out; valve states persist.
+
+**Runtime fit:** Implementable as a data-authored current/device network. Current forces affect the player, not a simulated pressure fluid or turbine physics; turbine motion is visual feedback only.
+
+### Level 17 — Black Smoker Fields
+**Role:** Add a readable rhythm challenge to current routing without demanding precision timing.
+
+**Objective:** Stabilise three smoker chimneys by routing their vent pulses through the correct deflectors.
+
+**Spatial composition:** Smoker Rim shows three chimneys pulsing at distinct rates; Basalt Baffles contains two rotatable deflectors; Quiet Pocket has a sonar-revealed receiver; Crystal Junction brings three route indicators together.
+
+**Puzzle chain:** observe the repeating chimney glow pattern → rotate the first baffle to route the slow pulse → reveal and activate the hidden receiver → rotate the second baffle to route the faster pulse → activate the regulator → all chimneys settle into a steady glow.
+
+**Optional secret:** Enter a safe pocket during the longest lull to find a trench record and collectible; the lull repeats and is never a one-shot window.
+
+**Hazards and recovery:** Vent attacks are telegraphed by bubbles and brightness. Timing windows repeat indefinitely and the player can wait in a safe observation alcove.
+
+**Runtime fit:** A non-timed routing version is implementable now. If pulse rhythm changes gameplay state, a reusable periodic phase/timing device is needed from the backlog.
+
+### Level 18 — Abyssal Engine
+**Role:** Master pressure routing, sonar and current deflection; culminate in the Hadal Sovereign encounter.
+
+**Objective:** Restart the three engine rings and confront the guardian of the Hadal Engine.
+
+**Spatial composition:** Engine Crown displays three dark ring indicators; Intake Ring routes a current through two valves; Echo Ring has two sonar-revealed receivers; Vent Ring contains a rotatable deflector and regulator; Sovereign Chamber is a broad arena with the three emblems visible.
+
+**Puzzle chain:** activate Intake, Echo and Vent rings in any order → each sends a pulse to the crown → the engine restarts and the arena opens → the Hadal Sovereign awakens. A timed sonar core window can be the first boss integration; station-driven phase changes remain backlog work.
+
+**Optional secret:** A fourth, low-power ring opens an observation chamber containing a lore collectible.
+
+**Hazards and recovery:** Keep puzzle branches free of overlapping enemy attacks. Valves and receivers persist; a boss retry must not require re-solving the rings.
+
+**Runtime fit:** Implementable with currents, sonar, sequences and rotate/toggle devices. Boss-specific engine station phases are backlog work.
+
+## World 7 — Nordic Realms
+
+**World fantasy:** A mythic underwater interpretation of northern fjords: rune-carved stone, submerged bridges, world-tree roots, aurora ribbons and colossal halls. The player learns to interpret environmental symbols and combine established vocabulary.
+
+**World vocabulary:** rune sequences, root anchors, rune mirrors, pressure locks, currents and sonar-revealed inscriptions.
+
+### Level 19 — Rune Fjords
+**Role:** Introduce rune logic as a visual observation and ordered-interaction puzzle.
+
+**Objective:** Activate the three fjord runestones in the sequence shown by the carved shoreline.
+
+**Spatial composition:** Fjord Landing shows three distinct stones; Carved Shore has a relief depicting their order; Rune Bridge is reached by rotating a current deflector; Echo Grotto hides the final rune receiver; Fjord Gate shows the three illuminated runes.
+
+**Puzzle chain:** inspect the relief's shape order → activate the first and second runestones in sequence → rotate the deflector to reach Echo Grotto → sonar-reveal the final rune → complete the sequence → the gate illuminates and opens.
+
+**Optional secret:** An incomplete rune pattern on a side wall hints at a hidden collectible, not the main solution.
+
+**Hazards and recovery:** Wrong-order activation produces a distinct low chime and resets only the sequence. The clue remains visible and the player can retry immediately.
+
+**Runtime fit:** Implementable with ordered sequences, rotate/current devices and sonar reveals. Symbols remain environmental art; no separate rune-matching UI is required.
+
+### Level 20 — Roots of Yggdrasil
+**Role:** Combine spatial object placement with rune observation and interdependent chambers.
+
+**Objective:** Seat three root anchors to reconnect the submerged World Tree.
+
+**Spatial composition:** Root Basin shows three dark branches; Fallen Branch has a movable seed-stone weight and linked cradle; Bifrost Channel contains a rotatable mirror; Rune Hollow has a sonar-revealed activator and ordered rune pair; World-Tree Heart displays the reconnecting roots.
+
+**Puzzle chain:** move the seed stone to its cradle → rotate the mirror to illuminate the second seal → sonar-reveal Rune Hollow and activate its two runes in order → all three roots glow toward the trunk → the World Tree opens the route.
+
+**Optional secret:** A side root glows when the mirror is aimed at a secondary beam segment, revealing a collectible and environmental story beat.
+
+**Hazards and recovery:** The seed stone has safe authored stops and a return path. No object can be trapped behind a one-way gate; the mirror can be re-aimed.
+
+**Runtime fit:** Implementable with a constrained step-position weight, linked plate, rotate/beam, sonar and sequence devices. Natural free movement and general collision remain backlog items.
+
+### Level 21 — Ragnarok Sanctum
+**Role:** Final regular campaign level. Test the established puzzle vocabulary, then culminate in the Frost Jötunn encounter.
+
+**Objective:** Reignite the three sanctum seals to open the Ragnarok gate and challenge the Frost Jötunn.
+
+**Spatial composition:** Sanctum Approach displays three empty seal sockets and a mural; Fjord Seal uses a rune sequence and current channel; Root Seal combines a movable anchor weight, linked cradle and mirror; Aurora Seal contains a sonar-revealed receiver and two prisms; Ragnarok Arena keeps the three seal emblems visible.
+
+**Puzzle chain:** complete Fjord, Root and Aurora seals in any order → each sends a visible pulse to the gate → the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window after the encounter is active. The boss must not require a long puzzle under fire.
+
+**Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber.
+
+**Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
+
+**Runtime fit:** Pre-boss objective is implementable by composing sequences, step-position weight, linked plate, sonar, rotate and authored beams. A bespoke multi-phase Jötunn fight or boss station transitions are backlog items.
+
+## Campaign pacing and reuse
+
+- World 4 turns living systems into a navigable maze rather than another switch corridor.
+- World 5 changes the spatial rhythm with broad floe basins and reflective chambers.
+- World 6 makes pressure and scale the fantasy. Use silhouettes, repeating pulses and safe observation zones.
+- World 7 is the synthesis world. Its novelty comes from combinations and environmental symbolism, not a mandatory new control in every level.
+- Each world's first level introduces its vocabulary, second level combines it, and third masters it before the guardian. Vary branch order and composition to avoid a formulaic three-key hunt.
+- Secrets should use optional combinations of known mechanics. Do not gate the main campaign behind an unimplemented backlog feature.
+
+## Implementation sequence
+
+1. Author Levels 10–12 with existing primitives and test the Kelp Forest trio.
+2. Author Levels 13, 15 and 16 next; these exercise sonar, reflectors and current routing with low new-system risk.
+3. Prototype Level 14's three-floe version only after verifying unique movable-object/sensor linking and recovery.
+4. Add a reusable pulse-phase primitive before making Level 17's timing gameplay-critical.
+5. Author Levels 18–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
+6. Replace legacy repeated layout expansion for Levels 10–21 with individually authored regions before visual sign-off.
+7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
+
+## Definition of done for Levels 10–21
+
+- Each level has its own data-authored objective and puzzle chain.
+- No main-path dependency is marked new-system-required unless the implementation is merged.
+- Each device has visible state change and clear interaction affordance.
+- Optional secrets are genuinely optional and recoverable.
+- Puzzle state survives save/load and reset behaviour is covered by tests.
+- Boss access is gated by the level objective; retries do not reset solved branches.
+- Every level has an individual layout with distinct landmarks and spatial composition; palette swaps and repeated mirrored sections do not count.
