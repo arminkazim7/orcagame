@@ -1,5 +1,5 @@
 /**
- * Interactive puzzle definitions for campaign levels 1–9.
+ * Interactive puzzle definitions for campaign levels 1–12.
  * Coordinates are world-space device centres in the authored 4,800px level.
  * Values are deliberately data-driven so the runtime can validate and persist them.
  */
@@ -139,5 +139,63 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     required: all('echo-anchor', 'current-anchor', 'light-anchor'),
     bossWeakness: { label: 'Abyss Emperor echo core', windowMs: 1500 }
+  },
+  10: {
+    id: 'tangled-forest', title: 'Open the Three Root Gates', sonarRange: 760,
+    devices: [
+      device('seedling-switch', 'activate', 1200, 350, 'Wake the first seedling'),
+      device('kelp-fan', 'rotate', 2150, 340, 'Turn the kelp fan toward the clearing', { target: 1 }),
+      device('hidden-root-switch', 'activate', 3500, 350, 'Reveal the side-root switch', { hidden: true }),
+      device('forest-gate', 'activate', 4650, 350, 'Open the heart clearing')
+    ],
+    currents: [
+      { x: 1750, y: 285, w: 760, h: 175, vx: 105, vy: -8, when: { deviceId: 'kelp-fan', value: 1 } },
+      { x: 2780, y: 285, w: 560, h: 175, vx: 120, vy: 0, when: { deviceId: 'hidden-root-switch', value: true } }
+    ],
+    required: all('seedling-switch', 'kelp-fan', 'hidden-root-switch', 'forest-gate')
+  },
+  11: {
+    id: 'spore-gardens', title: 'Wake the Mooncap Bloom', sonarRange: 720,
+    sequence: ['amber-bell', 'teal-bell', 'violet-bell'],
+    devices: [
+      device('amber-bell', 'activate', 700, 345, 'Amber spore bell'),
+      device('teal-bell', 'activate', 1800, 345, 'Teal spore bell'),
+      device('violet-bell', 'activate', 2800, 340, 'Violet spore bell'),
+      device('crosswind-fan', 'rotate', 3900, 340, 'Route the crosswind', { target: 2 }),
+      device('mooncap-bloom', 'activate', 4650, 325, 'Wake the Mooncap bloom', { requiresSequence: true })
+    ],
+    currents: [
+      { x: 3650, y: 285, w: 700, h: 175, vx: 125, vy: 0, when: { deviceId: 'crosswind-fan', value: 2 } }
+    ],
+    required: all('amber-bell', 'teal-bell', 'violet-bell', 'crosswind-fan', 'mooncap-bloom')
+  },
+  12: {
+    id: 'kelp-cathedral', title: 'Restore the Three Root Pillars',
+    sequence: ['spore-bell-a', 'spore-bell-b'],
+    devices: [
+      device('tide-valve', 'toggle', 900, 340, 'Open the Tide Pillar valve'),
+      device('tide-deflector', 'rotate', 1900, 335, 'Align the Tide Pillar deflector', { target: 2 }),
+      device('spore-bell-a', 'activate', 2600, 340, 'First cathedral spore bell'),
+      device('spore-bell-b', 'activate', 3200, 340, 'Second cathedral spore bell'),
+      device('seed-stone', 'move', 3850, 350, 'Push the seed stone into its root cradle', {
+        positions: 2, pushable: true, w: 52, h: 42,
+        bounds: { minX: 3780, maxX: 4210, minY: 300, maxY: 420 },
+        stops: [{ x: 3850, y: 350 }, { x: 4100, y: 350 }]
+      }),
+      device('root-cradle', 'plate', 4100, 350, 'Anchor Pillar root cradle', { w: 104, h: 48, linkedObject: 'seed-stone' })
+    ],
+    currents: [
+      { x: 1080, y: 285, w: 680, h: 175, vx: 110, vy: 0, when: { deviceId: 'tide-valve', value: true } },
+      { x: 1780, y: 285, w: 520, h: 175, vx: -105, vy: 0, when: { deviceId: 'tide-deflector', value: 2 } }
+    ],
+    required: [
+      { deviceId: 'tide-valve', value: true },
+      { deviceId: 'tide-deflector', value: 2 },
+      { deviceId: 'spore-bell-a', value: true },
+      { deviceId: 'spore-bell-b', value: true },
+      { deviceId: 'seed-stone', value: 1 },
+      { deviceId: 'root-cradle', value: true }
+    ],
+    bossWeakness: { label: 'Kelp Guardian heart', windowMs: 2100 }
   }
 });
