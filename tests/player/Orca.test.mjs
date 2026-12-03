@@ -98,6 +98,7 @@ test('Double Shot fires two diverging projectiles for Orca and alternate charact
     player.projectiles.update(1 / 30);
     assert.notEqual(player.projectiles.items[0].y, player.projectiles.items[1].y);
     player.clearPowerUp();
+    player.projectiles.clear();
     for (let i = 0; i < 8; i++) player.projectiles.update(1 / 30);
     player.shoot();
     assert.equal(player.projectiles.items.length, 1, 'clearing the power-up restores single-shot fire');
