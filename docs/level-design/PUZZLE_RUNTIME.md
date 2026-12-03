@@ -1,6 +1,6 @@
 # Environmental Puzzle Runtime
 
-This document describes the puzzle systems used by campaign levels 1–9 and the boundary between working runtime behaviour and planned simulation work.
+This document describes the puzzle systems used by campaign levels 1–12 and the boundary between working runtime behaviour and planned simulation work.
 
 ## Player controls
 
@@ -17,7 +17,7 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 - `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
-- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–9. Levels 10–21 retain the existing expansion path.
+- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–12. Levels 13–21 retain the existing expansion path.
 
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
 
@@ -34,6 +34,9 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 7 — Echo Caverns | Q sonar reveals nearby hidden receivers; each receiver can then be activated and its state persists. |
 | 8 — Vent Labyrinth | Rotatable baffles and a crystal regulator enable directional current zones; the target orientations gate the exit. |
 | 9 — Rift Below | Three persistent anchors gate the boss arena and exit. |
+| 10 — Tangled Forest | A seedling activator, rotatable kelp fan, sonar-revealed root switch and final gate combine with conditional current lanes. |
+| 11 — Spore Gardens | Three bells must be activated in order; a rotatable fan enables a current lane before the final bloom can be activated. |
+| 12 — Kelp Cathedral | Tide valve/deflector routing, an ordered spore-bell pair and a swim-pushable seed stone on its linked root cradle restore three pillars and gate the Kelp Guardian. |
 
 ## Current implementation boundaries
 
@@ -52,6 +55,6 @@ The following are intentionally not claimed as complete:
 - Glowfish are scripted route followers, not independently steerable creature AI.
 - Light segments are authored visual links, not ray-traced reflections with occlusion.
 - Linked-object pressure plates detect configured pushable weights in their sensor area. General collision-based pressure/weight sensors for arbitrary objects and players are not yet available.
-- Bosses at the end of Levels 3, 6 and 9 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
+- Bosses at the end of Levels 3, 6, 9 and 12 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
 
 When extending these systems, implement the complete loop: input/interaction, world simulation, visual feedback, recovery/reset, save validation, and automated tests. Keep each new mechanic data-driven so designers can compose it without adding level-specific branches to `WorldSystem`.
