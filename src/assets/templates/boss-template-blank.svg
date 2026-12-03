@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="3072" viewBox="0 0 2048 3072">
+<title>Boss sprite sheet blank template — 4 columns by 6 rows, 512 px frames</title>
+<rect width="2048" height="3072" fill="#ff00ff"/>
+<g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2">
+<path d="M512 0V3072"/><path d="M1024 0V3072"/><path d="M1536 0V3072"/><path d="M2048 0V3072"/><path d="M2560 0V3072"/>
+<path d="M0 512H2048"/><path d="M0 1024H2048"/><path d="M0 1536H2048"/><path d="M0 2048H2048"/><path d="M0 2560H2048"/><path d="M0 3072H2048"/><path d="M0 3584H2048"/>
+</g>
+</svg>
