@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createLevel } from '../../src/worlds/levels.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 
-test('the first three worlds use distinct authored-length puzzle levels', () => {
+test('the first four worlds use distinct authored-length puzzle levels', () => {
   for (let number = 1; number <= 12; number += 1) {
     const level = createLevel(number);
     assert.equal(level.width, 4800);
