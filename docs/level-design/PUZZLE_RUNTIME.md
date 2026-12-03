@@ -19,6 +19,8 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
 - `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–12. Levels 13–21 retain the existing expansion path.
 
+Levels 10–12 now have data-authored puzzle definitions and use their individual 4,800px layouts directly. Levels 13–21 still use the legacy expanded layout path.
+
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
 
 ## Implemented level mechanics
