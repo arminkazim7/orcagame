@@ -1,3 +1,7 @@
 // One entry per enemy type that has sprite art; types without one keep the procedural drawing in index.js.
 import { registerEnemySprites } from './EnemySprites.js';
 export { registerEnemySprites };
+
+registerEnemySprites('walker');
+registerEnemySprites('flyer');
+registerEnemySprites('shooter');
