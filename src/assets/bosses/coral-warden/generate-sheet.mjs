@@ -9,7 +9,7 @@
  * The artwork is the former procedural "brute" drawing, baked into frames. It is a placeholder
  * you can replace with hand-made or AI-generated art on the same grid. Not needed at runtime.
  */
-import { writeFile } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,7 +17,10 @@ const FS = 512, COLS = 4;
 const STATES = ['idle', 'move', 'telegraph', 'attack', 'hurt', 'defeat'];
 // Body box = the boss hitbox (96 x 92 game units) scaled so its long side is 5/8 of the frame.
 const W = FS * 5 / 8, H = W * 92 / 96, hw = W / 2, hh = H / 2, K = W / 96, TAU = Math.PI * 2;
-const COLOUR = '#b03a2e', ACCENT = '#e67e22', EYE = '#ffd166';
+// Variants reuse the drawing with their own palette: `node generate-sheet.mjs ascendant`.
+const VARIANTS = { ascendant: { id: 'coral-warden-ascendant', COLOUR: '#672c62', ACCENT: '#ffb86b', EYE: '#fff2a6', tide: true } };
+const VARIANT = VARIANTS[process.argv[2]];
+const { COLOUR, ACCENT, EYE } = { COLOUR: '#b03a2e', ACCENT: '#e67e22', EYE: '#ffd166', ...VARIANT };
 const n = v => Math.round(v * 100) / 100;
 const deg = r => n(r * 180 / Math.PI);
 const mix = (hex, other, t) => {
@@ -83,6 +86,8 @@ function boss(q) {
     ? `<path d="M${n(-hw * .28)} ${n(my)} Q0 ${n(hh * .62)} ${n(hw * .28)} ${n(my)} Z" fill="#3a0f0c" stroke="#17212b" stroke-width="${n(3 * K)}" stroke-linejoin="round"/>`
     : `<path d="M${n(-hw * .28)} ${n(my)} Q0 ${n(hh * .43)} ${n(hw * .28)} ${n(my)}" fill="none" stroke="#17212b" stroke-width="${n(3 * K)}" stroke-linecap="round"/>`);
   o.push(`<polygon points="${pts([[-hw * .12, hh * .25], [-hw * .06, hh * .38], [0, hh * .26], [hw * .06, hh * .38], [hw * .12, hh * .25]])}" fill="#f7f2dc"/>`);
+  // Crown of Tides: two wave rings around the shell (Ascendant only).
+  if (VARIANT?.tide) for (const r of [1.02, 1.18]) o.push(`<path d="M${n(-hw * r)} ${n(hh * .1)} Q${n(-hw * r * .5)} ${n(-hh * r * .9)} 0 ${n(-hh * r * .5)} Q${n(hw * r * .5)} ${n(-hh * r * .9)} ${n(hw * r)} ${n(hh * .1)}" fill="none" stroke="${detail}" stroke-opacity="${n(.55 - (r - 1) * 1.2)}" stroke-width="${n(2.4 * K)}" stroke-linecap="round"/>`);
   // Ember above the crown when a fire lob is launched.
   if (q.ember) o.push(`<circle cx="0" cy="${n(-hh * 1.2)}" r="${n(5 * K * q.ember)}" fill="#ff7043" fill-opacity=".9"/><circle cx="0" cy="${n(-hh * 1.2)}" r="${n(9 * K * q.ember)}" fill="#ffb74d" fill-opacity=".35"/>`);
   // Defeat: fracture lines and drifting shards.
@@ -103,5 +108,8 @@ const svg = `<?xml version="1.0" encoding="UTF-8"?>
 ${frames.join('\n')}
 </svg>
 `;
-await writeFile(resolve(dirname(fileURLToPath(import.meta.url)), 'sheet.svg'), svg, 'utf8');
-console.log('Wrote coral-warden/sheet.svg');
+const here = dirname(fileURLToPath(import.meta.url));
+const out = VARIANT ? resolve(here, '..', VARIANT.id, 'sheet.svg') : resolve(here, 'sheet.svg');
+await mkdir(dirname(out), { recursive: true });
+await writeFile(out, svg, 'utf8');
+console.log(`Wrote ${VARIANT ? VARIANT.id : 'coral-warden'}/sheet.svg`);

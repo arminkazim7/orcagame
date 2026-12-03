@@ -36,7 +36,15 @@ export const DESIGNS = {
   'hadal-sovereign': { shape: 'serpent', features: ['lantern'] },
   'kelp-guardian': { shape: 'warden', features: [] },
   'ice-leviathan': { shape: 'sovereign', features: ['runes'] },
-  'primordial-convergence': { shape: 'sovereign', features: ['halo', 'runes'] }
+  'primordial-convergence': { shape: 'sovereign', features: ['halo', 'runes'] },
+  // Echo / hard variants: same body as the base boss, own palette (from BOSS_DEFS) plus extra flags.
+  // coral-warden-ascendant comes from coral-warden/generate-sheet.mjs (run with `ascendant`).
+  'ruin-colossus-echo': { shape: 'crystal', features: ['runes', 'crown'] },
+  'abyss-emperor-void': { shape: 'serpent', features: ['void', 'crown'] },
+  'kelp-guardian-thorn': { shape: 'warden', features: ['thorns', 'blossom'] },
+  'ice-leviathan-whiteout': { shape: 'sovereign', features: ['runes', 'halo'] },
+  'hadal-sovereign-pressure': { shape: 'serpent', features: ['lantern', 'void'] },
+  'frost-jotunn-ragnarok': { shape: 'crystal', features: ['ice', 'crown', 'runes'] }
 };
 
 /** Animation parameters for frame `i` (0-3) of a state; every shape reads the same fields. */

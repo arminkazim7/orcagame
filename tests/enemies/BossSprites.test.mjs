@@ -7,7 +7,7 @@ import { BOSS_GRID, BOSS_STATES } from '../../src/enemies/bossManifests.js';
 import { chooseBossState, resolveBossState, drawBossSprite } from '../../src/enemies/BossSprites.js';
 import { getCharacterSprites } from '../../src/player/CharacterSprites.js';
 
-const SPRITE_BOSSES = ['coral-warden', 'ruin-colossus', 'frost-jotunn', 'abyss-emperor', 'hadal-sovereign', 'kelp-guardian', 'ice-leviathan', 'primordial-convergence'];
+const SPRITE_BOSSES = ['coral-warden', 'ruin-colossus', 'frost-jotunn', 'abyss-emperor', 'hadal-sovereign', 'kelp-guardian', 'ice-leviathan', 'primordial-convergence', 'coral-warden-ascendant', 'ruin-colossus-echo', 'abyss-emperor-void', 'kelp-guardian-thorn', 'ice-leviathan-whiteout', 'hadal-sovereign-pressure', 'frost-jotunn-ragnarok'];
 const makeBoss = (patch = {}) => ({
   id: 'coral-warden', def: BOSS_DEFS['coral-warden'], w: 96, h: 92, dir: -1, phase: 1,
   attackTimer: 1.5, hitFlash: 0, defeated: false, defeatTimer: 0, dashState: null, animationTime: 3, ...patch
