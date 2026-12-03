@@ -1,0 +1,56 @@
+# New Mechanics Backlog
+
+This is the canonical backlog for mechanics proposed by the remaining-world design pass and future campaign expansion. These are **ideas, not implemented features**. A level may depend on an item only after the mechanic has a tested runtime implementation and its design brief is updated to match shipped behaviour.
+
+## Prioritised roadmap
+
+| Priority | Mechanic | Player-facing value | First candidate use | Dependencies and acceptance criteria |
+|---|---|---|---|---|
+| P0 | Unique linked movable objects and sensor bindings | Several floes/weights can occupy different targets without one plate accepting the wrong object | Level 14 — Drifting Ice Fields | Stable object IDs; per-sensor accepted IDs/tags; bounds/stops; recovery; save/restore validation; tests for correct and incorrect objects |
+| P0 | Individual authored layouts for Levels 10–21 | Removes repeated five-section expansion and gives each puzzle room meaningful geography | Levels 13–21 (Levels 10–12 now use their authored 4,800px layouts) | Unique region graph, landmarks, routes, spawn/hazard/pickup placement and bounds per level; no mirrored filler; visual review |
+| P1 | Reusable periodic phase / pulse controller | Supports repeating vent, smoker and beacon rhythms without one-shot timing | Level 17 — Black Smoker Fields | Authored period, phase offset, active interval, pause/reset semantics, visible/audio cue, deterministic update, save policy and tests |
+| P1 | Boss station and phase controller | Makes each guardian culminate in its world's puzzle vocabulary rather than a generic timed shield | Levels 12, 15, 18, 21 | Data-authored stations, attack-state hooks, telegraph/recovery windows, safe interaction windows, boss health/phase save policy, co-op behaviour and tests |
+| P1 | Dynamic light tracing and occlusion | Turns beams into actual spatial routes that can be blocked, reflected and received | Levels 13, 15, 20, 21 | Segment intersection/occlusion, mirror orientation, receiver activation, deterministic visuals, performance budget and geometric tests |
+| P1 | Dynamic water level / pressure fields | Changes traversable routes and machinery state through water level and pressure | Levels 14, 16, 18 | Bounded room volumes, player/object buoyancy response, gate/pressure state, safe transitions, save/restore and accessibility cues |
+| P2 | Steerable creature guidance AI | Makes glowfish schools respond to lures, obstacles and current routes | Optional expansion of Levels 11–12 | Lure attraction, waypoint/avoidance blend, safe-basin recovery, no permanent scattering, deterministic save policy and tests |
+| P2 | Currents that affect selected objects and creatures | Lets water routing move puzzle pieces and living schools, not only the player | Levels 14, 16, 17 | Per-entity force participation, mass/drag tuning, authored exclusion zones, bounds and recovery; tests against unintended displacement |
+| P2 | Thermal / temperature fields | Makes heat, frost and vent systems affect devices and routes, not only act as hazards | Levels 15 and 17 | Field volumes, device thresholds, transition hysteresis, visual feedback, safe exposure, save policy and tests |
+| P2 | General pressure sensors and multi-entity plates | Supports player, object and co-op combinations beyond a plate linked to one configured weight | Levels 14, 18, 21 | Sensor filtering by entity type/tag, debouncing, co-op semantics, object identity, feedback and snapshot validation |
+| P3 | Kelp growth and entanglement simulation | Lets plants grow, retract, form gates and respond to water flow | Optional advanced Kelp Forest remix | Deterministic growth stages, collision-safe transitions, no player trapping, reset/save semantics and visual feedback |
+| P3 | Ice floe rigid-body / buoyancy model | Lets floating ice drift, collide, rotate and settle naturally | Optional advanced Level 14 | Stable buoyancy, damping, collision resolution, player push interaction, recoverable bounds, performance and deterministic snapshots |
+| P3 | Sonar material / echo signatures | Gives different materials and spaces distinct sonar responses for richer navigation puzzles | Optional Trench/Nordic secrets | Material response profiles, occlusion/attenuation, readable non-colour cues, bounded reveal effects and tests |
+| P3 | Cooperative puzzle roles | Makes two-player play meaningfully collaborative without making solo progression impossible | Future optional secrets/challenge rooms | Solo fallback, player occupancy semantics, reconnect/revive handling, shared state and dedicated co-op tests |
+
+## Additional expansion concepts
+
+These are candidates for future worlds, bonus stages or optional challenge rooms. They are intentionally not required by the 21-level main campaign.
+
+### Acoustic memory chambers
+A chamber records the last few sonar pulses and replays their echoes as visible wavefronts. The player pulses from different positions to map a hidden route. Requires echo signatures and pulse-memory logic.
+
+### Symbiotic switch networks
+Two or more organisms respond to one another: opening one closes another, while a third blooms only when both are in a compatible state. Could begin with device dependencies and later become a general state-machine authoring tool.
+
+### Tidal clockwork
+A large mechanism has a repeating cycle of intake, release and rest. The player changes its phase by redirecting a current rather than waiting for a narrow timing window. Requires periodic phase control and readable state transitions.
+
+### Thermal migration
+Warm vents create temporary safe corridors through icy rooms, while cold flow stabilises fragile mechanisms. The player routes heat rather than simply avoiding it. Requires thermal fields and dynamic state transitions.
+
+### Living map / environmental memory
+Previously activated mechanisms leave luminous traces in the environment. The world itself becomes a persistent map of discoveries, useful for large interconnected spaces and optional secrets.
+
+### Boss arena remix
+After a guardian's first defeat, replayable challenge versions remix its arena using the world's puzzle vocabulary: route a current during a telegraph, expose a weak point with a reflector, or use a pressure pulse to interrupt a charge. Requires the boss station/phase controller and fair co-op rules.
+
+### Optional ecosystem restoration
+Side branches let the player restore a habitat by reconnecting water, light and shelter. Rewards are visual changes, new ambient life and collectibles rather than mandatory currency gates. Requires creature AI and persistent world-state presentation.
+
+## Backlog governance
+
+- Keep this file as the source of truth for unimplemented mechanics.
+- When work starts, move the item into an implementation issue/PR with an owner and acceptance tests; do not mark it implemented because a level brief references it.
+- Promote a mechanic only after code, tests, save/restore behaviour and visible/audio feedback are complete.
+- Prefer generic, data-driven primitives over level-number checks in WorldSystem.
+- Update PUZZLE_RUNTIME.md, the level brief and this backlog together when a mechanic ships.
+- New mandatory mechanics must be taught in a safe space before they are combined with hazards or boss combat.

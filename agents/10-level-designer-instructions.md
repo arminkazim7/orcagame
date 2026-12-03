@@ -50,4 +50,13 @@ Implemented puzzle primitives include edge-triggered interact/sonar controls, ac
 
 Do not overstate the current primitives. Step-position weights support simple swim-pushing and current-driven movement, but not full rigid-body/platform collision; current zones do not move creatures or simulate water levels; glowfish are not yet lure-steerable AI; light paths do not yet perform ray tracing or occlusion; linked-object pressure plates are available, but not generalized collision-based pressure sensors; and boss vulnerabilities are not yet linked to individual puzzle stations. If a level brief depends on one of these missing behaviours, either extend the runtime and tests or redesign the puzzle around a supported primitive. Never represent a decorative element as a functional puzzle.
 
+## Campaign design references
+
+- [First Three Worlds](../docs/level-design/FIRST_THREE_STAGES.md) is the design authority for Levels 1–9.
+- [Remaining Worlds](../docs/level-design/REMAINING_WORLDS.md) is the design authority for Levels 10–21.
+- [Mechanic Backlog](../docs/level-design/MECHANIC_BACKLOG.md) tracks proposed mechanics that are not implemented. Do not make a main-path puzzle depend on a backlog item.
+- [Puzzle Runtime](../docs/level-design/PUZZLE_RUNTIME.md) documents shipped runtime behaviour and known limitations.
+
+The timed sonar weak-point window is implemented for the first three campaign guardians after their world puzzle is solved. It is not a station-driven multi-phase boss system, and it must not be assumed to exist for later guardians without a corresponding data/runtime integration.
+
 Keep the existing campaign count and progression unless a coordinated product decision changes them. Any new mechanic must include interaction rules, readable visual/audio feedback, recoverable failure, save/restore behaviour where state persists, and automated tests.

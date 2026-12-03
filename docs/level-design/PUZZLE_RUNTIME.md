@@ -1,6 +1,6 @@
 # Environmental Puzzle Runtime
 
-This document describes the puzzle systems used by campaign levels 1–9 and the boundary between working runtime behaviour and planned simulation work.
+This document describes the puzzle systems used by campaign levels 1–12 and the boundary between working runtime behaviour and planned simulation work.
 
 ## Player controls
 
@@ -17,7 +17,9 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 - `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
-- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–9. Levels 10–21 retain the existing expansion path.
+- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–12. Levels 13–21 retain the existing expansion path.
+
+Levels 10–12 now have data-authored puzzle definitions and use their individual 4,800px layouts directly. Levels 13–21 still use the legacy expanded layout path.
 
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
 
@@ -34,11 +36,14 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 7 — Echo Caverns | Q sonar reveals nearby hidden receivers; each receiver can then be activated and its state persists. |
 | 8 — Vent Labyrinth | Rotatable baffles and a crystal regulator enable directional current zones; the target orientations gate the exit. |
 | 9 — Rift Below | Three persistent anchors gate the boss arena and exit. |
+| 10 — Tangled Forest | A root-bud sequence, rotatable kelp fan and conditional current route open the forest gate. |
+| 11 — Spore Gardens | Three ordered spore bells, a crosswind fan, frond toggle and scripted glowfish route wake the central bloom. |
+| 12 — Kelp Cathedral | Tide routing, a three-bell spore sequence and a linked seed-stone pressure cradle restore the root pillars and gate the Kelp Guardian. |
 
 ## Current implementation boundaries
 
 The following are real runtime behaviours:
-- Current zones apply directional acceleration to players while they overlap an active volume.
+- Current zones apply directional acceleration to players and can also move configured pushable puzzle objects while those objects overlap an active volume.
 - Step-position objects change their world position when interacted with and their state is saved.
 - Beam segments change brightness when their associated rotatable device reaches the target orientation.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
@@ -48,7 +53,7 @@ The following are real runtime behaviours:
 
 The following are intentionally not claimed as complete:
 - Step-position weights now support simple swim-pushing and current-driven movement between authored bounds/stops. They are not yet full rigid-body objects with platform collision, inertia, stacking or general object-to-object physics.
-- Currents do not transport puzzle objects or creatures and do not simulate dynamic water levels.
+- Currents do not transport creatures and do not simulate dynamic water levels.
 - Glowfish are scripted route followers, not independently steerable creature AI.
 - Light segments are authored visual links, not ray-traced reflections with occlusion.
 - Linked-object pressure plates detect configured pushable weights in their sensor area. General collision-based pressure/weight sensors for arbitrary objects and players are not yet available.
