@@ -29,7 +29,7 @@ export class Orca {
     this.animation = options.animation ?? new OrcaAnimation({ characterType: this.characterType });
     this.projectiles = options.projectiles ?? new Projectiles(options.projectileOptions);
     this.events = options.events ?? null; this.onEvent = options.onEvent ?? null;
-    this.invulnerabilityMs = 0; this.protectionHits = 0; this.activePowerUp = null;
+    this.invulnerabilityMs = 0; this.protectionHits = 0; this.activePowerUp = null; this.doubleShot = false;
     this.shootWasDown = false; this.animationState = 'idle'; this.alive = true;
     this.lastDamageAt = -Infinity;
   }
@@ -154,10 +154,22 @@ export class Orca {
     ctx.restore();
     this.projectiles.render(ctx);
     ctx.save(); ctx.fillStyle = 'rgba(235,249,255,.9)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(this.name, this.centerX, this.y - 8); ctx.restore();
+    ctx.restore(); this.#renderName(ctx);
   }
 
-  #renderName(ctx) { ctx.save(); ctx.fillStyle = 'rgba(235,249,255,.9)'; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(this.name, this.centerX, this.y-8); ctx.restore(); }
+  #renderName(ctx) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(235,249,255,.9)';
+    ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText(this.name, this.centerX, this.y - 8);
+    if (this.doubleShot) {
+      ctx.fillStyle = '#8ff7ff';
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.fillText('DOUBLE SHOT', this.centerX, this.y - 21);
+    }
+    ctx.restore();
+  }
 
   #renderOctopusProcedural(ctx, x, y, pose) {
     const w=this.width,h=this.height, phase=this.animation.time, wave=pose.tentacles??0;
@@ -223,7 +235,9 @@ export class Orca {
       'golden krill': { size: 1.8, jump: 1.35, label: 'Golden Krill' },
       bubble: { size: 1, jump: 1, label: 'Bubble Shell' },
       'bubble-shell': { size: 1, jump: 1, label: 'Bubble Shell' },
-      'bubble shell': { size: 1, jump: 1, label: 'Bubble Shell' }
+      'bubble shell': { size: 1, jump: 1, label: 'Bubble Shell' },
+      'double-shot': { size: 1, jump: 1, label: 'Double Shot' },
+      'double shot': { size: 1, jump: 1, label: 'Double Shot' }
     };
     const effect = effects[String(type).toLowerCase()];
     if (!effect) throw new RangeError(`Unknown power-up: ${type}`);
@@ -233,6 +247,7 @@ export class Orca {
       this.protectionHits = 1;
       this.activePowerUp = this.sizeScale > 1 ? this.activePowerUp : effect.label;
     } else {
+      this.doubleShot = effect.label === 'Double Shot';
       this.activePowerUp = effect.label;
       this.setSize(effect.size);
       this.setJumpStrength(effect.jump);
@@ -246,7 +261,7 @@ export class Orca {
 
   clearPowerUp() {
     const previous = this.activePowerUp;
-    this.activePowerUp = null; this.protectionHits = 0;
+    this.activePowerUp = null; this.protectionHits = 0; this.doubleShot = false;
     this.setSize(1); this.setJumpStrength(1);
     this.#emit('player.powerUpCleared', { previous });
   }
