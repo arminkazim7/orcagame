@@ -198,6 +198,15 @@ export class LevelRenderer {
       ctx.strokeStyle = '#087baf'; ctx.lineWidth = 2;
       for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(k * 4, 0, 7, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4, -5, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (item.type === 'powerup' && item.powerUp === 'double-shot') {
+      ctx.shadowColor = '#54eaff'; ctx.shadowBlur = 12;
+      ctx.fillStyle = '#123e67'; ctx.strokeStyle = '#a8f7ff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#e8ffff';
+      ctx.beginPath(); ctx.ellipse(-3, -3, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(3, 4, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#54eaff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(-4, -5); ctx.moveTo(8, 8); ctx.lineTo(4, 5); ctx.stroke();
     } else if (item.type === 'life') {
       ctx.fillStyle = '#ffe36b'; ctx.strokeStyle = '#fff5bc'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(11, 0); ctx.lineTo(0, 12);
