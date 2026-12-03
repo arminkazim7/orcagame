@@ -29,8 +29,8 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 2 — Anemone Gardens | Three anemones must be activated in order; a scripted glowfish school advances along the route; the lantern unlocks after the sequence. |
 | 3 — Heart of the Reef | Three independently activated reef hearts gate the boss arena and exit. |
 | 4 — Forgotten Entrance | Three rotatable devices align authored beam segments; the exit opens only at the target orientations. |
-| 5 — Flooded Archives | Three sluice toggles enable directional current zones; a step-position weight must reach its final cradle position. All conditions gate the lift/exit. |
-| 6 — Colossus Sanctuary | A step-position weight, a rotatable mirror/beam, and two pressure-engine valves gate the boss arena. |
+| 5 — Flooded Archives | Three sluice toggles enable directional current zones; currents carry a pushable stone weight into a linked pressure cradle. The lift/exit requires both the final weight stop and the cradle sensor. |
+| 6 — Colossus Sanctuary | A swim-pushable weight must rest on its linked pressure plate; a rotatable mirror/beam and two engine valves complete the boss gate. |
 | 7 — Echo Caverns | Q sonar reveals nearby hidden receivers; each receiver can then be activated and its state persists. |
 | 8 — Vent Labyrinth | Rotatable baffles and a crystal regulator enable directional current zones; the target orientations gate the exit. |
 | 9 — Rift Below | Three persistent anchors gate the boss arena and exit. |
