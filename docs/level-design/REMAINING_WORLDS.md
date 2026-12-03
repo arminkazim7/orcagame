@@ -227,12 +227,12 @@
 
 ## Implementation sequence
 
-1. Author Levels 10–12 with existing primitives and test the Kelp Forest trio.
+1. **Completed in this implementation pass:** author data-driven puzzle definitions for Levels 10–12 and use their individual 4,800px layouts directly.
 2. Author Levels 13, 15 and 16 next; these exercise sonar, reflectors and current routing with low new-system risk.
 3. Prototype Level 14's three-floe version only after verifying unique movable-object/sensor linking and recovery.
 4. Add a reusable pulse-phase primitive before making Level 17's timing gameplay-critical.
 5. Author Levels 18–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
-6. Replace legacy repeated layout expansion for Levels 10–21 with individually authored regions before visual sign-off.
+6. Replace legacy repeated layout expansion for Levels 13–21 with individually authored regions before visual sign-off.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 
 ## Definition of done for Levels 10–21
