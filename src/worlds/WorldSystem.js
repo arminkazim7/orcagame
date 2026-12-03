@@ -258,7 +258,8 @@ export class WorldSystem {
       platforms: level.platforms,
       playerProjectiles: this.#playerProjectiles(),
       gravity: level.gravity,
-      bounds: { w: level.width, h: level.height }
+      bounds: { w: level.width, h: level.height },
+      bossVulnerable: this.puzzles.isBossVulnerable()
     };
     this.encounters.updateEnemies(dt, world);
     if (level.boss) this.encounters.updateBoss(dt, world);
