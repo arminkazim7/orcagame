@@ -16,7 +16,7 @@ Rows: idle, move, telegraph, attack, hurt, defeat. Only idle is required by the 
 
 `src/enemies/bossManifests.js` registers a sprite sheet under the same ID used in `BOSS_DEFS`. `src/enemies/BossSprites.js` maps combat timing to the sprite rows. The sheet is gzip-compressed to keep the repository small; the browser decompresses it before creating an image. If decompression or image loading fails, the procedural renderer remains active.
 
-The generated source artwork is in `src/assets/bosses/coral-warden/generate-sheet.mjs`. Run it with Node to regenerate the uncompressed SVG, then gzip it to `sheet.svgz`. The two SVG guides in `src/assets/templates/boss-template-blank.svg` and `boss-template-guides.svg` show the 4 × 6 grid and safe-area guidance.
+The original SVG artwork is stored as `sheet.svgz` to keep the repository small. Run `node src/assets/bosses/coral-warden/prepare-sheet.mjs` to restore `sheet.svg` for editing, then run the same command with `--pack` to rebuild the compressed runtime asset. The SVG guides in `src/assets/templates/boss-template-blank.svg` and `boss-template-guides.svg` show the 4 × 6 grid and safe-area guidance.
 
 ## Adding another boss
 
