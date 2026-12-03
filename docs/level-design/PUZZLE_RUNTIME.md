@@ -1,6 +1,6 @@
 # Environmental Puzzle Runtime
 
-This document describes the puzzle systems used by campaign levels 1–15 and the boundary between working runtime behaviour and planned simulation work.
+This document describes the puzzle systems used by campaign levels 1–16 and the boundary between working runtime behaviour and planned simulation work.
 
 ## Player controls
 
@@ -17,9 +17,9 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 - `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
-- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–15. Levels 16–21 retain the existing expansion path.
+- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–16. Levels 17–21 retain the existing expansion path.
 
-Levels 10–15 now have data-authored puzzle definitions and use their individual 4,800px layouts directly. Levels 16–21 still use the legacy expanded layout path.
+Levels 10–16 now have data-authored puzzle definitions and use their individual 4,800px layouts directly. Levels 17–21 still use the legacy expanded layout path.
 
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
 
@@ -42,6 +42,7 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 13 — Frozen Labyrinth | Sonar reveals a hidden frost receiver; three rotatable ice mirrors align authored beam-feedback segments to open the labyrinth. |
 | 14 — Drifting Ice Fields | Three separate pushable floes ride individually enabled current lanes into their own linked moorings; all three must register. |
 | 15 — Aurora Vault | Sonar reveals an archive receiver; three aurora beacons must be activated in order before the prism wheel aligns and opens the Ice Leviathan arena. |
+| 16 — Pressure Stations | Three valves enable separate current routes; sonar reveals the sponge-gallery receiver, and two relief devices complete the transit gate. |
 
 ## Current implementation boundaries
 
