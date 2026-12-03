@@ -120,6 +120,22 @@ test('active current volumes influence swimming physics', () => {
   assert.ok(h.player.vy < 0);
 });
 
+test('current fields can carry pushable puzzle objects', () => {
+  const h = harness({
+    id: 'object-current-test',
+    devices: [{
+      id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true,
+      stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }],
+      bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 }
+    }],
+    currents: [{ x: 0, y: 0, w: 120, h: 100, vx: 120, vy: 0 }],
+    required: [{ deviceId: 'weight', value: 1 }]
+  });
+  const before = h.puzzles.objectPositions.get('weight').x;
+  h.tick();
+  assert.ok(h.puzzles.objectPositions.get('weight').x > before);
+});
+
 test('glowfish school advances along its route as the sequence progresses', () => {
   const h = harness({
     id: 'school-test',
