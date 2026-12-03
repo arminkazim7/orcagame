@@ -140,7 +140,7 @@ export class SaveManager {
     if (!isInt(input.deathCount, 0, this.limits.maxDeathCount)) fail('deathCount is invalid');
     if (!isObject(input.levelStart) || !Number.isFinite(input.levelStart.x) || !Number.isFinite(input.levelStart.y) || Math.abs(input.levelStart.x) > 1e7 || Math.abs(input.levelStart.y) > 1e7) fail('levelStart must contain finite world coordinates');
     if (input.activePowerUp !== null && !POWER_UP_IDS.has(input.activePowerUp)) fail('activePowerUp is unknown');
-    if (!isInt(input.powerUpProtectionHits, 0, 1) || (input.activePowerUp === null && input.powerUpProtectionHits !== 0) || (input.activePowerUp !== null && input.powerUpProtectionHits !== 1)) fail('Power-up and protection-hit state is inconsistent');
+    if (!isInt(input.powerUpProtectionHits, 0, 1) || (input.activePowerUp === null && input.powerUpProtectionHits !== 0) || (input.activePowerUp === 'bubble-shell' && input.powerUpProtectionHits !== 1)) fail('Power-up and protection-hit state is inconsistent');
     if (!isInt(input.nextBonusLifeThreshold, 10000, this.limits.maxScore + 10000) || input.nextBonusLifeThreshold % 10000 !== 0 || input.nextBonusLifeThreshold <= input.score) fail('nextBonusLifeThreshold must be the next 10,000-point boundary');
     if (!Array.isArray(input.awardedBonusLifeThresholds) || !input.awardedBonusLifeThresholds.every(n => isInt(n, 10000, this.limits.maxScore) && n % 10000 === 0 && n <= input.score) || new Set(input.awardedBonusLifeThresholds).size !== input.awardedBonusLifeThresholds.length) fail('awardedBonusLifeThresholds is invalid');
     if (Array.isArray(input.awardedBonusLifeThresholds) && isInt(input.score, 0, this.limits.maxScore)) {
