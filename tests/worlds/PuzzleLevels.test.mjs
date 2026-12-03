@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createLevel } from '../../src/worlds/levels.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 
-test('the first four worlds use distinct authored-length puzzle levels', () => {
-  for (let number = 1; number <= 12; number += 1) {
+test('the first five worlds use distinct authored-length puzzle levels', () => {
+  for (let number = 1; number <= 15; number += 1) {
     const level = createLevel(number);
     assert.equal(level.width, 4800);
     assert.ok(level.puzzle?.devices?.length, `level ${number} should define puzzle devices`);
@@ -34,9 +34,35 @@ test('Kelp Forest levels use individual authored layouts and data-driven puzzles
 });
 
 test('later campaign levels keep their existing expanded world width', () => {
-  const level = createLevel(13);
+  const level = createLevel(16);
   assert.equal(level.width, GAME_CONFIG.physics.worldWidth);
   assert.equal(level.puzzle, null);
+});
+
+test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle links', () => {
+  const expected = new Map([
+    [13, 'frozen-labyrinth'],
+    [14, 'drifting-ice-fields'],
+    [15, 'aurora-vault']
+  ]);
+  for (const [number, puzzleId] of expected) {
+    const level = createLevel(number);
+    assert.equal(level.width, 4800);
+    assert.equal(level.puzzle.id, puzzleId);
+    assert.ok(level.platforms.some(platform => platform.id === 'ice-shore' || platform.id === 'frozen-cove' || platform.id === 'final-shore'));
+    assert.equal(level.exit.x + level.exit.w <= level.width, true);
+    assert.equal(new Set(level.puzzle.devices.map(item => item.id)).size, level.puzzle.devices.length);
+    for (const requirement of level.puzzle.required) {
+      assert.ok(level.puzzle.devices.some(item => item.id === requirement.deviceId), `level ${number} requirement references a real device`);
+    }
+    for (const plate of level.puzzle.devices.filter(item => item.type === 'plate')) {
+      assert.ok(level.puzzle.devices.some(item => item.id === plate.linkedObject && item.pushable), `level ${number} plate links to its own pushable object`);
+    }
+    for (const current of level.puzzle.currents ?? []) {
+      assert.ok(!current.when || level.puzzle.devices.some(item => item.id === current.when.deviceId), `level ${number} current condition references a real device`);
+    }
+  }
+  assert.equal(createLevel(15).puzzle.bossWeakness.windowMs, 1900);
 });
 
 test('puzzle device areas are kept clear of the authored enemy spawn points', () => {
