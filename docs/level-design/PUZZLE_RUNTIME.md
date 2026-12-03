@@ -46,7 +46,7 @@ The following are real runtime behaviours:
 - Puzzle completion prevents further interaction, so a solved mechanism cannot accidentally be undone.
 
 The following are intentionally not claimed as complete:
-- Step-position weights are not rigid-body objects and cannot yet be pushed by player collision or carried by currents.
+- Step-position weights now support simple swim-pushing and current-driven movement between authored bounds/stops. They are not yet full rigid-body objects with platform collision, inertia, stacking or general object-to-object physics.
 - Currents do not transport puzzle objects or creatures and do not simulate dynamic water levels.
 - Glowfish are scripted route followers, not independently steerable creature AI.
 - Light segments are authored visual links, not ray-traced reflections with occlusion.
