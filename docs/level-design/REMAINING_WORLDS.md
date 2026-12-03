@@ -10,7 +10,7 @@
 - Prefer environmental dependencies over key hunts: change a world state to open the route.
 - Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, authored beam feedback, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
 - A proposed mechanic is not implemented merely because it appears in this plan. See the [Mechanic Backlog](MECHANIC_BACKLOG.md).
-- Levels 10–18 now use individual authored 4,800px layouts. Levels 19–21 still need their layout pass before visual sign-off.
+- All 21 regular campaign levels now use individual authored 4,800px layouts.
 
 ## World 4 — Kelp Forest
 
@@ -178,28 +178,28 @@
 
 **Spatial composition:** Fjord Landing shows three distinct stones; Carved Shore has a relief depicting their order; Rune Bridge is reached by rotating a current deflector; Echo Grotto hides the final rune receiver; Fjord Gate shows the three illuminated runes.
 
-**Puzzle chain:** inspect the relief's shape order → activate the first and second runestones in sequence → rotate the deflector to reach Echo Grotto → sonar-reveal the final rune → complete the sequence → the gate illuminates and opens.
+**Puzzle chain:** inspect the relief's shape order → sonar-reveal the sky rune in Echo Grotto → activate shore, tide and sky runes in sequence → align the fjord gate wheel → the gate illuminates and opens.
 
 **Optional secret:** An incomplete rune pattern on a side wall hints at a hidden collectible, not the main solution.
 
 **Hazards and recovery:** Wrong-order activation produces a distinct low chime and resets only the sequence. The clue remains visible and the player can retry immediately.
 
-**Runtime fit:** Implementable with ordered sequences, rotate/current devices and sonar reveals. Symbols remain environmental art; no separate rune-matching UI is required.
+**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate wheel and authored beam feedback. Symbols remain environmental art; no separate rune-matching UI is required.
 
 ### Level 20 — Roots of Yggdrasil
 **Role:** Combine spatial object placement with rune observation and interdependent chambers.
 
-**Objective:** Seat three root anchors to reconnect the submerged World Tree.
+**Objective:** Seat two root weights and align the World Tree mirror to reconnect the submerged World Tree.
 
-**Spatial composition:** Root Basin shows three dark branches; Fallen Branch has a movable seed-stone weight and linked cradle; Bifrost Channel contains a rotatable mirror; Rune Hollow has a sonar-revealed activator and ordered rune pair; World-Tree Heart displays the reconnecting roots.
+**Spatial composition:** Root Basin shows two dark branches; Fallen Branch and East Root Hall each contain a movable root weight with its own linked cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart displays the reconnecting roots and mirror beam.
 
-**Puzzle chain:** move the seed stone to its cradle → rotate the mirror to illuminate the second seal → sonar-reveal Rune Hollow and activate its two runes in order → all three roots glow toward the trunk → the World Tree opens the route.
+**Puzzle chain:** open the root-current valve → let each current carry its own root weight into its linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror → both roots and the mirror beam reconnect the trunk.
 
 **Optional secret:** A side root glows when the mirror is aimed at a secondary beam segment, revealing a collectible and environmental story beat.
 
 **Hazards and recovery:** The seed stone has safe authored stops and a return path. No object can be trapped behind a one-way gate; the mirror can be re-aimed.
 
-**Runtime fit:** Implementable with a constrained step-position weight, linked plate, rotate/beam, sonar and sequence devices. Natural free movement and general collision remain backlog items.
+**Runtime fit:** Implemented with two bounded pushable weights, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair and a rotatable mirror. Natural free movement and general collision remain backlog items.
 
 ### Level 21 — Ragnarok Sanctum
 **Role:** Final regular campaign level. Test the established puzzle vocabulary, then culminate in the Frost Jötunn encounter.
@@ -208,13 +208,13 @@
 
 **Spatial composition:** Sanctum Approach displays three empty seal sockets and a mural; Fjord Seal uses a rune sequence and current channel; Root Seal combines a movable anchor weight, linked cradle and mirror; Aurora Seal contains a sonar-revealed receiver and two prisms; Ragnarok Arena keeps the three seal emblems visible.
 
-**Puzzle chain:** complete Fjord, Root and Aurora seals in any order → each sends a visible pulse to the gate → the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window after the encounter is active. The boss must not require a long puzzle under fire.
+**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve and let the anchor settle into its linked cradle → sonar-reveal the aurora seal → align the sanctum wheel → the three emblems light, the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window during the encounter.
 
 **Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber.
 
 **Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
 
-**Runtime fit:** Pre-boss objective is implementable by composing sequences, step-position weight, linked plate, sonar, rotate and authored beams. A bespoke multi-phase Jötunn fight or boss station transitions are backlog items.
+**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a rotatable wheel, authored beam feedback and the timed sonar weak-point window. A bespoke multi-phase Jötunn fight or boss station transitions remain backlog items.
 
 ## Campaign pacing and reuse
 
@@ -231,8 +231,8 @@
 2. **Completed:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
 3. **Completed in this pass:** implement Level 16 Pressure Stations with sonar discovery, three conditional current routes and relief-wheel alignment; use its individual 4,800px layout.
 4. **Completed in this pass:** add the reusable save-safe pulse-phase primitive and use it in Level 17 Black Smoker Fields.
-5. **Completed in this pass:** implement Level 18 Abyssal Engine with sonar, intake/pressure routing, authored beam feedback and the Hadal Sovereign weak-point window. Author Levels 19–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
-6. Replace legacy repeated layout expansion for Levels 19–21 with individually authored regions before visual sign-off.
+5. **Completed in this pass:** implement Level 18 Abyssal Engine and Levels 19–21 Nordic Realms using validated sonar, sequence, current, linked-object and beam primitives; Level 21 gates the Frost Jötunn with its timed sonar weak-point window.
+6. **Completed:** replace legacy repeated layout expansion with individual authored regions for all 21 regular campaign levels.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 
 ## Definition of done for Levels 10–21
