@@ -365,5 +365,4 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'smoker-regulator', value: true }
     ]
   }
-  }
 });
