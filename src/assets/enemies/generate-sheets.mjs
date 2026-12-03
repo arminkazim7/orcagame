@@ -192,7 +192,58 @@ function barracuda(k, q) { // Long silver predator with a tooth-filled jaw.
     jaw: true, jawLen: 3, teeth: 5, belly: '#dfeaf3', eyeR: 1.9, bands: [{ x0: -14, x1: 12, col: '#dfeaf3' }].map(b => ({ ...b, x0: -15, x1: 12 })).slice(0, 0) });
 }
 
-export const DESIGNS = { walker, flyer, shooter, angelfish, clownfish, piranha, swordfish, barracuda };
+function razorfin(k, q) { // Sleek blade-finned dasher; speed streaks on the attack.
+  const w = k.w, h = k.h;
+  const streaks = q.open ? [-4, 0, 4].map(y => `<path d="M${n(-w * .5)} ${y} L${n(-w * .5 - 5 - q.open * 4)} ${y}" stroke="#ffd9cf" stroke-width="1" stroke-linecap="round" opacity=".7"/>`).join('') : '';
+  return streaks + fish(k, q, { rx: w * .4, ry: h * .36, cx: 0, tail: 7, tailH: 5.5, tailFork: true, dorsal: { x0: -6, x1: 3, h: 6.5, sweep: 9 }, ventral: { x0: -4, x1: 2, h: 3.5, sweep: 5 }, fin: '#c9412d',
+    jaw: true, teeth: 3, belly: '#ffd2c6', bands: [{ x0: -3, x1: -1, col: '#7c1d12' }, { x0: 2, x1: 4, col: '#7c1d12' }], eyeR: 2 });
+}
+
+function lionfish(k, q) { // Striped fish with a fan of venom spines that flare while it aims.
+  const { D, L, O, limb } = k, w = k.w, h = k.h;
+  const flare = 1 + q.wind * .22 + q.open * .1;
+  let spines = '';
+  for (let j = 0; j < 9; j++) {
+    const a = -Math.PI + .3 + j * (Math.PI - .6) / 8, len = (h * .5 + 4) * flare * (j % 2 ? .85 : 1);
+    spines += limb([[Math.cos(a) * w * .16, Math.sin(a) * h * .3], [Math.cos(a) * (w * .16 + len * 1.1), Math.sin(a) * (h * .3 + len)]], 1.1, j % 2 ? '#e8d6f2' : '#8c3a99');
+  }
+  for (let j = 0; j < 4; j++) { const a = .5 + j * .55; spines += limb([[Math.cos(a) * w * .1, Math.sin(a) * h * .28], [Math.cos(a) * (w * .1 + 4), Math.sin(a) * (h * .28 + 8 * flare)]], 1, '#e8d6f2'); }
+  const bands = [-9, -4.6, -.2, 4.2].map(x => ({ x0: x, x1: x + 2, col: '#4f1f58' }));
+  return spines + fish(k, q, { rx: w * .35, ry: h * .33, cx: 0, tail: 6, tailH: 6, dorsal: null, fin: '#a553b2', belly: '#f2d6f7', bands, eyeR: 2.2 });
+}
+
+function lanternfish(k, q) { // Deep-sea fish with a glowing lure on a stalk; the lure flares as it charges.
+  const w = k.w, h = k.h, g = q.glow;
+  const lx = w * .3 + q.wind * 1.5, ly = -h * .7 - q.wind * 1.2 + Math.sin(q.wave) * q.amp * .6;
+  const stalk = k.limb([[w * .02, -h * .3], [w * .1, -h * .62], [lx, ly]], 1, '#3f2f6a');
+  const bulb = `<circle cx="${n(lx)}" cy="${n(ly)}" r="${n(3 + g * 4)}" fill="#7ff3ff" opacity="${n(.35 + g * .4)}"/><circle cx="${n(lx)}" cy="${n(ly)}" r="${n(2 + q.open * 1.2)}" fill="#f4ffff" stroke="#243448" stroke-width="1"/>`;
+  return stalk + fish(k, q, { rx: w * .36, ry: h * .4, cx: 0, tail: 6, tailH: 6, dorsal: { x0: -4, x1: 3, h: 3, sweep: 2 }, fin: '#2fa9b4', jaw: true, jawLen: 2, teeth: 4, belly: '#aaf3f6', eyeR: 2.4,
+    bands: [{ x0: -3, x1: -2, col: '#c9fbff' }, { x0: 0, x1: 1, col: '#c9fbff' }, { x0: 3, x1: 4, col: '#c9fbff' }].slice(0, 0) }) + bulb;
+}
+
+function electricRay(k, q) { // Flat ray with flapping wings and a tail that crackles before it fires.
+  const { B, D, L, O, poly, eye, limb } = k, w = k.w, h = k.h, o = [];
+  const fl = Math.sin(q.wave) * (1.5 + q.amp * 2.2);
+  o.push(limb([[-w * .34, 1], [-w * .46, 3 + Math.sin(q.wave + 1) * q.amp * 2], [-w * .58, 1 + Math.sin(q.wave + 2) * q.amp * 3]], 1.6, D));
+  o.push(poly([[w * .5, 1], [w * .08, -h * .46 - fl], [-w * .42, 1], [-w * .08, h * .12]], D)); // far wing
+  o.push(`<path d="M${n(w * .5)} 2 Q${n(w * .25)} ${n(-h * .36)} ${n(-w * .1)} ${n(-h * .2)} Q${n(-w * .42)} 2 ${n(-w * .1)} ${n(h * .3)} Q${n(w * .25)} ${n(h * .4)} ${n(w * .5)} 2 Z" fill="url(#g)" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>`);
+  o.push(poly([[w * .12, -h * .05], [-w * .16, -h * .56 + fl], [-w * .38, -h * .02], [-w * .1, h * .08]], B)); // near wing
+  o.push(`<ellipse cx="${n(w * .05)}" cy="${n(h * .12)}" rx="${n(w * .2)}" ry="${n(h * .1)}" fill="#ccf8ff" opacity=".7"/>`);
+  o.push(eye(w * .28, -h * .1, 2.1));
+  // Electricity: sparks at the tail tip build with wind and arc outward on the attack.
+  const tx = -w * .58, ty = 1 + Math.sin(q.wave + 2) * q.amp * 3;
+  if (q.glow > .45) {
+    const reach = 2 + q.wind * 3 + q.burst * 3;
+    for (const [a, len] of [[-2.4, 1], [-3.14, 1.3], [2.5, .9], [-1.8, .8]]) {
+      const x1 = tx + Math.cos(a) * reach * len * .5, y1 = ty + Math.sin(a) * reach * len * .5 - 1, x2 = tx + Math.cos(a) * reach * len, y2 = ty + Math.sin(a) * reach * len;
+      o.push(`<polyline points="${pts([[tx, ty], [x1 + 1, y1 - 1], [x1 - 1, y1 + 1], [x2, y2]])}" fill="none" stroke="#e9ffff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`);
+    }
+    o.push(`<circle cx="${n(tx)}" cy="${n(ty)}" r="${n(1.6 + q.glow * 1.6)}" fill="#7ff3ff" opacity=".8"/>`);
+  }
+  return o.join('');
+}
+
+export const DESIGNS = { walker, flyer, shooter, angelfish, clownfish, piranha, swordfish, barracuda, razorfin, lionfish, lanternfish, electricRay };
 
 function frameSvg(type, def, row, col) {
   const q = pose(STATES[row], col);

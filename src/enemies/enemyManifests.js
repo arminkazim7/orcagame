@@ -10,3 +10,7 @@ registerEnemySprites('clownfish');
 registerEnemySprites('piranha');
 registerEnemySprites('swordfish');
 registerEnemySprites('barracuda');
+registerEnemySprites('razorfin');
+registerEnemySprites('lionfish');
+registerEnemySprites('lanternfish');
+registerEnemySprites('electricRay');
