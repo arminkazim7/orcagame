@@ -50,13 +50,17 @@ export class PowerUpManager {
   #applyToPlayer() {
     if (!this.player) return;
     const effect = this.active ? DEFINITIONS[this.active] : null;
-    this.player.sizeScale = effect && isSizeUpgrade(this.active) ? effect.size : 1;
-    this.player.jumpScale = effect && isSizeUpgrade(this.active) ? effect.jump : 1;
+    if (effect && isSizeUpgrade(this.active)) {
+      this.player.sizeScale = effect.size;
+      this.player.jumpScale = effect.jump;
+      if (this.player.setSize) this.player.setSize(effect.size);
+      if (this.player.setJumpStrength) this.player.setJumpStrength(effect.jump);
+    }
+    // Non-size power-ups (Bubble Shell and Double Shot) must not reset an
+    // existing size or jump multiplier.
     this.player.protectionHits = this.protectionHits;
     this.player.activePowerUp = effect?.name ?? null;
     this.player.doubleShot = this.active === 'double-shot';
-    if (effect && this.player.setSize) this.player.setSize(this.player.sizeScale);
-    if (effect && this.player.setJumpStrength) this.player.setJumpStrength(this.player.jumpScale);
   }
   #consumeShield(source = this.active) {
     if (this.protectionHits <= 0) return false;
