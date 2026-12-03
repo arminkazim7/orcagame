@@ -49,7 +49,7 @@ export class WorldSystem {
         stomper.vy = -300; stomper.grounded = false;
       }),
       // Progression can emit boss.defeated independently; only the active level's boss completes it.
-      events.on('boss.defeated', event => { if (this.level?.boss && (!event?.bossId || event.bossId === this.level.boss.id)) this.#completeLevel(this.level.boss.id); }),
+      events.on('boss.defeated', event => { if (this.level?.boss && this.puzzles.isComplete() && (!event?.bossId || event.bossId === this.level.boss.id)) this.#completeLevel(this.level.boss.id); }),
       events.on('player.recovered', () => {
         // All lives are shared, so recovery puts every player back at the checkpoint together.
         for (const slot of this.slots) {
@@ -377,7 +377,7 @@ export class WorldSystem {
   }
 
   #completeLevel(bossId = null) {
-    if (this.completed || !this.level) return false;
+    if (this.completed || !this.level || !this.puzzles.isComplete()) return false;
     this.completed = true;
     const isCampaign = !this.level.finalStage && !this.level.bonus;
     let result;
@@ -449,6 +449,8 @@ export class WorldSystem {
       const validator = new PuzzleSystem();
       validator.start(expected.puzzle);
       validator.validateSnapshot(snapshot.puzzle);
+      if (snapshot.completed && !snapshot.puzzle.completed) throw new TypeError('A completed level must have a completed puzzle');
+      if (snapshot.encounter?.bosses?.length && !snapshot.puzzle.completed) throw new TypeError('A boss encounter cannot precede puzzle completion');
     } else if (!expected.puzzle && snapshot.puzzle !== undefined) throw new TypeError('Saved puzzle state does not match the active level');
     const expectedItems = new Map(expected.collectibles.map(item => [item.id, item]));
     if (snapshot.collectibles.length !== expected.collectibles.length ||
