@@ -251,3 +251,54 @@ test('Kelp Cathedral completes when the seed stone reaches its linked root cradl
   assert.equal(restored.restore(saved), true);
   assert.equal(restored.isComplete(), true);
 });
+
+
+test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete', () => {
+  const h = harness(PUZZLE_LEVELS[13]);
+  h.player.x = 2700 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-frost-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  for (const [x, y] of [[700, 340], [2130, 335], [2820, 330], [3980, 335]]) interactAt(h, x, y);
+  assert.equal(h.puzzles.states.get('shore-mirror'), 1);
+  assert.equal(h.puzzles.states.get('blue-mirror'), 3);
+  assert.equal(h.puzzles.states.get('aurora-mirror'), 2);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Drifting Ice Fields routes three separate floes into their own linked moorings', () => {
+  const h = harness(PUZZLE_LEVELS[14]);
+  for (const [x, y] of [[1690, 340], [2860, 340], [4100, 340]]) interactAt(h, x, y);
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+
+  for (const id of ['west-floe', 'middle-floe', 'east-floe']) {
+    assert.equal(h.puzzles.states.get(id), 1, `${id} reaches its authored mooring stop`);
+  }
+  for (const id of ['west-mooring', 'middle-mooring', 'east-mooring']) {
+    assert.equal(h.puzzles.states.get(id), true, `${id} only registers its linked floe`);
+  }
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[14]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+});
+
+test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment', () => {
+  const h = harness(PUZZLE_LEVELS[15]);
+  h.player.x = 2700 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-archive-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  for (const [x, y] of [[760, 335], [2240, 335], [3730, 335], [2860, 330], [4230, 330], [4230, 330]]) {
+    interactAt(h, x, y);
+  }
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.states.get('prism-wheel'), 2);
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.config.bossWeakness.windowMs, 1900);
+});
