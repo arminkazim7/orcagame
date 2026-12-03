@@ -9,14 +9,14 @@ class Events {
 }
 function playerMock() {
   return { x: 0, y: 0, vx: 0, vy: 0, grounded: true, sizeScale: 1, jumpScale: 1, protectionHits: 0,
-    applyPowerUp(type) { const p = { 'sea-berry': [1.4,1], 'golden-krill': [1.8,1.35], 'bubble-shell': [1,1] }[type]; this.activePowerUp = type; this.setSize(p[0]); this.setJumpStrength(p[1]); this.protectionHits = 1; },
-    setSize(n) { this.sizeScale = n; }, setJumpStrength(n) { this.jumpScale = n; }, clearPowerUp() { this.activePowerUp = null; this.protectionHits = 0; this.setSize(1); this.setJumpStrength(1); },
+    applyPowerUp(type) { const p = { 'sea-berry': [1.4,1], 'golden-krill': [1.8,1.35], 'bubble-shell': [1,1], 'double-shot': [1,1] }[type]; this.activePowerUp = type; this.doubleShot = type === 'double-shot'; this.setSize(p[0]); this.setJumpStrength(p[1]); this.protectionHits = 1; },
+    setSize(n) { this.sizeScale = n; }, setJumpStrength(n) { this.jumpScale = n; }, clearPowerUp() { this.activePowerUp = null; this.doubleShot = false; this.protectionHits = 0; this.setSize(1); this.setJumpStrength(1); },
     recover() { this.clearPowerUp(); this.vx = this.vy = 0; this.alive = true; }
   };
 }
 
 test('all three power-ups apply the specified player changes and one-hit protection', () => {
-  for (const [id, size, jump] of [['sea-berry',1.4,1],['golden-krill',1.8,1.35],['bubble-shell',1,1]]) {
+  for (const [id, size, jump] of [['sea-berry',1.4,1],['golden-krill',1.8,1.35],['bubble-shell',1,1],['double-shot',1,1]]) {
     const p = playerMock(), m = new PowerUpManager({ player:p });
     const got = m.collectPowerUp(id);
     assert.equal(got.id,id); assert.equal(p.sizeScale,size); assert.equal(p.jumpScale,jump); assert.equal(p.protectionHits,1);
@@ -41,6 +41,18 @@ test('power-up state serializes and restores without timers', () => {
   const saved=JSON.parse(JSON.stringify(m.serialize())); const restored=new PowerUpManager({player:playerMock(),state:saved});
   assert.equal(restored.getActivePowerUp().id,'sea-berry'); assert.equal(restored.serialize().protectionHits,1);
 });
+test('Double Shot is restored from the existing power-up save slot and survives shield consumption', () => {
+  const p = playerMock(), m = new PowerUpManager({ player: p });
+  m.collectPowerUp('double-shot');
+  assert.equal(p.doubleShot, true);
+  m.consumeProtection();
+  assert.equal(p.doubleShot, true);
+  const restoredPlayer = playerMock();
+  const restored = new PowerUpManager({ player: restoredPlayer, state: m.serialize() });
+  assert.equal(restoredPlayer.doubleShot, true);
+  assert.equal(restored.getActivePowerUp().id, 'double-shot');
+});
+
 test('power-up persists when levels change because level transitions do not clear manager state', () => {
   const m=new PowerUpManager({player:playerMock()}); m.collectPowerUp('golden-krill');
   for (let level=2; level<=5; level++) assert.equal(m.getActivePowerUp().id,'golden-krill');
