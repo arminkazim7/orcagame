@@ -47,8 +47,8 @@ export function createLevel(levelNumber) {
   if (!authored || authored.number !== number) throw new Error(`Missing authored layout for level ${number}`);
   const worldIndex = Math.floor((number - 1) / 3);
   const world = GAME_CONFIG.worlds[worldIndex];
-  // The first five worlds and the Hadal introduction use their authored 4,800px layouts directly.
-  const usesPuzzleLayout = number <= 16;
+  // The first five worlds and the first two Hadal levels use their authored 4,800px layouts directly.
+  const usesPuzzleLayout = number <= 17;
   const layout = usesPuzzleLayout ? authored : expandAuthoredLayout(authored);
   const levelWidth = usesPuzzleLayout ? AUTHORED_SEGMENT_WIDTH : GAME_CONFIG.physics.worldWidth;
   const { platforms, hazards, decorations, enemySpawnPoints, pickups } = layout;
