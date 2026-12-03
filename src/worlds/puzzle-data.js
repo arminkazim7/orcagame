@@ -395,5 +395,4 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 }
   }
-  }
 });
