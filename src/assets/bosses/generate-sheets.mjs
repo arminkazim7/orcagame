@@ -31,7 +31,9 @@ const mix = (hex, other, t) => {
 /** Which boss uses which drawing routine, plus feature flags. Add a boss here to give it art. */
 export const DESIGNS = {
   'ruin-colossus': { shape: 'crystal', features: [] },
-  'frost-jotunn': { shape: 'crystal', features: ['ice'] }
+  'frost-jotunn': { shape: 'crystal', features: ['ice'] },
+  'abyss-emperor': { shape: 'serpent', features: [] },
+  'hadal-sovereign': { shape: 'serpent', features: ['lantern'] }
 };
 
 /** Animation parameters for frame `i` (0-3) of a state; every shape reads the same fields. */
@@ -130,7 +132,67 @@ function crystal(k, q, features) {
   return o.join('');
 }
 
-const SHAPES = { crystal };
+
+// ---- shape: serpent (long sea dragon) --------------------------------------------------------
+function serpent(k, q, features) {
+  const { hw, hh, body, accent, dark, light, stroke, sw, fill, plain, line } = k, o = [];
+  const lantern = features.includes('lantern'), aura = features.includes('void'), crown = features.includes('crown');
+  // Body: an S-curve from the tail (left) to the neck (right), thick at the head and thin at the tail.
+  const N = 14, centre = [], top = [], bottom = [];
+  for (let j = 0; j <= N; j++) {
+    const t = j / N;
+    const x = -hw * .98 + t * hw * 1.34;
+    const y = Math.sin(t * TAU * 1.05 + q.wave) * hh * .34 * (1 - t * .6) + hh * .04;
+    const half = hh * (.14 + .5 * Math.pow(t, .75));
+    centre.push([x, y]); top.push([x, y - half]); bottom.push([x, y + half]);
+  }
+  if (aura) for (const [r, a] of [[1.15, .1], [.95, .14], [.75, .18]]) o.push(`<ellipse cx="0" cy="0" rx="${n(hw * r)}" ry="${n(hh * r * .95)}" fill="none" stroke="${accent}" stroke-width="${n(k.K * 3)}" opacity="${n(a + q.glow * .12)}"/>`);
+  // Tail fluke.
+  const [tx, ty] = centre[0];
+  o.push(fill([[tx + hw * .08, ty], [tx - hw * .12, ty - hh * .5], [tx - hw * .02, ty - hh * .08], [tx - hw * .14, ty + hh * .5], [tx + hw * .1, ty + hh * .06]], accent));
+  // Dorsal spines along the back.
+  for (let j = 2; j < N; j += 1) {
+    const [x, y] = top[j], sz = hh * (.12 + .16 * Math.sin(j / N * Math.PI));
+    o.push(plain([[x - hw * .05, y + hh * .03], [x - hw * .015, y - sz], [x + hw * .04, y + hh * .03]], accent, `stroke="${stroke}" stroke-width="${n(sw * .6)}" stroke-linejoin="round"`));
+  }
+  o.push(fill([...top, ...bottom.reverse()]));
+  // Belly plates and flank scales.
+  const belly = centre.map(([x, y], j) => [x, y + hh * (.05 + .3 * Math.pow(j / N, .8)) * .8]);
+  o.push(line(belly.slice(2), light, k.K * 4.2, 'opacity=".5"'));
+  for (let j = 3; j < N; j += 2) { const [x, y] = centre[j]; o.push(line([[x, y - hh * .08], [x + hw * .03, y + hh * .02]], dark, sw * .6, 'opacity=".35"')); }
+  // Pectoral fin.
+  const [px, py] = bottom[9];
+  o.push(fill([[px - hw * .05, py - hh * .08], [px - hw * .36, py + hh * (.42 + q.arm * .12)], [px - hw * .1, py + hh * .12], [px + hw * .02, py + hh * .34]], accent, 'opacity=".95"'));
+  // Head.
+  const [hx, hy] = centre[N], hs = hh * 1.28;
+  const P = (x, y) => [hx + x * hs, hy + y * hs];
+  const brow = Math.sin(q.wave) * .02;
+  // Horns (behind the head).
+  const horn = (x, y, len, w) => fill([P(x - w, y), P(x - len, y - len * .8 - .15), P(x + w * .4, y - .06)], accent);
+  o.push(horn(.12, -.4, .62, .12), horn(.34, -.46, .5, .1));
+  if (crown) o.push(horn(-.02, -.34, .86, .14), horn(.5, -.5, .36, .08));
+  if (lantern) {
+    const stalk = [P(.36, -.5), P(.62, -1.0 + brow), P(1.02, -1.08 + brow), P(1.26, -.78 + brow)];
+    o.push(line(stalk, dark, k.K * 3.2), k.glowDot(...P(1.26, -.72 + brow), hs * .12, accent, .6 + q.glow * .4));
+  }
+  const upper = [P(-.28, -.28), P(.2, -.52 + brow), P(.74, -.28), P(1.12, -.06), P(1.1, .06), P(.3, .08), P(-.28, .16)];
+  o.push(fill(upper));
+  o.push(plain([upper[1], upper[2], P(.2, -.2)], light, 'opacity=".35"'));
+  // Lower jaw hinges open by q.jaw.
+  const hinge = P(-.06, .1), ang = q.jaw * 30;
+  const jaw = [P(-.06, .08), P(.4, .12), P(1.0, .1), P(1.04, .2), P(.4, .34), P(-.02, .3)];
+  if (q.jaw > .05) o.push(`<polygon points="${pts([P(.05, .06), P(1.0, .08), P(.95, .06 + q.jaw * .3), P(.1, .1 + q.jaw * .2)])}" fill="${q.glow > .6 ? accent : '#1a0d14'}"/>`);
+  o.push(`<g transform="rotate(${n(ang)} ${n(hinge[0])} ${n(hinge[1])})">${fill(jaw)}${[.42, .6, .78, .94].map(f => plain([P(f - .04, .11), P(f, .0), P(f + .04, .11)], '#fff8e6')).join('')}</g>`);
+  for (const f of [.5, .7, .9, 1.04]) o.push(plain([P(f - .04, .06), P(f, .17), P(f + .04, .06)], '#fff8e6'));
+  o.push(k.eyes([P(.36, -.2)[0]], P(.36, -.2)[1], hs * .15));
+  o.push(line([P(1.08, -.03), P(1.14, .0)], dark, k.K * 2.4));
+  // Barbels trailing from the snout.
+  o.push(line([P(.98, .12), P(1.18, .34), P(1.0, .54)], accent, k.K * 1.8), line([P(.92, .16), P(1.06, .42), P(.84, .62)], accent, k.K * 1.4));
+  o.push(k.cracks(q.cracks, [[-hw * .5, -hh * .1, -hw * .35, hh * .1, -hw * .5, hh * .25], [hw * .1, -hh * .2, hw * .2, 0, hw * .08, hh * .2], [-hw * .8, hh * .0, -hw * .66, hh * .16, -hw * .78, hh * .28], [hw * .3, -hh * .05, hw * .42, hh * .1, hw * .3, hh * .2]]));
+  return o.join('');
+}
+
+const SHAPES = { crystal, serpent };
 
 // ---- sheet assembly --------------------------------------------------------------------------
 function frame(bossId, design, def, row, col) {
