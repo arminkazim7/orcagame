@@ -29,8 +29,8 @@ test('each compressed sheet expands to the expected 4 x 6 grid', () => {
     const file = fileURLToPath(new URL(`../../src/assets/bosses/${id}/sheet.svgz`, import.meta.url));
     assert.ok(existsSync(file), `missing ${file}`);
     const svg = gunzipSync(readFileSync(file)).toString('utf8');
-    const w = Number(/<svg[^>]*\\swidth="(\\d+)"/.exec(svg.slice(0, 300))?.[1]);
-    const h = Number(/<svg[^>]*\\sheight="(\\d+)"/.exec(svg.slice(0, 300))?.[1]);
+    const w = Number(/<svg[^>]*\swidth="(\d+)"/.exec(svg.slice(0, 300))?.[1]);
+    const h = Number(/<svg[^>]*\sheight="(\d+)"/.exec(svg.slice(0, 300))?.[1]);
     assert.equal(w, BOSS_GRID.columns * BOSS_GRID.frameWidth);
     assert.equal(h, Object.keys(BOSS_STATES).length * BOSS_GRID.frameHeight);
   }
