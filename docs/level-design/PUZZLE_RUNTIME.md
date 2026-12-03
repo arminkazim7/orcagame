@@ -1,6 +1,6 @@
 # Environmental Puzzle Runtime
 
-This document describes the puzzle systems used by campaign levels 1–18 and the boundary between working runtime behaviour and planned simulation work.
+This document describes the puzzle systems used by campaign levels 1–21 and the boundary between working runtime behaviour and planned simulation work.
 
 ## Player controls
 
@@ -17,9 +17,9 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 - `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
-- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–18. Levels 19–21 retain the existing expansion path.
+- `src/worlds/levels.js` uses each authored 4,800px layout directly for all 21 regular campaign levels; there is no remaining legacy expansion path for the main campaign.
 
-Levels 10–18 now have data-authored puzzle definitions and use their individual 4,800px layouts directly. Levels 19–21 still use the legacy expanded layout path.
+Levels 10–21 now have data-authored puzzle definitions and use their individual 4,800px layouts directly.
 
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
 
@@ -45,6 +45,9 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 16 — Pressure Stations | Three valves enable separate current routes; sonar reveals the sponge-gallery receiver, and two relief devices complete the transit gate. |
 | 17 — Black Smoker Fields | A repeating smoker surge phase gates a current lane that carries the basalt core to its linked cradle; sonar and two baffles stabilize the other vents. |
 | 18 — Abyssal Engine | Intake and pressure valves route three current lanes; sonar reveals the echo coil, and the light coil restarts the engine and gates the Hadal Sovereign. |
+| 19 — Rune Fjords | A sonar-revealed sky rune completes an ordered three-rune sequence; the fjord gate opens when its wheel is aligned. |
+| 20 — Roots of Yggdrasil | Two independently linked root weights are carried by separate current lanes to their own cradles; hidden runes and a mirror reconnect the World Tree. |
+| 21 — Ragnarok Sanctum | A three-rune sequence, a current-driven root anchor, a sonar-revealed aurora seal and a rune wheel open the Frost Jötunn arena. |
 
 ## Current implementation boundaries
 
@@ -55,7 +58,7 @@ The following are real runtime behaviours:
 - Beam segments change brightness when their associated rotatable device reaches the target orientation.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
 - Hidden sonar devices appear temporarily when a pulse reaches them.
-- After solving the main puzzle on boss levels 3, 6, 9, 12, 15 and 18, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
+- After solving the main puzzle on boss levels 3, 6, 9, 12, 15, 18 and 21, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
 - Puzzle completion prevents further interaction, so a solved mechanism cannot accidentally be undone.
 
 The following are intentionally not claimed as complete:
@@ -65,6 +68,6 @@ The following are intentionally not claimed as complete:
 - Glowfish are scripted route followers, not independently steerable creature AI.
 - Light segments are authored visual links, not ray-traced reflections with occlusion.
 - Linked-object pressure plates detect configured pushable weights in their sensor area. General collision-based pressure/weight sensors for arbitrary objects and players are not yet available.
-- Bosses at the end of Levels 3, 6, 9, 12, 15 and 18 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
+- Bosses at the end of Levels 3, 6, 9, 12, 15, 18 and 21 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
 
 When extending these systems, implement the complete loop: input/interaction, world simulation, visual feedback, recovery/reset, save validation, and automated tests. Keep each new mechanic data-driven so designers can compose it without adding level-specific branches to `WorldSystem`.
