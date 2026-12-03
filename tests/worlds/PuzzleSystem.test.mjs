@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 function harness(config) {
   const events = [];
@@ -203,4 +204,40 @@ test('sonar exposes an early-world boss weak point only after its puzzle is solv
   h.controls.sonar = false; h.tick();
   for (let i = 0; i < 60; i++) h.tick();
   assert.equal(h.puzzles.isBossVulnerable(), false);
+});
+
+
+test('Kelp Forest puzzle definitions have valid references and save snapshots', () => {
+  for (const number of [10, 11, 12]) {
+    const config = PUZZLE_LEVELS[number];
+    const ids = config.devices.map(item => item.id);
+    assert.equal(new Set(ids).size, ids.length, `level ${number} device IDs should be unique`);
+    for (const required of config.required) assert.ok(ids.includes(required.deviceId), `level ${number} required device should exist`);
+    for (const id of config.sequence ?? []) assert.ok(ids.includes(id), `level ${number} sequence device should exist`);
+    for (const current of config.currents ?? []) {
+      if (current.when) assert.ok(ids.includes(current.when.deviceId), `level ${number} current condition should reference a device`);
+    }
+    const h = harness(config);
+    assert.equal(h.puzzles.isComplete(), false);
+    assert.equal(h.puzzles.validateSnapshot(h.puzzles.serialize()), true);
+  }
+  assert.equal(PUZZLE_LEVELS[12].bossWeakness.label, 'Kelp Guardian heart');
+  assert.equal(PUZZLE_LEVELS[12].devices.find(item => item.id === 'root-cradle').linkedObject, 'seed-stone');
+});
+
+test('Spore Gardens sequence and bloom gate can be completed in the authored order', () => {
+  const h = harness(PUZZLE_LEVELS[11]);
+  const tap = (x, y) => {
+    h.player.x = x - h.player.width / 2;
+    h.player.y = y - h.player.height / 2;
+    h.controls.interact = true; h.tick();
+    h.controls.interact = false; h.tick();
+  };
+  tap(700, 345);
+  tap(1800, 345);
+  tap(2800, 340);
+  assert.equal(h.puzzles.serialize().sequenceProgress, 3);
+  tap(3900, 340);
+  tap(4650, 325);
+  assert.equal(h.puzzles.isComplete(), true);
 });
