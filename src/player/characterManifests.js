@@ -25,8 +25,7 @@ registerCharacterSprites('raccoon', {
   fps: { default: 7, attack: 10 }
 });
 
-// Fox uses the same upload-ready 4x6 sheet format. Its artwork is intentionally
-// not bundled yet; the player renderer shows an explicit placeholder until you add it.
+// Fox uses the finished 4x6 sprite sheets in assets/characters/fox/.
 registerCharacterSprites('fox', {
   layout: { ...GRID, rows: 6 },
   states: { idle: 0, swim: 1, jump: 2, fall: 3, attack: 4, hurt: 5 },

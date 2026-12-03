@@ -1,27 +1,6 @@
-# Fox sprite-sheet upload
+# Fox sprite sheets
 
-Fox is playable now and uses the same sprite-sheet loader as the other characters.
-
-## Temporary artwork
-
-All five fox palette sheets currently contain a copy of the raccoon artwork so the character renders immediately. Replace these files with your fox artwork when it is ready:
-
-- `sheet-classic.svg`
-- `sheet-midnight.svg`
-- `sheet-teal.svg`
-- `sheet-rose.svg`
-- `sheet-gold.svg`
-
-You can replace only `sheet-classic.svg` initially; if another palette is selected and its file is missing, the loader falls back to the classic sheet. Replacing all five gives each palette its own fox colors.
-
-## Required sprite-sheet format
-
-- Folder: `src/assets/characters/fox/`
-- Canvas: **1536 × 1536 px**
-- Grid: **4 columns × 6 rows**
-- Frame size: **384 × 256 px**
-- Face right; the game mirrors the sprite for left-facing movement.
-- Keep the character centered consistently in each frame with transparent padding.
+The fox now has original vector artwork in all five palettes. Each sheet follows the fox template exactly: **1536 × 1536 px**, 4 columns × 6 rows, with 384 × 256 px transparent frames. The fox faces right; the shared character sprite renderer mirrors it for left-facing movement.
 
 ## Animation rows
 
@@ -34,10 +13,14 @@ You can replace only `sheet-classic.svg` initially; if another palette is select
 | 5 | Attack | 4 |
 | 6 | Hurt | 4 |
 
-The blank guide is `src/assets/templates/fox-sprite-sheet-template.svg`. It contains grid guides and row labels only; remove the guides and labels from the finished artwork.
+## Palette sheets
 
-## Replacing the temporary artwork
+- `sheet-classic.svg` — orange coat, cream chest and white-tipped brush.
+- `sheet-midnight.svg` — blue-violet coat.
+- `sheet-teal.svg` — teal coat.
+- `sheet-rose.svg` — rose coat.
+- `sheet-gold.svg` — golden coat.
 
-Export the finished sheet as SVG using the same dimensions and grid, then overwrite the matching `sheet-*.svg` files above. Keep the filenames and folder unchanged. No code changes are needed for a correctly formatted replacement sheet; the existing loader reads the new artwork automatically after the game reloads.
+The artwork is self-contained SVG and has a transparent background. The game loads the selected palette through `src/player/CharacterSprites.js`; no gameplay or physics changes are required when replacing a correctly formatted sheet.
 
-Fox uses the existing player physics, controls, projectiles, and animation states. Its movement state selects the matching sprite row (idle/swim/jump/fall); attack and hurt use their corresponding rows.
+The source guide is `src/assets/templates/fox-sprite-sheet-template.svg`. It shows the same 4 × 6 frame grid and state labels; do not include its guide lines or labels in finished artwork.
