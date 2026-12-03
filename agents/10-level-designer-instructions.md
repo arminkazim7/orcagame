@@ -44,10 +44,15 @@ Study the design principles of underwater and platform-adventure games such as S
 
 ## Current implementation and extension constraints
 
-The shared puzzle runtime is in `src/worlds/PuzzleSystem.js`; puzzle definitions for campaign levels 1–9 are in `src/worlds/puzzle-data.js`. Those nine levels use their authored 4,800px layouts directly, rather than fivefold mirrored expansion. The existing five-section expansion remains for later worlds.
+The shared puzzle runtime is in `src/worlds/PuzzleSystem.js`; puzzle definitions for all 21 regular campaign levels are in `src/worlds/puzzle-data.js`. All 21 levels use their individually authored 4,800px layouts directly; do not reintroduce fivefold mirrored expansion for regular levels.
 
 Implemented puzzle primitives include edge-triggered interact/sonar controls, activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveal, player-affecting current volumes, authored light-beam segments, scripted glowfish route progression, objective progress rendering, puzzle-gated exits and bosses, and save/restore validation.
 
-Do not overstate the current primitives. Step-position weights support simple swim-pushing and current-driven movement, but not full rigid-body/platform collision; current zones do not move creatures or simulate water levels; glowfish are not yet lure-steerable AI; light paths do not yet perform ray tracing or occlusion; linked-object pressure plates are available, but not generalized collision-based pressure sensors; and boss vulnerabilities are not yet linked to individual puzzle stations. If a level brief depends on one of these missing behaviours, either extend the runtime and tests or redesign the puzzle around a supported primitive. Never represent a decorative element as a functional puzzle.
+Do not overstate the current primitives. Step-position weights support simple swim-pushing and current-driven movement, but not full rigid-body/platform collision; current zones do not move creatures or simulate water levels; glowfish are not yet lure-steerable AI; light paths do not yet perform ray tracing or occlusion; linked-object pressure plates are available, but not generalized collision-based pressure sensors; and boss vulnerability is currently a timed sonar window, not a station-driven multi-phase fight. If a level brief depends on one of these missing behaviours, either extend the runtime and tests or redesign the puzzle around a supported primitive. Never represent a decorative element as a functional puzzle.
 
 Keep the existing campaign count and progression unless a coordinated product decision changes them. Any new mechanic must include interaction rules, readable visual/audio feedback, recoverable failure, save/restore behaviour where state persists, and automated tests.
+
+
+## Campaign completion and future-mechanic backlog
+
+The authored design brief for Levels 10–21 is `docs/level-design/REMAINING_LEVELS_10_21.md`. The future mechanic proposals are in `docs/level-design/MECHANIC_BACKLOG.md`. Treat backlog entries as proposals only. A level may use a backlog mechanic only after its complete runtime loop is implemented and tested; until then, design a playable version using supported primitives.
