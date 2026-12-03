@@ -6,6 +6,8 @@ Boss artwork uses the shared character loader in `src/player/CharacterSprites.js
 
 ## Template layout
 
+Vector templates are provided at `src/assets/templates/boss-template-blank.svg` and `src/assets/templates/boss-template-guides.svg`.
+
 - Canvas: 2048 × 3072 px (or an exact multiple).
 - Grid: 4 columns × 6 rows; 512 × 512 px square frames.
 - Frame centre: (256, 256). Keep the body centred and leave a 16 px edge margin.
