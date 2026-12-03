@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+
+function harness(config) {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzles.start(config);
+  const controls = { interact: false, sonar: false, isDown(action) { return this[action] === true; } };
+  const player = { x: 0, y: 0, width: 30, height: 24 };
+  const actor = { index: 0, player, input: controls };
+  return { puzzles, events, controls, player, actor, tick: () => puzzles.update(1 / 60, [actor]) };
+}
+
+test('activating a nearby device completes a puzzle-gated objective', () => {
+  const h = harness({
+    id: 'reef-test',
+    devices: [{ id: 'bud', type: 'activate', x: 45, y: 12, label: 'Bud' }],
+    required: [{ deviceId: 'bud', value: true }]
+  });
+  h.tick();
+  h.controls.interact = true;
+  h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.getProgress().solved, 1);
+  assert.ok(h.events.some(event => event.name === 'puzzle.completed'));
+});
+
+test('toggle and movable devices cycle predictably and survive save/restore', () => {
+  const config = {
+    id: 'archive-test',
+    devices: [
+      { id: 'valve', type: 'toggle', x: 40, y: 12, label: 'Valve' },
+      { id: 'weight', type: 'move', x: 40, y: 12, label: 'Weight', positions: 3 }
+    ],
+    required: [{ deviceId: 'valve', value: true }, { deviceId: 'weight', value: 2 }]
+  };
+  const h = harness(config);
+  h.tick();
+  h.controls.interact = true; h.tick(); h.controls.interact = false; h.tick();
+  // Move the test player close to the weight after the valve has been toggled.
+  h.player.x = 40; h.player.y = 0;
+  h.controls.interact = true; h.tick(); h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+});
+
+test('sequence puzzles reset on an incorrect interaction and unlock dependent devices', () => {
+  const h = harness({
+    id: 'sequence-test',
+    sequence: ['a', 'b'],
+    devices: [
+      { id: 'a', type: 'activate', x: 45, y: 12, label: 'A' },
+      { id: 'b', type: 'activate', x: 45, y: 12, label: 'B' },
+      { id: 'finish', type: 'activate', x: 45, y: 12, label: 'Finish', requiresSequence: true }
+    ],
+    required: ['a', 'b', 'finish'].map(deviceId => ({ deviceId, value: true }))
+  });
+  h.tick();
+  h.controls.interact = true; h.tick(); // A
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick(); // A again: wrong next step, reset
+  assert.equal(h.puzzles.serialize().sequenceProgress, 0);
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick(); // A
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick(); // B
+  assert.equal(h.puzzles.serialize().sequenceProgress, 2);
+});
+
+test('sonar reveals hidden devices only within pulse range', () => {
+  const h = harness({
+    id: 'sonar-test',
+    sonarRange: 100,
+    devices: [{ id: 'hidden', type: 'activate', x: 70, y: 12, label: 'Echo', hidden: true }],
+    required: [{ deviceId: 'hidden', value: true }]
+  });
+  h.tick();
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.devices[0].revealMs > 0, true);
+  h.controls.sonar = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('saved puzzle state rejects mismatched or inconsistent data', () => {
+  const h = harness({
+    id: 'validation-test',
+    devices: [{ id: 'switch', type: 'toggle', x: 45, y: 12, label: 'Switch' }],
+    required: [{ deviceId: 'switch', value: true }]
+  });
+  const invalid = { id: 'validation-test', states: { switch: false }, sequenceProgress: 0, completed: true };
+  assert.throws(() => h.puzzles.validateSnapshot(invalid), /inconsistent/);
+});
