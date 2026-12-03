@@ -476,7 +476,11 @@ function updateBoss(dt, world) {
     const pb = { x: proj.x - proj.radius, y: proj.y - proj.radius, w: proj.radius * 2, h: proj.radius * 2 };
     if (overlaps(boss, pb)) {
       proj.consumed = true;
-      damageBoss(boss, proj.damage, { source: 'player-projectile' });
+      if (world.bossVulnerable !== false) {
+        damageBoss(boss, proj.damage, { source: 'player-projectile' });
+      } else {
+        state.events.emit('boss.shielded', { bossId: boss.id, source: 'player-projectile' });
+      }
     }
   }
 }
