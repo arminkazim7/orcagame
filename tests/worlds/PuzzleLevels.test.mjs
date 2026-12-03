@@ -66,3 +66,19 @@ test('pushable puzzle devices define recoverable bounds and authored stops', () 
     }
   }
 });
+
+test('current-driven pushable puzzles have a current field across each object start', () => {
+  for (let number = 1; number <= 21; number += 1) {
+    const puzzle = createLevel(number).puzzle;
+    for (const object of puzzle.devices.filter(item => item.pushable)) {
+      if (!(puzzle.currents ?? []).length) continue;
+      const covered = puzzle.currents.some(current =>
+        object.x + (object.w ?? 48) / 2 > current.x &&
+        object.x - (object.w ?? 48) / 2 < current.x + current.w &&
+        object.y + (object.h ?? 38) / 2 > current.y &&
+        object.y - (object.h ?? 38) / 2 < current.y + current.h
+      );
+      assert.ok(covered, `level ${number} pushable ${object.id} should start in a current field`);
+    }
+  }
+});
