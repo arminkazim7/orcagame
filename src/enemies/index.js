@@ -1020,6 +1020,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.beginPath(); g.moveTo(-hw*.28,hh*.22); g.quadraticCurveTo(0,hh*.43,hw*.28,hh*.22); g.stroke();
     g.fillStyle = '#f7f2dc';
     g.beginPath(); g.moveTo(-hw*.12,hh*.25); g.lineTo(-hw*.06,hh*.38); g.lineTo(0,hh*.26); g.lineTo(hw*.06,hh*.38); g.lineTo(hw*.12,hh*.25); g.closePath(); g.fill();
+    } // end procedural face (boss-sprites)
     g.restore();
 
     // Attack rhythm telegraph: the core and orbiting sparks tighten as the next move approaches.
