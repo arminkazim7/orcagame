@@ -162,16 +162,6 @@ export class PuzzleSystem {
   }
 
   #updateSchools(dt) {
-    for (const phase of this.config.phases ?? []) {
-      const active = this.#phaseActive(phase.id);
-      const x = phase.x ?? 0, y = phase.y ?? 0;
-      ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = active ? '#ffd78a' : '#9bb8c8';
-      ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${phase.label ?? phase.id}: ${active ? (phase.activeLabel ?? 'SURGE') : (phase.restLabel ?? 'LULL')}`, x, y);
-      ctx.globalAlpha = 0.28; ctx.fillRect(x - 54, y + 7, 108, 4);
-      ctx.globalAlpha = 0.9; ctx.fillRect(x - 54, y + 7, 108 * ((this.phaseTimes.get(phase.id) ?? 0) / phase.periodMs), 4);
-      ctx.restore();
-    }
     for (const school of this.schools) {
       if (!school.route?.length) continue;
       const target = school.route[Math.min(this.sequenceProgress, school.route.length - 1)];
@@ -323,6 +313,16 @@ export class PuzzleSystem {
         ctx.lineTo(x + direction * 16, y - Math.sign(current.vy || 0) * 15);
         ctx.lineTo(x + direction * 16, y + Math.sign(current.vy || 0)); ctx.stroke();
       }
+      ctx.restore();
+    }
+    for (const phase of this.config.phases ?? []) {
+      const active = this.#phaseActive(phase.id);
+      const x = phase.x ?? 0, y = phase.y ?? 0;
+      ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = active ? '#ffd78a' : '#9bb8c8';
+      ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`${phase.label ?? phase.id}: ${active ? (phase.activeLabel ?? 'SURGE') : (phase.restLabel ?? 'LULL')}`, x, y);
+      ctx.globalAlpha = 0.28; ctx.fillRect(x - 54, y + 7, 108, 4);
+      ctx.globalAlpha = 0.9; ctx.fillRect(x - 54, y + 7, 108 * ((this.phaseTimes.get(phase.id) ?? 0) / phase.periodMs), 4);
       ctx.restore();
     }
     for (const school of this.schools) {
