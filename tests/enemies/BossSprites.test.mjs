@@ -28,7 +28,7 @@ test('each compressed sheet expands to the expected 4 x 6 grid', () => {
   for (const id of SPRITE_BOSSES) {
     const file = fileURLToPath(new URL(`../../src/assets/bosses/${id}/sheet.svgz`, import.meta.url));
     assert.ok(existsSync(file), `missing ${file}`);
-    const svg = gunzipSync(readFileSync(file, 'utf8' )).toString('utf8');
+    const svg = gunzipSync(readFileSync(file)).toString('utf8');
     const w = Number(/<svg[^>]*\\swidth="(\\d+)"/.exec(svg.slice(0, 300))?.[1]);
     const h = Number(/<svg[^>]*\\sheight="(\\d+)"/.exec(svg.slice(0, 300))?.[1]);
     assert.equal(w, BOSS_GRID.columns * BOSS_GRID.frameWidth);
