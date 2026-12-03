@@ -24,3 +24,6 @@ registerBossSprites('ruin-colossus');
 registerBossSprites('frost-jotunn');
 registerBossSprites('abyss-emperor');
 registerBossSprites('hadal-sovereign');
+registerBossSprites('kelp-guardian');
+registerBossSprites('ice-leviathan');
+registerBossSprites('primordial-convergence');
