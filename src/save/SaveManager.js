@@ -3,7 +3,7 @@ export const DEFAULT_TOTAL_LEVELS = 21;
 export const DEFAULT_BONUS_STAGES = 7;
 export const DEFAULT_CHARACTER_TYPES = Object.freeze(['orca', 'raccoon', 'octopus', 'fox']);
 export const DEFAULT_SAVE_LIMITS = Object.freeze({ maxLives: 99, maxScore: 2_000_000_000, maxDeathCount: 2_000_000_000, maxLevels: 1000, maxGameplayBytes: 1_000_000 });
-const POWER_UP_IDS = new Set(['sea-berry', 'golden-krill', 'bubble-shell']);
+const POWER_UP_IDS = new Set(['sea-berry', 'golden-krill', 'bubble-shell', 'double-shot']);
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isInt = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= min && v <= max;
 const clone = value => JSON.parse(JSON.stringify(value));
