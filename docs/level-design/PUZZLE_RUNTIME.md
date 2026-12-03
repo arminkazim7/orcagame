@@ -1,0 +1,56 @@
+# Environmental Puzzle Runtime
+
+This document describes the puzzle systems used by campaign levels 1–9 and the boundary between working runtime behaviour and planned simulation work.
+
+## Player controls
+
+| Action | Player 1 | Player 2 |
+|---|---|---|
+| Interact with a nearby device | E | Numpad 0 |
+| Sonar pulse | Q | Numpad . |
+
+Interactions trigger once per key press. Hold/release is tracked separately per player.
+
+## Runtime architecture
+
+- `src/worlds/puzzle-data.js` defines per-level devices, required states, sequences, currents, light paths and scripted creature routes.
+- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
+- `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
+- `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
+- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–9. Levels 10–21 retain the existing expansion path.
+
+Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
+
+## Implemented level mechanics
+
+| Level | Runtime behaviour |
+|---|---|
+| 1 — The Living Reef | Five persistent coral/shell/anemone activators gate the reef exit. |
+| 2 — Anemone Gardens | Three anemones must be activated in order; a scripted glowfish school advances along the route; the lantern unlocks after the sequence. |
+| 3 — Heart of the Reef | Three independently activated reef hearts gate the boss arena and exit. |
+| 4 — Forgotten Entrance | Three rotatable devices align authored beam segments; the exit opens only at the target orientations. |
+| 5 — Flooded Archives | Three sluice toggles enable directional current zones; a step-position weight must reach its final cradle position. All conditions gate the lift/exit. |
+| 6 — Colossus Sanctuary | A step-position weight, a rotatable mirror/beam, and two pressure-engine valves gate the boss arena. |
+| 7 — Echo Caverns | Q sonar reveals nearby hidden receivers; each receiver can then be activated and its state persists. |
+| 8 — Vent Labyrinth | Rotatable baffles and a crystal regulator enable directional current zones; the target orientations gate the exit. |
+| 9 — Rift Below | Three persistent anchors gate the boss arena and exit. |
+
+## Current implementation boundaries
+
+The following are real runtime behaviours:
+- Current zones apply directional acceleration to players while they overlap an active volume.
+- Step-position objects change their world position when interacted with and their state is saved.
+- Beam segments change brightness when their associated rotatable device reaches the target orientation.
+- The glowfish school moves along a scripted route as the anemone sequence progresses.
+- Hidden sonar devices appear temporarily when a pulse reaches them.
+- Puzzle completion prevents further interaction, so a solved mechanism cannot accidentally be undone.
+
+The following are intentionally not claimed as complete:
+- Step-position weights are not rigid-body objects and cannot yet be pushed by player collision or carried by currents.
+- Currents do not transport puzzle objects or creatures and do not simulate dynamic water levels.
+- Glowfish are scripted route followers, not independently steerable creature AI.
+- Light segments are authored visual links, not ray-traced reflections with occlusion.
+- Pressure conditions are represented by explicit device states, not general collision-based pressure plates.
+- Boss vulnerability phases are not yet driven by individual puzzle stations.
+
+When extending these systems, implement the complete loop: input/interaction, world simulation, visual feedback, recovery/reset, save validation, and automated tests. Keep each new mechanic data-driven so designers can compose it without adding level-specific branches to `WorldSystem`.
