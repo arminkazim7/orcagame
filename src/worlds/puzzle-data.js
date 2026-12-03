@@ -37,7 +37,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('glow-heart', 'activate', 2250, 330, 'Glow heart'),
       device('root-heart', 'activate', 3650, 330, 'Root heart')
     ],
-    required: all('tide-heart', 'glow-heart', 'root-heart')
+    required: all('tide-heart', 'glow-heart', 'root-heart'),
+    bossWeakness: { label: 'Coral Warden core', windowMs: 2200 }
   },
   4: {
     id: 'forgotten-entrance', title: 'Align the Guardian Mirrors',
@@ -96,7 +97,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'observatory-mirror', value: 2 },
       { deviceId: 'engine-valve-a', value: true },
       { deviceId: 'engine-valve-b', value: true }
-    ]
+    ],
+    bossWeakness: { label: 'Colossus rune core', windowMs: 1800 }
   },
   7: {
     id: 'echo-caverns', title: 'Activate the Three Echo Beacons',
@@ -135,6 +137,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('current-anchor', 'activate', 2300, 335, 'Current anchor'),
       device('light-anchor', 'activate', 3700, 335, 'Light anchor')
     ],
-    required: all('echo-anchor', 'current-anchor', 'light-anchor')
+    required: all('echo-anchor', 'current-anchor', 'light-anchor'),
+    bossWeakness: { label: 'Abyss Emperor echo core', windowMs: 1500 }
   }
 });
