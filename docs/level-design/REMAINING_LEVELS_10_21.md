@@ -17,7 +17,7 @@ World fantasy: a living cathedral where root networks, spores and currents behav
 
 **Puzzle chain:** activate the spring bulb → its current becomes visible and carries the player through the upper channel → open the upper root valve to reverse flow in the middle basin → open the lower valve to power the final channel → activate the passage heart.
 
-**Observation and feedback:** dormant bulbs pulse faintly; active root veins glow; current arrows and player motion make flow direction legible. The final heart remains dark until all three upstream changes are active.
+**Observation and feedback:** dormant bulbs pulse faintly; activated devices glow; current arrows and player motion make flow direction legible. The final heart remains dark until all three upstream changes are active.
 
 **Optional secret:** follow the weaker branch behind the spring bulb to a hidden life pickup and a root-carved mural.
 
@@ -34,7 +34,7 @@ World fantasy: a living cathedral where root networks, spores and currents behav
 
 **Puzzle chain:** activate west, high, then hollow spore in the visible order suggested by their colour/pulse pattern → the first two blooms enable distinct current fields → rotate the conduit to its target orientation → the garden gate opens.
 
-**Observation and feedback:** spore clouds drift toward the currently active channel; the three blooms have distinct silhouettes and a repeated colour rhythm. Wrong sequence input resets the sequence without losing the player's position.
+**Observation and feedback:** the activated blooms glow in sequence; current arrows show the enabled flow lanes; the three blooms have distinct silhouettes and a repeated colour rhythm. Wrong sequence input resets the sequence without losing the player's position.
 
 **Optional secret:** an unlit side pocket contains a collectible behind a dormant bloom.
 
@@ -51,7 +51,7 @@ World fantasy: a living cathedral where root networks, spores and currents behav
 
 **Puzzle chain:** activate west, central and east roots in any order → rotate the heart conduit to focus the authored light path → the arena gate opens → during the boss encounter, sonar exposes the Kelp Guardian heart for a short firing window.
 
-**Observation and feedback:** each root lights a different branch of the cathedral; the conduit beam brightens only at its target orientation; the arena's sealed root membrane visibly opens after all four requirements.
+**Observation and feedback:** each activated root glows at its own location; the conduit beam brightens only at its target orientation; the arena's sealed root membrane visibly opens after all four requirements.
 
 **Optional secret:** align the conduit before activating the final root to reveal a side alcove with a bonus collectible (the collectible is optional; the gate still uses the required states).
 
@@ -108,7 +108,7 @@ World fantasy: a silent frozen maze where ice formations redirect light and curr
 
 **Puzzle chain:** activate low, vault and crown beacons in any order → rotate the prism wheel → the authored beam brightens and the arena unlocks → sonar exposes the Ice Leviathan heart during its timed vulnerability window.
 
-**Observation and feedback:** each beacon sends a visible glow cue toward the prism; the beam confirms the final alignment.
+**Observation and feedback:** each beacon glows when activated; the authored beam segment confirms the final prism alignment.
 
 **Optional secret:** activate the crown beacon before the low beacon to reveal a side cache; the main puzzle has no order requirement.
 
@@ -165,7 +165,7 @@ World fantasy: an industrial abyssal engine built around black smokers, pressure
 
 **Puzzle chain:** activate the echo coil → open the pressure coil to enable the vertical current → rotate the light coil to align its authored beam → activate the engine heart → sonar exposes the Hadal Sovereign core during combat.
 
-**Observation and feedback:** each completed coil lights a separate engine ring; the vertical current provides a readable route to the light shaft; the engine heart pulses only after all three systems are aligned.
+**Observation and feedback:** each completed coil glows at its station; the vertical current provides a readable route to the light shaft; the engine heart glows only after all three systems are aligned.
 
 **Optional secret:** an inactive side coil has a hidden sonar receiver and collectible; it does not block the main objective.
 
@@ -188,7 +188,7 @@ World fantasy: an ancient fjord network where runes, world roots and aurora stru
 
 **Puzzle chain:** activate shore, tide, then sky rune in order → rotate the fjord gate to its target orientation → the authored beam segment brightens and the passage opens.
 
-**Observation and feedback:** the runes pulse in a repeating visual motif that implies their order; correct activations leave persistent light trails. An incorrect interaction resets only the sequence.
+**Observation and feedback:** the runes pulse in a repeating visual motif that implies their order; correctly activated runes remain visibly lit. An incorrect interaction resets only the sequence.
 
 **Optional secret:** a side chamber contains a fourth decorative rune and a collectible; it is not part of the required sequence.
 
@@ -205,7 +205,7 @@ World fantasy: an ancient fjord network where runes, world roots and aurora stru
 
 **Puzzle chain:** open the root valve → use its current fields to help move the west and east root weights to their respective stops → each linked plate activates when its own weight is seated → both plates and the valve together reconnect the root junction.
 
-**Observation and feedback:** root veins light from each plate toward the centre; the current arrows are visible in both side chambers. The two weights have distinct silhouettes to make their destinations readable.
+**Observation and feedback:** each pressure plate glows when its linked weight is seated; the current arrows are visible in both side chambers. The two weights have distinct silhouettes to make their destinations readable.
 
 **Optional secret:** a narrow branch behind the central trunk contains a collectible and a view of the root network.
 
@@ -222,7 +222,7 @@ World fantasy: an ancient fjord network where runes, world roots and aurora stru
 
 **Puzzle chain:** sonar reveals the hidden fjord mark → activate it → activate the world-root and aurora marks in either order → rotate the sanctum wheel to focus the beam → the Jotunn arena opens → sonar exposes the rune heart during combat.
 
-**Observation and feedback:** the hidden mark is hinted at by a faint pulse in the stonework; each mark illuminates one arm of the sanctum emblem; the beam confirms the final alignment.
+**Observation and feedback:** the hidden mark is hinted at by a faint pulse in the stonework; each activated mark glows at its location; the beam confirms the final alignment.
 
 **Optional secret:** a second hidden receiver in the aurora gallery reveals a lore cache and collectible, not a required switch.
 
