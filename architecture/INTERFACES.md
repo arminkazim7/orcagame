@@ -25,14 +25,14 @@ The canonical configuration is `src/game-config.js`.
 - Final stage ID: `final-convergence`; final boss ID: `primordial-convergence`.
 - Difficulty IDs: `easy`, `hard`.
 - Character IDs: `orca`, `raccoon`, `octopus`.
-- Power-up IDs: `sea-berry`, `golden-krill`, `bubble-shell`.
+- Power-up IDs: `sea-berry`, `golden-krill`, `bubble-shell`, `double-shot`.
 
 ### Power-up composition
 
 - Sea Berry and Golden Krill are mutually exclusive size/jump upgrade tiers; collecting one replaces the other.
-- Bubble Shell is an independent one-hit protection effect and can coexist with either size/jump tier, regardless of pickup order.
-- Every power-up pickup refreshes protection to one hit.
-- Consuming protection clears only the shield. An active Sea Berry or Golden Krill size/jump effect remains.
+- Bubble Shell is an independent one-hit protection effect and overlays the active upgrade, including Double Shot.
+- Every power-up pickup refreshes protection to one hit. Double Shot fires two normal-damage projectiles with a slight vertical spread for each player shot.
+- Consuming protection clears only the shield. Active Sea Berry, Golden Krill or Double Shot effects remain.
 - `clearPowerUp()` and all-lives-lost recovery clear all effects. The manager's serialized state retains the `active` and `protectionHits` fields.
 
 ## Coordinate and simulation rules
