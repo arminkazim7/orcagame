@@ -63,7 +63,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('reservoir-gate', 'toggle', 720, 340, 'Lower reservoir sluice'),
       device('west-current-gate', 'toggle', 1900, 340, 'West current valve'),
       device('east-waterwheel-gate', 'toggle', 3050, 340, 'East waterwheel sluice'),
-      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] })
+      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3, target: 2, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] })
     ],
     currents: [
       { x: 1050, y: 285, w: 760, h: 170, vx: 115, vy: 0, when: { deviceId: 'reservoir-gate', value: true } },
