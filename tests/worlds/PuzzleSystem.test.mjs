@@ -106,6 +106,10 @@ test('pushable weights respond to player movement and update their target state'
   assert.ok(h.puzzles.objectPositions.get('weight').x > before);
   const saved = h.puzzles.serialize();
   assert.equal(saved.objects.weight.x, h.puzzles.objectPositions.get('weight').x);
+  const restored = new PuzzleSystem();
+  restored.start({ id: 'push-test', devices: [{ id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true, stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }], bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 } }], required: [{ deviceId: 'weight', value: 1 }] });
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.objectPositions.get('weight').x, saved.objects.weight.x);
 });
 
 test('active current volumes influence swimming physics', () => {
