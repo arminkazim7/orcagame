@@ -390,3 +390,80 @@ test('Abyssal Engine restores its three rings and exposes the Sovereign core wit
   assert.equal(h.puzzles.isBossVulnerable(), true);
   assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
 });
+
+
+test('Rune Fjords reveals the final rune and opens the gate after the ordered sequence', () => {
+  const h = harness(PUZZLE_LEVELS[19]);
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'sky-rune').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 700, 335);
+  interactAt(h, 2150, 335);
+  interactAt(h, 3650, 335);
+  interactAt(h, 4250, 330);
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.states.get('fjord-gate'), 1);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Roots of Yggdrasil seats two distinct root weights and preserves both in a save', () => {
+  const h = harness(PUZZLE_LEVELS[20]);
+  h.player.x = 2450 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-a').revealMs > 0);
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-b').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 2200, 340);
+  interactAt(h, 2300, 330);
+  interactAt(h, 2650, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4150, 335);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('west-root-weight'), 1);
+  assert.equal(h.puzzles.states.get('west-root-plate'), true);
+  assert.equal(h.puzzles.states.get('east-root-weight'), 1);
+  assert.equal(h.puzzles.states.get('east-root-plate'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[20]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+});
+
+test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal', () => {
+  const h = harness(PUZZLE_LEVELS[21]);
+  h.player.x = 2500 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'fjord-rune-c').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 700, 335);
+  interactAt(h, 1500, 335);
+  interactAt(h, 2500, 335);
+
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-aurora-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 3650, 330);
+  interactAt(h, 2850, 340);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('root-anchor'), 1);
+  assert.equal(h.puzzles.states.get('root-cradle'), true);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.isComplete(), true);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});
