@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createLevel } from '../../src/worlds/levels.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 
-test('the first five worlds use distinct authored-length puzzle levels', () => {
-  for (let number = 1; number <= 15; number += 1) {
+test('the first sixteen campaign levels use distinct authored-length puzzle levels', () => {
+  for (let number = 1; number <= 16; number += 1) {
     const level = createLevel(number);
     assert.equal(level.width, 4800);
     assert.ok(level.puzzle?.devices?.length, `level ${number} should define puzzle devices`);
@@ -34,7 +34,7 @@ test('Kelp Forest levels use individual authored layouts and data-driven puzzles
 });
 
 test('later campaign levels keep their existing expanded world width', () => {
-  const level = createLevel(16);
+  const level = createLevel(17);
   assert.equal(level.width, GAME_CONFIG.physics.worldWidth);
   assert.equal(level.puzzle, null);
 });
@@ -65,8 +65,21 @@ test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle lin
   assert.equal(createLevel(15).puzzle.bossWeakness.windowMs, 1900);
 });
 
+test('Pressure Stations uses its authored Hadal layout and valid current network', () => {
+  const level = createLevel(16);
+  assert.equal(level.width, 4800);
+  assert.equal(level.puzzle.id, 'pressure-stations');
+  assert.equal(new Set(level.puzzle.devices.map(item => item.id)).size, level.puzzle.devices.length);
+  for (const requirement of level.puzzle.required) {
+    assert.ok(level.puzzle.devices.some(item => item.id === requirement.deviceId));
+  }
+  for (const current of level.puzzle.currents) {
+    assert.ok(level.puzzle.devices.some(item => item.id === current.when.deviceId));
+  }
+});
+
 test('puzzle device areas are kept clear of the authored enemy spawn points', () => {
-  for (let number = 1; number <= 15; number += 1) {
+  for (let number = 1; number <= 16; number += 1) {
     const level = createLevel(number);
     for (const spawn of level.enemySpawnPoints) {
       assert.ok(spawn.platform >= 0 && spawn.platform < level.platforms.length, `level ${number} enemy should reference a valid platform`);
