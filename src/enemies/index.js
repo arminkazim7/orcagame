@@ -4,6 +4,7 @@
 import { getDifficulty, enemyCountFor, DIFFICULTIES } from './difficulty.js';
 import { createEnemy, createProjectile, createParticle } from './entities.js';
 import { BOSS_DEFS, createBoss, runBossPattern, DEFEAT_ANIMATION_DURATION } from './bosses.js';
+import { drawBossSprite } from './BossSprites.js';
 
 export { DIFFICULTIES, BOSS_DEFS };
 
@@ -715,6 +716,9 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       if (close) g.closePath();
       g.fill(); g.stroke();
     };
+    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8));
+    const spriteDrawn = drawBossSprite(g, boss, anim);
+    if (!spriteDrawn) {
     g.fillStyle = body;
     g.strokeStyle = detail;
     stroke(3);
@@ -852,7 +856,6 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
         break;
       }
     }
-    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8));
     // Signature silhouette pieces: each named guardian gets a readable identity,
     // not just a recolored member of its archetype family.
     g.save();
@@ -960,6 +963,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       g.beginPath(); g.ellipse(0, -hh * .04, hw * .36, hh * .34, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
     }
     g.restore();
+    } // end procedural boss body; sprite and shared combat effects remain above it.
 
     // Ascendant forms carry orbiting motes; their phase-two aura intensifies.
     if (boss.phase === 2) {
@@ -1002,6 +1006,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     }
 
     // Face: expressive eyes, brow ridges and a visible jaw/mouth on every boss.
+    if (!spriteDrawn) {
     g.fillStyle = boss.def.eyeColor;
     g.beginPath(); g.ellipse(-boss.w*.18,-hh*.2,7,10,-.18,0,Math.PI*2); g.fill();
     g.beginPath(); g.ellipse(boss.w*.12,-hh*.2,7,10,.18,0,Math.PI*2); g.fill();
@@ -1012,6 +1017,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.beginPath(); g.moveTo(-hw*.28,hh*.22); g.quadraticCurveTo(0,hh*.43,hw*.28,hh*.22); g.stroke();
     g.fillStyle = '#f7f2dc';
     g.beginPath(); g.moveTo(-hw*.12,hh*.25); g.lineTo(-hw*.06,hh*.38); g.lineTo(0,hh*.26); g.lineTo(hw*.06,hh*.38); g.lineTo(hw*.12,hh*.25); g.closePath(); g.fill();
+    }
     g.restore();
 
     // Attack rhythm telegraph: the core and orbiting sparks tighten as the next move approaches.
