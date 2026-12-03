@@ -261,7 +261,7 @@ The shared implementation lives in `src/worlds/PuzzleSystem.js` and `src/worlds/
 - Objective title and mechanism progress are displayed during play.
 
 ### Deliberate limitations still requiring follow-up
-- Step-position movable weights are currently repositioned through interaction; they are not yet full rigid-body objects that can be pushed by swimming or carried by currents.
+- Movable weights support simple swim-pushing and current-driven movement between authored stops; full rigid-body/platform collision, inertia, stacking and general object physics remain future work.
 - Current zones currently influence players, not puzzle objects or creatures. There is no full fluid/water-level simulation.
 - Glowfish currently follow sequence progress on a scripted route; they are not yet freely steerable by a lure or independently simulated fish AI.
 - Light beams are authored segments gated by mirror orientation; there is not yet geometric ray tracing, occlusion, or arbitrary mirror reflection.
