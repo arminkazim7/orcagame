@@ -1,6 +1,6 @@
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const validState = (device, value) => {
-  if (device.type === 'toggle' || device.type === 'activate') return typeof value === 'boolean';
+  if (device.type === 'toggle' || device.type === 'activate' || device.type === 'plate') return typeof value === 'boolean';
   if (device.pushable && value === -1) return true;
   const limit = device.type === 'rotate' ? 4 : device.positions ?? device.stops?.length ?? 3;
   return Number.isInteger(value) && value >= 0 && value < limit;
@@ -25,7 +25,7 @@ export class PuzzleSystem {
   start(config = null) {
     this.config = config;
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0 }));
-    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (item.type === 'toggle' || item.type === 'activate' ? false : 0)]));
+    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate'].includes(item.type) ? false : 0)]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
     this.sequenceProgress = 0;
@@ -69,6 +69,7 @@ export class PuzzleSystem {
     }
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
+    this.#updatePressurePlates(actors);
     this.#refreshCompletion(true);
   }
 
@@ -78,7 +79,7 @@ export class PuzzleSystem {
   #nearest(player) {
     let best = null, bestDistance = Infinity;
     for (const item of this.devices) {
-      if (!this.#visible(item)) continue;
+      if (item.type === 'plate' || !this.#visible(item)) continue;
       const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item));
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
@@ -193,6 +194,20 @@ export class PuzzleSystem {
     }
   }
 
+  #updatePressurePlates(actors) {
+    for (const plate of this.devices.filter(item => item.type === 'plate')) {
+      const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
+      const left = platePosition.x - width / 2, top = platePosition.y - height / 2;
+      const objectPressed = this.devices.some(item => item.pushable && (!plate.linkedObject || plate.linkedObject === item.id) && (() => {
+        const position = this.objectPositions.get(item.id), objectWidth = item.w ?? 48, objectHeight = item.h ?? 38;
+        return position.x + objectWidth / 2 > left && position.x - objectWidth / 2 < left + width &&
+          position.y + objectHeight / 2 > top && position.y - objectHeight / 2 < top + height;
+      })());
+      const playerPressed = plate.acceptPlayer && actors.some(({ player }) => player && player.x < left + width && player.x + player.width > left && player.y < top + height && player.y + player.height > top);
+      this.states.set(plate.id, Boolean(objectPressed || playerPressed));
+    }
+  }
+
   #refreshCompletion(emit) {
     if (!this.config) { this.completed = true; return; }
     const next = (this.config.required ?? []).every(item => this.states.get(item.deviceId) === item.value);
@@ -283,6 +298,7 @@ export class PuzzleSystem {
       ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
       if (item.type === 'rotate') ctx.rect(-17, -17, 34, 34);
       else if (item.type === 'move') ctx.rect(-19, -13, 38, 26);
+      else if (item.type === 'plate') ctx.rect(-(item.w ?? 84) / 2, -(item.h ?? 28) / 2, item.w ?? 84, item.h ?? 28);
       else ctx.arc(0, 0, 19, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
       ctx.fillStyle = color; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
