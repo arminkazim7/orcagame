@@ -17,7 +17,7 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 - `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
-- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–9. Levels 10–21 retain the existing expansion path.
+- `src/worlds/levels.js` uses each authored 4,800px layout directly for all 21 regular campaign levels; the legacy five-section expansion is no longer used for those levels.
 
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
 
