@@ -30,8 +30,12 @@ export class PowerUpManager {
     const previous = this.active;
     // Bubble Shell overlays the current size upgrade. Size pickups replace only
     // the size tier; all pickups refresh the independent one-hit shield.
-    if (id !== 'bubble-shell') this.active = id;
-    else if (!this.active) this.active = id;
+    if (id !== 'bubble-shell') {
+      const currentIsSizeUpgrade = isSizeUpgrade(this.active);
+      const incomingIsWeaker = isSizeUpgrade(id) && currentIsSizeUpgrade &&
+        DEFINITIONS[id].size < DEFINITIONS[this.active].size;
+      if (!incomingIsWeaker) this.active = id;
+    } else if (!this.active) this.active = id;
     this.protectionHits = 1;
     if (this.player?.applyPowerUp) this.player.applyPowerUp(id);
     this.#applyToPlayer();
