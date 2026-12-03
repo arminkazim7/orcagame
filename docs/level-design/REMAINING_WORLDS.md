@@ -10,7 +10,7 @@
 - Prefer environmental dependencies over key hunts: change a world state to open the route.
 - Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, authored beam feedback, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
 - A proposed mechanic is not implemented merely because it appears in this plan. See the [Mechanic Backlog](MECHANIC_BACKLOG.md).
-- Levels 10–21 still use the legacy expanded layout path. Their puzzle plan must be paired with an individual spatial-layout pass before visual sign-off.
+- Levels 10–15 now use individual authored 4,800px layouts. Levels 16–21 still need their layout pass before visual sign-off.
 
 ## World 4 — Kelp Forest
 
@@ -76,13 +76,13 @@
 
 **Spatial composition:** Blue Crevasse shows the exit beacon through translucent ice; Mirror Alcove teaches quarter-turn alignment; Shatter Gallery contains a sonar-revealed passage and second mirror; Beacon Hall shows three beam segments converging on the seal.
 
-**Puzzle chain:** pulse sonar to reveal the side passage → rotate the first mirror to align the authored beam → swim around the gallery and rotate the second mirror → set the final reflector → all beam links brighten and the seal opens.
+**Puzzle chain:** pulse sonar from the central gallery to reveal the frost receiver in the side passage → rotate the shore and blue-cavern mirrors to brighten their authored beam links → activate the receiver → align the aurora mirror → the final beam brightens and the seal opens.
 
 **Optional secret:** Aim one reflector at a secondary receiver to illuminate a collectible alcove; the main route remains recoverable.
 
 **Hazards and recovery:** Slow frost wisps patrol outside mirror alcoves. Mirrors snap to four readable orientations and may always be re-aimed.
 
-**Runtime fit:** Implementable with rotatable devices, sonar reveals and authored beam feedback. Real optical reflection, refraction through ice and ray occlusion are backlog items.
+**Runtime fit:** Implemented with rotatable devices, a sonar-revealed receiver and authored beam feedback. Real optical reflection, refraction through ice and ray occlusion remain backlog items.
 
 ### Level 14 — Drifting Ice Fields
 **Role:** Teach movable-object routing in a more open environment.
@@ -91,13 +91,13 @@
 
 **Spatial composition:** Floe Nursery shows three marked floes and matching moorings; Crossing Current carries one floe toward a visible stop; Shelter Pocket contains a second floe and a return current; Mooring Basin displays three cradles and the sealed crossing gate.
 
-**Puzzle chain:** move the first floe through authored stops → toggle the crossing current to bring the second floe out of its pocket → move the third floe to its matching stop → each linked cradle registers its own floe → the gate opens when all three are in place.
+**Puzzle chain:** open each crossing-current valve → its bounded current lane carries only the floe in that basin toward its authored mooring → each linked cradle registers its own floe → the gate opens when all three moorings are occupied.
 
 **Optional secret:** A temporary current diversion exposes a quiet ice cave with a collectible.
 
 **Hazards and recovery:** Use slow, predictable current changes and broad swim lanes. Floes need authored bounds and recovery stops; do not require free-form rigid-body stacking.
 
-**Runtime fit:** Needs extension or a constrained prototype. Existing step-position objects and linked-weight plates may support a simplified version, but three independently linked objects and sensors need verification. Real drifting ice physics, collisions and momentum are backlog items.
+**Runtime fit:** Implemented as three independent step-position objects, three exact `linkedObject` pressure plates and three separately gated current lanes. The runtime already supports object identity, bounds, authored stops and save/restore; natural ice drift, collision and momentum remain backlog items.
 
 ### Level 15 — Aurora Vault
 **Role:** Combine reflection, sonar discovery and multi-step environmental state as the world capstone.
@@ -106,13 +106,13 @@
 
 **Spatial composition:** Aurora Threshold frames a sealed door under a ribbon of light; Prism Gallery contains rotatable reflectors; Hidden Ice Archive has a sonar-revealed receiver; Thermal Chamber has two toggles controlling safe vent channels; Vault Arena displays three prism emblems around the guardian.
 
-**Puzzle chain:** reveal the archive receiver with sonar → align the first and second prisms → open the thermal channel to clear frost from the final prism → align the last reflector → three emblems light and the vault opens → defeat the guardian.
+**Puzzle chain:** reveal and activate the hidden archive receiver with sonar → activate the low, vault and crown beacons in their visible pulse order → align the prism wheel → the three aurora links brighten and the vault opens → challenge the Ice Leviathan.
 
 **Optional secret:** A fourth beam route lights a hidden aurora mural and collectible without being required.
 
 **Hazards and recovery:** Thermal bursts are telegraphed with safe gaps. Prism orientations persist and can be reconfigured; frost-clear toggles are reversible.
 
-**Runtime fit:** A simplified version is implementable with sonar, rotate/toggle devices and authored beam feedback. Temperature simulation, refraction and multi-stage boss prism stations are backlog items.
+**Runtime fit:** Implemented with sonar reveal, an ordered beacon sequence, a rotatable prism wheel, authored beam feedback and the existing timed sonar boss-core window. Temperature simulation, refraction and multi-stage boss prism stations remain backlog items.
 
 ## World 6 — Hadal Depths
 
@@ -227,12 +227,12 @@
 
 ## Implementation sequence
 
-1. **Completed in this implementation pass:** author data-driven puzzle definitions for Levels 10–12 and use their individual 4,800px layouts directly.
-2. Author Levels 13, 15 and 16 next; these exercise sonar, reflectors and current routing with low new-system risk.
-3. Prototype Level 14's three-floe version only after verifying unique movable-object/sensor linking and recovery.
-4. Add a reusable pulse-phase primitive before making Level 17's timing gameplay-critical.
+1. **Completed:** author data-driven puzzle definitions and individual 4,800px layouts for Levels 10–12.
+2. **Completed in this pass:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
+3. Implement Level 16 Pressure Stations using existing toggle/current/sonar primitives and give it an individual layout.
+4. Add a reusable pulse-phase primitive before making Level 17's smoker rhythm gameplay-critical.
 5. Author Levels 18–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
-6. Replace legacy repeated layout expansion for Levels 13–21 with individually authored regions before visual sign-off.
+6. Replace legacy repeated layout expansion for Levels 16–21 with individually authored regions before visual sign-off.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 
 ## Definition of done for Levels 10–21
