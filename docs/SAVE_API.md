@@ -57,7 +57,7 @@ The portable JSON includes:
 - Top-level difficulty and cheat-unlock flag
 - Progression: configured level count, current/unlocked/completed levels, Easy/Hard records, permanent Gold levels, boss unlock/defeat records, Orcalord unlock, bonus-campaign unlock, completed echo stages and final-stage completion
 - Score, lives, death count and recovery level-start coordinates
-- Active power-up and protection-hit count
+- Active power-up and protection-hit count (including Double Shot firing mode; Double Shot remains active after its shield is consumed)
 - Active checkpoint
 - Next bonus-life threshold and already-awarded thresholds
 - Gameplay snapshot: active world/encounter state and player position/physics/animation fields
