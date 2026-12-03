@@ -74,7 +74,7 @@ export class LevelRenderer {
     ctx.fillStyle = '#174f61';
     ctx.fillRect(level.exit.x + 10, level.exit.y + 10, level.exit.w - 20, level.exit.h - 10);
     for (const item of level.collectibles) this.#drawCollectible(ctx, item, world.collectibleState.has(item.id));
-    world.player.render(ctx);
+    for (const player of world.players ?? [world.player]) player.render(ctx);
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
     ctx.restore();
   }

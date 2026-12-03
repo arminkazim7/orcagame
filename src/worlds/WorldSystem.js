@@ -8,6 +8,7 @@ const { gameplay: TUNING, physics: PHYSICS, progression: CAMPAIGN } = GAME_CONFI
 const overlaps = (a, x, y, w, h) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
 const intersects = (a, b) => overlaps(a, b.x, b.y, b.w, b.h);
 const allBadgeIds = () => Array.from({ length: CAMPAIGN.totalLevels }, (_, i) => i + 1);
+const COOP_SPAWN_SPACING = 72; // px between the two players at a level start or checkpoint
 
 /** Owns the active level lifecycle and composes player, enemies, bosses and progression. */
 export class WorldSystem {
@@ -36,7 +37,34 @@ export class WorldSystem {
     this.encounters = new EncounterSystem(events);
     this.renderer = new LevelRenderer();
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
-    this.playerCombatant = {
+    // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
+    this.slots = [this.#createSlot(player, null, powerUps, 0)];
+    this.playerCombatant = this.slots[0].combatant;
+    this.unsubscribers = [
+      events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
+      events.on('enemy.stomped', event => {
+        const stomper = (this.slots[event?.playerIndex ?? 0] ?? this.slots[0]).player;
+        stomper.vy = -300; stomper.grounded = false;
+      }),
+      // Progression can emit boss.defeated independently; only the active level's boss completes it.
+      events.on('boss.defeated', event => { if (this.level?.boss && (!event?.bossId || event.bossId === this.level.boss.id)) this.#completeLevel(this.level.boss.id); }),
+      events.on('player.recovered', () => {
+        // All lives are shared, so recovery puts every player back at the checkpoint together.
+        for (const slot of this.slots) {
+          if (slot.index > 0) { slot.player.recover?.(); slot.powerUps?.clearPowerUp?.('all-lives-lost'); }
+          this.#respawnAtStart(TUNING.respawn, { useCheckpoint: true }, slot);
+        }
+      })
+    ];
+  }
+
+  #createSlot(player, input, powerUps, index) {
+    const slot = { index, player, input, powerUps, combatant: null };
+    // Player 1's freeze timer stays on the world (existing API); others keep their own.
+    if (index === 0) Object.defineProperty(slot, 'fall', { get: () => this.fallRecoveryMs, set: value => { this.fallRecoveryMs = value; } });
+    else slot.fall = 0;
+    slot.combatant = {
+      index,
       getBounds: () => ({ x: player.x, y: player.y, w: player.width, h: player.height }),
       get x() { return player.x; },
       get y() { return player.y; },
@@ -46,14 +74,33 @@ export class WorldSystem {
       isInvulnerable: () => player.invulnerabilityMs > 0,
       onDamaged: (amount, source) => player.takeDamage({ emitEvent: false, source })
     };
-    this.unsubscribers = [
-      events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
-      events.on('enemy.stomped', () => { this.player.vy = -300; this.player.grounded = false; }),
-      // Progression can emit boss.defeated independently; only the active level's boss completes it.
-      events.on('boss.defeated', event => { if (this.level?.boss && (!event?.bossId || event.bossId === this.level.boss.id)) this.#completeLevel(this.level.boss.id); }),
-      events.on('player.recovered', () => this.#respawnAtStart(TUNING.respawn, { useCheckpoint: true }))
-    ];
+    return slot;
+  }
 
+  /** Every active player, in slot order (one in single player, two in co-op). */
+  get players() { return this.slots.map(slot => slot.player); }
+  get coopActive() { return this.slots.length > 1; }
+
+  /** Add (or remove, with null) the second player: { player, input, powerUps }. */
+  setCoop(coop) {
+    this.slots.length = 1;
+    if (coop) this.slots.push(this.#createSlot(coop.player, coop.input, coop.powerUps ?? null, 1));
+    if (this.level) this.alignCoop();
+  }
+
+  /** Stand the extra players next to the main player (after loading a save or switching mode). */
+  alignCoop() {
+    const lead = this.slots[0].player;
+    for (const slot of this.slots.slice(1)) {
+      const { player } = slot;
+      player.x = Math.max(0, Math.min((this.level?.width ?? Infinity) - player.width, lead.x + slot.index * COOP_SPAWN_SPACING));
+      player.y = lead.y; player.vx = 0; player.vy = 0; player.grounded = lead.grounded;
+      player.alive = true; player.shootWasDown = false; player.projectiles?.clear?.();
+      if (this.level) player.physics.gravity = this.level.gravity;
+      player.physics.resetTransientState?.();
+      player.setInvulnerable(TUNING.levelStartInvulnerableMs);
+      slot.fall = 0;
+    }
   }
 
   get levelLabel() {
@@ -64,30 +111,44 @@ export class WorldSystem {
     return level.number;
   }
 
-  #playerBounds() {
-    const rect = this.#playerRect, player = this.player;
+  #playerBounds(player = this.player) {
+    const rect = this.#playerRect;
     rect.x = player.x; rect.y = player.y; rect.w = player.width; rect.h = player.height;
     return rect;
   }
 
-  #respawnAtStart({ invulnerableMs, freezeMs }, { useCheckpoint = false } = {}) {
+  #respawnAtStart({ invulnerableMs, freezeMs }, { useCheckpoint = false } = {}, slot = this.slots[0]) {
     if (!this.level) return;
-    const level = this.level;
+    const level = this.level, player = slot.player;
     const checkpoint = useCheckpoint ? this.checkpoints?.serialize?.() : null;
-    let x = level.start.x, floor = null;
+    const offset = slot.index * COOP_SPAWN_SPACING;
+    let x = level.start.x + offset, floor = null;
     if (checkpoint && (checkpoint.level == null || checkpoint.level === level.number)) {
-      const feet = checkpoint.y + this.player.height - 2;
-      floor = level.platforms.filter(platform => checkpoint.x + this.player.width > platform.x && checkpoint.x < platform.x + platform.w && platform.y >= feet).sort((a,b)=>a.y-b.y)[0] ?? null;
-      if (floor) x = checkpoint.x;
+      const checkpointX = checkpoint.x + offset;
+      const feet = checkpoint.y + player.height - 2;
+      floor = level.platforms.filter(platform => checkpointX + player.width > platform.x && checkpointX < platform.x + platform.w && platform.y >= feet).sort((a,b)=>a.y-b.y)[0] ?? null;
+      if (floor) x = checkpointX;
     }
-    if (!floor) floor = level.platforms.find(platform => !platform.oneWay && x + this.player.width > platform.x && x < platform.x + platform.w) ?? null;
-    this.player.x = x;
-    this.player.y = floor ? floor.y - this.player.height : level.start.y;
-    this.player.vx = 0; this.player.vy = 0;
-    this.player.grounded = Boolean(floor);
-    this.player.physics.resetTransientState?.();
-    this.player.setInvulnerable(invulnerableMs);
-    this.fallRecoveryMs = freezeMs;
+    if (!floor) floor = level.platforms.find(platform => !platform.oneWay && x + player.width > platform.x && x < platform.x + platform.w) ?? null;
+    player.x = x;
+    player.y = floor ? floor.y - player.height : level.start.y;
+    player.vx = 0; player.vy = 0;
+    player.grounded = Boolean(floor);
+    player.physics.resetTransientState?.();
+    player.setInvulnerable(invulnerableMs);
+    slot.fall = freezeMs;
+  }
+
+  /** After a fall in co-op, rejoin the partner if they stand on solid ground; otherwise use the checkpoint. */
+  #respawnAfterFall(slot) {
+    const partner = this.slots.find(other => other !== slot && other.player.grounded && other.player.alive && other.fall <= 0);
+    if (!partner) return this.#respawnAtStart(TUNING.voidFall, {}, slot);
+    const { player } = slot;
+    player.x = partner.player.x; player.y = partner.player.y;
+    player.vx = 0; player.vy = 0; player.grounded = true;
+    player.physics.resetTransientState?.();
+    player.setInvulnerable(TUNING.voidFall.invulnerableMs);
+    slot.fall = TUNING.voidFall.freezeMs;
   }
 
   startLevel(number) { return this.#startLevelData(createLevel(number),false); }
@@ -118,21 +179,26 @@ export class WorldSystem {
     this.checkpoints.clear();
     this.lives.levelStart = { ...level.start };
     this.powerUps?.clearPowerUp?.('level-start');
-    this.player.sizeScale = 1;
-    this.player.jumpScale = 1;
-    this.player.activePowerUp = null;
-    this.player.protectionHits = 0;
-    this.player.physics.resetTransientState?.();
-    this.player.x = level.start.x;
-    this.player.y = level.start.y - (this.player.height - 43);
-    this.player.vx = 0;
-    this.player.vy = 0;
-    this.player.grounded = false;
-    this.player.alive = true;
-    this.player.projectiles.clear();
-    this.player.physics.gravity = level.gravity;
-    this.player.physics.resetTransientState?.();
-    this.player.setInvulnerable(TUNING.levelStartInvulnerableMs);
+    for (const slot of this.slots) {
+      const { player } = slot;
+      if (slot.index > 0) slot.powerUps?.clearPowerUp?.('level-start');
+      player.sizeScale = 1;
+      player.jumpScale = 1;
+      player.activePowerUp = null;
+      player.protectionHits = 0;
+      player.physics.resetTransientState?.();
+      player.x = level.start.x + slot.index * COOP_SPAWN_SPACING;
+      player.y = level.start.y - (player.height - 43);
+      player.vx = 0;
+      player.vy = 0;
+      player.grounded = false;
+      player.alive = true;
+      player.projectiles.clear();
+      player.physics.gravity = level.gravity;
+      player.physics.resetTransientState?.();
+      player.setInvulnerable(TUNING.levelStartInvulnerableMs);
+      slot.fall = 0;
+    }
     this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null, finalStage:isFinal });
     this.encounters.spawnEnemies({
       level: number,
@@ -158,35 +224,21 @@ export class WorldSystem {
     if (!this.level || this.completed || state.gameplay.paused) return;
     this.elapsed += dt;
     const level = this.level;
-    // Briefly freeze player physics after a void respawn. This prevents an
-    // immediate second fall while the collision state settles at the spawn floor.
-    if (this.fallRecoveryMs > 0) {
-      this.fallRecoveryMs = Math.max(0, this.fallRecoveryMs - dt * 1000);
-      this.player.vx = 0;
-      this.player.vy = 0;
-      this.player.grounded = true;
-    } else {
-      this.player.update(dt, input, level.platforms, {
-        projectileBounds: { left: 0, right: level.width }
-      });
-    }
-    // Enforce the level's authored ceiling for every playable character. Swimming upward
-    // stops at the same world-space boundary regardless of camera position or canvas size.
-    if (this.player.y < level.upperBound) {
-      this.player.y = level.upperBound;
-      if (this.player.vy < 0) this.player.vy = 0;
-    }
-    this.player.x = Math.max(0, Math.min(level.width - this.player.width, this.player.x));
+    this.slots[0].input = input;
+    for (const slot of this.slots) this.#movePlayer(slot, dt, level);
+    // The camera follows whoever is furthest ahead; in co-op the others are kept on screen.
+    const lead = this.slots.reduce((best, slot) => (slot.player.x > best.x ? slot.player : best), this.slots[0].player);
     this.cameraX = Math.max(0, Math.min(level.width - GAME_CONFIG.canvas.width,
-      this.player.x - GAME_CONFIG.canvas.width * TUNING.cameraLead));
+      lead.x - GAME_CONFIG.canvas.width * TUNING.cameraLead));
     state.gameplay.cameraX = this.cameraX;
     // Campaign levels are side-scrolling and have no vertical traversal; keep the ground near the viewport bottom.
     this.cameraY = 0;
+    if (this.coopActive) this.#keepPlayersOnScreen();
 
-    // The boss encounter begins only when the player reaches the arena boundary.
+    // The boss encounter begins only when a player reaches the arena boundary.
     // Until then the boss does not exist and cannot patrol or attack from off-screen.
     if (level.boss && !this.bossEncounterStarted &&
-        this.player.x + this.player.width >= level.boss.arena.x) {
+        this.slots.some(slot => slot.player.x + slot.player.width >= level.boss.arena.x)) {
       this.encounters.spawnBoss({
         bossId: level.boss.id,
         difficulty: this.progression.difficulty,
@@ -198,61 +250,25 @@ export class WorldSystem {
 
     const world = {
       player: this.playerCombatant,
+      players: this.slots.map(slot => slot.combatant),
       platforms: level.platforms,
-      playerProjectiles: this.player.projectiles.items,
+      playerProjectiles: this.#playerProjectiles(),
       gravity: level.gravity,
       bounds: { w: level.width, h: level.height }
     };
     this.encounters.updateEnemies(dt, world);
     if (level.boss) this.encounters.updateBoss(dt, world);
 
-    // Authored hazards deal ordinary combat damage through the shared event bus.
-    for (const hazard of level.hazards ?? []) {
-      if (this.player.invulnerabilityMs > 0 || !intersects(this.#playerBounds(), hazard)) continue;
-      if (this.player.takeDamage({ emitEvent: false, source: 'hazard' })) {
-        this.events.emit('player.damaged', { amount: 1, source: 'hazard', hazardId: hazard.id, applied: true });
-      }
-      break;
-    }
-
-    // A void fall costs a life and uses the same safe, timed respawn path as recovery.
-    if (this.player.y > PHYSICS.groundY + PHYSICS.fallMargin) {
-      this.events.emit('player.damaged', { amount: 1, source: 'fall', applied: true });
-      this.#respawnAtStart(TUNING.voidFall);
-    }
-
-    // Enemies are solid obstacles: stop horizontal player movement at their sides.
-    // Stomped/dead enemies and upward bounce motion are intentionally not blocked.
-    for (const enemy of this.encounters.getEnemiesForCollision()) {
-      if (enemy.dead || !overlaps(this.#playerBounds(), enemy.x, enemy.y, enemy.w, enemy.h)) continue;
-      if (this.player.vy < 0) continue;
-      const playerRight = this.player.x + this.player.width;
-      const enemyRight = enemy.x + enemy.w;
-      const centerPlayer = this.player.x + this.player.width / 2;
-      const centerEnemy = enemy.x + enemy.w / 2;
-      if (this.player.vx >= 0 && centerPlayer <= centerEnemy) this.player.x = enemy.x - this.player.width;
-      else if (this.player.vx <= 0 && centerPlayer >= centerEnemy) this.player.x = enemyRight;
-      else if (playerRight > enemy.x && this.player.x < enemyRight) this.player.x = centerPlayer < centerEnemy ? enemy.x - this.player.width : enemyRight;
-      this.player.vx = 0;
-    }
-
-
-    for (const item of level.collectibles) {
-      if (this.collectibleState.has(item.id)) continue;
-      if (!overlaps(this.#playerBounds(), item.x, item.y, 30, 30)) continue;
-      this.collectibleState.add(item.id);
-      if (item.type === 'badge') {
-        const badges = this.profile?.badges ?? [];
-        if (!badges.includes(item.badgeId)) { badges.push(item.badgeId); this.events.emit('badge.collected', { level: level.number, badgeId: item.badgeId }); }
-        this.#checkBonusUnlock(badges);
-      } else if (item.type === 'powerup') this.powerUps.collectPowerUp(item.powerUp);
-      else if (item.type === 'life') this.lives.collectBonusLife(item);
-      else if (item.type === 'checkpoint') this.checkpoints.activateCheckpoint({ id: item.id, x: item.x, y: item.y - this.player.height, level: level.number });
+    for (const slot of this.slots) {
+      this.#applyHazards(slot, level);
+      this.#checkVoidFall(slot);
+      this.#blockAtEnemies(slot.player);
+      this.#collectItems(slot, level);
     }
 
     const boss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
     const exit = level.exit;
-    const atExit = intersects(this.#playerBounds(), exit);
+    const atExit = this.slots.some(slot => intersects(this.#playerBounds(slot.player), exit));
     if (atExit && (!level.boss || boss?.defeatEventSent)) this.#completeLevel(level.boss?.id ?? null);
 
     this.hudElapsed += dt;
@@ -263,6 +279,96 @@ export class WorldSystem {
         difficulty: this.progression.difficulty,
         bossHealth: boss && !boss.defeated ? boss.health / boss.maxHealth * 100 : null
       });
+    }
+  }
+
+  #movePlayer(slot, dt, level) {
+    const { player } = slot;
+    // Briefly freeze player physics after a void respawn. This prevents an
+    // immediate second fall while the collision state settles at the spawn floor.
+    if (slot.fall > 0) {
+      slot.fall = Math.max(0, slot.fall - dt * 1000);
+      player.vx = 0;
+      player.vy = 0;
+      player.grounded = true;
+    } else {
+      player.update(dt, slot.input, level.platforms, {
+        projectileBounds: { left: 0, right: level.width }
+      });
+    }
+    // Enforce the level's authored ceiling for every playable character. Swimming upward
+    // stops at the same world-space boundary regardless of camera position or canvas size.
+    if (player.y < level.upperBound) {
+      player.y = level.upperBound;
+      if (player.vy < 0) player.vy = 0;
+    }
+    player.x = Math.max(0, Math.min(level.width - player.width, player.x));
+  }
+
+  /** Co-op: nobody can be left behind or run off the front of the screen. */
+  #keepPlayersOnScreen() {
+    const left = this.cameraX, right = this.cameraX + GAME_CONFIG.canvas.width;
+    for (const { player } of this.slots) {
+      if (player.x < left) { player.x = left; if (player.vx < 0) player.vx = 0; }
+      else if (player.x + player.width > right) { player.x = right - player.width; if (player.vx > 0) player.vx = 0; }
+    }
+  }
+
+  #playerProjectiles() {
+    if (this.slots.length === 1) return this.player.projectiles.items;
+    return this.slots.flatMap(slot => slot.player.projectiles.items);
+  }
+
+  // Authored hazards deal ordinary combat damage through the shared event bus.
+  #applyHazards(slot, level) {
+    const { player } = slot;
+    for (const hazard of level.hazards ?? []) {
+      if (player.invulnerabilityMs > 0 || !intersects(this.#playerBounds(player), hazard)) continue;
+      if (player.takeDamage({ emitEvent: false, source: 'hazard' })) {
+        this.events.emit('player.damaged', { amount: 1, source: 'hazard', hazardId: hazard.id, playerIndex: slot.index, applied: true });
+      }
+      break;
+    }
+  }
+
+  // A void fall costs a life and uses the same safe, timed respawn path as recovery.
+  #checkVoidFall(slot) {
+    if (slot.player.y <= PHYSICS.groundY + PHYSICS.fallMargin) return;
+    this.events.emit('player.damaged', { amount: 1, source: 'fall', playerIndex: slot.index, applied: true });
+    if (this.coopActive) this.#respawnAfterFall(slot);
+    else this.#respawnAtStart(TUNING.voidFall, {}, slot);
+  }
+
+  // Enemies are solid obstacles: stop horizontal player movement at their sides.
+  // Stomped/dead enemies and upward bounce motion are intentionally not blocked.
+  #blockAtEnemies(player) {
+    for (const enemy of this.encounters.getEnemiesForCollision()) {
+      if (enemy.dead || !overlaps(this.#playerBounds(player), enemy.x, enemy.y, enemy.w, enemy.h)) continue;
+      if (player.vy < 0) continue;
+      const playerRight = player.x + player.width;
+      const enemyRight = enemy.x + enemy.w;
+      const centerPlayer = player.x + player.width / 2;
+      const centerEnemy = enemy.x + enemy.w / 2;
+      if (player.vx >= 0 && centerPlayer <= centerEnemy) player.x = enemy.x - player.width;
+      else if (player.vx <= 0 && centerPlayer >= centerEnemy) player.x = enemyRight;
+      else if (playerRight > enemy.x && player.x < enemyRight) player.x = centerPlayer < centerEnemy ? enemy.x - player.width : enemyRight;
+      player.vx = 0;
+    }
+  }
+
+  #collectItems(slot, level) {
+    const { player } = slot;
+    for (const item of level.collectibles) {
+      if (this.collectibleState.has(item.id)) continue;
+      if (!overlaps(this.#playerBounds(player), item.x, item.y, 30, 30)) continue;
+      this.collectibleState.add(item.id);
+      if (item.type === 'badge') {
+        const badges = this.profile?.badges ?? [];
+        if (!badges.includes(item.badgeId)) { badges.push(item.badgeId); this.events.emit('badge.collected', { level: level.number, badgeId: item.badgeId }); }
+        this.#checkBonusUnlock(badges);
+      } else if (item.type === 'powerup') (slot.powerUps ?? this.powerUps).collectPowerUp(item.powerUp);
+      else if (item.type === 'life') this.lives.collectBonusLife(item);
+      else if (item.type === 'checkpoint') this.checkpoints.activateCheckpoint({ id: item.id, x: item.x, y: item.y - player.height, level: level.number });
     }
   }
 
@@ -386,6 +492,7 @@ export class WorldSystem {
     this.player.invulnerabilityMs = 0;
     this.player.shootWasDown = false;
     this.player.projectiles?.clear?.();
+    this.alignCoop(); // extra players are not saved: stand them beside the restored player
     this.encounters.restoreEncounter(snapshot.encounter);
     return true;
   }

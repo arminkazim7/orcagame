@@ -9,6 +9,7 @@ import { createUIManager } from './ui/index.js';
 import { WorldSystem } from './worlds/WorldSystem.js';
 import { bindWorldEvents } from './ui/bindWorldEvents.js';
 import { FixedStepper } from './engine/FixedStepper.js';
+import { createCoopPlayer } from './player/CoopPlayer.js';
 import { createInputController, resolveKey, codeForEvent, PREVENT_DEFAULT_CODES } from './input/controls.js';
 
 const { totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES } = GAME_CONFIG.progression;
@@ -22,6 +23,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const input2 = createInputController();
   const input = createInputController({ linked: [input2] }); // releasing player 1's keys releases player 2's too
   let playerCount = 1;
+  let coop = null; // player 2 (created the first time two-player mode is chosen)
   let world = null;
   let ui = null;
   const gameplayInfo = () => ({ level: world.levelLabel, world: world.level.world.name });
@@ -78,6 +80,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
         player.y = Math.min(player.y, GAME_CONFIG.physics.groundY - player.height);
         player.physics.resetTransientState?.();
         player.shootWasDown = false;
+        world.alignCoop(); // player 2 is not saved: stand them beside the restored player
         ui?.showGameplay?.(gameplayInfo());
         ui?.updateHUD?.({ ...gameplayInfo(), difficulty: progression.difficulty });
       } else {
@@ -104,8 +107,19 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     }
     onInput?.(action);
   };
-  const runtime = { get profile() { return playerProfile; }, get player() { return player; }, get state() { return state; }, get progression() { return progression; }, get score() { return score; }, get lives() { return lives; }, get powerUps() { return powerUps; }, get saves() { return saves; }, get audio() { return audio; }, get world() { return world; } };
+  const runtime = { get profile() { return playerProfile; }, get player() { return player; }, get state() { return state; }, get progression() { return progression; }, get score() { return score; }, get lives() { return lives; }, get powerUps() { return powerUps; }, get saves() { return saves; }, get audio() { return audio; }, get world() { return world; }, get playerCount() { return playerCount; }, get player2() { return coop?.player ?? null; }, setPlayerCount: count => setPlayerCount(count) };
   world = new WorldSystem({ canvas, player, state, events: bus, progression, score, lives, powerUps, checkpoints, profile: playerProfile });
+  /** One player (default) or local two-player co-op on a shared keyboard. */
+  const setPlayerCount = count => {
+    const wanted = count === 2 ? 2 : 1;
+    if (wanted === playerCount) return playerCount;
+    if (wanted === 2) coop ??= createCoopPlayer({ events: bus, first: player });
+    playerCount = wanted;
+    input.releaseAll();
+    world.setCoop(wanted === 2 ? { player: coop.player, input: input2, powerUps: coop.powerUps } : null);
+    bus.emit('players.changed', { count: playerCount });
+    return playerCount;
+  };
   const startLevel = level => { input.releaseAll(); const result = world.startLevel(level); onStartLevel?.(level); return result; };
   const startBonusLevel=index=>{input.releaseAll();const result=world.startBonusLevel(index);onStartBonusLevel?.(index);return result;};
   const startFinalLevel=()=>{input.releaseAll();return world.startFinalLevel();};
@@ -175,10 +189,11 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     config: GAME_CONFIG, state, events: bus, player, profile: playerProfile, checkpoints, powerUps, lives, score, progression, saves, audio, ui, input, world,
     startLevel,
     startBonusLevel, startFinalLevel,
+    get playerCount() { return playerCount; }, get player2() { return coop?.player ?? null; }, setPlayerCount, input2,
     registerSystem(system) { if (!system || typeof system !== 'object') throw new TypeError('System must be an object'); systems.push(system); return () => { const i = systems.indexOf(system); if (i >= 0) systems.splice(i,1); }; },
     start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; stepper.reset(); raf = requestAnimationFrame(frame); return true; },
     stop() { running = false; if (raf !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf); raf = null; previous = null; input.releaseAll(); },
     async unlockAudio() { return audio?.unlockAudio(); },
-    dispose() { this.stop(); keyTarget?.removeEventListener('keydown', onKeyDown, { capture: true }); keyTarget?.removeEventListener('keyup', onKeyUp, { capture: true }); blurTarget?.removeEventListener('blur', onBlur); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); unbindUi(); world.dispose(); ui?.dispose?.(); audio?.dispose?.(); bus.clear(); }
+    dispose() { this.stop(); keyTarget?.removeEventListener('keydown', onKeyDown, { capture: true }); keyTarget?.removeEventListener('keyup', onKeyUp, { capture: true }); blurTarget?.removeEventListener('blur', onBlur); if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange); unbindUi(); world.dispose(); coop?.dispose(); ui?.dispose?.(); audio?.dispose?.(); bus.clear(); }
   };
 }
