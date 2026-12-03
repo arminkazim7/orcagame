@@ -27,6 +27,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('hollow-anemone', 'activate', 3300, 340, 'Lantern hollow anemone'),
       device('garden-lantern', 'activate', 4100, 315, 'Light the garden lantern', { requiresSequence: true })
     ],
+    schools: [{ id: 'glowfish-school', x: 430, y: 275, speed: 145, route: [{ x: 700, y: 345 }, { x: 2100, y: 350 }, { x: 3300, y: 340 }, { x: 4100, y: 315 }] }],
     required: all('blue-anemone', 'crosscurrent-anemone', 'hollow-anemone', 'garden-lantern')
   },
   3: {
@@ -45,6 +46,11 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('gallery-mirror', 'rotate', 2180, 340, 'Gallery mirror', { target: 3 }),
       device('court-mirror', 'rotate', 3630, 340, 'Guardian statue', { target: 2 })
     ],
+    beams: [
+      { deviceId: 'forecourt-mirror', target: 1, from: { x: 180, y: 235 }, to: { x: 760, y: 340 } },
+      { deviceId: 'gallery-mirror', target: 3, from: { x: 760, y: 340 }, to: { x: 2180, y: 340 } },
+      { deviceId: 'court-mirror', target: 2, from: { x: 2180, y: 340 }, to: { x: 3630, y: 340 } }
+    ],
     required: [
       { deviceId: 'forecourt-mirror', value: 1 },
       { deviceId: 'gallery-mirror', value: 3 },
@@ -57,11 +63,16 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('reservoir-gate', 'toggle', 720, 340, 'Lower reservoir sluice'),
       device('west-current-gate', 'toggle', 1900, 340, 'West current valve'),
       device('east-waterwheel-gate', 'toggle', 3050, 340, 'East waterwheel sluice'),
-      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3 })
+      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] })
+    ],
+    currents: [
+      { x: 1050, y: 285, w: 760, h: 170, vx: 115, vy: 0, when: { deviceId: 'reservoir-gate', value: true } },
+      { x: 1950, y: 285, w: 760, h: 170, vx: -130, vy: 0, when: { deviceId: 'west-current-gate', value: true } },
+      { x: 2850, y: 285, w: 720, h: 170, vx: 145, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } }
     ],
     required: [
       { deviceId: 'reservoir-gate', value: true },
-      { deviceId: 'west-current-gate', value: false },
+      { deviceId: 'west-current-gate', value: true },
       { deviceId: 'east-waterwheel-gate', value: true },
       { deviceId: 'archive-weight', value: 2 }
     ]
@@ -69,11 +80,12 @@ export const PUZZLE_LEVELS = Object.freeze({
   6: {
     id: 'colossus-sanctuary', title: 'Awaken the Colossus',
     devices: [
-      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2 }),
+      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
       device('observatory-mirror', 'rotate', 2300, 330, 'Focus the observatory mirror', { target: 2 }),
       device('engine-valve-a', 'toggle', 3400, 340, 'Open the first pressure valve'),
       device('engine-valve-b', 'toggle', 3900, 340, 'Open the second pressure valve')
     ],
+    beams: [{ deviceId: 'observatory-mirror', target: 2, from: { x: 1750, y: 205 }, to: { x: 2300, y: 330 } }],
     required: [
       { deviceId: 'weight-gallery', value: 1 },
       { deviceId: 'observatory-mirror', value: 2 },
@@ -98,6 +110,11 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('basalt-baffle-b', 'rotate', 2180, 340, 'Second basalt baffle', { target: 3 }),
       device('crystal-regulator', 'activate', 3300, 330, 'Activate the crystal regulator'),
       device('rift-vent', 'rotate', 4080, 340, 'Final vent deflector', { target: 2 })
+    ],
+    currents: [
+      { x: 560, y: 280, w: 850, h: 180, vx: 110, vy: 0, when: { deviceId: 'basalt-baffle-a', value: 1 } },
+      { x: 1850, y: 280, w: 850, h: 180, vx: -120, vy: 0, when: { deviceId: 'basalt-baffle-b', value: 3 } },
+      { x: 3000, y: 280, w: 850, h: 180, vx: 135, vy: 0, when: { deviceId: 'crystal-regulator', value: true } }
     ],
     required: [
       { deviceId: 'basalt-baffle-a', value: 1 },
