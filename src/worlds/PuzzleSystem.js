@@ -46,6 +46,7 @@ export class PuzzleSystem {
     if (!this.config) return;
     for (const item of this.devices) item.revealMs = Math.max(0, item.revealMs - dt * 1000);
     this.nearby = null;
+    this.#updateSchools(dt);
     for (const actor of actors) {
       const player = actor.player;
       const input = actor.input;
@@ -62,16 +63,42 @@ export class PuzzleSystem {
       if (sonar && !sonarWasHeld) this.#pulseSonar(player);
       this.sonarHeld.set(actor.index ?? 0, sonar);
     }
+    this.#applyCurrents(dt, actors);
     this.#refreshCompletion(true);
   }
 
   #visible(item) { return !item.hidden || item.revealMs > 0 || this.states.get(item.id) === true; }
 
+  #position(item) { return item.stops?.[this.states.get(item.id)] ?? { x: item.x, y: item.y }; }
+
   #nearest(player) {
     let best = null, bestDistance = Infinity;
+    for (const beam of this.config.beams ?? []) {
+      const aligned = this.states.get(beam.deviceId) === beam.target;
+      ctx.save(); ctx.globalAlpha = aligned ? 0.95 : 0.22;
+      ctx.strokeStyle = aligned ? '#fff4a8' : '#9db7c7'; ctx.lineWidth = aligned ? 5 : 3;
+      ctx.shadowColor = '#fff4a8'; ctx.shadowBlur = aligned ? 14 : 0;
+      ctx.beginPath(); ctx.moveTo(beam.from.x, beam.from.y); ctx.lineTo(beam.to.x, beam.to.y); ctx.stroke(); ctx.restore();
+    }
+    for (const current of this.config.currents ?? []) {
+      const active = !current.when || this.states.get(current.when.deviceId) === current.when.value;
+      ctx.save(); ctx.globalAlpha = active ? 0.45 : 0.12; ctx.strokeStyle = '#9cecff'; ctx.lineWidth = 3;
+      for (let x = current.x + 38; x < current.x + current.w - 20; x += 95) {
+        const y = current.y + current.h / 2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sign(current.vx || 1) * 28, y - Math.sign(current.vy || 0) * 8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + Math.sign(current.vx || 1) * 28, y - Math.sign(current.vy || 0) * 8); ctx.lineTo(x + Math.sign(current.vx || 1) * 16, y - Math.sign(current.vy || 0) * 15); ctx.lineTo(x + Math.sign(current.vx || 1) * 16, y + Math.sign(current.vy || 0) * 1); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const school of this.schools) {
+      ctx.save(); ctx.translate(school.x, school.y); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
+      for (let i = 0; i < 5; i++) { const offset = (i - 2) * 15; ctx.beginPath(); ctx.ellipse(offset, Math.sin((school.x + i * 19) * 0.015) * 5, 7, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(offset - 5, 0); ctx.lineTo(offset - 11, -4); ctx.lineTo(offset - 11, 4); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
     for (const item of this.devices) {
       if (!this.#visible(item)) continue;
-      const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, item);
+      const position = this.#position(item);
+      const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, position);
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
     return best;
@@ -108,11 +135,38 @@ export class PuzzleSystem {
     const range = this.config.sonarRange ?? 680;
     let revealed = 0;
     for (const item of this.devices) {
-      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, item) > range) continue;
+      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range) continue;
       item.revealMs = 4200;
       revealed += 1;
     }
     this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: player.x + player.width / 2, y: player.y + player.height / 2, revealed });
+  }
+
+  #updateSchools(dt) {
+    for (const school of this.schools) {
+      const routeIndex = Math.min(this.sequenceProgress, school.route.length - 1);
+      const target = school.route[routeIndex];
+      if (!target) continue;
+      const dx = target.x - school.x, dy = target.y - school.y;
+      const length = Math.hypot(dx, dy);
+      const step = (school.speed ?? 115) * dt;
+      if (length <= step || length < 1) { school.x = target.x; school.y = target.y; }
+      else { school.x += dx / length * step; school.y += dy / length * step; }
+    }
+  }
+
+  #applyCurrents(dt, actors) {
+    for (const current of this.config.currents ?? []) {
+      if (current.when && this.states.get(current.when.deviceId) !== current.when.value) continue;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player || !distance({ x: player.x, y: player.y, w: player.width, h: player.height }, { x: current.x + current.w / 2, y: current.y + current.h / 2 }) < Math.hypot(current.w, current.h) / 2 + 70) continue;
+        const overlaps = player.x < current.x + current.w && player.x + player.width > current.x && player.y < current.y + current.h && player.y + player.height > current.y;
+        if (!overlaps) continue;
+        player.vx = Math.max(-300, Math.min(300, player.vx + (current.vx ?? 0) * dt));
+        player.vy = Math.max(-260, Math.min(260, player.vy + (current.vy ?? 0) * dt));
+      }
+    }
   }
 
   #refreshCompletion(emit) {
@@ -165,7 +219,8 @@ export class PuzzleSystem {
       const active = state === true || (typeof state === 'number' && state === (item.target ?? 1));
       const color = active ? '#8df4c7' : '#f5c879';
       ctx.save();
-      ctx.translate(item.x, item.y);
+      const position = this.#position(item);
+      ctx.translate(position.x, position.y);
       ctx.globalAlpha = item.hidden ? Math.min(1, item.revealMs / 700) : 1;
       ctx.shadowColor = color;
       ctx.shadowBlur = active ? 16 : 7;
@@ -194,7 +249,8 @@ export class PuzzleSystem {
       ctx.fillStyle = '#f5fbff';
       ctx.font = 'bold 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('E  INTERACT', this.nearby.x, this.nearby.y - 52);
+      const position = this.#position(this.nearby);
+      ctx.fillText('E  INTERACT', position.x, position.y - 52);
       ctx.restore();
     }
   }
