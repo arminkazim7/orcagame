@@ -394,5 +394,92 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'engine-heart', value: true }
     ],
     bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 }
+  },
+  19: {
+    id: 'rune-fjords', title: 'Restore the Three Fjord Runes', sonarRange: 900,
+    sequence: ['shore-rune', 'tide-rune', 'sky-rune'],
+    devices: [
+      device('shore-rune', 'activate', 700, 335, 'Shore rune'),
+      device('tide-rune', 'activate', 2150, 335, 'Tide rune'),
+      device('sky-rune', 'activate', 3650, 335, 'Hidden sky rune', { hidden: true }),
+      device('fjord-gate', 'rotate', 4250, 330, 'Align the fjord gate', { target: 1, requiresSequence: true })
+    ],
+    beams: [{ deviceId: 'fjord-gate', target: 1, from: { x: 3650, y: 205 }, to: { x: 4250, y: 330 } }],
+    currents: [{ x: 2600, y: 280, w: 700, h: 180, vx: 105, vy: 0, when: { deviceId: 'tide-rune', value: true } }],
+    required: [
+      { deviceId: 'shore-rune', value: true },
+      { deviceId: 'tide-rune', value: true },
+      { deviceId: 'sky-rune', value: true },
+      { deviceId: 'fjord-gate', value: 1 }
+    ]
+  },
+  20: {
+    id: 'roots-of-yggdrasil', title: 'Reconnect the World Roots', sonarRange: 900,
+    sequence: ['hidden-root-rune-a', 'hidden-root-rune-b'],
+    devices: [
+      device('west-root-weight', 'move', 850, 345, 'Seat the western root weight', {
+        positions: 2, target: 1, pushable: true, w: 52, h: 42,
+        bounds: { minX: 790, maxX: 1200, minY: 300, maxY: 420 },
+        stops: [{ x: 850, y: 345 }, { x: 1200, y: 345 }]
+      }),
+      device('west-root-plate', 'plate', 1200, 345, 'Western root cradle', { w: 104, h: 50, linkedObject: 'west-root-weight' }),
+      device('root-current-valve', 'toggle', 2200, 340, 'Open the World Tree current'),
+      device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', { hidden: true }),
+      device('hidden-root-rune-b', 'activate', 2650, 330, 'Second hidden root rune', { hidden: true }),
+      device('east-root-weight', 'move', 3300, 345, 'Seat the eastern root weight', {
+        positions: 2, target: 1, pushable: true, w: 52, h: 42,
+        bounds: { minX: 3240, maxX: 3600, minY: 300, maxY: 420 },
+        stops: [{ x: 3300, y: 345 }, { x: 3600, y: 345 }]
+      }),
+      device('east-root-plate', 'plate', 3600, 345, 'Eastern root cradle', { w: 104, h: 50, linkedObject: 'east-root-weight' }),
+      device('world-tree-mirror', 'rotate', 4150, 335, 'Focus the World Tree mirror', { target: 2 })
+    ],
+    beams: [{ deviceId: 'world-tree-mirror', target: 2, from: { x: 2650, y: 205 }, to: { x: 4150, y: 335 } }],
+    currents: [
+      { x: 760, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } },
+      { x: 3160, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } }
+    ],
+    required: [
+      { deviceId: 'west-root-weight', value: 1 },
+      { deviceId: 'west-root-plate', value: true },
+      { deviceId: 'root-current-valve', value: true },
+      { deviceId: 'hidden-root-rune-a', value: true },
+      { deviceId: 'hidden-root-rune-b', value: true },
+      { deviceId: 'east-root-weight', value: 1 },
+      { deviceId: 'east-root-plate', value: true },
+      { deviceId: 'world-tree-mirror', value: 2 }
+    ]
+  },
+  21: {
+    id: 'ragnarok-sanctum', title: 'Unseal the Ragnarok Sanctum', sonarRange: 900,
+    sequence: ['fjord-rune-a', 'fjord-rune-b', 'fjord-rune-c'],
+    devices: [
+      device('fjord-rune-a', 'activate', 700, 335, 'First fjord rune'),
+      device('fjord-rune-b', 'activate', 1500, 335, 'Second fjord rune'),
+      device('fjord-rune-c', 'activate', 2500, 335, 'Hidden sky rune', { hidden: true }),
+      device('root-valve', 'toggle', 2850, 340, 'Open the World Root current'),
+      device('root-anchor', 'move', 3000, 345, 'Seat the final root anchor', {
+        positions: 2, target: 1, pushable: true, w: 56, h: 46,
+        bounds: { minX: 2940, maxX: 3400, minY: 295, maxY: 425 },
+        stops: [{ x: 3000, y: 345 }, { x: 3400, y: 345 }]
+      }),
+      device('root-cradle', 'plate', 3400, 345, 'Sanctum root cradle', { w: 108, h: 52, linkedObject: 'root-anchor' }),
+      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', { hidden: true }),
+      device('sanctum-wheel', 'rotate', 4250, 330, 'Align the Ragnarok wheel', { target: 2 })
+    ],
+    beams: [{ deviceId: 'sanctum-wheel', target: 2, from: { x: 2500, y: 205 }, to: { x: 4250, y: 330 } }],
+    currents: [{ x: 2940, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-valve', value: true } }],
+    required: [
+      { deviceId: 'fjord-rune-a', value: true },
+      { deviceId: 'fjord-rune-b', value: true },
+      { deviceId: 'fjord-rune-c', value: true },
+      { deviceId: 'root-valve', value: true },
+      { deviceId: 'root-anchor', value: 1 },
+      { deviceId: 'root-cradle', value: true },
+      { deviceId: 'hidden-aurora-receiver', value: true },
+      { deviceId: 'sanctum-wheel', value: 2 }
+    ],
+    bossWeakness: { label: 'Frost Jotunn rune heart', windowMs: 1600 }
   }
+
 });
