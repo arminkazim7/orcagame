@@ -68,7 +68,8 @@ export const PUZZLE_LEVELS = Object.freeze({
     currents: [
       { x: 1050, y: 285, w: 760, h: 170, vx: 115, vy: 0, when: { deviceId: 'reservoir-gate', value: true } },
       { x: 1950, y: 285, w: 760, h: 170, vx: -130, vy: 0, when: { deviceId: 'west-current-gate', value: true } },
-      { x: 2850, y: 285, w: 720, h: 170, vx: 145, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } }
+      { x: 2850, y: 285, w: 720, h: 170, vx: 145, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } },
+      { x: 3800, y: 280, w: 420, h: 175, vx: 130, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } }
     ],
     required: [
       { deviceId: 'reservoir-gate', value: true },
