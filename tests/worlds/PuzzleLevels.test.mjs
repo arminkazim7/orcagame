@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createLevel } from '../../src/worlds/levels.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 
-test('the first sixteen campaign levels use distinct authored-length puzzle levels', () => {
-  for (let number = 1; number <= 16; number += 1) {
+test('the first seventeen campaign levels use distinct authored-length puzzle levels', () => {
+  for (let number = 1; number <= 17; number += 1) {
     const level = createLevel(number);
     assert.equal(level.width, 4800);
     assert.ok(level.puzzle?.devices?.length, `level ${number} should define puzzle devices`);
@@ -34,7 +34,7 @@ test('Kelp Forest levels use individual authored layouts and data-driven puzzles
 });
 
 test('later campaign levels keep their existing expanded world width', () => {
-  const level = createLevel(17);
+  const level = createLevel(18);
   assert.equal(level.width, GAME_CONFIG.physics.worldWidth);
   assert.equal(level.puzzle, null);
 });
@@ -78,8 +78,22 @@ test('Pressure Stations uses its authored Hadal layout and valid current network
   }
 });
 
+test('Black Smoker Fields defines a valid periodic phase and direct authored layout', () => {
+  const level = createLevel(17);
+  assert.equal(level.width, 4800);
+  assert.equal(level.puzzle.id, 'black-smoker-fields');
+  assert.equal(level.puzzle.phases.length, 1);
+  const phaseIds = new Set(level.puzzle.phases.map(phase => phase.id));
+  for (const current of level.puzzle.currents) {
+    if (current.when?.phaseId) assert.ok(phaseIds.has(current.when.phaseId));
+    if (current.when?.deviceId) assert.ok(level.puzzle.devices.some(item => item.id === current.when.deviceId));
+  }
+  const plate = level.puzzle.devices.find(item => item.id === 'smoker-cradle');
+  assert.ok(level.puzzle.devices.some(item => item.id === plate.linkedObject && item.pushable));
+});
+
 test('puzzle device areas are kept clear of the authored enemy spawn points', () => {
-  for (let number = 1; number <= 16; number += 1) {
+  for (let number = 1; number <= 17; number += 1) {
     const level = createLevel(number);
     for (const spawn of level.enemySpawnPoints) {
       assert.ok(spawn.platform >= 0 && spawn.platform < level.platforms.length, `level ${number} enemy should reference a valid platform`);
