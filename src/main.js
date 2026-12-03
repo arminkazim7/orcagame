@@ -9,32 +9,19 @@ import { createUIManager } from './ui/index.js';
 import { WorldSystem } from './worlds/WorldSystem.js';
 import { bindWorldEvents } from './ui/bindWorldEvents.js';
 import { FixedStepper } from './engine/FixedStepper.js';
+import { createInputController, resolveKey, codeForEvent, PREVENT_DEFAULT_CODES } from './input/controls.js';
 
 const { totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES } = GAME_CONFIG.progression;
 const FIXED_STEP = GAME_CONFIG.physics.maxStep;
 const MAX_FRAME_TIME = 1 / 15; // slower than 15 fps runs in slow motion instead of jumping
 const PALETTE_HEX = { classic: '#101820', midnight: '#142d50', teal: '#075b62', rose: '#553448', gold: '#56451b' };
-const CONTROL_NAMES = ['left', 'right', 'jump', 'down', 'shoot', 'dropThrough'];
-const CONTROL_ALIASES = { ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 'left', ArrowRight: 'right', KeyD: 'right', d: 'right', D: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', w: 'jump', W: 'jump', ArrowDown: 'down', KeyS: 'down', s: 'down', S: 'down', KeyX: 'shoot', KeyF: 'shoot', x: 'shoot', X: 'shoot', f: 'shoot', F: 'shoot' };
-const KEY_ACTIONS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down', KeyX: 'shoot', KeyF: 'shoot' };
-const KEY_FALLBACK = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ' ': 'Space', a: 'KeyA', A: 'KeyA', d: 'KeyD', D: 'KeyD', w: 'KeyW', W: 'KeyW', s: 'KeyS', S: 'KeyS', x: 'KeyX', X: 'KeyX', f: 'KeyF', F: 'KeyF' };
-const PREVENT_DEFAULT_CODES = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 const sanitizeBadges = list => [...new Set((list ?? []).filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_LEVELS))];
-function createInputController() {
-  const controls = Object.fromEntries(CONTROL_NAMES.map(name => [name, false]));
-  const input = {
-    isDown(action) { const key = CONTROL_ALIASES[action] ?? action; return Boolean(controls[key]); },
-    setControl(action, pressed) { if (!Object.hasOwn(controls, action)) return false; controls[action] = Boolean(pressed); if (action === 'dropThrough') { controls.down = Boolean(pressed); controls.jump = Boolean(pressed); } return true; },
-    releaseAll() { for (const action of Object.keys(controls)) controls[action] = false; }
-  };
-  for (const name of CONTROL_NAMES) Object.defineProperty(input, name, { enumerable: true, get: () => controls[name], set: value => { controls[name] = Boolean(value); } });
-  return input;
-}
-
 /** Compose specialist systems around one state/event bus and one animation loop. */
 export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, audioEnabled = true, onStartLevel = null, onStartBonusLevel = null, onMainMenu = null, onInput = null } = {}) {
   const state = createGameState();
-  const input = createInputController();
+  const input2 = createInputController();
+  const input = createInputController({ linked: [input2] }); // releasing player 1's keys releases player 2's too
+  let playerCount = 1;
   let world = null;
   let ui = null;
   const gameplayInfo = () => ({ level: world.levelLabel, world: world.level.world.name });
@@ -129,7 +116,6 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     const keyTarget = typeof document !== 'undefined' ? document : (typeof window !== 'undefined' ? window : null);
   const blurTarget = typeof window !== 'undefined' ? window : keyTarget;
   const isInteractiveTarget = target => Boolean(target?.closest?.('input,textarea,select,[contenteditable="true"]'));
-  const codeFor = event => event.code || (KEY_FALLBACK[event.key] ?? '');
   const onKeyDown = event => {
     if (event.code === 'Escape' && ui && world.level) {
       event.preventDefault();
@@ -142,13 +128,17 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     }
     if (!world.level || world.completed || state.gameplay.paused) return;
     if (isInteractiveTarget(event.target)) return;
-    const code = codeFor(event);
-    const action = KEY_ACTIONS[code];
-    if (!action) return;
-    input.setControl(action, true);
+    const code = codeForEvent(event);
+    const presses = resolveKey(code, playerCount);
+    if (!presses.length) return;
+    for (const { slot, action } of presses) (slot === 0 ? input : input2).setControl(action, true);
     if (PREVENT_DEFAULT_CODES.has(code)) event.preventDefault();
   };
-  const onKeyUp = event => { const action = KEY_ACTIONS[codeFor(event)]; if (action) input.setControl(action, false); };
+  const onKeyUp = event => {
+    // Release under both layouts so a key held while the player count changes can never stick.
+    const code = codeForEvent(event);
+    for (const { slot, action } of [...resolveKey(code, 1), ...resolveKey(code, 2)]) (slot === 0 ? input : input2).setControl(action, false);
+  };
   const onBlur = () => input.releaseAll();
   const onVisibilityChange = () => {
     if (typeof document !== 'undefined' && document.hidden) {

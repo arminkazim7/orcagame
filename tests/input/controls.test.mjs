@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolveKey, createInputController, codeForEvent, COOP_KEYS, SOLO_KEYS } from '../../src/input/controls.js';
+
+test('solo keeps every existing binding on player 1', () => {
+  for (const [code, action] of Object.entries(SOLO_KEYS)) assert.deepEqual(resolveKey(code, 1), [{ slot: 0, action }]);
+  assert.deepEqual(resolveKey('Enter', 1), []);
+});
+
+test('two players split the keyboard with no shared key', () => {
+  const [p1, p2] = COOP_KEYS;
+  assert.deepEqual(Object.keys(p1).filter(key => key in p2), []);
+  assert.deepEqual(resolveKey('KeyA', 2), [{ slot: 0, action: 'left' }]);
+  assert.deepEqual(resolveKey('Space', 2), [{ slot: 0, action: 'jump' }]);
+  assert.deepEqual(resolveKey('ArrowLeft', 2), [{ slot: 1, action: 'left' }]);
+  assert.deepEqual(resolveKey('Enter', 2), [{ slot: 1, action: 'shoot' }]);
+  assert.deepEqual(resolveKey('KeyP', 2), []);
+  for (const map of COOP_KEYS) for (const action of ['left', 'right', 'jump', 'down', 'shoot']) assert.ok(Object.values(map).includes(action), `each player can ${action}`);
+});
+
+test('controllers are independent but release together when linked', () => {
+  const second = createInputController();
+  const first = createInputController({ linked: [second] });
+  first.setControl('left', true); second.setControl('shoot', true);
+  assert.equal(first.isDown('left'), true);
+  assert.equal(second.isDown('left'), false, 'no crosstalk');
+  first.releaseAll();
+  assert.equal(second.isDown('shoot'), false, 'linked controller released too');
+});
+
+test('key codes fall back to the key name for synthetic events', () => {
+  assert.equal(codeForEvent({ code: 'KeyA', key: 'q' }), 'KeyA');
+  assert.equal(codeForEvent({ key: 'a' }), 'KeyA');
+  assert.equal(codeForEvent({ key: 'Enter' }), 'Enter');
+  assert.equal(codeForEvent({ key: '?' }), '');
+});
