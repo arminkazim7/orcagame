@@ -17,6 +17,7 @@ export class PuzzleSystem {
     this.schools = [];
     this.sequenceProgress = 0;
     this.completed = false;
+    this.bossWindowMs = 0;
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
     this.nearby = null;
@@ -30,6 +31,7 @@ export class PuzzleSystem {
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
     this.sequenceProgress = 0;
     this.completed = !config;
+    this.bossWindowMs = 0;
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -37,6 +39,8 @@ export class PuzzleSystem {
   }
 
   isComplete() { return !this.config || this.completed; }
+
+  isBossVulnerable() { return !this.config?.bossWeakness || this.bossWindowMs > 0; }
 
   getProgress() {
     if (!this.config) return { solved: 0, total: 0 };
@@ -46,6 +50,7 @@ export class PuzzleSystem {
 
   update(dt, actors = []) {
     if (!this.config) return;
+    this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
     for (const item of this.devices) item.revealMs = Math.max(0, item.revealMs - dt * 1000);
     this.nearby = null;
     this.#updateSchools(dt);
@@ -121,12 +126,18 @@ export class PuzzleSystem {
   #pulseSonar(player) {
     const range = this.config.sonarRange ?? 680;
     let revealed = 0;
+    let bossWindowOpened = false;
+    if (this.completed && this.config.bossWeakness) {
+      this.bossWindowMs = this.config.bossWeakness.windowMs ?? 1800;
+      bossWindowOpened = true;
+      this.events?.emit?.('boss.weakpointExposed', { puzzleId: this.config.id, windowMs: this.bossWindowMs, label: this.config.bossWeakness.label ?? 'Weak point exposed' });
+    }
     for (const item of this.devices) {
       if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range) continue;
       item.revealMs = 4200;
       revealed += 1;
     }
-    this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: player.x + player.width / 2, y: player.y + player.height / 2, revealed });
+    this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: player.x + player.width / 2, y: player.y + player.height / 2, revealed, bossWindowOpened });
   }
 
   #updateSchools(dt) {

@@ -43,6 +43,7 @@ The following are real runtime behaviours:
 - Beam segments change brightness when their associated rotatable device reaches the target orientation.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
 - Hidden sonar devices appear temporarily when a pulse reaches them.
+- After solving the main puzzle on boss levels 3, 6 and 9, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
 - Puzzle completion prevents further interaction, so a solved mechanism cannot accidentally be undone.
 
 The following are intentionally not claimed as complete:
@@ -51,6 +52,6 @@ The following are intentionally not claimed as complete:
 - Glowfish are scripted route followers, not independently steerable creature AI.
 - Light segments are authored visual links, not ray-traced reflections with occlusion.
 - Linked-object pressure plates detect configured pushable weights in their sensor area. General collision-based pressure/weight sensors for arbitrary objects and players are not yet available.
-- Boss vulnerability phases are not yet driven by individual puzzle stations.
+- Bosses at the end of Levels 3, 6 and 9 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
 
 When extending these systems, implement the complete loop: input/interaction, world simulation, visual feedback, recovery/reset, save validation, and automated tests. Keep each new mechanic data-driven so designers can compose it without adding level-specific branches to `WorldSystem`.

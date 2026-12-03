@@ -183,3 +183,24 @@ test('saved puzzle state rejects mismatched or inconsistent data', () => {
   const invalid = { id: 'validation-test', states: { switch: false }, objects: {}, sequenceProgress: 0, completed: true };
   assert.throws(() => h.puzzles.validateSnapshot(invalid), /inconsistent/);
 });
+
+
+test('sonar exposes an early-world boss weak point only after its puzzle is solved', () => {
+  const h = harness({
+    id: 'boss-window-test',
+    bossWeakness: { label: 'Test core', windowMs: 900 },
+    devices: [{ id: 'heart', type: 'activate', x: 45, y: 12, label: 'Heart' }],
+    required: [{ deviceId: 'heart', value: true }]
+  });
+  h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), false);
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  h.controls.interact = false; h.tick();
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+  h.controls.sonar = false; h.tick();
+  for (let i = 0; i < 60; i++) h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), false);
+});
