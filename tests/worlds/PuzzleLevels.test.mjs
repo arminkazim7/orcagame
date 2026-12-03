@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLevel } from '../../src/worlds/levels.js';
-import { GAME_CONFIG } from '../../src/game-config.js';
 
-test('the first eighteen campaign levels use distinct authored-length puzzle levels', () => {
-  for (let number = 1; number <= 18; number += 1) {
+test('all twenty-one campaign levels use distinct authored-length puzzle levels', () => {
+  for (let number = 1; number <= 21; number += 1) {
     const level = createLevel(number);
     assert.equal(level.width, 4800);
     assert.ok(level.puzzle?.devices?.length, `level ${number} should define puzzle devices`);
@@ -33,7 +32,7 @@ test('Kelp Forest levels use individual authored layouts and data-driven puzzles
   assert.equal(createLevel(12).puzzle.bossWeakness.windowMs, 2200);
 });
 
-test('later campaign levels keep their existing expanded world width', () => {
+test('', () => {
   const level = createLevel(19);
   assert.equal(level.width, GAME_CONFIG.physics.worldWidth);
   assert.equal(level.puzzle, null);
@@ -106,8 +105,31 @@ test('Abyssal Engine uses its authored layout and gates the Hadal Sovereign', ()
   }
 });
 
+test('Nordic Realms levels use authored layouts and distinct rune/object puzzle chains', () => {
+  const expected = new Map([
+    [19, 'rune-fjords'],
+    [20, 'roots-of-yggdrasil'],
+    [21, 'ragnarok-sanctum']
+  ]);
+  for (const [number, puzzleId] of expected) {
+    const level = createLevel(number);
+    assert.equal(level.width, 4800);
+    assert.equal(level.puzzle.id, puzzleId);
+    assert.equal(level.exit.x + level.exit.w <= level.width, true);
+    assert.equal(new Set(level.puzzle.devices.map(item => item.id)).size, level.puzzle.devices.length);
+    for (const requirement of level.puzzle.required) {
+      assert.ok(level.puzzle.devices.some(item => item.id === requirement.deviceId), `level ${number} requirement references a real device`);
+    }
+    for (const plate of level.puzzle.devices.filter(item => item.type === 'plate')) {
+      assert.ok(level.puzzle.devices.some(item => item.id === plate.linkedObject && item.pushable), `level ${number} plate links to its own pushable object`);
+    }
+  }
+  assert.equal(createLevel(21).puzzle.bossWeakness.windowMs, 1600);
+  assert.equal(createLevel(20).puzzle.devices.filter(item => item.pushable).length, 2);
+});
+
 test('puzzle device areas are kept clear of the authored enemy spawn points', () => {
-  for (let number = 1; number <= 18; number += 1) {
+  for (let number = 1; number <= 21; number += 1) {
     const level = createLevel(number);
     for (const spawn of level.enemySpawnPoints) {
       assert.ok(spawn.platform >= 0 && spawn.platform < level.platforms.length, `level ${number} enemy should reference a valid platform`);
