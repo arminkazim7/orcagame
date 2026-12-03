@@ -139,7 +139,8 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     required: all('echo-anchor', 'current-anchor', 'light-anchor'),
     bossWeakness: { label: 'Abyss Emperor echo core', windowMs: 1500 }
-  }  10: {
+  },
+  10: {
     id: 'tangled-forest', title: 'Open the Three Root Gates',
     sequence: ['seedling-bud', 'side-root-switch', 'heart-root-gate'],
     devices: [
