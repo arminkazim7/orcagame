@@ -12,14 +12,19 @@ export class Projectiles {
     if (this.elapsed < this.cooldown) return null;
     this.elapsed = 0;
     const scale = orca.sizeScale ?? 1;
-    const projectile = {
-      x: orca.facing > 0 ? orca.x + orca.width + 2 : orca.x - 10,
-      y: orca.y + orca.height * 0.48,
-      vx: this.speed * orca.facing,
-      radius: this.radius * Math.max(1, scale * 0.8),
-      damage: 1,
-      alive: true
-    };
+    const x = orca.facing > 0 ? orca.x + orca.width + 2 : orca.x - 10;
+    const y = orca.y + orca.height * 0.48;
+    const createProjectile = (verticalVelocity = 0, verticalOffset = 0) => ({
+      x, y: y + verticalOffset, vx: this.speed * orca.facing, vy: verticalVelocity,
+      radius: this.radius * Math.max(1, scale * 0.8), damage: 1, alive: true
+    });
+    if (orca.doubleShot) {
+      const upper = createProjectile(-65, -3);
+      const lower = createProjectile(65, 3);
+      this.items.push(upper, lower);
+      return upper;
+    }
+    const projectile = createProjectile();
     this.items.push(projectile);
     return projectile;
   }
@@ -29,6 +34,7 @@ export class Projectiles {
     this.elapsed += dt * 1000;
     for (const p of this.items) {
       p.x += p.vx * dt;
+      p.y += (p.vy ?? 0) * dt;
       if (bounds && (p.x < bounds.left || p.x > bounds.right)) p.alive = false;
     }
     this.items = this.items.filter(p => p.alive && !p.consumed);
