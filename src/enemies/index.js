@@ -114,7 +114,7 @@ function updateEnemyMovement(e, dt, world) {
       else if(e.chaseState==='windup'){e.chaseTimer-=dt;if(e.chaseTimer<=0){const dx=e.chaseTargetX-(e.x+e.w/2),dy=e.chaseTargetY-(e.y+e.h/2),len=Math.hypot(dx,dy)||1;e.chaseVx=dx/len*e.speed*4.4;e.chaseVy=dy/len*e.speed*4.4;e.chaseState='dash';e.chaseTimer=.48;}}
       else {e.x+=e.chaseVx*dt;e.y+=e.chaseVy*dt;e.chaseTimer-=dt;if(e.chaseTimer<=0){e.chaseState='patrol';e.chaseCooldown=3.0;}}
     } else if (e.type === 'undertowEel') {
-      const player = world.player.getBounds ? world.player.getBounds() : world.player;
+      const player = nearestBounds(world, e);
       if (e.lungeState === 'cruise') {
         e.lungeCooldown -= dt;
         e.x += e.dir * e.speed * 0.55 * dt;
@@ -143,14 +143,14 @@ function updateEnemyMovement(e, dt, world) {
       if (e.blinkState === 'drift') {
         e.x += e.dir*e.speed*dt; e.y += Math.sin(e.t*e.hoverFreq)*e.hoverAmp*dt*8;
         if (e.blinkCooldown <= 0) {
-          const player=world.player.getBounds?world.player.getBounds():world.player;
+          const player=nearestBounds(world, e);
           const dx=player.x+player.w/2-(e.x+e.w/2), dy=player.y+player.h/2-(e.y+e.h/2);
           if (Math.hypot(dx,dy)<e.blinkRange) { e.blinkState='vanish'; e.blinkTimer=0.28; }
         }
       } else {
         e.blinkTimer -= dt;
         if (e.blinkTimer <= 0) {
-          const player=world.player.getBounds?world.player.getBounds():world.player, side=e.dir>=0?-1:1;
+          const player=nearestBounds(world, e), side=e.dir>=0?-1:1;
           e.x=Math.max(e.patrolMin,Math.min(e.patrolMax-e.w,player.x+side*115));
           e.y=Math.max(70,player.y-75); e.blinkState='drift'; e.blinkCooldown=3.2; e.shardTimer=0.16;
         }
@@ -182,6 +182,22 @@ function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+// Co-op support: `world.players` may list several combatants (otherwise just `world.player`).
+// Enemy AI aims at the nearest player; contact and projectile damage can hit any of them.
+const boundsOf = player => (typeof player.getBounds === 'function' ? player.getBounds() : player);
+const playersOf = world => (world.players?.length ? world.players : [world.player]);
+function nearestPlayer(players, from) {
+  if (players.length === 1) return players[0];
+  const cx = from.x + from.w / 2, cy = from.y + from.h / 2;
+  let best = players[0], bestDistance = Infinity;
+  for (const player of players) {
+    const box = boundsOf(player), distance = Math.hypot(box.x + box.w / 2 - cx, box.y + box.h / 2 - cy);
+    if (distance < bestDistance) { best = player; bestDistance = distance; }
+  }
+  return best;
+}
+const nearestBounds = (world, from) => boundsOf(nearestPlayer(playersOf(world), from));
+
 /**
  * Advance enemies: movement, contact damage (with power-up protection via the
  * shared interface), stomp defeat, and player-projectile hit detection.
@@ -189,24 +205,27 @@ function overlaps(a, b) {
  * @param {object} world { player, platforms, playerProjectiles?, gravity?, bounds? }
  */
 function updateEnemies(dt, world) {
-  const { player } = world;
-  const playerBounds = typeof player.getBounds === 'function' ? player.getBounds() : player;
+  const players = playersOf(world);
 
   for (const e of state.enemies) {
     if (e.dead) continue;
     updateEnemyMovement(e, dt, world);
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     e.touchCooldown = Math.max(0, e.touchCooldown - dt);
+    const playerBounds = boundsOf(nearestPlayer(players, e)); // AI target
 
-    // --- Contact damage & stomp ---
-    if (e.touchCooldown <= 0 && overlaps(e, playerBounds)) {
+    // --- Contact damage & stomp (any player can touch an enemy) ---
+    for (const player of players) {
+      if (e.dead || e.touchCooldown > 0) break;
+      const touching = boundsOf(player);
+      if (!overlaps(e, touching)) continue;
       const falling = typeof player.vy === 'number' && player.vy > 0;
-      if (state.stompEnabled && falling && playerBounds.y + playerBounds.h - e.y < e.h * 0.5) {
+      if (state.stompEnabled && falling && touching.y + touching.h - e.y < e.h * 0.5) {
         stompEnemy(e, player); // optional stomp defeat; does not own player bounce physics
       } else if (!(typeof player.isInvulnerable === 'function' && player.isInvulnerable())) {
         // Power-up protection honored through the shared interface.
         e.touchCooldown = state.contactGrace;
-        emitPlayerDamage(world, getDifficulty(e.difficultyKey || 'easy').contactDamage, { source: 'contact', enemyType: e.type });
+        emitPlayerDamage(world, getDifficulty(e.difficultyKey || 'easy').contactDamage, { source: 'contact', enemyType: e.type }, player);
       }
     }
 
@@ -316,7 +335,7 @@ function updateEnemies(dt, world) {
 function stompEnemy(e, player) {
   e.hp = 0;
   defeatEnemy(e, { cause: 'stomp' });
-  state.events.emit('enemy.stomped', { enemyId: e.id, enemyType: e.type });
+  state.events.emit('enemy.stomped', { enemyId: e.id, enemyType: e.type, ...(player?.index !== undefined ? { playerIndex: player.index } : {}) });
 }
 
 /** Apply damage to an enemy; handles defeat effects + event. Exposed per spec. */
@@ -341,12 +360,12 @@ function defeatEnemy(e, meta = {}) {
   state.events.emit('enemy.defeated', { enemyId: e.id, enemyType: e.type, x: e.x, y: e.y, ...meta });
 }
 
-function emitPlayerDamage(world, amount, meta) {
-  const applied = typeof world.player.onDamaged === 'function'
-    ? world.player.onDamaged(amount, meta.source) === true
+function emitPlayerDamage(world, amount, meta, player = world.player) {
+  const applied = typeof player.onDamaged === 'function'
+    ? player.onDamaged(amount, meta.source) === true
     : false;
   // Report only successful damage; invulnerability and protection must not cost lives.
-  if (applied) state.events.emit('player.damaged', { amount, ...meta, applied: true });
+  if (applied) state.events.emit('player.damaged', { amount, ...meta, ...(player.index !== undefined ? { playerIndex: player.index } : {}), applied: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -444,7 +463,7 @@ function updateBoss(dt, world) {
       e.patrolMin = arena.x; e.patrolMax = arena.x + arena.w - e.w;
       state.enemies.push(e);
     },
-    playerBounds: typeof world.player.getBounds === 'function' ? world.player.getBounds() : world.player,
+    playerBounds: nearestBounds(world, boss),
     rng: state.rng,
   });
 
@@ -476,7 +495,7 @@ function getBoss(bossId = state.activeBossId) {
 // ---------------------------------------------------------------------------
 
 function updateProjectiles(dt, world) {
-  const playerBounds = typeof world.player.getBounds === 'function' ? world.player.getBounds() : world.player;
+  const players = playersOf(world);
   const bounds = world.bounds || { w: Infinity, h: Infinity };
 
   for (const p of state.projectiles) {
@@ -490,9 +509,10 @@ function updateProjectiles(dt, world) {
     // Enemy projectiles hit the player (respecting power-up protection).
     if (p.owner === 'enemy' && !p.consumed) {
       const pb = { x: p.x - p.radius, y: p.y - p.radius, w: p.radius * 2, h: p.radius * 2 };
-      if (overlaps(playerBounds, pb) && !(typeof world.player.isInvulnerable === 'function' && world.player.isInvulnerable())) {
+      const victim = players.find(player => overlaps(boundsOf(player), pb) && !(typeof player.isInvulnerable === 'function' && player.isInvulnerable()));
+      if (victim) {
         p.consumed = true;
-        emitPlayerDamage(world, p.damage, { source: 'enemy-projectile' });
+        emitPlayerDamage(world, p.damage, { source: 'enemy-projectile' }, victim);
       }
     }
   }
