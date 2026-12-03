@@ -265,7 +265,7 @@ The shared implementation lives in `src/worlds/PuzzleSystem.js` and `src/worlds/
 - Current zones currently influence players, not puzzle objects or creatures. There is no full fluid/water-level simulation.
 - Glowfish currently follow sequence progress on a scripted route; they are not yet freely steerable by a lure or independently simulated fish AI.
 - Light beams are authored segments gated by mirror orientation; there is not yet geometric ray tracing, occlusion, or arbitrary mirror reflection.
-- Pressure plates are represented by explicit weight-position conditions, not general collision/weight sensors.
+- Linked-object pressure plates detect the configured movable weight; generalized collision/weight sensing remains future work.
 - Coral, anemone, shell, heart and anchor devices use the shared interactable state layer; richer growth/animation and creature ecology remain art/behaviour extensions.
 - Boss arenas are puzzle-gated, but the boss vulnerability phases do not yet consume individual puzzle stations as separate combat mechanics.
 
