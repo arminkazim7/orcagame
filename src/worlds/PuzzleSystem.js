@@ -50,6 +50,8 @@ export class PuzzleSystem {
       const player = actor.player;
       const input = actor.input;
       if (!player || !input) continue;
+      const candidate = this.#nearest(player);
+      if (candidate && (!this.nearby || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, candidate) < distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.nearby))) this.nearby = candidate;
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
       const wasHeld = this.interactHeld.get(actor.index ?? 0) ?? false;
       if (held && !wasHeld) this.#interact(player);
@@ -63,7 +65,7 @@ export class PuzzleSystem {
     this.#refreshCompletion(true);
   }
 
-  #visible(item) { return !item.hidden || item.revealMs > 0; }
+  #visible(item) { return !item.hidden || item.revealMs > 0 || this.states.get(item.id) === true; }
 
   #nearest(player) {
     let best = null, bestDistance = Infinity;
