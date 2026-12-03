@@ -3,6 +3,7 @@ import { GAME_CONFIG } from '../game-config.js';
 import { LevelRenderer } from './LevelRenderer.js';
 import { CombatResolver } from './CombatResolver.js';
 import { EncounterSystem } from '../enemies/index.js';
+import { PuzzleSystem } from './PuzzleSystem.js';
 
 const { gameplay: TUNING, physics: PHYSICS, progression: CAMPAIGN } = GAME_CONFIG;
 const overlaps = (a, x, y, w, h) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
@@ -36,6 +37,7 @@ export class WorldSystem {
     this.fallRecoveryMs = 0;
     this.encounters = new EncounterSystem(events);
     this.renderer = new LevelRenderer();
+    this.puzzles = new PuzzleSystem(events);
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
     this.slots = [this.#createSlot(player, null, powerUps, 0)];
@@ -165,6 +167,7 @@ export class WorldSystem {
     const number=level.number; if(!isBonus)this.progression.setCurrentLevel(number);
     this.encounters.clearEnemies();
     this.level = level;
+    this.puzzles.start(level.puzzle ?? null);
     this.collectibleState = new Set();
     this.completed = false;
     this.bossEncounterStarted = false;
@@ -234,10 +237,11 @@ export class WorldSystem {
     // Campaign levels are side-scrolling and have no vertical traversal; keep the ground near the viewport bottom.
     this.cameraY = 0;
     if (this.coopActive) this.#keepPlayersOnScreen();
+    this.puzzles.update(dt, this.slots.map(slot => ({ index: slot.index, player: slot.player, input: slot.input })));
 
     // The boss encounter begins only when a player reaches the arena boundary.
     // Until then the boss does not exist and cannot patrol or attack from off-screen.
-    if (level.boss && !this.bossEncounterStarted &&
+    if (level.boss && this.puzzles.isComplete() && !this.bossEncounterStarted &&
         this.slots.some(slot => slot.player.x + slot.player.width >= level.boss.arena.x)) {
       this.encounters.spawnBoss({
         bossId: level.boss.id,
@@ -269,7 +273,7 @@ export class WorldSystem {
     const boss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
     const exit = level.exit;
     const atExit = this.slots.some(slot => intersects(this.#playerBounds(slot.player), exit));
-    if (atExit && (!level.boss || boss?.defeatEventSent)) this.#completeLevel(level.boss?.id ?? null);
+    if (atExit && this.puzzles.isComplete() && (!level.boss || boss?.defeatEventSent)) this.#completeLevel(level.boss?.id ?? null);
 
     this.hudElapsed += dt;
     if (this.hudElapsed >= 0.25) {
@@ -425,6 +429,7 @@ export class WorldSystem {
       elapsed: this.elapsed,
       cameraX: this.cameraX,
       completed: this.completed,
+      ...(this.level.puzzle ? { puzzle: this.puzzles.serialize() } : {}),
       collectibles: this.level.collectibles.map(item => ({ id: item.id, collected: this.collectibleState.has(item.id) })),
       encounter: this.encounters.serializeEncounter()
     };
@@ -440,6 +445,11 @@ export class WorldSystem {
       throw new TypeError('Invalid saved world state');
     }
     const expected = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
+    if (expected.puzzle && snapshot.puzzle !== undefined) {
+      const validator = new PuzzleSystem();
+      validator.start(expected.puzzle);
+      validator.validateSnapshot(snapshot.puzzle);
+    } else if (!expected.puzzle && snapshot.puzzle !== undefined) throw new TypeError('Saved puzzle state does not match the active level');
     const expectedItems = new Map(expected.collectibles.map(item => [item.id, item]));
     if (snapshot.collectibles.length !== expected.collectibles.length ||
         snapshot.collectibles.some(item => !item || !expectedItems.has(item.id) || typeof item.collected !== 'boolean') ||
@@ -459,6 +469,7 @@ export class WorldSystem {
   restore(snapshot) {
     if (snapshot == null) {
       this.level = null;
+      this.puzzles.start(null);
       this.collectibleState.clear();
       this.encounters.clearEnemies();
       this.completed = false;
@@ -476,6 +487,8 @@ export class WorldSystem {
     const collected = new Map(snapshot.collectibles.map(item => [item.id, item.collected]));
     this.collectibleState = new Set([...collected].filter(([,isCollected]) => isCollected).map(([id]) => id));
     this.level = level;
+    this.puzzles.start(level.puzzle ?? null);
+    if (snapshot.puzzle) this.puzzles.restore(snapshot.puzzle);
     this.elapsed = snapshot.elapsed;
     this.cameraX = Math.max(0, Math.min(level.width - GAME_CONFIG.canvas.width, snapshot.cameraX));
     this.cameraY = 0;
@@ -508,6 +521,7 @@ export class WorldSystem {
     this.fallRecoveryMs = 0;
     this.state.gameplay.paused = true;
     this.level = null;
+    this.puzzles.start(null);
     this.collectibleState.clear();
     this.encounters.clearEnemies();
   }
