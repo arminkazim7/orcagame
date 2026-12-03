@@ -5,6 +5,8 @@ import { getDifficulty, enemyCountFor, DIFFICULTIES } from './difficulty.js';
 import { createEnemy, createProjectile, createParticle } from './entities.js';
 import { BOSS_DEFS, createBoss, runBossPattern, DEFEAT_ANIMATION_DURATION } from './bosses.js';
 import { drawBossSprite } from './BossSprites.js';
+import { drawEnemySprite } from './EnemySprites.js';
+import './enemyManifests.js';
 
 export { DIFFICULTIES, BOSS_DEFS };
 
@@ -568,7 +570,9 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.strokeStyle = '#243448';
     g.fillStyle = body;
 
-    if (e.type === 'walker') {
+    if (drawEnemySprite(g, e)) {
+      // enemy-sprites: art from the sheet replaces the procedural drawing below.
+    } else if (e.type === 'walker') {
       // Reef crawler: crab shell, pincers and articulated legs.
       g.strokeStyle = '#243448';
       for (const side of [-1, 1]) {
