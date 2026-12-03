@@ -89,6 +89,38 @@ test('sonar reveals hidden devices only within pulse range', () => {
   assert.equal(h.puzzles.isComplete(), true);
 });
 
+
+test('active current volumes influence swimming physics', () => {
+  const h = harness({
+    id: 'current-test',
+    devices: [{ id: 'sluice', type: 'toggle', x: 900, y: 900, label: 'Sluice' }],
+    currents: [{ x: 0, y: 0, w: 120, h: 100, vx: 180, vy: -30 }],
+    required: [{ deviceId: 'sluice', value: true }]
+  });
+  h.tick();
+  assert.ok(h.player.vx > 0);
+  assert.ok(h.player.vy < 0);
+});
+
+test('glowfish school advances along its route as the sequence progresses', () => {
+  const h = harness({
+    id: 'school-test',
+    sequence: ['a', 'b'],
+    devices: [
+      { id: 'a', type: 'activate', x: 45, y: 12, label: 'A' },
+      { id: 'b', type: 'activate', x: 145, y: 12, label: 'B' }
+    ],
+    schools: [{ id: 'school', x: 0, y: 0, route: [{ x: 60, y: 20 }, { x: 160, y: 20 }, { x: 260, y: 20 }], speed: 100 }],
+    required: [{ deviceId: 'a', value: true }, { deviceId: 'b', value: true }]
+  });
+  h.tick();
+  const startX = h.puzzles.schools[0].x;
+  h.controls.interact = true; h.tick();
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.player.x = 130; h.tick();
+  assert.ok(h.puzzles.schools[0].x > startX);
+});
+
 test('saved puzzle state rejects mismatched or inconsistent data', () => {
   const h = harness({
     id: 'validation-test',
