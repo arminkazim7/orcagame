@@ -1,6 +1,6 @@
 # First Three Worlds — Level Design Plan
 
-**Scope:** Worlds 1–3, campaign Levels 1–9. This is a design pass and implementation blueprint, not a claim that the puzzle mechanics already exist in the runtime.
+**Scope:** Worlds 1–3, campaign Levels 1–9. This is the design authority for the first nine campaign levels. The puzzle-runtime branch implements the shared interaction and progression layer described in the runtime-status section; the remaining simulation gaps are called out explicitly.
 
 ## Shared campaign rules
 
@@ -9,7 +9,7 @@
 - Use broad navigable water volumes as the mental model, but make the main route depend on visible environmental state changes rather than platform jumps.
 - Each level has a primary objective, at least one optional secret, a safe first encounter with its key mechanic, and a clear visual state change when a puzzle step succeeds.
 - Avoid fivefold mirrored layout expansion for these authored puzzle levels. Each section must contribute a new spatial or puzzle beat.
-- The current runtime does not have functional puzzle entities or puzzle-gated exits. All new puzzle mechanics below are marked as requiring implementation before they can be considered playable.
+- Levels 1–9 use individual 4,800px authored layouts rather than fivefold mirrored expansion. Each has a data-authored puzzle definition and a puzzle-gated exit.
 
 ---
 
@@ -37,7 +37,7 @@
 
 **Recovery/readability:** Each bud stays activated. If the player leaves an area, its state remains changed. The reef filament remains illuminated to indicate progress.
 
-**Runtime dependencies:** Persistent interactable coral buds, proximity/interaction handling, shell/anemone state, puzzle state persistence, exit gate condition — **new systems required**. Existing platforms, decorations, enemies and pickups — **implemented**.
+**Runtime dependencies:** Persistent interactable coral buds, proximity/interaction handling, shell/anemone state, puzzle state persistence, exit gate condition — **core puzzle interaction implemented; see runtime status below for remaining simulation work**. Existing platforms, decorations, enemies and pickups — **implemented**.
 
 ### Level 2 — Anemone Gardens
 **Role:** Combine living mechanisms with guiding creatures and reading environmental feedback.
@@ -80,7 +80,7 @@
 
 **Recovery/readability:** Each heart remains restored. Boss stations reset independently after each attack cycle; no long re-solve after damage.
 
-**Runtime dependencies:** All Level 1/2 living and current systems, multi-branch objective state, boss vulnerability hooks, puzzle-aware exit/boss gating — **new systems required**. Existing Coral Warden encounter — **implemented**, but environmental station integration — **new system required**.
+**Runtime dependencies:** All Level 1/2 living and current systems, multi-branch objective state, boss vulnerability hooks, puzzle-aware exit/boss gating — **new systems required**. Existing Coral Warden encounter — **implemented**, but environmental station integration — **needs extension**.
 
 ---
 
@@ -243,3 +243,30 @@
 4. Implement Coral Coast living interactions and the Sunken Ruins light/pressure systems.
 5. Implement sonar and trench-specific systems last, reusing the shared objective and interaction infrastructure.
 6. Replace fivefold mirrored expansion with individually authored region layouts for these puzzle-driven levels. Preserve total campaign length and existing progression/unlocks.
+
+
+## Runtime status — first-three-world puzzle implementation
+
+The shared implementation lives in `src/worlds/PuzzleSystem.js` and `src/worlds/puzzle-data.js`.
+
+### Implemented in this branch
+- **E** interaction for Player 1; **Numpad 0** for Player 2. Interactions are edge-triggered and work with the existing keyboard controller.
+- **Q** sonar for Player 1; **Numpad .** for Player 2. Sonar reveals nearby hidden echo devices for a short duration.
+- Persistent activate/toggle devices, four-way rotatable devices, step-position movable devices, ordered sequences, and puzzle progress.
+- Puzzle state is serialized and validated with world saves. Old saves without puzzle data load with a fresh puzzle state.
+- Ordinary exits stay sealed until all required puzzle conditions are satisfied. Bosses in puzzle worlds do not spawn until the world puzzle is complete; boss defeat is still required to finish boss levels.
+- Current volumes apply directional acceleration to players and render visible flow arrows.
+- Light-path segments brighten when their associated mirror reaches the required orientation.
+- The Anemone Gardens glowfish school moves along its authored route as the player completes the anemone sequence.
+- Objective title and mechanism progress are displayed during play.
+
+### Deliberate limitations still requiring follow-up
+- Movable weights support simple swim-pushing and current-driven movement between authored stops; full rigid-body/platform collision, inertia, stacking and general object physics remain future work.
+- Current zones currently influence players, not puzzle objects or creatures. There is no full fluid/water-level simulation.
+- Glowfish currently follow sequence progress on a scripted route; they are not yet freely steerable by a lure or independently simulated fish AI.
+- Light beams are authored segments gated by mirror orientation; there is not yet geometric ray tracing, occlusion, or arbitrary mirror reflection.
+- Linked-object pressure plates detect the configured movable weight; generalized collision/weight sensing remains future work.
+- Coral, anemone, shell, heart and anchor devices use the shared interactable state layer; richer growth/animation and creature ecology remain art/behaviour extensions.
+- Boss arenas are puzzle-gated, but the boss vulnerability phases do not yet consume individual puzzle stations as separate combat mechanics.
+
+These limitations are intentional and visible in the design. Do not describe the remaining systems as implemented until their physics, interaction, rendering, persistence and tests are added.

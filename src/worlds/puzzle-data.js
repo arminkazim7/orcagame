@@ -1,0 +1,140 @@
+/**
+ * Interactive puzzle definitions for campaign levels 1–9.
+ * Coordinates are world-space device centres in the authored 4,800px level.
+ * Values are deliberately data-driven so the runtime can validate and persist them.
+ */
+const device = (id, type, x, y, label, extra = {}) => ({ id, type, x, y, label, ...extra });
+const all = (...ids) => ids.map(deviceId => ({ deviceId, value: true }));
+
+export const PUZZLE_LEVELS = Object.freeze({
+  1: {
+    id: 'living-reef', title: 'Awaken the Reef Gate',
+    devices: [
+      device('outer-bud', 'activate', 620, 350, 'Outer coral bud'),
+      device('shell-organism', 'activate', 1510, 330, 'Open the shell nursery'),
+      device('nursery-bud', 'activate', 2130, 350, 'Nursery coral bud'),
+      device('reef-anemone', 'activate', 3020, 340, 'Wake the reef anemone'),
+      device('gate-bud', 'activate', 3900, 350, 'Final coral bud')
+    ],
+    required: all('outer-bud', 'shell-organism', 'nursery-bud', 'reef-anemone', 'gate-bud')
+  },
+  2: {
+    id: 'anemone-gardens', title: 'Illuminate the Garden Lantern',
+    sequence: ['blue-anemone', 'crosscurrent-anemone', 'hollow-anemone'],
+    devices: [
+      device('blue-anemone', 'activate', 700, 345, 'Blue basin anemone'),
+      device('crosscurrent-anemone', 'activate', 2100, 350, 'Crosscurrent anemone'),
+      device('hollow-anemone', 'activate', 3300, 340, 'Lantern hollow anemone'),
+      device('garden-lantern', 'activate', 4100, 315, 'Light the garden lantern', { requiresSequence: true })
+    ],
+    schools: [{ id: 'glowfish-school', x: 430, y: 275, speed: 145, route: [{ x: 700, y: 345 }, { x: 2100, y: 350 }, { x: 3300, y: 340 }, { x: 4100, y: 315 }] }],
+    required: all('blue-anemone', 'crosscurrent-anemone', 'hollow-anemone', 'garden-lantern')
+  },
+  3: {
+    id: 'heart-of-the-reef', title: 'Restore the Three Reef Hearts',
+    devices: [
+      device('tide-heart', 'activate', 820, 330, 'Tide heart'),
+      device('glow-heart', 'activate', 2250, 330, 'Glow heart'),
+      device('root-heart', 'activate', 3650, 330, 'Root heart')
+    ],
+    required: all('tide-heart', 'glow-heart', 'root-heart')
+  },
+  4: {
+    id: 'forgotten-entrance', title: 'Align the Guardian Mirrors',
+    devices: [
+      device('forecourt-mirror', 'rotate', 760, 340, 'Forecourt statue', { target: 1 }),
+      device('gallery-mirror', 'rotate', 2180, 340, 'Gallery mirror', { target: 3 }),
+      device('court-mirror', 'rotate', 3630, 340, 'Guardian statue', { target: 2 })
+    ],
+    beams: [
+      { deviceId: 'forecourt-mirror', target: 1, from: { x: 180, y: 235 }, to: { x: 760, y: 340 } },
+      { deviceId: 'gallery-mirror', target: 3, from: { x: 760, y: 340 }, to: { x: 2180, y: 340 } },
+      { deviceId: 'court-mirror', target: 2, from: { x: 2180, y: 340 }, to: { x: 3630, y: 340 } }
+    ],
+    required: [
+      { deviceId: 'forecourt-mirror', value: 1 },
+      { deviceId: 'gallery-mirror', value: 3 },
+      { deviceId: 'court-mirror', value: 2 }
+    ]
+  },
+  5: {
+    id: 'flooded-archives', title: 'Restore Power to the Archive Lift',
+    devices: [
+      device('reservoir-gate', 'toggle', 720, 340, 'Lower reservoir sluice'),
+      device('west-current-gate', 'toggle', 1900, 340, 'West current valve'),
+      device('east-waterwheel-gate', 'toggle', 3050, 340, 'East waterwheel sluice'),
+      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3, target: 2, pushable: true, w: 48, h: 38, bounds: { minX: 3800, maxX: 4310, minY: 300, maxY: 420 }, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] }),
+      device('archive-cradle', 'plate', 4250, 350, 'Archive pressure cradle', { w: 90, h: 42, linkedObject: 'archive-weight' })
+    ],
+    currents: [
+      { x: 1050, y: 285, w: 760, h: 170, vx: 115, vy: 0, when: { deviceId: 'reservoir-gate', value: true } },
+      { x: 1950, y: 285, w: 760, h: 170, vx: -130, vy: 0, when: { deviceId: 'west-current-gate', value: true } },
+      { x: 2850, y: 285, w: 720, h: 170, vx: 145, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } },
+      { x: 3800, y: 280, w: 420, h: 175, vx: 130, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } }
+    ],
+    required: [
+      { deviceId: 'reservoir-gate', value: true },
+      { deviceId: 'west-current-gate', value: true },
+      { deviceId: 'east-waterwheel-gate', value: true },
+      { deviceId: 'archive-weight', value: 2 },
+      { deviceId: 'archive-cradle', value: true }
+    ]
+  },
+  6: {
+    id: 'colossus-sanctuary', title: 'Awaken the Colossus',
+    devices: [
+      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, target: 1, pushable: true, w: 52, h: 42, bounds: { minX: 800, maxX: 1210, minY: 300, maxY: 420 }, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
+      device('colossus-pressure-plate', 'plate', 1150, 345, 'Colossus pressure plate', { w: 96, h: 44, linkedObject: 'weight-gallery' }),
+      device('observatory-mirror', 'rotate', 2300, 330, 'Focus the observatory mirror', { target: 2 }),
+      device('engine-valve-a', 'toggle', 3400, 340, 'Open the first pressure valve'),
+      device('engine-valve-b', 'toggle', 3900, 340, 'Open the second pressure valve')
+    ],
+    beams: [{ deviceId: 'observatory-mirror', target: 2, from: { x: 1750, y: 205 }, to: { x: 2300, y: 330 } }],
+    required: [
+      { deviceId: 'weight-gallery', value: 1 },
+      { deviceId: 'colossus-pressure-plate', value: true },
+      { deviceId: 'observatory-mirror', value: 2 },
+      { deviceId: 'engine-valve-a', value: true },
+      { deviceId: 'engine-valve-b', value: true }
+    ]
+  },
+  7: {
+    id: 'echo-caverns', title: 'Activate the Three Echo Beacons',
+    sonarRange: 760,
+    devices: [
+      device('mouth-beacon', 'activate', 760, 340, 'Mouth echo receiver', { hidden: true }),
+      device('gallery-beacon', 'activate', 2220, 335, 'Resonance gallery receiver', { hidden: true }),
+      device('vault-beacon', 'activate', 3820, 330, 'Beacon vault receiver', { hidden: true })
+    ],
+    required: all('mouth-beacon', 'gallery-beacon', 'vault-beacon')
+  },
+  8: {
+    id: 'vent-labyrinth', title: 'Stabilize the Rift Gate',
+    devices: [
+      device('basalt-baffle-a', 'rotate', 780, 340, 'First basalt baffle', { target: 1 }),
+      device('basalt-baffle-b', 'rotate', 2180, 340, 'Second basalt baffle', { target: 3 }),
+      device('crystal-regulator', 'activate', 3300, 330, 'Activate the crystal regulator'),
+      device('rift-vent', 'rotate', 4080, 340, 'Final vent deflector', { target: 2 })
+    ],
+    currents: [
+      { x: 560, y: 280, w: 850, h: 180, vx: 110, vy: 0, when: { deviceId: 'basalt-baffle-a', value: 1 } },
+      { x: 1850, y: 280, w: 850, h: 180, vx: -120, vy: 0, when: { deviceId: 'basalt-baffle-b', value: 3 } },
+      { x: 3000, y: 280, w: 850, h: 180, vx: 135, vy: 0, when: { deviceId: 'crystal-regulator', value: true } }
+    ],
+    required: [
+      { deviceId: 'basalt-baffle-a', value: 1 },
+      { deviceId: 'basalt-baffle-b', value: 3 },
+      { deviceId: 'crystal-regulator', value: true },
+      { deviceId: 'rift-vent', value: 2 }
+    ]
+  },
+  9: {
+    id: 'rift-below', title: 'Stabilize the Three Rift Anchors',
+    devices: [
+      device('echo-anchor', 'activate', 900, 335, 'Echo anchor'),
+      device('current-anchor', 'activate', 2300, 335, 'Current anchor'),
+      device('light-anchor', 'activate', 3700, 335, 'Light anchor')
+    ],
+    required: all('echo-anchor', 'current-anchor', 'light-anchor')
+  }
+});

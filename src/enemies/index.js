@@ -48,7 +48,7 @@ function configure({ stompEnabled, rng, contactGrace } = {}) {
  */
 function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints = [], rng = state.rng }) {
   if (!platforms.length) return [];
-  // Five authored sections make up each extended course; preserve the original enemy density per section.
+  // Legacy extended courses carry four spawn points per section; authored puzzle levels stay at the base density.
   const sectionMultiplier = spawnPoints.length ? Math.max(1, Math.floor(spawnPoints.length / 4)) : 1;
   const count = enemyCountFor(level, difficulty) * sectionMultiplier;
   const spawned = [];
