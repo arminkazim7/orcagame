@@ -10,7 +10,7 @@
 - Prefer environmental dependencies over key hunts: change a world state to open the route.
 - Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, authored beam feedback, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
 - A proposed mechanic is not implemented merely because it appears in this plan. See the [Mechanic Backlog](MECHANIC_BACKLOG.md).
-- Levels 10–15 now use individual authored 4,800px layouts. Levels 16–21 still need their layout pass before visual sign-off.
+- Levels 10–16 now use individual authored 4,800px layouts. Levels 17–21 still need their layout pass before visual sign-off.
 
 ## World 4 — Kelp Forest
 
@@ -133,7 +133,7 @@
 
 **Hazards and recovery:** Current lanes push gently and never pin the player against hazards. The player can swim out; valve states persist.
 
-**Runtime fit:** Implementable as a data-authored current/device network. Current forces affect the player, not a simulated pressure fluid or turbine physics; turbine motion is visual feedback only.
+**Runtime fit:** Implemented with toggles, a sonar-revealed receiver, a rotatable relief wheel and three conditional current lanes. Current forces affect players and configured pushable puzzle objects, not a simulated pressure fluid or turbine physics; turbine motion is visual feedback only.
 
 ### Level 17 — Black Smoker Fields
 **Role:** Add a readable rhythm challenge to current routing without demanding precision timing.
@@ -228,11 +228,11 @@
 ## Implementation sequence
 
 1. **Completed:** author data-driven puzzle definitions and individual 4,800px layouts for Levels 10–12.
-2. **Completed in this pass:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
-3. Implement Level 16 Pressure Stations using existing toggle/current/sonar primitives and give it an individual layout.
-4. Add a reusable pulse-phase primitive before making Level 17's smoker rhythm gameplay-critical.
+2. **Completed:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
+3. **Completed in this pass:** implement Level 16 Pressure Stations with sonar discovery, three conditional current routes and relief-wheel alignment; use its individual 4,800px layout.
+4. Add a reusable, save-safe pulse-phase primitive before making Level 17's smoker rhythm gameplay-critical.
 5. Author Levels 18–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
-6. Replace legacy repeated layout expansion for Levels 16–21 with individually authored regions before visual sign-off.
+6. Replace legacy repeated layout expansion for Levels 17–21 with individually authored regions before visual sign-off.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 
 ## Definition of done for Levels 10–21
