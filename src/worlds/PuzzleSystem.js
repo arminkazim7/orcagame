@@ -57,7 +57,7 @@ export class PuzzleSystem {
       }
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
       const wasHeld = this.interactHeld.get(index) ?? false;
-      if (held && !wasHeld) this.#interact(player);
+      if (!this.completed && held && !wasHeld) this.#interact(player);
       this.interactHeld.set(index, held);
       const sonar = Boolean(input.isDown?.('sonar') ?? input.sonar);
       const sonarWasHeld = this.sonarHeld.get(index) ?? false;
@@ -82,6 +82,7 @@ export class PuzzleSystem {
   }
 
   #interact(player) {
+    if (this.completed) return;
     const item = this.#nearest(player);
     this.nearby = item;
     if (!item) return;
@@ -235,7 +236,7 @@ export class PuzzleSystem {
       ctx.fillText(glyph, 0, 1); ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(item.label, 0, -31);
       ctx.restore();
     }
-    if (this.nearby && this.#visible(this.nearby)) {
+    if (!this.completed && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('E  INTERACT', position.x, position.y - 52); ctx.restore();
