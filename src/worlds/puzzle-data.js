@@ -63,7 +63,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('reservoir-gate', 'toggle', 720, 340, 'Lower reservoir sluice'),
       device('west-current-gate', 'toggle', 1900, 340, 'West current valve'),
       device('east-waterwheel-gate', 'toggle', 3050, 340, 'East waterwheel sluice'),
-      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3, target: 2, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] })
+      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3, target: 2, pushable: true, w: 48, h: 38, bounds: { minX: 3800, maxX: 4310, minY: 300, maxY: 420 }, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] })
     ],
     currents: [
       { x: 1050, y: 285, w: 760, h: 170, vx: 115, vy: 0, when: { deviceId: 'reservoir-gate', value: true } },
@@ -80,7 +80,7 @@ export const PUZZLE_LEVELS = Object.freeze({
   6: {
     id: 'colossus-sanctuary', title: 'Awaken the Colossus',
     devices: [
-      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
+      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, target: 1, pushable: true, w: 52, h: 42, bounds: { minX: 800, maxX: 1210, minY: 300, maxY: 420 }, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
       device('observatory-mirror', 'rotate', 2300, 330, 'Focus the observatory mirror', { target: 2 }),
       device('engine-valve-a', 'toggle', 3400, 340, 'Open the first pressure valve'),
       device('engine-valve-b', 'toggle', 3900, 340, 'Open the second pressure valve')
