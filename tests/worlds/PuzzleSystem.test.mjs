@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 function harness(config) {
   const events = [];
@@ -203,4 +204,50 @@ test('sonar exposes an early-world boss weak point only after its puzzle is solv
   h.controls.sonar = false; h.tick();
   for (let i = 0; i < 60; i++) h.tick();
   assert.equal(h.puzzles.isBossVulnerable(), false);
+});
+
+
+function interactAt(h, x, y) {
+  h.player.x = x - h.player.width / 2;
+  h.player.y = y - h.player.height / 2;
+  h.controls.interact = true;
+  h.tick();
+  h.controls.interact = false;
+  h.tick();
+}
+
+test('Tangled Forest and Spore Gardens complete through their authored environmental chains', () => {
+  const forest = harness(PUZZLE_LEVELS[10]);
+  for (const [x, y] of [[540, 340], [1370, 330], [2350, 340], [3910, 340]]) interactAt(forest, x, y);
+  assert.equal(forest.puzzles.isComplete(), true);
+  assert.equal(forest.puzzles.states.get('kelp-fan'), 1);
+
+  const garden = harness(PUZZLE_LEVELS[11]);
+  for (const [x, y] of [[520, 340], [1710, 330], [2200, 330], [3020, 335], [3650, 340], [4200, 320]]) interactAt(garden, x, y);
+  assert.equal(garden.puzzles.isComplete(), true);
+  assert.equal(garden.puzzles.sequenceProgress, 3);
+  assert.ok(garden.puzzles.schools[0].route.length >= 4);
+});
+
+test('Kelp Cathedral completes when the seed stone reaches its linked root cradle', () => {
+  const h = harness(PUZZLE_LEVELS[12]);
+  for (const [x, y] of [[470, 340], [1010, 330], [1580, 330], [1980, 340], [2300, 340], [2610, 340]]) interactAt(h, x, y);
+
+  for (let frame = 0; frame < 220; frame += 1) {
+    const position = h.puzzles.objectPositions.get('root-seed-stone');
+    h.player.x = position.x - 20;
+    h.player.y = 338;
+    h.player.vx = 180;
+    h.player.vy = 0;
+    h.tick();
+  }
+
+  assert.equal(h.puzzles.states.get('root-seed-stone'), 1);
+  assert.equal(h.puzzles.states.get('root-cradle'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[12]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
 });
