@@ -45,14 +45,14 @@ Pass the same player instance and event bus to all relevant managers. In the int
 
 ## Power-ups
 
-- `collectPowerUp(type)` — accepts `sea-berry`, `golden-krill` and `bubble-shell` (plus supported short/space aliases); size pickups replace the current size/jump tier, while Bubble Shell overlays the current tier and refreshes the one-hit shield.
+- `collectPowerUp(type)` — accepts `sea-berry`, `golden-krill`, `bubble-shell` and `double-shot` (plus supported short/space aliases); size pickups replace the current size/jump tier, while Bubble Shell overlays the current tier and refreshes the one-hit shield.
 - `applyPowerUp()` — reapplies the saved active item to the player after load/reinitialization.
 - `consumeProtection()` — consumes only the one-hit shield and returns `false` when no protection is available. If Sea Berry or Golden Krill is active, its size/jump effects and active slot remain.
 - `getActivePowerUp()` — returns the active serializable definition or `null`.
 - `clearPowerUp(reason)` — explicitly clears the active effect, including on all-lives-lost recovery.
 - `serialize()` / `deserialize(state)` — preserve the active item and protection count.
 
-Sea Berry applies size 1.4/jump 1; Golden Krill size 1.8/jump 1.35. These two size tiers replace one another. Bubble Shell does not change size or jump and combines with either tier in either collection order. Every pickup grants or refreshes one shield hit. Taking that hit removes protection only; `clearPowerUp(reason)` explicitly clears both the size tier and shield. `serialize()` / `deserialize(state)` retain the current tier and remaining shield count using the existing `{ active, protectionHits }` shape.
+Sea Berry applies size 1.4/jump 1; Golden Krill size 1.8/jump 1.35; Double Shot fires two normal-damage projectiles with a slight vertical spread per shot. These two size tiers replace one another. Bubble Shell does not change size or jump and overlays the active upgrade, including Double Shot. Every pickup grants or refreshes one shield hit. Taking that hit removes protection only; `clearPowerUp(reason)` explicitly clears the active effect and shield. Double Shot remains active after its shield is consumed. `serialize()` / `deserialize(state)` retain the current tier and remaining shield count using the existing `{ active, protectionHits }` shape.
 
 ## Lives and Bonus Life
 
