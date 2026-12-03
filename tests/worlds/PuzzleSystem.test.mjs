@@ -112,6 +112,21 @@ test('pushable weights respond to player movement and update their target state'
   assert.equal(restored.objectPositions.get('weight').x, saved.objects.weight.x);
 });
 
+test('linked-object pressure plates activate only when their puzzle weight reaches them', () => {
+  const h = harness({
+    id: 'plate-test',
+    devices: [
+      { id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true, stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }], bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 } },
+      { id: 'plate', type: 'plate', x: 100, y: 12, label: 'Plate', w: 60, h: 40, linkedObject: 'weight' }
+    ],
+    required: [{ deviceId: 'plate', value: true }]
+  });
+  h.puzzles.objectPositions.set('weight', { x: 100, y: 12 });
+  h.tick();
+  assert.equal(h.puzzles.states.get('plate'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
 test('active current volumes influence swimming physics', () => {
   const h = harness({
     id: 'current-test',
