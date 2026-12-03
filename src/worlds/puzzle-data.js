@@ -107,7 +107,7 @@ export const PUZZLE_LEVELS = Object.freeze({
   14: {
     id: 'drifting-ice-fields', title: 'Guide the Ice Core to the Pressure Nest',
     devices: [device('ice-core', 'move', 920, 345, 'Guide the ice core', { positions: 3, target: 2, pushable: true, w: 54, h: 46, bounds: { minX: 820, maxX: 1510, minY: 300, maxY: 420 }, stops: [{ x: 920, y: 345 }, { x: 1190, y: 345 }, { x: 1460, y: 345 }] }), device('ice-nest', 'plate', 1460, 345, 'Ice pressure nest', { w: 100, h: 48, linkedObject: 'ice-core' }), device('north-valve', 'toggle', 2050, 340, 'Open the northern flow'), device('south-valve', 'toggle', 3260, 340, 'Open the southern flow'), device('ice-deflector', 'rotate', 4100, 335, 'Turn the ice deflector', { target: 3 })],
-    currents: [{ x: 840, y: 280, w: 650, h: 175, vx: 100, vy: 0, when: { deviceId: 'north-valve', value: true } }, { x: 1900, y: 280, w: 760, h: 175, vx: -115, vy: 0, when: { deviceId: 'south-valve', value: true } }],
+    currents: [{ x: 840, y: 280, w: 650, h: 175, vx: 100, vy: 0, when: { deviceId: 'north-valve', value: true } }, { x: 840, y: 280, w: 650, h: 175, vx: 65, vy: 0, when: { deviceId: 'south-valve', value: true } }],
     required: [{ deviceId: 'ice-core', value: 2 }, { deviceId: 'ice-nest', value: true }, { deviceId: 'north-valve', value: true }, { deviceId: 'south-valve', value: true }, { deviceId: 'ice-deflector', value: 3 }]
   },
   15: {
