@@ -83,6 +83,16 @@ export class LevelRenderer {
     for (const player of world.players ?? [world.player]) player.render(ctx);
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
     ctx.restore();
+    if (world.puzzles?.config) {
+      const progress = world.puzzles.getProgress();
+      ctx.save();
+      ctx.fillStyle = 'rgba(5,20,38,.68)'; ctx.fillRect(16, 14, Math.min(430, GAME_CONFIG.canvas.width - 32), 42);
+      ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(world.puzzles.config.title ?? 'Environmental puzzle', 28, 31);
+      ctx.fillStyle = '#9cecff'; ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(`MECHANISMS ${progress.solved}/${progress.total}`, 28, 47);
+      ctx.restore();
+    }
   }
 
   #drawDecoration(ctx, item, theme) {
