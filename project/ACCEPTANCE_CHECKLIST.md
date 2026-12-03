@@ -45,10 +45,12 @@ Use this checklist against the integrated game in `src/`. Keep browser-only item
 - [ ] Enemy, boss and player collision remain correct across all 21 regular levels and bonus/final stages
 
 ## Collectibles, lives and checkpoints
-- [ ] Sea Berry, Golden Krill and Bubble Shell apply their intended effects
+- [ ] Sea Berry, Golden Krill, Bubble Shell and Double Shot apply their intended effects
+- [ ] Double Shot fires two normal-damage projectiles with a slight vertical spread for Orca, Raccoon and Octopus
+- [ ] Double Shot collectible appears in the campaign and its active state is shown while shooting
 - [ ] Sea Berry and Golden Krill are mutually exclusive size/jump upgrades; collecting either replaces the other
-- [ ] Bubble Shell protection can coexist with either size upgrade, regardless of pickup order
-- [ ] Consuming one protection hit removes only the shield and preserves any active size/jump upgrade
+- [ ] Bubble Shell protection can coexist with either size upgrade or Double Shot, regardless of pickup order
+- [ ] Consuming one protection hit removes only the shield and preserves any active size/jump upgrade or Double Shot effect
 - [ ] Collecting any power-up refreshes protection to one hit; explicit clear/recovery removes all effects
 - [ ] Power-up state persists across level transitions and clears on all-lives-lost recovery
 - [ ] Bonus Life grants exactly one life and cannot be collected twice
