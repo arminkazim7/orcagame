@@ -232,5 +232,82 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'root-cradle', value: true }
     ],
     bossWeakness: { label: 'Kelp Guardian heart', windowMs: 2200 }
+  },
+  13: {
+    id: 'frozen-labyrinth', title: 'Align the Iceflow Mirrors', sonarRange: 900,
+    devices: [
+      device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
+      device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', { target: 3 }),
+      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true }),
+      device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2 })
+    ],
+    beams: [
+      { deviceId: 'shore-mirror', target: 1, from: { x: 180, y: 225 }, to: { x: 700, y: 340 } },
+      { deviceId: 'blue-mirror', target: 3, from: { x: 700, y: 340 }, to: { x: 2130, y: 335 } },
+      { deviceId: 'aurora-mirror', target: 2, from: { x: 2130, y: 335 }, to: { x: 3980, y: 335 } }
+    ],
+    required: [
+      { deviceId: 'shore-mirror', value: 1 },
+      { deviceId: 'blue-mirror', value: 3 },
+      { deviceId: 'hidden-frost-receiver', value: true },
+      { deviceId: 'aurora-mirror', value: 2 }
+    ]
+  },
+  14: {
+    id: 'drifting-ice-fields', title: 'Moor the Three Ice Floes',
+    devices: [
+      device('west-floe', 'move', 900, 345, 'Push the western floe', {
+        positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        bounds: { minX: 840, maxX: 1220, minY: 300, maxY: 420 },
+        stops: [{ x: 900, y: 345 }, { x: 1220, y: 345 }]
+      }),
+      device('west-mooring', 'plate', 1220, 345, 'Western floe mooring', { w: 112, h: 52, linkedObject: 'west-floe' }),
+      device('west-current-valve', 'toggle', 1690, 340, 'Open western crossing current'),
+      device('middle-floe', 'move', 2200, 345, 'Push the middle floe', {
+        positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        bounds: { minX: 2140, maxX: 2520, minY: 300, maxY: 420 },
+        stops: [{ x: 2200, y: 345 }, { x: 2520, y: 345 }]
+      }),
+      device('middle-mooring', 'plate', 2520, 345, 'Middle floe mooring', { w: 112, h: 52, linkedObject: 'middle-floe' }),
+      device('middle-current-valve', 'toggle', 2860, 340, 'Open middle crossing current'),
+      device('east-floe', 'move', 3500, 345, 'Push the eastern floe', {
+        positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        bounds: { minX: 3440, maxX: 3820, minY: 300, maxY: 420 },
+        stops: [{ x: 3500, y: 345 }, { x: 3820, y: 345 }]
+      }),
+      device('east-mooring', 'plate', 3820, 345, 'Eastern floe mooring', { w: 112, h: 52, linkedObject: 'east-floe' }),
+      device('east-current-valve', 'toggle', 4100, 340, 'Open eastern crossing current')
+    ],
+    currents: [
+      { x: 840, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
+      { x: 2140, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
+      { x: 3440, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'east-current-valve', value: true } }
+    ],
+    required: [
+      { deviceId: 'west-floe', value: 1 }, { deviceId: 'west-mooring', value: true }, { deviceId: 'west-current-valve', value: true },
+      { deviceId: 'middle-floe', value: 1 }, { deviceId: 'middle-mooring', value: true }, { deviceId: 'middle-current-valve', value: true },
+      { deviceId: 'east-floe', value: 1 }, { deviceId: 'east-mooring', value: true }, { deviceId: 'east-current-valve', value: true }
+    ]
+  },
+  15: {
+    id: 'aurora-vault', title: 'Wake the Aurora Vault',
+    sequence: ['low-beacon', 'vault-beacon', 'crown-beacon'],
+    sonarRange: 900,
+    devices: [
+      device('low-beacon', 'activate', 760, 335, 'Low aurora beacon'),
+      device('vault-beacon', 'activate', 2240, 335, 'Vault aurora beacon'),
+      device('hidden-archive-receiver', 'activate', 2860, 330, 'Hidden archive receiver', { hidden: true }),
+      device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon'),
+      device('prism-wheel', 'rotate', 4230, 330, 'Align the prism wheel', { target: 2, requiresSequence: true })
+    ],
+    beams: [{ deviceId: 'prism-wheel', target: 2, from: { x: 2240, y: 185 }, to: { x: 4230, y: 330 } }],
+    required: [
+      { deviceId: 'low-beacon', value: true },
+      { deviceId: 'vault-beacon', value: true },
+      { deviceId: 'hidden-archive-receiver', value: true },
+      { deviceId: 'crown-beacon', value: true },
+      { deviceId: 'prism-wheel', value: 2 }
+    ],
+    bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
   }
 });
