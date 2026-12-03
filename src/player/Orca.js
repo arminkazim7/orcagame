@@ -246,8 +246,13 @@ export class Orca {
     if (effect.label === 'Bubble Shell') {
       this.protectionHits = 1;
       this.activePowerUp = this.sizeScale > 1 ? this.activePowerUp : effect.label;
+    } else if (effect.label === 'Double Shot') {
+      // Double Shot changes firing only; preserve any existing size/jump boost.
+      this.doubleShot = true;
+      this.activePowerUp = effect.label;
+      this.protectionHits = 1;
     } else {
-      this.doubleShot = effect.label === 'Double Shot';
+      this.doubleShot = false;
       this.activePowerUp = effect.label;
       this.setSize(effect.size);
       this.setJumpStrength(effect.jump);
