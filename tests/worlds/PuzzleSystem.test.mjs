@@ -366,3 +366,27 @@ test('Black Smoker Fields repeats a save-safe surge phase to move its basalt cor
   assert.equal(restored.isComplete(), true);
   assert.equal(restored.serialize().phases['smoker-pulse'], saved.phases['smoker-pulse']);
 });
+
+
+test('Abyssal Engine restores its three rings and exposes the Sovereign core with sonar', () => {
+  const h = harness(PUZZLE_LEVELS[18]);
+  h.player.x = 2300 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-echo-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
+  interactAt(h, 2300, 330);
+  interactAt(h, 3000, 340);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
+  interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.states.get('intake-deflector'), 2);
+  assert.equal(h.puzzles.states.get('light-coil'), 3);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});
