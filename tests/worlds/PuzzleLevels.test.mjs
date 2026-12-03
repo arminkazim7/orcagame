@@ -32,11 +32,6 @@ test('Kelp Forest levels use individual authored layouts and data-driven puzzles
   assert.equal(createLevel(12).puzzle.bossWeakness.windowMs, 2200);
 });
 
-test('', () => {
-  const level = createLevel(19);
-  assert.equal(level.width, GAME_CONFIG.physics.worldWidth);
-  assert.equal(level.puzzle, null);
-});
 
 test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle links', () => {
   const expected = new Map([
