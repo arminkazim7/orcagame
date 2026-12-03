@@ -14,3 +14,6 @@ registerEnemySprites('razorfin');
 registerEnemySprites('lionfish');
 registerEnemySprites('lanternfish');
 registerEnemySprites('electricRay');
+registerEnemySprites('undertowEel');
+registerEnemySprites('bubbleMine');
+registerEnemySprites('frostWisp');

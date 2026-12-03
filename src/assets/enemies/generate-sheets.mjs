@@ -243,7 +243,71 @@ function electricRay(k, q) { // Flat ray with flapping wings and a tail that cra
   return o.join('');
 }
 
-export const DESIGNS = { walker, flyer, shooter, angelfish, clownfish, piranha, swordfish, barracuda, razorfin, lionfish, lanternfish, electricRay };
+function undertowEel(k, q) { // Sinuous eel: a travelling wave along the body; coils on windup, snaps straight on the lunge.
+  const { B, D, L, O, poly, flat, eye } = k, w = k.w, h = k.h, o = [];
+  const N = 14, amp = (1.4 + q.amp * 1.6 + q.wind * 1.2) * (1 - q.open * .7);
+  const left = [], right = [], spine = [];
+  for (let j = 0; j <= N; j++) {
+    const t = j / N, x = -w * .5 + t * w * .92;                 // tail (t=0) to head (t=1)
+    const y = Math.sin(q.wave * 1 + t * 6.5) * amp * (1 - t * .75);
+    const half = .9 + Math.sin(Math.min(1, t * 1.15) * Math.PI * .55) * (h * .27);
+    spine.push([x, y]); left.push([x, y - half]); right.push([x, y + half]);
+  }
+  const fin = spine.filter((_, j) => j % 2 === 1 && j < N - 1).map(([x, y], j) => flat([[x - 1.4, y - 2.6 - (j % 2)], [x, y - 4.6], [x + 1.4, y - 2.6]], D));
+  o.push(...fin);
+  o.push(`<polygon points="${pts([...left, ...right.reverse()])}" fill="url(#g)" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>`);
+  const belly = spine.slice(3).map(([x, y]) => [x, y + 1.1]);
+  o.push(`<polyline points="${pts(belly)}" fill="none" stroke="#e5dcff" stroke-width="1.5" stroke-linecap="round" opacity=".75"/>`);
+  for (const t of [.25, .42, .6]) { const [x, y] = spine[Math.round(t * N)]; o.push(`<ellipse cx="${n(x)}" cy="${n(y - 1.2)}" rx="1" ry="1.5" fill="${D}" opacity=".5"/>`); }
+  // Head with a gaping jaw on the lunge.
+  const [hx, hy] = spine[N], g = q.open * .55 + q.wind * .15;
+  o.push(`<g transform="rotate(${n(g * 57.3)} ${n(hx - 2)} ${n(hy + 1.6)})">${poly([[hx - 2, hy + 1.2], [hx + 4, hy + 1.6], [hx + 3, hy + 3.6], [hx - 2.5, hy + 3.2]], D)}</g>`);
+  for (let j = 0; j < 3; j++) o.push(flat([[hx + j * 1.2, hy + 1.3], [hx + .5 + j * 1.2, hy + 2.8 + g * 2], [hx + 1.2 + j * 1.2, hy + 1.3]], '#fffbe8'));
+  o.push(eye(hx - .2, hy - 1.4, 1.9));
+  return o.join('');
+}
+
+function bubbleMine(k, q) { // Floating bubble mine: glass shell, pulsing core and spikes that extend as it arms.
+  const { D, O, L, limb } = k, w = k.w, h = k.h, o = [];
+  const r = w * .36 * (1 + q.wind * .06), spike = 3 + q.wind * 3 + q.burst * 3;
+  if (q.burst) o.push(`<circle cx="0" cy="0" r="${n(r + 3 + q.burst * 2.6)}" fill="none" stroke="#ffe8f7" stroke-width="1.4" opacity="${n(.8 - q.burst * .3)}"/>`);
+  for (let j = 0; j < 10; j++) {
+    const a = j * TAU / 10 + q.wave * .12;
+    o.push(limb([[Math.cos(a) * r * .9, Math.sin(a) * r * .9], [Math.cos(a) * (r + spike), Math.sin(a) * (r + spike)]], 1.7, '#e87fbf'));
+    o.push(`<circle cx="${n(Math.cos(a) * (r + spike + .6))}" cy="${n(Math.sin(a) * (r + spike + .6))}" r="1.5" fill="#ffd1ea" stroke="${O}" stroke-width="1"/>`);
+  }
+  o.push(`<circle cx="0" cy="0" r="${n(r)}" fill="url(#g)" stroke="${O}" stroke-width="1.6"/>`);
+  o.push(`<circle cx="0" cy="0" r="${n(r * .55)}" fill="#8d4778" stroke="${O}" stroke-width="1.2"/>`);
+  o.push(`<circle cx="0" cy="0" r="${n(r * .22 + q.glow * 2.6)}" fill="#ff6b9a" opacity="${n(.4 + q.glow * .5)}"/><circle cx="1" cy="0" r="${n(r * .22)}" fill="#fff0f7"/>`);
+  o.push(`<ellipse cx="${n(-r * .4)}" cy="${n(-r * .5)}" rx="${n(r * .22)}" ry="${n(r * .12)}" fill="#fff" opacity=".65" transform="rotate(-35 ${n(-r * .4)} ${n(-r * .5)})"/>`);
+  return o.join('');
+}
+
+function frostWisp(k, q) { // Ice spirit: crowned teardrop with a trailing wisp; flickers when it blinks.
+  const { B, D, L, O, poly, flat, eye } = k, w = k.w, h = k.h, o = [];
+  const flick = q.open ? .45 + .4 * Math.abs(Math.sin(q.wave * 2)) : 1;
+  o.push(`<g opacity="${n(flick)}">`);
+  // Trailing wisp.
+  for (const [j, off] of [-5, 0, 5].entries()) {
+    const sway = Math.sin(q.wave + j * 1.6) * (1.2 + q.amp * 1.4);
+    o.push(`<path d="M${off} ${n(h * .18)} Q${n(off + sway)} ${n(h * .36)} ${n(off - sway * .6)} ${n(h * .52)}" fill="none" stroke="${O}" stroke-width="3.6" stroke-linecap="round"/><path d="M${off} ${n(h * .18)} Q${n(off + sway)} ${n(h * .36)} ${n(off - sway * .6)} ${n(h * .52)}" fill="none" stroke="${L}" stroke-width="2" stroke-linecap="round"/>`);
+  }
+  o.push(`<path d="M0 ${n(-h * .5)} Q${n(w * .55)} ${n(-h * .2)} ${n(w * .34)} ${n(h * .24)} L0 ${n(h * .36)} L${n(-w * .34)} ${n(h * .24)} Q${n(-w * .55)} ${n(-h * .2)} 0 ${n(-h * .5)} Z" fill="url(#g)" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>`);
+  // Ice crown.
+  const crown = [[-w * .3, -h * .26], [-w * .38, -h * .6], [-w * .17, -h * .4], [-w * .02, -h * .72], [w * .13, -h * .4], [w * .36, -h * .6], [w * .3, -h * .26]];
+  o.push(poly(crown, '#e9fbff'));
+  o.push(flat([[-w * .02, -h * .72], [w * .04, -h * .4], [-w * .1, -h * .4]], '#ffffff', 'opacity=".7"'));
+  // Luminous eye (looks right).
+  o.push(`<circle cx="${n(w * .1)}" cy="${n(-h * .02)}" r="${n(4 + q.glow * 2.4)}" fill="#bff4ff" opacity="${n(.3 + q.glow * .4)}"/>`);
+  o.push(`<circle cx="${n(w * .1)}" cy="${n(-h * .02)}" r="3.6" fill="#fff" stroke="${O}" stroke-width="1.1"/>`);
+  o.push(q.eyes === 'squint' ? `<path d="M${n(w * .1 - 2.4)} ${n(-h * .02)} L${n(w * .1 + 2.4)} ${n(-h * .02)}" stroke="#3c647e" stroke-width="1.4" stroke-linecap="round"/>` : `<circle cx="${n(w * .1 + 1)}" cy="${n(-h * .02)}" r="1.9" fill="#3c647e"/>`);
+  // Drifting ice motes during telegraph/attack.
+  if (q.wind) for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + q.wave; o.push(flat([[Math.cos(a) * w * .6, Math.sin(a) * h * .5 - 1.4], [Math.cos(a) * w * .6 + 1, Math.sin(a) * h * .5], [Math.cos(a) * w * .6, Math.sin(a) * h * .5 + 1.4], [Math.cos(a) * w * .6 - 1, Math.sin(a) * h * .5]], '#e9fbff', `opacity="${n(.4 + q.wind * .5)}"`)); }
+  o.push('</g>');
+  return o.join('');
+}
+
+export const DESIGNS = { walker, flyer, shooter, angelfish, clownfish, piranha, swordfish, barracuda, razorfin, lionfish, lanternfish, electricRay, undertowEel, bubbleMine, frostWisp };
 
 function frameSvg(type, def, row, col) {
   const q = pose(STATES[row], col);
