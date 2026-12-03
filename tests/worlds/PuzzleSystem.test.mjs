@@ -241,3 +241,28 @@ test('Spore Gardens sequence and bloom gate can be completed in the authored ord
   tap(4650, 325);
   assert.equal(h.puzzles.isComplete(), true);
 });
+
+
+test('Tangled Forest sonar reveals its hidden root switch for interaction', () => {
+  const h = harness(PUZZLE_LEVELS[10]);
+  h.player.x = 3500 - h.player.width / 2;
+  h.player.y = 350 - h.player.height / 2;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-switch').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('hidden-root-switch'), true);
+});
+
+test('Kelp Cathedral seed stone can reach and activate its linked root cradle', () => {
+  const h = harness(PUZZLE_LEVELS[12]);
+  const weight = h.puzzles.objectPositions.get('seed-stone');
+  for (let i = 0; i < 160; i += 1) {
+    h.player.x = weight.x - 45;
+    h.player.y = weight.y - h.player.height / 2;
+    h.player.vx = 180;
+    h.tick();
+  }
+  assert.equal(h.puzzles.states.get('seed-stone'), 1);
+  assert.equal(h.puzzles.states.get('root-cradle'), true);
+});
