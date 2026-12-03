@@ -87,6 +87,23 @@ test('Sea Berry, Golden Krill and Bubble Shell hooks set size, jump and one-hit 
   o.clearPowerUp(); o.applyPowerUp('bubble-shell'); assert.equal(o.sizeScale, 1); assert.equal(o.jumpScale, 1); assert.equal(o.protectionHits, 1);
 });
 
+test('Double Shot fires two diverging projectiles for Orca and alternate characters', () => {
+  for (const characterType of ['orca', 'raccoon', 'octopus']) {
+    const player = new Orca({ characterType });
+    player.applyPowerUp('double-shot');
+    const first = player.shoot();
+    assert.ok(first);
+    assert.equal(player.projectiles.items.length, 2);
+    assert.notEqual(player.projectiles.items[0].vy, player.projectiles.items[1].vy);
+    player.projectiles.update(1 / 30);
+    assert.notEqual(player.projectiles.items[0].y, player.projectiles.items[1].y);
+    player.clearPowerUp();
+    for (let i = 0; i < 8; i++) player.projectiles.update(1 / 30);
+    player.shoot();
+    assert.equal(player.projectiles.items.length, 1, 'clearing the power-up restores single-shot fire');
+  }
+});
+
 test('unprotected damage grants temporary invulnerability and knockback', () => {
   const o = new Orca(); assert.equal(o.takeDamage(), true); assert.ok(o.invulnerabilityMs > 0);
   assert.equal(o.takeDamage(), false);
