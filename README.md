@@ -126,6 +126,21 @@ Defeat **all seven** guardian echoes to unlock one final endgame level: **The Co
 
 Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one replaces the other. Bubble Shell is an independent defensive layer and can be collected before or after either size upgrade without shrinking the Orca. When the shield absorbs a hit, only protection is consumed; size and jump boosts remain until power-ups are explicitly cleared during recovery.
 
+## Two-player co-op
+
+Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyboard. Player 2 gets their own character and colour (pick them under the toggle).
+
+| | Move | Swim up | Swim down | Shoot |
+| --- | --- | --- | --- | --- |
+| Player 1 | A / D | W or Space | S | F |
+| Player 2 | ← / → | ↑ | ↓ | Enter |
+
+- Lives, score, checkpoints and badges are shared by the team; power-ups and shields belong to whoever collects them.
+- The camera follows the leader and the other player is kept on screen. A player who falls into the void costs one life and rejoins their partner; losing every life sends both back to the checkpoint.
+- Enemies and bosses chase the nearest player. A level ends when either player reaches the exit (after the boss, where there is one).
+- Co-op is a session setting: saves store the main player's progress, and loading a save puts player 2 beside player 1. The on-screen touch buttons control player 1.
+- Developers: `createGameRuntime().setPlayerCount(2)`; the world takes `world.players`, and `world.setCoop({ player, input, powerUps })` adds a second slot.
+
 ## Level badges and player profile
 
 Every level has a dedicated badge collectible placed along its platform route. Collecting it adds that level's badge to the profile collection.

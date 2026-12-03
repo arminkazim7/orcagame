@@ -1,3 +1,4 @@
+import { CONTROL_HINTS } from '../input/controls.js';
 import { GAME_CONFIG } from '../game-config.js';
 import { Orca } from '../player/index.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
@@ -53,8 +54,29 @@ export class UIManager {
   }
   #button(label, action, extra='') { return `<button type="button" class="orca-btn ${extra}" data-action="${esc(action)}">${esc(label)}</button>`; }
   #state() { return this.runtime.progression.getProgressionState(); }
+  #isCoop() { return (this.runtime.playerCount ?? 1) === 2; }
+  #controlsHint() {
+    return this.#isCoop()
+      ? CONTROL_HINTS.players.map(line => `<p class="orca-hint">${esc(line)}</p>`).join('')
+      : `<p class="orca-hint">Keyboard: ${esc(CONTROL_HINTS.solo)}</p>`;
+  }
+  /** Player 2's look, chosen on the main menu next to the players toggle. */
+  #coopPanel() {
+    const second = this.runtime.player2;
+    if (!this.#isCoop() || !second) return '';
+    const characters = GAME_CONFIG.playableCharacters.map(ch => `<option value="${esc(ch.id)}" ${ch.id === second.characterType ? 'selected' : ''}>${esc(ch.name)}</option>`).join('');
+    const colours = GAME_CONFIG.playerColours.map(c => `<option value="${esc(c)}" ${c === second.color ? 'selected' : ''}>${esc(c[0].toUpperCase() + c.slice(1))}</option>`).join('');
+    return `<div class="orca-coop"><strong>PLAYER 2</strong><label>Character<select data-p2="characterType">${characters}</select></label><label>Colour<select data-p2="colour">${colours}</select></label><small>Lives and score are shared. Each player keeps their own power-ups.</small></div>`;
+  }
+  #handleCoopChange(e) {
+    const field = e.target?.dataset?.p2;
+    if (!field) return false;
+    this.runtime.player2?.customize?.(field === 'colour' ? { color: e.target.value } : { characterType: e.target.value });
+    return true;
+  }
   showMainMenu() {
-    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div><p class="orca-hint">Keyboard: arrows / A-D · Space / W: swim up · S: swim down · X: shoot</p>`,'MAIN MENU');
+    const players = this.#isCoop() ? 'Players: 2 (co-op)' : 'Players: 1';
+    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button(players,'players')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div>${this.#coopPanel()}${this.#controlsHint()}`,'MAIN MENU');
   }
   showCharacterSetup({ name = this.runtime.player.name, colour = this.runtime.player.color, difficulty = this.#state().difficulty, characterType = this.runtime.player.characterType ?? 'orca' } = {}) {
     const colors = GAME_CONFIG.playerColours.map(c => `<option value="${c}" ${c===colour?'selected':''}>${c[0].toUpperCase()+c.slice(1)}</option>`).join('');
@@ -153,7 +175,7 @@ export class UIManager {
     }).join('');
     return this.#shell('Player Profile & Badge Collection',`<p class="orca-lead">Collect the unique emblem hidden in every level. ${owned.size}/${GAME_CONFIG.progression.totalLevels} collected.</p><div class="badge-grid">${cards}</div><div class="orca-actions">${this.#button(returnToDive?'Return to Dive':'World Map',returnToDive?'profile-back':'map')}</div>`,'PERSONAL COLLECTION');
   }
-  showPauseMenu() { this.runtime.state.gameplay.paused=true; this.runtime.audio?.pauseAudio?.(); return this.#shell('Paused', `<p class="orca-lead">The current dive is suspended.</p><div class="orca-actions">${this.#button('Resume','resume','primary')}${this.#button('World Map','map')}${this.#button('Settings','settings')}${this.#button('Save Game','save')}${this.#button('Main Menu','menu')}</div>`,'PAUSE'); }
+  showPauseMenu() { this.runtime.state.gameplay.paused=true; this.runtime.audio?.pauseAudio?.(); return this.#shell('Paused', `<p class="orca-lead">The current dive is suspended.</p><div class="orca-actions">${this.#button('Resume','resume','primary')}${this.#button('World Map','map')}${this.#button('Settings','settings')}${this.#button('Save Game','save')}${this.#button('Main Menu','menu')}</div>${this.#controlsHint()}`,'PAUSE'); }
   showSettings() { const a=this.runtime.audio; return this.#shell('Settings', `<div class="orca-form"><label class="orca-toggle">Music <input type="checkbox" name="music" ${a?.musicEnabled!==false?'checked':''}></label><label class="orca-toggle">Sound effects <input type="checkbox" name="sound" ${a?.soundEnabled!==false?'checked':''}></label><label class="orca-toggle">Show level introductions <input type="checkbox" name="showLevelIntroductions" ${this.showLevelIntroductions?'checked':''}></label><p class="orca-hint">When disabled, levels start immediately without their story introduction.</p><div class="orca-actions">${this.#button('Back','back')}</div></div>`,'AUDIO & ACCESSIBILITY'); }
   showLevelIntroduction(level) {
     const number=Number(level), story=LEVEL_INTRODUCTIONS[number-1];
@@ -189,6 +211,7 @@ export class UIManager {
     if(a==='menu'){this.runtime.state.gameplay.paused=false;this.onMainMenu?.();this.showMainMenu();}
     else if(a==='back'){if(this.runtime.world?.level && this.runtime.state.gameplay.paused)this.showPauseMenu();else this.showMainMenu();}
     else if(a==='setup') this.showCharacterSetup();
+    else if(a==='players'){this.runtime.setPlayerCount?.(this.#isCoop()?1:2);this.showMainMenu();}
     else if(a==='map') this.showWorldMap();
     else if(a==='bonus-campaign') this.showBonusCampaign();
     else if(a==='bonus-level') { const owned=new Set(this.runtime.profile?.badges??[]); if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>owned.has(n)))this.onStartBonusLevel?.(Number(b.dataset.bonusIndex)); }
@@ -210,7 +233,7 @@ export class UIManager {
     else if(a==='boss-celebrate') this.runtime.player.triggerVictoryAnimation(b.dataset.animation??'grand victory leap');
   }
   #submitSetup(){const f=this.root.querySelector('[data-form="setup"]');if(!f?.reportValidity())return;const fd=new FormData(f), name=String(fd.get('name')).trim(), colour=String(fd.get('colour')), difficulty=String(fd.get('difficulty')), characterType=String(fd.get('characterType'));this.runtime.player.customize({name,color:colour,characterType});this.characterType=characterType;if(difficulty!==this.#state().difficulty)this.runtime.progression.setDifficulty(difficulty,{reason:'initialization'});this.runtime.state.player.name=name;this.runtime.state.player.color=colour;this.runtime.state.player.characterType=characterType;this.onInput?.({type:'profile',name,colour,difficulty,characterType});this.showWorldMap();}
-  #handleChange(e){if(e.target.name==='colour')this.#drawPreview(this.root.querySelector('[data-preview]'),e.target.value,this.characterType);if(e.target.name==='characterType'){this.characterType=e.target.value;this.#drawPreview(this.root.querySelector('[data-preview]'),this.root.querySelector('[name="colour"]')?.value??'classic',this.characterType);const selected=GAME_CONFIG.playableCharacters.find(ch=>ch.id===this.characterType);const caption=this.root.querySelector('[data-character-caption]');if(caption)caption.textContent=selected?`${selected.name.toUpperCase()} · ${selected.description.toUpperCase()}`:'YOUR CHARACTER';const backstory=this.root.querySelector('[data-character-backstory]');if(backstory)backstory.textContent=selected?.backstory??'';}if(e.target.name==='music')this.runtime.audio?.setMusicEnabled(e.target.checked);if(e.target.name==='sound')this.runtime.audio?.setSoundEnabled(e.target.checked);if(e.target.name==='showLevelIntroductions'){this.showLevelIntroductions=Boolean(e.target.checked);this.runtime.state.settings.showLevelIntroductions=this.showLevelIntroductions;}if(e.target.matches('[data-save-file]'))this.#loadFile(e.target.files?.[0]);}
+  #handleChange(e){if(this.#handleCoopChange(e))return;if(e.target.name==='colour')this.#drawPreview(this.root.querySelector('[data-preview]'),e.target.value,this.characterType);if(e.target.name==='characterType'){this.characterType=e.target.value;this.#drawPreview(this.root.querySelector('[data-preview]'),this.root.querySelector('[name="colour"]')?.value??'classic',this.characterType);const selected=GAME_CONFIG.playableCharacters.find(ch=>ch.id===this.characterType);const caption=this.root.querySelector('[data-character-caption]');if(caption)caption.textContent=selected?`${selected.name.toUpperCase()} · ${selected.description.toUpperCase()}`:'YOUR CHARACTER';const backstory=this.root.querySelector('[data-character-backstory]');if(backstory)backstory.textContent=selected?.backstory??'';}if(e.target.name==='music')this.runtime.audio?.setMusicEnabled(e.target.checked);if(e.target.name==='sound')this.runtime.audio?.setSoundEnabled(e.target.checked);if(e.target.name==='showLevelIntroductions'){this.showLevelIntroductions=Boolean(e.target.checked);this.runtime.state.settings.showLevelIntroductions=this.showLevelIntroductions;}if(e.target.matches('[data-save-file]'))this.#loadFile(e.target.files?.[0]);}
   async #loadFile(file){if(!file)return;const message=this.root.querySelector('[data-save-message]');try{const result=await this.runtime.saves.loadSave(file);if(!result?.loaded)throw new Error(result?.errors?.join('; ')??'Save could not be loaded');if(this.runtime.world?.level){const level=this.runtime.world.level;if(this.runtime.world.completed){this.runtime.world.showCompletionScreen();}else if(this.runtime.state.gameplay.paused)this.showPauseMenu();else this.showGameplay({level:this.runtime.world.levelLabel,world:level.world.name});}else this.showWorldMap();}catch(error){if(message)message.textContent=`Save rejected: ${error.message}`;}}
   #handlePointer(e,down){
     if(down){

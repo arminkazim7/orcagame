@@ -149,3 +149,26 @@ test('disabling level introductions in settings starts selected levels immediate
   assert.ok(!root.innerHTML.includes('EXPEDITION BRIEFING'));
   runtime.dispose();
 });
+
+test('the main menu toggles two-player mode and lets player 2 be customised',()=>{
+  const {root,runtime,ui}=fixture();
+  ui.showMainMenu();
+  assert.match(root.innerHTML,/Players: 1/);
+  assert.doesNotMatch(root.innerHTML,/PLAYER 2/);
+  root.listeners.click({target:{closest:()=>({dataset:{action:'players'}})}});
+  assert.equal(runtime.playerCount,2);
+  assert.match(root.innerHTML,/Players: 2 \(co-op\)/);
+  assert.match(root.innerHTML,/PLAYER 2/);
+  assert.match(root.innerHTML,/Player 1: A \/ D move/);
+  assert.match(root.innerHTML,/Player 2: ← \/ → move/);
+  const before=runtime.player2.characterType;
+  const other=GAME_CONFIG.playableCharacters.map(c=>c.id).find(id=>id!==before);
+  root.listeners.change({target:{dataset:{p2:'characterType'},value:other,name:'',matches:()=>false}});
+  assert.equal(runtime.player2.characterType,other);
+  root.listeners.change({target:{dataset:{p2:'colour'},value:'gold',name:'',matches:()=>false}});
+  assert.equal(runtime.player2.color,'gold');
+  root.listeners.click({target:{closest:()=>({dataset:{action:'players'}})}});
+  assert.equal(runtime.playerCount,1);
+  assert.match(root.innerHTML,/Players: 1/);
+  runtime.dispose();
+});
