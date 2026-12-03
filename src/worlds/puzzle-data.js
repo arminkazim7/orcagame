@@ -331,5 +331,39 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'prism-wheel', value: 2 }
     ],
     bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
+  },
+  17: {
+    id: 'black-smoker-fields', title: 'Stabilize the Three Smoker Vents', sonarRange: 850,
+    phases: [{
+      id: 'smoker-pulse', periodMs: 4200, activeMs: 1800, offsetMs: 0,
+      label: 'SMOKER PULSE', activeLabel: 'SURGE', restLabel: 'QUIET',
+      x: 2650, y: 238
+    }],
+    devices: [
+      device('hidden-smoker-receiver', 'activate', 760, 335, 'Hidden smoker receiver', { hidden: true }),
+      device('west-basalt-baffle', 'rotate', 1500, 335, 'Turn the western basalt baffle', { target: 2 }),
+      device('smoker-core', 'move', 2500, 345, 'Guide the basalt core through the pulse lane', {
+        positions: 2, target: 1, pushable: true, w: 56, h: 46,
+        bounds: { minX: 2440, maxX: 2840, minY: 295, maxY: 425 },
+        stops: [{ x: 2500, y: 345 }, { x: 2840, y: 345 }]
+      }),
+      device('smoker-cradle', 'plate', 2840, 345, 'Basalt smoker cradle', { w: 108, h: 52, linkedObject: 'smoker-core' }),
+      device('east-basalt-baffle', 'rotate', 3600, 335, 'Turn the eastern basalt baffle', { target: 3 }),
+      device('smoker-regulator', 'activate', 4250, 330, 'Stabilize the smoker regulator')
+    ],
+    currents: [
+      { x: 1320, y: 280, w: 560, h: 180, vx: 95, vy: -8, when: { deviceId: 'west-basalt-baffle', value: 2 } },
+      { x: 2440, y: 280, w: 440, h: 180, vx: 105, vy: 0, when: { phaseId: 'smoker-pulse', active: true } },
+      { x: 3340, y: 280, w: 560, h: 180, vx: -90, vy: 8, when: { deviceId: 'east-basalt-baffle', value: 3 } }
+    ],
+    required: [
+      { deviceId: 'hidden-smoker-receiver', value: true },
+      { deviceId: 'west-basalt-baffle', value: 2 },
+      { deviceId: 'smoker-core', value: 1 },
+      { deviceId: 'smoker-cradle', value: true },
+      { deviceId: 'east-basalt-baffle', value: 3 },
+      { deviceId: 'smoker-regulator', value: true }
+    ]
+  }
   }
 });
