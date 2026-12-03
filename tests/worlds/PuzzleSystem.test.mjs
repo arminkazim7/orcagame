@@ -314,3 +314,26 @@ test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment
   assert.equal(h.puzzles.isBossVulnerable(), true);
   assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
 });
+
+
+test('Pressure Stations completes after sonar discovery and the three station routes are restored', () => {
+  const h = harness(PUZZLE_LEVELS[16]);
+  h.player.x = 2500 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-sponge-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
+  interactAt(h, 2500, 330);
+  interactAt(h, 3500, 340);
+  interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.states.get('north-station-valve'), true);
+  assert.equal(h.puzzles.states.get('north-deflector'), 2);
+  assert.equal(h.puzzles.states.get('hidden-sponge-receiver'), true);
+  assert.equal(h.puzzles.states.get('lower-lock-valve'), true);
+  assert.equal(h.puzzles.states.get('transit-relief-wheel'), 1);
+  assert.equal(h.puzzles.isComplete(), true);
+});
