@@ -17,3 +17,7 @@ The template images in `templates/` are source-art guides and are not loaded by 
 The octopus sheets in `characters/octopus/` are transparent 4-column × 6-row SVG sheets (24 frames each, 384 × 256 per frame, same five palettes). Rows are idle, swim, jump, fall, attack and hurt. They are generated: edit `characters/octopus/generate-sheets.mjs` and run `node src/assets/characters/octopus/generate-sheets.mjs` rather than editing the SVGs by hand. `src/player/OctopusSprite.js` loads the selected palette sheet and Orca falls back to its procedural octopus until the sheet has loaded.
 
 The raccoon sheets in `characters/raccoon/` follow the octopus layout (4 columns × 6 rows: idle, swim, jump, fall, attack, hurt; five palettes) and are generated the same way with `node src/assets/characters/raccoon/generate-sheets.mjs`. The fox sheets in `characters/fox/` use the same 4 × 6 layout and five palettes, with a pointed-eared fox, cream muzzle and chest, and a large pale-tipped brush tail.
+
+## Boss sprites
+
+Bosses share the character sprite loader and use square 512 × 512 frames in a 4-column × 6-row sheet (2048 × 3072 px). The rows are idle, move, telegraph, attack, hurt and defeat. Sheets live at `src/assets/bosses/<boss-id>/sheet.svg` and are registered in `src/enemies/bossManifests.js`. Coral Warden is the first converted boss. If its sheet is unavailable, the existing procedural renderer remains active. Health bars, attack telegraphs, phase effects and particles remain code-drawn. See `docs/BOSS_SPRITES.md` for the layout and integration workflow.
