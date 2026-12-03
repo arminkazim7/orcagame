@@ -114,7 +114,85 @@ function shooter(k, q) { // Spined puffer turret: round armoured fish, fins and 
   return o.join('');
 }
 
-export const DESIGNS = { walker, flyer, shooter };
+
+/** Shared fish builder: body ellipse + tail, fins, bands, jaw with teeth, optional bill. Options are in game units. */
+function fish(k, q, o) {
+  const { B, D, L, O, poly, flat, ell, limb, eye } = k, parts = [];
+  const rx = o.rx, ry = o.ry, cx = o.cx ?? 0, bx = cx - rx;
+  const sw = Math.sin(q.wave) * (1 + q.amp * 1.8);
+  const tl = o.tail ?? 7, th = o.tailH ?? ry * 1.1;
+  // Tail (swings with the wave).
+  parts.push(poly(o.tailFork
+    ? [[bx + 1, 0], [bx - tl, -th + sw], [bx - tl * .55, sw * .5], [bx - tl, th + sw]]
+    : [[bx + 1, 0], [bx - tl, -th + sw], [bx - tl * .8, sw * .6], [bx - tl, th + sw]], o.fin ?? D));
+  // Fins behind the body.
+  const d = o.dorsal;
+  if (d) parts.push(poly([[cx + d.x0, -ry * .85], [cx + d.x0 - d.sweep, -ry - d.h - Math.sin(q.wave + 1) * q.amp * .6], [cx + d.x1, -ry * .8]], o.fin ?? D));
+  const v = o.ventral;
+  if (v) parts.push(poly([[cx + v.x0, ry * .8], [cx + v.x0 - v.sweep, ry + v.h + Math.sin(q.wave + 2) * q.amp * .6], [cx + v.x1, ry * .8]], o.fin ?? D));
+  // Bill (swordfish): pulls back while winding up, drives forward on attack.
+  if (o.bill) {
+    const len = o.bill * (1 - q.wind * .12 + q.open * .15);
+    parts.push(poly([[cx + rx * .7, -1.6], [cx + rx + len, 0], [cx + rx * .7, 1.6]], '#dfe9f2'));
+  }
+  // Lower jaw swings open on attack (and a little on telegraph).
+  const gape = o.jaw ? (q.open * .5 + q.wind * .12) : 0;
+  if (o.jaw) {
+    const jx = cx + rx * .15, jy = ry * .25;
+    parts.push(`<g transform="rotate(${n(gape * 57.3)} ${n(jx)} ${n(jy)})">${poly([[jx, jy - 1], [cx + rx + (o.jawLen ?? 1.5), jy + (o.underbite ? -.4 : 1)], [cx + rx * .8, jy + ry * .45], [jx + 1, jy + ry * .4]], o.fin ?? D)}</g>`);
+  }
+  parts.push(`<ellipse cx="${n(cx)}" cy="0" rx="${n(rx)}" ry="${n(ry)}" fill="url(#g)" stroke="${O}" stroke-width="1.6"/>`);
+  // Bands clipped to the body outline.
+  for (const b of o.bands ?? []) {
+    const top = [], bot = [], N = 6;
+    for (let j = 0; j <= N; j++) {
+      const x = b.x0 + (b.x1 - b.x0) * j / N, r = Math.sqrt(Math.max(0, 1 - Math.pow(x / rx, 2)));
+      top.push([cx + x, -ry * r * .98]); bot.unshift([cx + x, ry * r * .98]);
+    }
+    parts.push(flat([...top, ...bot], b.col, b.edge ? `stroke="${b.edge}" stroke-width=".9"` : ''));
+  }
+  if (o.belly) parts.push(`<ellipse cx="${n(cx - 1)}" cy="${n(ry * .48)}" rx="${n(rx * .7)}" ry="${n(ry * .38)}" fill="${o.belly}" opacity=".85"/>`);
+  parts.push(`<path d="M${n(cx - rx * .55)} ${n(-ry * .55)} Q${n(cx)} ${n(-ry * .95)} ${n(cx + rx * .4)} ${n(-ry * .6)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".4"/>`);
+  // Pectoral fin flutter.
+  parts.push(poly([[cx - 1, ry * .1], [cx - rx * .45, ry * .35 + Math.sin(q.wave * 2) * q.amp], [cx - 1, ry * .45]], o.fin ?? D, 'opacity=".9"'));
+  // Gill line, mouth, teeth, eye.
+  parts.push(`<path d="M${n(cx + rx * .3)} ${n(-ry * .5)} Q${n(cx + rx * .22)} 0 ${n(cx + rx * .3)} ${n(ry * .5)}" fill="none" stroke="${D}" stroke-width="1" opacity=".7"/>`);
+  if (o.teeth) for (let j = 0; j < o.teeth; j++) {
+    const tx = cx + rx * (.55 + j * .4 / o.teeth), ty = ry * .26;
+    parts.push(flat([[tx - .9, ty], [tx, ty + 1.9 + gape * 2.5], [tx + .9, ty]], '#fffbe8'));
+  }
+  parts.push(`<path d="M${n(cx + rx * .98)} ${n(ry * .2)} Q${n(cx + rx * .6)} ${n(ry * (.3 + gape * .4))} ${n(cx + rx * .3)} ${n(ry * .22)}" fill="none" stroke="${O}" stroke-width="1.2" stroke-linecap="round"/>`);
+  parts.push(eye(cx + rx * .52, -ry * .22, o.eyeR ?? 2.3));
+  return parts.join('');
+}
+
+function angelfish(k, q) { // Tall disc body with long trailing fins and dark bars.
+  const w = k.w, h = k.h;
+  return fish(k, q, { rx: w * .3, ry: h * .46, cx: 0, tail: 6, tailH: 6, dorsal: { x0: -4, x1: 5, h: 8, sweep: 9 }, ventral: { x0: -3, x1: 5, h: 7, sweep: 8 }, fin: '#ffd89a',
+    bands: [{ x0: -3, x1: 0, col: '#33405a' }, { x0: 5, x1: 7.5, col: '#33405a' }], belly: '#fff0d2', eyeR: 2.2 });
+}
+function clownfish(k, q) { // Round orange fish with white bands.
+  const w = k.w, h = k.h;
+  return fish(k, q, { rx: w * .38, ry: h * .44, cx: 0, tail: 6, tailH: 7, dorsal: { x0: -4, x1: 5, h: 3.4, sweep: 2 }, ventral: { x0: -2, x1: 4, h: 2.6, sweep: 1 }, fin: '#ff9a5e',
+    bands: [{ x0: -3.5, x1: -.2, col: '#ffffff', edge: '#243448' }, { x0: 6.2, x1: 8.4, col: '#ffffff', edge: '#243448' }, { x0: -11, x1: -9.2, col: '#ffffff', edge: '#243448' }], eyeR: 2.1 });
+}
+function piranha(k, q) { // Deep body, heavy underbite and bared teeth.
+  const w = k.w, h = k.h;
+  return fish(k, q, { rx: w * .38, ry: h * .45, cx: 0, tail: 6, tailH: 6.5, dorsal: { x0: -3, x1: 4, h: 4, sweep: 3 }, ventral: { x0: -2, x1: 3, h: 2.6, sweep: 1 }, fin: '#a73535',
+    jaw: true, underbite: true, teeth: 4, belly: '#f2a15a', eyeR: 2.2, bands: [{ x0: -9, x1: -7, col: '#ffffff', edge: null }].slice(0, 0) });
+}
+function swordfish(k, q) { // Streamlined body with a long bill and tall sail.
+  const w = k.w, h = k.h;
+  return fish(k, q, { rx: w * .3, ry: h * .43, cx: -1, tail: 7, tailH: 8, tailFork: true, dorsal: { x0: -6, x1: 4, h: 7, sweep: 8 }, ventral: { x0: -3, x1: 2, h: 2.4, sweep: 2 }, fin: '#5d84a6', bill: w * .36,
+    belly: '#e8f3fb', bands: [{ x0: -12, x1: 5, col: '#6f9bc2' }], eyeR: 2 });
+}
+function barracuda(k, q) { // Long silver predator with a tooth-filled jaw.
+  const w = k.w, h = k.h;
+  return fish(k, q, { rx: w * .42, ry: h * .34, cx: 0, tail: 7, tailH: 6, tailFork: true, dorsal: { x0: -3, x1: 4, h: 3.4, sweep: 3 }, ventral: { x0: -3, x1: 3, h: 2.4, sweep: 2 }, fin: '#3f6a93',
+    jaw: true, jawLen: 3, teeth: 5, belly: '#dfeaf3', eyeR: 1.9, bands: [{ x0: -14, x1: 12, col: '#dfeaf3' }].map(b => ({ ...b, x0: -15, x1: 12 })).slice(0, 0) });
+}
+
+export const DESIGNS = { walker, flyer, shooter, angelfish, clownfish, piranha, swordfish, barracuda };
 
 function frameSvg(type, def, row, col) {
   const q = pose(STATES[row], col);

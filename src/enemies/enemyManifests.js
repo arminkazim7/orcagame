@@ -5,3 +5,8 @@ export { registerEnemySprites };
 registerEnemySprites('walker');
 registerEnemySprites('flyer');
 registerEnemySprites('shooter');
+registerEnemySprites('angelfish');
+registerEnemySprites('clownfish');
+registerEnemySprites('piranha');
+registerEnemySprites('swordfish');
+registerEnemySprites('barracuda');
