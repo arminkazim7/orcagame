@@ -1,6 +1,6 @@
 # Environmental Puzzle Runtime
 
-This document describes the puzzle systems used by campaign levels 1–12 and the boundary between working runtime behaviour and planned simulation work.
+This document describes the puzzle systems used by campaign levels 1–15 and the boundary between working runtime behaviour and planned simulation work.
 
 ## Player controls
 
@@ -17,9 +17,9 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 - `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
-- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–12. Levels 13–21 retain the existing expansion path.
+- `src/worlds/levels.js` uses each authored 4,800px layout directly for Levels 1–15. Levels 16–21 retain the existing expansion path.
 
-Levels 10–12 now have data-authored puzzle definitions and use their individual 4,800px layouts directly. Levels 13–21 still use the legacy expanded layout path.
+Levels 10–15 now have data-authored puzzle definitions and use their individual 4,800px layouts directly. Levels 16–21 still use the legacy expanded layout path.
 
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved.
 
@@ -39,6 +39,9 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 10 — Tangled Forest | A root-bud sequence, rotatable kelp fan and conditional current route open the forest gate. |
 | 11 — Spore Gardens | Three ordered spore bells, a crosswind fan, frond toggle and scripted glowfish route wake the central bloom. |
 | 12 — Kelp Cathedral | Tide routing, a three-bell spore sequence and a linked seed-stone pressure cradle restore the root pillars and gate the Kelp Guardian. |
+| 13 — Frozen Labyrinth | Sonar reveals a hidden frost receiver; three rotatable ice mirrors align authored beam-feedback segments to open the labyrinth. |
+| 14 — Drifting Ice Fields | Three separate pushable floes ride individually enabled current lanes into their own linked moorings; all three must register. |
+| 15 — Aurora Vault | Sonar reveals an archive receiver; three aurora beacons must be activated in order before the prism wheel aligns and opens the Ice Leviathan arena. |
 
 ## Current implementation boundaries
 
@@ -48,7 +51,7 @@ The following are real runtime behaviours:
 - Beam segments change brightness when their associated rotatable device reaches the target orientation.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
 - Hidden sonar devices appear temporarily when a pulse reaches them.
-- After solving the main puzzle on boss levels 3, 6 and 9, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
+- After solving the main puzzle on boss levels 3, 6, 9, 12 and 15, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
 - Puzzle completion prevents further interaction, so a solved mechanism cannot accidentally be undone.
 
 The following are intentionally not claimed as complete:
@@ -57,6 +60,6 @@ The following are intentionally not claimed as complete:
 - Glowfish are scripted route followers, not independently steerable creature AI.
 - Light segments are authored visual links, not ray-traced reflections with occlusion.
 - Linked-object pressure plates detect configured pushable weights in their sensor area. General collision-based pressure/weight sensors for arbitrary objects and players are not yet available.
-- Bosses at the end of Levels 3, 6 and 9 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
+- Bosses at the end of Levels 3, 6, 9, 12 and 15 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
 
 When extending these systems, implement the complete loop: input/interaction, world simulation, visual feedback, recovery/reset, save validation, and automated tests. Keep each new mechanic data-driven so designers can compose it without adding level-specific branches to `WorldSystem`.
