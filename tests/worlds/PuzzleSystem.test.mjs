@@ -288,6 +288,12 @@ test('Drifting Ice Fields routes three separate floes into their own linked moor
   restored.start(PUZZLE_LEVELS[14]);
   assert.equal(restored.restore(saved), true);
   assert.equal(restored.isComplete(), true);
+
+  const wrongObject = new PuzzleSystem();
+  wrongObject.start(PUZZLE_LEVELS[14]);
+  wrongObject.objectPositions.set('west-floe', { x: 2520, y: 345 });
+  wrongObject.update(1 / 60, []);
+  assert.equal(wrongObject.states.get('middle-mooring'), false, 'a floe cannot activate another floe\'s linked mooring');
 });
 
 test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment', () => {
@@ -304,4 +310,7 @@ test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment
   assert.equal(h.puzzles.states.get('prism-wheel'), 2);
   assert.equal(h.puzzles.isComplete(), true);
   assert.equal(h.puzzles.config.bossWeakness.windowMs, 1900);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
 });
