@@ -1,6 +1,7 @@
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const validState = (device, value) => {
   if (device.type === 'toggle' || device.type === 'activate') return typeof value === 'boolean';
+  if (device.pushable && value === -1) return true;
   const limit = device.type === 'rotate' ? 4 : device.positions ?? device.stops?.length ?? 3;
   return Number.isInteger(value) && value >= 0 && value < limit;
 };
@@ -12,6 +13,7 @@ export class PuzzleSystem {
     this.config = null;
     this.devices = [];
     this.states = new Map();
+    this.objectPositions = new Map();
     this.schools = [];
     this.sequenceProgress = 0;
     this.completed = false;
@@ -24,6 +26,7 @@ export class PuzzleSystem {
     this.config = config;
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (item.type === 'toggle' || item.type === 'activate' ? false : 0)]));
+    this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
     this.sequenceProgress = 0;
     this.completed = !config;
@@ -64,11 +67,12 @@ export class PuzzleSystem {
       if (sonar && !sonarWasHeld) this.#pulseSonar(player);
       this.sonarHeld.set(index, sonar);
     }
+    this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
     this.#refreshCompletion(true);
   }
 
-  #position(item) { return item.stops?.[this.states.get(item.id)] ?? { x: item.x, y: item.y }; }
+  #position(item) { return this.objectPositions.get(item.id) ?? item.stops?.[this.states.get(item.id)] ?? { x: item.x, y: item.y }; }
   #visible(item) { return !item.hidden || item.revealMs > 0 || this.states.get(item.id) === true; }
 
   #nearest(player) {
@@ -86,6 +90,10 @@ export class PuzzleSystem {
     const item = this.#nearest(player);
     this.nearby = item;
     if (!item) return;
+    if (item.pushable) {
+      this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, message: 'Swim into the stone to push it.' });
+      return;
+    }
     if (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0)) {
       this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, message: 'Follow the garden sequence first.' });
       return;
@@ -131,6 +139,35 @@ export class PuzzleSystem {
     }
   }
 
+  #moveObjects(dt, actors) {
+    for (const item of this.devices.filter(device => device.pushable)) {
+      const position = this.objectPositions.get(item.id);
+      const width = item.w ?? 48, height = item.h ?? 38;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player || Math.abs(player.vx) < 1 && Math.abs(player.vy) < 1) continue;
+        const touching = player.x < position.x + width / 2 && player.x + player.width > position.x - width / 2 &&
+          player.y < position.y + height / 2 && player.y + player.height > position.y - height / 2;
+        if (!touching) continue;
+        const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + Math.max(-180, Math.min(180, player.vx * 0.55)) * dt));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + Math.max(-150, Math.min(150, player.vy * 0.45)) * dt));
+        this.#syncObjectState(item);
+      }
+    }
+  }
+
+  #syncObjectState(item) {
+    if (!item.stops?.length) return;
+    const position = this.objectPositions.get(item.id);
+    let nearest = -1, best = item.snapRadius ?? 34;
+    item.stops.forEach((stop, index) => {
+      const d = Math.hypot(position.x - stop.x, position.y - stop.y);
+      if (d <= best) { best = d; nearest = index; }
+    });
+    this.states.set(item.id, nearest);
+  }
+
   #applyCurrents(dt, actors) {
     for (const current of this.config.currents ?? []) {
       if (current.when && this.states.get(current.when.deviceId) !== current.when.value) continue;
@@ -142,6 +179,16 @@ export class PuzzleSystem {
         if (!overlaps) continue;
         player.vx = Math.max(-300, Math.min(300, player.vx + (current.vx ?? 0) * dt));
         player.vy = Math.max(-260, Math.min(260, player.vy + (current.vy ?? 0) * dt));
+      }
+      for (const item of this.devices.filter(device => device.pushable)) {
+        const position = this.objectPositions.get(item.id), width = item.w ?? 48, height = item.h ?? 38;
+        const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
+          position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
+        if (!overlaps) continue;
+        const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + (current.vx ?? 0) * dt));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + (current.vy ?? 0) * dt));
+        this.#syncObjectState(item);
       }
     }
   }
@@ -155,7 +202,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -169,6 +216,12 @@ export class PuzzleSystem {
     if (keys.length !== expected.size || keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id]))) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
+    const pushables = this.devices.filter(item => item.pushable);
+    if (!snapshot.objects || typeof snapshot.objects !== 'object' || Object.keys(snapshot.objects).length !== pushables.length ||
+        pushables.some(item => {
+          const position = snapshot.objects[item.id], bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
+          return !position || !Number.isFinite(position.x) || !Number.isFinite(position.y) || position.x < bounds.minX || position.x > bounds.maxX || position.y < bounds.minY || position.y > bounds.maxY;
+        })) throw new TypeError('Saved movable puzzle objects do not match the active level');
     const solved = (this.config.required ?? []).every(item => snapshot.states[item.deviceId] === item.value);
     if (snapshot.completed !== solved) throw new TypeError('Saved puzzle completion state is inconsistent');
     const order = this.config.sequence ?? [];
@@ -181,6 +234,7 @@ export class PuzzleSystem {
   restore(snapshot) {
     this.validateSnapshot(snapshot);
     this.states = new Map(Object.entries(snapshot.states));
+    this.objectPositions = new Map(Object.entries(snapshot.objects ?? {}).map(([id, position]) => [id, { ...position }]));
     this.sequenceProgress = snapshot.sequenceProgress;
     this.completed = snapshot.completed;
     return true;
@@ -239,7 +293,7 @@ export class PuzzleSystem {
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('E  INTERACT', position.x, position.y - 52); ctx.restore();
+      ctx.fillText(this.nearby.pushable ? 'SWIM TO PUSH' : 'E  INTERACT', position.x, position.y - 52); ctx.restore();
     }
   }
 }
