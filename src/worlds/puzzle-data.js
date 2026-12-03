@@ -364,5 +364,36 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'east-basalt-baffle', value: 3 },
       { deviceId: 'smoker-regulator', value: true }
     ]
+  },
+  18: {
+    id: 'abyssal-engine', title: 'Restart the Abyssal Engine', sonarRange: 900,
+    devices: [
+      device('intake-valve', 'toggle', 700, 340, 'Open the engine intake valve'),
+      device('intake-deflector', 'rotate', 1450, 335, 'Align the intake deflector', { target: 2 }),
+      device('hidden-echo-receiver', 'activate', 2300, 330, 'Wake the hidden echo coil', { hidden: true }),
+      device('pressure-coil', 'toggle', 3000, 340, 'Open the pressure coil'),
+      device('light-coil', 'rotate', 3600, 335, 'Focus the engine light coil', { target: 3 }),
+      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart')
+    ],
+    beams: [
+      { deviceId: 'intake-deflector', target: 2, from: { x: 700, y: 205 }, to: { x: 1450, y: 335 } },
+      { deviceId: 'light-coil', target: 3, from: { x: 3000, y: 205 }, to: { x: 3600, y: 335 } },
+      { deviceId: 'light-coil', target: 3, from: { x: 3600, y: 335 }, to: { x: 4250, y: 330 } }
+    ],
+    currents: [
+      { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-valve', value: true } },
+      { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
+      { x: 3200, y: 280, w: 850, h: 180, vx: -120, vy: 0, when: { deviceId: 'light-coil', value: 3 } }
+    ],
+    required: [
+      { deviceId: 'intake-valve', value: true },
+      { deviceId: 'intake-deflector', value: 2 },
+      { deviceId: 'hidden-echo-receiver', value: true },
+      { deviceId: 'pressure-coil', value: true },
+      { deviceId: 'light-coil', value: 3 },
+      { deviceId: 'engine-heart', value: true }
+    ],
+    bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 }
+  }
   }
 });
