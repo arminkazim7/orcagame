@@ -90,6 +90,24 @@ test('sonar reveals hidden devices only within pulse range', () => {
 });
 
 
+test('pushable weights respond to player movement and update their target state', () => {
+  const h = harness({
+    id: 'push-test',
+    devices: [{
+      id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true,
+      stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }],
+      bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 }
+    }],
+    required: [{ deviceId: 'weight', value: 1 }]
+  });
+  h.player.vx = 180;
+  const before = h.puzzles.objectPositions.get('weight').x;
+  h.tick();
+  assert.ok(h.puzzles.objectPositions.get('weight').x > before);
+  const saved = h.puzzles.serialize();
+  assert.equal(saved.objects.weight.x, h.puzzles.objectPositions.get('weight').x);
+});
+
 test('active current volumes influence swimming physics', () => {
   const h = harness({
     id: 'current-test',
@@ -127,6 +145,6 @@ test('saved puzzle state rejects mismatched or inconsistent data', () => {
     devices: [{ id: 'switch', type: 'toggle', x: 45, y: 12, label: 'Switch' }],
     required: [{ deviceId: 'switch', value: true }]
   });
-  const invalid = { id: 'validation-test', states: { switch: false }, sequenceProgress: 0, completed: true };
+  const invalid = { id: 'validation-test', states: { switch: false }, objects: {}, sequenceProgress: 0, completed: true };
   assert.throws(() => h.puzzles.validateSnapshot(invalid), /inconsistent/);
 });
