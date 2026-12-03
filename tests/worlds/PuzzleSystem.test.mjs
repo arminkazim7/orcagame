@@ -260,7 +260,10 @@ test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-frost-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
-  for (const [x, y] of [[700, 340], [2130, 335], [2820, 330], [3980, 335]]) interactAt(h, x, y);
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
+  interactAt(h, 2820, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 3980, 335);
   assert.equal(h.puzzles.states.get('shore-mirror'), 1);
   assert.equal(h.puzzles.states.get('blue-mirror'), 3);
   assert.equal(h.puzzles.states.get('aurora-mirror'), 2);
