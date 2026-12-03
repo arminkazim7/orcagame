@@ -4,6 +4,7 @@
 import { getDifficulty, enemyCountFor, DIFFICULTIES } from './difficulty.js';
 import { createEnemy, createProjectile, createParticle } from './entities.js';
 import { BOSS_DEFS, createBoss, runBossPattern, DEFEAT_ANIMATION_DURATION } from './bosses.js';
+import { drawBossSprite } from './BossSprites.js';
 
 export { DIFFICULTIES, BOSS_DEFS };
 
@@ -708,6 +709,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     const hw = boss.w / 2, hh = boss.h / 2;
     const body = boss.hitFlash > 0 ? '#fff' : boss.def.color;
     const detail = boss.def.accent;
+    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8)); // boss-sprites: pulse (shared)
     const stroke = (width = 3) => { g.lineWidth = width; g.lineJoin = 'round'; g.lineCap = 'round'; };
     const path = (points, close = true) => {
       g.beginPath();
@@ -719,6 +721,9 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.strokeStyle = detail;
     stroke(3);
 
+    // boss-sprites: sprite art replaces the procedural body below when the boss has a ready sheet.
+    const spriteDrawn = drawBossSprite(g, boss, anim);
+    if (!spriteDrawn) {
     // Living appendages are drawn behind the body so their joints feel attached.
     // Every motion is deterministic from the boss animation clock (no frame-rate dependence).
     if (boss.def.shape === 'serpent' || boss.def.shape === 'sovereign') {
@@ -852,7 +857,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
         break;
       }
     }
-    const phasePulse = 0.5 + 0.5 * Math.sin(anim * (boss.phase === 2 ? 7.2 : 3.8));
+    // boss-sprites: pulse defined above
     // Signature silhouette pieces: each named guardian gets a readable identity,
     // not just a recolored member of its archetype family.
     g.save();
@@ -961,6 +966,8 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     }
     g.restore();
 
+    } // end procedural body (boss-sprites)
+
     // Ascendant forms carry orbiting motes; their phase-two aura intensifies.
     if (boss.phase === 2) {
       g.save(); g.globalAlpha = .55 + phasePulse * .35; g.strokeStyle = detail; g.lineWidth = 2;
@@ -1001,6 +1008,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       g.restore();
     }
 
+    if (!spriteDrawn) { // procedural face (boss-sprites)
     // Face: expressive eyes, brow ridges and a visible jaw/mouth on every boss.
     g.fillStyle = boss.def.eyeColor;
     g.beginPath(); g.ellipse(-boss.w*.18,-hh*.2,7,10,-.18,0,Math.PI*2); g.fill();
@@ -1012,6 +1020,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
     g.beginPath(); g.moveTo(-hw*.28,hh*.22); g.quadraticCurveTo(0,hh*.43,hw*.28,hh*.22); g.stroke();
     g.fillStyle = '#f7f2dc';
     g.beginPath(); g.moveTo(-hw*.12,hh*.25); g.lineTo(-hw*.06,hh*.38); g.lineTo(0,hh*.26); g.lineTo(hw*.06,hh*.38); g.lineTo(hw*.12,hh*.25); g.closePath(); g.fill();
+    } // end procedural face (boss-sprites)
     g.restore();
 
     // Attack rhythm telegraph: the core and orbiting sparks tighten as the next move approaches.
