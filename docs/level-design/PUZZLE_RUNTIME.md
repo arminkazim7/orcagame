@@ -50,7 +50,7 @@ The following are intentionally not claimed as complete:
 - Currents do not transport puzzle objects or creatures and do not simulate dynamic water levels.
 - Glowfish are scripted route followers, not independently steerable creature AI.
 - Light segments are authored visual links, not ray-traced reflections with occlusion.
-- Pressure conditions are represented by explicit device states, not general collision-based pressure plates.
+- Linked-object pressure plates detect configured pushable weights in their sensor area. General collision-based pressure/weight sensors for arbitrary objects and players are not yet available.
 - Boss vulnerability phases are not yet driven by individual puzzle stations.
 
 When extending these systems, implement the complete loop: input/interaction, world simulation, visual feedback, recovery/reset, save validation, and automated tests. Keep each new mechanic data-driven so designers can compose it without adding level-specific branches to `WorldSystem`.
