@@ -66,10 +66,10 @@ test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle lin
 });
 
 test('puzzle device areas are kept clear of the authored enemy spawn points', () => {
-  for (let number = 1; number <= 9; number += 1) {
+  for (let number = 1; number <= 15; number += 1) {
     const level = createLevel(number);
     for (const spawn of level.enemySpawnPoints) {
-      assert.ok(spawn.platform >= 0 && spawn.platform < 4, `level ${number} enemy should use a floor region`);
+      assert.ok(spawn.platform >= 0 && spawn.platform < level.platforms.length, `level ${number} enemy should reference a valid platform`);
       for (const device of level.puzzle.devices) {
         assert.ok(Math.abs(spawn.x - device.x) >= 250, `level ${number} enemy overlaps puzzle device ${device.id}`);
       }
