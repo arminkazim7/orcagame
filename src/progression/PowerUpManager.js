@@ -7,7 +7,7 @@ const DEFINITIONS = Object.freeze({
 const ALIASES = Object.freeze({ berry: 'sea-berry', 'sea berry': 'sea-berry', krill: 'golden-krill', 'golden krill': 'golden-krill', bubble: 'bubble-shell', 'bubble shell': 'bubble-shell', 'double shot': 'double-shot' });
 const isSizeUpgrade = id => id === 'sea-berry' || id === 'golden-krill';
 
-/** Owns the persistent size-upgrade slot and the independent one-hit shield. */
+/** Owns the active power-up slot and its independent one-hit shield. */
 export class PowerUpManager {
   constructor({ player = null, events = null, state = null } = {}) {
     this.player = player;
