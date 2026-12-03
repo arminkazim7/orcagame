@@ -64,6 +64,19 @@ export function createLevel(levelNumber) {
       ...(type !== 'checkpoint' && type !== 'life' ? { powerUp: type } : {}), x, y
     };
   });
+  // Introduce Double Shot once in each world, on a safe section of solid floor.
+  if ([2, 5, 8, 11, 14, 17, 20].includes(number)) {
+    const targetX = 2400;
+    const support = platforms.filter(platform => !platform.oneWay).reduce((best, platform) => {
+      const x = Math.max(platform.x + 12, Math.min(platform.x + platform.w - 42, targetX));
+      const distance = Math.abs(x - targetX);
+      return !best || distance < best.distance ? { platform, x, distance } : best;
+    }, null);
+    if (support) collectibles.push({
+      id: `double-shot-${number}`, type: 'powerup', powerUp: 'double-shot',
+      x: support.x, y: support.platform.y - 36
+    });
+  }
   const badgePlatform = platforms.filter(platform => platform.oneWay).at(Math.floor(platforms.filter(platform => platform.oneWay).length / 2));
   collectibles.push({ id: `badge-${number}`, type: 'badge', badgeId: number,
     x: badgePlatform.x + Math.floor(badgePlatform.w / 2) - 15, y: badgePlatform.y - 38 });
