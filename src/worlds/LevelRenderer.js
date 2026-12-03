@@ -68,11 +68,17 @@ export class LevelRenderer {
       }
     }
     for (const decoration of level.decorations ?? []) this.#drawDecoration(ctx, decoration, theme);
+    world.puzzles?.render?.(ctx);
     for (const hazard of level.hazards ?? []) this.#drawHazard(ctx, hazard, theme);
-    ctx.fillStyle = theme.detail;
+    const puzzleOpen = world.puzzles?.isComplete?.() ?? true;
+    ctx.fillStyle = puzzleOpen ? theme.detail : '#8a5264';
     ctx.fillRect(level.exit.x, level.exit.y, level.exit.w, level.exit.h);
-    ctx.fillStyle = '#174f61';
+    ctx.fillStyle = puzzleOpen ? '#174f61' : '#382b43';
     ctx.fillRect(level.exit.x + 10, level.exit.y + 10, level.exit.w - 20, level.exit.h - 10);
+    if (!puzzleOpen) {
+      ctx.fillStyle = '#ffe4a8'; ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText('SEALED', level.exit.x + level.exit.w / 2, level.exit.y - 8);
+    }
     for (const item of level.collectibles) this.#drawCollectible(ctx, item, world.collectibleState.has(item.id));
     for (const player of world.players ?? [world.player]) player.render(ctx);
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
