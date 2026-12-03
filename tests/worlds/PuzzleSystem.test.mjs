@@ -31,7 +31,7 @@ test('toggle and movable devices cycle predictably and survive save/restore', ()
     id: 'archive-test',
     devices: [
       { id: 'valve', type: 'toggle', x: 40, y: 12, label: 'Valve' },
-      { id: 'weight', type: 'move', x: 40, y: 12, label: 'Weight', positions: 3 }
+      { id: 'weight', type: 'move', x: 220, y: 12, label: 'Weight', positions: 3 }
     ],
     required: [{ deviceId: 'valve', value: true }, { deviceId: 'weight', value: 2 }]
   };
@@ -39,7 +39,7 @@ test('toggle and movable devices cycle predictably and survive save/restore', ()
   h.tick();
   h.controls.interact = true; h.tick(); h.controls.interact = false; h.tick();
   // Move the test player close to the weight after the valve has been toggled.
-  h.player.x = 40; h.player.y = 0;
+  h.player.x = 205; h.player.y = 0;
   h.controls.interact = true; h.tick(); h.controls.interact = false; h.tick();
   h.controls.interact = true; h.tick();
   assert.equal(h.puzzles.isComplete(), true);
@@ -56,8 +56,8 @@ test('sequence puzzles reset on an incorrect interaction and unlock dependent de
     sequence: ['a', 'b'],
     devices: [
       { id: 'a', type: 'activate', x: 45, y: 12, label: 'A' },
-      { id: 'b', type: 'activate', x: 45, y: 12, label: 'B' },
-      { id: 'finish', type: 'activate', x: 45, y: 12, label: 'Finish', requiresSequence: true }
+      { id: 'b', type: 'activate', x: 145, y: 12, label: 'B' },
+      { id: 'finish', type: 'activate', x: 245, y: 12, label: 'Finish', requiresSequence: true }
     ],
     required: ['a', 'b', 'finish'].map(deviceId => ({ deviceId, value: true }))
   });
@@ -69,6 +69,7 @@ test('sequence puzzles reset on an incorrect interaction and unlock dependent de
   h.controls.interact = false; h.tick();
   h.controls.interact = true; h.tick(); // A
   h.controls.interact = false; h.tick();
+  h.player.x = 130;
   h.controls.interact = true; h.tick(); // B
   assert.equal(h.puzzles.serialize().sequenceProgress, 2);
 });
