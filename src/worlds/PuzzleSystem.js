@@ -18,6 +18,7 @@ export class PuzzleSystem {
     this.sequenceProgress = 0;
     this.completed = false;
     this.bossWindowMs = 0;
+    this.phaseTimes = new Map();
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
     this.nearby = null;
@@ -32,6 +33,11 @@ export class PuzzleSystem {
     this.sequenceProgress = 0;
     this.completed = !config;
     this.bossWindowMs = 0;
+    const phases = config?.phases ?? [];
+    if (new Set(phases.map(phase => phase.id)).size !== phases.length || phases.some(phase => !phase.id || !Number.isFinite(phase.periodMs) || phase.periodMs <= 0 || !Number.isFinite(phase.activeMs) || phase.activeMs < 0 || phase.activeMs > phase.periodMs)) {
+      throw new TypeError('Invalid puzzle phase definition');
+    }
+    this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -51,6 +57,10 @@ export class PuzzleSystem {
   update(dt, actors = []) {
     if (!this.config) return;
     this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
+    for (const phase of this.config.phases ?? []) {
+      const elapsed = this.phaseTimes.get(phase.id) ?? 0;
+      this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
+    }
     for (const item of this.devices) item.revealMs = Math.max(0, item.revealMs - dt * 1000);
     this.nearby = null;
     this.#updateSchools(dt);
@@ -80,6 +90,17 @@ export class PuzzleSystem {
 
   #position(item) { return this.objectPositions.get(item.id) ?? item.stops?.[this.states.get(item.id)] ?? { x: item.x, y: item.y }; }
   #visible(item) { return !item.hidden || item.revealMs > 0 || this.states.get(item.id) === true; }
+
+  #phaseActive(id) {
+    const phase = this.config?.phases?.find(item => item.id === id);
+    return Boolean(phase && (this.phaseTimes.get(id) ?? 0) < phase.activeMs);
+  }
+
+  #conditionMet(condition) {
+    if (!condition) return true;
+    if (condition.phaseId) return this.#phaseActive(condition.phaseId) === (condition.active ?? true);
+    return this.states.get(condition.deviceId) === condition.value;
+  }
 
   #nearest(player) {
     let best = null, bestDistance = Infinity;
@@ -141,6 +162,16 @@ export class PuzzleSystem {
   }
 
   #updateSchools(dt) {
+    for (const phase of this.config.phases ?? []) {
+      const active = this.#phaseActive(phase.id);
+      const x = phase.x ?? 0, y = phase.y ?? 0;
+      ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = active ? '#ffd78a' : '#9bb8c8';
+      ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`${phase.label ?? phase.id}: ${active ? (phase.activeLabel ?? 'SURGE') : (phase.restLabel ?? 'LULL')}`, x, y);
+      ctx.globalAlpha = 0.28; ctx.fillRect(x - 54, y + 7, 108, 4);
+      ctx.globalAlpha = 0.9; ctx.fillRect(x - 54, y + 7, 108 * ((this.phaseTimes.get(phase.id) ?? 0) / phase.periodMs), 4);
+      ctx.restore();
+    }
     for (const school of this.schools) {
       if (!school.route?.length) continue;
       const target = school.route[Math.min(this.sequenceProgress, school.route.length - 1)];
@@ -182,7 +213,7 @@ export class PuzzleSystem {
 
   #applyCurrents(dt, actors) {
     for (const current of this.config.currents ?? []) {
-      if (current.when && this.states.get(current.when.deviceId) !== current.when.value) continue;
+      if (!this.#conditionMet(current.when)) continue;
       for (const actor of actors) {
         const player = actor.player;
         if (!player) continue;
@@ -228,7 +259,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -242,6 +273,11 @@ export class PuzzleSystem {
     if (keys.length !== expected.size || keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id]))) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
+    const phaseDefinitions = this.config.phases ?? [];
+    const phaseKeys = Object.keys(snapshot.phases ?? {});
+    if ((phaseDefinitions.length && (!snapshot.phases || typeof snapshot.phases !== 'object' || phaseKeys.length !== phaseDefinitions.length)) ||
+        phaseDefinitions.some(phase => !Number.isFinite(snapshot.phases?.[phase.id]) || snapshot.phases[phase.id] < 0 || snapshot.phases[phase.id] >= phase.periodMs) ||
+        (!phaseDefinitions.length && phaseKeys.length > 0)) throw new TypeError('Saved puzzle phases do not match the active level');
     const pushables = this.devices.filter(item => item.pushable);
     if (!snapshot.objects || typeof snapshot.objects !== 'object' || Object.keys(snapshot.objects).length !== pushables.length ||
         pushables.some(item => {
@@ -261,6 +297,7 @@ export class PuzzleSystem {
     this.validateSnapshot(snapshot);
     this.states = new Map(Object.entries(snapshot.states));
     this.objectPositions = new Map(Object.entries(snapshot.objects ?? {}).map(([id, position]) => [id, { ...position }]));
+    this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.sequenceProgress = snapshot.sequenceProgress;
     this.completed = snapshot.completed;
     return true;
@@ -276,7 +313,7 @@ export class PuzzleSystem {
       ctx.beginPath(); ctx.moveTo(beam.from.x, beam.from.y); ctx.lineTo(beam.to.x, beam.to.y); ctx.stroke(); ctx.restore();
     }
     for (const current of this.config.currents ?? []) {
-      const active = !current.when || this.states.get(current.when.deviceId) === current.when.value;
+      const active = this.#conditionMet(current.when);
       ctx.save(); ctx.globalAlpha = active ? 0.45 : 0.12; ctx.strokeStyle = '#9cecff'; ctx.lineWidth = 3;
       const direction = Math.sign(current.vx || current.vy || 1);
       for (let x = current.x + 38; x < current.x + current.w - 20; x += 95) {
