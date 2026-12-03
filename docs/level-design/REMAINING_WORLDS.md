@@ -10,7 +10,7 @@
 - Prefer environmental dependencies over key hunts: change a world state to open the route.
 - Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, authored beam feedback, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
 - A proposed mechanic is not implemented merely because it appears in this plan. See the [Mechanic Backlog](MECHANIC_BACKLOG.md).
-- Levels 10–17 now use individual authored 4,800px layouts. Levels 18–21 still need their layout pass before visual sign-off.
+- Levels 10–18 now use individual authored 4,800px layouts. Levels 19–21 still need their layout pass before visual sign-off.
 
 ## World 4 — Kelp Forest
 
@@ -163,7 +163,7 @@
 
 **Hazards and recovery:** Keep puzzle branches free of overlapping enemy attacks. Valves and receivers persist; a boss retry must not require re-solving the rings.
 
-**Runtime fit:** Implementable with currents, sonar, sequences and rotate/toggle devices. Boss-specific engine station phases are backlog work.
+**Runtime fit:** Implemented with conditional current lanes, a sonar-revealed echo receiver, two rotatable devices, the engine heart and the timed sonar weak-point window. Station-driven boss phases remain backlog work.
 
 ## World 7 — Nordic Realms
 
@@ -231,8 +231,8 @@
 2. **Completed:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
 3. **Completed in this pass:** implement Level 16 Pressure Stations with sonar discovery, three conditional current routes and relief-wheel alignment; use its individual 4,800px layout.
 4. **Completed in this pass:** add the reusable save-safe pulse-phase primitive and use it in Level 17 Black Smoker Fields.
-5. Author Levels 18–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
-6. Replace legacy repeated layout expansion for Levels 18–21 with individually authored regions before visual sign-off.
+5. **Completed in this pass:** implement Level 18 Abyssal Engine with sonar, intake/pressure routing, authored beam feedback and the Hadal Sovereign weak-point window. Author Levels 19–21 by composing validated mechanics; avoid one-off branches in WorldSystem.
+6. Replace legacy repeated layout expansion for Levels 19–21 with individually authored regions before visual sign-off.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 
 ## Definition of done for Levels 10–21
