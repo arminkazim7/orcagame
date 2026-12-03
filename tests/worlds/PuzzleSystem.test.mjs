@@ -7,7 +7,7 @@ function harness(config) {
   const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
   puzzles.start(config);
   const controls = { interact: false, sonar: false, isDown(action) { return this[action] === true; } };
-  const player = { x: 0, y: 0, width: 30, height: 24 };
+  const player = { x: 0, y: 0, vx: 0, vy: 0, width: 30, height: 24 };
   const actor = { index: 0, player, input: controls };
   return { puzzles, events, controls, player, actor, tick: () => puzzles.update(1 / 60, [actor]) };
 }
