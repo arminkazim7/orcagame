@@ -317,7 +317,9 @@ export class PuzzleSystem {
     }
     const expected = new Map(this.devices.map(item => [item.id, item]));
     const keys = Object.keys(snapshot.states);
-    if (keys.length !== expected.size || keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id]))) {
+    const missing = [...expected.keys()].filter(id => !Object.hasOwn(snapshot.states, id));
+    if (keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id])) ||
+        missing.some(id => !expected.get(id).external)) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
     const phaseDefinitions = this.config.phases ?? [];
@@ -341,7 +343,7 @@ export class PuzzleSystem {
     if (holdTimes != null && plates.some(plate => snapshot.states[plate.id] === true && holdTimes[plate.id] < (plate.holdMs ?? 0))) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
-    const solved = (this.config.required ?? []).every(item => snapshot.states[item.deviceId] === item.value);
+    const solved = (this.config.required ?? []).every(item => missing.includes(item.deviceId) || snapshot.states[item.deviceId] === item.value);
     if (snapshot.completed !== solved) throw new TypeError('Saved puzzle completion state is inconsistent');
     const order = this.config.sequence ?? [];
     if (order.some((id, index) => snapshot.states[id] !== (index < snapshot.sequenceProgress))) {
@@ -352,7 +354,7 @@ export class PuzzleSystem {
 
   restore(snapshot) {
     this.validateSnapshot(snapshot);
-    this.states = new Map(Object.entries(snapshot.states));
+    this.states = new Map(this.devices.map(item => [item.id, Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : false]));
     this.objectPositions = new Map(Object.entries(snapshot.objects ?? {}).map(([id, position]) => [id, { ...position }]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
