@@ -121,6 +121,18 @@ export class PuzzleSystem {
       this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, message: 'Swim into the stone to push it.' });
       return;
     }
+    const unmetRequirement = (item.requiresDevices ?? []).find(requirement =>
+      this.states.get(requirement.deviceId) !== requirement.value
+    );
+    if (unmetRequirement) {
+      this.events?.emit?.('puzzle.hint', {
+        puzzleId: this.config.id,
+        deviceId: item.id,
+        requiredDeviceId: unmetRequirement.deviceId,
+        message: item.blockedHint ?? 'Restore the connected mechanism first.'
+      });
+      return;
+    }
     if (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0)) {
       this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, message: 'Follow the garden sequence first.' });
       return;
