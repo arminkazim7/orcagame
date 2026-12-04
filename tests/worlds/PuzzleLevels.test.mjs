@@ -210,3 +210,17 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
     }
   }
 });
+
+test('the first three puzzle routes use varied vertical positions rather than one flat row', () => {
+  for (const number of [1, 2, 3]) {
+    const devices = createLevel(number).puzzle.devices;
+    const heights = devices.map(item => item.y);
+    assert.ok(Math.max(...heights) - Math.min(...heights) >= 100, `level ${number} should use at least 100px of vertical variation`);
+    assert.ok(new Set(heights).size >= 3, `level ${number} should use at least three device heights`);
+  }
+  const firstLevel = createLevel(1).puzzle;
+  assert.equal(firstLevel.currents.length, 4, 'each early reef bloom opens a current toward the next device');
+  for (const current of firstLevel.currents) {
+    assert.ok(firstLevel.devices.some(item => item.id === current.when.deviceId), 'each current is linked to a real switch');
+  }
+});
