@@ -758,13 +758,15 @@ export class PuzzleSystem {
   #commandCompanion(companion, actorIndex) {
     const modes = ['follow', 'wait', 'assist'];
     companion.mode = modes[(modes.indexOf(companion.mode) + 1) % modes.length];
+    companion.ownerIndex = actorIndex;
     if (companion.mode === 'wait') { companion.waitX = companion.x; companion.waitY = companion.y; }
     this.events?.emit?.('puzzle.companionCommand', { puzzleId: this.config.id, companionId: companion.id, mode: companion.mode, actorIndex });
   }
 
   #updateCompanions(dt, actors) {
     for (const companion of this.companions) {
-      const player = actors.find(actor => actor.player)?.player;
+      const owner = actors.find(actor => actor.index === companion.ownerIndex && actor.player) ?? actors.find(actor => actor.player);
+      const player = owner?.player;
       if (!player) continue;
       const separation = Math.hypot(player.x + player.width / 2 - companion.x, player.y + player.height / 2 - companion.y);
       if (separation > (companion.recoverDistance ?? 1200)) {
@@ -1101,7 +1103,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -1157,6 +1159,7 @@ export class PuzzleSystem {
       if (!saved) return false;
       return !Number.isFinite(saved.x) || !Number.isFinite(saved.y) || !['follow','wait','assist'].includes(saved.mode) ||
         !Number.isInteger(saved.taskIndex) || saved.taskIndex < 0 || saved.taskIndex > companion.tasks.length ||
+        !Number.isInteger(saved.ownerIndex ?? 0) || (saved.ownerIndex ?? 0) < 0 || (saved.ownerIndex ?? 0) > 1 ||
         saved.x < companion.bounds.minX || saved.x > companion.bounds.maxX || saved.y < companion.bounds.minY || saved.y > companion.bounds.maxY ||
         !Number.isFinite(saved.waitX ?? saved.x) || !Number.isFinite(saved.waitY ?? saved.y);
     })) throw new TypeError('Saved companion states do not match the active level');
@@ -1186,7 +1189,7 @@ export class PuzzleSystem {
     for (const companion of this.companions) {
       const saved = snapshot.companions?.[companion.id];
       companion.x = saved?.x ?? companion.x; companion.y = saved?.y ?? companion.y;
-      companion.mode = saved?.mode ?? 'follow'; companion.taskIndex = saved?.taskIndex ?? 0;
+      companion.mode = saved?.mode ?? 'follow'; companion.taskIndex = saved?.taskIndex ?? 0; companion.ownerIndex = saved?.ownerIndex ?? 0;
       companion.waitX = saved?.waitX ?? companion.x; companion.waitY = saved?.waitY ?? companion.y;
     }
     this.sequenceProgress = snapshot.sequenceProgress;
