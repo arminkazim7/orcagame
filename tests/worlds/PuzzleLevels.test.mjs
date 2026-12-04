@@ -181,6 +181,20 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
       }
       if (plate.requiredCount != null) assert.ok(Number.isInteger(plate.requiredCount) && plate.requiredCount > 0);
     }
+    for (const field of puzzle.magneticFields ?? []) {
+      const controller = byId.get(field.controllerDeviceId);
+      assert.equal(controller?.type, 'polarity', `level ${number} magnetic field ${field.id} uses a polarity controller`);
+      assert.ok(Number.isFinite(field.x) && Number.isFinite(field.y));
+      assert.ok(Number.isFinite(field.radius) && field.radius > 0);
+      assert.ok(Number.isFinite(field.strength) && field.strength > 0);
+      assert.ok(field.objectIds.length > 0);
+      for (const objectId of field.objectIds) {
+        assert.equal(byId.get(objectId)?.pushable, true, `level ${number} magnetic field targets a pushable object`);
+        assert.equal(byId.get(objectId)?.magnetic, true, `level ${number} magnetic field targets a marked magnetic object`);
+      }
+      if (field.when?.deviceId) assert.ok(byId.has(field.when.deviceId));
+      if (field.when?.phaseId) assert.ok(phaseIds.has(field.when.phaseId));
+    }
     for (const item of devices.filter(device => device.pushable)) {
       assert.ok(item.bounds && item.stops?.length >= 2, `level ${number} pushable ${item.id} has bounds and recovery stops`);
     }
