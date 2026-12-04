@@ -128,6 +128,76 @@ test('linked-object pressure plates activate only when their puzzle weight reach
   assert.equal(h.puzzles.isComplete(), true);
 });
 
+test('pressure plates can require both co-op players and preserve occupancy rules', () => {
+  const h = harness({
+    id: 'co-op-plate-test',
+    devices: [
+      { id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48, acceptPlayer: true, acceptPushable: false, requiredCount: 2 }
+    ],
+    required: [{ deviceId: 'team-plate', value: true }]
+  });
+  h.player.x = 82;
+  h.player.y = 0;
+  h.tick();
+  assert.equal(h.puzzles.states.get('team-plate'), false);
+  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 1, required: 2 });
+
+  const partner = { x: 92, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('team-plate'), true);
+  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 2, required: 2 });
+
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start({
+    id: 'co-op-plate-test',
+    devices: [
+      { id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48, acceptPlayer: true, acceptPushable: false, requiredCount: 2 }
+    ],
+    required: [{ deviceId: 'team-plate', value: true }]
+  });
+  assert.equal(restored.restore(saved), true);
+  restored.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(restored.isComplete(), true);
+  restored.update(1 / 60, [h.actor]);
+  assert.equal(restored.states.get('team-plate'), false, 'a dual-player plate releases when one player leaves');
+});
+
+test('multi-object pressure plates filter tags and count distinct linked weights', () => {
+  const h = harness({
+    id: 'multi-weight-plate-test',
+    devices: [
+      { id: 'ice-weight', type: 'move', x: 100, y: 12, pushable: true, tags: ['ice'], w: 36, h: 28, stops: [{ x: 100, y: 12 }, { x: 160, y: 12 }] },
+      { id: 'stone-weight', type: 'move', x: 100, y: 12, pushable: true, tags: ['stone'], w: 36, h: 28, stops: [{ x: 100, y: 12 }, { x: 160, y: 12 }] },
+      { id: 'weight-cradle', type: 'plate', x: 100, y: 12, w: 100, h: 50, linkedObjects: ['ice-weight', 'stone-weight'], acceptedTags: ['ice'], requiredCount: 2 }
+    ],
+    required: [{ deviceId: 'weight-cradle', value: true }]
+  });
+  h.puzzles.objectPositions.set('ice-weight', { x: 100, y: 12 });
+  h.puzzles.objectPositions.set('stone-weight', { x: 100, y: 12 });
+  h.tick();
+  assert.equal(h.puzzles.plateOccupancy.get('weight-cradle').count, 1, 'non-matching material is ignored');
+  assert.equal(h.puzzles.states.get('weight-cradle'), false);
+
+  h.puzzles.objectPositions.set('stone-weight', { x: 300, y: 12 });
+  h.puzzles.devices.find(item => item.id === 'stone-weight').tags = ['ice'];
+  h.tick();
+  assert.equal(h.puzzles.plateOccupancy.get('weight-cradle').count, 2);
+  assert.equal(h.puzzles.states.get('weight-cradle'), true);
+});
+
+test('pressure plate definitions reject unknown linked objects and invalid thresholds', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-plate',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, linkedObject: 'missing' }]
+  }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-threshold',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, requiredCount: 0 }]
+  }), /Invalid pressure plate/);
+});
+
 test('active current volumes influence swimming physics', () => {
   const h = harness({
     id: 'current-test',
