@@ -38,6 +38,20 @@ export class PuzzleSystem {
       throw new TypeError('Invalid puzzle phase definition');
     }
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
+    this.plateOccupancy = new Map();
+    const deviceById = new Map(this.devices.map(item => [item.id, item]));
+    for (const plate of this.devices.filter(item => item.type === 'plate')) {
+      const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
+      if ((plate.linkedObject && plate.linkedObjects) ||
+          new Set(linkedIds).size !== linkedIds.length ||
+          linkedIds.some(id => !deviceById.get(id)?.pushable) ||
+          (plate.requiredCount != null && (!Number.isInteger(plate.requiredCount) || plate.requiredCount < 1 || plate.requiredCount > 8)) ||
+          (plate.acceptPlayer != null && typeof plate.acceptPlayer !== 'boolean') ||
+          (plate.acceptPushable != null && typeof plate.acceptPushable !== 'boolean') ||
+          (plate.acceptedTags != null && (!Array.isArray(plate.acceptedTags) || plate.acceptedTags.some(tag => typeof tag !== 'string' || !tag)))) {
+        throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
+      }
+    }
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -242,13 +256,27 @@ export class PuzzleSystem {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
       const left = platePosition.x - width / 2, top = platePosition.y - height / 2;
-      const objectPressed = this.devices.some(item => item.pushable && (!plate.linkedObject || plate.linkedObject === item.id) && (() => {
-        const position = this.objectPositions.get(item.id), objectWidth = item.w ?? 48, objectHeight = item.h ?? 38;
-        return position.x + objectWidth / 2 > left && position.x - objectWidth / 2 < left + width &&
-          position.y + objectHeight / 2 > top && position.y - objectHeight / 2 < top + height;
-      })());
-      const playerPressed = plate.acceptPlayer && actors.some(({ player }) => player && player.x < left + width && player.x + player.width > left && player.y < top + height && player.y + player.height > top);
-      this.states.set(plate.id, Boolean(objectPressed || playerPressed));
+      const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : null);
+      const acceptedTags = plate.acceptedTags ? new Set(plate.acceptedTags) : null;
+      const occupants = [];
+      if (plate.acceptPushable !== false) {
+        for (const item of this.devices.filter(device => device.pushable)) {
+          if (linkedIds && !linkedIds.includes(item.id)) continue;
+          if (acceptedTags && !item.tags?.some(tag => acceptedTags.has(tag))) continue;
+          const position = this.objectPositions.get(item.id), objectWidth = item.w ?? 48, objectHeight = item.h ?? 38;
+          if (position.x + objectWidth / 2 > left && position.x - objectWidth / 2 < left + width &&
+              position.y + objectHeight / 2 > top && position.y - objectHeight / 2 < top + height) occupants.push(`object:${item.id}`);
+        }
+      }
+      if (plate.acceptPlayer) {
+        actors.forEach(({ player, index = 0 }) => {
+          if (player && player.x < left + width && player.x + player.width > left &&
+              player.y < top + height && player.y + player.height > top) occupants.push(`player:${index}`);
+        });
+      }
+      const requiredCount = plate.requiredCount ?? 1;
+      this.plateOccupancy.set(plate.id, { count: occupants.length, required: requiredCount });
+      this.states.set(plate.id, occupants.length >= requiredCount);
     }
   }
 
@@ -362,7 +390,8 @@ export class PuzzleSystem {
       else ctx.arc(0, 0, 19, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
       ctx.fillStyle = color; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const glyph = item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
+      const occupancy = this.plateOccupancy.get(item.id);
+      const glyph = item.type === 'plate' && occupancy ? `${Math.min(occupancy.count, 9)}/${occupancy.required}` : item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
       ctx.fillText(glyph, 0, 1); ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(item.label, 0, -31);
       ctx.restore();
     }
