@@ -140,13 +140,13 @@ test('pressure plates can require both co-op players and preserve occupancy rule
   h.player.y = 0;
   h.tick();
   assert.equal(h.puzzles.states.get('team-plate'), false);
-  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 1, required: 2 });
+  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 1, required: 2, elapsedMs: 0, holdMs: 0 });
 
   const partner = { x: 92, y: 0, width: 30, height: 24 };
   const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
   h.puzzles.update(1 / 60, [h.actor, partnerActor]);
   assert.equal(h.puzzles.states.get('team-plate'), true);
-  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 2, required: 2 });
+  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 2, required: 2, elapsedMs: 0, holdMs: 0 });
 
   const saved = h.puzzles.serialize();
   const restored = new PuzzleSystem();
