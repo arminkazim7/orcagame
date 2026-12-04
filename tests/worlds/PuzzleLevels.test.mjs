@@ -219,7 +219,8 @@ test('the first three puzzle routes use varied vertical positions rather than on
     assert.ok(new Set(heights).size >= 3, `level ${number} should use at least three device heights`);
   }
   const firstLevel = createLevel(1).puzzle;
-  assert.equal(firstLevel.currents.length, 4, 'each early reef bloom opens a current toward the next device');
+  assert.equal(firstLevel.currents.length, 5, 'four blooms and the bubble geyser each open a current');
+  assert.ok(firstLevel.devices.some(item => item.id === 'bubble-vent'), 'the first level teaches a rideable bubble lift');
   for (const current of firstLevel.currents) {
     assert.ok(firstLevel.devices.some(item => item.id === current.when.deviceId), 'each current is linked to a real switch');
   }
