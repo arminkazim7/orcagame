@@ -182,7 +182,7 @@ test('Forgotten Entrance teaches attraction before the first mirror can be align
   h.interactAt(760, 340);
   assert.equal(h.puzzles.states.get('forecourt-mirror'), 0, 'the first mirror waits for the relic cradle');
 
-  h.interactAt(1220, 230);
+  h.interactAt(1100, 230);
   assert.equal(h.puzzles.states.get('forecourt-magnet'), 1);
   for (let frame = 0; frame < 240; frame += 1) h.tick();
 
@@ -201,8 +201,8 @@ test('Flooded Archives uses a repelling field after the west current is opened',
 
   h.interactAt(1900, 340);
   assert.equal(h.puzzles.states.get('west-current-gate'), true);
-  h.interactAt(3400, 220);
-  h.interactAt(3400, 220);
+  h.interactAt(3250, 220);
+  h.interactAt(3250, 220);
   assert.equal(h.puzzles.states.get('archive-polarity-control'), 2);
 
   for (let frame = 0; frame < 420; frame += 1) h.tick();
@@ -216,17 +216,17 @@ test('Flooded Archives uses a repelling field after the west current is opened',
 test('Colossus Sanctuary combines attraction and repulsion across two magnetic cradles', () => {
   const h = harness(PUZZLE_LEVELS[6]);
 
-  h.interactAt(2700, 230);
+  h.interactAt(2850, 230);
   assert.equal(h.puzzles.states.get('colossus-repeller'), 0,
     'the repeller is locked until the core reaches the first cradle');
 
-  h.interactAt(1300, 230);
+  h.interactAt(1200, 230);
   assert.equal(h.puzzles.states.get('colossus-attractor'), 1);
   for (let frame = 0; frame < 240; frame += 1) h.tick();
   assert.equal(h.puzzles.states.get('colossus-core-cradle-west'), true);
 
-  h.interactAt(2700, 230);
-  h.interactAt(2700, 230);
+  h.interactAt(2850, 230);
+  h.interactAt(2850, 230);
   assert.equal(h.puzzles.states.get('colossus-repeller'), 2);
   for (let frame = 0; frame < 650; frame += 1) h.tick();
 
