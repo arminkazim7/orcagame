@@ -466,7 +466,7 @@ test('Heart of the Reef teaches sonar discovery before the hidden echo shell unl
   assert.equal(h.puzzles.states.get('root-heart'), false, 'the root heart is locked before the echo shell is restored');
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /echo shell/i.test(event.payload.message)));
 
-  h.player.x = 3040 - h.player.width / 2;
+  h.player.x = 3200 - h.player.width / 2;
   h.player.y = 340 - h.player.height / 2;
   h.controls.sonar = true;
   h.tick();
@@ -475,7 +475,7 @@ test('Heart of the Reef teaches sonar discovery before the hidden echo shell unl
   const echoShell = h.puzzles.devices.find(item => item.id === 'deep-echo-shell');
   assert.ok(echoShell.revealMs > 0, 'sonar reveals the hidden echo shell in the reef passage');
 
-  interactAt(h, 3040, 340);
+  interactAt(h, 3200, 340);
   assert.equal(h.puzzles.states.get('deep-echo-shell'), true);
   interactAt(h, 3650, 265);
   assert.equal(h.puzzles.isComplete(), true);
