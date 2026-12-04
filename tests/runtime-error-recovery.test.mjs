@@ -16,20 +16,20 @@ test('a frame failure pauses simulation, releases input and reports once without
 
     assert.equal(runtime.start(), true);
     queue.shift()(16); // establish the first frame timestamp
-    queue.shift()(32); // the next fixed-step update invokes the failing system
+    queue.shift()(50); // the next fixed-step update invokes the failing system
 
     assert.equal(runtime.state.gameplay.paused, true);
     assert.equal(runtime.runtimeError?.message, 'system failed');
     assert.equal(errors.length, 1);
     assert.equal(queue.length, 1, 'the frame loop remains available for UI recovery');
 
-    queue.shift()(48);
+    queue.shift()(66);
     assert.equal(errors.length, 1, 'a paused fault is not reported on every frame');
 
     unregister();
     assert.equal(runtime.resume(), true);
     assert.equal(runtime.state.gameplay.paused, false);
-    queue.shift()(64);
+    queue.shift()(82);
     assert.equal(runtime.runtimeError, null);
     runtime.dispose();
   } finally {
