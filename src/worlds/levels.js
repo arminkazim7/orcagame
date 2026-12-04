@@ -1,6 +1,6 @@
 import { GAME_CONFIG } from '../game-config.js';
 import { AUTHORED_LEVELS, WORLD_THEMES } from './level-data.js';
-import { PUZZLE_LEVELS } from './puzzle-data.js';
+import { PUZZLE_LEVELS, BONUS_PUZZLE_LEVELS, FINAL_CONVERGENCE_PUZZLE } from './puzzle-data.js';
 
 const LEVEL_LENGTH_MULTIPLIER = 5;
 const AUTHORED_SEGMENT_WIDTH = 4800;
@@ -131,6 +131,7 @@ export function createBonusLevel(index) {
     bonus: true,
     bonusIndex: n,
     name: source.world.name + ' — Echo ' + n,
+    puzzle: structuredClone(BONUS_PUZZLE_LEVELS[n]),
     collectibles: source.collectibles.filter(item => item.type !== 'badge').map(item => ({...item,id:'bonus-' + n + '-' + item.id})),
     hazards: source.hazards.map((item,i) => ({...item,id:'bonus-' + n + '-' + item.id,x:item.x+(i%2===0?180:0)})),
     platforms: source.platforms.map((item,i) => ({...item,y:item.oneWay?Math.max(300,item.y+(i%2?12:-10)):item.y})),
@@ -148,6 +149,7 @@ export function createFinalLevel() {
   const bossFloor = source.platforms.filter(platform => !platform.oneWay).at(-1);
   return { ...source, id:'final-convergence', bonus:false, finalStage:true,
     name:'The Convergence — Heart of All Realms',
+    puzzle: structuredClone(FINAL_CONVERGENCE_PUZZLE),
     collectibles:source.collectibles.map(item=>({...item,id:'final-'+item.id})),
     hazards:source.hazards.map((item,i)=>({...item,id:'final-'+item.id,x:item.x+(i%2?140:260)})),
     boss:{world:8,id:'primordial-convergence',arena:{x:bossFloor.x,y:GAME_CONFIG.physics.groundY,w:bossFloor.w,h:250}},
