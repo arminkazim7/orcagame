@@ -755,3 +755,233 @@ export const PUZZLE_LEVELS = Object.freeze({
   }
 
 });
+
+/** Bespoke Echo Trials: each alternate guardian has its own puzzle instead of replaying its campaign level. */
+export const BONUS_PUZZLE_LEVELS = Object.freeze({
+  1: {
+    id: 'echo-tidal-chorus', bonusIndex: 1, title: 'Restore the Tidal Chorus', sonarRange: 820,
+    sequence: ['echo-pearl-a', 'echo-pearl-b', 'echo-pearl-c'],
+    schools: [{
+      id: 'tidal-chorus-school', x: 360, y: 280, speed: 165,
+      route: [{ x: 650, y: 345 }, { x: 1650, y: 330 }, { x: 2920, y: 345 }, { x: 3550, y: 330 }, { x: 4100, y: 330 }],
+      routeDevices: ['echo-pearl-a', 'echo-pearl-b', 'echo-pearl-c', 'tidal-vane', 'coral-crown-mirror']
+    }],
+    devices: [
+      device('echo-pearl-a', 'activate', 650, 345, 'First chorus pearl'),
+      device('echo-pearl-b', 'activate', 1650, 330, 'Second chorus pearl', { requiresDevices: [{ deviceId: 'echo-pearl-a', value: true }], blockedHint: 'Awaken the first chorus pearl before the second.' }),
+      device('echo-pearl-c', 'activate', 2920, 345, 'Third chorus pearl', { requiresDevices: [{ deviceId: 'echo-pearl-b', value: true }], blockedHint: 'Awaken the second chorus pearl before the third.' }),
+      device('tidal-vane', 'rotate', 3550, 330, 'Turn the tidal vane', { target: 1, requiresSequence: true, requiresDevices: [{ deviceId: 'echo-pearl-c', value: true }], blockedHint: 'Restore all three chorus pearls before turning the tidal vane.' }),
+      device('coral-crown-mirror', 'rotate', 4100, 330, 'Focus the coral crown mirror', { target: 2, requiresDevices: [{ deviceId: 'tidal-vane', value: 1 }], blockedHint: 'Turn the tidal vane to feed the crown mirror.' }),
+      device('coral-echo-prism', 'receiver', 4620, 330, 'Coral echo prism', { external: true })
+    ],
+    lightNetwork: {
+      sources: [{ id: 'tidal-lantern', x: 3450, y: 205, direction: { x: 650, y: 125 }, maxDistance: 1700 }],
+      mirrors: [{ deviceId: 'coral-crown-mirror', x: 4100, y: 330, radius: 26, normals: beamNormals(2, { x: -0.092, y: 0.996 }) }],
+      receivers: [{ id: 'coral-echo-prism', x: 4620, y: 330, radius: 28 }]
+    },
+    currents: [{ x: 2940, y: 280, w: 610, h: 180, vx: 105, vy: -10, when: { deviceId: 'tidal-vane', value: 1 } }],
+    required: [
+      { deviceId: 'echo-pearl-a', value: true }, { deviceId: 'echo-pearl-b', value: true },
+      { deviceId: 'echo-pearl-c', value: true }, { deviceId: 'tidal-vane', value: 1 },
+      { deviceId: 'coral-crown-mirror', value: 2 }, { deviceId: 'coral-echo-prism', value: true }
+    ],
+    bossWeakness: { label: 'Ascendant Warden heart', windowMs: 1800 }
+  },
+  2: {
+    id: 'echo-colossus-foundry', bonusIndex: 2, title: 'Rebalance the Echo Foundry',
+    devices: [
+      device('foundry-west-weight', 'move', 700, 345, 'Seat the western foundry weight', { positions: 2, target: 1, pushable: true, w: 56, h: 44, bounds: { minX: 650, maxX: 1080, minY: 300, maxY: 420 }, stops: [{ x: 700, y: 345 }, { x: 1080, y: 345 }] }),
+      device('foundry-west-cradle', 'plate', 1080, 345, 'Western foundry cradle', { w: 108, h: 52, linkedObject: 'foundry-west-weight' }),
+      device('resonance-switch', 'toggle', 1600, 340, 'Open the resonance bridge', { requiresDevices: [{ deviceId: 'foundry-west-cradle', value: true }], blockedHint: 'Seat the western weight before opening the resonance bridge.' }),
+      device('foundry-east-weight', 'move', 2700, 345, 'Push the eastern foundry weight', { positions: 2, target: 1, pushable: true, w: 56, h: 44, bounds: { minX: 2640, maxX: 3100, minY: 300, maxY: 420 }, stops: [{ x: 2700, y: 345 }, { x: 3100, y: 345 }], requiresDevices: [{ deviceId: 'resonance-switch', value: true }], blockedHint: 'Open the resonance bridge before moving the eastern weight.' }),
+      device('foundry-east-cradle', 'plate', 3100, 345, 'Eastern foundry cradle', { w: 108, h: 52, linkedObject: 'foundry-east-weight' }),
+      device('colossus-drum', 'activate', 3650, 330, 'Strike the colossus drum', { requiresDevices: [{ deviceId: 'foundry-east-cradle', value: true }], blockedHint: 'Seat the eastern weight to charge the colossus drum.' }),
+      device('foundry-seal-mirror', 'rotate', 4100, 330, 'Turn the foundry seal mirror', { target: 2, requiresDevices: [{ deviceId: 'colossus-drum', value: true }], blockedHint: 'Strike the colossus drum before aligning the seal mirror.' }),
+      device('foundry-seal-prism', 'receiver', 4620, 330, 'Foundry seal prism', { external: true })
+    ],
+    lightNetwork: {
+      sources: [{ id: 'foundry-lantern', x: 3400, y: 205, direction: { x: 700, y: 125 }, maxDistance: 1650 }],
+      mirrors: [{ deviceId: 'foundry-seal-mirror', x: 4100, y: 330, radius: 26, normals: beamNormals(2, { x: -0.092, y: 0.996 }) }],
+      receivers: [{ id: 'foundry-seal-prism', x: 4620, y: 330, radius: 28 }]
+    },
+    currents: [
+      { x: 1120, y: 280, w: 420, h: 180, vx: 95, vy: 0, when: { deviceId: 'resonance-switch', value: true } },
+      { x: 3160, y: 280, w: 420, h: 180, vx: 100, vy: -6, when: { deviceId: 'colossus-drum', value: true } }
+    ],
+    required: [
+      { deviceId: 'foundry-west-weight', value: 1 }, { deviceId: 'foundry-west-cradle', value: true },
+      { deviceId: 'resonance-switch', value: true }, { deviceId: 'foundry-east-weight', value: 1 },
+      { deviceId: 'foundry-east-cradle', value: true }, { deviceId: 'colossus-drum', value: true },
+      { deviceId: 'foundry-seal-mirror', value: 2 }, { deviceId: 'foundry-seal-prism', value: true }
+    ],
+    bossWeakness: { label: 'Echo Colossus core', windowMs: 1700 }
+  },
+  3: {
+    id: 'echo-void-hunt', bonusIndex: 3, title: 'Track the Three Void Signatures', sonarRange: 920,
+    sequence: ['void-signature-a', 'void-signature-b', 'void-signature-c'],
+    phases: [{ id: 'void-tide', periodMs: 3600, activeMs: 1450, offsetMs: 0, label: 'VOID TIDE', activeLabel: 'PULL', restLabel: 'STILL', x: 2450, y: 235 }],
+    devices: [
+      device('void-signature-a', 'activate', 680, 330, 'First hidden void signature', { hidden: true }),
+      device('void-signature-b', 'activate', 2220, 330, 'Second hidden void signature', { hidden: true, requiresDevices: [{ deviceId: 'void-signature-a', value: true }], blockedHint: 'Find and activate the first void signature before the second.' }),
+      device('void-signature-c', 'activate', 3650, 330, 'Final hidden void signature', { hidden: true, requiresDevices: [{ deviceId: 'void-signature-b', value: true }], blockedHint: 'Find and activate the second void signature before the final one.' }),
+      device('void-heart-anchor', 'activate', 4310, 330, 'Bind the void heart', { requiresSequence: true, requiresDevices: [{ deviceId: 'void-signature-c', value: true }], blockedHint: 'Track all three signatures in order before binding the void heart.' })
+    ],
+    currents: [
+      { x: 900, y: 280, w: 760, h: 180, vx: 115, vy: -12, when: { phaseId: 'void-tide', active: true } },
+      { x: 2600, y: 280, w: 760, h: 180, vx: -100, vy: 10, when: { phaseId: 'void-tide', active: false } }
+    ],
+    required: [
+      { deviceId: 'void-signature-a', value: true }, { deviceId: 'void-signature-b', value: true },
+      { deviceId: 'void-signature-c', value: true }, { deviceId: 'void-heart-anchor', value: true }
+    ],
+    bossWeakness: { label: 'Void Emperor core', windowMs: 1500 }
+  },
+  4: {
+    id: 'echo-thorn-circuit', bonusIndex: 4, title: 'Carry the Thornheart Seed',
+    sequence: ['thorn-bloom-a', 'thorn-bloom-b', 'thorn-bloom-c'],
+    schools: [{
+      id: 'thornheart-glowfish', x: 300, y: 270, speed: 155,
+      route: [{ x: 620, y: 340 }, { x: 1680, y: 335 }, { x: 2820, y: 335 }, { x: 3340, y: 330 }, { x: 3900, y: 345 }],
+      routeDevices: ['thorn-bloom-a', 'thorn-bloom-b', 'thorn-bloom-c', 'thornheart-fan', 'thornheart-seed']
+    }],
+    devices: [
+      device('thorn-bloom-a', 'activate', 620, 340, 'First thorn bloom'),
+      device('thorn-bloom-b', 'activate', 1680, 335, 'Second thorn bloom', { requiresDevices: [{ deviceId: 'thorn-bloom-a', value: true }], blockedHint: 'Awaken the first thorn bloom before the second.' }),
+      device('thorn-bloom-c', 'activate', 2820, 335, 'Third thorn bloom', { requiresDevices: [{ deviceId: 'thorn-bloom-b', value: true }], blockedHint: 'Awaken the second thorn bloom before the third.' }),
+      device('thornheart-fan', 'rotate', 3340, 330, 'Aim the thornheart fan', { target: 2, requiresSequence: true, requiresDevices: [{ deviceId: 'thorn-bloom-c', value: true }], blockedHint: 'Restore the three thorn blooms before aiming the fan.' }),
+      device('thornheart-seed', 'move', 3650, 345, 'Carry the thornheart seed to its cradle', { positions: 2, target: 1, pushable: true, w: 56, h: 44, bounds: { minX: 3600, maxX: 4100, minY: 300, maxY: 420 }, stops: [{ x: 3650, y: 345 }, { x: 4100, y: 345 }], requiresDevices: [{ deviceId: 'thornheart-fan', value: 2 }], blockedHint: 'Aim the thornheart fan before the seed can ride its current.' }),
+      device('thornheart-cradle', 'plate', 4100, 345, 'Thornheart seed cradle', { w: 112, h: 54, linkedObject: 'thornheart-seed' }),
+      device('thornheart-seal', 'activate', 4450, 330, 'Wake the thornheart seal', { requiresDevices: [{ deviceId: 'thornheart-cradle', value: true }], blockedHint: 'Carry the seed into its cradle to wake the thornheart seal.' })
+    ],
+    currents: [{ x: 3600, y: 280, w: 500, h: 180, vx: 145, vy: 0, when: { deviceId: 'thornheart-fan', value: 2 } }],
+    required: [
+      { deviceId: 'thorn-bloom-a', value: true }, { deviceId: 'thorn-bloom-b', value: true },
+      { deviceId: 'thorn-bloom-c', value: true }, { deviceId: 'thornheart-fan', value: 2 },
+      { deviceId: 'thornheart-seed', value: 1 }, { deviceId: 'thornheart-cradle', value: true },
+      { deviceId: 'thornheart-seal', value: true }
+    ],
+    bossWeakness: { label: 'Thorn Guardian heart', windowMs: 1900 }
+  },
+  5: {
+    id: 'echo-whiteout-prisms', bonusIndex: 5, title: 'Pierce the Whiteout', sonarRange: 900,
+    devices: [
+      device('whiteout-mirror-a', 'rotate', 700, 340, 'Shoreline ice mirror', { target: 1 }),
+      device('whiteout-prism-a', 'receiver', 1450, 340, 'Shoreline prism', { external: true }),
+      device('whiteout-mirror-b', 'rotate', 2130, 335, 'Glacier cavern mirror', { target: 3, requiresDevices: [{ deviceId: 'whiteout-prism-a', value: true }], blockedHint: 'Light the shoreline prism before turning the cavern mirror.' }),
+      device('whiteout-prism-b', 'receiver', 2920, 335, 'Glacier cavern prism', { external: true }),
+      device('hidden-whiteout-shard', 'activate', 3400, 330, 'Hidden whiteout shard', { hidden: true, requiresDevices: [{ deviceId: 'whiteout-prism-b', value: true }], blockedHint: 'Light the cavern prism before searching for the hidden shard.' }),
+      device('whiteout-mirror-c', 'rotate', 3980, 335, 'Aurora crown mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-whiteout-shard', value: true }], blockedHint: 'Use sonar to uncover the whiteout shard before aligning the crown mirror.' }),
+      device('whiteout-prism-c', 'receiver', 4500, 335, 'Aurora crown prism', { external: true })
+    ],
+    lightNetwork: {
+      sources: [
+        { id: 'whiteout-lantern-a', x: 180, y: 225, direction: { x: 520, y: 115 }, maxDistance: 1800 },
+        { id: 'whiteout-lantern-b', x: 1500, y: 225, direction: { x: 630, y: 110 }, maxDistance: 1800 },
+        { id: 'whiteout-lantern-c', x: 3000, y: 225, direction: { x: 980, y: 110 }, maxDistance: 1800 }
+      ],
+      mirrors: [
+        { deviceId: 'whiteout-mirror-a', x: 700, y: 340, radius: 26, normals: beamNormals(1, { x: -0.107, y: 0.994 }) },
+        { deviceId: 'whiteout-mirror-b', x: 2130, y: 335, radius: 26, normals: beamNormals(3, { x: -0.085, y: 0.996 }) },
+        { deviceId: 'whiteout-mirror-c', x: 3980, y: 335, radius: 26, normals: beamNormals(2, { x: -0.056, y: 0.998 }) }
+      ],
+      receivers: [
+        { id: 'whiteout-prism-a', x: 1450, y: 340, radius: 28 },
+        { id: 'whiteout-prism-b', x: 2920, y: 335, radius: 28 },
+        { id: 'whiteout-prism-c', x: 4500, y: 335, radius: 28 }
+      ]
+    },
+    required: [
+      { deviceId: 'whiteout-mirror-a', value: 1 }, { deviceId: 'whiteout-prism-a', value: true },
+      { deviceId: 'whiteout-mirror-b', value: 3 }, { deviceId: 'whiteout-prism-b', value: true },
+      { deviceId: 'hidden-whiteout-shard', value: true }, { deviceId: 'whiteout-mirror-c', value: 2 },
+      { deviceId: 'whiteout-prism-c', value: true }
+    ],
+    bossWeakness: { label: 'Whiteout Leviathan heart', windowMs: 1600 }
+  },
+  6: {
+    id: 'echo-pressure-cycle', bonusIndex: 6, title: 'Time the Pressure Cycle',
+    phases: [{ id: 'deep-pressure-pulse', periodMs: 3600, activeMs: 1400, offsetMs: 0, label: 'PRESSURE PULSE', activeLabel: 'SURGE', restLabel: 'SETTLE', x: 2650, y: 235 }],
+    devices: [
+      device('deep-pressure-valve-a', 'toggle', 700, 340, 'Open the western pressure valve'),
+      device('deep-pressure-valve-b', 'toggle', 1550, 340, 'Open the eastern pressure valve', { requiresDevices: [{ deviceId: 'deep-pressure-valve-a', value: true }], blockedHint: 'Open the western pressure valve before the eastern valve.' }),
+      device('deep-pressure-core', 'move', 2500, 345, 'Ride the pressure surge with the core', { positions: 2, target: 1, pushable: true, w: 56, h: 46, bounds: { minX: 2440, maxX: 2800, minY: 295, maxY: 425 }, stops: [{ x: 2500, y: 345 }, { x: 2800, y: 345 }], requiresDevices: [{ deviceId: 'deep-pressure-valve-a', value: true }, { deviceId: 'deep-pressure-valve-b', value: true }], blockedHint: 'Open both pressure valves before the core can move.' }),
+      device('deep-pressure-cradle', 'plate', 2800, 345, 'Deep pressure cradle', { w: 112, h: 54, linkedObject: 'deep-pressure-core' }),
+      device('pressure-relief-wheel', 'rotate', 3600, 335, 'Set the pressure relief wheel', { target: 1, requiresDevices: [{ deviceId: 'deep-pressure-cradle', value: true }], blockedHint: 'Wait for a surge to seat the pressure core before setting the relief wheel.' }),
+      device('deep-pressure-seal', 'activate', 4300, 330, 'Release the sovereign seal', { requiresDevices: [{ deviceId: 'pressure-relief-wheel', value: 1 }], blockedHint: 'Set the pressure relief wheel before releasing the seal.' })
+    ],
+    currents: [{ x: 2450, y: 280, w: 430, h: 180, vx: 160, vy: 0, when: { phaseId: 'deep-pressure-pulse', active: true } }],
+    required: [
+      { deviceId: 'deep-pressure-valve-a', value: true }, { deviceId: 'deep-pressure-valve-b', value: true },
+      { deviceId: 'deep-pressure-core', value: 1 }, { deviceId: 'deep-pressure-cradle', value: true },
+      { deviceId: 'pressure-relief-wheel', value: 1 }, { deviceId: 'deep-pressure-seal', value: true }
+    ],
+    bossWeakness: { label: 'Pressure Sovereign core', windowMs: 1450 }
+  },
+  7: {
+    id: 'echo-ragnarok-seal', bonusIndex: 7, title: 'Seal the Last World Root', sonarRange: 900,
+    sequence: ['echo-rune-a', 'echo-rune-b', 'echo-rune-c'],
+    devices: [
+      device('echo-rune-a', 'activate', 650, 335, 'First echo rune'),
+      device('echo-rune-b', 'activate', 1600, 335, 'Second echo rune', { requiresDevices: [{ deviceId: 'echo-rune-a', value: true }], blockedHint: 'Restore the first echo rune before the second.' }),
+      device('echo-rune-c', 'activate', 2550, 335, 'Hidden final echo rune', { hidden: true, requiresDevices: [{ deviceId: 'echo-rune-b', value: true }], blockedHint: 'Restore the second echo rune before revealing the final rune.' }),
+      device('echo-root-valve', 'toggle', 2950, 340, 'Open the last world-root current', { requiresSequence: true, requiresDevices: [{ deviceId: 'echo-rune-c', value: true }], blockedHint: 'Restore the three echo runes before opening the world-root current.' }),
+      device('echo-root-anchor', 'move', 3250, 345, 'Guide the root anchor into its cradle', { positions: 2, target: 1, pushable: true, w: 56, h: 46, bounds: { minX: 3190, maxX: 3650, minY: 295, maxY: 425 }, stops: [{ x: 3250, y: 345 }, { x: 3650, y: 345 }], requiresDevices: [{ deviceId: 'echo-root-valve', value: true }], blockedHint: 'Open the last world-root current before moving the anchor.' }),
+      device('echo-root-cradle', 'plate', 3650, 345, 'Last world-root cradle', { w: 112, h: 54, linkedObject: 'echo-root-anchor' }),
+      device('ragnarok-echo-mirror', 'rotate', 4200, 330, 'Align the Ragnarok echo mirror', { target: 2, requiresDevices: [{ deviceId: 'echo-root-cradle', value: true }], blockedHint: 'Seat the world-root anchor before aligning the echo mirror.' }),
+      device('ragnarok-echo-prism', 'receiver', 4650, 330, 'Ragnarok echo prism', { external: true }),
+      device('hidden-aurora-seal', 'activate', 3900, 330, 'Wake the hidden aurora seal', { hidden: true, requiresDevices: [{ deviceId: 'echo-root-cradle', value: true }, { deviceId: 'ragnarok-echo-prism', value: true }], blockedHint: 'Seat the root anchor and light the Ragnarok echo prism before waking the seal.' })
+    ],
+    lightNetwork: {
+      sources: [{ id: 'ragnarok-echo-lantern', x: 3650, y: 205, direction: { x: 550, y: 125 }, maxDistance: 1600 }],
+      mirrors: [{ deviceId: 'ragnarok-echo-mirror', x: 4200, y: 330, radius: 26, normals: beamNormals(2, { x: -0.092, y: 0.996 }) }],
+      receivers: [{ id: 'ragnarok-echo-prism', x: 4650, y: 330, radius: 28 }]
+    },
+    currents: [{ x: 3190, y: 280, w: 460, h: 180, vx: 115, vy: 0, when: { deviceId: 'echo-root-valve', value: true } }],
+    required: [
+      { deviceId: 'echo-rune-a', value: true }, { deviceId: 'echo-rune-b', value: true },
+      { deviceId: 'echo-rune-c', value: true }, { deviceId: 'echo-root-valve', value: true },
+      { deviceId: 'echo-root-anchor', value: 1 }, { deviceId: 'echo-root-cradle', value: true },
+      { deviceId: 'ragnarok-echo-mirror', value: 2 }, { deviceId: 'ragnarok-echo-prism', value: true },
+      { deviceId: 'hidden-aurora-seal', value: true }
+    ],
+    bossWeakness: { label: 'Ragnarok Jotunn heart', windowMs: 1250 }
+  }
+});
+
+export const FINAL_CONVERGENCE_PUZZLE = Object.freeze({
+  id: 'final-convergence-heart', title: 'Harmonize the Seven Realm Fragments',
+  sequence: ['convergence-shard-a', 'convergence-shard-b', 'convergence-shard-c', 'convergence-shard-d'],
+  devices: [
+    device('convergence-shard-a', 'activate', 620, 340, 'First realm fragment'),
+    device('convergence-shard-b', 'activate', 1600, 335, 'Second realm fragment', { requiresDevices: [{ deviceId: 'convergence-shard-a', value: true }], blockedHint: 'Awaken the first realm fragment before the second.' }),
+    device('convergence-shard-c', 'activate', 2700, 335, 'Third realm fragment', { requiresDevices: [{ deviceId: 'convergence-shard-b', value: true }], blockedHint: 'Awaken the second realm fragment before the third.' }),
+    device('convergence-shard-d', 'activate', 3650, 335, 'Final realm fragment', { requiresDevices: [{ deviceId: 'convergence-shard-c', value: true }], blockedHint: 'Awaken the third realm fragment before the final one.' }),
+    device('convergence-west-mirror', 'rotate', 1050, 330, 'Focus the western convergence mirror', { target: 1, requiresSequence: true, requiresDevices: [{ deviceId: 'convergence-shard-b', value: true }], blockedHint: 'Restore the first two realm fragments before focusing the western mirror.' }),
+    device('convergence-west-prism', 'receiver', 1500, 330, 'Western convergence prism', { external: true }),
+    device('convergence-east-mirror', 'rotate', 3450, 330, 'Focus the eastern convergence mirror', { target: 2, requiresSequence: true, requiresDevices: [{ deviceId: 'convergence-shard-d', value: true }, { deviceId: 'convergence-west-prism', value: true }], blockedHint: 'Restore all four fragments and light the western prism before focusing the eastern mirror.' }),
+    device('convergence-east-prism', 'receiver', 4600, 330, 'Eastern convergence prism', { external: true }),
+    device('convergence-heart', 'activate', 4200, 330, 'Awaken the heart of all realms', { requiresDevices: [{ deviceId: 'convergence-west-prism', value: true }, { deviceId: 'convergence-east-prism', value: true }], blockedHint: 'Light both convergence prisms before awakening the final heart.' })
+  ],
+  lightNetwork: {
+    sources: [
+      { id: 'convergence-west-lantern', x: 450, y: 205, direction: { x: 600, y: 125 }, maxDistance: 1500 },
+      { id: 'convergence-east-lantern', x: 2750, y: 205, direction: { x: 700, y: 125 }, maxDistance: 1900 }
+    ],
+    mirrors: [
+      { deviceId: 'convergence-west-mirror', x: 1050, y: 330, radius: 26, normals: beamNormals(1, { x: -0.096, y: 0.995 }) },
+      { deviceId: 'convergence-east-mirror', x: 3450, y: 330, radius: 26, normals: beamNormals(2, { x: -0.092, y: 0.996 }) }
+    ],
+    receivers: [
+      { id: 'convergence-west-prism', x: 1500, y: 330, radius: 28 },
+      { id: 'convergence-east-prism', x: 4600, y: 330, radius: 28 }
+    ]
+  },
+  required: [
+    { deviceId: 'convergence-shard-a', value: true }, { deviceId: 'convergence-shard-b', value: true },
+    { deviceId: 'convergence-shard-c', value: true }, { deviceId: 'convergence-shard-d', value: true },
+    { deviceId: 'convergence-west-mirror', value: 1 }, { deviceId: 'convergence-west-prism', value: true },
+    { deviceId: 'convergence-east-mirror', value: 2 }, { deviceId: 'convergence-east-prism', value: true },
+    { deviceId: 'convergence-heart', value: true }
+  ],
+  bossWeakness: { label: 'Primordial convergence heart', windowMs: 1100 }
+});
