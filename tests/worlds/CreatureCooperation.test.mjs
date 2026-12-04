@@ -76,6 +76,7 @@ test('companion position, mode and task progress survive save and restore', () =
   const legacy = { ...snapshot }; delete legacy.companions;
   assert.equal(restored.restore(legacy), true);
   assert.equal(restored.companions[0].mode, 'follow');
+  assert.deepEqual({ x: restored.companions[0].x, y: restored.companions[0].y }, { x: 100, y: 100 });
 });
 
 test('invalid companion task targets are rejected and campaign companions are authored', () => {
