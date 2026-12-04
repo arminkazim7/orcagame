@@ -430,13 +430,25 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'pressure-stations', title: 'Equalize the Three Hadal Stations', sonarRange: 900,
     devices: [
       device('north-station-valve', 'toggle', 700, 340, 'Open the north station valve'),
-      device('north-deflector', 'rotate', 1450, 335, 'Align the north pressure deflector', { target: 2 }),
-      device('hidden-sponge-receiver', 'activate', 2500, 330, 'Wake the sponge gallery receiver', { hidden: true }),
-      device('lower-lock-valve', 'toggle', 3500, 340, 'Open the lower transit lock'),
-      device('transit-relief-wheel', 'rotate', 4250, 330, 'Set the transit relief wheel', { target: 1 })
+      device('north-deflector', 'rotate', 1450, 335, 'Align the north pressure deflector', {
+        target: 2, requiresDevices: [{ deviceId: 'north-station-valve', value: true }],
+        blockedHint: 'Open the north station valve before turning the pressure deflector.'
+      }),
+      device('hidden-sponge-receiver', 'activate', 2500, 330, 'Wake the sponge gallery receiver', {
+        hidden: true, requiresDevices: [{ deviceId: 'north-deflector', value: 2 }],
+        blockedHint: 'Align the north pressure deflector to send flow into the sponge gallery.'
+      }),
+      device('lower-lock-valve', 'toggle', 3500, 340, 'Open the lower transit lock', {
+        requiresDevices: [{ deviceId: 'hidden-sponge-receiver', value: true }],
+        blockedHint: 'Use sonar to find and activate the sponge gallery relay first.'
+      }),
+      device('transit-relief-wheel', 'rotate', 4250, 330, 'Set the transit relief wheel', {
+        target: 1, requiresDevices: [{ deviceId: 'lower-lock-valve', value: true }],
+        blockedHint: 'Open the lower transit lock before setting the relief wheel.'
+      })
     ],
     currents: [
-      { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-station-valve', value: true } },
+      { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-deflector', value: 2 } },
       { x: 1900, y: 280, w: 820, h: 180, vx: -125, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
       { x: 3000, y: 280, w: 900, h: 180, vx: 115, vy: 0, when: { deviceId: 'lower-lock-valve', value: true } }
     ],
@@ -497,15 +509,26 @@ export const PUZZLE_LEVELS = Object.freeze({
     }],
     devices: [
       device('hidden-smoker-receiver', 'activate', 760, 335, 'Hidden smoker receiver', { hidden: true }),
-      device('west-basalt-baffle', 'rotate', 1500, 335, 'Turn the western basalt baffle', { target: 2 }),
+      device('west-basalt-baffle', 'rotate', 1500, 335, 'Turn the western basalt baffle', {
+        target: 2, requiresDevices: [{ deviceId: 'hidden-smoker-receiver', value: true }],
+        blockedHint: 'Use sonar to find and wake the hidden smoker receiver before turning the western baffle.'
+      }),
       device('smoker-core', 'move', 2500, 345, 'Guide the basalt core through the pulse lane', {
         positions: 2, target: 1, pushable: true, w: 56, h: 46,
         bounds: { minX: 2440, maxX: 2840, minY: 295, maxY: 425 },
-        stops: [{ x: 2500, y: 345 }, { x: 2840, y: 345 }]
+        stops: [{ x: 2500, y: 345 }, { x: 2840, y: 345 }],
+        requiresDevices: [{ deviceId: 'west-basalt-baffle', value: 2 }],
+        blockedHint: 'Align the western basalt baffle before guiding the core through the pulse lane.'
       }),
       device('smoker-cradle', 'plate', 2840, 345, 'Basalt smoker cradle', { w: 108, h: 52, linkedObject: 'smoker-core' }),
-      device('east-basalt-baffle', 'rotate', 3600, 335, 'Turn the eastern basalt baffle', { target: 3 }),
-      device('smoker-regulator', 'activate', 4250, 330, 'Stabilize the smoker regulator')
+      device('east-basalt-baffle', 'rotate', 3600, 335, 'Turn the eastern basalt baffle', {
+        target: 3, requiresDevices: [{ deviceId: 'smoker-cradle', value: true }],
+        blockedHint: 'Seat the basalt core in its cradle before turning the eastern baffle.'
+      }),
+      device('smoker-regulator', 'activate', 4250, 330, 'Stabilize the smoker regulator', {
+        requiresDevices: [{ deviceId: 'east-basalt-baffle', value: 3 }],
+        blockedHint: 'Align the eastern basalt baffle before stabilizing the regulator.'
+      })
     ],
     currents: [
       { x: 1320, y: 280, w: 560, h: 180, vx: 95, vy: -8, when: { deviceId: 'west-basalt-baffle', value: 2 } },
@@ -525,13 +548,31 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'abyssal-engine', title: 'Restart the Abyssal Engine', sonarRange: 900,
     devices: [
       device('intake-valve', 'toggle', 700, 340, 'Open the engine intake valve'),
-      device('intake-deflector', 'rotate', 1450, 335, 'Align the intake deflector', { target: 2 }),
-      device('hidden-echo-receiver', 'activate', 2300, 330, 'Wake the hidden echo coil', { hidden: true }),
-      device('pressure-coil', 'toggle', 3000, 340, 'Open the pressure coil'),
-      device('light-coil', 'rotate', 3600, 335, 'Focus the engine light coil', { target: 3 }),
+      device('intake-deflector', 'rotate', 1450, 335, 'Align the intake deflector', {
+        target: 2, requiresDevices: [{ deviceId: 'intake-valve', value: true }],
+        blockedHint: 'Open the engine intake valve before turning the intake deflector.'
+      }),
+      device('hidden-echo-receiver', 'activate', 2300, 330, 'Wake the hidden echo coil', {
+        hidden: true, requiresDevices: [{ deviceId: 'intake-prism', value: true }],
+        blockedHint: 'Align the intake deflector until the intake prism lights before waking the echo coil.'
+      }),
+      device('pressure-coil', 'toggle', 3000, 340, 'Open the pressure coil', {
+        requiresDevices: [{ deviceId: 'hidden-echo-receiver', value: true }],
+        blockedHint: 'Use sonar to locate and wake the hidden echo coil before opening the pressure coil.'
+      }),
+      device('light-coil', 'rotate', 3600, 335, 'Focus the engine light coil', {
+        target: 3, requiresDevices: [{ deviceId: 'pressure-coil', value: true }],
+        blockedHint: 'Open the pressure coil before focusing the engine light coil.'
+      }),
       device('intake-prism', 'receiver', 1900, 335, 'Intake prism', { external: true }),
       device('engine-prism', 'receiver', 4400, 335, 'Engine prism', { external: true }),
-      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart', { requiresDevices: [{ deviceId: 'engine-prism', value: true }], blockedHint: 'Focus the light coil until the engine prism is illuminated.' })
+      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart', {
+        requiresDevices: [
+          { deviceId: 'light-coil', value: 3 },
+          { deviceId: 'engine-prism', value: true }
+        ],
+        blockedHint: 'Focus the light coil until the engine prism is illuminated.'
+      })
     ],
     lightNetwork: {
       sources: [
@@ -548,7 +589,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       ]
     },
     currents: [
-      { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-valve', value: true } },
+      { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-deflector', value: 2 } },
       { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
       { x: 3200, y: 280, w: 850, h: 180, vx: -120, vy: 0, when: { deviceId: 'light-coil', value: 3 } }
     ],
