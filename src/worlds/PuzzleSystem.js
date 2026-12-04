@@ -75,6 +75,41 @@ function drawMagneticRelic(ctx, active, time) {
   ctx.restore();
 }
 
+function drawResonantCrystal(ctx, active, time) {
+  const glow = active ? '#d2b7ff' : '#83c8e8';
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = active ? 24 : 10;
+  ctx.fillStyle = 'rgba(106,145,194,.55)';
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-20, 13);
+  ctx.lineTo(-13, -16);
+  ctx.lineTo(-2, -27);
+  ctx.lineTo(15, -12);
+  ctx.lineTo(21, 14);
+  ctx.lineTo(0, 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#eff2ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-13, -16);
+  ctx.lineTo(0, 25);
+  ctx.lineTo(15, -12);
+  ctx.moveTo(-13, -16);
+  ctx.lineTo(15, -12);
+  ctx.stroke();
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = '#e9e1ff';
+  ctx.beginPath();
+  ctx.arc(Math.sin(time / 300) * 3, -2, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawCoralBloom(ctx, item, active, time) {
   const palette = {
     'outer-bud': ['#ffb0ac', '#ffe4ba'],
@@ -479,11 +514,13 @@ export class PuzzleSystem {
     this.sonarHeld = new Map();
     this.nearby = null;
     this.elapsedMs = 0;
+    this.echoTraces = [];
   }
 
   start(config = null) {
     this.config = config;
     this.elapsedMs = 0;
+    this.echoTraces = [];
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -561,6 +598,36 @@ export class PuzzleSystem {
     }
     this.magneticFields = magneticFields;
 
+    const acousticSurfaces = config?.echoSurfaces ?? [];
+    const surfaceIds = new Set();
+    if (!Array.isArray(acousticSurfaces) || acousticSurfaces.length > 64 || acousticSurfaces.some(surface => {
+      const invalid = !surface || typeof surface !== 'object' ||
+        !surface.id || surfaceIds.has(surface.id) ||
+        !['stone', 'hollow', 'absorbing'].includes(surface.material) ||
+        !Number.isFinite(surface.x) || !Number.isFinite(surface.y) ||
+        !Number.isFinite(surface.w) || surface.w <= 0 ||
+        !Number.isFinite(surface.h) || surface.h <= 0;
+      if (!invalid) surfaceIds.add(surface.id);
+      return invalid;
+    })) throw new TypeError('Invalid acoustic surface definition');
+
+    const echoRelays = config?.echoRelays ?? [];
+    const relayIds = new Set();
+    if (!Array.isArray(echoRelays) || echoRelays.length > 16 || echoRelays.some(relay => {
+      const target = relay && deviceById.get(relay.deviceId);
+      const invalid = !relay || typeof relay !== 'object' ||
+        !relay.id || relayIds.has(relay.id) ||
+        !target?.pushable || target.resonant !== true ||
+        !Array.isArray(relay.receiverIds) || relay.receiverIds.length === 0 || relay.receiverIds.length > 8 ||
+        new Set(relay.receiverIds).size !== relay.receiverIds.length ||
+        relay.receiverIds.some(id => !deviceById.has(id)) ||
+        (relay.range != null && (!Number.isFinite(relay.range) || relay.range <= 0 || relay.range > 1200));
+      if (!invalid) relayIds.add(relay.id);
+      return invalid;
+    })) throw new TypeError('Invalid echo relay definition');
+    this.echoSurfaces = acousticSurfaces;
+    this.echoRelays = echoRelays;
+
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -595,6 +662,7 @@ export class PuzzleSystem {
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
     }
     this.elapsedMs += dt * 1000;
+    this.echoTraces = this.echoTraces.map(trace => ({ ...trace, remainingMs: trace.remainingMs - dt * 1000 })).filter(trace => trace.remainingMs > 0);
     for (const item of this.devices) {
       item.revealMs = Math.max(0, item.revealMs - dt * 1000);
       item.pulseMs = Math.max(0, (item.pulseMs ?? 0) - dt * 1000);
@@ -709,12 +777,60 @@ export class PuzzleSystem {
       bossWindowOpened = true;
       this.events?.emit?.('boss.weakpointExposed', { puzzleId: this.config.id, windowMs: this.bossWindowMs, label: this.config.bossWeakness.label ?? 'Weak point exposed' });
     }
+    const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
     for (const item of this.devices) {
-      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range) continue;
+      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range ||
+          this.#echoBlocked(origin, this.#position(item), null)) continue;
       item.revealMs = 4200;
       revealed += 1;
     }
-    this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: player.x + player.width / 2, y: player.y + player.height / 2, revealed, bossWindowOpened });
+    let echoes = 0, relayed = 0;
+    const surfaces = [...(this.echoSurfaces ?? [])].sort((a, b) =>
+      Math.hypot(a.x + a.w / 2 - origin.x, a.y + a.h / 2 - origin.y) -
+      Math.hypot(b.x + b.w / 2 - origin.x, b.y + b.h / 2 - origin.y));
+    for (const surface of surfaces) {
+      const target = { x: surface.x + surface.w / 2, y: surface.y + surface.h / 2 };
+      if (Math.hypot(target.x - origin.x, target.y - origin.y) > range ||
+          this.#echoBlocked(origin, target, surface.id)) continue;
+      const signature = surface.material === 'hollow' ? 'ring' : surface.material === 'absorbing' ? 'damped' : 'sharp';
+      this.echoTraces.push({ x1: origin.x, y1: origin.y, x2: target.x, y2: target.y, signature, remainingMs: surface.material === 'hollow' ? 1800 : 1050 });
+      echoes += 1;
+    }
+    for (const relay of this.echoRelays ?? []) {
+      const relayDevice = this.deviceById.get(relay.deviceId);
+      const relayPosition = this.#position(relayDevice);
+      if (Math.hypot(relayPosition.x - origin.x, relayPosition.y - origin.y) > (relay.range ?? range) ||
+          this.#echoBlocked(origin, relayPosition, null)) continue;
+      for (const receiverId of relay.receiverIds) {
+        const receiver = this.deviceById.get(receiverId);
+        const target = this.#position(receiver);
+        if (Math.hypot(target.x - relayPosition.x, target.y - relayPosition.y) > (relay.range ?? range) ||
+            this.#echoBlocked(relayPosition, target, null)) continue;
+        receiver.revealMs = 4200;
+        this.echoTraces.push({ x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y, signature: 'relay', remainingMs: 2200 });
+        relayed += 1;
+      }
+    }
+    if (this.echoTraces.length > 256) this.echoTraces.splice(0, this.echoTraces.length - 256);
+    this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: origin.x, y: origin.y, revealed, echoes, relayed, bossWindowOpened });
+  }
+
+  #echoBlocked(from, to, targetId = null) {
+    for (const surface of this.echoSurfaces ?? []) {
+      if (surface.id === targetId || surface.blocksEcho === false) continue;
+      if (surface.material !== 'absorbing' && surface.blocksEcho !== true) continue;
+      const left = surface.x, right = surface.x + surface.w, top = surface.y, bottom = surface.y + surface.h;
+      const dx = to.x - from.x, dy = to.y - from.y;
+      let t0 = 0, t1 = 1, blocked = false;
+      for (const [p, q] of [[-dx, from.x - left], [dx, right - from.x], [-dy, from.y - top], [dy, bottom - from.y]]) {
+        if (p === 0) { if (q < 0) blocked = true; continue; }
+        const t = q / p;
+        if (p < 0) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+      }
+      if (!blocked && t0 <= t1 && t0 <= 1 && t1 >= 0) return true;
+    }
+    return false;
   }
 
   #updateSchools(dt, actors = []) {
@@ -1130,6 +1246,8 @@ export class PuzzleSystem {
         drawMagneticCoil(ctx, state, this.elapsedMs);
       } else if (item.magnetic && item.type === 'move') {
         drawMagneticRelic(ctx, active, this.elapsedMs);
+      } else if (item.resonant && item.type === 'move') {
+        drawResonantCrystal(ctx, active, this.elapsedMs);
       } else if (livingReef && item.id === 'bubble-vent') {
         drawBubbleGeyser(ctx, active, this.elapsedMs);
       } else if (livingReef) {
@@ -1189,6 +1307,26 @@ export class PuzzleSystem {
       ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif';
       const hasCustomIcon = ['living-reef', 'anemone-gardens', 'heart-of-the-reef'].includes(this.config.id);
       ctx.fillText(item.label, 0, hasCustomIcon ? -48 : -31);
+      ctx.restore();
+    }
+    for (const trace of this.echoTraces) {
+      const alpha = Math.min(1, trace.remainingMs / 700);
+      const color = trace.signature === 'ring' ? '#c7a9ff' :
+        trace.signature === 'damped' ? '#91a2b1' :
+        trace.signature === 'relay' ? '#8df4d5' : '#a9efff';
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = trace.signature === 'relay' ? 4 : 2;
+      ctx.setLineDash(trace.signature === 'ring' ? [4, 6] : trace.signature === 'damped' ? [2, 7] : []);
+      ctx.beginPath();
+      ctx.moveTo(trace.x1, trace.y1);
+      ctx.lineTo(trace.x2, trace.y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(trace.x2, trace.y2, trace.signature === 'ring' ? 13 : 5, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {

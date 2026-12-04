@@ -291,12 +291,33 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('mouth-beacon', 'activate', 760, 340, 'Mouth echo receiver', { hidden: true }),
       device('gallery-beacon', 'activate', 2220, 335, 'Resonance gallery receiver', { hidden: true }),
-      device('vault-beacon', 'activate', 3820, 330, 'Beacon vault receiver', { hidden: true })
+      device('vault-beacon', 'activate', 3820, 330, 'Beacon vault receiver', { hidden: true }),
+      device('resonant-crystal', 'move', 1700, 445, 'Move the resonant crystal into the relay notch', {
+        positions: 2, target: 1, pushable: true, resonant: true, optionalOnRestore: true, w: 48, h: 38,
+        bounds: { minX: 1700, maxX: 1900, minY: 420, maxY: 455 },
+        stops: [{ x: 1700, y: 445 }, { x: 1900, y: 445 }]
+      })
     ],
-    required: all('mouth-beacon', 'gallery-beacon', 'vault-beacon')
+    echoSurfaces: [
+      { id: 'cavern-stone-return', x: 900, y: 255, w: 90, h: 150, material: 'stone' },
+      { id: 'resonance-hollow-return', x: 1120, y: 250, w: 120, h: 160, material: 'hollow' },
+      { id: 'sound-absorbing-wall', x: 1940, y: 270, w: 70, h: 140, material: 'absorbing' }
+    ],
+    echoRelays: [{ id: 'gallery-crystal-relay', deviceId: 'resonant-crystal', receiverIds: ['gallery-beacon'], range: 760 }],
+    required: [
+      { deviceId: 'mouth-beacon', value: true },
+      { deviceId: 'gallery-beacon', value: true },
+      { deviceId: 'vault-beacon', value: true },
+      { deviceId: 'resonant-crystal', value: 1 }
+    ]
   },
   8: {
-    id: 'vent-labyrinth', title: 'Stabilize the Rift Gate',
+    id: 'vent-labyrinth', title: 'Stabilize the Rift Gate', sonarRange: 820,
+    echoSurfaces: [
+      { id: 'vent-maze-basalt', x: 1020, y: 250, w: 110, h: 160, material: 'absorbing' },
+      { id: 'vent-hollow-channel', x: 1540, y: 245, w: 140, h: 155, material: 'hollow' },
+      { id: 'regulator-stone-return', x: 2860, y: 255, w: 100, h: 145, material: 'stone' }
+    ],
     devices: [
       device('basalt-baffle-a', 'rotate', 780, 340, 'First basalt baffle', { target: 1 }),
       device('basalt-baffle-b', 'rotate', 2180, 340, 'Second basalt baffle', { target: 3 }),
@@ -316,13 +337,29 @@ export const PUZZLE_LEVELS = Object.freeze({
     ]
   },
   9: {
-    id: 'rift-below', title: 'Stabilize the Three Rift Anchors',
+    id: 'rift-below', title: 'Stabilize the Three Rift Anchors', sonarRange: 860,
     devices: [
       device('echo-anchor', 'activate', 900, 335, 'Echo anchor'),
-      device('current-anchor', 'activate', 2300, 335, 'Current anchor'),
-      device('light-anchor', 'activate', 3700, 335, 'Light anchor')
+      device('current-anchor', 'activate', 2300, 455, 'Current anchor', { hidden: true }),
+      device('light-anchor', 'activate', 3700, 335, 'Light anchor'),
+      device('rift-resonant-crystal', 'move', 1800, 335, 'Move the rift crystal below the sound wall', {
+        positions: 2, target: 1, pushable: true, resonant: true, optionalOnRestore: true, w: 48, h: 38,
+        bounds: { minX: 1800, maxX: 1920, minY: 335, maxY: 465 },
+        stops: [{ x: 1800, y: 335 }, { x: 1920, y: 455 }]
+      })
     ],
-    required: all('echo-anchor', 'current-anchor', 'light-anchor'),
+    echoSurfaces: [
+      { id: 'rift-solid-return', x: 1120, y: 250, w: 100, h: 150, material: 'stone' },
+      { id: 'rift-hollow-return', x: 1540, y: 250, w: 130, h: 155, material: 'hollow' },
+      { id: 'rift-sound-wall', x: 2040, y: 255, w: 80, h: 165, material: 'absorbing' }
+    ],
+    echoRelays: [{ id: 'rift-anchor-relay', deviceId: 'rift-resonant-crystal', receiverIds: ['current-anchor'], range: 860 }],
+    required: [
+      { deviceId: 'echo-anchor', value: true },
+      { deviceId: 'current-anchor', value: true },
+      { deviceId: 'light-anchor', value: true },
+      { deviceId: 'rift-resonant-crystal', value: 1 }
+    ],
     bossWeakness: { label: 'Abyss Emperor echo core', windowMs: 1500 }
   },
   10: {

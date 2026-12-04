@@ -181,10 +181,10 @@
 **Combined mechanic set — existing mechanics plus proposed addition**
 
 - **Existing:** radial sonar pulses; temporary reveals of hidden devices and geometry; echo receivers; movable resonant crystals; sound-blocking stone; light beacons; safe and unsafe current lanes.
-- **New addition — Advanced Echo Navigation (proposed, not implemented):** sonar should communicate more than “hidden object nearby”. Different authored surfaces return distinct readable signatures: a sharp return for solid stone, a longer/ringing return for a hollow chamber, and a weak or absent return behind sound-absorbing rock. Resonant crystals can relay a pulse around a dead zone. Feedback must use shape, timing and audio as well as colour.
-- **How they combine:** the player uses existing sonar reveals to find devices, then interprets echo signatures to infer which way a concealed passage continues. Crystal placement changes which receivers or chambers can be heard; currents and light beacons provide orientation once the route is found.
-- **Level rollout:** Level 7 introduces two contrasting echo materials in a safe chamber; Level 8 combines echo mapping with sonar-revealed channels and repeating vent phases; Level 9 uses multiple echo relays to locate the final anchor and offers an echo-based opening during the Abyss guardian encounter.
-- **Required implementation changes:** add optional, data-driven acoustic surfaces/signatures; add a bounded pulse propagation or simplified line-of-sight query with deterministic response timing; connect relays to receivers; render a short-lived world-space echo trace; provide distinct audio/visual cues; test occlusion, relay placement, reveal expiry, accessibility and performance. Preserve the existing sonar reveal behaviour and unlimited/generous pulse availability.
+- **New addition — Advanced Echo Navigation (implementation in progress):** sonar communicates spatial material signatures, not just hidden-object proximity. Solid stone returns a sharp, short echo; hollow chambers return a longer resonant echo; sound-absorbing rock attenuates or blocks the pulse. Authored resonant crystals relay pulses around dead zones to linked receivers. Feedback uses pulse shape, timing, spatial trace and audio/text cues, never colour alone.
+- **How they combine:** the player first uses the familiar sonar reveal to locate a safe test surface, then compares echo signatures to identify hollow routes and acoustic dead zones. Moving a resonant crystal changes the pulse path to remote receivers; current lanes and light beacons orient the player after the route is mapped.
+- **Level rollout:** Level 7 teaches sharp versus resonant returns and one crystal relay in a safe, low-hazard cavern. Level 8 combines attenuating basalt, two relay placements and the existing repeating vent phase to map and route three vent channels. Level 9 chains multiple relays and receiver feedback to locate the Echo Anchor; the boss arena retains the existing sonar weak-point window until dedicated boss-station hooks exist.
+- **Implementation requirements:** data-authored acoustic surfaces and material signatures; bounded deterministic pulse propagation with occlusion/attenuation and predictable response timing; movable relay crystals with explicit receiver links; short-lived world-space echo traces; distinct audio and non-colour visual cues; tests for occlusion, relay placement, range, reveal expiry, save/restore and performance. Preserve the existing sonar reveal behaviour and unlimited/generous pulse availability.
 
 
 ### Level 7 — Echo Caverns
@@ -198,7 +198,7 @@
 - **Split Echo Chamber:** Sound-blocking stone creates a dead zone. Move a resonant crystal into a socket so the pulse reaches a remote receiver.
 - **Beacon Vault:** Three receivers must be activated from different positions; their echoes illuminate the exit route.
 
-**Puzzle chain:** pulse sonar in the Cavern Mouth → read the outline of the hidden passage → use the echo difference to find the hollow wall in the Resonance Gallery → move the resonant crystal to bridge the dead zone → activate three receivers → the beacons illuminate the exit corridor.
+**Puzzle chain:** pulse sonar at the safe Cavern Mouth surface → compare the sharp stone return with the longer hollow-chamber ring → follow the hollow return to the Resonance Gallery → move the resonant crystal into the marked relay socket to route a pulse around sound-blocking stone → use the three receiver responses to activate the beacons → the beacons illuminate the exit corridor.
 
 **Optional secret:** A hidden echo pattern points to a concealed collectible alcove. The pattern is environmental, not a text prompt.
 
@@ -206,7 +206,7 @@
 
 **Recovery/readability:** Sonar is unlimited or has a very generous recharge. Revealed geometry remains outlined briefly; receiver activation is persistent.
 
-**Runtime dependencies:** Sonar input/visualization, temporary reveal layers, echo/occlusion queries, resonant movable object, receiver state — **new systems required**.
+**Runtime dependencies:** Existing sonar input/reveal layer plus acoustic surface profiles, bounded echo traces, resonant relay state and linked receivers — **Zone 3 implementation in progress; full verification pending**.
 
 ### Level 8 — Vent Labyrinth
 **Role:** Combine sound/perception with current manipulation and object routing.
@@ -227,7 +227,7 @@
 
 **Recovery/readability:** Baffles can be repositioned. Vent timing repeats predictably; no one-shot timing window. The gate visibly stabilizes one segment at a time.
 
-**Runtime dependencies:** Reuse sonar, add current/thermal fields, movable baffles, rhythm/phase state, multi-input gate — **new systems required**.
+**Runtime dependencies:** Existing current/phase/baffle systems plus the new acoustic surface signatures and short-lived echo traces — **Zone 3 implementation in progress; full verification pending**.
 
 ### Level 9 — Rift Below
 **Role:** Master the Trench vocabulary and culminate in the Abyss boss.
@@ -241,7 +241,7 @@
 - **Light Anchor:** Guide bioluminescent creatures through a dark channel to illuminate the anchor glyph.
 - **Abyss Arena:** The guardian's shield is maintained by the three anchors. During boss phases, the player can destabilize one anchor to expose the boss.
 
-**Puzzle chain:** stabilize Echo, Current and Light Anchors in any order → each sends a visible pulse to the rift rim → the guardian's shield drops → boss encounter begins → use the same three systems as phase-based vulnerability opportunities.
+**Puzzle chain:** activate the Echo Anchor → use the resonant crystal to relay sonar beneath the absorbing wall and reveal the hidden Current Anchor → stabilize the Current and Light Anchors → each sends a visible pulse to the rift rim → the guardian's shield drops → boss encounter begins. The existing sonar weak-point window remains the combat hook; puzzle-station boss phases are future work.
 
 **Optional secret:** A concealed side pocket contains an ancient trench record and a collectible, revealed only by combining sonar with a distant light beacon.
 
@@ -249,7 +249,7 @@
 
 **Recovery/readability:** Anchor progress persists. Sonar reveals threats before contact. The boss can be retried without repeating the three anchor puzzles.
 
-**Runtime dependencies:** Reuse sonar, current, creature guidance and multi-branch objective systems; add boss shield/anchor hooks — **new systems required**.
+**Runtime dependencies:** Existing sonar/current and multi-anchor objective systems plus the resonant relay; boss station-driven vulnerability hooks remain future work — **Zone 3 implementation in progress; full verification pending**.
 
 ---
 
