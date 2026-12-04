@@ -61,7 +61,7 @@ The following are real runtime behaviours:
 - Devices can declare exact state prerequisites on other devices; blocked interactions emit a contextual puzzle hint instead of changing state. Frozen Labyrinth uses this to require both mirrors before its hidden receiver, then the receiver before the final aurora mirror.
 - Levels 4, 6, 13, 15, 18, 19, 20 and 21 trace actual source rays through state-driven mirrors using vector reflection; platform rectangles occlude rays, and receiver activation is fed back into puzzle state so mirror orientation alone cannot satisfy the objective.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
-- Hidden sonar devices appear temporarily when a pulse reaches them.
+- Hidden sonar devices appear temporarily when a pulse reaches them. Acoustic surface data is capped at 64 surfaces per level, relay graphs at 16 relays with 8 receivers each, and live echo traces at 256 so repeated pulses cannot grow the render workload without bound.
 - After solving the main puzzle on boss levels 3, 6, 9, 12, 15, 18 and 21, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
 - Puzzle completion prevents further interaction, so a solved mechanism cannot accidentally be undone.
 
