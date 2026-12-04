@@ -777,12 +777,13 @@ export class PuzzleSystem {
       bossWindowOpened = true;
       this.events?.emit?.('boss.weakpointExposed', { puzzleId: this.config.id, windowMs: this.bossWindowMs, label: this.config.bossWeakness.label ?? 'Weak point exposed' });
     }
+    const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
     for (const item of this.devices) {
-      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range) continue;
+      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range ||
+          this.#echoBlocked(origin, this.#position(item), null)) continue;
       item.revealMs = 4200;
       revealed += 1;
     }
-    const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
     let echoes = 0, relayed = 0;
     const surfaces = [...(this.echoSurfaces ?? [])].sort((a, b) =>
       Math.hypot(a.x + a.w / 2 - origin.x, a.y + a.h / 2 - origin.y) -
