@@ -665,9 +665,6 @@ test('Black Smoker Fields repeats a save-safe surge phase to move its basalt cor
   interactAt(h, 1500, 335);
   assert.equal(h.puzzles.states.get('west-basalt-baffle'), 0, 'the western baffle waits for the hidden sonar receiver');
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'hidden-smoker-receiver'));
-  interactAt(h, 760, 335);
-  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1500, 335);
-
   const coreStart = h.puzzles.objectPositions.get('smoker-core');
   h.puzzles.phaseTimes.set('smoker-pulse', 0);
   h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
