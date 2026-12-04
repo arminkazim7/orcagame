@@ -101,14 +101,14 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('reservoir-gate', 'toggle', 720, 340, 'Lower reservoir sluice'),
       device('west-current-gate', 'toggle', 1900, 340, 'West current valve'),
       device('east-waterwheel-gate', 'toggle', 3050, 340, 'East waterwheel sluice'),
-      device('archive-weight', 'move', 3860, 350, 'Move the stone weight to its cradle', { positions: 3, target: 2, pushable: true, w: 48, h: 38, bounds: { minX: 3800, maxX: 4310, minY: 300, maxY: 420 }, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] }),
+      device('archive-weight', 'move', 3860, 350, 'Push the stone weight into the east current', { positions: 3, target: 2, pushable: true, w: 48, h: 38, bounds: { minX: 3800, maxX: 4280, minY: 300, maxY: 420 }, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] }),
       device('archive-cradle', 'plate', 4250, 350, 'Archive pressure cradle', { w: 90, h: 42, linkedObject: 'archive-weight' })
     ],
     currents: [
       { x: 1050, y: 285, w: 760, h: 170, vx: 115, vy: 0, when: { deviceId: 'reservoir-gate', value: true } },
       { x: 1950, y: 285, w: 760, h: 170, vx: -130, vy: 0, when: { deviceId: 'west-current-gate', value: true } },
       { x: 2850, y: 285, w: 720, h: 170, vx: 145, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } },
-      { x: 3800, y: 280, w: 420, h: 175, vx: 130, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } }
+      { x: 4000, y: 280, w: 280, h: 175, vx: 130, vy: 0, when: { deviceId: 'east-waterwheel-gate', value: true } }
     ],
     required: [
       { deviceId: 'reservoir-gate', value: true },
@@ -133,6 +133,10 @@ export const PUZZLE_LEVELS = Object.freeze({
       mirrors: [{ deviceId: 'observatory-mirror', x: 2300, y: 330, radius: 26, normals: beamNormals(2, { x: -0.11, y: 0.994 }) }],
       receivers: [{ id: 'colossus-prism', x: 2800, y: 330, radius: 28 }]
     },
+    currents: [
+      { x: 3220, y: 280, w: 500, h: 175, vx: 90, vy: -12, when: { deviceId: 'engine-valve-a', value: true } },
+      { x: 3720, y: 280, w: 500, h: 175, vx: 105, vy: 12, when: { deviceId: 'engine-valve-b', value: true } }
+    ],
     required: [
       { deviceId: 'weight-gallery', value: 1 },
       { deviceId: 'colossus-pressure-plate', value: true },
