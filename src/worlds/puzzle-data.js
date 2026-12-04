@@ -238,8 +238,8 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
       device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', { target: 3 }),
-      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true }),
-      device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2 })
+      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true, requiresDevices: [{ deviceId: 'shore-mirror', value: 1 }, { deviceId: 'blue-mirror', value: 3 }], blockedHint: 'Align both ice mirrors to focus the frost receiver.' }),
+      device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' })
     ],
     beams: [
       { deviceId: 'shore-mirror', target: 1, from: { x: 180, y: 225 }, to: { x: 700, y: 340 } },
