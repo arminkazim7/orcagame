@@ -1194,7 +1194,9 @@ export class PuzzleSystem {
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(this.nearby.pushable ? 'SWIM TO PUSH' : 'E  INTERACT', position.x, position.y - 52); ctx.restore();
+      const prompt = this.nearby.pushable ? 'SWIM TO PUSH' :
+        this.nearby.type === 'polarity' ? 'E  CHANGE POLARITY' : 'E  INTERACT';
+      ctx.fillText(prompt, position.x, position.y - 52); ctx.restore();
     }
   }
 }
