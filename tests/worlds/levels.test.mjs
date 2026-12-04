@@ -6,6 +6,62 @@ import { createGameRuntime } from '../../src/main.js';
 import { BOSS_DEFS } from '../../src/enemies/bosses.js';
 import { solvePuzzles } from '../helpers.js';
 
+test('Living Reef blocks the upper grotto with a solid coral seal until the bubble mechanism opens it', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    const level = game.startLevel(1);
+    game.world.encounters.clearEnemies();
+    const gate = level.platforms.find(platform => platform.puzzleGateId === 'upper-reef-seal');
+    assert.ok(gate, 'the sealed upper grotto starts with a full-height collision wall');
+
+    game.player.x = gate.x - game.player.width - 1;
+    game.player.y = 210;
+    game.player.vx = 0;
+    game.player.vy = 0;
+    game.input.setControl('right', true);
+    for (let frame = 0; frame < 14; frame += 1) game.world.update(1 / 60, game.state, game.events, game.input);
+    game.input.setControl('right', false);
+    assert.ok(game.player.x + game.player.width <= gate.x + 0.01,
+      'the player cannot swim around the closed gate');
+
+    const interactAt = (x, y) => {
+      game.player.x = x - game.player.width / 2;
+      game.player.y = y - game.player.height / 2;
+      game.player.vx = 0;
+      game.player.vy = 0;
+      game.input.setControl('interact', true);
+      game.world.update(1 / 60, game.state, game.events, game.input);
+      game.input.setControl('interact', false);
+      game.world.update(1 / 60, game.state, game.events, game.input);
+    };
+
+    interactAt(620, 385);
+    interactAt(850, 430);
+    assert.equal(game.world.puzzles.states.get('bubble-vent'), true);
+    assert.equal(level.platforms.some(platform => platform.puzzleGateId === 'upper-reef-seal'), false,
+      'awakening the bubble mechanism removes the solid seal');
+
+    const snapshot = game.world.serializeState();
+    assert.equal(game.world.restore(snapshot), true);
+    assert.equal(game.world.level.platforms.some(platform => platform.puzzleGateId === 'upper-reef-seal'), false,
+      'loading a save keeps the upper passage open');
+
+    game.player.x = gate.x - game.player.width - 1;
+    game.player.y = 210;
+    game.player.vx = 0;
+    game.player.vy = 0;
+    game.input.setControl('right', true);
+    for (let frame = 0; frame < 30; frame += 1) game.world.update(1 / 60, game.state, game.events, game.input);
+    game.input.setControl('right', false);
+    assert.ok(game.player.x > gate.x + gate.w,
+      'the player can swim into the upper reef after the seal opens');
+  } finally {
+    game.dispose();
+    game.world.encounters.clearEnemies();
+  }
+});
+
+
 test('level two opening platform is within a comfortable jump from the starting floor', () => {
   const level = createLevel(2);
   const startFloor = level.platforms.find(platform => platform.id === 'lagoon-start');
