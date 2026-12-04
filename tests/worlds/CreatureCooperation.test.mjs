@@ -102,6 +102,7 @@ test('co-op commands assign companion ownership to the commanding player', () =>
   const secondInput = { interact: true, isDown(action) { return this[action] === true; } };
   const secondPlayer = { x: 80, y: 88, width: 30, height: 24, vx: 0, vy: 0, facing: 1 };
   h.player.x = -500;
+  h.puzzle.companions[0].mode = 'assist';
   h.tick(0);
   h.puzzle.update(0, [{ index: 0, player: h.player, input: h.input }, { index: 1, player: secondPlayer, input: secondInput }]);
   assert.equal(h.puzzle.companions[0].ownerIndex, 1);
