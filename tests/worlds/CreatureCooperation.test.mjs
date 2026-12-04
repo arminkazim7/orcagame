@@ -20,7 +20,7 @@ const fixture = {
     { id: 'helper-switch', type: 'activate', x: 200, y: 100, label: 'Helper switch', requiresDevices: [{ deviceId: 'key', value: true }] }
   ],
   required: [{ deviceId: 'helper-switch', value: true }],
-  companions: [{ id: 'sprite', x: 100, y: 100, speed: 100, commandRadius: 120, recoverDistance: 900, followDistance: 80, bounds: { minX: 50, maxX: 500, minY: 50, maxY: 200 }, recovery: { x: 100, y: 100 }, tasks: [{ deviceId: 'helper-switch', range: 44 }] }]
+  companions: [{ id: 'sprite', x: 100, y: 100, speed: 100, commandRadius: 120, recoverDistance: 900, followDistance: 20, bounds: { minX: 50, maxX: 500, minY: 50, maxY: 200 }, recovery: { x: 100, y: 100 }, tasks: [{ deviceId: 'helper-switch', range: 44 }] }]
 };
 
 test('companion commands cycle follow, wait and assist without also using a device', () => {
