@@ -82,7 +82,7 @@ test('Forgotten Entrance routes all three authored rays into their receivers and
 });
 
 test('all migrated campaign light networks reach their authored receivers only at target mirror states', () => {
-  for (const number of [4, 6, 13, 15, 18, 19, 20, 21]) {
+  for (const number of [4, 6, 12, 13, 15, 18, 19, 20, 21]) {
     const level = createLevel(number);
     const network = level.puzzle.lightNetwork;
     assert.ok(network, `level ${number} has a live light network`);
