@@ -379,6 +379,8 @@ test('seven bonus stages create distinct alternate guardian encounters without c
     assert.equal(level.bonusIndex,i);
     assert.equal(level.boss.id,BONUS_BOSS_IDS[i-1]);
     assert.equal(level.bonusBackdrop,BONUS_BACKDROPS[i-1]);
+    assert.notEqual(level.puzzle.id, createLevel(i * 3).puzzle.id, 'each Echo has a puzzle distinct from its campaign rematch');
+    assert.ok(level.puzzle.bossWeakness?.windowMs > 0, 'each Echo puzzle defines its own boss exposure window');
     assert.notDeepEqual(level.background,level.world.palette);
     assert.ok(level.bonusBackdrop.motif.length>10);
     assert.ok(level.boss.arena.w>0);
@@ -424,6 +426,7 @@ test('The Convergence finale is a dedicated final arena with its own guardian an
   assert.equal(level.finalStage,true);
   assert.equal(level.bonus,false);
   assert.equal(level.boss.id,'primordial-convergence');
+  assert.equal(level.puzzle.id,'final-convergence-heart');
   assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
   assert.match(level.bonusBackdrop.motif,/seven realm fragments/);
   assert.ok(level.platforms.length>=10);
