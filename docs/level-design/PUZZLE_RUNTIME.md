@@ -14,7 +14,7 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 ## Runtime architecture
 
 - `src/worlds/puzzle-data.js` defines per-level devices, required states, sequences, currents, light paths and scripted creature routes.
-- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, magnetic polarity/field forces, glowfish route movement, external receiver state, visual feedback, and state validation. Zone 3 adds bounded acoustic surface responses, relay routing and timed echo traces while retaining the existing hidden-device reveal.
+- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, magnetic polarity/field forces, glowfish route movement, external receiver state, visual feedback, and state validation. Zone 3 adds bounded acoustic surface responses, absorbing-wall occlusion, resonant relay routing and timed visual echo traces while retaining the existing hidden-device reveal. Audio signature cues and broader accessibility/performance verification remain pending.
 - `src/worlds/LightBeamSystem.js` traces data-authored sources through state-oriented mirrors, solid platform rectangles and receivers. Traces are deterministic and derived from current puzzle state.
 - `src/worlds/LightBeamSystem.js` traces data-authored light sources through state-oriented mirrors, solid platform rectangles and receivers. Traces are deterministic and derived from current puzzle state.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle and light network with the level, updates both each simulation step, gates boss spawning and level completion, and serializes puzzle state.
@@ -36,8 +36,8 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 5 — Flooded Archives | Opening the west current valve enables a repelling field that moves a marked iron relic into its linked cradle; this unlocks the east waterwheel sluice. Existing currents then help carry the separate stone weight into its pressure cradle. |
 | 6 — Colossus Sanctuary | A magnetic core is attracted into a western cradle; this unlocks a separate repeller that carries it to an eastern cradle. The eastern cradle unlocks the observatory mirror, which must light the Colossus prism alongside the sanctuary weight plate and two engine valves. |
 | 7 — Echo Caverns | Existing Q reveal is extended with sharp stone and resonant hollow signatures; a movable crystal relays sonar around an absorbing-rock dead zone to linked receivers. |
-| 8 — Vent Labyrinth | Acoustic mapping and crystal relay placement identify hidden vent channels; the existing baffles, regulator and periodic phases route the three vent lanes. |
-| 9 — Rift Below | Chained echo relays and receiver returns locate the Echo Anchor; the three persistent anchors still gate the boss arena and exit. |
+| 8 — Vent Labyrinth | Acoustic surface signatures help map hidden vent channels; the existing baffles, regulator and periodic phases route the three vent lanes. |
+| 9 — Rift Below | A resonant crystal relays sonar beneath the absorbing wall to reveal the hidden Current Anchor; all three persistent anchors still gate the boss arena and exit. |
 | 10 — Tangled Forest | A root-bud sequence, rotatable kelp fan and conditional current route open the forest gate. |
 | 11 — Spore Gardens | Three ordered spore bells, a crosswind fan, frond toggle and scripted glowfish route wake the central bloom. |
 | 12 — Kelp Cathedral | Tide routing, a three-bell spore sequence and a linked seed-stone pressure cradle restore the root pillars and gate the Kelp Guardian. |
