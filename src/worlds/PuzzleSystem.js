@@ -75,6 +75,41 @@ function drawMagneticRelic(ctx, active, time) {
   ctx.restore();
 }
 
+function drawResonantCrystal(ctx, active, time) {
+  const glow = active ? '#d2b7ff' : '#83c8e8';
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = active ? 24 : 10;
+  ctx.fillStyle = 'rgba(106,145,194,.55)';
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-20, 13);
+  ctx.lineTo(-13, -16);
+  ctx.lineTo(-2, -27);
+  ctx.lineTo(15, -12);
+  ctx.lineTo(21, 14);
+  ctx.lineTo(0, 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#eff2ff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-13, -16);
+  ctx.lineTo(0, 25);
+  ctx.lineTo(15, -12);
+  ctx.moveTo(-13, -16);
+  ctx.lineTo(15, -12);
+  ctx.stroke();
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = '#e9e1ff';
+  ctx.beginPath();
+  ctx.arc(Math.sin(time / 300) * 3, -2, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawCoralBloom(ctx, item, active, time) {
   const palette = {
     'outer-bud': ['#ffb0ac', '#ffe4ba'],
@@ -1209,6 +1244,8 @@ export class PuzzleSystem {
         drawMagneticCoil(ctx, state, this.elapsedMs);
       } else if (item.magnetic && item.type === 'move') {
         drawMagneticRelic(ctx, active, this.elapsedMs);
+      } else if (item.resonant && item.type === 'move') {
+        drawResonantCrystal(ctx, active, this.elapsedMs);
       } else if (livingReef && item.id === 'bubble-vent') {
         drawBubbleGeyser(ctx, active, this.elapsedMs);
       } else if (livingReef) {
