@@ -24,7 +24,7 @@ The canonical configuration is `src/game-config.js`.
 - Bonus campaign: seven echo stages, separate from regular level IDs and campaign badge rewards.
 - Final stage ID: `final-convergence`; final boss ID: `primordial-convergence`.
 - Difficulty IDs: `easy`, `hard`.
-- Character IDs: `orca`, `raccoon`, `octopus`.
+- Character IDs: `orca`, `raccoon`, `octopus`, `fox`. Fox is selectable in `GAME_CONFIG`; its final sprite artwork is still pending.
 - Power-up IDs: `sea-berry`, `golden-krill`, `bubble-shell`, `double-shot`.
 
 ### Power-up composition
