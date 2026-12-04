@@ -365,6 +365,7 @@ export const PUZZLE_LEVELS = Object.freeze({
   10: {
     id: 'tangled-forest', title: 'Open the Three Root Gates',
     sequence: ['seedling-bud', 'side-root-switch'],
+    companions: [{ id: 'kelp-sprite', x: 420, y: 250, speed: 190, followDistance: 96, commandRadius: 118, recoverDistance: 1450, bounds: { minX: 280, maxX: 4550, minY: 190, maxY: 470 }, recovery: { x: 420, y: 250 }, tasks: [{ deviceId: 'heart-root-gate', range: 48 }] }],
     devices: [
       device('seedling-bud', 'activate', 540, 340, 'Wake the seedling bud'),
       device('kelp-fan', 'rotate', 1370, 330, 'Turn the kelp fan', {
@@ -395,6 +396,7 @@ export const PUZZLE_LEVELS = Object.freeze({
   11: {
     id: 'spore-gardens', title: 'Wake the Mooncap Bloom',
     sequence: ['amber-spore-bell', 'teal-spore-bell', 'violet-spore-bell'],
+    companions: [{ id: 'spore-sprite', x: 340, y: 245, speed: 200, followDistance: 102, commandRadius: 118, recoverDistance: 1500, bounds: { minX: 240, maxX: 4580, minY: 180, maxY: 470 }, recovery: { x: 340, y: 245 }, tasks: [{ deviceId: 'central-bloom', range: 48 }] }],
     devices: [
       device('amber-spore-bell', 'activate', 520, 340, 'Amber spore bell'),
       device('teal-spore-bell', 'activate', 1710, 330, 'Teal spore bell'),
@@ -451,7 +453,9 @@ export const PUZZLE_LEVELS = Object.freeze({
   12: {
     id: 'kelp-cathedral', title: 'Restore the Three Root Pillars',
     sequence: ['spore-pillar-a', 'spore-pillar-b', 'spore-pillar-c'],
+    companions: [{ id: 'cathedral-sprite', x: 320, y: 245, speed: 195, followDistance: 98, commandRadius: 118, recoverDistance: 1500, bounds: { minX: 240, maxX: 4580, minY: 180, maxY: 470 }, recovery: { x: 320, y: 245 }, tasks: [{ deviceId: 'root-current-switch', range: 48 }] }],
     devices: [
+      device('root-current-switch', 'activate', 3040, 330, 'Ask the kelp sprite to open the seed-stone current'),
       device('tide-valve', 'toggle', 470, 340, 'Open the tide pillar valve'),
       device('tide-deflector', 'rotate', 1010, 330, 'Align the tide deflector', {
         target: 1, requiresDevices: [{ deviceId: 'tide-valve', value: true }],
@@ -488,7 +492,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'tide-receiver', x: 1580, y: 330, radius: 28 }]
     },
     currents: [
-      { x: 620, y: 270, w: 1050, h: 190, vx: 115, vy: -8, when: { deviceId: 'tide-valve', value: true } }
+      { x: 620, y: 270, w: 1050, h: 190, vx: 115, vy: -8, when: { deviceId: 'tide-valve', value: true } },
+      { x: 3120, y: 290, w: 390, h: 125, vx: 68, vy: 0, when: { deviceId: 'root-current-switch', value: true } }
     ],
     required: [
       { deviceId: 'tide-valve', value: true },
