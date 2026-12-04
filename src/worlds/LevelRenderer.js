@@ -131,6 +131,33 @@ export class LevelRenderer {
     ctx.save();
     ctx.translate(-world.cameraX, -world.cameraY);
     for (const platform of level.platforms) {
+      if (platform.puzzleGateId) {
+        ctx.fillStyle = '#263d4c';
+        ctx.fillRect(platform.x, platform.y, platform.w, platform.h);
+        ctx.strokeStyle = theme.trim;
+        ctx.lineWidth = 5;
+        for (let y = platform.y + 14; y < platform.y + platform.h - 8; y += 34) {
+          ctx.beginPath();
+          ctx.moveTo(platform.x + 4, y);
+          ctx.bezierCurveTo(platform.x + 18, y - 12, platform.x + 32, y + 12, platform.x + platform.w - 4, y);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = 4;
+        for (let x = platform.x + 12; x < platform.x + platform.w; x += 22) {
+          ctx.beginPath();
+          ctx.moveTo(x, platform.y + 5);
+          ctx.lineTo(x + 4, platform.y + platform.h - 5);
+          ctx.stroke();
+        }
+        ctx.fillStyle = theme.detail;
+        for (let y = platform.y + 24; y < platform.y + platform.h - 12; y += 68) {
+          ctx.beginPath();
+          ctx.arc(platform.x + platform.w / 2, y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        continue;
+      }
       ctx.fillStyle = theme.terrain;
       ctx.fillRect(platform.x, platform.y, platform.w, platform.h);
       ctx.fillStyle = theme.trim;
@@ -172,7 +199,7 @@ export class LevelRenderer {
       ctx.fillStyle = '#d8eaf5'; ctx.font = '10px system-ui, sans-serif';
       const puzzleHint = getBonusObjectiveHint(world.puzzles) ?? (world.puzzles.config.id === 'living-reef'
         ? !world.puzzles.states.get('outer-bud') ? 'E: AWAKEN THE FIRST BLOOM  ·  GLOWFISH WILL JOIN YOU'
-          : !world.puzzles.states.get('bubble-vent') ? 'E: WAKE THE BUBBLE GEYSER  ·  RIDE ITS LIFT TO THE HIGH SHELF'
+          : !world.puzzles.states.get('bubble-vent') ? 'E: WAKE THE BUBBLE SEAL  ·  OPEN THE UPPER REEF PASSAGE'
             : !world.puzzles.states.get('shell-organism') ? 'OPEN THE SHELL NURSERY  ·  FOLLOW THE REEF CURRENT'
               : !world.puzzles.states.get('nursery-bud') ? 'AWAKEN THE NURSERY BLOOM'
                 : !world.puzzles.states.get('reef-anemone') ? 'WAKE THE REEF ANEMONE'
