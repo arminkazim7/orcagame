@@ -83,3 +83,14 @@ export function run(engine, frames, ms = 1000 / 60) {
     engine.tick(engine._testTime);
   }
 }
+
+/**
+ * Marks the running level's puzzle as solved. Boss arenas and level exits are gated behind the puzzle, so
+ * tests that are about bosses, completion or saves (not puzzles) call this right after `startLevel()`.
+ */
+export function solvePuzzles(game) {
+  const puzzles = game.world.puzzles;
+  if (puzzles.config) puzzles.config = { ...puzzles.config, required: [] };
+  puzzles.completed = true;
+  return game;
+}

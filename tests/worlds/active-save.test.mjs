@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
 import { createEnemy } from '../../src/enemies/entities.js';
+import { solvePuzzles } from '../helpers.js';
 
 test('portable save restores active level, player position, collectibles and boss encounter', async () => {
   const game = createGameRuntime({ audioEnabled: false });
@@ -125,6 +126,7 @@ test('boss spawns and starts its theme only when the player enters the arena', (
   try {
     game.progression.unlockAllLevels();
     const level = game.startLevel(3);
+    solvePuzzles(game);
     assert.equal(game.world.encounters.getBoss('coral-warden'), null);
     assert.equal(started.length, 0);
     game.player.x = level.boss.arena.x - game.player.width - 1;

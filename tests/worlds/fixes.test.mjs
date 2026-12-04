@@ -5,6 +5,7 @@ import { EventBus } from '../../src/event-bus.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 import { ProgressionManager } from '../../src/progression/ProgressionManager.js';
 import { SaveManager } from '../../src/save/index.js';
+import { solvePuzzles } from '../helpers.js';
 
 const cleanup = game => { game.dispose(); game.world.encounters.clearEnemies(); };
 
@@ -94,6 +95,7 @@ test('campaign level completion emits the level-completed event once', () => {
   game.events.on('level.completed', event => completed.push(event));
   try {
     const level = game.startLevel(1);
+    solvePuzzles(game);
     game.player.x = level.exit.x; game.player.y = level.exit.y;
     game.player.vx = 0; game.player.vy = 0;
     game.world.update(1 / 60, game.state, game.events, game.input);

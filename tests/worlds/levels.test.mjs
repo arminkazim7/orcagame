@@ -4,6 +4,7 @@ import { createLevel, createFinalLevel, LEVELS } from '../../src/worlds/levels.j
 import { GAME_CONFIG } from '../../src/game-config.js';
 import { createGameRuntime } from '../../src/main.js';
 import { BOSS_DEFS } from '../../src/enemies/bosses.js';
+import { solvePuzzles } from '../helpers.js';
 
 test('level two opening platform is within a comfortable jump from the starting floor', () => {
   const level = createLevel(2);
@@ -173,6 +174,7 @@ test('runtime starts a level, spawns enemies and creates the configured boss', (
   try {
     game.progression.unlockAllLevels();
     const level = game.startLevel(3);
+    solvePuzzles(game);
     assert.equal(level.number, 3);
     assert.equal(game.state.status, 'playing');
     assert.equal(game.player.x, level.start.x);
@@ -203,6 +205,7 @@ test('boss defeat bridges the configured campaign boss ID into progression', () 
   try {
     game.progression.unlockAllLevels();
     const level = game.startLevel(3);
+    solvePuzzles(game);
     game.player.x = level.boss.arena.x;
     game.player.y = level.boss.arena.y - game.player.height;
     game.world.update(1 / 60, game.state, game.events, game.input);
@@ -248,7 +251,7 @@ test('combat events are normalized on shared bus and progression reacts once',()
  try{
   game.startLevel(1);const enemy=game.world.encounters.getEnemiesForCollision()[0];enemy.speed=0;enemy.vy=0;enemy.touchCooldown=0;enemy.x=game.player.x;enemy.y=game.player.y;enemy.patrolMin=enemy.x;enemy.patrolMax=enemy.x+enemy.w;game.player.setInvulnerable(0);const lives=game.lives.getLives();game.world.update(1/60,game.state,game.events,game.input);
   assert.equal(seen.damage.length,1);assert.equal(game.lives.getLives(),lives-1);assert.equal(seen.damage[0].source,'contact');assert.equal(seen.damage[0].applied,true);
-  game.progression.unlockAllLevels();const level=game.startLevel(3);game.player.x=level.boss.arena.x;game.player.y=level.boss.arena.y-game.player.height;game.world.update(1/60,game.state,game.events,game.input);const boss=game.world.encounters.getBoss('coral-warden');assert.ok(boss);game.world.encounters.damageBoss('coral-warden',boss.maxHealth);game.world.update(1.5,game.state,game.events,game.input);assert.equal(seen.boss.length,1);assert.equal(seen.boss[0].bossId,'coral-warden');assert.ok(game.progression.defeatedBosses.includes('coral-warden'));
+  game.progression.unlockAllLevels();const level=game.startLevel(3);solvePuzzles(game);game.player.x=level.boss.arena.x;game.player.y=level.boss.arena.y-game.player.height;game.world.update(1/60,game.state,game.events,game.input);const boss=game.world.encounters.getBoss('coral-warden');assert.ok(boss);game.world.encounters.damageBoss('coral-warden',boss.maxHealth);game.world.update(1.5,game.state,game.events,game.input);assert.equal(seen.boss.length,1);assert.equal(seen.boss[0].bossId,'coral-warden');assert.ok(game.progression.defeatedBosses.includes('coral-warden'));
  }finally{offs.forEach(off=>off());game.dispose();game.world.encounters.clearEnemies();}
 });
 

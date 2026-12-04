@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
+import { solvePuzzles } from '../helpers.js';
 
 test('composition root creates one shared event bus and 21-level progression', () => {
   const game = createGameRuntime({ audioEnabled: false });
@@ -53,6 +54,7 @@ test('runtime selects gameplay music first and then the matching boss track', ()
     game.startLevel(1);
     assert.equal(game.audio.currentTrack, 'gameplay');
     game.startLevel(3);
+    solvePuzzles(game);
     assert.equal(game.audio.currentTrack, 'gameplay', 'boss theme waits for the arena');
     game.player.x = game.world.level.boss.arena.x;
     game.world.update(1 / 60, game.state, game.events, game.input);
