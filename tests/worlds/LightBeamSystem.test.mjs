@@ -164,7 +164,7 @@ test('a colour-specific receiver rejects the wrong refracted wavelength', () => 
   const network = {
     ...refractedNetwork,
     receivers: [
-      { id: 'cyan-receiver', x: 260, y: -42, radius: 18, color: 'cyan' },
+      { id: 'cyan-receiver', x: 260, y: -42, radius: 18, color: '#62e7ff' },
       { id: 'amber-only', x: 260, y: 42, radius: 18, color: '#bd8cff' }
     ]
   };
