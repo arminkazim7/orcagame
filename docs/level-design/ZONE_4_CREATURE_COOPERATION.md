@@ -45,4 +45,4 @@ Capstone: use wait to hold the companion outside a current lane, then assist wit
 
 ## Implementation status
 
-Design committed before runtime implementation. Do not mark the mechanic complete until focused tests, the full test/check/build suite, browser playthroughs and co-op verification have been run.
+Implementation in progress: bounded follow/wait/assist commands, authored task allowlists, recovery, command ownership and snapshot persistence are wired into the shared puzzle runtime, with focused tests added. Obstacle-aware navigation and species-specific behaviour remain future work. Do not mark complete until focused tests, the full test/check/build suite, browser playthroughs and co-op verification have been run.
