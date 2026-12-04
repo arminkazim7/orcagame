@@ -45,17 +45,36 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('forecourt-mirror', 'rotate', 760, 340, 'Forecourt statue', { target: 1 }),
       device('gallery-mirror', 'rotate', 2180, 340, 'Gallery mirror', { target: 3 }),
-      device('court-mirror', 'rotate', 3630, 340, 'Guardian statue', { target: 2 })
+      device('court-mirror', 'rotate', 3630, 340, 'Guardian statue', { target: 2 }),
+      device('forecourt-prism', 'receiver', 1450, 340, 'Forecourt prism', { external: true }),
+      device('gallery-prism', 'receiver', 2870, 340, 'Gallery prism', { external: true }),
+      device('guardian-prism', 'receiver', 4320, 340, 'Guardian prism', { external: true })
     ],
-    beams: [
-      { deviceId: 'forecourt-mirror', target: 1, from: { x: 180, y: 235 }, to: { x: 760, y: 340 } },
-      { deviceId: 'gallery-mirror', target: 3, from: { x: 760, y: 340 }, to: { x: 2180, y: 340 } },
-      { deviceId: 'court-mirror', target: 2, from: { x: 2180, y: 340 }, to: { x: 3630, y: 340 } }
-    ],
+    lightNetwork: {
+      maxBounces: 2,
+      sources: [
+        { id: 'forecourt-lantern', x: 180, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
+        { id: 'gallery-lantern', x: 1600, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
+        { id: 'court-lantern', x: 3050, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 }
+      ],
+      mirrors: [
+        { deviceId: 'forecourt-mirror', x: 760, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }] },
+        { deviceId: 'gallery-mirror', x: 2180, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }, { x: -0.089, y: 0.996 }] },
+        { deviceId: 'court-mirror', x: 3630, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: -0.707 }] }
+      ],
+      receivers: [
+        { id: 'forecourt-prism', x: 1450, y: 340, radius: 28 },
+        { id: 'gallery-prism', x: 2870, y: 340, radius: 28 },
+        { id: 'guardian-prism', x: 4320, y: 340, radius: 28 }
+      ]
+    },
     required: [
       { deviceId: 'forecourt-mirror', value: 1 },
       { deviceId: 'gallery-mirror', value: 3 },
-      { deviceId: 'court-mirror', value: 2 }
+      { deviceId: 'court-mirror', value: 2 },
+      { deviceId: 'forecourt-prism', value: true },
+      { deviceId: 'gallery-prism', value: true },
+      { deviceId: 'guardian-prism', value: true }
     ]
   },
   5: {
