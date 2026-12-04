@@ -1,5 +1,8 @@
 import { GAME_CONFIG } from '../game-config.js';
 
+/** Canvas y where the puzzle panel starts, just under the DOM HUD. */
+const PUZZLE_PANEL_TOP = 84;
+
 function drawBonusBackdrop(ctx,backdrop,cameraX){
   if(!backdrop)return;
   const width=GAME_CONFIG.canvas.width;
@@ -86,21 +89,23 @@ export class LevelRenderer {
     ctx.restore();
     if (world.puzzles?.config) {
       const progress = world.puzzles.getProgress();
+      // The DOM HUD (stats, buttons) covers the top of the canvas, so the puzzle panel sits below it.
+      const top = PUZZLE_PANEL_TOP;
       ctx.save();
-      ctx.fillStyle = 'rgba(5,20,38,.68)'; ctx.fillRect(16, 14, Math.min(430, GAME_CONFIG.canvas.width - 32), world.bossEncounterStarted && world.puzzles.config.bossWeakness ? 80 : 58);
+      ctx.fillStyle = 'rgba(5,20,38,.68)'; ctx.fillRect(16, top, Math.min(430, GAME_CONFIG.canvas.width - 32), world.bossEncounterStarted && world.puzzles.config.bossWeakness ? 80 : 58);
       ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(world.puzzles.config.title ?? 'Environmental puzzle', 28, 31);
+      ctx.fillText(world.puzzles.config.title ?? 'Environmental puzzle', 28, top + 17);
       ctx.fillStyle = '#9cecff'; ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(`MECHANISMS ${progress.solved}/${progress.total}`, 28, 47);
+      ctx.fillText(`MECHANISMS ${progress.solved}/${progress.total}`, 28, top + 33);
       const hasSonar = world.puzzles.devices.some(device => device.hidden) || Boolean(world.puzzles.config.bossWeakness);
       const hasPushable = world.puzzles.devices.some(device => device.pushable);
       ctx.fillStyle = '#d8eaf5'; ctx.font = '10px system-ui, sans-serif';
       const bossHint = world.puzzles.config.bossWeakness && world.puzzles.isComplete() ? 'Q / NUM .: SONAR TO EXPOSE BOSS CORE' : null;
-      ctx.fillText(bossHint ?? (hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR' : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH' : 'E / NUM 0: INTERACT'), 28, 63);
+      ctx.fillText(bossHint ?? (hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR' : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH' : 'E / NUM 0: INTERACT'), 28, top + 49);
       if (world.bossEncounterStarted && world.puzzles.config.bossWeakness) {
         ctx.fillStyle = world.puzzles.isBossVulnerable() ? '#9cf5ca' : '#ffc879';
         ctx.font = 'bold 11px system-ui, sans-serif';
-        ctx.fillText(world.puzzles.isBossVulnerable() ? 'BOSS CORE EXPOSED — FIRE!' : 'BOSS SHIELDED — SONAR PULSE', 28, 82);
+        ctx.fillText(world.puzzles.isBossVulnerable() ? 'BOSS CORE EXPOSED — FIRE!' : 'BOSS SHIELDED — SONAR PULSE', 28, top + 68);
       }
       ctx.restore();
     }
