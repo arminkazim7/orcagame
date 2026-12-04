@@ -99,10 +99,11 @@
 **Combined mechanic set — existing mechanics plus proposed addition**
 
 - **Existing:** rotatable guardian statues and mirrors; movable stone blocks and weights; reflected light-beam routes and receivers; sluice gates and water channels; pressure plates; ancient glyphs and mechanical traps.
-- **New addition — Magnetic Field Control (proposed, not implemented):** the player activates an ancient magnetic relic and switches between attraction and repulsion. Only clearly marked metal objects respond. The field has a readable radius, limited force and a short cooldown; it must not pull every stone object or disturb unrelated puzzle devices.
-- **How they combine:** magnetic bronze/iron relics become movable puzzle pieces. They can be drawn onto pressure plates, pushed away to clear a blocked path, or positioned as intermediate anchors for a light or water-routing puzzle. Existing stone weights remain governed by their current pushable rules.
-- **Level rollout:** Level 4 safely introduces one small metal relic and a single polarity change; Level 5 combines magnetic object placement with a sluice/current route and a pressure cradle; Level 6 asks the player to alternate attraction and repulsion across the Weight Gallery, Observatory and Flooded Engine before the Colossus encounter.
-- **Required implementation changes:** add data-authored magnetic capability, polarity, range and force limits to eligible objects; add an ability/input and cooldown state; apply forces through the shared environmental-force path; preserve bounds, collision and plate identity; render field radius and polarity cues; include save/restore rules and tests for polarity, range, blocked objects, co-op and objects settling safely. Do not infer magnetic behaviour from object appearance alone.
+- **New addition — Magnetic Field Control (implementation in progress):** interact with an authored magnetic coil using the existing interaction control to cycle its polarity through off → attract → repel. Only explicitly marked magnetic pushable objects respond; ordinary stone weights and unrelated devices are unaffected. Each field is data-authored with a controller, centre, radius, strength, optional activation condition and an explicit target-object list.
+- **How they combine:** magnetic bronze/iron relics become movable puzzle pieces. Attraction draws a relic into the Level 4 forecourt cradle before the mirror route can be aligned. Repulsion pushes the Level 5 relic against the routed current into a second cradle, unlocking the waterwheel sluice. Level 6 chains attraction into a western cradle with repulsion from a second coil toward an eastern cradle before the observatory mirror unlocks. Existing stone weights remain governed by their current pushable rules.
+- **Level rollout:** Level 4 introduces attraction; Level 5 introduces repulsion alongside sluice/current routing; Level 6 requires both polarities in a two-stage transfer.
+- **Implemented runtime pieces:** three-state polarity devices, data-authored bounded magnetic fields, explicit magnetic-object whitelists, condition gating, magnetic coil/field/relic rendering, and save migration for newly added optional devices/objects/plates. Fields move only eligible pushable objects and reuse their authored bounds and pressure-plate identity.
+- **Remaining verification:** execute the full test, syntax-check and build suites; verify all three routes in a browser and tune movement speed/field radius. Do not describe the mechanic as shipped until those checks and co-op play verification are complete.
 
 
 ### Level 4 — Forgotten Entrance
@@ -116,7 +117,7 @@
 - **Mirror Court:** A movable mirror redirects the beam around a broken section of the original path.
 - **Guardian Door:** Three beams converge on a central sun glyph, opening the door.
 
-**Puzzle chain:** inspect the sun glyph and etched beam path → move the fallen column → rotate the first statue toward the mirror court → slide/rotate the mirror to bridge the broken beam path → align the final two statues → activate all three beam receivers → entrance opens.
+**Puzzle chain:** use the forecourt coil's attract polarity to draw the marked iron relic into its linked cradle → the cradle unlocks the first statue → inspect the sun glyph and etched beam path → move the fallen column → rotate the first statue toward the mirror court → slide/rotate the mirror to bridge the broken beam path → align the final two statues → activate all three beam receivers → entrance opens.
 
 **Optional secret:** A glyph in the wrong-facing statue's shadow reveals a concealed wall niche with a collectible.
 
@@ -124,7 +125,7 @@
 
 **Recovery/readability:** All objects can be repositioned freely. Beam lines show the direction and receiver state. Statues snap to generous orientation increments.
 
-**Runtime dependencies:** Movable/rotatable puzzle objects, beam tracing/rendering, receivers, door conditions — **new systems required**.
+**Runtime dependencies:** Existing rotatable mirrors and traced light receivers, plus the magnetic polarity control, marked relic, bounded attraction field and linked cradle — **magnetic runtime implemented in progress; full verification pending**.
 
 ### Level 5 — Flooded Archives
 **Role:** Teach water-level/current routing across interconnected rooms. This is the recommended first full puzzle-system prototype.
@@ -138,7 +139,7 @@
 - **Lower Reservoir:** A third gate controls the water level in the weight passage. A return current lets the player recover a misplaced weight.
 - **Lift Chamber:** The wheel powers the lift only when the water route is correct and the weight sits in its cradle.
 
-**Puzzle chain:** inspect the hub and mural → open the reservoir gate to flood the weight passage → redirect the west current to carry the stone weight into the central channel → close the west gate and open the east sluice to power the waterwheel → guide the weight into the pressure cradle → the waterwheel and weight jointly activate the lift → exit opens.
+**Puzzle chain:** inspect the hub and mural → open the reservoir gate → open the west current valve → switch the magnetic coil to repel and carry the marked iron relic into its linked cradle against the west current → the cradle unlocks the east waterwheel sluice → redirect the stone weight through the routed water channels → guide the stone weight into its pressure cradle → the waterwheel and stone weight jointly activate the lift → exit opens.
 
 **Optional secret:** A dry archive alcove contains a hidden scroll/collectible, reachable by temporarily diverting the waterwheel current.
 
@@ -146,21 +147,22 @@
 
 **Recovery/readability:** The weight can always be returned by the reservoir's recovery current. Gate positions persist. The wheel visibly spins faster as correct flow is restored; the cradle glows when weighted.
 
-**Runtime dependencies:** Valves, current fields, movable objects, water-level/flow state, pressure cradle, multi-condition exit, save/restore of puzzle state — **new systems required**.
+**Runtime dependencies:** Existing sluices, currents, pushable stone weight and linked pressure cradle, extended with a conditional repelling field and marked iron relic; new magnetic devices are optional when restoring older saves. Full physics remains bounded to authored object ranges.
 
 ### Level 6 — Colossus Sanctuary
 **Role:** Combine spatial manipulation, pressure and light as the capstone of the Ruins world.
 
-**Objective:** Awaken the Colossus by balancing three sanctuary systems.
+**Objective:** Awaken the Colossus by restoring the sanctuary weight, transferring the magnetic core between two cradles, focusing the observatory beam and balancing both pressure valves.
 
 **Spatial composition:**
 - **Sanctuary Hub:** A dormant Colossus behind a sealed inner gate. Three distinct side chambers branch from the hub.
+- **Magnetic Gallery:** A marked iron core begins between two linked cradles. A western attractor draws it into the first cradle; once seated, an eastern repeller becomes available and pushes it into the far cradle.
 - **Weight Gallery:** Move two stone blocks onto matching pressure plates; one plate is visible, the other is hinted by a floor mosaic.
 - **Sunken Observatory:** Rotate mirrors and statues to focus a beam on the Colossus' eye.
 - **Flooded Engine:** Set sluice gates to balance water pressure across two pistons; the pistons raise the inner gate.
 - **Colossus Court:** The awakened Colossus is the boss. During its attack cycle, the player can activate one of the three restored systems to expose a weak point.
 
-**Puzzle chain:** complete Weight Gallery, Observatory and Flooded Engine in any order → three status lamps illuminate in the hub → inner gate rises → Colossus awakens → boss vulnerability cycles reference the three restored systems.
+**Puzzle chain:** set the sanctuary weight on its plate → attract the magnetic core into the western cradle → activate the eastern repeller and transfer the core to the second cradle → align the observatory mirror to light the Colossus prism → open both pressure valves → the status lamps illuminate and inner gate rises → Colossus awakens → the boss arena retains the existing sonar weak-point window.
 
 **Optional secret:** A hidden fourth pressure plate reveals a treasure vault, not required to awaken the Colossus.
 
@@ -168,7 +170,7 @@
 
 **Recovery/readability:** Blocks remain movable and never lock behind doors. Mirrors can be re-aimed. Water pressure returns to neutral if the player resets the two main valves.
 
-**Runtime dependencies:** Reuse all Level 4/5 puzzle systems, multi-branch state, boss vulnerability integration — **new systems required**.
+**Runtime dependencies:** Existing linked weights, reflected light and pressure currents, plus two conditional magnetic fields and polarity controls. The magnetic transfer is wired into the observatory gate condition; boss station-driven phases remain separate backlog work.
 
 ---
 

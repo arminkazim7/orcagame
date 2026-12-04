@@ -1,10 +1,79 @@
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
+const BOOLEAN_DEVICE_TYPES = new Set(['toggle', 'activate', 'plate', 'receiver']);
+const defaultDeviceState = device => device.initial ?? (BOOLEAN_DEVICE_TYPES.has(device.type) ? false : 0);
 const validState = (device, value) => {
-  if (device.type === 'toggle' || device.type === 'activate' || device.type === 'plate' || device.type === 'receiver') return typeof value === 'boolean';
+  if (BOOLEAN_DEVICE_TYPES.has(device.type)) return typeof value === 'boolean';
   if (device.pushable && value === -1) return true;
-  const limit = device.type === 'rotate' ? 4 : device.positions ?? device.stops?.length ?? 3;
+  const limit = device.type === 'rotate' ? 4 : device.type === 'polarity' ? 3 : device.positions ?? device.stops?.length ?? 3;
   return Number.isInteger(value) && value >= 0 && value < limit;
 };
+
+function drawMagneticCoil(ctx, polarity, time) {
+  const active = polarity === 1 || polarity === 2;
+  const color = polarity === 1 ? '#77dfff' : polarity === 2 ? '#ffb36b' : '#9aafbd';
+  const sign = polarity === 1 ? '+' : polarity === 2 ? '−' : '○';
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = active ? 18 : 6;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = 'rgba(24,43,61,.9)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 21, -Math.PI * 0.78, Math.PI * 0.78);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 21, Math.PI * 0.22, Math.PI * 0.78);
+  ctx.stroke();
+  ctx.fillStyle = active ? 'rgba(105,205,245,.2)' : 'rgba(150,175,190,.12)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(sign, 0, 1);
+  ctx.globalAlpha = active ? 0.85 : 0.35;
+  for (let index = 0; index < 3; index += 1) {
+    const angle = time / 650 + index * Math.PI * 2 / 3;
+    ctx.beginPath();
+    ctx.arc(Math.cos(angle) * 29, Math.sin(angle) * 29, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawMagneticRelic(ctx, active, time) {
+  const glow = active ? '#9fe5ff' : '#8799a6';
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = active ? 13 : 4;
+  ctx.fillStyle = '#526879';
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.rect(-22, -15, 44, 30);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#d8e6ed';
+  ctx.fillRect(-12, -5, 24, 10);
+  ctx.fillStyle = '#43586a';
+  for (const x of [-15, 15]) {
+    ctx.beginPath();
+    ctx.arc(x, 0, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (active) {
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = '#c9f3ff';
+    ctx.lineWidth = 1.5;
+    const pulse = 3 + Math.sin(time / 160) * 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 27 + pulse, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
 function drawCoralBloom(ctx, item, active, time) {
   const palette = {
@@ -416,7 +485,8 @@ export class PuzzleSystem {
     this.config = config;
     this.elapsedMs = 0;
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
-    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(item.type) ? false : 0)]));
+    this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
+    this.deviceById = new Map(this.devices.map(item => [item.id, item]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
     this.sequenceProgress = 0;
@@ -437,7 +507,7 @@ export class PuzzleSystem {
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
-    const deviceById = new Map(this.devices.map(item => [item.id, item]));
+    const deviceById = this.deviceById;
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
       if ((plate.linkedObject && plate.linkedObjects) ||
@@ -452,6 +522,45 @@ export class PuzzleSystem {
         throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
       }
     }
+
+    const magneticFields = config?.magneticFields ?? [];
+    const fieldIds = new Set();
+    if (!Array.isArray(magneticFields) || magneticFields.some(field => {
+      const controller = field && deviceById.get(field.controllerDeviceId);
+      const objectIds = field?.objectIds;
+      const invalid = !field || typeof field !== 'object' ||
+        !field.id || fieldIds.has(field.id) ||
+        !controller || controller.type !== 'polarity' ||
+        !Number.isFinite(field.x) || !Number.isFinite(field.y) ||
+        !Number.isFinite(field.radius) || field.radius <= 0 || field.radius > 2000 ||
+        !Number.isFinite(field.strength) || field.strength <= 0 || field.strength > 500 ||
+        !Array.isArray(objectIds) || objectIds.length === 0 ||
+        new Set(objectIds).size !== objectIds.length ||
+        objectIds.some(id => {
+          const object = deviceById.get(id);
+          return !object?.pushable || object.magnetic !== true;
+        }) ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId));
+      if (!invalid) fieldIds.add(field.id);
+      return invalid;
+    })) {
+      throw new TypeError('Invalid magnetic field definition');
+    }
+    if (this.devices.some(item =>
+      item.type === 'polarity' &&
+      (!Number.isInteger(this.states.get(item.id)) || this.states.get(item.id) < 0 || this.states.get(item.id) > 2)
+    )) {
+      throw new TypeError('Invalid magnetic polarity state');
+    }
+    if (magneticFields.some(field =>
+      field.stopRadius != null &&
+      (!Number.isFinite(field.stopRadius) || field.stopRadius < 0 || field.stopRadius >= field.radius)
+    )) {
+      throw new TypeError('Invalid magnetic field stop radius');
+    }
+    this.magneticFields = magneticFields;
+
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -512,6 +621,7 @@ export class PuzzleSystem {
     this.#updateSchools(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
+    this.#applyMagneticFields(dt);
     this.#updatePressurePlates(actors, dt);
     this.#refreshCompletion(true);
   }
@@ -582,6 +692,7 @@ export class PuzzleSystem {
       this.states.set(item.id, true);
     } else if (item.type === 'toggle') this.states.set(item.id, !this.states.get(item.id));
     else if (item.type === 'activate') this.states.set(item.id, true);
+    else if (item.type === 'polarity') this.states.set(item.id, (this.states.get(item.id) + 1) % 3);
     else if (item.type === 'rotate') this.states.set(item.id, (this.states.get(item.id) + 1) % 4);
     else if (item.type === 'move') this.states.set(item.id, (this.states.get(item.id) + 1) % (item.positions ?? item.stops?.length ?? 3));
     item.pulseMs = 1250;
@@ -715,6 +826,42 @@ export class PuzzleSystem {
     }
   }
 
+  #applyMagneticFields(dt) {
+    for (const field of this.magneticFields ?? []) {
+      if (!this.#conditionMet(field.when)) continue;
+      const polarity = this.states.get(field.controllerDeviceId);
+      if (polarity !== 1 && polarity !== 2) continue;
+
+      for (const id of field.objectIds) {
+        const item = this.deviceById.get(id);
+        if (!item || this.#unmetRequirement(item)) continue;
+        const position = this.objectPositions.get(id);
+        if (!position) continue;
+
+        const dx = position.x - field.x;
+        const dy = position.y - field.y;
+        const distanceToField = Math.hypot(dx, dy);
+        if (distanceToField <= 1 || distanceToField >= field.radius) continue;
+
+        const falloff = 1 - distanceToField / field.radius;
+        const travel = field.strength * falloff * dt;
+        const direction = polarity === 1 ? -1 : 1;
+        const amount = polarity === 1
+          ? Math.min(travel, Math.max(0, distanceToField - (field.stopRadius ?? 18)))
+          : travel;
+        if (amount <= 0) continue;
+
+        const bounds = item.bounds ?? {
+          minX: item.x - 280, maxX: item.x + 420,
+          minY: item.y - 100, maxY: item.y + 100
+        };
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + dx / distanceToField * amount * direction));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + dy / distanceToField * amount * direction));
+        this.#syncObjectState(item);
+      }
+    }
+  }
+
   #updatePressurePlates(actors, dt) {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
@@ -769,7 +916,7 @@ export class PuzzleSystem {
     const keys = Object.keys(snapshot.states);
     const missing = [...expected.keys()].filter(id => !Object.hasOwn(snapshot.states, id));
     if (keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id])) ||
-        missing.some(id => !expected.get(id).external)) {
+        missing.some(id => !expected.get(id).external && !expected.get(id).optionalOnRestore)) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
     const phaseDefinitions = this.config.phases ?? [];
@@ -778,22 +925,39 @@ export class PuzzleSystem {
         phaseDefinitions.some(phase => !Number.isFinite(snapshot.phases?.[phase.id]) || snapshot.phases[phase.id] < 0 || snapshot.phases[phase.id] >= phase.periodMs) ||
         (!phaseDefinitions.length && phaseKeys.length > 0)) throw new TypeError('Saved puzzle phases do not match the active level');
     const pushables = this.devices.filter(item => item.pushable);
-    if (!snapshot.objects || typeof snapshot.objects !== 'object' || Object.keys(snapshot.objects).length !== pushables.length ||
+    const objectKeys = Object.keys(snapshot.objects ?? {});
+    if (!snapshot.objects || typeof snapshot.objects !== 'object' ||
+        objectKeys.some(id => !pushables.some(item => item.id === id)) ||
         pushables.some(item => {
-          const position = snapshot.objects[item.id], bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
-          return !position || !Number.isFinite(position.x) || !Number.isFinite(position.y) || position.x < bounds.minX || position.x > bounds.maxX || position.y < bounds.minY || position.y > bounds.maxY;
+          const position = snapshot.objects[item.id];
+          if (!position) return !item.optionalOnRestore;
+          const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
+          return !Number.isFinite(position.x) || !Number.isFinite(position.y) ||
+            position.x < bounds.minX || position.x > bounds.maxX ||
+            position.y < bounds.minY || position.y > bounds.maxY;
         })) throw new TypeError('Saved movable puzzle objects do not match the active level');
     const plates = this.devices.filter(item => item.type === 'plate');
     const holdTimes = snapshot.plateHoldTimes;
+    const holdTimeKeys = Object.keys(holdTimes ?? {});
     if (holdTimes != null && (typeof holdTimes !== 'object' || Array.isArray(holdTimes) ||
-        Object.keys(holdTimes).length !== plates.length ||
-        plates.some(plate => !Number.isFinite(holdTimes[plate.id]) || holdTimes[plate.id] < 0 || holdTimes[plate.id] > (plate.holdMs ?? 0)))) {
+        holdTimeKeys.some(id => !plates.some(plate => plate.id === id)) ||
+        plates.some(plate => {
+          const elapsed = holdTimes[plate.id];
+          if (elapsed == null) return !plate.optionalOnRestore;
+          return !Number.isFinite(elapsed) || elapsed < 0 || elapsed > (plate.holdMs ?? 0);
+        }))) {
       throw new TypeError('Saved pressure plate timers do not match the active level');
     }
-    if (holdTimes != null && plates.some(plate => snapshot.states[plate.id] === true && holdTimes[plate.id] < (plate.holdMs ?? 0))) {
+    if (holdTimes != null && plates.some(plate =>
+      snapshot.states[plate.id] === true && (holdTimes[plate.id] ?? 0) < (plate.holdMs ?? 0)
+    )) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
-    const solved = (this.config.required ?? []).every(item => missing.includes(item.deviceId) || snapshot.states[item.deviceId] === item.value);
+    const solved = (this.config.required ?? []).every(item => {
+      if (!missing.includes(item.deviceId)) return snapshot.states[item.deviceId] === item.value;
+      const missingDevice = expected.get(item.deviceId);
+      return missingDevice?.external === true || snapshot.completed === true;
+    });
     if (snapshot.completed !== solved) throw new TypeError('Saved puzzle completion state is inconsistent');
     const order = this.config.sequence ?? [];
     if (order.some((id, index) => snapshot.states[id] !== (index < snapshot.sequenceProgress))) {
@@ -804,8 +968,12 @@ export class PuzzleSystem {
 
   restore(snapshot) {
     this.validateSnapshot(snapshot);
-    this.states = new Map(this.devices.map(item => [item.id, Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : false]));
-    this.objectPositions = new Map(Object.entries(snapshot.objects ?? {}).map(([id, position]) => [id, { ...position }]));
+    this.states = new Map(this.devices.map(item => [item.id,
+      Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
+    ]));
+    this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [
+      item.id, snapshot.objects?.[item.id] ? { ...snapshot.objects[item.id] } : { x: item.x, y: item.y }
+    ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
     this.sequenceProgress = snapshot.sequenceProgress;
@@ -841,6 +1009,46 @@ export class PuzzleSystem {
         ctx.lineTo(baseX - perpX, baseY - perpY);
         ctx.stroke();
       }
+      ctx.restore();
+    }
+    for (const field of this.magneticFields ?? []) {
+      const polarity = this.states.get(field.controllerDeviceId) ?? 0;
+      const conditionActive = this.#conditionMet(field.when);
+      const active = conditionActive && (polarity === 1 || polarity === 2);
+      const color = polarity === 1 ? '#77dfff' : polarity === 2 ? '#ffb36b' : '#9aafbd';
+      ctx.save();
+      ctx.globalAlpha = active ? 0.24 : 0.08;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = active ? 3 : 2;
+      ctx.setLineDash([12, 9]);
+      ctx.beginPath();
+      ctx.arc(field.x, field.y, field.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (active) {
+        for (let index = 0; index < 8; index += 1) {
+          const angle = index * Math.PI / 4;
+          const inward = polarity === 1;
+          const startRadius = field.radius * (inward ? 0.9 : 0.68);
+          const endRadius = field.radius * (inward ? 0.68 : 0.9);
+          const startX = field.x + Math.cos(angle) * startRadius;
+          const startY = field.y + Math.sin(angle) * startRadius;
+          const endX = field.x + Math.cos(angle) * endRadius;
+          const endY = field.y + Math.sin(angle) * endRadius;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(endX, endY);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = active ? 0.88 : 0.42;
+      ctx.fillStyle = color;
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        !conditionActive || polarity === 0 ? 'MAGNETIC FIELD OFF' : polarity === 1 ? 'ATTRACT' : 'REPEL',
+        field.x, field.y - field.radius - 12
+      );
       ctx.restore();
     }
     for (const phase of this.config.phases ?? []) {
@@ -903,7 +1111,7 @@ export class PuzzleSystem {
     for (const item of this.devices) {
       if (!this.#visible(item)) continue;
       const state = this.states.get(item.id), position = this.#position(item);
-      const active = state === true || (typeof state === 'number' && state === (item.target ?? 1));
+      const active = state === true || (item.type === 'polarity' ? state !== 0 : (typeof state === 'number' && state === (item.target ?? 1)));
       const sequenceIndex = this.config.sequence?.indexOf(item.id) ?? -1;
       const waitingForSequence = sequenceIndex >= 0 && sequenceIndex === this.sequenceProgress && !active;
       const color = active ? '#8df4c7' : '#f5c879';
@@ -918,7 +1126,11 @@ export class PuzzleSystem {
         ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(this.elapsedMs / 180) * 3, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      if (livingReef && item.id === 'bubble-vent') {
+      if (item.type === 'polarity') {
+        drawMagneticCoil(ctx, state, this.elapsedMs);
+      } else if (item.magnetic && item.type === 'move') {
+        drawMagneticRelic(ctx, active, this.elapsedMs);
+      } else if (livingReef && item.id === 'bubble-vent') {
         drawBubbleGeyser(ctx, active, this.elapsedMs);
       } else if (livingReef) {
         drawCoralBloom(ctx, item, active, this.elapsedMs);
@@ -971,6 +1183,7 @@ export class PuzzleSystem {
       const occupancy = this.plateOccupancy.get(item.id);
       const glyph = item.type === 'plate' && occupancy ? `${Math.min(occupancy.count, 9)}/${occupancy.required}` :
         sequenceIndex >= 0 ? (active ? '✓' : String(sequenceIndex + 1)) :
+        item.type === 'polarity' ? (state === 1 ? '+' : state === 2 ? '−' : '○') :
         item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
       if (!livingReef && this.config.id !== 'heart-of-the-reef') ctx.fillText(glyph, 0, 1);
       ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif';
@@ -981,7 +1194,9 @@ export class PuzzleSystem {
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(this.nearby.pushable ? 'SWIM TO PUSH' : 'E  INTERACT', position.x, position.y - 52); ctx.restore();
+      const prompt = this.nearby.pushable ? 'SWIM TO PUSH' :
+        this.nearby.type === 'polarity' ? 'E  CHANGE POLARITY' : 'E  INTERACT';
+      ctx.fillText(prompt, position.x, position.y - 52); ctx.restore();
     }
   }
 }
