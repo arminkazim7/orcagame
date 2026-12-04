@@ -732,3 +732,26 @@ test('first-three puzzle families render distinct vector icon details', () => {
     assert.ok(calls.includes('stroke') && calls.includes('fill'), `level ${levelNumber} should draw outlined, filled art`);
   }
 });
+
+test('Living Reef glowfish join the player after the first coral bud is awakened', () => {
+  const h = harness(PUZZLE_LEVELS[1]);
+  const school = h.puzzles.schools[0];
+  const startingX = school.x;
+  h.tick();
+  assert.equal(school.x, startingX, 'the glowfish wait near the dormant first bloom');
+
+  interactAt(h, 620, 385);
+  assert.equal(h.puzzles.states.get('outer-bud'), true);
+  assert.equal(school.following, true, 'the school switches into companion mode after the first bloom');
+
+  h.player.x = 900;
+  h.player.y = 300;
+  h.player.facing = 1;
+  for (let frame = 0; frame < 90; frame += 1) h.tick();
+
+  const followTargetX = h.player.x + h.player.width / 2 - 108;
+  const followTargetY = h.player.y + h.player.height / 2 - 14;
+  assert.ok(school.x > startingX, 'the school swims after the player as they progress');
+  assert.ok(Math.abs(school.x - followTargetX) < 24, 'the school settles behind the player');
+  assert.ok(Math.abs(school.y - followTargetY) < 24, 'the school follows the player vertically too');
+});
