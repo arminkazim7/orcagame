@@ -242,6 +242,10 @@ test('pressure plate definitions reject unknown linked objects and invalid thres
     id: 'invalid-threshold',
     devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, requiredCount: 0 }]
   }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-links',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, linkedObjects: 'not-an-array' }]
+  }), /Invalid pressure plate/);
 });
 
 test('active current volumes influence swimming physics', () => {
