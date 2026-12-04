@@ -16,19 +16,19 @@
 ## Level rollout
 
 ### Level 13 — Frozen Labyrinth
-Teach the distinction between a mirror and a prism in a safe first chamber. First align the shore mirror; then route its beam through a two-way prism so the cyan and amber branches reach their matching shore receivers. Preserve the sonar-revealed frost receiver and final aurora mirror as the next steps.
+Teach the distinction between a mirror and a prism in a safe first chamber. First align the shore mirror; route its beam through the shore prism so cyan and amber branches reach separate matching receivers. Both receivers unlock the blue cavern mirror. Preserve the sonar-revealed frost receiver and final aurora mirror as the next steps.
 
 ### Level 14 — Drifting Ice Fields
 Use refraction as an optional route-reading challenge alongside the three linked floe-and-mooring chains. A prism should reveal which of two ice channels is open; it must not replace the authored floe progression or become a mandatory timed gate.
 
 ### Level 15 — Aurora Vault
-Combine the beacon sequence and prism wheel with a multi-branch refraction capstone. Require the correct wavelengths at separate aurora receivers before the archive receiver can be activated. The Ice Leviathan remains gated by the full puzzle and retains its existing sonar weak-point window.
+Combine the beacon sequence and prism wheel with a multi-branch refraction capstone. The wheel redirects the beam into a second prism; require cyan and amber at separate aurora receivers before the hidden archive receiver can be activated. The Ice Leviathan remains gated by the full puzzle and retains its existing sonar weak-point window.
 
 ## Runtime contract and status
 
 The shared light tracer now supports data-authored prism nodes. A prism has a unique ID, world position, radius and two-to-four outputs; each output supplies a relative angle and colour, with an optional intensity multiplier. Each emitted branch continues through the normal mirror/obstacle/receiver intersection pipeline. Colour-specific receivers reject mismatched branches. Rendering uses each branch colour and intensity and draws a distinct prism marker.
 
-The prism tracer is implemented and focused geometry tests have been added. **The Level 13–15 authored rollout is not yet complete:** existing level graphs still use mirror-only light networks. Before any level requires refraction, add its prism and matching receiver definitions, validate all references/clearances against the authored platforms, and extend integration tests for all three levels.
+The prism tracer is implemented and focused geometry tests have been added. Level 13 now teaches two-way refraction with separate cyan/amber receivers; Level 15 uses a second prism as its capstone and requires both wavelengths before the hidden archive receiver. Level 14 retains its three-floe progression without a prism side challenge in this pass. Platform-clearance integration assertions have been added for Levels 13 and 15; browser playthrough and full-suite verification remain pending.
 
 ## Acceptance tests
 
