@@ -241,6 +241,69 @@ function drawReefHeart(ctx, item, active, time) {
 }
 
 
+function drawBubbleGeyser(ctx, active, time) {
+  const glow = active ? '#8df4df' : '#9db9c4';
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = active ? 25 : 8;
+  ctx.fillStyle = active ? 'rgba(92,231,207,.32)' : 'rgba(110,151,164,.18)';
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 17, 29, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-20, 12);
+  ctx.quadraticCurveTo(-15, -3, -9, -10);
+  ctx.quadraticCurveTo(0, -19, 9, -10);
+  ctx.quadraticCurveTo(15, -3, 20, 12);
+  ctx.stroke();
+  for (let index = 0; index < 5; index += 1) {
+    const x = Math.sin(time / 330 + index * 1.7) * (8 + index * 3);
+    const y = 8 - ((time / 8 + index * 23) % 42);
+    ctx.globalAlpha = active ? 0.9 : 0.45;
+    ctx.fillStyle = index % 2 ? '#d9fff8' : glow;
+    ctx.beginPath();
+    ctx.arc(x, y, 3 + index % 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function drawPearlShell(ctx, active, time) {
+  const shell = active ? '#f5c88c' : '#8e9ba8';
+  const rim = active ? '#fff0c8' : '#c1d0d7';
+  ctx.save();
+  ctx.shadowColor = active ? '#ffe4a8' : '#8fc4d2';
+  ctx.shadowBlur = active ? 22 : 8;
+  ctx.fillStyle = shell;
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-29, 10);
+  ctx.quadraticCurveTo(-35, -20, -13, -25);
+  ctx.quadraticCurveTo(0, -31, 13, -25);
+  ctx.quadraticCurveTo(35, -20, 29, 10);
+  ctx.quadraticCurveTo(0, 31, -29, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  for (const rib of [-18, -9, 0, 9, 18]) {
+    ctx.beginPath();
+    ctx.moveTo(rib * 0.45, -21);
+    ctx.quadraticCurveTo(rib * 0.8, 1, rib, 17);
+    ctx.stroke();
+  }
+  ctx.fillStyle = active ? '#f9fff3' : '#d2e5e8';
+  ctx.beginPath();
+  ctx.arc(0, -4 + Math.sin(time / 380) * 1.5, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawTempleMirror(ctx, state, active, time) {
   const angles = [0, -Math.PI / 4, -Math.PI / 2, Math.PI / 4];
   const angle = angles[((state ?? 0) % 4 + 4) % 4];
@@ -739,13 +802,21 @@ export class PuzzleSystem {
     for (const current of this.config.currents ?? []) {
       const active = this.#conditionMet(current.when);
       ctx.save(); ctx.globalAlpha = active ? 0.45 : 0.12; ctx.strokeStyle = '#9cecff'; ctx.lineWidth = 3;
-      const direction = Math.sign(current.vx || current.vy || 1);
+      const speed = Math.hypot(current.vx ?? 0, current.vy ?? 0) || 1;
+      const ux = (current.vx ?? 0) / speed, uy = (current.vy ?? 0) / speed;
+      const tipOffset = 28, headLength = 12, headWidth = 6;
       for (let x = current.x + 38; x < current.x + current.w - 20; x += 95) {
         const y = current.y + current.h / 2;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + direction * 28, y - Math.sign(current.vy || 0) * 8); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x + direction * 28, y - Math.sign(current.vy || 0) * 8);
-        ctx.lineTo(x + direction * 16, y - Math.sign(current.vy || 0) * 15);
-        ctx.lineTo(x + direction * 16, y + Math.sign(current.vy || 0)); ctx.stroke();
+        const tipX = x + ux * tipOffset, tipY = y + uy * tipOffset;
+        const baseX = tipX - ux * headLength, baseY = tipY - uy * headLength;
+        const perpX = -uy * headWidth, perpY = ux * headWidth;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tipX, tipY); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(baseX + perpX, baseY + perpY);
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(baseX - perpX, baseY - perpY);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -824,8 +895,14 @@ export class PuzzleSystem {
         ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(this.elapsedMs / 180) * 3, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      if (livingReef) {
+      if (livingReef && item.id === 'bubble-vent') {
+        drawBubbleGeyser(ctx, active, this.elapsedMs);
+      } else if (livingReef) {
         drawCoralBloom(ctx, item, active, this.elapsedMs);
+      } else if (this.config.id === 'anemone-gardens' && item.id === 'garden-shell-weight') {
+        drawPearlShell(ctx, active, this.elapsedMs);
+      } else if (this.config.id === 'anemone-gardens' && item.id === 'shell-plate') {
+        drawPressureCradle(ctx, active);
       } else if (this.config.id === 'anemone-gardens' && item.id === 'garden-lantern') {
         drawGardenLantern(ctx, active, this.elapsedMs);
       } else if (this.config.id === 'anemone-gardens') {
