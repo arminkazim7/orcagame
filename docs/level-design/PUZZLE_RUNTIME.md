@@ -55,6 +55,7 @@ The following are real runtime behaviours:
 - Current zones apply directional acceleration to players and can also move configured pushable puzzle objects while those objects overlap an active volume.
 - Data-authored periodic phases advance deterministically, gate current conditions, show a world-space SURGE/QUIET indicator and persist elapsed phase time in puzzle snapshots.
 - Step-position objects change their world position when interacted with and their state is saved.
+- Devices can declare exact state prerequisites on other devices; blocked interactions emit a contextual puzzle hint instead of changing state. Frozen Labyrinth uses this to require both mirrors before its hidden receiver, then the receiver before the final aurora mirror.
 - Beam segments change brightness when their associated rotatable device reaches the target orientation.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
 - Hidden sonar devices appear temporarily when a pulse reaches them.
