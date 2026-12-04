@@ -108,9 +108,19 @@ export class LevelRenderer {
             ? world.puzzles.states.get('tide-heart')
               ? 'RESTORE THE OTHER TWO HEARTS  ·  Q: SONAR AFTER ALL THREE'
               : 'E: RESTORE TIDE HEART  ·  GLOWFISH WILL JOIN YOU'
-            : hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR'
-              : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH'
-                : 'E / NUM 0: INTERACT';
+            : world.puzzles.config.id === 'forgotten-entrance'
+              ? 'E: ROTATE EACH MIRROR  ·  GUIDE EVERY BEAM TO A PRISM'
+              : world.puzzles.config.id === 'flooded-archives'
+                ? ['reservoir-gate', 'west-current-gate', 'east-waterwheel-gate'].every(id => world.puzzles.states.get(id))
+                  ? 'PUSH THE STONE INTO THE EAST CURRENT  ·  GUIDE IT TO THE CRADLE'
+                  : 'OPEN THE THREE SLUICES  ·  THEN PUSH THE STONE INTO THE EAST FLOW'
+                : world.puzzles.config.id === 'colossus-sanctuary'
+                  ? world.puzzles.states.get('colossus-pressure-plate') && world.puzzles.states.get('colossus-prism')
+                    ? 'OPEN BOTH PRESSURE VALVES  ·  Q: SONAR AFTER THE SANCTUARY AWAKENS'
+                    : 'SEAT THE WEIGHT  ·  ALIGN THE MIRROR  ·  LIGHT THE PRISM'
+                  : hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR'
+                    : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH'
+                      : 'E / NUM 0: INTERACT';
       const bossHint = world.puzzles.config.bossWeakness && world.puzzles.isComplete() ? 'Q / NUM .: SONAR TO EXPOSE BOSS CORE' : null;
       ctx.fillText(bossHint ?? puzzleHint, 28, top + 49);
       if (world.bossEncounterStarted && world.puzzles.config.bossWeakness) {
