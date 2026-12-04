@@ -669,10 +669,13 @@ test('Black Smoker Fields repeats a save-safe surge phase to move its basalt cor
   for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1500, 335);
 
   const coreStart = h.puzzles.objectPositions.get('smoker-core');
-  h.player.x = coreStart.x - 20; h.player.y = 333; h.player.vx = 180; h.player.vy = 0; h.tick();
-  assert.equal(coreStart.x, 2500, 'the timed current cannot move the core before the western baffle is aligned');
-  h.player.vx = 0;
-  h.player.x = 4550; h.player.y = 440;
+  h.puzzles.phaseTimes.set('smoker-pulse', 0);
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  h.tick();
+  assert.equal(coreStart.x, 2500, 'the active surge cannot move the locked core');
+
+  interactAt(h, 760, 335);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1500, 335);
   for (let frame = 0; frame < 650; frame += 1) h.tick();
   assert.equal(h.puzzles.states.get('smoker-cradle'), true, 'the timed surge seats the core');
   for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
