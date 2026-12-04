@@ -40,14 +40,14 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
       device('crosscurrent-anemone', 'activate', 2100, 255, 'Crosscurrent anemone'),
       device('hollow-anemone', 'activate', 3300, 390, 'Lantern hollow anemone'),
-      device('garden-shell-weight', 'move', 2440, 430, 'Push the pearl shell onto the reef plate', {
+      device('garden-shell-weight', 'move', 2870, 430, 'Push the pearl shell onto the reef plate', {
         positions: 3, target: 2, pushable: true, w: 60, h: 46,
-        bounds: { minX: 2420, maxX: 2600, minY: 400, maxY: 455 },
-        stops: [{ x: 2440, y: 430 }, { x: 2510, y: 430 }, { x: 2580, y: 430 }],
+        bounds: { minX: 2850, maxX: 3090, minY: 400, maxY: 455 },
+        stops: [{ x: 2870, y: 430 }, { x: 2970, y: 430 }, { x: 3070, y: 430 }],
         requiresDevices: [{ deviceId: 'crosscurrent-anemone', value: true }],
         blockedHint: 'Wake the crosscurrent anemone before pushing the pearl shell.'
       }),
-      device('shell-plate', 'plate', 2580, 430, 'Pearl-shell pressure plate', {
+      device('shell-plate', 'plate', 3070, 430, 'Pearl-shell pressure plate', {
         w: 96, h: 48, linkedObject: 'garden-shell-weight'
       }),
       device('garden-lantern', 'activate', 4100, 270, 'Light the garden lantern', {
@@ -58,10 +58,10 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     schools: [{
       id: 'glowfish-school', x: 430, y: 320, speed: 145,
-      route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 2580, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
+      route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
       routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
     }],
-    currents: [{ x: 2640, y: 330, w: 330, h: 140, vx: 170, vy: -90, when: { deviceId: 'shell-plate', value: true } }],
+    currents: [{ x: 3140, y: 330, w: 330, h: 140, vx: 170, vy: -90, when: { deviceId: 'shell-plate', value: true } }],
     required: [
       ...all('blue-anemone', 'crosscurrent-anemone', 'hollow-anemone', 'garden-lantern'),
       { deviceId: 'garden-shell-weight', value: 2 },
