@@ -449,7 +449,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-deflector', value: 2 } },
-      { x: 1900, y: 280, w: 820, h: 180, vx: -125, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
+      { x: 1900, y: 280, w: 820, h: 180, vx: 105, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
       { x: 3000, y: 280, w: 900, h: 180, vx: 115, vy: 0, when: { deviceId: 'lower-lock-valve', value: true } }
     ],
     required: [
@@ -533,7 +533,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     currents: [
       { x: 1320, y: 280, w: 560, h: 180, vx: 95, vy: -8, when: { deviceId: 'west-basalt-baffle', value: 2 } },
       { x: 2440, y: 280, w: 440, h: 180, vx: 105, vy: 0, when: { phaseId: 'smoker-pulse', active: true } },
-      { x: 3340, y: 280, w: 560, h: 180, vx: -90, vy: 8, when: { deviceId: 'east-basalt-baffle', value: 3 } }
+      { x: 3340, y: 280, w: 560, h: 180, vx: 90, vy: 8, when: { deviceId: 'east-basalt-baffle', value: 3 } }
     ],
     required: [
       { deviceId: 'hidden-smoker-receiver', value: true },
@@ -591,7 +591,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-deflector', value: 2 } },
       { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
-      { x: 3200, y: 280, w: 850, h: 180, vx: -120, vy: 0, when: { deviceId: 'light-coil', value: 3 } }
+      { x: 3200, y: 280, w: 850, h: 180, vx: 120, vy: 0, when: { deviceId: 'light-coil', value: 3 } }
     ],
     required: [
       { deviceId: 'intake-valve', value: true },
