@@ -13,12 +13,14 @@ test('a frame failure pauses simulation, releases input and reports once without
     const errors = [];
     const runtime = createGameRuntime({ audioEnabled: false, onRuntimeError: error => errors.push(error) });
     const unregister = runtime.registerSystem({ update() { throw new Error('system failed'); } });
+    runtime.input.setControl('right', true);
 
     assert.equal(runtime.start(), true);
     queue.shift()(16); // establish the first frame timestamp
     queue.shift()(50); // the next fixed-step update invokes the failing system
 
     assert.equal(runtime.state.gameplay.paused, true);
+    assert.equal(runtime.input.isDown('right'), false, 'held controls are released on failure');
     assert.equal(runtime.runtimeError?.message, 'system failed');
     assert.equal(errors.length, 1);
     assert.equal(queue.length, 1, 'the frame loop remains available for UI recovery');
