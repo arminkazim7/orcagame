@@ -163,6 +163,11 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
     for (const id of puzzle.sequence ?? []) {
       assert.ok(byId.has(id), `level ${number} sequence references ${id}`);
     }
+    for (const device of devices) {
+      for (const requirement of device.requiresDevices ?? []) {
+        assert.ok(byId.has(requirement.deviceId), `level ${number} device ${device.id} prerequisite references ${requirement.deviceId}`);
+      }
+    }
     for (const plate of devices.filter(item => item.type === 'plate')) {
       const linked = byId.get(plate.linkedObject);
       assert.ok(linked?.pushable, `level ${number} plate ${plate.id} links to a pushable device`);
