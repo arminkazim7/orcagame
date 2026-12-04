@@ -2,15 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
 import { createEnemy } from '../../src/enemies/entities.js';
-import { solvePuzzles } from '../helpers.js';
+import { solvePuzzles, settlePuzzles } from '../helpers.js';
 
 test('portable save restores active level, player position, collectibles and boss encounter', async () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
     game.progression.unlockAllLevels();
     const level = game.startLevel(3);
+    solvePuzzles(game);
     game.player.x = level.boss.arena.x;
     game.world.update(1 / 60, game.state, game.events, {});
+    settlePuzzles(game);
     game.world.collectibleState.add(level.collectibles[0].id);
     game.player.x = 1777;
     game.player.y = 245;

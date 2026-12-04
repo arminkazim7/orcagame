@@ -87,10 +87,27 @@ export function run(engine, frames, ms = 1000 / 60) {
 /**
  * Marks the running level's puzzle as solved. Boss arenas and level exits are gated behind the puzzle, so
  * tests that are about bosses, completion or saves (not puzzles) call this right after `startLevel()`.
+ * The bypass empties the puzzle's requirements; call `settlePuzzles()` before saving so the puzzle state is
+ * consistent with the real level definition.
  */
 export function solvePuzzles(game) {
   const puzzles = game.world.puzzles;
-  if (puzzles.config) puzzles.config = { ...puzzles.config, required: [] };
+  if (puzzles.config) {
+    puzzles.bypassedConfig = puzzles.config;
+    puzzles.config = { ...puzzles.config, required: [] };
+  }
+  puzzles.completed = true;
+  return game;
+}
+
+/** Undo the `solvePuzzles` bypass: real requirements again, every required device set to its solved value. */
+export function settlePuzzles(game) {
+  const puzzles = game.world.puzzles;
+  if (puzzles.bypassedConfig) {
+    puzzles.config = puzzles.bypassedConfig;
+    delete puzzles.bypassedConfig;
+    for (const item of puzzles.config.required ?? []) puzzles.states.set(item.deviceId, item.value);
+  }
   puzzles.completed = true;
   return game;
 }
