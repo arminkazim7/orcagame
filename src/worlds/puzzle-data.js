@@ -104,7 +104,7 @@ export const PUZZLE_LEVELS = Object.freeze({
   6: {
     id: 'colossus-sanctuary', title: 'Awaken the Colossus',
     devices: [
-      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, target: 1, pushable: true, w: 52, h: 42, bounds: { minX: 800, maxX: 1210, minY: 300, maxY: 420 }, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
+      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, target: 1, pushable: true, w: 52, h: 42, bounds: { minX: 800, maxX: 1150, minY: 300, maxY: 420 }, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
       device('colossus-pressure-plate', 'plate', 1150, 345, 'Colossus pressure plate', { w: 96, h: 44, linkedObject: 'weight-gallery' }),
       device('observatory-mirror', 'rotate', 2300, 330, 'Focus the observatory mirror', { target: 2 }),
       device('colossus-prism', 'receiver', 2800, 330, 'Colossus prism', { external: true }),
