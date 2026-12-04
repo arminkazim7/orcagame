@@ -80,3 +80,29 @@ test('Forgotten Entrance routes all three authored rays into their receivers and
   assert.deepEqual(result.receivers.map(receiver => receiver.active), [true, false, true]);
   assert.ok(result.segments.some(segment => segment.hitType === 'obstacle'), 'authored platforms remain eligible to occlude rays');
 });
+
+test('all migrated campaign mirror rooms trace to their authored receivers', () => {
+  const cases = [
+    { level: 6, mirrors: [['observatory-mirror', 2]] },
+    { level: 13, mirrors: [['shore-mirror', 1], ['blue-mirror', 3], ['aurora-mirror', 2]] },
+    { level: 15, mirrors: [['prism-wheel', 2]] },
+    { level: 20, mirrors: [['world-tree-mirror', 2]] },
+    { level: 21, mirrors: [['sanctum-wheel', 2]] }
+  ];
+
+  for (const entry of cases) {
+    const level = createLevel(entry.level);
+    const states = new Map(level.puzzle.devices.map(device => [device.id, 0]));
+    for (const [id, target] of entry.mirrors) states.set(id, target);
+    const system = new LightBeamSystem();
+    system.configure(level.puzzle.lightNetwork, level.platforms);
+    const aligned = system.update(states);
+    assert.ok(aligned.receivers.length > 0, `level ${entry.level} defines receivers`);
+    assert.ok(aligned.receivers.every(receiver => receiver.active), `level ${entry.level} reaches all receivers`);
+
+    const [mirrorId] = entry.mirrors[0];
+    states.set(mirrorId, (states.get(mirrorId) + 1) % 4);
+    const misaligned = system.update(states);
+    assert.equal(misaligned.receivers[0].active, false, `level ${entry.level} loses the first receiver when its mirror turns away`);
+  }
+});
