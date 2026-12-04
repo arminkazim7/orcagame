@@ -1270,6 +1270,26 @@ export class PuzzleSystem {
       ctx.fillText(item.label, 0, hasCustomIcon ? -48 : -31);
       ctx.restore();
     }
+    for (const trace of this.echoTraces) {
+      const alpha = Math.min(1, trace.remainingMs / 700);
+      const color = trace.signature === 'ring' ? '#c7a9ff' :
+        trace.signature === 'damped' ? '#91a2b1' :
+        trace.signature === 'relay' ? '#8df4d5' : '#a9efff';
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = trace.signature === 'relay' ? 4 : 2;
+      ctx.setLineDash(trace.signature === 'ring' ? [4, 6] : trace.signature === 'damped' ? [2, 7] : []);
+      ctx.beginPath();
+      ctx.moveTo(trace.x1, trace.y1);
+      ctx.lineTo(trace.x2, trace.y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(trace.x2, trace.y2, trace.signature === 'ring' ? 13 : 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
