@@ -78,7 +78,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('tide-heart', 'activate', 820, 260, 'Tide heart'),
       device('glow-heart', 'activate', 2250, 390, 'Glow heart'),
-      device('deep-echo-shell', 'activate', 3040, 340, 'Hidden echo shell', {
+      device('deep-echo-shell', 'activate', 3200, 340, 'Hidden echo shell', {
         hidden: true,
         requiresDevices: [
           { deviceId: 'tide-heart', value: true },
@@ -91,7 +91,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Use sonar to reveal and awaken the hidden echo shell first.'
       })
     ],
-    currents: [{ x: 2420, y: 300, w: 660, h: 170, vx: 105, vy: -12, when: { deviceId: 'glow-heart', value: true } }],
+    currents: [{ x: 2420, y: 300, w: 800, h: 170, vx: 105, vy: -12, when: { deviceId: 'glow-heart', value: true } }],
     required: all('tide-heart', 'glow-heart', 'deep-echo-shell', 'root-heart'),
     bossWeakness: { label: 'Coral Warden core', windowMs: 2200 }
   },
