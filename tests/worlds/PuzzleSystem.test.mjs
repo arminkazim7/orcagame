@@ -260,6 +260,9 @@ test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-frost-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
+  interactAt(h, 2820, 330);
+  assert.equal(h.puzzles.states.get('hidden-frost-receiver'), false, 'receiver stays dormant until both mirrors are aligned');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'shore-mirror'));
   interactAt(h, 700, 340);
   for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
   interactAt(h, 2820, 330);
