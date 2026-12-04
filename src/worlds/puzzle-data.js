@@ -331,8 +331,20 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'frozen-labyrinth', title: 'Align the Iceflow Mirrors', sonarRange: 900,
     devices: [
       device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
-      device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', { target: 3 }),
-      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true, requiresDevices: [{ deviceId: 'shore-mirror', value: 1 }, { deviceId: 'blue-mirror', value: 3 }, { deviceId: 'frost-prism', value: true }], blockedHint: 'Align both ice mirrors to focus the frost receiver.' }),
+      device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', {
+        target: 3, requiresDevices: [{ deviceId: 'shore-prism', value: true }],
+        blockedHint: 'Light the shore prism before turning the blue cavern mirror.'
+      }),
+      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', {
+        hidden: true,
+        requiresDevices: [
+          { deviceId: 'shore-mirror', value: 1 },
+          { deviceId: 'shore-prism', value: true },
+          { deviceId: 'blue-mirror', value: 3 },
+          { deviceId: 'frost-prism', value: true }
+        ],
+        blockedHint: 'Align both ice mirrors and light the frost prism before activating the receiver.'
+      }),
       device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' }),
       device('shore-prism', 'receiver', 1450, 340, 'Shore prism', { external: true }),
       device('frost-prism', 'receiver', 2920, 335, 'Frost prism', { external: true }),
@@ -374,26 +386,39 @@ export const PUZZLE_LEVELS = Object.freeze({
         stops: [{ x: 900, y: 345 }, { x: 1220, y: 345 }]
       }),
       device('west-mooring', 'plate', 1220, 345, 'Western floe mooring', { w: 112, h: 52, linkedObject: 'west-floe' }),
-      device('west-current-valve', 'toggle', 1690, 340, 'Open western crossing current'),
+      device('west-current-valve', 'toggle', 1690, 340, 'Open western crossing current', {
+        requiresDevices: [{ deviceId: 'west-mooring', value: true }],
+        blockedHint: 'Moor the western floe before opening its crossing current.'
+      }),
       device('middle-floe', 'move', 2200, 345, 'Push the middle floe', {
         positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        requiresDevices: [{ deviceId: 'west-current-valve', value: true }],
+        blockedHint: 'Open the western crossing current before moving the middle floe.',
         bounds: { minX: 2140, maxX: 2520, minY: 300, maxY: 420 },
         stops: [{ x: 2200, y: 345 }, { x: 2520, y: 345 }]
       }),
       device('middle-mooring', 'plate', 2520, 345, 'Middle floe mooring', { w: 112, h: 52, linkedObject: 'middle-floe' }),
-      device('middle-current-valve', 'toggle', 2860, 340, 'Open middle crossing current'),
+      device('middle-current-valve', 'toggle', 2860, 340, 'Open middle crossing current', {
+        requiresDevices: [{ deviceId: 'middle-mooring', value: true }],
+        blockedHint: 'Moor the middle floe before opening its crossing current.'
+      }),
       device('east-floe', 'move', 3500, 345, 'Push the eastern floe', {
         positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        requiresDevices: [{ deviceId: 'middle-current-valve', value: true }],
+        blockedHint: 'Open the middle crossing current before moving the eastern floe.',
         bounds: { minX: 3440, maxX: 3820, minY: 300, maxY: 420 },
         stops: [{ x: 3500, y: 345 }, { x: 3820, y: 345 }]
       }),
       device('east-mooring', 'plate', 3820, 345, 'Eastern floe mooring', { w: 112, h: 52, linkedObject: 'east-floe' }),
-      device('east-current-valve', 'toggle', 4100, 340, 'Open eastern crossing current')
+      device('east-current-valve', 'toggle', 4100, 340, 'Open eastern crossing current', {
+        requiresDevices: [{ deviceId: 'east-mooring', value: true }],
+        blockedHint: 'Moor the eastern floe before opening the final crossing current.'
+      })
     ],
     currents: [
-      { x: 840, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
-      { x: 2140, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
-      { x: 3440, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'east-current-valve', value: true } }
+      { x: 1280, y: 285, w: 340, h: 175, vx: 90, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
+      { x: 2580, y: 285, w: 240, h: 175, vx: 90, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
+      { x: 4180, y: 285, w: 420, h: 175, vx: 100, vy: 0, when: { deviceId: 'east-current-valve', value: true } }
     ],
     required: [
       { deviceId: 'west-floe', value: 1 }, { deviceId: 'west-mooring', value: true }, { deviceId: 'west-current-valve', value: true },
@@ -429,15 +454,28 @@ export const PUZZLE_LEVELS = Object.freeze({
     sonarRange: 900,
     devices: [
       device('low-beacon', 'activate', 760, 335, 'Low aurora beacon'),
-      device('vault-beacon', 'activate', 2240, 335, 'Vault aurora beacon'),
-      device('hidden-archive-receiver', 'activate', 2860, 330, 'Hidden archive receiver', { hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }], blockedHint: 'Focus the prism wheel and light the aurora prism first.' }),
-      device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon'),
-      device('prism-wheel', 'rotate', 4230, 330, 'Align the prism wheel', { target: 2, requiresSequence: true }),
+      device('vault-beacon', 'activate', 2240, 335, 'Vault aurora beacon', {
+        requiresDevices: [{ deviceId: 'low-beacon', value: true }],
+        blockedHint: 'Activate the low aurora beacon before the vault beacon.'
+      }),
+      device('hidden-archive-receiver', 'activate', 4250, 330, 'Hidden archive receiver', {
+        hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }],
+        blockedHint: 'Focus the prism wheel and light the aurora prism before activating the archive receiver.'
+      }),
+      device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon', {
+        requiresDevices: [{ deviceId: 'vault-beacon', value: true }],
+        blockedHint: 'Activate the vault aurora beacon before the crown beacon.'
+      }),
+      device('prism-wheel', 'rotate', 4050, 330, 'Align the prism wheel', {
+        target: 2, requiresSequence: true,
+        requiresDevices: [{ deviceId: 'crown-beacon', value: true }],
+        blockedHint: 'Restore all three aurora beacons before turning the prism wheel.'
+      }),
       device('aurora-prism', 'receiver', 4600, 330, 'Aurora vault prism', { external: true })
     ],
     lightNetwork: {
-      sources: [{ id: 'vault-lantern', x: 3400, y: 205, direction: { x: 830, y: 125 }, maxDistance: 1500 }],
-      mirrors: [{ deviceId: 'prism-wheel', x: 4230, y: 330, radius: 26, normals: beamNormals(2, { x: -0.074, y: 0.997 }) }],
+      sources: [{ id: 'vault-lantern', x: 3400, y: 205, direction: { x: 650, y: 125 }, maxDistance: 1500 }],
+      mirrors: [{ deviceId: 'prism-wheel', x: 4050, y: 330, radius: 26, normals: beamNormals(2, { x: -0.095, y: 0.995 }) }],
       receivers: [{ id: 'aurora-prism', x: 4600, y: 330, radius: 28 }]
     },
     required: [
