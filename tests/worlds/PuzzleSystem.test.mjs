@@ -708,3 +708,27 @@ test('the first reef bloom activates a gentle current toward the next raised swi
   assert.ok(h.player.vx > 0, 'the first bloom pushes the player along the reef route');
   assert.ok(h.player.vy < 0, 'the current also guides the player toward the higher next bloom');
 });
+
+test('first-three puzzle families render distinct vector icon details', () => {
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get(target, key) {
+      if (!(key in target)) target[key] = (...args) => calls.push(String(key));
+      return target[key];
+    },
+    set(target, key, value) {
+      target[key] = value;
+      return true;
+    }
+  });
+
+  for (const levelNumber of [1, 2, 3]) {
+    const puzzle = new PuzzleSystem();
+    puzzle.start(PUZZLE_LEVELS[levelNumber]);
+    calls.length = 0;
+    puzzle.render(ctx);
+    assert.ok(calls.includes('bezierCurveTo'), `level ${levelNumber} should draw illustrated icon curves`);
+    assert.ok(calls.includes('ellipse'), `level ${levelNumber} should draw layered icon shapes`);
+    assert.ok(calls.includes('stroke') && calls.includes('fill'), `level ${levelNumber} should draw outlined, filled art`);
+  }
+});
