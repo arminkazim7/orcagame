@@ -121,6 +121,33 @@ export class WorldSystem {
     return rect;
   }
 
+  /** Add or remove solid terrain gates as their authored puzzle conditions change. */
+  #syncPuzzleGates() {
+    if (!this.level) return;
+    const platforms = this.level.platforms;
+    const gates = this.level.puzzle?.gates ?? [];
+    const gateIds = new Set(gates.map(gate => gate.id));
+
+    for (let index = platforms.length - 1; index >= 0; index -= 1) {
+      const platform = platforms[index];
+      if (!platform.puzzleGateId) continue;
+      const gate = gates.find(item => item.id === platform.puzzleGateId);
+      const open = gate && this.puzzles.states.get(gate.when?.deviceId) === gate.when?.value;
+      if (!gate || open) platforms.splice(index, 1);
+    }
+
+    for (const gate of gates) {
+      const open = this.puzzles.states.get(gate.when?.deviceId) === gate.when?.value;
+      if (open || platforms.some(platform => platform.puzzleGateId === gate.id)) continue;
+      platforms.push({
+        id: `puzzle-gate-${gate.id}`,
+        puzzleGateId: gate.id,
+        x: gate.x, y: gate.y, w: gate.w, h: gate.h,
+        oneWay: false
+      });
+    }
+  }
+
   #respawnAtStart({ invulnerableMs, freezeMs }, { useCheckpoint = false } = {}, slot = this.slots[0]) {
     if (!this.level) return;
     const level = this.level, player = slot.player;
@@ -170,6 +197,7 @@ export class WorldSystem {
     this.encounters.clearEnemies();
     this.level = level;
     this.puzzles.start(level.puzzle ?? null);
+    this.#syncPuzzleGates();
     this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
     this.collectibleState = new Set();
     this.completed = false;
@@ -241,6 +269,7 @@ export class WorldSystem {
     this.cameraY = 0;
     if (this.coopActive) this.#keepPlayersOnScreen();
     this.puzzles.update(dt, this.slots.map(slot => ({ index: slot.index, player: slot.player, input: slot.input })));
+    this.#syncPuzzleGates();
     const lightResult = this.lightBeams.update(this.puzzles.states);
     for (const receiver of lightResult.receivers) this.puzzles.setExternalState(receiver.id, receiver.active);
 
@@ -497,6 +526,7 @@ export class WorldSystem {
     this.level = level;
     this.puzzles.start(level.puzzle ?? null);
     if (snapshot.puzzle) this.puzzles.restore(snapshot.puzzle);
+    this.#syncPuzzleGates();
     this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
     const lightResult = this.lightBeams.update(this.puzzles.states);
     for (const receiver of lightResult.receivers) this.puzzles.setExternalState(receiver.id, receiver.active);
