@@ -105,7 +105,9 @@ export class LevelRenderer {
         : world.puzzles.config.id === 'anemone-gardens'
           ? 'FOLLOW GLOWFISH 1 → 2 → 3  ·  E TO ACTIVATE'
           : world.puzzles.config.id === 'heart-of-the-reef'
-            ? 'RESTORE ALL THREE HEARTS  ·  THEN Q: SONAR'
+            ? world.puzzles.states.get('tide-heart')
+              ? 'RESTORE THE OTHER TWO HEARTS  ·  Q: SONAR AFTER ALL THREE'
+              : 'E: RESTORE TIDE HEART  ·  GLOWFISH WILL JOIN YOU'
             : hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR'
               : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH'
                 : 'E / NUM 0: INTERACT';
