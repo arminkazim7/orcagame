@@ -330,7 +330,6 @@ export class PuzzleSystem {
       item.pulseMs = Math.max(0, (item.pulseMs ?? 0) - dt * 1000);
     }
     this.nearby = null;
-    this.#updateSchools(dt);
     for (const actor of actors) {
       const player = actor.player, input = actor.input, index = actor.index ?? 0;
       if (!player || !input) continue;
@@ -349,6 +348,7 @@ export class PuzzleSystem {
       if (sonar && !sonarWasHeld) this.#pulseSonar(player);
       this.sonarHeld.set(index, sonar);
     }
+    this.#updateSchools(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
     this.#updatePressurePlates(actors, dt);
@@ -441,12 +441,29 @@ export class PuzzleSystem {
     this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: player.x + player.width / 2, y: player.y + player.height / 2, revealed, bossWindowOpened });
   }
 
-  #updateSchools(dt) {
+  #updateSchools(dt, actors = []) {
     for (const school of this.schools) {
-      if (!school.route?.length) continue;
-      const target = school.route[Math.min(this.sequenceProgress, school.route.length - 1)];
+      const followPlayer = school.followPlayerAfterDevice &&
+        this.states.get(school.followPlayerAfterDevice) === true;
+      let target = null;
+      if (followPlayer) {
+        const player = actors.find(actor => actor.player)?.player;
+        if (!player) continue;
+        const facing = player.facing ?? (player.vx < 0 ? -1 : 1);
+        target = {
+          x: player.x + player.width / 2 - facing * (school.followDistance ?? 105),
+          y: player.y + player.height / 2 + (school.followHeight ?? -12)
+        };
+        school.following = true;
+      } else if (school.route?.length) {
+        target = school.route[Math.min(this.sequenceProgress, school.route.length - 1)];
+        school.following = false;
+      } else {
+        school.following = false;
+        continue;
+      }
       const dx = target.x - school.x, dy = target.y - school.y, length = Math.hypot(dx, dy);
-      const step = (school.speed ?? 115) * dt;
+      const step = (followPlayer ? (school.followSpeed ?? school.speed ?? 210) : (school.speed ?? 115)) * dt;
       if (length <= step || length < 1) { school.x = target.x; school.y = target.y; }
       else { school.x += dx / length * step; school.y += dy / length * step; }
     }
