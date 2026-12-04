@@ -38,6 +38,23 @@ export class PuzzleSystem {
       throw new TypeError('Invalid puzzle phase definition');
     }
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
+    this.plateOccupancy = new Map();
+    this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
+    const deviceById = new Map(this.devices.map(item => [item.id, item]));
+    for (const plate of this.devices.filter(item => item.type === 'plate')) {
+      const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
+      if ((plate.linkedObject && plate.linkedObjects) ||
+          (plate.linkedObjects != null && !Array.isArray(plate.linkedObjects)) ||
+          new Set(linkedIds).size !== linkedIds.length ||
+          linkedIds.some(id => !deviceById.get(id)?.pushable) ||
+          (plate.requiredCount != null && (!Number.isInteger(plate.requiredCount) || plate.requiredCount < 1 || plate.requiredCount > 8)) ||
+          (plate.acceptPlayer != null && typeof plate.acceptPlayer !== 'boolean') ||
+          (plate.acceptPushable != null && typeof plate.acceptPushable !== 'boolean') ||
+          (plate.acceptedTags != null && (!Array.isArray(plate.acceptedTags) || plate.acceptedTags.some(tag => typeof tag !== 'string' || !tag))) ||
+          (plate.holdMs != null && (!Number.isFinite(plate.holdMs) || plate.holdMs < 0 || plate.holdMs > 10000))) {
+        throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
+      }
+    }
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -84,7 +101,7 @@ export class PuzzleSystem {
     }
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
-    this.#updatePressurePlates(actors);
+    this.#updatePressurePlates(actors, dt);
     this.#refreshCompletion(true);
   }
 
@@ -238,17 +255,35 @@ export class PuzzleSystem {
     }
   }
 
-  #updatePressurePlates(actors) {
+  #updatePressurePlates(actors, dt) {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
       const left = platePosition.x - width / 2, top = platePosition.y - height / 2;
-      const objectPressed = this.devices.some(item => item.pushable && (!plate.linkedObject || plate.linkedObject === item.id) && (() => {
-        const position = this.objectPositions.get(item.id), objectWidth = item.w ?? 48, objectHeight = item.h ?? 38;
-        return position.x + objectWidth / 2 > left && position.x - objectWidth / 2 < left + width &&
-          position.y + objectHeight / 2 > top && position.y - objectHeight / 2 < top + height;
-      })());
-      const playerPressed = plate.acceptPlayer && actors.some(({ player }) => player && player.x < left + width && player.x + player.width > left && player.y < top + height && player.y + player.height > top);
-      this.states.set(plate.id, Boolean(objectPressed || playerPressed));
+      const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : null);
+      const acceptedTags = plate.acceptedTags ? new Set(plate.acceptedTags) : null;
+      const occupants = [];
+      if (plate.acceptPushable !== false) {
+        for (const item of this.devices.filter(device => device.pushable)) {
+          if (linkedIds && !linkedIds.includes(item.id)) continue;
+          if (acceptedTags && !item.tags?.some(tag => acceptedTags.has(tag))) continue;
+          const position = this.objectPositions.get(item.id), objectWidth = item.w ?? 48, objectHeight = item.h ?? 38;
+          if (position.x + objectWidth / 2 > left && position.x - objectWidth / 2 < left + width &&
+              position.y + objectHeight / 2 > top && position.y - objectHeight / 2 < top + height) occupants.push(`object:${item.id}`);
+        }
+      }
+      if (plate.acceptPlayer) {
+        actors.forEach(({ player, index = 0 }) => {
+          if (player && player.x < left + width && player.x + player.width > left &&
+              player.y < top + height && player.y + player.height > top) occupants.push(`player:${index}`);
+        });
+      }
+      const requiredCount = plate.requiredCount ?? 1;
+      const occupied = occupants.length >= requiredCount;
+      const holdMs = plate.holdMs ?? 0;
+      const elapsed = occupied ? Math.min(holdMs, (this.plateHoldTimes.get(plate.id) ?? 0) + dt * 1000) : 0;
+      this.plateHoldTimes.set(plate.id, elapsed);
+      this.plateOccupancy.set(plate.id, { count: occupants.length, required: requiredCount, elapsedMs: elapsed, holdMs });
+      this.states.set(plate.id, occupied && elapsed >= holdMs);
     }
   }
 
@@ -261,7 +296,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -286,6 +321,16 @@ export class PuzzleSystem {
           const position = snapshot.objects[item.id], bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
           return !position || !Number.isFinite(position.x) || !Number.isFinite(position.y) || position.x < bounds.minX || position.x > bounds.maxX || position.y < bounds.minY || position.y > bounds.maxY;
         })) throw new TypeError('Saved movable puzzle objects do not match the active level');
+    const plates = this.devices.filter(item => item.type === 'plate');
+    const holdTimes = snapshot.plateHoldTimes;
+    if (holdTimes != null && (typeof holdTimes !== 'object' || Array.isArray(holdTimes) ||
+        Object.keys(holdTimes).length !== plates.length ||
+        plates.some(plate => !Number.isFinite(holdTimes[plate.id]) || holdTimes[plate.id] < 0 || holdTimes[plate.id] > (plate.holdMs ?? 0)))) {
+      throw new TypeError('Saved pressure plate timers do not match the active level');
+    }
+    if (holdTimes != null && plates.some(plate => snapshot.states[plate.id] === true && holdTimes[plate.id] < (plate.holdMs ?? 0))) {
+      throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
+    }
     const solved = (this.config.required ?? []).every(item => snapshot.states[item.deviceId] === item.value);
     if (snapshot.completed !== solved) throw new TypeError('Saved puzzle completion state is inconsistent');
     const order = this.config.sequence ?? [];
@@ -300,6 +345,7 @@ export class PuzzleSystem {
     this.states = new Map(Object.entries(snapshot.states));
     this.objectPositions = new Map(Object.entries(snapshot.objects ?? {}).map(([id, position]) => [id, { ...position }]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
+    this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
     this.sequenceProgress = snapshot.sequenceProgress;
     this.completed = snapshot.completed;
     return true;
@@ -362,7 +408,8 @@ export class PuzzleSystem {
       else ctx.arc(0, 0, 19, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
       ctx.fillStyle = color; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const glyph = item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
+      const occupancy = this.plateOccupancy.get(item.id);
+      const glyph = item.type === 'plate' && occupancy ? `${Math.min(occupancy.count, 9)}/${occupancy.required}` : item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
       ctx.fillText(glyph, 0, 1); ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(item.label, 0, -31);
       ctx.restore();
     }
