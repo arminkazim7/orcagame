@@ -12,6 +12,20 @@ test('all twenty-one campaign levels use distinct authored-length puzzle levels'
 });
 
 
+test('all campaign levels have distinct authored platform and hazard geometry', () => {
+  const signatures = new Set();
+  for (let number = 1; number <= 21; number += 1) {
+    const level = createLevel(number);
+    const signature = JSON.stringify({
+      platforms: level.platforms.map(({ id, x, y, w, h, oneWay }) => ({ id, x, y, w, h, oneWay })),
+      hazards: level.hazards.map(({ id, type, x, y, w, h }) => ({ id, type, x, y, w, h }))
+    });
+    assert.equal(signatures.has(signature), false, `level ${number} must not reuse another level's spatial layout`);
+    signatures.add(signature);
+  }
+  assert.equal(signatures.size, 21);
+});
+
 test('Kelp Forest levels use individual authored layouts and data-driven puzzles', () => {
   const expected = new Map([
     [10, 'tangled-forest'],
