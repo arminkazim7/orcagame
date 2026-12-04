@@ -118,3 +118,20 @@ test('pre-echo campaign saves remain loadable after optional relay crystals are 
   assert.deepEqual(puzzle.objectPositions.get('resonant-crystal'), { x: 1700, y: 445 });
   assert.equal(puzzle.isComplete(), true, 'a previously completed save stays completed');
 });
+
+test('Rift Below reveals its hidden current anchor only after the crystal clears the sound wall', () => {
+  const h = createHarness(PUZZLE_LEVELS[9]);
+  h.player.x = 1785;
+  h.player.y = 323;
+  h.tick();
+  h.controls.sonar = true;
+  h.tick();
+  const receiver = h.puzzle.devices.find(item => item.id === 'current-anchor');
+  assert.equal(receiver.revealMs, 0, 'the initial relay path is occluded');
+  h.controls.sonar = false;
+  h.tick();
+  h.puzzle.objectPositions.set('rift-resonant-crystal', { x: 1920, y: 455 });
+  h.controls.sonar = true;
+  h.tick();
+  assert.ok(receiver.revealMs > 0, 'the lower relay path reveals the hidden anchor');
+});
