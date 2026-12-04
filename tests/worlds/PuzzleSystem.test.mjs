@@ -424,7 +424,7 @@ test('Living Reef teaches the bubble geyser lift and rewards reaching its upper 
   h.tick();
   assert.ok(h.player.vy < 0, 'the activated bubble geyser pushes the player upward');
   assert.ok(level.platforms.some(platform => platform.id === 'bubble-perch'));
-  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1395),
+  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1660),
     'the high perch contains an extra krill reward');
 
   for (const [x, y] of [[1510, 260], [2130, 395], [3020, 255], [3900, 375]]) interactAt(h, x, y);
