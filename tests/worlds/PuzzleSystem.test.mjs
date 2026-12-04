@@ -733,6 +733,29 @@ test('first-three puzzle families render distinct vector icon details', () => {
   }
 });
 
+test('Reef Hearts glowfish join the player after the Tide Heart is restored', () => {
+  const h = harness(PUZZLE_LEVELS[3]);
+  const school = h.puzzles.schools[0];
+  const startingX = school.x;
+  h.tick();
+  assert.equal(school.x, startingX, 'the glowfish wait near the dormant Tide Heart');
+
+  interactAt(h, 820, 260);
+  assert.equal(h.puzzles.states.get('tide-heart'), true);
+  assert.equal(school.following, true, 'the school switches into companion mode after the Tide Heart is restored');
+
+  h.player.x = 1100;
+  h.player.y = 310;
+  h.player.facing = 1;
+  for (let frame = 0; frame < 90; frame += 1) h.tick();
+
+  const followTargetX = h.player.x + h.player.width / 2 - 108;
+  const followTargetY = h.player.y + h.player.height / 2 - 14;
+  assert.ok(school.x > startingX, 'the school swims after the player as they progress');
+  assert.ok(Math.abs(school.x - followTargetX) < 24, 'the school settles behind the player');
+  assert.ok(Math.abs(school.y - followTargetY) < 24, 'the school follows the player vertically too');
+});
+
 test('Living Reef glowfish join the player after the first coral bud is awakened', () => {
   const h = harness(PUZZLE_LEVELS[1]);
   const school = h.puzzles.schools[0];
