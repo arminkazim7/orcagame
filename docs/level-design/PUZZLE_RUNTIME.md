@@ -33,22 +33,22 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 3 — Heart of the Reef | Three independently activated reef hearts gate the boss arena and exit. |
 | 4 — Forgotten Entrance | Three rotatable mirrors redirect independent light sources into three receivers; solid platform geometry blocks rays, and the exit opens only at the target orientations. |
 | 5 — Flooded Archives | Three sluice toggles enable directional current zones; currents carry a pushable stone weight into a linked pressure cradle. The lift/exit requires both the final weight stop and the cradle sensor. |
-| 6 — Colossus Sanctuary | A swim-pushable weight must rest on its linked pressure plate; a rotatable mirror/beam and two engine valves complete the boss gate. |
+| 6 — Colossus Sanctuary | A swim-pushable weight must rest on its linked pressure plate; a traced observatory beam must reach its prism before two engine valves complete the boss gate. |
 | 7 — Echo Caverns | Q sonar reveals nearby hidden receivers; each receiver can then be activated and its state persists. |
 | 8 — Vent Labyrinth | Rotatable baffles and a crystal regulator enable directional current zones; the target orientations gate the exit. |
 | 9 — Rift Below | Three persistent anchors gate the boss arena and exit. |
 | 10 — Tangled Forest | A root-bud sequence, rotatable kelp fan and conditional current route open the forest gate. |
 | 11 — Spore Gardens | Three ordered spore bells, a crosswind fan, frond toggle and scripted glowfish route wake the central bloom. |
 | 12 — Kelp Cathedral | Tide routing, a three-bell spore sequence and a linked seed-stone pressure cradle restore the root pillars and gate the Kelp Guardian. |
-| 13 — Frozen Labyrinth | Sonar reveals a hidden frost receiver; three rotatable ice mirrors align authored beam-feedback segments to open the labyrinth. |
+| 13 — Frozen Labyrinth | Sonar reveals a hidden frost receiver; three rotatable ice mirrors redirect traced beams into the frost, shore and aurora prisms. |
 | 14 — Drifting Ice Fields | Three separate pushable floes ride individually enabled current lanes into their own linked moorings; all three must register. |
-| 15 — Aurora Vault | Sonar reveals an archive receiver; three aurora beacons must be activated in order before the prism wheel aligns and opens the Ice Leviathan arena. |
+| 15 — Aurora Vault | Sonar reveals an archive receiver; three aurora beacons must be activated in order before the traced prism-wheel beam reaches the vault receiver and opens the Ice Leviathan arena. |
 | 16 — Pressure Stations | Three valves enable separate current routes; sonar reveals the sponge-gallery receiver, and two relief devices complete the transit gate. |
 | 17 — Black Smoker Fields | A repeating smoker surge phase gates a current lane that carries the basalt core to its linked cradle; sonar and two baffles stabilize the other vents. |
 | 18 — Abyssal Engine | Intake and pressure valves route three current lanes; sonar reveals the echo coil, and the light coil restarts the engine and gates the Hadal Sovereign. |
 | 19 — Rune Fjords | A sonar-revealed sky rune completes an ordered three-rune sequence; the fjord gate opens when its wheel is aligned. |
-| 20 — Roots of Yggdrasil | Two independently linked root weights are carried by separate current lanes to their own cradles; hidden runes and a mirror reconnect the World Tree. |
-| 21 — Ragnarok Sanctum | A three-rune sequence, a current-driven root anchor, a sonar-revealed aurora seal and a rune wheel open the Frost Jötunn arena. |
+| 20 — Roots of Yggdrasil | Two independently linked root weights are carried by separate current lanes to their own cradles; hidden runes and a traced World Tree beam reconnect the heart. |
+| 21 — Ragnarok Sanctum | A three-rune sequence, a current-driven root anchor, a sonar-revealed aurora seal and a traced sanctum-wheel beam open the Frost Jötunn arena. |
 
 ## Current implementation boundaries
 
@@ -57,8 +57,8 @@ The following are real runtime behaviours:
 - Data-authored periodic phases advance deterministically, gate current conditions, show a world-space SURGE/QUIET indicator and persist elapsed phase time in puzzle snapshots.
 - Step-position objects change their world position when interacted with and their state is saved.
 - Devices can declare exact state prerequisites on other devices; blocked interactions emit a contextual puzzle hint instead of changing state. Frozen Labyrinth uses this to require both mirrors before its hidden receiver, then the receiver before the final aurora mirror.
-- Level 4 uses actual ray-circle mirror hits, vector reflection, receiver intersection and platform-rectangle occlusion. Its beams update from live mirror states and render their traced paths.
-- Levels 6, 13, 15, 20 and 21 still use authored visual beam segments; their upgrade to reflected, occluded networks remains future work.
+- Levels 4, 6, 13, 15, 20 and 21 use actual ray-circle mirror hits, vector reflection, receiver intersection and platform-rectangle occlusion. Their beams update from live mirror states and render their traced paths.
+- The remaining campaign rooms have no beam puzzle; future mirror rooms should use the same `lightNetwork` schema rather than adding fixed decorative segments.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
 - Hidden sonar devices appear temporarily when a pulse reaches them.
 - After solving the main puzzle on boss levels 3, 6, 9, 12, 15, 18 and 21, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
@@ -69,7 +69,7 @@ The following are intentionally not claimed as complete:
 - Currents do not transport creatures and do not simulate dynamic water levels.
 - Periodic phases are deterministic repeating windows; they do not simulate physical pressure, temperature or dynamic water volumes.
 - Glowfish are scripted route followers, not independently steerable creature AI.
-- Real reflected, occluded light tracing is currently piloted in Level 4. Other levels' beam segments remain authored visual links until their mirror layouts are migrated to a `lightNetwork` definition.
+- Real reflected, occluded light tracing is implemented in Levels 4, 6, 13, 15, 20 and 21. Other future mirror rooms must be authored as `lightNetwork` definitions; fixed decorative beam segments remain supported only for backward compatibility.
 - Pressure plates count distinct occupants in their sensor area. They can accept players, pushable objects, or both; optionally restrict objects to one linked ID or a list of IDs; filter by object tags; and require a configured number of simultaneous occupants. Player IDs are tracked per co-op slot, so a two-player plate releases when either player leaves. Optional continuous dwell timers require the threshold to remain satisfied before activation, reset immediately when occupancy drops, and persist through save/restore. The plate renders its live occupancy count. This is still an authored sensor over players and configured puzzle objects, not a general rigid-body mass/weight simulation; edge hysteresis and enemy/creature sensing remain future extensions.
 - Bosses at the end of Levels 3, 6, 9, 12, 15, 18 and 21 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
 
