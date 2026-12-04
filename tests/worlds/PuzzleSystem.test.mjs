@@ -446,6 +446,10 @@ test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete
   const saved = h.puzzles.serialize();
   const resumed = harness(PUZZLE_LEVELS[13]);
   assert.equal(resumed.puzzles.restore(saved), true, 'mirror alignment survives a save');
+  resumed.player.x = 2700 - resumed.player.width / 2;
+  resumed.player.y = 318;
+  resumed.controls.sonar = true; resumed.tick();
+  resumed.controls.sonar = false; resumed.tick();
   interactAt(resumed, 2820, 330);
   for (let turn = 0; turn < 2; turn += 1) interactAt(resumed, 3980, 335);
   assert.equal(resumed.puzzles.states.get('shore-mirror'), 1);
