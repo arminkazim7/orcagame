@@ -513,17 +513,18 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
       device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', {
         target: 3, requiresDevices: [{ deviceId: 'shore-prism', value: true }, { deviceId: 'shore-ice-prism', value: true }],
-        blockedHint: 'Light the shore prism before turning the blue cavern mirror.'
+        blockedHint: 'Route both cyan and amber branches into the shore receivers before turning the blue cavern mirror.'
       }),
       device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', {
         hidden: true,
         requiresDevices: [
           { deviceId: 'shore-mirror', value: 1 },
           { deviceId: 'shore-prism', value: true },
+          { deviceId: 'shore-ice-prism', value: true },
           { deviceId: 'blue-mirror', value: 3 },
           { deviceId: 'frost-prism', value: true }
         ],
-        blockedHint: 'Align both ice mirrors and light the frost prism before activating the receiver.'
+        blockedHint: 'Route both shore wavelengths, align the blue mirror and light the frost prism before activating the receiver.'
       }),
       device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' }),
       device('shore-prism', 'receiver', 2100, 220, 'Cyan shore prism', { external: true }),
