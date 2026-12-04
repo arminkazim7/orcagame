@@ -426,6 +426,14 @@ export class PuzzleSystem {
     if (new Set(phases.map(phase => phase.id)).size !== phases.length || phases.some(phase => !phase.id || !Number.isFinite(phase.periodMs) || phase.periodMs <= 0 || !Number.isFinite(phase.activeMs) || phase.activeMs < 0 || phase.activeMs > phase.periodMs || (phase.offsetMs != null && !Number.isFinite(phase.offsetMs)))) {
       throw new TypeError('Invalid puzzle phase definition');
     }
+    const currents = config?.currents ?? [];
+    if (!Array.isArray(currents) || currents.some(current =>
+      current.surfMultiplier != null &&
+      (!Number.isFinite(current.surfMultiplier) || current.surfMultiplier < 1 ||
+        current.surfMultiplier > 1.4 || Math.hypot(current.vx ?? 0, current.vy ?? 0) <= 0)
+    )) {
+      throw new TypeError('Invalid current surfing definition');
+    }
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
@@ -667,6 +675,16 @@ export class PuzzleSystem {
   }
 
   #applyCurrents(dt, actors) {
+    // Flow is derived every frame, so leaving a zone or changing a valve cannot
+    // leave a stale surfing bonus on a player.
+    for (const actor of actors) {
+      const player = actor.player;
+      if (!player) continue;
+      player.currentFlowX = 0;
+      player.currentFlowY = 0;
+      player.currentSurfMultiplier = 1;
+    }
+
     for (const current of this.config.currents ?? []) {
       if (!this.#conditionMet(current.when)) continue;
       for (const actor of actors) {
@@ -677,6 +695,11 @@ export class PuzzleSystem {
         if (!overlaps) continue;
         player.vx = Math.max(-300, Math.min(300, player.vx + (current.vx ?? 0) * dt));
         player.vy = Math.max(-260, Math.min(260, player.vy + (current.vy ?? 0) * dt));
+        if (current.surfMultiplier > 1) {
+          player.currentFlowX += current.vx ?? 0;
+          player.currentFlowY += current.vy ?? 0;
+          player.currentSurfMultiplier = Math.max(player.currentSurfMultiplier, current.surfMultiplier);
+        }
       }
       for (const item of this.devices.filter(device => device.pushable)) {
         if (this.#unmetRequirement(item)) continue;

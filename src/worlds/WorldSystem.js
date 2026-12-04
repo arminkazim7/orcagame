@@ -125,7 +125,7 @@ export class WorldSystem {
       player.y = lead.y; player.vx = 0; player.vy = 0; player.grounded = lead.grounded;
       player.alive = true; player.shootWasDown = false; player.projectiles?.clear?.();
       if (this.level) player.physics.gravity = this.level.gravity;
-      player.physics.resetTransientState?.();
+      player.physics.resetTransientState?.(player);
       player.setInvulnerable(TUNING.levelStartInvulnerableMs);
       slot.fall = 0;
     }
@@ -191,7 +191,7 @@ export class WorldSystem {
     player.y = floor ? floor.y - player.height : level.start.y;
     player.vx = 0; player.vy = 0;
     player.grounded = Boolean(floor);
-    player.physics.resetTransientState?.();
+    player.physics.resetTransientState?.(player);
     player.setInvulnerable(invulnerableMs);
     slot.fall = freezeMs;
   }
@@ -203,7 +203,7 @@ export class WorldSystem {
     const { player } = slot;
     player.x = partner.player.x; player.y = partner.player.y;
     player.vx = 0; player.vy = 0; player.grounded = true;
-    player.physics.resetTransientState?.();
+    player.physics.resetTransientState?.(player);
     player.setInvulnerable(TUNING.voidFall.invulnerableMs);
     slot.fall = TUNING.voidFall.freezeMs;
   }
@@ -247,7 +247,7 @@ export class WorldSystem {
       player.jumpScale = 1;
       player.activePowerUp = null;
       player.protectionHits = 0;
-      player.physics.resetTransientState?.();
+      player.physics.resetTransientState?.(player);
       player.x = level.start.x + slot.index * COOP_SPAWN_SPACING;
       player.y = level.start.y - (player.height - 43);
       player.vx = 0;
@@ -256,7 +256,7 @@ export class WorldSystem {
       player.alive = true;
       player.projectiles.clear();
       player.physics.gravity = level.gravity;
-      player.physics.resetTransientState?.();
+      player.physics.resetTransientState?.(player);
       player.setInvulnerable(TUNING.levelStartInvulnerableMs);
       slot.fall = 0;
     }
@@ -595,7 +595,7 @@ export class WorldSystem {
     this.state.gameplay.cameraX = this.cameraX;
     this.state.gameplay.paused = false;
     this.player.physics.gravity = level.gravity;
-    this.player.physics.resetTransientState?.();
+    this.player.physics.resetTransientState?.(this.player);
     this.player.alive = true;
     this.player.invulnerabilityMs = 0;
     this.player.shootWasDown = false;
