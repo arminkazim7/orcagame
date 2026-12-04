@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from '../game-config.js';
 
 /** Canvas y where the puzzle panel starts, just under the DOM HUD. */
-const PUZZLE_PANEL_TOP = 84;
+const PUZZLE_PANEL_TOP = 42;
 
 function drawBonusBackdrop(ctx,backdrop,cameraX){
   if(!backdrop)return;

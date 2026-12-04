@@ -176,3 +176,17 @@
 .level-intro-objective{margin:20px 0 0;padding-top:13px;border-top:1px solid #79cbd044;color:#9ddbe1;font-size:10px;font-weight:800;letter-spacing:.1em;line-height:1.6}
 @media(max-width:620px){.level-introduction{padding:16px}.level-intro-copy{font-size:13px;line-height:1.7}.level-intro-objective{font-size:9px}}
 .orca-coop{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:center;margin:1rem 0 .4rem;padding:.7rem 1rem;border:1px solid rgba(217,251,255,.25);border-radius:12px;background:rgba(3,27,50,.45)}.orca-coop strong{color:var(--gold);letter-spacing:.12em}.orca-coop label{display:flex;gap:.4rem;align-items:center}.orca-coop select{font:inherit;padding:.3rem .5rem;border-radius:8px}.orca-coop small{flex-basis:100%;text-align:center;opacity:.8}
+/* Compact in-dive HUD: one thin strip of icon chips top-left, small action buttons top-right. */
+.orca-ui:has(.orca-hud){padding:0}
+.orca-ui:has(.orca-hud) .orca-hud{position:absolute;z-index:2;top:6px;left:6px;right:150px;display:flex;flex-wrap:wrap;gap:3px;margin:0;max-width:none;pointer-events:none}
+.orca-hud .hud-chip{position:relative;display:inline-flex;align-items:center;gap:4px;padding:2px 6px;min-width:0;border:1px solid #32899a;border-radius:4px;background:#031e35c8;line-height:1.2}
+.orca-hud .hud-chip i{font-style:normal;font-size:11px;color:#8fe3ee}
+.orca-hud .hud-chip b{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:10px}
+.orca-hud .hud-lives i{color:#ff7a8a}.orca-hud .hud-score i{color:#f2c14e}.orca-hud .hud-deaths i{color:#b9c4cc}
+.orca-hud .hud-power i{color:#5b7280}.orca-hud .hud-power.is-active{border-color:#f2c14e}.orca-hud .hud-power.is-active i{color:#ffe08a}
+.orca-hud .hud-boss{border-color:#e2a94b;background:#241d25e0}.orca-hud .hud-boss i{color:#ff8f9a}
+.orca-hud .hud-meter{position:absolute;left:3px;right:3px;bottom:1px;height:2px;border-radius:2px;background:linear-gradient(90deg,#f2c14e var(--progress),#16495b var(--progress))}
+.orca-hud .hud-meter.boss-health-fill{height:3px;background:linear-gradient(90deg,#ef5964 var(--progress),#51343c var(--progress))}
+.orca-ui:has(.orca-hud) .orca-panel .orca-actions{position:absolute;z-index:2;top:6px;right:6px;gap:4px;margin:0}
+.orca-ui:has(.orca-hud) .orca-panel .orca-btn{padding:3px 9px;font-size:11px;border-width:1px;box-shadow:none;background:#07536dd0}
+@media(max-width:600px){.orca-ui:has(.orca-hud) .orca-hud{right:112px}.orca-hud .hud-chip{padding:1px 4px}.orca-hud .hud-chip b{font-size:9px;max-width:60px}.orca-hud{grid-template-columns:none}}

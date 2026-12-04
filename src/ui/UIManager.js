@@ -28,6 +28,8 @@ function badgeArtwork(index, earned) {
 const VICTORY_BY_LEVEL = ['tail slap','barrel roll','leap/splash','treasure chest spin','bubble-ring trick','tail flip','spiral swim','somersault','big tail splash','kelp weave','spinning dash','jump through bubbles','ice arch slide','double flip','grand victory leap'];
 
 /** DOM-only UI adapter. It owns presentation and input forwarding, never gameplay simulation. */
+const HUD_WORLD_GLYPHS=['✿','❧','❄','⌘','◉','✧','ᚱ'];
+
 export class UIManager {
   constructor({ root, runtime, onStartLevel = null, onStartBonusLevel = null, onStartFinalLevel = null, onMainMenu = null, onInput = null } = {}) {
     if (!root || typeof root.replaceChildren !== 'function') throw new TypeError('UIManager requires a DOM root element');
@@ -157,10 +159,26 @@ export class UIManager {
     const state = this.runtime.state, prog = this.#state(), milestone = this.runtime.score.getMilestoneProgress();
     const level = data.level ?? prog.currentLevel, world = data.world ?? GAME_CONFIG.worlds.find(w=>w.levels.includes(level))?.name ?? 'Unknown';
     const active = this.runtime.powerUps.getActivePowerUp();
-    const fields = [ ['PLAYER',data.playerName??this.runtime.player.name],['WORLD',world],['LEVEL',typeof level==='string'?level:`${level}/${GAME_CONFIG.progression.totalLevels}`],['MODE',(data.difficulty??prog.difficulty).toUpperCase()],['LIVES',this.runtime.lives.getLives()],['SCORE',this.runtime.score.getScore().toLocaleString()],['NEXT LIFE',`${milestone.remaining.toLocaleString()} pts`],['DEATHS',this.runtime.lives.deathCount ?? state.player.deathCount ?? 0],['POWER-UP',active?.name??'None'],['BOSS',data.bossHealth==null?'—':`${Math.max(0,Math.round(data.bossHealth))}%`]];
+    const worldIndex = Math.max(0, GAME_CONFIG.worlds.findIndex(w => w.levels.includes(Number(level))));
+    const levelText = typeof level==='string'?level:`${level}/${GAME_CONFIG.progression.totalLevels}`;
+    const difficulty = (data.difficulty??prog.difficulty).toUpperCase(), lives = this.runtime.lives.getLives();
     const bar = Math.max(0,Math.min(100,milestone.progress/milestone.threshold*100));
+    const boss = data.bossHealth==null ? null : Math.max(0,Math.round(data.bossHealth));
+    const name = data.playerName??this.runtime.player.name;
+    // One thin strip of icon chips. The full wording lives in each chip's tooltip and aria-label.
+    const chip = (cls, icon, text, label, extra='') => `<div class="hud-chip ${cls}" title="${esc(label)}" aria-label="${esc(label)}"><i aria-hidden="true">${icon}</i>${text===''?'':`<b>${esc(text)}</b>`}${extra}</div>`;
+    const chips = [
+      chip('hud-player','◉',name,`PLAYER: ${name}`),
+      chip('hud-level',HUD_WORLD_GLYPHS[worldIndex]??'✦',levelText,`WORLD: ${world} · LEVEL: ${levelText}`),
+      chip('hud-mode',difficulty==='HARD'?'⚔':'☺','',`MODE: ${difficulty}`),
+      chip('hud-lives','♥',lives,`LIVES: ${lives}`),
+      chip('hud-score','★',this.runtime.score.getScore().toLocaleString(),`SCORE: ${this.runtime.score.getScore().toLocaleString()} · NEXT LIFE: ${milestone.remaining.toLocaleString()} pts`,`<span class="hud-meter" style="--progress:${bar}%"></span>`),
+      chip('hud-deaths','☠',this.runtime.lives.deathCount ?? state.player.deathCount ?? 0,`DEATHS: ${this.runtime.lives.deathCount ?? state.player.deathCount ?? 0}`),
+      chip(`hud-power${active?' is-active':''}`,'⚡',active?.name??'',`POWER-UP: ${active?.name??'None'}`),
+      boss==null ? '' : chip('hud-boss','♛',`${boss}%`,`BOSS: ${boss}%`,`<span class="hud-meter boss-health-fill" style="--progress:${Math.min(100,boss)}%"></span>`)
+    ];
     this.root.querySelector('[data-hud]')?.remove();
-    const html=fields.map(([k,v])=>`<div class="${k==='BOSS'&&data.bossHealth!=null?'hud-boss':''}"><small>${esc(k)}</small><b>${esc(v)}</b>${k==='NEXT LIFE'?`<i style="--progress:${bar}%"></i>`:''}${k==='BOSS'&&data.bossHealth!=null?`<i class="boss-health-fill" style="--progress:${Math.max(0,Math.min(100,data.bossHealth))}%"></i>`:''}</div>`).join('');
+    const html=chips.join('');
     if (typeof document === 'undefined') return { className:'orca-hud', innerHTML:html, dataset:{hud:''} };
     const hud=document.createElement('aside'); hud.className='orca-hud'; hud.dataset.hud=''; hud.setAttribute('role','group'); hud.setAttribute('aria-label','Game status'); hud.innerHTML=html;
     this.root.querySelector('.orca-ui')?.prepend(hud); return hud;
