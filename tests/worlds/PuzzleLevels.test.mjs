@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLevel } from '../../src/worlds/levels.js';
+import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 
 test('all twenty-one campaign levels use distinct authored-length puzzle levels', () => {
   for (let number = 1; number <= 21; number += 1) {
@@ -222,5 +222,44 @@ test('the first three puzzle routes use varied vertical positions rather than on
   assert.equal(firstLevel.currents.length, 4, 'each early reef bloom opens a current toward the next device');
   for (const current of firstLevel.currents) {
     assert.ok(firstLevel.devices.some(item => item.id === current.when.deviceId), 'each current is linked to a real switch');
+  }
+});
+
+
+test('all seven Echo Trials and the Convergence finale use independent, valid puzzle graphs', () => {
+  const ids = new Set();
+  const levels = Array.from({ length: 7 }, (_, index) => createBonusLevel(index + 1));
+  levels.push(createFinalLevel());
+  for (const [index, level] of levels.entries()) {
+    const puzzle = level.puzzle;
+    assert.ok(puzzle?.devices?.length, `special stage ${index + 1} has its own puzzle`);
+    assert.equal(ids.has(puzzle.id), false, `special stage ${index + 1} puzzle ID is unique`);
+    ids.add(puzzle.id);
+    const byId = new Map(puzzle.devices.map(item => [item.id, item]));
+    assert.equal(byId.size, puzzle.devices.length, `special stage ${index + 1} device IDs are unique`);
+    for (const requirement of puzzle.required ?? []) {
+      assert.ok(byId.has(requirement.deviceId), `special stage ${index + 1} required device exists`);
+    }
+    for (const sequenceId of puzzle.sequence ?? []) {
+      assert.ok(byId.has(sequenceId), `special stage ${index + 1} sequence device exists`);
+    }
+    for (const device of puzzle.devices) {
+      for (const requirement of device.requiresDevices ?? []) {
+        assert.ok(byId.has(requirement.deviceId), `special stage ${index + 1} prerequisite ${requirement.deviceId} exists`);
+      }
+      if (device.pushable) assert.ok(device.bounds && device.stops?.length >= 2);
+    }
+    for (const plate of puzzle.devices.filter(item => item.type === 'plate')) {
+      assert.ok(byId.get(plate.linkedObject)?.pushable, `special stage ${index + 1} plate links to a pushable`);
+    }
+    const phaseIds = new Set((puzzle.phases ?? []).map(phase => phase.id));
+    for (const current of puzzle.currents ?? []) {
+      if (current.when?.phaseId) assert.ok(phaseIds.has(current.when.phaseId));
+      if (current.when?.deviceId) assert.ok(byId.has(current.when.deviceId));
+    }
+    if (puzzle.lightNetwork) {
+      for (const mirror of puzzle.lightNetwork.mirrors ?? []) assert.equal(byId.get(mirror.deviceId)?.type, 'rotate');
+      for (const receiver of puzzle.lightNetwork.receivers ?? []) assert.equal(byId.get(receiver.id)?.external, true);
+    }
   }
 });
