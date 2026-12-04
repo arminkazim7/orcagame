@@ -225,11 +225,14 @@ function electricRay(k, q) { // Flat ray with flapping wings and a tail that cra
   const { B, D, L, O, poly, eye, limb } = k, w = k.w, h = k.h, o = [];
   const fl = Math.sin(q.wave) * (1.5 + q.amp * 2.2);
   o.push(limb([[-w * .34, 1], [-w * .46, 3 + Math.sin(q.wave + 1) * q.amp * 2], [-w * .58, 1 + Math.sin(q.wave + 2) * q.amp * 3]], 1.6, D));
-  o.push(poly([[w * .5, 1], [w * .08, -h * .46 - fl], [-w * .42, 1], [-w * .08, h * .12]], D)); // far wing
-  o.push(`<path d="M${n(w * .5)} 2 Q${n(w * .25)} ${n(-h * .36)} ${n(-w * .1)} ${n(-h * .2)} Q${n(-w * .42)} 2 ${n(-w * .1)} ${n(h * .3)} Q${n(w * .25)} ${n(h * .4)} ${n(w * .5)} 2 Z" fill="url(#g)" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>`);
-  o.push(poly([[w * .12, -h * .05], [-w * .16, -h * .56 + fl], [-w * .38, -h * .02], [-w * .1, h * .08]], B)); // near wing
-  o.push(`<ellipse cx="${n(w * .05)}" cy="${n(h * .12)}" rx="${n(w * .2)}" ry="${n(h * .1)}" fill="#ccf8ff" opacity=".7"/>`);
-  o.push(eye(w * .28, -h * .1, 2.1));
+  // Diamond disc: the two wing tips flap in opposite phase so the edge ripples like a swimming ray.
+  const up = -h * .36 - fl * .35, down = h * .34 + fl * .35;
+  o.push(`<path d="M${n(w * .52)} 1 Q${n(w * .3)} ${n(up * .7)} ${n(-w * .02)} ${n(up)} Q${n(-w * .26)} ${n(up * .7)} ${n(-w * .4)} 1 Q${n(-w * .26)} ${n(down * .7)} ${n(-w * .02)} ${n(down)} Q${n(w * .3)} ${n(down * .7)} ${n(w * .52)} 1 Z" fill="url(#g)" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/>`);
+  o.push(`<path d="M${n(w * .36)} ${n(-1.5)} Q${n(w * .1)} ${n(up * .62)} ${n(-w * .28)} ${n(-1)}" fill="none" stroke="${D}" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>`);
+  o.push(`<path d="M${n(w * .36)} ${n(3)} Q${n(w * .1)} ${n(down * .7)} ${n(-w * .28)} ${n(3)}" fill="none" stroke="${D}" stroke-width="1.2" stroke-linecap="round" opacity=".4"/>`);
+  for (const [x, y] of [[-.05, -.14], [.12, -.1], [-.2, -.06], [.02, .12]]) o.push(`<circle cx="${n(w * x)}" cy="${n(h * y)}" r="1.1" fill="${D}" opacity=".55"/>`);
+  o.push(`<ellipse cx="${n(w * .08)}" cy="${n(h * .1)}" rx="${n(w * .2)}" ry="${n(h * .09)}" fill="#ccf8ff" opacity=".6"/>`);
+  o.push(eye(w * .3, -h * .1, 2.1));
   // Electricity: sparks at the tail tip build with wind and arc outward on the attack.
   const tx = -w * .58, ty = 1 + Math.sin(q.wave + 2) * q.amp * 3;
   if (q.glow > .45) {
