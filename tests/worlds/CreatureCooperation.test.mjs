@@ -89,6 +89,7 @@ test('invalid companion task targets are rejected and campaign companions are au
 
 test('companion recovers to its safe spawn after excessive separation', () => {
   const h = makeHarness(fixture);
+  h.player.x = -1000;
   h.puzzle.companions[0].x = 490;
   h.tick(0);
   assert.equal(h.puzzle.companions[0].x, 100);
