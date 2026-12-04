@@ -52,7 +52,7 @@ function drawMagneticRelic(ctx, active, time) {
   ctx.strokeStyle = glow;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(-22, -15, 44, 30, 7);
+  ctx.rect(-22, -15, 44, 30);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#d8e6ed';
@@ -526,9 +526,10 @@ export class PuzzleSystem {
     const magneticFields = config?.magneticFields ?? [];
     const fieldIds = new Set();
     if (!Array.isArray(magneticFields) || magneticFields.some(field => {
-      const controller = deviceById.get(field.controllerDeviceId);
-      const objectIds = field.objectIds;
-      const invalid = !field.id || fieldIds.has(field.id) ||
+      const controller = field && deviceById.get(field.controllerDeviceId);
+      const objectIds = field?.objectIds;
+      const invalid = !field || typeof field !== 'object' ||
+        !field.id || fieldIds.has(field.id) ||
         !controller || controller.type !== 'polarity' ||
         !Number.isFinite(field.x) || !Number.isFinite(field.y) ||
         !Number.isFinite(field.radius) || field.radius <= 0 || field.radius > 2000 ||
@@ -925,12 +926,19 @@ export class PuzzleSystem {
         })) throw new TypeError('Saved movable puzzle objects do not match the active level');
     const plates = this.devices.filter(item => item.type === 'plate');
     const holdTimes = snapshot.plateHoldTimes;
+    const holdTimeKeys = Object.keys(holdTimes ?? {});
     if (holdTimes != null && (typeof holdTimes !== 'object' || Array.isArray(holdTimes) ||
-        Object.keys(holdTimes).length !== plates.length ||
-        plates.some(plate => !Number.isFinite(holdTimes[plate.id]) || holdTimes[plate.id] < 0 || holdTimes[plate.id] > (plate.holdMs ?? 0)))) {
+        holdTimeKeys.some(id => !plates.some(plate => plate.id === id)) ||
+        plates.some(plate => {
+          const elapsed = holdTimes[plate.id];
+          if (elapsed == null) return !plate.optionalOnRestore;
+          return !Number.isFinite(elapsed) || elapsed < 0 || elapsed > (plate.holdMs ?? 0);
+        }))) {
       throw new TypeError('Saved pressure plate timers do not match the active level');
     }
-    if (holdTimes != null && plates.some(plate => snapshot.states[plate.id] === true && holdTimes[plate.id] < (plate.holdMs ?? 0))) {
+    if (holdTimes != null && plates.some(plate =>
+      snapshot.states[plate.id] === true && (holdTimes[plate.id] ?? 0) < (plate.holdMs ?? 0)
+    )) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
     const solved = (this.config.required ?? []).every(item => {
