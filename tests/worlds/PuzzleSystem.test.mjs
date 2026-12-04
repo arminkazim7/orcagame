@@ -1,0 +1,685 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { LightBeamSystem } from '../../src/worlds/LightBeamSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
+
+function harness(config) {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzles.start(config);
+  const controls = { interact: false, sonar: false, isDown(action) { return this[action] === true; } };
+  const player = { x: 0, y: 0, vx: 0, vy: 0, width: 30, height: 24 };
+  const actor = { index: 0, player, input: controls };
+  const lightBeams = new LightBeamSystem();
+  lightBeams.configure(config?.lightNetwork ?? null, []);
+  const tick = () => {
+    puzzles.update(1 / 60, [actor]);
+    const result = lightBeams.update(puzzles.states);
+    for (const receiver of result.receivers) puzzles.setExternalState(receiver.id, receiver.active);
+  };
+  return { puzzles, events, controls, player, actor, lightBeams, tick };
+}
+
+test('activating a nearby device completes a puzzle-gated objective', () => {
+  const h = harness({
+    id: 'reef-test',
+    devices: [{ id: 'bud', type: 'activate', x: 45, y: 12, label: 'Bud' }],
+    required: [{ deviceId: 'bud', value: true }]
+  });
+  h.tick();
+  h.controls.interact = true;
+  h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.getProgress().solved, 1);
+  assert.ok(h.events.some(event => event.name === 'puzzle.completed'));
+});
+
+test('external puzzle receivers are non-interactable and gate completion from traced state', () => {
+  const config = {
+    id: 'beam-receiver-test',
+    devices: [
+      { id: 'mirror', type: 'rotate', x: 45, y: 12, label: 'Mirror' },
+      { id: 'receiver', type: 'receiver', x: 45, y: 12, label: 'Receiver', external: true }
+    ],
+    required: [{ deviceId: 'receiver', value: true }]
+  };
+  const h = harness(config);
+  h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('receiver'), false, 'players cannot manually activate an external receiver');
+  assert.equal(h.puzzles.isComplete(), false);
+  assert.equal(h.puzzles.setExternalState('receiver', true), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.states.get('receiver'), true);
+});
+
+test('legacy puzzle snapshots may omit newly introduced external light receivers', () => {
+  const config = {
+    id: 'legacy-beam-save',
+    devices: [
+      { id: 'mirror', type: 'rotate', x: 45, y: 12, label: 'Mirror', target: 1 },
+      { id: 'receiver', type: 'receiver', x: 145, y: 12, label: 'Receiver', external: true }
+    ],
+    required: [{ deviceId: 'mirror', value: 1 }, { deviceId: 'receiver', value: true }]
+  };
+  const oldSnapshot = {
+    id: config.id,
+    states: { mirror: 1 },
+    objects: {},
+    phases: {},
+    plateHoldTimes: {},
+    sequenceProgress: 0,
+    completed: true
+  };
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(oldSnapshot), true);
+  assert.equal(restored.states.get('receiver'), false, 'new external state starts safely dark');
+  restored.setExternalState('receiver', true);
+  assert.equal(restored.isComplete(), true, 'the restored mirror alignment can relight the receiver');
+});
+
+test('toggle and movable devices cycle predictably and survive save/restore', () => {
+  const config = {
+    id: 'archive-test',
+    devices: [
+      { id: 'valve', type: 'toggle', x: 40, y: 12, label: 'Valve' },
+      { id: 'weight', type: 'move', x: 220, y: 12, label: 'Weight', positions: 3 }
+    ],
+    required: [{ deviceId: 'valve', value: true }, { deviceId: 'weight', value: 2 }]
+  };
+  const h = harness(config);
+  h.tick();
+  h.controls.interact = true; h.tick(); h.controls.interact = false; h.tick();
+  // Move the test player close to the weight after the valve has been toggled.
+  h.player.x = 205; h.player.y = 0;
+  h.controls.interact = true; h.tick(); h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+});
+
+test('sequence puzzles reset on an incorrect interaction and unlock dependent devices', () => {
+  const h = harness({
+    id: 'sequence-test',
+    sequence: ['a', 'b'],
+    devices: [
+      { id: 'a', type: 'activate', x: 45, y: 12, label: 'A' },
+      { id: 'b', type: 'activate', x: 145, y: 12, label: 'B' },
+      { id: 'finish', type: 'activate', x: 245, y: 12, label: 'Finish', requiresSequence: true }
+    ],
+    required: ['a', 'b', 'finish'].map(deviceId => ({ deviceId, value: true }))
+  });
+  h.tick();
+  h.controls.interact = true; h.tick(); // A
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick(); // A again: wrong next step, reset
+  assert.equal(h.puzzles.serialize().sequenceProgress, 0);
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick(); // A
+  h.controls.interact = false; h.tick();
+  h.player.x = 130;
+  h.controls.interact = true; h.tick(); // B
+  assert.equal(h.puzzles.serialize().sequenceProgress, 2);
+});
+
+test('sonar reveals hidden devices only within pulse range', () => {
+  const h = harness({
+    id: 'sonar-test',
+    sonarRange: 100,
+    devices: [{ id: 'hidden', type: 'activate', x: 70, y: 12, label: 'Echo', hidden: true }],
+    required: [{ deviceId: 'hidden', value: true }]
+  });
+  h.tick();
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.devices[0].revealMs > 0, true);
+  h.controls.sonar = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+
+test('pushable weights respond to player movement and update their target state', () => {
+  const h = harness({
+    id: 'push-test',
+    devices: [{
+      id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true,
+      stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }],
+      bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 }
+    }],
+    required: [{ deviceId: 'weight', value: 1 }]
+  });
+  h.player.vx = 180;
+  const before = h.puzzles.objectPositions.get('weight').x;
+  h.tick();
+  assert.ok(h.puzzles.objectPositions.get('weight').x > before);
+  const saved = h.puzzles.serialize();
+  assert.equal(saved.objects.weight.x, h.puzzles.objectPositions.get('weight').x);
+  const restored = new PuzzleSystem();
+  restored.start({ id: 'push-test', devices: [{ id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true, stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }], bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 } }], required: [{ deviceId: 'weight', value: 1 }] });
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.objectPositions.get('weight').x, saved.objects.weight.x);
+});
+
+test('linked-object pressure plates activate only when their puzzle weight reaches them', () => {
+  const h = harness({
+    id: 'plate-test',
+    devices: [
+      { id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true, stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }], bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 } },
+      { id: 'plate', type: 'plate', x: 100, y: 12, label: 'Plate', w: 60, h: 40, linkedObject: 'weight' }
+    ],
+    required: [{ deviceId: 'plate', value: true }]
+  });
+  h.puzzles.objectPositions.set('weight', { x: 100, y: 12 });
+  h.tick();
+  assert.equal(h.puzzles.states.get('plate'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('pressure plates can require both co-op players and preserve occupancy rules', () => {
+  const h = harness({
+    id: 'co-op-plate-test',
+    devices: [
+      { id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48, acceptPlayer: true, acceptPushable: false, requiredCount: 2 }
+    ],
+    required: [{ deviceId: 'team-plate', value: true }]
+  });
+  h.player.x = 82;
+  h.player.y = 0;
+  h.tick();
+  assert.equal(h.puzzles.states.get('team-plate'), false);
+  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 1, required: 2, elapsedMs: 0, holdMs: 0 });
+
+  const partner = { x: 92, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('team-plate'), true);
+  assert.deepEqual(h.puzzles.plateOccupancy.get('team-plate'), { count: 2, required: 2, elapsedMs: 0, holdMs: 0 });
+
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start({
+    id: 'co-op-plate-test',
+    devices: [
+      { id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48, acceptPlayer: true, acceptPushable: false, requiredCount: 2 }
+    ],
+    required: [{ deviceId: 'team-plate', value: true }]
+  });
+  assert.equal(restored.restore(saved), true);
+  restored.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(restored.isComplete(), true);
+  restored.update(1 / 60, [h.actor]);
+  assert.equal(restored.states.get('team-plate'), false, 'a dual-player plate releases when one player leaves');
+});
+
+test('pressure plate dwell time must elapse continuously and survives save/restore', () => {
+  const config = {
+    id: 'dwell-plate-test',
+    devices: [
+      { id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48, acceptPlayer: true, acceptPushable: false, requiredCount: 2, holdMs: 500 }
+    ],
+    required: [{ deviceId: 'team-plate', value: true }]
+  };
+  const h = harness(config);
+  h.player.x = 82;
+  h.player.y = 0;
+  const partner = { x: 92, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+
+  h.puzzles.update(0.25, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('team-plate'), false);
+  assert.equal(h.puzzles.plateHoldTimes.get('team-plate'), 250);
+
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.plateHoldTimes.get('team-plate'), 250);
+  restored.update(0.25, [h.actor, partnerActor]);
+  assert.equal(restored.states.get('team-plate'), true);
+  assert.equal(restored.isComplete(), true);
+
+  restored.update(1 / 60, [h.actor]);
+  assert.equal(restored.plateHoldTimes.get('team-plate'), 0);
+  assert.equal(restored.states.get('team-plate'), false, 'leaving the plate resets its dwell timer');
+});
+
+test('saved pressure plate dwell timers reject impossible activation states', () => {
+  const config = {
+    id: 'dwell-validation-test',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, holdMs: 800 }],
+    required: [{ deviceId: 'plate', value: true }]
+  };
+  const h = harness(config);
+  const snapshot = h.puzzles.serialize();
+  snapshot.states.plate = true;
+  snapshot.completed = true;
+  snapshot.plateHoldTimes.plate = 300;
+  assert.throws(() => h.puzzles.validateSnapshot(snapshot), /dwell timer/);
+});
+
+test('multi-object pressure plates filter tags and count distinct linked weights', () => {
+  const h = harness({
+    id: 'multi-weight-plate-test',
+    devices: [
+      { id: 'ice-weight', type: 'move', x: 100, y: 12, pushable: true, tags: ['ice'], w: 36, h: 28, stops: [{ x: 100, y: 12 }, { x: 160, y: 12 }] },
+      { id: 'stone-weight', type: 'move', x: 100, y: 12, pushable: true, tags: ['stone'], w: 36, h: 28, stops: [{ x: 100, y: 12 }, { x: 160, y: 12 }] },
+      { id: 'weight-cradle', type: 'plate', x: 100, y: 12, w: 100, h: 50, linkedObjects: ['ice-weight', 'stone-weight'], acceptedTags: ['ice'], requiredCount: 2 }
+    ],
+    required: [{ deviceId: 'weight-cradle', value: true }]
+  });
+  h.puzzles.objectPositions.set('ice-weight', { x: 100, y: 12 });
+  h.puzzles.objectPositions.set('stone-weight', { x: 100, y: 12 });
+  h.tick();
+  assert.equal(h.puzzles.plateOccupancy.get('weight-cradle').count, 1, 'non-matching material is ignored');
+  assert.equal(h.puzzles.states.get('weight-cradle'), false);
+
+  h.puzzles.objectPositions.set('stone-weight', { x: 100, y: 12 });
+  h.puzzles.devices.find(item => item.id === 'stone-weight').tags = ['ice'];
+  h.tick();
+  assert.equal(h.puzzles.plateOccupancy.get('weight-cradle').count, 2);
+  assert.equal(h.puzzles.states.get('weight-cradle'), true);
+});
+
+test('pressure plate definitions reject unknown linked objects and invalid thresholds', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-plate',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, linkedObject: 'missing' }]
+  }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-threshold',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, requiredCount: 0 }]
+  }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-links',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, linkedObjects: 'not-an-array' }]
+  }), /Invalid pressure plate/);
+});
+
+test('active current volumes influence swimming physics', () => {
+  const h = harness({
+    id: 'current-test',
+    devices: [{ id: 'sluice', type: 'toggle', x: 900, y: 900, label: 'Sluice' }],
+    currents: [{ x: 0, y: 0, w: 120, h: 100, vx: 180, vy: -30 }],
+    required: [{ deviceId: 'sluice', value: true }]
+  });
+  h.tick();
+  assert.ok(h.player.vx > 0);
+  assert.ok(h.player.vy < 0);
+});
+
+test('current fields can carry pushable puzzle objects', () => {
+  const h = harness({
+    id: 'object-current-test',
+    devices: [{
+      id: 'weight', type: 'move', x: 45, y: 12, label: 'Weight', positions: 2, pushable: true,
+      stops: [{ x: 45, y: 12 }, { x: 100, y: 12 }],
+      bounds: { minX: 30, maxX: 110, minY: 0, maxY: 30 }
+    }],
+    currents: [{ x: 0, y: 0, w: 120, h: 100, vx: 120, vy: 0 }],
+    required: [{ deviceId: 'weight', value: 1 }]
+  });
+  const before = h.puzzles.objectPositions.get('weight').x;
+  h.tick();
+  assert.ok(h.puzzles.objectPositions.get('weight').x > before);
+});
+
+test('glowfish school advances along its route as the sequence progresses', () => {
+  const h = harness({
+    id: 'school-test',
+    sequence: ['a', 'b'],
+    devices: [
+      { id: 'a', type: 'activate', x: 45, y: 12, label: 'A' },
+      { id: 'b', type: 'activate', x: 145, y: 12, label: 'B' }
+    ],
+    schools: [{ id: 'school', x: 0, y: 0, route: [{ x: 60, y: 20 }, { x: 160, y: 20 }, { x: 260, y: 20 }], speed: 100 }],
+    required: [{ deviceId: 'a', value: true }, { deviceId: 'b', value: true }]
+  });
+  h.tick();
+  const startX = h.puzzles.schools[0].x;
+  h.controls.interact = true; h.tick();
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.player.x = 130; h.tick();
+  assert.ok(h.puzzles.schools[0].x > startX);
+});
+
+test('saved puzzle state rejects mismatched or inconsistent data', () => {
+  const h = harness({
+    id: 'validation-test',
+    devices: [{ id: 'switch', type: 'toggle', x: 45, y: 12, label: 'Switch' }],
+    required: [{ deviceId: 'switch', value: true }]
+  });
+  const invalid = { id: 'validation-test', states: { switch: false }, objects: {}, sequenceProgress: 0, completed: true };
+  assert.throws(() => h.puzzles.validateSnapshot(invalid), /inconsistent/);
+});
+
+
+test('sonar exposes an early-world boss weak point only after its puzzle is solved', () => {
+  const h = harness({
+    id: 'boss-window-test',
+    bossWeakness: { label: 'Test core', windowMs: 900 },
+    devices: [{ id: 'heart', type: 'activate', x: 45, y: 12, label: 'Heart' }],
+    required: [{ deviceId: 'heart', value: true }]
+  });
+  h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), false);
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  h.controls.interact = false; h.tick();
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+  h.controls.sonar = false; h.tick();
+  for (let i = 0; i < 60; i++) h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), false);
+});
+
+
+function interactAt(h, x, y) {
+  h.player.x = x - h.player.width / 2;
+  h.player.y = y - h.player.height / 2;
+  h.controls.interact = true;
+  h.tick();
+  h.controls.interact = false;
+  h.tick();
+}
+
+test('Colossus Sanctuary seats its weight before the traced observatory beam opens the gate', () => {
+  const h = harness(PUZZLE_LEVELS[6]);
+  for (let frame = 0; frame < 220; frame += 1) {
+    const position = h.puzzles.objectPositions.get('weight-gallery');
+    h.player.x = position.x - 20;
+    h.player.y = 333;
+    h.player.vx = 180;
+    h.tick();
+  }
+  h.player.vx = 0;
+  assert.equal(h.puzzles.states.get('weight-gallery'), 1);
+  assert.equal(h.puzzles.objectPositions.get('weight-gallery').x, 1150);
+  assert.equal(h.puzzles.states.get('colossus-pressure-plate'), true);
+
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 2300, 330);
+  interactAt(h, 3400, 340);
+  interactAt(h, 3900, 340);
+
+  assert.equal(h.puzzles.states.get('colossus-prism'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Tangled Forest and Spore Gardens complete through their authored environmental chains', () => {
+  const forest = harness(PUZZLE_LEVELS[10]);
+  for (const [x, y] of [[540, 340], [1370, 330], [2350, 340], [3910, 340]]) interactAt(forest, x, y);
+  assert.equal(forest.puzzles.isComplete(), true);
+  assert.equal(forest.puzzles.states.get('kelp-fan'), 1);
+
+  const garden = harness(PUZZLE_LEVELS[11]);
+  for (const [x, y] of [[520, 340], [1710, 330], [2200, 330], [3020, 335], [3650, 340], [4200, 320]]) interactAt(garden, x, y);
+  assert.equal(garden.puzzles.isComplete(), true);
+  assert.equal(garden.puzzles.sequenceProgress, 3);
+  assert.ok(garden.puzzles.schools[0].route.length >= 4);
+});
+
+test('Kelp Cathedral completes when the seed stone reaches its linked root cradle', () => {
+  const h = harness(PUZZLE_LEVELS[12]);
+  for (const [x, y] of [[470, 340], [1010, 330], [1580, 330], [1980, 340], [2300, 340], [2610, 340]]) interactAt(h, x, y);
+
+  for (let frame = 0; frame < 220; frame += 1) {
+    const position = h.puzzles.objectPositions.get('root-seed-stone');
+    h.player.x = position.x - 20;
+    h.player.y = 338;
+    h.player.vx = 180;
+    h.player.vy = 0;
+    h.tick();
+  }
+
+  assert.equal(h.puzzles.states.get('root-seed-stone'), 1);
+  assert.equal(h.puzzles.states.get('root-cradle'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[12]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+});
+
+
+test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete', () => {
+  const h = harness(PUZZLE_LEVELS[13]);
+  h.player.x = 2700 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-frost-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 2820, 330);
+  assert.equal(h.puzzles.states.get('hidden-frost-receiver'), false, 'receiver stays dormant until both mirrors are aligned');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'shore-mirror'));
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
+
+  const saved = h.puzzles.serialize();
+  const resumed = harness(PUZZLE_LEVELS[13]);
+  assert.equal(resumed.puzzles.restore(saved), true, 'mirror alignment survives a save');
+  resumed.player.x = 2700 - resumed.player.width / 2;
+  resumed.player.y = 318;
+  resumed.controls.sonar = true; resumed.tick();
+  resumed.controls.sonar = false; resumed.tick();
+  interactAt(resumed, 2820, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(resumed, 3980, 335);
+  assert.equal(resumed.puzzles.states.get('shore-mirror'), 1);
+  assert.equal(resumed.puzzles.states.get('blue-mirror'), 3);
+  assert.equal(resumed.puzzles.states.get('hidden-frost-receiver'), true);
+  assert.equal(resumed.puzzles.states.get('aurora-mirror'), 2);
+  assert.equal(resumed.puzzles.isComplete(), true);
+});
+
+test('Drifting Ice Fields routes three separate floes into their own linked moorings', () => {
+  const h = harness(PUZZLE_LEVELS[14]);
+  for (const [x, y] of [[1690, 340], [2860, 340], [4100, 340]]) interactAt(h, x, y);
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+
+  for (const id of ['west-floe', 'middle-floe', 'east-floe']) {
+    assert.equal(h.puzzles.states.get(id), 1, `${id} reaches its authored mooring stop`);
+  }
+  for (const id of ['west-mooring', 'middle-mooring', 'east-mooring']) {
+    assert.equal(h.puzzles.states.get(id), true, `${id} only registers its linked floe`);
+  }
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[14]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+
+  const wrongObject = new PuzzleSystem();
+  wrongObject.start(PUZZLE_LEVELS[14]);
+  wrongObject.objectPositions.set('west-floe', { x: 2520, y: 345 });
+  wrongObject.update(1 / 60, []);
+  assert.equal(wrongObject.states.get('middle-mooring'), false, 'a floe cannot activate another floe\'s linked mooring');
+});
+
+test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment', () => {
+  const h = harness(PUZZLE_LEVELS[15]);
+  h.player.x = 2700 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-archive-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  for (const [x, y] of [[760, 335], [2240, 335], [3730, 335], [4230, 330], [4230, 330], [2860, 330]]) {
+    interactAt(h, x, y);
+  }
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.states.get('prism-wheel'), 2);
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.config.bossWeakness.windowMs, 1900);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});
+
+
+test('Pressure Stations completes after sonar discovery and the three station routes are restored', () => {
+  const h = harness(PUZZLE_LEVELS[16]);
+  h.player.x = 2500 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-sponge-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
+  interactAt(h, 2500, 330);
+  interactAt(h, 3500, 340);
+  interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.states.get('north-station-valve'), true);
+  assert.equal(h.puzzles.states.get('north-deflector'), 2);
+  assert.equal(h.puzzles.states.get('hidden-sponge-receiver'), true);
+  assert.equal(h.puzzles.states.get('lower-lock-valve'), true);
+  assert.equal(h.puzzles.states.get('transit-relief-wheel'), 1);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+
+test('Black Smoker Fields repeats a save-safe surge phase to move its basalt core', () => {
+  const h = harness(PUZZLE_LEVELS[17]);
+  h.player.x = 760 - h.player.width / 2;
+  h.player.y = 323;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-smoker-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 760, 335);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1500, 335);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
+  interactAt(h, 4250, 330);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 650; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('smoker-core'), 1);
+  assert.equal(h.puzzles.states.get('smoker-cradle'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  assert.ok(saved.phases['smoker-pulse'] >= 0 && saved.phases['smoker-pulse'] < 4200);
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[17]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+  assert.equal(restored.serialize().phases['smoker-pulse'], saved.phases['smoker-pulse']);
+});
+
+
+test('Abyssal Engine restores its three rings and exposes the Sovereign core with sonar', () => {
+  const h = harness(PUZZLE_LEVELS[18]);
+  h.player.x = 2300 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-echo-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
+  interactAt(h, 2300, 330);
+  interactAt(h, 3000, 340);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
+  interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.states.get('intake-deflector'), 2);
+  assert.equal(h.puzzles.states.get('light-coil'), 3);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});
+
+
+test('Rune Fjords reveals the final rune and opens the gate after the ordered sequence', () => {
+  const h = harness(PUZZLE_LEVELS[19]);
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'sky-rune').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 700, 335);
+  interactAt(h, 2150, 335);
+  interactAt(h, 3650, 335);
+  interactAt(h, 4250, 330);
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.states.get('fjord-gate'), 1);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Roots of Yggdrasil seats two distinct root weights and preserves both in a save', () => {
+  const h = harness(PUZZLE_LEVELS[20]);
+  h.player.x = 2450 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-a').revealMs > 0);
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-b').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 2200, 340);
+  interactAt(h, 2300, 330);
+  interactAt(h, 2650, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4150, 335);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('west-root-weight'), 1);
+  assert.equal(h.puzzles.states.get('west-root-plate'), true);
+  assert.equal(h.puzzles.states.get('east-root-weight'), 1);
+  assert.equal(h.puzzles.states.get('east-root-plate'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[20]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+});
+
+test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal', () => {
+  const h = harness(PUZZLE_LEVELS[21]);
+  h.player.x = 2500 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'fjord-rune-c').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 700, 335);
+  interactAt(h, 1500, 335);
+  interactAt(h, 2500, 335);
+
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-aurora-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 2850, 340);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('root-anchor'), 1);
+  assert.equal(h.puzzles.states.get('root-cradle'), true);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4250, 330);
+
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 3650, 330);
+
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.isComplete(), true);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});

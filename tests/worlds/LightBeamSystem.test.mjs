@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LightBeamSystem, traceLightNetwork } from '../../src/worlds/LightBeamSystem.js';
+import { createLevel } from '../../src/worlds/levels.js';
+
+const network = {
+  maxBounces: 2,
+  sources: [{ id: 'lamp', x: 0, y: 0, direction: { x: 1, y: 0 }, maxDistance: 300 }],
+  mirrors: [{
+    deviceId: 'mirror',
+    x: 100,
+    y: 0,
+    radius: 10,
+    normals: [
+      { x: 0, y: 1 },
+      { x: Math.SQRT1_2, y: -Math.SQRT1_2 }
+    ]
+  }],
+  receivers: [{ id: 'receiver', x: 90, y: 80, radius: 12 }]
+};
+
+test('a correctly oriented mirror reflects a ray into its receiver', () => {
+  const result = traceLightNetwork(network, new Map([['mirror', 1]]));
+  assert.equal(result.segments.length, 2);
+  assert.equal(result.segments[0].hitType, 'mirror');
+  assert.equal(result.segments[0].hitId, 'mirror');
+  assert.equal(result.segments[1].hitType, 'receiver');
+  assert.equal(result.receivers[0].active, true);
+  assert.ok(Math.abs(result.segments[1].to.x - 90) < 0.1);
+  assert.ok(result.segments[1].to.y > 60);
+});
+
+test('a mirror in the wrong orientation does not activate the receiver', () => {
+  const result = traceLightNetwork(network, new Map([['mirror', 0]]));
+  assert.equal(result.receivers[0].active, false);
+  assert.equal(result.segments[0].hitType, 'mirror');
+  assert.equal(result.segments[1].hitType, 'range');
+});
+
+test('solid world geometry occludes the beam before it reaches a mirror', () => {
+  const wall = { id: 'wall', x: 40, y: -8, w: 12, h: 16 };
+  const result = traceLightNetwork(network, new Map([['mirror', 1]]), [wall]);
+  assert.equal(result.segments.length, 1);
+  assert.equal(result.segments[0].hitType, 'obstacle');
+  assert.equal(result.segments[0].hitId, 'wall');
+  assert.equal(result.receivers[0].active, false);
+});
+
+test('non-blocking geometry does not occlude light and invalid zero directions are ignored', () => {
+  const result = traceLightNetwork(network, new Map([['mirror', 1]]), [
+    { id: 'glass', x: 40, y: -8, w: 12, h: 16, blocksLight: false }
+  ]);
+  assert.equal(result.receivers[0].active, true);
+  const invalid = traceLightNetwork({
+    sources: [{ id: 'bad-lamp', x: 0, y: 0, direction: { x: 0, y: 0 } }]
+  }, new Map());
+  assert.deepEqual(invalid.segments, []);
+});
+
+test('LightBeamSystem refreshes deterministic traces when mirror states change', () => {
+  const system = new LightBeamSystem();
+  system.configure(network);
+  assert.equal(system.update(new Map([['mirror', 0]])).receivers[0].active, false);
+  assert.equal(system.update(new Map([['mirror', 1]])).receivers[0].active, true);
+});
+
+test('Forgotten Entrance routes all three authored rays into their receivers and reacts to mirror changes', () => {
+  const level = createLevel(4);
+  const states = new Map(level.puzzle.devices.map(device => [device.id, 0]));
+  states.set('forecourt-mirror', 1);
+  states.set('gallery-mirror', 3);
+  states.set('court-mirror', 2);
+  const system = new LightBeamSystem();
+  system.configure(level.puzzle.lightNetwork, level.platforms);
+  let result = system.update(states);
+  assert.deepEqual(result.receivers.map(receiver => receiver.active), [true, true, true]);
+
+  states.set('gallery-mirror', 0);
+  result = system.update(states);
+  assert.deepEqual(result.receivers.map(receiver => receiver.active), [true, false, true]);
+  assert.equal(result.receivers[1].active, false, 'a misaligned mirror leaves its receiver dark');
+});
+
+test('all migrated campaign light networks reach their authored receivers only at target mirror states', () => {
+  for (const number of [4, 6, 13, 15, 18, 19, 20, 21]) {
+    const level = createLevel(number);
+    const network = level.puzzle.lightNetwork;
+    assert.ok(network, `level ${number} has a live light network`);
+    const states = new Map(level.puzzle.devices.map(device => [
+      device.id,
+      device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+    ]));
+    for (const mirror of network.mirrors) {
+      states.set(mirror.deviceId, level.puzzle.devices.find(device => device.id === mirror.deviceId).target);
+    }
+
+    const system = new LightBeamSystem();
+    system.configure(network, level.platforms);
+    const aligned = system.update(states);
+    assert.deepEqual(aligned.receivers.map(receiver => receiver.active), network.receivers.map(() => true), `level ${number} all receivers light`);
+
+    const firstMirror = network.mirrors[0];
+    const target = states.get(firstMirror.deviceId);
+    states.set(firstMirror.deviceId, (target + 1) % 4);
+    const misaligned = system.update(states);
+    assert.ok(misaligned.receivers.some(receiver => !receiver.active), `level ${number} loses a receiver when a mirror turns away`);
+  }
+});

@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from '../game-config.js';
 import { AUTHORED_LEVELS, WORLD_THEMES } from './level-data.js';
+import { PUZZLE_LEVELS } from './puzzle-data.js';
 
 const LEVEL_LENGTH_MULTIPLIER = 5;
 const AUTHORED_SEGMENT_WIDTH = 4800;
@@ -46,7 +47,10 @@ export function createLevel(levelNumber) {
   if (!authored || authored.number !== number) throw new Error(`Missing authored layout for level ${number}`);
   const worldIndex = Math.floor((number - 1) / 3);
   const world = GAME_CONFIG.worlds[worldIndex];
-  const layout = expandAuthoredLayout(authored);
+  // All 21 regular campaign levels use their individual authored 4,800px layouts directly.
+  const usesPuzzleLayout = number <= 21;
+  const layout = usesPuzzleLayout ? authored : expandAuthoredLayout(authored);
+  const levelWidth = usesPuzzleLayout ? AUTHORED_SEGMENT_WIDTH : GAME_CONFIG.physics.worldWidth;
   const { platforms, hazards, decorations, enemySpawnPoints, pickups } = layout;
   const collectibles = pickups.map(([authoredX,authoredY,type], index) => {
     let x = authoredX, y = authoredY;
@@ -84,11 +88,12 @@ export function createLevel(levelNumber) {
   return {
     id: `level-${String(number).padStart(2, '0')}`, number,
     name: `${world.name} — Dive ${((number - 1) % 3) + 1}`,
-    world, worldIndex: worldIndex + 1, width: GAME_CONFIG.physics.worldWidth,
+    world, worldIndex: worldIndex + 1, width: levelWidth,
     height: GAME_CONFIG.physics.worldHeight, upperBound: GAME_CONFIG.physics.upperBound, gravity: GAME_CONFIG.physics.gravity,
     platforms, hazards, decorations, enemySpawnPoints,
     collectibles, start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
-    exit: { x: GAME_CONFIG.physics.worldWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
+    exit: { x: levelWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
+    puzzle: PUZZLE_LEVELS[number] ?? null,
     boss: number % 3 === 0 ? { world: worldIndex + 1, id: world.bossId,
       arena: { x: bossFloor.x, y: GAME_CONFIG.physics.groundY, w: bossFloor.w, h: 210 } } : null,
     background: world.palette, theme: WORLD_THEMES[world.id]

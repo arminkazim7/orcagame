@@ -48,7 +48,7 @@ function configure({ stompEnabled, rng, contactGrace } = {}) {
  */
 function spawnEnemies({ level, difficulty = 'easy', platforms = [], spawnPoints = [], rng = state.rng }) {
   if (!platforms.length) return [];
-  // Five authored sections make up each extended course; preserve the original enemy density per section.
+  // Legacy extended courses carry four spawn points per section; authored puzzle levels stay at the base density.
   const sectionMultiplier = spawnPoints.length ? Math.max(1, Math.floor(spawnPoints.length / 4)) : 1;
   const count = enemyCountFor(level, difficulty) * sectionMultiplier;
   const spawned = [];
@@ -476,7 +476,11 @@ function updateBoss(dt, world) {
     const pb = { x: proj.x - proj.radius, y: proj.y - proj.radius, w: proj.radius * 2, h: proj.radius * 2 };
     if (overlaps(boss, pb)) {
       proj.consumed = true;
-      damageBoss(boss, proj.damage, { source: 'player-projectile' });
+      if (world.bossVulnerable !== false) {
+        damageBoss(boss, proj.damage, { source: 'player-projectile' });
+      } else {
+        state.events.emit('boss.shielded', { bossId: boss.id, source: 'player-projectile' });
+      }
     }
   }
 }

@@ -68,15 +68,42 @@ export class LevelRenderer {
       }
     }
     for (const decoration of level.decorations ?? []) this.#drawDecoration(ctx, decoration, theme);
+    world.puzzles?.render?.(ctx);
+    world.lightBeams?.render?.(ctx);
     for (const hazard of level.hazards ?? []) this.#drawHazard(ctx, hazard, theme);
-    ctx.fillStyle = theme.detail;
+    const puzzleOpen = world.puzzles?.isComplete?.() ?? true;
+    ctx.fillStyle = puzzleOpen ? theme.detail : '#8a5264';
     ctx.fillRect(level.exit.x, level.exit.y, level.exit.w, level.exit.h);
-    ctx.fillStyle = '#174f61';
+    ctx.fillStyle = puzzleOpen ? '#174f61' : '#382b43';
     ctx.fillRect(level.exit.x + 10, level.exit.y + 10, level.exit.w - 20, level.exit.h - 10);
+    if (!puzzleOpen) {
+      ctx.fillStyle = '#ffe4a8'; ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText('SEALED', level.exit.x + level.exit.w / 2, level.exit.y - 8);
+    }
     for (const item of level.collectibles) this.#drawCollectible(ctx, item, world.collectibleState.has(item.id));
     for (const player of world.players ?? [world.player]) player.render(ctx);
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
     ctx.restore();
+    if (world.puzzles?.config) {
+      const progress = world.puzzles.getProgress();
+      ctx.save();
+      ctx.fillStyle = 'rgba(5,20,38,.68)'; ctx.fillRect(16, 14, Math.min(430, GAME_CONFIG.canvas.width - 32), world.bossEncounterStarted && world.puzzles.config.bossWeakness ? 80 : 58);
+      ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(world.puzzles.config.title ?? 'Environmental puzzle', 28, 31);
+      ctx.fillStyle = '#9cecff'; ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(`MECHANISMS ${progress.solved}/${progress.total}`, 28, 47);
+      const hasSonar = world.puzzles.devices.some(device => device.hidden) || Boolean(world.puzzles.config.bossWeakness);
+      const hasPushable = world.puzzles.devices.some(device => device.pushable);
+      ctx.fillStyle = '#d8eaf5'; ctx.font = '10px system-ui, sans-serif';
+      const bossHint = world.puzzles.config.bossWeakness && world.puzzles.isComplete() ? 'Q / NUM .: SONAR TO EXPOSE BOSS CORE' : null;
+      ctx.fillText(bossHint ?? (hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR' : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH' : 'E / NUM 0: INTERACT'), 28, 63);
+      if (world.bossEncounterStarted && world.puzzles.config.bossWeakness) {
+        ctx.fillStyle = world.puzzles.isBossVulnerable() ? '#9cf5ca' : '#ffc879';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.fillText(world.puzzles.isBossVulnerable() ? 'BOSS CORE EXPOSED — FIRE!' : 'BOSS SHIELDED — SONAR PULSE', 28, 82);
+      }
+      ctx.restore();
+    }
   }
 
   #drawDecoration(ctx, item, theme) {
