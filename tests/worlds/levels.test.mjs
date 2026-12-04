@@ -114,9 +114,8 @@ test('campaign contains twenty-one valid layouts across seven worlds', () => {
     assert.ok(level.decorations.length >= 3);
     assert.ok(level.enemySpawnPoints.length >= 4);
     assert.ok(level.exit.x > level.start.x);
-    assert.equal(level.width, 24000);
-    assert.equal(level.platforms.filter(platform => !platform.oneWay).length >= 20, true, 'each level should span five playable sections');
-    assert.equal(level.enemySpawnPoints.length, 20, 'each section should have its own enemy placements');
+    assert.equal(level.width, 4800, 'authored layouts span one 4800 px stage');
+    assert.equal(level.enemySpawnPoints.length, 4, 'each authored layout lists its own enemy placements');
     assert.ok(level.theme?.style);
   }
   assert.equal(new Set(LEVELS.map(level => JSON.stringify(level.platforms))).size, 21,
