@@ -728,6 +728,13 @@ test('Rune Fjords reveals the final rune and opens the gate after the ordered se
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'sky-rune').revealMs > 0);
   h.controls.sonar = false; h.tick();
+  interactAt(h, 2150, 335);
+  assert.equal(h.puzzles.states.get('tide-rune'), false, 'the tide rune waits for the shore rune');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'shore-rune'));
+  interactAt(h, 3650, 335);
+  assert.equal(h.puzzles.states.get('sky-rune'), false, 'the sky rune waits for the tide rune');
+  interactAt(h, 4250, 330);
+  assert.equal(h.puzzles.states.get('fjord-gate'), 0, 'the fjord gate remains locked until the runes are restored');
   interactAt(h, 700, 335);
   interactAt(h, 2150, 335);
   interactAt(h, 3650, 335);
@@ -745,9 +752,17 @@ test('Roots of Yggdrasil seats two distinct root weights and preserves both in a
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-a').revealMs > 0);
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-b').revealMs > 0);
   h.controls.sonar = false; h.tick();
+  interactAt(h, 2650, 330);
+  assert.equal(h.puzzles.states.get('hidden-root-rune-b'), false, 'the second root rune waits for the first');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'hidden-root-rune-a'));
+  interactAt(h, 2300, 330);
+  interactAt(h, 2300, 330);
+  assert.equal(h.puzzles.states.get('hidden-root-rune-a'), false, 'the root runes wait for the World Tree current');
   interactAt(h, 2200, 340);
   interactAt(h, 2300, 330);
   interactAt(h, 2650, 330);
+  interactAt(h, 4150, 335);
+  assert.equal(h.puzzles.states.get('world-tree-mirror'), 0, 'the mirror waits for both root weights');
   for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4150, 335);
 
   h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
@@ -772,6 +787,13 @@ test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal',
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'fjord-rune-c').revealMs > 0);
   h.controls.sonar = false; h.tick();
+  interactAt(h, 1500, 335);
+  assert.equal(h.puzzles.states.get('fjord-rune-b'), false, 'the second rune waits for the first');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'fjord-rune-a'));
+  interactAt(h, 2850, 340);
+  assert.equal(h.puzzles.states.get('root-valve'), false, 'the World Root valve waits for the rune sequence');
+  interactAt(h, 4250, 330);
+  assert.equal(h.puzzles.states.get('sanctum-wheel'), 0, 'the Ragnarok wheel waits for the root anchor');
   interactAt(h, 700, 335);
   interactAt(h, 1500, 335);
   interactAt(h, 2500, 335);
@@ -781,6 +803,8 @@ test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal',
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-aurora-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
+  interactAt(h, 3650, 330);
+  assert.equal(h.puzzles.states.get('hidden-aurora-receiver'), false, 'the aurora seal waits for the sanctum prism');
   interactAt(h, 2850, 340);
 
   h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
