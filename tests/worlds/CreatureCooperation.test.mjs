@@ -79,7 +79,7 @@ test('companion position, mode and task progress survive save and restore', () =
 });
 
 test('invalid companion task targets are rejected and campaign companions are authored', () => {
-  const invalid = { ...fixture, id: 'invalid-companion', companions: [{ ...fixture.companions[0], tasks: [{ deviceId: 'key' }] }] };
+  const invalid = { ...fixture, id: 'invalid-companion', companions: [{ ...fixture.companions[0], tasks: [{ deviceId: 'missing-switch' }] }] };
   assert.throws(() => new PuzzleSystem().start(invalid), /Invalid companion definition/);
   for (const level of [10, 11, 12]) {
     assert.equal(PUZZLE_LEVELS[level].companions.length, 1);
