@@ -174,6 +174,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     state.gameplay.paused = false;
     previous = null;
     stepper.reset();
+    audio?.resumeAudio?.()?.catch?.(() => {});
     return true;
   }
   function frame(timestamp) {
@@ -201,6 +202,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       state.gameplay.paused = true;
       input.releaseAll();
       stepper.reset();
+      audio?.pauseAudio?.()?.catch?.(() => {});
       try {
         if (typeof onRuntimeError === 'function') onRuntimeError(error);
         else console.error('[Orca Adventure] Runtime paused after a frame error:', error);
