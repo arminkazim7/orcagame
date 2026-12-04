@@ -633,8 +633,14 @@ test('Pressure Stations completes after sonar discovery and the three station ro
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-sponge-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
 
+  interactAt(h, 1450, 335);
+  assert.equal(h.puzzles.states.get('north-deflector'), 0, 'the deflector remains locked until the intake valve opens');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'north-station-valve'));
   interactAt(h, 700, 340);
   for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
+  interactAt(h, 3500, 340);
+  assert.equal(h.puzzles.states.get('lower-lock-valve'), false, 'the lower lock waits for the sonar relay');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'hidden-sponge-receiver'));
   interactAt(h, 2500, 330);
   interactAt(h, 3500, 340);
   interactAt(h, 4250, 330);
@@ -656,13 +662,21 @@ test('Black Smoker Fields repeats a save-safe surge phase to move its basalt cor
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-smoker-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
 
+  interactAt(h, 1500, 335);
+  assert.equal(h.puzzles.states.get('west-basalt-baffle'), 0, 'the western baffle waits for the hidden sonar receiver');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'hidden-smoker-receiver'));
   interactAt(h, 760, 335);
   for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1500, 335);
+
+  const coreStart = h.puzzles.objectPositions.get('smoker-core');
+  h.player.x = coreStart.x - 20; h.player.y = 333; h.player.vx = 180; h.player.vy = 0; h.tick();
+  assert.equal(coreStart.x, 2500, 'the timed current cannot move the core before the western baffle is aligned');
+  h.player.vx = 0;
+  h.player.x = 4550; h.player.y = 440;
+  for (let frame = 0; frame < 650; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('smoker-cradle'), true, 'the timed surge seats the core');
   for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
   interactAt(h, 4250, 330);
-
-  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
-  for (let frame = 0; frame < 650; frame += 1) h.tick();
 
   assert.equal(h.puzzles.states.get('smoker-core'), 1);
   assert.equal(h.puzzles.states.get('smoker-cradle'), true);
@@ -685,9 +699,14 @@ test('Abyssal Engine restores its three rings and exposes the Sovereign core wit
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-echo-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
 
+  interactAt(h, 1450, 335);
+  assert.equal(h.puzzles.states.get('intake-deflector'), 0, 'the intake deflector waits for its valve');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'intake-valve'));
   interactAt(h, 700, 340);
   for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
   interactAt(h, 2300, 330);
+  assert.equal(h.puzzles.states.get('hidden-echo-receiver'), false, 'the echo coil waits for the intake prism');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'intake-prism'));
   interactAt(h, 3000, 340);
   for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
   interactAt(h, 4250, 330);
