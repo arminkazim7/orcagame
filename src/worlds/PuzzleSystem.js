@@ -540,8 +540,12 @@ export class PuzzleSystem {
         companion.bounds.minX > companion.x || companion.bounds.maxX < companion.x || companion.bounds.minY > companion.y || companion.bounds.maxY < companion.y ||
         !Array.isArray(companion.tasks) || companion.tasks.length > 8 || companion.tasks.some(task => {
           const target = task && this.deviceById.get(task.deviceId);
-          return !target || target.type !== 'activate' || target.external || !task.deviceId;
-        });
+          return !target || target.type !== 'activate' || target.external || !task.deviceId ||
+            (task.range != null && (!Number.isFinite(task.range) || task.range < 20 || task.range > 120));
+        }) ||
+        (companion.recovery != null && (!Number.isFinite(companion.recovery.x) || !Number.isFinite(companion.recovery.y) ||
+          companion.recovery.x < companion.bounds.minX || companion.recovery.x > companion.bounds.maxX ||
+          companion.recovery.y < companion.bounds.minY || companion.recovery.y > companion.bounds.maxY));
       if (!invalid) companionIds.add(companion.id);
       return invalid;
     })) throw new TypeError('Invalid companion definition');
@@ -1436,7 +1440,7 @@ export class PuzzleSystem {
       ctx.restore();
     }
     if (this.nearbyCompanion) {
-      const labels = { follow: 'FOLLOW', wait: 'WAIT', assist: 'ASSIST' };
+      const labels = { follow: 'WAIT', wait: 'ASSIST', assist: 'FOLLOW' };
       ctx.save(); ctx.fillStyle = '#e8fff3'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(`E  COMMAND: ${labels[this.nearbyCompanion.mode] ?? 'FOLLOW'}`, this.nearbyCompanion.x, this.nearbyCompanion.y - 34); ctx.restore();
     }
