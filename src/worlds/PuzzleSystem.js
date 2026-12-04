@@ -539,7 +539,7 @@ export class PuzzleSystem {
         !companion.bounds || !['minX','maxX','minY','maxY'].every(key => Number.isFinite(companion.bounds[key])) ||
         companion.bounds.minX > companion.x || companion.bounds.maxX < companion.x || companion.bounds.minY > companion.y || companion.bounds.maxY < companion.y ||
         !Array.isArray(companion.tasks) || companion.tasks.length > 8 || companion.tasks.some(task => {
-          const target = task && deviceById.get(task.deviceId);
+          const target = task && this.deviceById.get(task.deviceId);
           return !target || target.type !== 'activate' || target.external || !task.deviceId;
         });
       if (!invalid) companionIds.add(companion.id);
