@@ -11,6 +11,10 @@ export const PUZZLE_LEVELS = Object.freeze({
   1: {
     id: 'living-reef', title: 'Awaken the Reef Gate',
     gateTarget: { x: 4460, y: 360 },
+    gates: [{
+      id: 'upper-reef-seal', x: 1240, y: 48, w: 52, h: 432,
+      when: { deviceId: 'bubble-vent', value: true }
+    }],
     schools: [{
       id: 'reef-companion-school', x: 620, y: 326, speed: 210,
       followPlayerAfterDevice: 'outer-bud', followSpeed: 230,
@@ -18,15 +22,20 @@ export const PUZZLE_LEVELS = Object.freeze({
     }],
     devices: [
       device('outer-bud', 'activate', 620, 385, 'Outer coral bud'),
-      device('bubble-vent', 'activate', 1400, 430, 'Wake the bubble geyser'),
-      device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery'),
+      device('bubble-vent', 'activate', 850, 430, 'Wake the bubble gate', {
+        requiresDevices: [{ deviceId: 'outer-bud', value: true }],
+        blockedHint: 'Awaken the first coral bloom before opening the upper reef passage.'
+      }),
+      device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery', {
+        requiresDevices: [{ deviceId: 'bubble-vent', value: true }],
+        blockedHint: 'Open the bubble gate to enter the upper reef grotto.'
+      }),
       device('nursery-bud', 'activate', 2130, 395, 'Nursery coral bud'),
       device('reef-anemone', 'activate', 3020, 255, 'Wake the reef anemone'),
       device('gate-bud', 'activate', 3900, 375, 'Final coral bud')
     ],
     currents: [
       { x: 680, y: 245, w: 760, h: 180, vx: 82, vy: -18, when: { deviceId: 'outer-bud', value: true } },
-      { x: 1270, y: 355, w: 260, h: 125, vx: 0, vy: -2100, when: { deviceId: 'bubble-vent', value: true } },
       { x: 1540, y: 250, w: 520, h: 190, vx: 62, vy: 24, when: { deviceId: 'shell-organism', value: true } },
       { x: 2170, y: 245, w: 770, h: 190, vx: 88, vy: -18, when: { deviceId: 'nursery-bud', value: true } },
       { x: 3070, y: 250, w: 760, h: 190, vx: 66, vy: 24, when: { deviceId: 'reef-anemone', value: true } }
