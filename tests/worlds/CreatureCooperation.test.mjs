@@ -95,3 +95,17 @@ test('companion recovers to its safe spawn after excessive separation', () => {
   assert.equal(h.puzzle.companions[0].x, 100);
   assert.ok(h.events.some(event => event.name === 'puzzle.companionRecovered'));
 });
+
+test('co-op commands assign companion ownership to the commanding player', () => {
+  const h = makeHarness(fixture);
+  const secondInput = { interact: true, isDown(action) { return this[action] === true; } };
+  const secondPlayer = { x: 80, y: 88, width: 30, height: 24, vx: 0, vy: 0, facing: 1 };
+  h.player.x = -500;
+  h.tick(0);
+  h.puzzle.update(0, [{ index: 0, player: h.player, input: h.input }, { index: 1, player: secondPlayer, input: secondInput }]);
+  assert.equal(h.puzzle.companions[0].ownerIndex, 1);
+  secondInput.interact = false;
+  secondPlayer.x = 300;
+  h.puzzle.update(0.1, [{ index: 0, player: h.player, input: h.input }, { index: 1, player: secondPlayer, input: secondInput }]);
+  assert.ok(h.puzzle.companions[0].x > 100, 'companion follows the player who issued the command');
+});
