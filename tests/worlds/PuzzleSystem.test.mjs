@@ -414,17 +414,17 @@ test('Living Reef teaches the bubble geyser lift and rewards reaching its upper 
 
   interactAt(h, 620, 385);
   assert.equal(h.puzzles.states.get('outer-bud'), true);
-  interactAt(h, 1120, 430);
+  interactAt(h, 1400, 430);
   assert.equal(h.puzzles.states.get('bubble-vent'), true);
 
-  h.player.x = 1105;
+  h.player.x = 1385;
   h.player.y = 418;
   h.player.vx = 0;
   h.player.vy = 0;
   h.tick();
   assert.ok(h.player.vy < 0, 'the activated bubble geyser pushes the player upward');
   assert.ok(level.platforms.some(platform => platform.id === 'bubble-perch'));
-  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1140),
+  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1395),
     'the high perch contains an extra krill reward');
 
   for (const [x, y] of [[1510, 260], [2130, 395], [3020, 255], [3900, 375]]) interactAt(h, x, y);
@@ -445,7 +445,7 @@ test('Anemone Gardens uses the pearl shell as a pressure-plate key and opens a c
     'blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern'
   ]);
 
-  h.player.x = 2650;
+  h.player.x = 3150;
   h.player.y = 410;
   h.player.vx = 0;
   h.player.vy = 0;
