@@ -495,8 +495,8 @@ test('Flooded Archives combines magnetic repulsion with sluice and stone-weight 
   interactAt(h, 1900, 340);
   assert.equal(h.puzzles.states.get('west-current-gate'), true);
 
-  interactAt(h, 3400, 220);
-  interactAt(h, 3400, 220);
+  interactAt(h, 3250, 220);
+  interactAt(h, 3250, 220);
   for (let frame = 0; frame < 420; frame += 1) h.tick();
   assert.equal(h.puzzles.states.get('archive-iron-relic'), 1, 'repulsion moves the iron relic into its magnetic cradle');
   assert.equal(h.puzzles.states.get('archive-magnetic-cradle'), true);
@@ -532,13 +532,13 @@ test('Colossus Sanctuary seats its weight before the traced observatory beam ope
   assert.equal(h.puzzles.objectPositions.get('weight-gallery').x, 1150);
   assert.equal(h.puzzles.states.get('colossus-pressure-plate'), true);
 
-  interactAt(h, 1300, 230);
+  interactAt(h, 1200, 230);
   for (let frame = 0; frame < 240; frame += 1) h.tick();
   assert.equal(h.puzzles.states.get('colossus-core-cradle-west'), true,
     'attraction seats the magnetic core in the western cradle');
 
-  interactAt(h, 2700, 230);
-  interactAt(h, 2700, 230);
+  interactAt(h, 2850, 230);
+  interactAt(h, 2850, 230);
   for (let frame = 0; frame < 650; frame += 1) h.tick();
   assert.equal(h.puzzles.states.get('colossus-core-cradle-east'), true,
     'repulsion carries the magnetic core to the eastern cradle');
