@@ -600,7 +600,7 @@ export class PuzzleSystem {
 
     const acousticSurfaces = config?.echoSurfaces ?? [];
     const surfaceIds = new Set();
-    if (!Array.isArray(acousticSurfaces) || acousticSurfaces.some(surface => {
+    if (!Array.isArray(acousticSurfaces) || acousticSurfaces.length > 64 || acousticSurfaces.some(surface => {
       const invalid = !surface || typeof surface !== 'object' ||
         !surface.id || surfaceIds.has(surface.id) ||
         !['stone', 'hollow', 'absorbing'].includes(surface.material) ||
@@ -613,12 +613,12 @@ export class PuzzleSystem {
 
     const echoRelays = config?.echoRelays ?? [];
     const relayIds = new Set();
-    if (!Array.isArray(echoRelays) || echoRelays.some(relay => {
+    if (!Array.isArray(echoRelays) || echoRelays.length > 16 || echoRelays.some(relay => {
       const target = relay && deviceById.get(relay.deviceId);
       const invalid = !relay || typeof relay !== 'object' ||
         !relay.id || relayIds.has(relay.id) ||
         !target?.pushable || target.resonant !== true ||
-        !Array.isArray(relay.receiverIds) || relay.receiverIds.length === 0 ||
+        !Array.isArray(relay.receiverIds) || relay.receiverIds.length === 0 || relay.receiverIds.length > 8 ||
         new Set(relay.receiverIds).size !== relay.receiverIds.length ||
         relay.receiverIds.some(id => !deviceById.has(id)) ||
         (relay.range != null && (!Number.isFinite(relay.range) || relay.range <= 0 || relay.range > 1200));
@@ -811,6 +811,7 @@ export class PuzzleSystem {
         relayed += 1;
       }
     }
+    if (this.echoTraces.length > 256) this.echoTraces.splice(0, this.echoTraces.length - 256);
     this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: origin.x, y: origin.y, revealed, echoes, relayed, bossWindowOpened });
   }
 
