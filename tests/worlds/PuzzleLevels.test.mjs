@@ -137,27 +137,32 @@ test('Nordic Realms levels use authored layouts and distinct rune/object puzzle 
   assert.equal(createLevel(20).puzzle.devices.filter(item => item.pushable).length, 2);
 });
 
-test('Forgotten Entrance authors a complete reflected light network', () => {
-  const level = createLevel(4);
-  const network = level.puzzle.lightNetwork;
-  const deviceIds = new Set(level.puzzle.devices.map(device => device.id));
-  assert.equal(network.sources.length, 3);
-  assert.equal(network.mirrors.length, 3);
-  assert.equal(network.receivers.length, 3);
-  for (const mirror of network.mirrors) {
-    assert.ok(deviceIds.has(mirror.deviceId));
-    assert.equal(mirror.normals.length, 4);
-    for (const normal of mirror.normals) {
-      assert.ok(Number.isFinite(normal.x) && Number.isFinite(normal.y));
-      assert.ok(Math.hypot(normal.x, normal.y) > 0.9);
+test('all migrated mirror rooms define valid reflected light networks', () => {
+  for (const number of [4, 6, 13, 15, 20, 21]) {
+    const level = createLevel(number);
+    const network = level.puzzle.lightNetwork;
+    const deviceIds = new Set(level.puzzle.devices.map(device => device.id));
+    assert.ok(network, `level ${number} defines a light network`);
+    assert.ok(network.sources.length > 0);
+    assert.ok(network.mirrors.length > 0);
+    assert.ok(network.receivers.length > 0);
+    for (const mirror of network.mirrors) {
+      assert.ok(deviceIds.has(mirror.deviceId));
+      assert.equal(level.puzzle.devices.find(device => device.id === mirror.deviceId).type, 'rotate');
+      assert.equal(mirror.normals.length, 4);
+      for (const normal of mirror.normals) {
+        assert.ok(Number.isFinite(normal.x) && Number.isFinite(normal.y));
+        assert.ok(Math.hypot(normal.x, normal.y) > 0.9);
+      }
     }
+    for (const source of network.sources) {
+      assert.ok(Number.isFinite(source.x) && Number.isFinite(source.y));
+      assert.ok(Math.hypot(source.direction.x, source.direction.y) > 0);
+      assert.ok(source.maxDistance > 0);
+    }
+    assert.ok(network.receivers.every(receiver => receiver.radius > 0));
+    assert.equal(level.puzzle.beams, undefined);
   }
-  for (const source of network.sources) {
-    assert.ok(Number.isFinite(source.x) && Number.isFinite(source.y));
-    assert.ok(Math.hypot(source.direction.x, source.direction.y) > 0);
-  }
-  assert.ok(network.receivers.every(receiver => receiver.radius > 0));
-  assert.equal(level.puzzle.beams, undefined);
 });
 
 test('puzzle device areas are kept clear of the authored enemy spawn points', () => {
