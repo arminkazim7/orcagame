@@ -519,6 +519,9 @@ test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete
   interactAt(h, 2820, 330);
   assert.equal(h.puzzles.states.get('hidden-frost-receiver'), false, 'receiver stays dormant until both mirrors are aligned');
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'shore-mirror'));
+  interactAt(h, 2130, 335);
+  assert.equal(h.puzzles.states.get('blue-mirror'), 0, 'the blue mirror stays locked until the shore prism is lit');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'shore-prism'));
   interactAt(h, 700, 340);
   for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
 
@@ -538,11 +541,43 @@ test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete
   assert.equal(resumed.puzzles.isComplete(), true);
 });
 
-test('Drifting Ice Fields routes three separate floes into their own linked moorings', () => {
+test('Drifting Ice Fields gates each floe behind the previous mooring and keeps currents off seated floes', () => {
   const h = harness(PUZZLE_LEVELS[14]);
-  for (const [x, y] of [[1690, 340], [2860, 340], [4100, 340]]) interactAt(h, x, y);
+  interactAt(h, 1690, 340);
+  assert.equal(h.puzzles.states.get('west-current-valve'), false, 'the first crossing cannot open before its floe is moored');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'west-mooring'));
+
+  const middleStart = h.puzzles.objectPositions.get('middle-floe');
+  h.player.x = middleStart.x - 20; h.player.y = 333; h.player.vx = 180; h.player.vy = 0; h.tick();
+  assert.equal(middleStart.x, 2200, 'the middle floe stays locked until the western crossing opens');
+  h.player.vx = 0;
+
+  const pushToMooring = (deviceId) => {
+    for (let frame = 0; frame < 240; frame += 1) {
+      const position = h.puzzles.objectPositions.get(deviceId);
+      h.player.x = position.x - 20; h.player.y = 333; h.player.vx = 180; h.player.vy = 0;
+      h.tick();
+    }
+    h.player.vx = 0;
+    h.tick();
+  };
+
+  pushToMooring('west-floe');
+  assert.equal(h.puzzles.states.get('west-mooring'), true);
+  interactAt(h, 1690, 340);
+  assert.equal(h.puzzles.states.get('west-current-valve'), true);
+  const westFloeX = h.puzzles.objectPositions.get('west-floe').x;
+  for (let frame = 0; frame < 120; frame += 1) h.tick();
+  assert.equal(h.puzzles.objectPositions.get('west-floe').x, westFloeX, 'the crossing current does not dislodge the moored western floe');
+
+  pushToMooring('middle-floe');
+  assert.equal(h.puzzles.states.get('middle-mooring'), true);
+  interactAt(h, 2860, 340);
+  pushToMooring('east-floe');
+  assert.equal(h.puzzles.states.get('east-mooring'), true);
+  interactAt(h, 4100, 340);
   h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
-  for (let frame = 0; frame < 240; frame += 1) h.tick();
+  for (let frame = 0; frame < 120; frame += 1) h.tick();
 
   for (const id of ['west-floe', 'middle-floe', 'east-floe']) {
     assert.equal(h.puzzles.states.get(id), 1, `${id} reaches its authored mooring stop`);
@@ -564,14 +599,20 @@ test('Drifting Ice Fields routes three separate floes into their own linked moor
   assert.equal(wrongObject.states.get('middle-mooring'), false, 'a floe cannot activate another floe\'s linked mooring');
 });
 
-test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment', () => {
+test('Aurora Vault gates the beacon order, then places the sonar archive beside the final prism', () => {
   const h = harness(PUZZLE_LEVELS[15]);
-  h.player.x = 2700 - h.player.width / 2;
+  h.player.x = 4200 - h.player.width / 2;
   h.player.y = 318;
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-archive-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
-  for (const [x, y] of [[760, 335], [2240, 335], [3730, 335], [4230, 330], [4230, 330], [2860, 330]]) {
+  interactAt(h, 2240, 335);
+  assert.equal(h.puzzles.states.get('vault-beacon'), false, 'the vault beacon cannot precede the low beacon');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'low-beacon'));
+  interactAt(h, 4250, 330);
+  assert.equal(h.puzzles.states.get('hidden-archive-receiver'), false, 'the archive waits for the aurora prism');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'aurora-prism'));
+  for (const [x, y] of [[760, 335], [2240, 335], [3730, 335], [4050, 330], [4050, 330], [4250, 330]]) {
     interactAt(h, x, y);
   }
   assert.equal(h.puzzles.sequenceProgress, 3);
