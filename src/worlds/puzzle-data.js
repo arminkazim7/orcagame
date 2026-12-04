@@ -35,10 +35,10 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('gate-bud', 'activate', 3900, 375, 'Final coral bud')
     ],
     currents: [
-      { x: 680, y: 245, w: 760, h: 180, vx: 82, vy: -18, when: { deviceId: 'outer-bud', value: true } },
-      { x: 1540, y: 250, w: 520, h: 190, vx: 62, vy: 24, when: { deviceId: 'shell-organism', value: true } },
-      { x: 2170, y: 245, w: 770, h: 190, vx: 88, vy: -18, when: { deviceId: 'nursery-bud', value: true } },
-      { x: 3070, y: 250, w: 760, h: 190, vx: 66, vy: 24, when: { deviceId: 'reef-anemone', value: true } }
+      { x: 680, y: 245, w: 760, h: 180, vx: 82, vy: -18, surfMultiplier: 1.28, when: { deviceId: 'outer-bud', value: true } },
+      { x: 1540, y: 250, w: 520, h: 190, vx: 62, vy: 24, surfMultiplier: 1.28, when: { deviceId: 'shell-organism', value: true } },
+      { x: 2170, y: 245, w: 770, h: 190, vx: 88, vy: -18, surfMultiplier: 1.28, when: { deviceId: 'nursery-bud', value: true } },
+      { x: 3070, y: 250, w: 760, h: 190, vx: 66, vy: 24, surfMultiplier: 1.28, when: { deviceId: 'reef-anemone', value: true } }
     ],
     required: all('outer-bud', 'bubble-vent', 'shell-organism', 'nursery-bud', 'reef-anemone', 'gate-bud')
   },
@@ -70,7 +70,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
       routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
     }],
-    currents: [{ x: 3140, y: 330, w: 330, h: 140, vx: 170, vy: -90, when: { deviceId: 'shell-plate', value: true } }],
+    currents: [{ x: 3140, y: 330, w: 330, h: 140, vx: 170, vy: -90, surfMultiplier: 1.24, when: { deviceId: 'shell-plate', value: true } }],
     required: [
       ...all('blue-anemone', 'crosscurrent-anemone', 'hollow-anemone', 'garden-lantern'),
       { deviceId: 'garden-shell-weight', value: 2 },
@@ -100,7 +100,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Use sonar to reveal and awaken the hidden echo shell first.'
       })
     ],
-    currents: [{ x: 2420, y: 300, w: 800, h: 170, vx: 105, vy: -12, when: { deviceId: 'glow-heart', value: true } }],
+    currents: [{ x: 2420, y: 300, w: 800, h: 170, vx: 105, vy: -12, surfMultiplier: 1.3, when: { deviceId: 'glow-heart', value: true } }],
     required: all('tide-heart', 'glow-heart', 'deep-echo-shell', 'root-heart'),
     bossWeakness: { label: 'Coral Warden core', windowMs: 2200 }
   },
