@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 function harness(config) {
   const puzzles = new PuzzleSystem();
@@ -78,4 +79,16 @@ test('surf current definitions reject unsafe multipliers and zero-direction fiel
     id: 'bad-surf-direction',
     currents: [{ x: 0, y: 0, w: 100, h: 100, vx: 0, vy: 0, surfMultiplier: 1.2 }]
   }), /Invalid current surfing definition/);
+});
+
+
+test('all Coral Coast campaign levels author at least one surf-enabled current', () => {
+  for (const levelNumber of [1, 2, 3]) {
+    const currents = PUZZLE_LEVELS[levelNumber].currents ?? [];
+    assert.ok(currents.length > 0, `level ${levelNumber} should contain a current route`);
+    assert.ok(
+      currents.every(current => current.surfMultiplier > 1),
+      `level ${levelNumber} should opt every authored current into surfing`
+    );
+  }
 });
