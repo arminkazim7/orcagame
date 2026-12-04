@@ -173,6 +173,14 @@ test('magnetic field definitions reject unknown controllers and non-magnetic tar
   const invalidTarget = basicMagnetConfig();
   invalidTarget.magneticFields[0].objectIds = ['stone-weight'];
   assert.throws(() => new PuzzleSystem().start(invalidTarget), /Invalid magnetic field definition/);
+
+  const invalidPolarity = basicMagnetConfig();
+  invalidPolarity.devices[0].initial = 3;
+  assert.throws(() => new PuzzleSystem().start(invalidPolarity), /Invalid magnetic polarity state/);
+
+  const invalidStopRadius = basicMagnetConfig();
+  invalidStopRadius.magneticFields[0].stopRadius = invalidStopRadius.magneticFields[0].radius;
+  assert.throws(() => new PuzzleSystem().start(invalidStopRadius), /Invalid magnetic field stop radius/);
 });
 
 
