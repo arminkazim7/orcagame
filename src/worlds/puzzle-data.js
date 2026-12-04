@@ -11,6 +11,11 @@ export const PUZZLE_LEVELS = Object.freeze({
   1: {
     id: 'living-reef', title: 'Awaken the Reef Gate',
     gateTarget: { x: 4460, y: 360 },
+    schools: [{
+      id: 'reef-companion-school', x: 620, y: 326, speed: 210,
+      followPlayerAfterDevice: 'outer-bud', followSpeed: 230,
+      followDistance: 108, followHeight: -14
+    }],
     devices: [
       device('outer-bud', 'activate', 620, 385, 'Outer coral bud'),
       device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery'),
