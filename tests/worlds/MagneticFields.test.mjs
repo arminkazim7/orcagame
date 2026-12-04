@@ -140,6 +140,10 @@ test('older puzzle saves can restore before optional magnetic devices are introd
         id: 'iron-relic', type: 'move', x: 120, y: 50, label: 'Iron relic',
         pushable: true, magnetic: true, optionalOnRestore: true,
         bounds: { minX: 20, maxX: 220, minY: 20, maxY: 100 }
+      },
+      {
+        id: 'magnetic-cradle', type: 'plate', x: 120, y: 50,
+        label: 'Magnetic cradle', linkedObject: 'iron-relic', optionalOnRestore: true
       }
     ],
     magneticFields: [{
@@ -233,4 +237,27 @@ test('Colossus Sanctuary combines attraction and repulsion across two magnetic c
   h.interactAt(2300, 330);
   assert.equal(h.puzzles.states.get('observatory-mirror'), 2,
     'the magnetic core must reach the eastern cradle before the observatory mirror can be aligned');
+});
+
+
+test('magnetic field renderer draws the coil polarity and field boundary', () => {
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get(target, key) {
+      if (!(key in target)) target[key] = (...args) => calls.push({ name: String(key), args });
+      return target[key];
+    },
+    set(target, key, value) {
+      target[key] = value;
+      return true;
+    }
+  });
+  const h = harness(basicMagnetConfig());
+  h.puzzles.states.set('coil', 2);
+  h.puzzles.render(ctx);
+
+  assert.ok(calls.some(call => call.name === 'setLineDash'));
+  assert.ok(calls.some(call => call.name === 'arc'));
+  assert.ok(calls.some(call => call.name === 'fillText' && call.args[0] === 'REPEL'));
+  assert.ok(calls.some(call => call.name === 'fillText' && call.args[0] === '−'));
 });
