@@ -251,3 +251,227 @@ test('Kelp Cathedral completes when the seed stone reaches its linked root cradl
   assert.equal(restored.restore(saved), true);
   assert.equal(restored.isComplete(), true);
 });
+
+
+test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete', () => {
+  const h = harness(PUZZLE_LEVELS[13]);
+  h.player.x = 2700 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-frost-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 2820, 330);
+  assert.equal(h.puzzles.states.get('hidden-frost-receiver'), false, 'receiver stays dormant until both mirrors are aligned');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'shore-mirror'));
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
+
+  const saved = h.puzzles.serialize();
+  const resumed = harness(PUZZLE_LEVELS[13]);
+  assert.equal(resumed.puzzles.restore(saved), true, 'mirror alignment survives a save');
+  interactAt(resumed, 2820, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(resumed, 3980, 335);
+  assert.equal(resumed.puzzles.states.get('shore-mirror'), 1);
+  assert.equal(resumed.puzzles.states.get('blue-mirror'), 3);
+  assert.equal(resumed.puzzles.states.get('hidden-frost-receiver'), true);
+  assert.equal(resumed.puzzles.states.get('aurora-mirror'), 2);
+  assert.equal(resumed.puzzles.isComplete(), true);
+});
+
+test('Drifting Ice Fields routes three separate floes into their own linked moorings', () => {
+  const h = harness(PUZZLE_LEVELS[14]);
+  for (const [x, y] of [[1690, 340], [2860, 340], [4100, 340]]) interactAt(h, x, y);
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+
+  for (const id of ['west-floe', 'middle-floe', 'east-floe']) {
+    assert.equal(h.puzzles.states.get(id), 1, `${id} reaches its authored mooring stop`);
+  }
+  for (const id of ['west-mooring', 'middle-mooring', 'east-mooring']) {
+    assert.equal(h.puzzles.states.get(id), true, `${id} only registers its linked floe`);
+  }
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[14]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+
+  const wrongObject = new PuzzleSystem();
+  wrongObject.start(PUZZLE_LEVELS[14]);
+  wrongObject.objectPositions.set('west-floe', { x: 2520, y: 345 });
+  wrongObject.update(1 / 60, []);
+  assert.equal(wrongObject.states.get('middle-mooring'), false, 'a floe cannot activate another floe\'s linked mooring');
+});
+
+test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment', () => {
+  const h = harness(PUZZLE_LEVELS[15]);
+  h.player.x = 2700 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-archive-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  for (const [x, y] of [[760, 335], [2240, 335], [3730, 335], [2860, 330], [4230, 330], [4230, 330]]) {
+    interactAt(h, x, y);
+  }
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.states.get('prism-wheel'), 2);
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.config.bossWeakness.windowMs, 1900);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});
+
+
+test('Pressure Stations completes after sonar discovery and the three station routes are restored', () => {
+  const h = harness(PUZZLE_LEVELS[16]);
+  h.player.x = 2500 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-sponge-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
+  interactAt(h, 2500, 330);
+  interactAt(h, 3500, 340);
+  interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.states.get('north-station-valve'), true);
+  assert.equal(h.puzzles.states.get('north-deflector'), 2);
+  assert.equal(h.puzzles.states.get('hidden-sponge-receiver'), true);
+  assert.equal(h.puzzles.states.get('lower-lock-valve'), true);
+  assert.equal(h.puzzles.states.get('transit-relief-wheel'), 1);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+
+test('Black Smoker Fields repeats a save-safe surge phase to move its basalt core', () => {
+  const h = harness(PUZZLE_LEVELS[17]);
+  h.player.x = 760 - h.player.width / 2;
+  h.player.y = 323;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-smoker-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 760, 335);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1500, 335);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
+  interactAt(h, 4250, 330);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 650; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('smoker-core'), 1);
+  assert.equal(h.puzzles.states.get('smoker-cradle'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  assert.ok(saved.phases['smoker-pulse'] >= 0 && saved.phases['smoker-pulse'] < 4200);
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[17]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+  assert.equal(restored.serialize().phases['smoker-pulse'], saved.phases['smoker-pulse']);
+});
+
+
+test('Abyssal Engine restores its three rings and exposes the Sovereign core with sonar', () => {
+  const h = harness(PUZZLE_LEVELS[18]);
+  h.player.x = 2300 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-echo-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+
+  interactAt(h, 700, 340);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
+  interactAt(h, 2300, 330);
+  interactAt(h, 3000, 340);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
+  interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.states.get('intake-deflector'), 2);
+  assert.equal(h.puzzles.states.get('light-coil'), 3);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});
+
+
+test('Rune Fjords reveals the final rune and opens the gate after the ordered sequence', () => {
+  const h = harness(PUZZLE_LEVELS[19]);
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'sky-rune').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 700, 335);
+  interactAt(h, 2150, 335);
+  interactAt(h, 3650, 335);
+  interactAt(h, 4250, 330);
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.states.get('fjord-gate'), 1);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Roots of Yggdrasil seats two distinct root weights and preserves both in a save', () => {
+  const h = harness(PUZZLE_LEVELS[20]);
+  h.player.x = 2450 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-a').revealMs > 0);
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-root-rune-b').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 2200, 340);
+  interactAt(h, 2300, 330);
+  interactAt(h, 2650, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4150, 335);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('west-root-weight'), 1);
+  assert.equal(h.puzzles.states.get('west-root-plate'), true);
+  assert.equal(h.puzzles.states.get('east-root-weight'), 1);
+  assert.equal(h.puzzles.states.get('east-root-plate'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(PUZZLE_LEVELS[20]);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.isComplete(), true);
+});
+
+test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal', () => {
+  const h = harness(PUZZLE_LEVELS[21]);
+  h.player.x = 2500 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'fjord-rune-c').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 700, 335);
+  interactAt(h, 1500, 335);
+  interactAt(h, 2500, 335);
+
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-aurora-receiver').revealMs > 0);
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 3650, 330);
+  interactAt(h, 2850, 340);
+
+  h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('root-anchor'), 1);
+  assert.equal(h.puzzles.states.get('root-cradle'), true);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4250, 330);
+
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.isComplete(), true);
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true);
+  assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
+});

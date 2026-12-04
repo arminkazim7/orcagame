@@ -232,5 +232,254 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'root-cradle', value: true }
     ],
     bossWeakness: { label: 'Kelp Guardian heart', windowMs: 2200 }
+  },
+  13: {
+    id: 'frozen-labyrinth', title: 'Align the Iceflow Mirrors', sonarRange: 900,
+    devices: [
+      device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
+      device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', { target: 3 }),
+      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true, requiresDevices: [{ deviceId: 'shore-mirror', value: 1 }, { deviceId: 'blue-mirror', value: 3 }], blockedHint: 'Align both ice mirrors to focus the frost receiver.' }),
+      device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' })
+    ],
+    beams: [
+      { deviceId: 'shore-mirror', target: 1, from: { x: 180, y: 225 }, to: { x: 700, y: 340 } },
+      { deviceId: 'blue-mirror', target: 3, from: { x: 700, y: 340 }, to: { x: 2130, y: 335 } },
+      { deviceId: 'aurora-mirror', target: 2, from: { x: 2130, y: 335 }, to: { x: 3980, y: 335 } }
+    ],
+    required: [
+      { deviceId: 'shore-mirror', value: 1 },
+      { deviceId: 'blue-mirror', value: 3 },
+      { deviceId: 'hidden-frost-receiver', value: true },
+      { deviceId: 'aurora-mirror', value: 2 }
+    ]
+  },
+  14: {
+    id: 'drifting-ice-fields', title: 'Moor the Three Ice Floes',
+    devices: [
+      device('west-floe', 'move', 900, 345, 'Push the western floe', {
+        positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        bounds: { minX: 840, maxX: 1220, minY: 300, maxY: 420 },
+        stops: [{ x: 900, y: 345 }, { x: 1220, y: 345 }]
+      }),
+      device('west-mooring', 'plate', 1220, 345, 'Western floe mooring', { w: 112, h: 52, linkedObject: 'west-floe' }),
+      device('west-current-valve', 'toggle', 1690, 340, 'Open western crossing current'),
+      device('middle-floe', 'move', 2200, 345, 'Push the middle floe', {
+        positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        bounds: { minX: 2140, maxX: 2520, minY: 300, maxY: 420 },
+        stops: [{ x: 2200, y: 345 }, { x: 2520, y: 345 }]
+      }),
+      device('middle-mooring', 'plate', 2520, 345, 'Middle floe mooring', { w: 112, h: 52, linkedObject: 'middle-floe' }),
+      device('middle-current-valve', 'toggle', 2860, 340, 'Open middle crossing current'),
+      device('east-floe', 'move', 3500, 345, 'Push the eastern floe', {
+        positions: 2, target: 1, pushable: true, w: 58, h: 48,
+        bounds: { minX: 3440, maxX: 3820, minY: 300, maxY: 420 },
+        stops: [{ x: 3500, y: 345 }, { x: 3820, y: 345 }]
+      }),
+      device('east-mooring', 'plate', 3820, 345, 'Eastern floe mooring', { w: 112, h: 52, linkedObject: 'east-floe' }),
+      device('east-current-valve', 'toggle', 4100, 340, 'Open eastern crossing current')
+    ],
+    currents: [
+      { x: 840, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
+      { x: 2140, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
+      { x: 3440, y: 285, w: 440, h: 175, vx: 105, vy: 0, when: { deviceId: 'east-current-valve', value: true } }
+    ],
+    required: [
+      { deviceId: 'west-floe', value: 1 }, { deviceId: 'west-mooring', value: true }, { deviceId: 'west-current-valve', value: true },
+      { deviceId: 'middle-floe', value: 1 }, { deviceId: 'middle-mooring', value: true }, { deviceId: 'middle-current-valve', value: true },
+      { deviceId: 'east-floe', value: 1 }, { deviceId: 'east-mooring', value: true }, { deviceId: 'east-current-valve', value: true }
+    ]
+  },
+  16: {
+    id: 'pressure-stations', title: 'Equalize the Three Hadal Stations', sonarRange: 900,
+    devices: [
+      device('north-station-valve', 'toggle', 700, 340, 'Open the north station valve'),
+      device('north-deflector', 'rotate', 1450, 335, 'Align the north pressure deflector', { target: 2 }),
+      device('hidden-sponge-receiver', 'activate', 2500, 330, 'Wake the sponge gallery receiver', { hidden: true }),
+      device('lower-lock-valve', 'toggle', 3500, 340, 'Open the lower transit lock'),
+      device('transit-relief-wheel', 'rotate', 4250, 330, 'Set the transit relief wheel', { target: 1 })
+    ],
+    currents: [
+      { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-station-valve', value: true } },
+      { x: 1900, y: 280, w: 820, h: 180, vx: -125, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
+      { x: 3000, y: 280, w: 900, h: 180, vx: 115, vy: 0, when: { deviceId: 'lower-lock-valve', value: true } }
+    ],
+    required: [
+      { deviceId: 'north-station-valve', value: true },
+      { deviceId: 'north-deflector', value: 2 },
+      { deviceId: 'hidden-sponge-receiver', value: true },
+      { deviceId: 'lower-lock-valve', value: true },
+      { deviceId: 'transit-relief-wheel', value: 1 }
+    ]
+  },
+  15: {
+    id: 'aurora-vault', title: 'Wake the Aurora Vault',
+    sequence: ['low-beacon', 'vault-beacon', 'crown-beacon'],
+    sonarRange: 900,
+    devices: [
+      device('low-beacon', 'activate', 760, 335, 'Low aurora beacon'),
+      device('vault-beacon', 'activate', 2240, 335, 'Vault aurora beacon'),
+      device('hidden-archive-receiver', 'activate', 2860, 330, 'Hidden archive receiver', { hidden: true }),
+      device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon'),
+      device('prism-wheel', 'rotate', 4230, 330, 'Align the prism wheel', { target: 2, requiresSequence: true })
+    ],
+    beams: [{ deviceId: 'prism-wheel', target: 2, from: { x: 2240, y: 185 }, to: { x: 4230, y: 330 } }],
+    required: [
+      { deviceId: 'low-beacon', value: true },
+      { deviceId: 'vault-beacon', value: true },
+      { deviceId: 'hidden-archive-receiver', value: true },
+      { deviceId: 'crown-beacon', value: true },
+      { deviceId: 'prism-wheel', value: 2 }
+    ],
+    bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
+  },
+  17: {
+    id: 'black-smoker-fields', title: 'Stabilize the Three Smoker Vents', sonarRange: 850,
+    phases: [{
+      id: 'smoker-pulse', periodMs: 4200, activeMs: 1800, offsetMs: 0,
+      label: 'SMOKER PULSE', activeLabel: 'SURGE', restLabel: 'QUIET',
+      x: 2650, y: 238
+    }],
+    devices: [
+      device('hidden-smoker-receiver', 'activate', 760, 335, 'Hidden smoker receiver', { hidden: true }),
+      device('west-basalt-baffle', 'rotate', 1500, 335, 'Turn the western basalt baffle', { target: 2 }),
+      device('smoker-core', 'move', 2500, 345, 'Guide the basalt core through the pulse lane', {
+        positions: 2, target: 1, pushable: true, w: 56, h: 46,
+        bounds: { minX: 2440, maxX: 2840, minY: 295, maxY: 425 },
+        stops: [{ x: 2500, y: 345 }, { x: 2840, y: 345 }]
+      }),
+      device('smoker-cradle', 'plate', 2840, 345, 'Basalt smoker cradle', { w: 108, h: 52, linkedObject: 'smoker-core' }),
+      device('east-basalt-baffle', 'rotate', 3600, 335, 'Turn the eastern basalt baffle', { target: 3 }),
+      device('smoker-regulator', 'activate', 4250, 330, 'Stabilize the smoker regulator')
+    ],
+    currents: [
+      { x: 1320, y: 280, w: 560, h: 180, vx: 95, vy: -8, when: { deviceId: 'west-basalt-baffle', value: 2 } },
+      { x: 2440, y: 280, w: 440, h: 180, vx: 105, vy: 0, when: { phaseId: 'smoker-pulse', active: true } },
+      { x: 3340, y: 280, w: 560, h: 180, vx: -90, vy: 8, when: { deviceId: 'east-basalt-baffle', value: 3 } }
+    ],
+    required: [
+      { deviceId: 'hidden-smoker-receiver', value: true },
+      { deviceId: 'west-basalt-baffle', value: 2 },
+      { deviceId: 'smoker-core', value: 1 },
+      { deviceId: 'smoker-cradle', value: true },
+      { deviceId: 'east-basalt-baffle', value: 3 },
+      { deviceId: 'smoker-regulator', value: true }
+    ]
+  },
+  18: {
+    id: 'abyssal-engine', title: 'Restart the Abyssal Engine', sonarRange: 900,
+    devices: [
+      device('intake-valve', 'toggle', 700, 340, 'Open the engine intake valve'),
+      device('intake-deflector', 'rotate', 1450, 335, 'Align the intake deflector', { target: 2 }),
+      device('hidden-echo-receiver', 'activate', 2300, 330, 'Wake the hidden echo coil', { hidden: true }),
+      device('pressure-coil', 'toggle', 3000, 340, 'Open the pressure coil'),
+      device('light-coil', 'rotate', 3600, 335, 'Focus the engine light coil', { target: 3 }),
+      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart')
+    ],
+    beams: [
+      { deviceId: 'intake-deflector', target: 2, from: { x: 700, y: 205 }, to: { x: 1450, y: 335 } },
+      { deviceId: 'light-coil', target: 3, from: { x: 3000, y: 205 }, to: { x: 3600, y: 335 } },
+      { deviceId: 'light-coil', target: 3, from: { x: 3600, y: 335 }, to: { x: 4250, y: 330 } }
+    ],
+    currents: [
+      { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-valve', value: true } },
+      { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
+      { x: 3200, y: 280, w: 850, h: 180, vx: -120, vy: 0, when: { deviceId: 'light-coil', value: 3 } }
+    ],
+    required: [
+      { deviceId: 'intake-valve', value: true },
+      { deviceId: 'intake-deflector', value: 2 },
+      { deviceId: 'hidden-echo-receiver', value: true },
+      { deviceId: 'pressure-coil', value: true },
+      { deviceId: 'light-coil', value: 3 },
+      { deviceId: 'engine-heart', value: true }
+    ],
+    bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 }
+  },
+  19: {
+    id: 'rune-fjords', title: 'Restore the Three Fjord Runes', sonarRange: 900,
+    sequence: ['shore-rune', 'tide-rune', 'sky-rune'],
+    devices: [
+      device('shore-rune', 'activate', 700, 335, 'Shore rune'),
+      device('tide-rune', 'activate', 2150, 335, 'Tide rune'),
+      device('sky-rune', 'activate', 3650, 335, 'Hidden sky rune', { hidden: true }),
+      device('fjord-gate', 'rotate', 4250, 330, 'Align the fjord gate', { target: 1, requiresSequence: true })
+    ],
+    beams: [{ deviceId: 'fjord-gate', target: 1, from: { x: 3650, y: 205 }, to: { x: 4250, y: 330 } }],
+    currents: [{ x: 2600, y: 280, w: 700, h: 180, vx: 105, vy: 0, when: { deviceId: 'tide-rune', value: true } }],
+    required: [
+      { deviceId: 'shore-rune', value: true },
+      { deviceId: 'tide-rune', value: true },
+      { deviceId: 'sky-rune', value: true },
+      { deviceId: 'fjord-gate', value: 1 }
+    ]
+  },
+  20: {
+    id: 'roots-of-yggdrasil', title: 'Reconnect the World Roots', sonarRange: 900,
+    sequence: ['hidden-root-rune-a', 'hidden-root-rune-b'],
+    devices: [
+      device('west-root-weight', 'move', 850, 345, 'Seat the western root weight', {
+        positions: 2, target: 1, pushable: true, w: 52, h: 42,
+        bounds: { minX: 790, maxX: 1200, minY: 300, maxY: 420 },
+        stops: [{ x: 850, y: 345 }, { x: 1200, y: 345 }]
+      }),
+      device('west-root-plate', 'plate', 1200, 345, 'Western root cradle', { w: 104, h: 50, linkedObject: 'west-root-weight' }),
+      device('root-current-valve', 'toggle', 2200, 340, 'Open the World Tree current'),
+      device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', { hidden: true }),
+      device('hidden-root-rune-b', 'activate', 2650, 330, 'Second hidden root rune', { hidden: true }),
+      device('east-root-weight', 'move', 3300, 345, 'Seat the eastern root weight', {
+        positions: 2, target: 1, pushable: true, w: 52, h: 42,
+        bounds: { minX: 3240, maxX: 3600, minY: 300, maxY: 420 },
+        stops: [{ x: 3300, y: 345 }, { x: 3600, y: 345 }]
+      }),
+      device('east-root-plate', 'plate', 3600, 345, 'Eastern root cradle', { w: 104, h: 50, linkedObject: 'east-root-weight' }),
+      device('world-tree-mirror', 'rotate', 4150, 335, 'Focus the World Tree mirror', { target: 2 })
+    ],
+    beams: [{ deviceId: 'world-tree-mirror', target: 2, from: { x: 2650, y: 205 }, to: { x: 4150, y: 335 } }],
+    currents: [
+      { x: 760, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } },
+      { x: 3160, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } }
+    ],
+    required: [
+      { deviceId: 'west-root-weight', value: 1 },
+      { deviceId: 'west-root-plate', value: true },
+      { deviceId: 'root-current-valve', value: true },
+      { deviceId: 'hidden-root-rune-a', value: true },
+      { deviceId: 'hidden-root-rune-b', value: true },
+      { deviceId: 'east-root-weight', value: 1 },
+      { deviceId: 'east-root-plate', value: true },
+      { deviceId: 'world-tree-mirror', value: 2 }
+    ]
+  },
+  21: {
+    id: 'ragnarok-sanctum', title: 'Unseal the Ragnarok Sanctum', sonarRange: 900,
+    sequence: ['fjord-rune-a', 'fjord-rune-b', 'fjord-rune-c'],
+    devices: [
+      device('fjord-rune-a', 'activate', 700, 335, 'First fjord rune'),
+      device('fjord-rune-b', 'activate', 1500, 335, 'Second fjord rune'),
+      device('fjord-rune-c', 'activate', 2500, 335, 'Hidden sky rune', { hidden: true }),
+      device('root-valve', 'toggle', 2850, 340, 'Open the World Root current'),
+      device('root-anchor', 'move', 3000, 345, 'Seat the final root anchor', {
+        positions: 2, target: 1, pushable: true, w: 56, h: 46,
+        bounds: { minX: 2940, maxX: 3400, minY: 295, maxY: 425 },
+        stops: [{ x: 3000, y: 345 }, { x: 3400, y: 345 }]
+      }),
+      device('root-cradle', 'plate', 3400, 345, 'Sanctum root cradle', { w: 108, h: 52, linkedObject: 'root-anchor' }),
+      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', { hidden: true }),
+      device('sanctum-wheel', 'rotate', 4250, 330, 'Align the Ragnarok wheel', { target: 2 })
+    ],
+    beams: [{ deviceId: 'sanctum-wheel', target: 2, from: { x: 2500, y: 205 }, to: { x: 4250, y: 330 } }],
+    currents: [{ x: 2940, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-valve', value: true } }],
+    required: [
+      { deviceId: 'fjord-rune-a', value: true },
+      { deviceId: 'fjord-rune-b', value: true },
+      { deviceId: 'fjord-rune-c', value: true },
+      { deviceId: 'root-valve', value: true },
+      { deviceId: 'root-anchor', value: 1 },
+      { deviceId: 'root-cradle', value: true },
+      { deviceId: 'hidden-aurora-receiver', value: true },
+      { deviceId: 'sanctum-wheel', value: 2 }
+    ],
+    bossWeakness: { label: 'Frost Jotunn rune heart', windowMs: 1600 }
   }
+
 });

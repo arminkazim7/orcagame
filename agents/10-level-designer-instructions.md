@@ -44,11 +44,11 @@ Study the design principles of underwater and platform-adventure games such as S
 
 ## Current implementation and extension constraints
 
-The shared puzzle runtime is in `src/worlds/PuzzleSystem.js`; puzzle definitions for campaign levels 1–9 are in `src/worlds/puzzle-data.js`. Those nine levels use their authored 4,800px layouts directly, rather than fivefold mirrored expansion. The existing five-section expansion remains for later worlds.
+The shared puzzle runtime is in `src/worlds/PuzzleSystem.js`; puzzle definitions for all 21 regular campaign levels are in `src/worlds/puzzle-data.js`. All 21 regular campaign levels use their individual authored 4,800px layouts directly, rather than fivefold mirrored expansion.
 
-Implemented puzzle primitives include edge-triggered interact/sonar controls, activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveal, player-affecting current volumes, authored light-beam segments, scripted glowfish route progression, objective progress rendering, puzzle-gated exits and bosses, and save/restore validation.
+Implemented puzzle primitives include edge-triggered interact/sonar controls, activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveal, current volumes that affect players and configured pushable puzzle objects, authored light-beam segments, scripted glowfish route progression, objective progress rendering, puzzle-gated exits and bosses, and save/restore validation.
 
-Do not overstate the current primitives. Step-position weights support simple swim-pushing and current-driven movement, but not full rigid-body/platform collision; current zones do not move creatures or simulate water levels; glowfish are not yet lure-steerable AI; light paths do not yet perform ray tracing or occlusion; linked-object pressure plates are available, but not generalized collision-based pressure sensors; and boss vulnerabilities are not yet linked to individual puzzle stations. If a level brief depends on one of these missing behaviours, either extend the runtime and tests or redesign the puzzle around a supported primitive. Never represent a decorative element as a functional puzzle.
+Do not overstate the current primitives. Step-position weights support simple swim-pushing and current-driven movement, but not full rigid-body/platform collision; current zones do not move creatures or simulate water levels; glowfish are not yet lure-steerable AI; light paths do not yet perform ray tracing or occlusion; linked-object pressure plates are available, but not generalized collision-based pressure sensors; and boss vulnerabilities use timed sonar windows on Levels 3, 6, 9, 12, 15, 18 and 21; they are not station-driven multi-phase fights. If a level brief depends on one of these missing behaviours, either extend the runtime and tests or redesign the puzzle around a supported primitive. Never represent a decorative element as a functional puzzle.
 
 ## Campaign design references
 
@@ -57,6 +57,6 @@ Do not overstate the current primitives. Step-position weights support simple sw
 - [Mechanic Backlog](../docs/level-design/MECHANIC_BACKLOG.md) tracks proposed mechanics that are not implemented. Do not make a main-path puzzle depend on a backlog item.
 - [Puzzle Runtime](../docs/level-design/PUZZLE_RUNTIME.md) documents shipped runtime behaviour and known limitations.
 
-The timed sonar weak-point window is implemented for the first three campaign guardians after their world puzzle is solved. It is not a station-driven multi-phase boss system, and it must not be assumed to exist for later guardians without a corresponding data/runtime integration.
+The timed sonar weak-point window is implemented for the guardians at the end of Levels 3, 6, 9, 12, 15, 18 and 21 after their world puzzle is solved. It is not a station-driven multi-phase boss system, and it must not be assumed to exist for later guardians without a corresponding data/runtime integration.
 
 Keep the existing campaign count and progression unless a coordinated product decision changes them. Any new mechanic must include interaction rules, readable visual/audio feedback, recoverable failure, save/restore behaviour where state persists, and automated tests.
