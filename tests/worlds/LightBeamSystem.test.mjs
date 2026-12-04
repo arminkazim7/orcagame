@@ -180,3 +180,23 @@ test('solid geometry occludes refracted branches and prism output remains bounde
   const capped = traceLightNetwork({ ...refractedNetwork, maxSegments: 2 }, new Map());
   assert.ok(capped.segments.length <= 2);
 });
+
+
+test('Arctic Ice Shelf tutorial and capstone route both authored wavelengths through real platforms', () => {
+  for (const number of [13, 15]) {
+    const level = createLevel(number);
+    const network = level.puzzle.lightNetwork;
+    assert.equal(network.prisms.length, 1, `level ${number} authors one refraction prism`);
+    assert.equal(network.prisms[0].outputs.length, 2);
+    const states = new Map(level.puzzle.devices.map(device => [
+      device.id,
+      device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+    ]));
+    for (const mirror of network.mirrors) {
+      states.set(mirror.deviceId, level.puzzle.devices.find(device => device.id === mirror.deviceId).target);
+    }
+    const result = traceLightNetwork(network, states, level.platforms);
+    assert.deepEqual(result.receivers.map(receiver => receiver.active), network.receivers.map(() => true));
+    assert.deepEqual(new Set(result.receivers.map(receiver => receiver.color)), new Set(['#62e7ff', '#ffb45e']));
+  }
+});
