@@ -49,7 +49,8 @@ export function createLevel(levelNumber) {
   const world = GAME_CONFIG.worlds[worldIndex];
   // All 21 regular campaign levels use their individual authored 4,800px layouts directly.
   const usesPuzzleLayout = number <= 21;
-  const layout = usesPuzzleLayout ? authored : expandAuthoredLayout(authored);
+  // Direct layouts are cloned so each runtime level owns its data (the catalogue below is deep-frozen).
+  const layout = usesPuzzleLayout ? structuredClone(authored) : expandAuthoredLayout(authored);
   const levelWidth = usesPuzzleLayout ? AUTHORED_SEGMENT_WIDTH : GAME_CONFIG.physics.worldWidth;
   const { platforms, hazards, decorations, enemySpawnPoints, pickups } = layout;
   const collectibles = pickups.map(([authoredX,authoredY,type], index) => {

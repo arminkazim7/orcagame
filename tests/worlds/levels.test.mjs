@@ -261,7 +261,7 @@ test('runtime uses authored enemy spawn positions rather than cycling across pla
   try {
     const level = game.startLevel(1);
     const enemies = game.world.encounters.getEnemiesForCollision();
-    assert.equal(enemies.length, 20);
+    assert.equal(enemies.length, level.enemySpawnPoints.length);
     for (let i = 0; i < level.enemySpawnPoints.length; i++) {
       assert.equal(enemies[i].x, level.enemySpawnPoints[i].x);
       assert.equal(enemies[i].y, level.enemySpawnPoints[i].y);
