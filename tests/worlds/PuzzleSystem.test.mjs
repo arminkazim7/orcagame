@@ -50,6 +50,32 @@ test('external puzzle receivers are non-interactable and gate completion from tr
   assert.equal(restored.states.get('receiver'), true);
 });
 
+test('legacy puzzle snapshots may omit newly introduced external light receivers', () => {
+  const config = {
+    id: 'legacy-beam-save',
+    devices: [
+      { id: 'mirror', type: 'rotate', x: 45, y: 12, label: 'Mirror', target: 1 },
+      { id: 'receiver', type: 'receiver', x: 145, y: 12, label: 'Receiver', external: true }
+    ],
+    required: [{ deviceId: 'mirror', value: 1 }, { deviceId: 'receiver', value: true }]
+  };
+  const oldSnapshot = {
+    id: config.id,
+    states: { mirror: 1 },
+    objects: {},
+    phases: {},
+    plateHoldTimes: {},
+    sequenceProgress: 0,
+    completed: true
+  };
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(oldSnapshot), true);
+  assert.equal(restored.states.get('receiver'), false, 'new external state starts safely dark');
+  restored.setExternalState('receiver', true);
+  assert.equal(restored.isComplete(), true, 'the restored mirror alignment can relight the receiver');
+});
+
 test('toggle and movable devices cycle predictably and survive save/restore', () => {
   const config = {
     id: 'archive-test',
