@@ -8,6 +8,73 @@ const validState = (device, value) => {
   return Number.isInteger(value) && value >= 0 && value < limit;
 };
 
+function drawMagneticCoil(ctx, polarity, time) {
+  const active = polarity === 1 || polarity === 2;
+  const color = polarity === 1 ? '#77dfff' : polarity === 2 ? '#ffb36b' : '#9aafbd';
+  const sign = polarity === 1 ? '+' : polarity === 2 ? '−' : '○';
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = active ? 18 : 6;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = 'rgba(24,43,61,.9)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 21, -Math.PI * 0.78, Math.PI * 0.78);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 21, Math.PI * 0.22, Math.PI * 0.78);
+  ctx.stroke();
+  ctx.fillStyle = active ? 'rgba(105,205,245,.2)' : 'rgba(150,175,190,.12)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(sign, 0, 1);
+  ctx.globalAlpha = active ? 0.85 : 0.35;
+  for (let index = 0; index < 3; index += 1) {
+    const angle = time / 650 + index * Math.PI * 2 / 3;
+    ctx.beginPath();
+    ctx.arc(Math.cos(angle) * 29, Math.sin(angle) * 29, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawMagneticRelic(ctx, active, time) {
+  const glow = active ? '#9fe5ff' : '#8799a6';
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = active ? 13 : 4;
+  ctx.fillStyle = '#526879';
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(-22, -15, 44, 30, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#d8e6ed';
+  ctx.fillRect(-12, -5, 24, 10);
+  ctx.fillStyle = '#43586a';
+  for (const x of [-15, 15]) {
+    ctx.beginPath();
+    ctx.arc(x, 0, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (active) {
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = '#c9f3ff';
+    ctx.lineWidth = 1.5;
+    const pulse = 3 + Math.sin(time / 160) * 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 27 + pulse, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawCoralBloom(ctx, item, active, time) {
   const palette = {
     'outer-bud': ['#ffb0ac', '#ffe4ba'],
@@ -924,6 +991,46 @@ export class PuzzleSystem {
       }
       ctx.restore();
     }
+    for (const field of this.magneticFields ?? []) {
+      const polarity = this.states.get(field.controllerDeviceId) ?? 0;
+      const conditionActive = this.#conditionMet(field.when);
+      const active = conditionActive && (polarity === 1 || polarity === 2);
+      const color = polarity === 1 ? '#77dfff' : polarity === 2 ? '#ffb36b' : '#9aafbd';
+      ctx.save();
+      ctx.globalAlpha = active ? 0.24 : 0.08;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = active ? 3 : 2;
+      ctx.setLineDash([12, 9]);
+      ctx.beginPath();
+      ctx.arc(field.x, field.y, field.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (active) {
+        for (let index = 0; index < 8; index += 1) {
+          const angle = index * Math.PI / 4;
+          const inward = polarity === 1;
+          const startRadius = field.radius * (inward ? 0.9 : 0.68);
+          const endRadius = field.radius * (inward ? 0.68 : 0.9);
+          const startX = field.x + Math.cos(angle) * startRadius;
+          const startY = field.y + Math.sin(angle) * startRadius;
+          const endX = field.x + Math.cos(angle) * endRadius;
+          const endY = field.y + Math.sin(angle) * endRadius;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(endX, endY);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = active ? 0.88 : 0.42;
+      ctx.fillStyle = color;
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        !conditionActive || polarity === 0 ? 'MAGNETIC FIELD OFF' : polarity === 1 ? 'ATTRACT' : 'REPEL',
+        field.x, field.y - field.radius - 12
+      );
+      ctx.restore();
+    }
     for (const phase of this.config.phases ?? []) {
       const active = this.#phaseActive(phase.id);
       const x = phase.x ?? 0, y = phase.y ?? 0;
@@ -984,7 +1091,7 @@ export class PuzzleSystem {
     for (const item of this.devices) {
       if (!this.#visible(item)) continue;
       const state = this.states.get(item.id), position = this.#position(item);
-      const active = state === true || (typeof state === 'number' && state === (item.target ?? 1));
+      const active = state === true || (item.type === 'polarity' ? state !== 0 : (typeof state === 'number' && state === (item.target ?? 1)));
       const sequenceIndex = this.config.sequence?.indexOf(item.id) ?? -1;
       const waitingForSequence = sequenceIndex >= 0 && sequenceIndex === this.sequenceProgress && !active;
       const color = active ? '#8df4c7' : '#f5c879';
@@ -999,7 +1106,11 @@ export class PuzzleSystem {
         ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(this.elapsedMs / 180) * 3, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      if (livingReef && item.id === 'bubble-vent') {
+      if (item.type === 'polarity') {
+        drawMagneticCoil(ctx, state, this.elapsedMs);
+      } else if (item.magnetic && item.type === 'move') {
+        drawMagneticRelic(ctx, active, this.elapsedMs);
+      } else if (livingReef && item.id === 'bubble-vent') {
         drawBubbleGeyser(ctx, active, this.elapsedMs);
       } else if (livingReef) {
         drawCoralBloom(ctx, item, active, this.elapsedMs);
@@ -1052,6 +1163,7 @@ export class PuzzleSystem {
       const occupancy = this.plateOccupancy.get(item.id);
       const glyph = item.type === 'plate' && occupancy ? `${Math.min(occupancy.count, 9)}/${occupancy.required}` :
         sequenceIndex >= 0 ? (active ? '✓' : String(sequenceIndex + 1)) :
+        item.type === 'polarity' ? (state === 1 ? '+' : state === 2 ? '−' : '○') :
         item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
       if (!livingReef && this.config.id !== 'heart-of-the-reef') ctx.fillText(glyph, 0, 1);
       ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif';
