@@ -27,7 +27,7 @@ export class PuzzleSystem {
   start(config = null) {
     this.config = config;
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0 }));
-    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate'].includes(item.type) ? false : 0)]));
+    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(item.type) ? false : 0)]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
     this.sequenceProgress = 0;
