@@ -45,6 +45,11 @@ export const PUZZLE_LEVELS = Object.freeze({
   },
   3: {
     id: 'heart-of-the-reef', title: 'Restore the Three Reef Hearts',
+    schools: [{
+      id: 'reef-heart-companion-school', x: 820, y: 205, speed: 210,
+      followPlayerAfterDevice: 'tide-heart', followSpeed: 230,
+      followDistance: 108, followHeight: -14
+    }],
     devices: [
       device('tide-heart', 'activate', 820, 260, 'Tide heart'),
       device('glow-heart', 'activate', 2250, 390, 'Glow heart'),
