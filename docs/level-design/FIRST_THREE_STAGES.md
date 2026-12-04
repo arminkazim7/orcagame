@@ -256,7 +256,7 @@ The shared implementation lives in `src/worlds/PuzzleSystem.js` and `src/worlds/
 - Puzzle state is serialized and validated with world saves. Old saves without puzzle data load with a fresh puzzle state.
 - Ordinary exits stay sealed until all required puzzle conditions are satisfied. Bosses in puzzle worlds do not spawn until the world puzzle is complete; boss defeat is still required to finish boss levels.
 - Current volumes apply directional acceleration to players and render visible flow arrows.
-- Light-path segments brighten when their associated mirror reaches the required orientation.
+- Levels 4 and 6 use deterministic reflected light networks: live mirror orientation redirects rays, solid platform rectangles occlude them, and external receivers feed their lit state into puzzle completion.
 - The Anemone Gardens glowfish school moves along its authored route as the player completes the anemone sequence.
 - Objective title and mechanism progress are displayed during play.
 
@@ -264,7 +264,7 @@ The shared implementation lives in `src/worlds/PuzzleSystem.js` and `src/worlds/
 - Movable weights support simple swim-pushing and current-driven movement between authored stops; full rigid-body/platform collision, inertia, stacking and general object physics remain future work.
 - Current zones currently influence players, not puzzle objects or creatures. There is no full fluid/water-level simulation.
 - Glowfish currently follow sequence progress on a scripted route; they are not yet freely steerable by a lure or independently simulated fish AI.
-- Light beams are authored segments gated by mirror orientation; there is not yet geometric ray tracing, occlusion, or arbitrary mirror reflection.
+- Light networks use geometric ray-circle mirror/receiver intersections, vector reflection and platform-rectangle occlusion. Refraction, curved/transparent optical materials and general moving-object occlusion remain future work.
 - Linked-object pressure plates detect the configured movable weight; generalized collision/weight sensing remains future work.
 - Coral, anemone, shell, heart and anchor devices use the shared interactable state layer; richer growth/animation and creature ecology remain art/behaviour extensions.
 - Boss arenas are puzzle-gated, but the boss vulnerability phases do not yet consume individual puzzle stations as separate combat mechanics.
