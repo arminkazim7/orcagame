@@ -547,6 +547,18 @@ export class PuzzleSystem {
     })) {
       throw new TypeError('Invalid magnetic field definition');
     }
+    if (this.devices.some(item =>
+      item.type === 'polarity' &&
+      (!Number.isInteger(this.states.get(item.id)) || this.states.get(item.id) < 0 || this.states.get(item.id) > 2)
+    )) {
+      throw new TypeError('Invalid magnetic polarity state');
+    }
+    if (magneticFields.some(field =>
+      field.stopRadius != null &&
+      (!Number.isFinite(field.stopRadius) || field.stopRadius < 0 || field.stopRadius >= field.radius)
+    )) {
+      throw new TypeError('Invalid magnetic field stop radius');
+    }
     this.magneticFields = magneticFields;
 
     this.interactHeld.clear();
