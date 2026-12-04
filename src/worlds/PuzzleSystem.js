@@ -198,6 +198,13 @@ function drawReefHeart(ctx, item, active, time) {
   ctx.scale(beat, beat);
   ctx.shadowColor = main;
   ctx.shadowBlur = active ? 27 : 10;
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = active ? 0.62 : 0.3;
+  ctx.beginPath();
+  ctx.ellipse(0, -5, 36, 38, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 
   ctx.fillStyle = active ? main : '#596d82';
   ctx.strokeStyle = highlight;
