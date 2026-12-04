@@ -293,7 +293,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('gallery-beacon', 'activate', 2220, 335, 'Resonance gallery receiver', { hidden: true }),
       device('vault-beacon', 'activate', 3820, 330, 'Beacon vault receiver', { hidden: true }),
       device('resonant-crystal', 'move', 1700, 445, 'Move the resonant crystal into the relay notch', {
-        positions: 2, target: 1, pushable: true, resonant: true, w: 48, h: 38,
+        positions: 2, target: 1, pushable: true, resonant: true, optionalOnRestore: true, w: 48, h: 38,
         bounds: { minX: 1700, maxX: 1900, minY: 420, maxY: 455 },
         stops: [{ x: 1700, y: 445 }, { x: 1900, y: 445 }]
       })
