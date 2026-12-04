@@ -18,6 +18,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     }],
     devices: [
       device('outer-bud', 'activate', 620, 385, 'Outer coral bud'),
+      device('bubble-vent', 'activate', 1120, 430, 'Wake the bubble geyser'),
       device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery'),
       device('nursery-bud', 'activate', 2130, 395, 'Nursery coral bud'),
       device('reef-anemone', 'activate', 3020, 255, 'Wake the reef anemone'),
@@ -25,11 +26,12 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     currents: [
       { x: 680, y: 245, w: 760, h: 180, vx: 82, vy: -18, when: { deviceId: 'outer-bud', value: true } },
+      { x: 1015, y: 405, w: 260, h: 75, vx: 0, vy: -2100, when: { deviceId: 'bubble-vent', value: true } },
       { x: 1540, y: 250, w: 520, h: 190, vx: 62, vy: 24, when: { deviceId: 'shell-organism', value: true } },
       { x: 2170, y: 245, w: 770, h: 190, vx: 88, vy: -18, when: { deviceId: 'nursery-bud', value: true } },
       { x: 3070, y: 250, w: 760, h: 190, vx: 66, vy: 24, when: { deviceId: 'reef-anemone', value: true } }
     ],
-    required: all('outer-bud', 'shell-organism', 'nursery-bud', 'reef-anemone', 'gate-bud')
+    required: all('outer-bud', 'bubble-vent', 'shell-organism', 'nursery-bud', 'reef-anemone', 'gate-bud')
   },
   2: {
     id: 'anemone-gardens', title: 'Illuminate the Garden Lantern',
@@ -38,13 +40,36 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
       device('crosscurrent-anemone', 'activate', 2100, 255, 'Crosscurrent anemone'),
       device('hollow-anemone', 'activate', 3300, 390, 'Lantern hollow anemone'),
-      device('garden-lantern', 'activate', 4100, 270, 'Light the garden lantern', { requiresSequence: true })
+      device('garden-shell-weight', 'move', 2440, 430, 'Push the pearl shell onto the reef plate', {
+        positions: 3, target: 2, pushable: true, w: 60, h: 46,
+        bounds: { minX: 2420, maxX: 2600, minY: 400, maxY: 455 },
+        stops: [{ x: 2440, y: 430 }, { x: 2510, y: 430 }, { x: 2580, y: 430 }],
+        requiresDevices: [{ deviceId: 'crosscurrent-anemone', value: true }],
+        blockedHint: 'Wake the crosscurrent anemone before pushing the pearl shell.'
+      }),
+      device('shell-plate', 'plate', 2580, 430, 'Pearl-shell pressure plate', {
+        w: 96, h: 48, linkedObject: 'garden-shell-weight'
+      }),
+      device('garden-lantern', 'activate', 4100, 270, 'Light the garden lantern', {
+        requiresSequence: true,
+        requiresDevices: [{ deviceId: 'shell-plate', value: true }],
+        blockedHint: 'Push the pearl shell onto its plate to open the lantern current.'
+      })
     ],
-    schools: [{ id: 'glowfish-school', x: 430, y: 320, speed: 145, route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }] }],
-    required: all('blue-anemone', 'crosscurrent-anemone', 'hollow-anemone', 'garden-lantern')
+    schools: [{
+      id: 'glowfish-school', x: 430, y: 320, speed: 145,
+      route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 2580, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
+      routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
+    }],
+    currents: [{ x: 2640, y: 330, w: 330, h: 140, vx: 170, vy: -90, when: { deviceId: 'shell-plate', value: true } }],
+    required: [
+      ...all('blue-anemone', 'crosscurrent-anemone', 'hollow-anemone', 'garden-lantern'),
+      { deviceId: 'garden-shell-weight', value: 2 },
+      { deviceId: 'shell-plate', value: true }
+    ]
   },
   3: {
-    id: 'heart-of-the-reef', title: 'Restore the Three Reef Hearts',
+    id: 'heart-of-the-reef', title: 'Restore the Three Reef Hearts', sonarRange: 800,
     schools: [{
       id: 'reef-heart-companion-school', x: 820, y: 205, speed: 210,
       followPlayerAfterDevice: 'tide-heart', followSpeed: 230,
@@ -53,9 +78,21 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('tide-heart', 'activate', 820, 260, 'Tide heart'),
       device('glow-heart', 'activate', 2250, 390, 'Glow heart'),
-      device('root-heart', 'activate', 3650, 265, 'Root heart')
+      device('deep-echo-shell', 'activate', 3040, 340, 'Hidden echo shell', {
+        hidden: true,
+        requiresDevices: [
+          { deviceId: 'tide-heart', value: true },
+          { deviceId: 'glow-heart', value: true }
+        ],
+        blockedHint: 'Restore the Tide Heart and Glow Heart before awakening the echo shell.'
+      }),
+      device('root-heart', 'activate', 3650, 265, 'Root heart', {
+        requiresDevices: [{ deviceId: 'deep-echo-shell', value: true }],
+        blockedHint: 'Use sonar to reveal and awaken the hidden echo shell first.'
+      })
     ],
-    required: all('tide-heart', 'glow-heart', 'root-heart'),
+    currents: [{ x: 2420, y: 300, w: 660, h: 170, vx: 105, vy: -12, when: { deviceId: 'glow-heart', value: true } }],
+    required: all('tide-heart', 'glow-heart', 'deep-echo-shell', 'root-heart'),
     bossWeakness: { label: 'Coral Warden core', windowMs: 2200 }
   },
   4: {
