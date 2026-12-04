@@ -14,8 +14,9 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 ## Runtime architecture
 
 - `src/worlds/puzzle-data.js` defines per-level devices, required states, sequences, currents, light paths and scripted creature routes.
-- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, visual feedback, and state validation.
-- `src/worlds/WorldSystem.js` starts/resets the puzzle with the level, updates it each simulation step, gates boss spawning and level completion, and serializes puzzle state.
+- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, glowfish route movement, external receiver state, visual feedback, and state validation.
+- `src/worlds/LightBeamSystem.js` traces data-authored light sources through state-oriented mirrors, solid platform rectangles and receivers. Traces are deterministic and derived from current puzzle state.
+- `src/worlds/WorldSystem.js` starts/resets the puzzle and light network with the level, updates both each simulation step, gates boss spawning and level completion, and serializes puzzle state.
 - `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, glowfish, a sealed exit, and the objective/progress HUD.
 - `src/worlds/levels.js` uses each authored 4,800px layout directly for all 21 regular campaign levels; there is no remaining legacy expansion path for the main campaign.
 
@@ -30,7 +31,7 @@ Puzzle state is included in world save snapshots. Snapshot validation checks the
 | 1 — The Living Reef | Five persistent coral/shell/anemone activators gate the reef exit. |
 | 2 — Anemone Gardens | Three anemones must be activated in order; a scripted glowfish school advances along the route; the lantern unlocks after the sequence. |
 | 3 — Heart of the Reef | Three independently activated reef hearts gate the boss arena and exit. |
-| 4 — Forgotten Entrance | Three rotatable devices align authored beam segments; the exit opens only at the target orientations. |
+| 4 — Forgotten Entrance | Three rotatable mirrors redirect independent light sources into three receivers; solid platform geometry blocks rays, and the exit opens only when all three receivers are lit at the target orientations. |
 | 5 — Flooded Archives | Three sluice toggles enable directional current zones; currents carry a pushable stone weight into a linked pressure cradle. The lift/exit requires both the final weight stop and the cradle sensor. |
 | 6 — Colossus Sanctuary | A swim-pushable weight must rest on its linked pressure plate; a rotatable mirror/beam and two engine valves complete the boss gate. |
 | 7 — Echo Caverns | Q sonar reveals nearby hidden receivers; each receiver can then be activated and its state persists. |
@@ -56,7 +57,7 @@ The following are real runtime behaviours:
 - Data-authored periodic phases advance deterministically, gate current conditions, show a world-space SURGE/QUIET indicator and persist elapsed phase time in puzzle snapshots.
 - Step-position objects change their world position when interacted with and their state is saved.
 - Devices can declare exact state prerequisites on other devices; blocked interactions emit a contextual puzzle hint instead of changing state. Frozen Labyrinth uses this to require both mirrors before its hidden receiver, then the receiver before the final aurora mirror.
-- Beam segments change brightness when their associated rotatable device reaches the target orientation.
+- Level 4 traces actual source rays through state-driven mirrors using vector reflection; platform rectangles occlude the rays, and receiver activation is fed back into the puzzle state so the exit cannot open from mirror orientation alone.
 - The glowfish school moves along a scripted route as the anemone sequence progresses.
 - Hidden sonar devices appear temporarily when a pulse reaches them.
 - After solving the main puzzle on boss levels 3, 6, 9, 12, 15, 18 and 21, sonar exposes the boss core for a short authored window. The HUD shows whether the core is exposed or shielded.
@@ -67,7 +68,7 @@ The following are intentionally not claimed as complete:
 - Currents do not transport creatures and do not simulate dynamic water levels.
 - Periodic phases are deterministic repeating windows; they do not simulate physical pressure, temperature or dynamic water volumes.
 - Glowfish are scripted route followers, not independently steerable creature AI.
-- Light segments are authored visual links, not ray-traced reflections with occlusion.
+- Real reflected, occluded light tracing is currently implemented in Level 4. Levels 6, 13, 15, 20 and 21 still use authored visual links until their mirror layouts are migrated to `lightNetwork` definitions.
 - Pressure plates count distinct occupants in their sensor area. They can accept players, pushable objects, or both; optionally restrict objects to one linked ID or a list of IDs; filter by object tags; and require a configured number of simultaneous occupants. Player IDs are tracked per co-op slot, so a two-player plate releases when either player leaves. Optional continuous dwell timers require the threshold to remain satisfied before activation, reset immediately when occupancy drops, and persist through save/restore. The plate renders its live occupancy count. This is still an authored sensor over players and configured puzzle objects, not a general rigid-body mass/weight simulation; edge hysteresis and enemy/creature sensing remain future extensions.
 - Bosses at the end of Levels 3, 6, 9, 12, 15, 18 and 21 have a timed sonar weak-point window after the main puzzle is solved. Sonar exposes the core briefly; projectiles are absorbed while the boss shield is closed. This is a timed vulnerability window, not a full station-driven multi-phase boss fight.
 
