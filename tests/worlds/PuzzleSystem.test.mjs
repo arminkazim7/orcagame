@@ -702,14 +702,15 @@ test('Abyssal Engine restores its three rings and exposes the Sovereign core wit
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-echo-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
 
+  interactAt(h, 2300, 330);
+  assert.equal(h.puzzles.states.get('hidden-echo-receiver'), false, 'the echo coil waits for the intake prism');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'intake-prism'));
   interactAt(h, 1450, 335);
   assert.equal(h.puzzles.states.get('intake-deflector'), 0, 'the intake deflector waits for its valve');
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'intake-valve'));
   interactAt(h, 700, 340);
   for (let turn = 0; turn < 2; turn += 1) interactAt(h, 1450, 335);
   interactAt(h, 2300, 330);
-  assert.equal(h.puzzles.states.get('hidden-echo-receiver'), false, 'the echo coil waits for the intake prism');
-  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'intake-prism'));
   interactAt(h, 3000, 340);
   for (let turn = 0; turn < 3; turn += 1) interactAt(h, 3600, 335);
   interactAt(h, 4250, 330);
