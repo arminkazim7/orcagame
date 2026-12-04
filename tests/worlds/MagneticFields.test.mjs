@@ -39,14 +39,15 @@ const basicMagnetConfig = () => ({
       id: 'stone-weight', type: 'move', x: 145, y: 85, label: 'Stone weight',
       pushable: true, w: 28, h: 24,
       bounds: { minX: 20, maxX: 220, minY: 20, maxY: 100 }
-    }
+    },
+    { id: 'goal', type: 'activate', x: 400, y: 30, label: 'Finish' }
   ],
   magneticFields: [{
     id: 'test-field', controllerDeviceId: 'coil',
     x: 50, y: 50, radius: 180, strength: 240,
     objectIds: ['iron-relic']
   }],
-  required: []
+  required: [{ deviceId: 'goal', value: true }]
 });
 
 test('polarity control cycles through off, attract, repel, and off', () => {
