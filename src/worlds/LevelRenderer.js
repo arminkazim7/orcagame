@@ -101,7 +101,7 @@ export class LevelRenderer {
       const hasPushable = world.puzzles.devices.some(device => device.pushable);
       ctx.fillStyle = '#d8eaf5'; ctx.font = '10px system-ui, sans-serif';
       const puzzleHint = world.puzzles.config.id === 'living-reef'
-        ? 'E: AWAKEN BLOOMS  ·  FOLLOW THE LIGHT CURRENT'
+        ? 'E: AWAKEN FIRST BLOOM  ·  GLOWFISH WILL JOIN YOU'
         : world.puzzles.config.id === 'anemone-gardens'
           ? 'FOLLOW GLOWFISH 1 → 2 → 3  ·  E TO ACTIVATE'
           : world.puzzles.config.id === 'heart-of-the-reef'
