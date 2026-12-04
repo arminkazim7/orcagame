@@ -114,7 +114,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('gallery-mirror', 'rotate', 2180, 340, 'Gallery mirror', { target: 3 }),
       device('court-mirror', 'rotate', 3630, 340, 'Guardian statue', { target: 2 }),
-      device('forecourt-magnet', 'polarity', 1220, 230, 'Switch the forecourt magnetic coil', {
+      device('forecourt-magnet', 'polarity', 1100, 230, 'Switch the forecourt magnetic coil', {
         initial: 0, optionalOnRestore: true
       }),
       device('forecourt-iron-relic', 'move', 2050, 420, 'Guide the iron relic to the cradle', {
@@ -177,16 +177,16 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('archive-weight', 'move', 3860, 350, 'Push the stone weight into the east current', { positions: 3, target: 2, pushable: true, w: 48, h: 38, bounds: { minX: 3800, maxX: 4280, minY: 300, maxY: 420 }, stops: [{ x: 3860, y: 350 }, { x: 4050, y: 350 }, { x: 4250, y: 350 }] }),
       device('archive-cradle', 'plate', 4250, 350, 'Archive pressure cradle', { w: 90, h: 42, linkedObject: 'archive-weight' }),
-      device('archive-polarity-control', 'polarity', 3400, 220, 'Switch the archive magnetic polarity', {
+      device('archive-polarity-control', 'polarity', 3250, 220, 'Switch the archive magnetic polarity', {
         initial: 0, optionalOnRestore: true
       }),
       device('archive-iron-relic', 'move', 3000, 350, 'Guide the iron relic against the current', {
         positions: 2, target: 1, pushable: true, magnetic: true, optionalOnRestore: true,
         w: 52, h: 38,
-        bounds: { minX: 2580, maxX: 3060, minY: 305, maxY: 420 },
-        stops: [{ x: 3000, y: 350 }, { x: 2580, y: 350 }]
+        bounds: { minX: 2600, maxX: 3060, minY: 305, maxY: 420 },
+        stops: [{ x: 3000, y: 350 }, { x: 2600, y: 350 }]
       }),
-      device('archive-magnetic-cradle', 'plate', 2580, 350, 'Archive magnetic cradle', {
+      device('archive-magnetic-cradle', 'plate', 2600, 350, 'Archive magnetic cradle', {
         w: 126, h: 66, linkedObject: 'archive-iron-relic', optionalOnRestore: true
       })
     ],
@@ -226,10 +226,10 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('colossus-prism', 'receiver', 2800, 330, 'Colossus prism', { external: true }),
       device('engine-valve-a', 'toggle', 3400, 340, 'Open the first pressure valve'),
       device('engine-valve-b', 'toggle', 3900, 340, 'Open the second pressure valve'),
-      device('colossus-attractor', 'polarity', 1300, 230, 'Set the western coil to attract', {
+      device('colossus-attractor', 'polarity', 1200, 230, 'Set the western coil to attract', {
         initial: 0, optionalOnRestore: true
       }),
-      device('colossus-repeller', 'polarity', 2700, 230, 'Set the eastern coil to repel', {
+      device('colossus-repeller', 'polarity', 2850, 230, 'Set the eastern coil to repel', {
         initial: 0, optionalOnRestore: true,
         requiresDevices: [{ deviceId: 'colossus-core-cradle-west', value: true }],
         blockedHint: 'Attract the magnetic core into the western cradle before activating the repeller.'
@@ -237,13 +237,13 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('colossus-magnetic-core', 'move', 2200, 350, 'Move the magnetic core between the cradles', {
         positions: 3, target: 2, pushable: true, magnetic: true, optionalOnRestore: true,
         w: 54, h: 42,
-        bounds: { minX: 1750, maxX: 2450, minY: 300, maxY: 420 },
-        stops: [{ x: 2200, y: 350 }, { x: 1800, y: 350 }, { x: 2450, y: 350 }]
+        bounds: { minX: 1750, maxX: 2350, minY: 300, maxY: 420 },
+        stops: [{ x: 2200, y: 350 }, { x: 1800, y: 350 }, { x: 2350, y: 350 }]
       }),
       device('colossus-core-cradle-west', 'plate', 1800, 350, 'Western magnetic cradle', {
         w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
       }),
-      device('colossus-core-cradle-east', 'plate', 2450, 350, 'Eastern magnetic cradle', {
+      device('colossus-core-cradle-east', 'plate', 2350, 350, 'Eastern magnetic cradle', {
         w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
       })
     ],
