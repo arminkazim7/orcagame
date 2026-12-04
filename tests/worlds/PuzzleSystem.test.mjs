@@ -452,12 +452,42 @@ test('Tangled Forest and Spore Gardens complete through their authored environme
   for (const [x, y] of [[520, 340], [1710, 330], [2200, 330], [3020, 335], [3650, 340], [4200, 320]]) interactAt(garden, x, y);
   assert.equal(garden.puzzles.isComplete(), true);
   assert.equal(garden.puzzles.sequenceProgress, 3);
-  assert.ok(garden.puzzles.schools[0].route.length >= 4);
+  assert.ok(garden.puzzles.schools[0].route.length >= 6);
+  assert.deepEqual(garden.puzzles.schools[0].routeDevices, [
+    'amber-spore-bell', 'teal-spore-bell', 'crosswind-fan',
+    'violet-spore-bell', 'mooncap-frond', 'central-bloom'
+  ]);
+});
+
+test('Spore Gardens glowfish guide the fan and frond steps between the three bells', () => {
+  const h = harness(PUZZLE_LEVELS[11]);
+  const school = h.puzzles.schools[0];
+  interactAt(h, 520, 340);
+  for (let frame = 0; frame < 20; frame += 1) h.tick();
+  assert.ok(school.x > 330, 'the school leaves the first bell toward the teal bell');
+
+  interactAt(h, 1710, 330);
+  for (let frame = 0; frame < 20; frame += 1) h.tick();
+  assert.ok(school.x < 2200, 'the school guides the player to the crosswind fan before the violet bell');
+
+  interactAt(h, 2200, 330);
+  for (let frame = 0; frame < 20; frame += 1) h.tick();
+  assert.ok(school.x < 3020, 'the school moves on to the violet bell after the fan is aligned');
 });
 
 test('Kelp Cathedral completes when the seed stone reaches its linked root cradle', () => {
   const h = harness(PUZZLE_LEVELS[12]);
-  for (const [x, y] of [[470, 340], [1010, 330], [1580, 330], [1980, 340], [2300, 340], [2610, 340]]) interactAt(h, x, y);
+  interactAt(h, 3190, 350);
+  assert.equal(h.puzzles.objectPositions.get('root-seed-stone').x, 3190, 'seed stone is locked until all root pillars are restored');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /all three root pillars/i.test(event.payload.message)));
+
+  interactAt(h, 470, 340);
+  assert.equal(h.puzzles.states.get('tide-valve'), true);
+  interactAt(h, 1010, 330);
+  assert.equal(h.puzzles.states.get('tide-deflector'), 1);
+  assert.equal(h.puzzles.states.get('tide-receiver'), true, 'the aligned deflector lights the external receiver');
+
+  for (const [x, y] of [[1980, 340], [2300, 340], [2610, 340]]) interactAt(h, x, y);
 
   for (let frame = 0; frame < 220; frame += 1) {
     const position = h.puzzles.objectPositions.get('root-seed-stone');
