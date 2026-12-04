@@ -469,18 +469,18 @@ export class PuzzleSystem {
     return best;
   }
 
+  #unmetRequirement(item) {
+    return (item.requiresDevices ?? []).find(requirement =>
+      this.states.get(requirement.deviceId) !== requirement.value
+    );
+  }
+
   #interact(player) {
     if (this.completed) return;
     const item = this.#nearest(player);
     this.nearby = item;
     if (!item) return;
-    if (item.pushable) {
-      this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, message: 'Swim into the stone to push it.' });
-      return;
-    }
-    const unmetRequirement = (item.requiresDevices ?? []).find(requirement =>
-      this.states.get(requirement.deviceId) !== requirement.value
-    );
+    const unmetRequirement = this.#unmetRequirement(item);
     if (unmetRequirement) {
       this.events?.emit?.('puzzle.hint', {
         puzzleId: this.config.id,
@@ -488,6 +488,10 @@ export class PuzzleSystem {
         requiredDeviceId: unmetRequirement.deviceId,
         message: item.blockedHint ?? 'Restore the connected mechanism first.'
       });
+      return;
+    }
+    if (item.pushable) {
+      this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, deviceId: item.id, message: 'Swim into the stone to push it.' });
       return;
     }
     if (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0)) {
@@ -546,7 +550,18 @@ export class PuzzleSystem {
         };
         school.following = true;
       } else if (school.route?.length) {
-        target = school.route[Math.min(this.sequenceProgress, school.route.length - 1)];
+        let routeIndex = this.sequenceProgress;
+        if (school.routeDevices?.length) {
+          const nextDeviceIndex = school.routeDevices.findIndex(deviceId => {
+            const device = this.devices.find(item => item.id === deviceId);
+            const expected = device && (device.type === 'rotate' || device.type === 'move')
+              ? (device.target ?? 1)
+              : true;
+            return this.states.get(deviceId) !== expected;
+          });
+          routeIndex = nextDeviceIndex < 0 ? school.route.length - 1 : nextDeviceIndex;
+        }
+        target = school.route[Math.min(routeIndex, school.route.length - 1)];
         school.following = false;
       } else {
         school.following = false;
@@ -568,7 +583,7 @@ export class PuzzleSystem {
         if (!player || Math.abs(player.vx) < 1 && Math.abs(player.vy) < 1) continue;
         const touching = player.x < position.x + width / 2 && player.x + player.width > position.x - width / 2 &&
           player.y < position.y + height / 2 && player.y + player.height > position.y - height / 2;
-        if (!touching) continue;
+        if (!touching || this.#unmetRequirement(item)) continue;
         const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
         position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + Math.max(-180, Math.min(180, player.vx * 0.55)) * dt));
         position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + Math.max(-150, Math.min(150, player.vy * 0.45)) * dt));
