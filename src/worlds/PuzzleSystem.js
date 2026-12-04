@@ -1,6 +1,6 @@
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const validState = (device, value) => {
-  if (device.type === 'toggle' || device.type === 'activate' || device.type === 'plate') return typeof value === 'boolean';
+  if (device.type === 'toggle' || device.type === 'activate' || device.type === 'plate' || device.type === 'receiver') return typeof value === 'boolean';
   if (device.pushable && value === -1) return true;
   const limit = device.type === 'rotate' ? 4 : device.positions ?? device.stops?.length ?? 3;
   return Number.isInteger(value) && value >= 0 && value < limit;
@@ -63,6 +63,16 @@ export class PuzzleSystem {
 
   isComplete() { return !this.config || this.completed; }
 
+  /** Update a non-interactable device whose state is supplied by another world simulation. */
+  setExternalState(deviceId, value) {
+    const device = this.devices.find(item => item.id === deviceId && item.external);
+    if (!device || typeof value !== 'boolean') return false;
+    if (this.states.get(deviceId) === value) return true;
+    this.states.set(deviceId, value);
+    this.#refreshCompletion(true);
+    return true;
+  }
+
   isBossVulnerable() { return !this.config?.bossWeakness || this.bossWindowMs > 0; }
 
   getProgress() {
@@ -122,7 +132,7 @@ export class PuzzleSystem {
   #nearest(player) {
     let best = null, bestDistance = Infinity;
     for (const item of this.devices) {
-      if (item.type === 'plate' || !this.#visible(item)) continue;
+      if (item.type === 'plate' || item.external || !this.#visible(item)) continue;
       const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item));
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
