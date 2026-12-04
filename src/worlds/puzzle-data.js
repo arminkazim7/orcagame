@@ -610,9 +610,19 @@ export const PUZZLE_LEVELS = Object.freeze({
     sequence: ['shore-rune', 'tide-rune', 'sky-rune'],
     devices: [
       device('shore-rune', 'activate', 700, 335, 'Shore rune'),
-      device('tide-rune', 'activate', 2150, 335, 'Tide rune'),
-      device('sky-rune', 'activate', 3650, 335, 'Hidden sky rune', { hidden: true }),
-      device('fjord-gate', 'rotate', 4250, 330, 'Align the fjord gate', { target: 1, requiresSequence: true }),
+      device('tide-rune', 'activate', 2150, 335, 'Tide rune', {
+        requiresDevices: [{ deviceId: 'shore-rune', value: true }],
+        blockedHint: 'Restore the shore rune before activating the tide rune.'
+      }),
+      device('sky-rune', 'activate', 3650, 335, 'Hidden sky rune', {
+        hidden: true, requiresDevices: [{ deviceId: 'tide-rune', value: true }],
+        blockedHint: 'Restore the tide rune before activating the hidden sky rune.'
+      }),
+      device('fjord-gate', 'rotate', 4250, 330, 'Align the fjord gate', {
+        target: 1, requiresSequence: true,
+        requiresDevices: [{ deviceId: 'sky-rune', value: true }],
+        blockedHint: 'Restore all three fjord runes before aligning the gate.'
+      }),
       device('fjord-prism', 'receiver', 4650, 330, 'Fjord prism', { external: true })
     ],
     lightNetwork: {
@@ -640,15 +650,29 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('west-root-plate', 'plate', 1200, 345, 'Western root cradle', { w: 104, h: 50, linkedObject: 'west-root-weight' }),
       device('root-current-valve', 'toggle', 2200, 340, 'Open the World Tree current'),
-      device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', { hidden: true }),
-      device('hidden-root-rune-b', 'activate', 2650, 330, 'Second hidden root rune', { hidden: true }),
+      device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', {
+        hidden: true, requiresDevices: [{ deviceId: 'root-current-valve', value: true }],
+        blockedHint: 'Open the World Tree current before searching for its root runes.'
+      }),
+      device('hidden-root-rune-b', 'activate', 2650, 330, 'Second hidden root rune', {
+        hidden: true, requiresDevices: [{ deviceId: 'hidden-root-rune-a', value: true }],
+        blockedHint: 'Activate the first hidden root rune before the second.'
+      }),
       device('east-root-weight', 'move', 3300, 345, 'Seat the eastern root weight', {
         positions: 2, target: 1, pushable: true, w: 52, h: 42,
+        requiresDevices: [{ deviceId: 'hidden-root-rune-b', value: true }],
+        blockedHint: 'Restore both hidden root runes before moving the eastern root weight.',
         bounds: { minX: 3240, maxX: 3600, minY: 300, maxY: 420 },
         stops: [{ x: 3300, y: 345 }, { x: 3600, y: 345 }]
       }),
       device('east-root-plate', 'plate', 3600, 345, 'Eastern root cradle', { w: 104, h: 50, linkedObject: 'east-root-weight' }),
-      device('world-tree-mirror', 'rotate', 4150, 335, 'Focus the World Tree mirror', { target: 2 }),
+      device('world-tree-mirror', 'rotate', 4150, 335, 'Focus the World Tree mirror', {
+        target: 2, requiresDevices: [
+          { deviceId: 'west-root-plate', value: true },
+          { deviceId: 'east-root-plate', value: true }
+        ],
+        blockedHint: 'Seat both root weights in their cradles before focusing the World Tree mirror.'
+      }),
       device('world-root-prism', 'receiver', 4600, 335, 'World root prism', { external: true })
     ],
     lightNetwork: {
@@ -677,17 +701,37 @@ export const PUZZLE_LEVELS = Object.freeze({
     sequence: ['fjord-rune-a', 'fjord-rune-b', 'fjord-rune-c'],
     devices: [
       device('fjord-rune-a', 'activate', 700, 335, 'First fjord rune'),
-      device('fjord-rune-b', 'activate', 1500, 335, 'Second fjord rune'),
-      device('fjord-rune-c', 'activate', 2500, 335, 'Hidden sky rune', { hidden: true }),
-      device('root-valve', 'toggle', 2850, 340, 'Open the World Root current'),
+      device('fjord-rune-b', 'activate', 1500, 335, 'Second fjord rune', {
+        requiresDevices: [{ deviceId: 'fjord-rune-a', value: true }],
+        blockedHint: 'Activate the first fjord rune before the second.'
+      }),
+      device('fjord-rune-c', 'activate', 2500, 335, 'Hidden sky rune', {
+        hidden: true, requiresDevices: [{ deviceId: 'fjord-rune-b', value: true }],
+        blockedHint: 'Activate the second fjord rune before the hidden sky rune.'
+      }),
+      device('root-valve', 'toggle', 2850, 340, 'Open the World Root current', {
+        requiresSequence: true, requiresDevices: [{ deviceId: 'fjord-rune-c', value: true }],
+        blockedHint: 'Restore all three fjord runes before opening the World Root current.'
+      }),
       device('root-anchor', 'move', 3000, 345, 'Seat the final root anchor', {
         positions: 2, target: 1, pushable: true, w: 56, h: 46,
+        requiresDevices: [{ deviceId: 'root-valve', value: true }],
+        blockedHint: 'Open the World Root current before moving the final root anchor.',
         bounds: { minX: 2940, maxX: 3400, minY: 295, maxY: 425 },
         stops: [{ x: 3000, y: 345 }, { x: 3400, y: 345 }]
       }),
       device('root-cradle', 'plate', 3400, 345, 'Sanctum root cradle', { w: 108, h: 52, linkedObject: 'root-anchor' }),
-      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', { hidden: true, requiresDevices: [{ deviceId: 'sanctum-prism', value: true }], blockedHint: 'Align the sanctum wheel and illuminate its prism first.' }),
-      device('sanctum-wheel', 'rotate', 4250, 330, 'Align the Ragnarok wheel', { target: 2 }),
+      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', {
+        hidden: true, requiresDevices: [
+          { deviceId: 'root-cradle', value: true },
+          { deviceId: 'sanctum-prism', value: true }
+        ],
+        blockedHint: 'Seat the root anchor, then align the sanctum wheel and illuminate its prism.'
+      }),
+      device('sanctum-wheel', 'rotate', 4250, 330, 'Align the Ragnarok wheel', {
+        target: 2, requiresDevices: [{ deviceId: 'root-cradle', value: true }],
+        blockedHint: 'Seat the final root anchor in its cradle before aligning the Ragnarok wheel.'
+      }),
       device('sanctum-prism', 'receiver', 4650, 330, 'Sanctum prism', { external: true })
     ],
     lightNetwork: {
