@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 import { LightBeamSystem } from '../../src/worlds/LightBeamSystem.js';
 import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
+import { createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 
 function harness(config) {
   const events = [];
@@ -383,6 +384,20 @@ test('sonar exposes an early-world boss weak point only after its puzzle is solv
   assert.equal(h.puzzles.isBossVulnerable(), false);
 });
 
+
+function pushObjectToStop(h, deviceId, frames = 300) {
+  for (let frame = 0; frame < frames; frame += 1) {
+    const position = h.puzzles.objectPositions.get(deviceId);
+    h.player.x = position.x - 20;
+    h.player.y = position.y - 12;
+    h.player.vx = 180;
+    h.player.vy = 0;
+    h.tick();
+  }
+  h.player.vx = 0;
+  h.player.vy = 0;
+  h.tick();
+}
 
 function interactAt(h, x, y) {
   h.player.x = x - h.player.width / 2;
@@ -938,4 +953,170 @@ test('Living Reef glowfish join the player after the first coral bud is awakened
   assert.ok(school.x > startingX, 'the school swims after the player as they progress');
   assert.ok(Math.abs(school.x - followTargetX) < 24, 'the school settles behind the player');
   assert.ok(Math.abs(school.y - followTargetY) < 24, 'the school follows the player vertically too');
+});
+
+
+test('Echo 1: the Tidal Chorus follows the glowfish sequence and lights the crown prism', () => {
+  const h = harness(createBonusLevel(1).puzzle);
+  interactAt(h, 1650, 330);
+  assert.equal(h.puzzles.states.get('echo-pearl-b'), false, 'the second pearl stays locked until the first is awakened');
+  interactAt(h, 650, 345);
+  interactAt(h, 1650, 330);
+  interactAt(h, 2920, 345);
+  interactAt(h, 3550, 330);
+  assert.equal(h.puzzles.states.get('tidal-vane'), 1);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4100, 330);
+  assert.equal(h.puzzles.states.get('coral-crown-mirror'), 2);
+  assert.equal(h.puzzles.states.get('coral-echo-prism'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.config.bossWeakness.label, 'Ascendant Warden heart');
+});
+
+test('Echo 2: the Foundry bridge unlocks the second weight only after the first cradle seats', () => {
+  const h = harness(createBonusLevel(2).puzzle);
+  interactAt(h, 1600, 340);
+  assert.equal(h.puzzles.states.get('resonance-switch'), false);
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'foundry-west-cradle'));
+
+  pushObjectToStop(h, 'foundry-west-weight', 280);
+  assert.equal(h.puzzles.states.get('foundry-west-cradle'), true);
+  interactAt(h, 1600, 340);
+  assert.equal(h.puzzles.states.get('resonance-switch'), true);
+
+  const eastStart = h.puzzles.objectPositions.get('foundry-east-weight');
+  h.player.x = eastStart.x - 20; h.player.y = eastStart.y - 12; h.player.vx = 180; h.player.vy = 0; h.tick();
+  assert.ok(eastStart.x > 2700, 'the eastern weight becomes pushable after the bridge opens');
+  pushObjectToStop(h, 'foundry-east-weight', 280);
+  assert.equal(h.puzzles.states.get('foundry-east-cradle'), true);
+  interactAt(h, 3650, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4100, 330);
+  assert.equal(h.puzzles.states.get('foundry-seal-prism'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Echo 3: sonar finds the ordered void signatures while the void tide changes currents', () => {
+  const h = harness(createBonusLevel(3).puzzle);
+  h.player.x = 1100; h.player.y = 300; h.player.vx = 0; h.player.vy = 0;
+  h.puzzles.phaseTimes.set('void-tide', 0);
+  h.tick();
+  assert.ok(h.player.vx > 0, 'the active void tide pulls the player through the first current lane');
+
+  const findAndActivate = (x, y, id) => {
+    h.player.x = x - h.player.width / 2; h.player.y = y - h.player.height / 2;
+    h.controls.sonar = true; h.tick();
+    h.controls.sonar = false; h.tick();
+    assert.ok(h.puzzles.devices.find(item => item.id === id).revealMs > 0, id + ' is revealed by sonar');
+    interactAt(h, x, y);
+  };
+  findAndActivate(680, 330, 'void-signature-a');
+  findAndActivate(2220, 330, 'void-signature-b');
+  findAndActivate(3650, 330, 'void-signature-c');
+  interactAt(h, 4310, 330);
+  assert.equal(h.puzzles.sequenceProgress, 3);
+  assert.equal(h.puzzles.states.get('void-heart-anchor'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Echo 4: the Thornheart current carries its seed into the cradle after the bloom sequence', () => {
+  const h = harness(createBonusLevel(4).puzzle);
+  interactAt(h, 1680, 335);
+  assert.equal(h.puzzles.states.get('thorn-bloom-b'), false);
+  interactAt(h, 620, 340);
+  interactAt(h, 1680, 335);
+  interactAt(h, 2820, 335);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 3340, 330);
+  assert.equal(h.puzzles.states.get('thornheart-fan'), 2);
+
+  for (let frame = 0; frame < 260; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('thornheart-seed'), 1);
+  assert.equal(h.puzzles.states.get('thornheart-cradle'), true);
+  interactAt(h, 4450, 330);
+  assert.equal(h.puzzles.states.get('thornheart-seal'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Echo 5: Whiteout prisms form a staged three-beam route with a sonar shard gate', () => {
+  const h = harness(createBonusLevel(5).puzzle);
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
+  assert.equal(h.puzzles.states.get('whiteout-mirror-b'), 0, 'the glacier mirror waits for the shoreline prism');
+  interactAt(h, 700, 340);
+  assert.equal(h.puzzles.states.get('whiteout-prism-a'), true);
+
+  for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
+  assert.equal(h.puzzles.states.get('whiteout-prism-b'), true);
+  h.player.x = 3400 - h.player.width / 2; h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  h.controls.sonar = false; h.tick();
+  assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-whiteout-shard').revealMs > 0);
+  interactAt(h, 3400, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 3980, 335);
+  assert.equal(h.puzzles.states.get('whiteout-prism-c'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Echo 6: the deep pressure cycle respects valve locks and transports the core in pulses', () => {
+  const h = harness(createBonusLevel(6).puzzle);
+  const core = h.puzzles.objectPositions.get('deep-pressure-core');
+  h.puzzles.phaseTimes.set('deep-pressure-pulse', 0);
+  h.player.x = 4550; h.player.y = 440; h.tick();
+  assert.equal(core.x, 2500, 'the pressure pulse cannot move a locked core');
+
+  interactAt(h, 1550, 340);
+  assert.equal(h.puzzles.states.get('deep-pressure-valve-b'), false);
+  interactAt(h, 700, 340);
+  interactAt(h, 1550, 340);
+  for (let frame = 0; frame < 650; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('deep-pressure-core'), 1);
+  assert.equal(h.puzzles.states.get('deep-pressure-cradle'), true);
+  interactAt(h, 3600, 335);
+  interactAt(h, 4300, 330);
+  assert.equal(h.puzzles.states.get('pressure-relief-wheel'), 1);
+  assert.equal(h.puzzles.states.get('deep-pressure-seal'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Echo 7: the last root current seats its anchor before the prism and aurora seal', () => {
+  const h = harness(createBonusLevel(7).puzzle);
+  const reveal = (x, y, id) => {
+    h.player.x = x - h.player.width / 2; h.player.y = y - h.player.height / 2;
+    h.controls.sonar = true; h.tick();
+    h.controls.sonar = false; h.tick();
+    assert.ok(h.puzzles.devices.find(item => item.id === id).revealMs > 0);
+  };
+  interactAt(h, 1600, 335);
+  assert.equal(h.puzzles.states.get('echo-rune-b'), false);
+  interactAt(h, 650, 335);
+  interactAt(h, 1600, 335);
+  reveal(2550, 335, 'echo-rune-c');
+  interactAt(h, 2550, 335);
+  interactAt(h, 2950, 340);
+  for (let frame = 0; frame < 260; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('echo-root-anchor'), 1);
+  assert.equal(h.puzzles.states.get('echo-root-cradle'), true);
+
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4200, 330);
+  assert.equal(h.puzzles.states.get('ragnarok-echo-prism'), true);
+  reveal(3900, 330, 'hidden-aurora-seal');
+  interactAt(h, 3900, 330);
+  assert.equal(h.puzzles.states.get('hidden-aurora-seal'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('The Convergence finale combines four ordered fragments with two live beam relays', () => {
+  const h = harness(createFinalLevel().puzzle);
+  interactAt(h, 1600, 335);
+  assert.equal(h.puzzles.states.get('convergence-shard-b'), false);
+  interactAt(h, 620, 340);
+  interactAt(h, 1600, 335);
+  interactAt(h, 2700, 335);
+  interactAt(h, 3650, 335);
+  assert.equal(h.puzzles.sequenceProgress, 4);
+
+  interactAt(h, 1050, 330);
+  assert.equal(h.puzzles.states.get('convergence-west-prism'), true);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 3450, 330);
+  assert.equal(h.puzzles.states.get('convergence-east-prism'), true);
+  interactAt(h, 4200, 330);
+  assert.equal(h.puzzles.states.get('convergence-heart'), true);
+  assert.equal(h.puzzles.isComplete(), true);
 });
