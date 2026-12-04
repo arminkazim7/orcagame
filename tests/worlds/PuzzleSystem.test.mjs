@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { LightBeamSystem } from '../../src/worlds/LightBeamSystem.js';
 import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 function harness(config) {
@@ -10,7 +11,14 @@ function harness(config) {
   const controls = { interact: false, sonar: false, isDown(action) { return this[action] === true; } };
   const player = { x: 0, y: 0, vx: 0, vy: 0, width: 30, height: 24 };
   const actor = { index: 0, player, input: controls };
-  return { puzzles, events, controls, player, actor, tick: () => puzzles.update(1 / 60, [actor]) };
+  const lightBeams = new LightBeamSystem();
+  lightBeams.configure(config?.lightNetwork ?? null, []);
+  const tick = () => {
+    puzzles.update(1 / 60, [actor]);
+    const result = lightBeams.update(puzzles.states);
+    for (const receiver of result.receivers) puzzles.setExternalState(receiver.id, receiver.active);
+  };
+  return { puzzles, events, controls, player, actor, lightBeams, tick };
 }
 
 test('activating a nearby device completes a puzzle-gated objective', () => {
@@ -480,7 +488,7 @@ test('Aurora Vault requires sonar discovery, ordered beacons and prism alignment
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-archive-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
-  for (const [x, y] of [[760, 335], [2240, 335], [3730, 335], [2860, 330], [4230, 330], [4230, 330]]) {
+  for (const [x, y] of [[760, 335], [2240, 335], [3730, 335], [4230, 330], [4230, 330], [2860, 330]]) {
     interactAt(h, x, y);
   }
   assert.equal(h.puzzles.sequenceProgress, 3);
@@ -629,7 +637,6 @@ test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal',
   h.controls.sonar = true; h.tick();
   assert.ok(h.puzzles.devices.find(item => item.id === 'hidden-aurora-receiver').revealMs > 0);
   h.controls.sonar = false; h.tick();
-  interactAt(h, 3650, 330);
   interactAt(h, 2850, 340);
 
   h.player.x = 4550; h.player.y = 440; h.player.vx = 0; h.player.vy = 0;
@@ -637,6 +644,12 @@ test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal',
   assert.equal(h.puzzles.states.get('root-anchor'), 1);
   assert.equal(h.puzzles.states.get('root-cradle'), true);
   for (let turn = 0; turn < 2; turn += 1) interactAt(h, 4250, 330);
+
+  h.player.x = 3650 - h.player.width / 2;
+  h.player.y = 318;
+  h.controls.sonar = true; h.tick();
+  h.controls.sonar = false; h.tick();
+  interactAt(h, 3650, 330);
 
   assert.equal(h.puzzles.sequenceProgress, 3);
   assert.equal(h.puzzles.isComplete(), true);
