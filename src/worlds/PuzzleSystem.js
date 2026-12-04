@@ -1,8 +1,10 @@
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
+const BOOLEAN_DEVICE_TYPES = new Set(['toggle', 'activate', 'plate', 'receiver']);
+const defaultDeviceState = device => device.initial ?? (BOOLEAN_DEVICE_TYPES.has(device.type) ? false : 0);
 const validState = (device, value) => {
-  if (device.type === 'toggle' || device.type === 'activate' || device.type === 'plate' || device.type === 'receiver') return typeof value === 'boolean';
+  if (BOOLEAN_DEVICE_TYPES.has(device.type)) return typeof value === 'boolean';
   if (device.pushable && value === -1) return true;
-  const limit = device.type === 'rotate' ? 4 : device.positions ?? device.stops?.length ?? 3;
+  const limit = device.type === 'rotate' ? 4 : device.type === 'polarity' ? 3 : device.positions ?? device.stops?.length ?? 3;
   return Number.isInteger(value) && value >= 0 && value < limit;
 };
 
@@ -416,7 +418,8 @@ export class PuzzleSystem {
     this.config = config;
     this.elapsedMs = 0;
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
-    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(item.type) ? false : 0)]));
+    this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
+    this.deviceById = new Map(this.devices.map(item => [item.id, item]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
     this.sequenceProgress = 0;
@@ -437,7 +440,7 @@ export class PuzzleSystem {
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
-    const deviceById = new Map(this.devices.map(item => [item.id, item]));
+    const deviceById = this.deviceById;
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
       if ((plate.linkedObject && plate.linkedObjects) ||
@@ -452,6 +455,32 @@ export class PuzzleSystem {
         throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
       }
     }
+
+    const magneticFields = config?.magneticFields ?? [];
+    const fieldIds = new Set();
+    if (!Array.isArray(magneticFields) || magneticFields.some(field => {
+      const controller = deviceById.get(field.controllerDeviceId);
+      const objectIds = field.objectIds;
+      const invalid = !field.id || fieldIds.has(field.id) ||
+        !controller || controller.type !== 'polarity' ||
+        !Number.isFinite(field.x) || !Number.isFinite(field.y) ||
+        !Number.isFinite(field.radius) || field.radius <= 0 || field.radius > 2000 ||
+        !Number.isFinite(field.strength) || field.strength <= 0 || field.strength > 500 ||
+        !Array.isArray(objectIds) || objectIds.length === 0 ||
+        new Set(objectIds).size !== objectIds.length ||
+        objectIds.some(id => {
+          const object = deviceById.get(id);
+          return !object?.pushable || object.magnetic !== true;
+        }) ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId));
+      if (!invalid) fieldIds.add(field.id);
+      return invalid;
+    })) {
+      throw new TypeError('Invalid magnetic field definition');
+    }
+    this.magneticFields = magneticFields;
+
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -512,6 +541,7 @@ export class PuzzleSystem {
     this.#updateSchools(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
+    this.#applyMagneticFields(dt);
     this.#updatePressurePlates(actors, dt);
     this.#refreshCompletion(true);
   }
@@ -582,6 +612,7 @@ export class PuzzleSystem {
       this.states.set(item.id, true);
     } else if (item.type === 'toggle') this.states.set(item.id, !this.states.get(item.id));
     else if (item.type === 'activate') this.states.set(item.id, true);
+    else if (item.type === 'polarity') this.states.set(item.id, (this.states.get(item.id) + 1) % 3);
     else if (item.type === 'rotate') this.states.set(item.id, (this.states.get(item.id) + 1) % 4);
     else if (item.type === 'move') this.states.set(item.id, (this.states.get(item.id) + 1) % (item.positions ?? item.stops?.length ?? 3));
     item.pulseMs = 1250;
@@ -715,6 +746,42 @@ export class PuzzleSystem {
     }
   }
 
+  #applyMagneticFields(dt) {
+    for (const field of this.magneticFields ?? []) {
+      if (!this.#conditionMet(field.when)) continue;
+      const polarity = this.states.get(field.controllerDeviceId);
+      if (polarity !== 1 && polarity !== 2) continue;
+
+      for (const id of field.objectIds) {
+        const item = this.deviceById.get(id);
+        if (!item || this.#unmetRequirement(item)) continue;
+        const position = this.objectPositions.get(id);
+        if (!position) continue;
+
+        const dx = position.x - field.x;
+        const dy = position.y - field.y;
+        const distanceToField = Math.hypot(dx, dy);
+        if (distanceToField <= 1 || distanceToField >= field.radius) continue;
+
+        const falloff = 1 - distanceToField / field.radius;
+        const travel = field.strength * falloff * dt;
+        const direction = polarity === 1 ? -1 : 1;
+        const amount = polarity === 1
+          ? Math.min(travel, Math.max(0, distanceToField - (field.stopRadius ?? 18)))
+          : travel;
+        if (amount <= 0) continue;
+
+        const bounds = item.bounds ?? {
+          minX: item.x - 280, maxX: item.x + 420,
+          minY: item.y - 100, maxY: item.y + 100
+        };
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + dx / distanceToField * amount * direction));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + dy / distanceToField * amount * direction));
+        this.#syncObjectState(item);
+      }
+    }
+  }
+
   #updatePressurePlates(actors, dt) {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
@@ -769,7 +836,7 @@ export class PuzzleSystem {
     const keys = Object.keys(snapshot.states);
     const missing = [...expected.keys()].filter(id => !Object.hasOwn(snapshot.states, id));
     if (keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id])) ||
-        missing.some(id => !expected.get(id).external)) {
+        missing.some(id => !expected.get(id).external && !expected.get(id).optionalOnRestore)) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
     const phaseDefinitions = this.config.phases ?? [];
@@ -778,10 +845,16 @@ export class PuzzleSystem {
         phaseDefinitions.some(phase => !Number.isFinite(snapshot.phases?.[phase.id]) || snapshot.phases[phase.id] < 0 || snapshot.phases[phase.id] >= phase.periodMs) ||
         (!phaseDefinitions.length && phaseKeys.length > 0)) throw new TypeError('Saved puzzle phases do not match the active level');
     const pushables = this.devices.filter(item => item.pushable);
-    if (!snapshot.objects || typeof snapshot.objects !== 'object' || Object.keys(snapshot.objects).length !== pushables.length ||
+    const objectKeys = Object.keys(snapshot.objects ?? {});
+    if (!snapshot.objects || typeof snapshot.objects !== 'object' ||
+        objectKeys.some(id => !pushables.some(item => item.id === id)) ||
         pushables.some(item => {
-          const position = snapshot.objects[item.id], bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
-          return !position || !Number.isFinite(position.x) || !Number.isFinite(position.y) || position.x < bounds.minX || position.x > bounds.maxX || position.y < bounds.minY || position.y > bounds.maxY;
+          const position = snapshot.objects[item.id];
+          if (!position) return !item.optionalOnRestore;
+          const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
+          return !Number.isFinite(position.x) || !Number.isFinite(position.y) ||
+            position.x < bounds.minX || position.x > bounds.maxX ||
+            position.y < bounds.minY || position.y > bounds.maxY;
         })) throw new TypeError('Saved movable puzzle objects do not match the active level');
     const plates = this.devices.filter(item => item.type === 'plate');
     const holdTimes = snapshot.plateHoldTimes;
@@ -793,7 +866,11 @@ export class PuzzleSystem {
     if (holdTimes != null && plates.some(plate => snapshot.states[plate.id] === true && holdTimes[plate.id] < (plate.holdMs ?? 0))) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
-    const solved = (this.config.required ?? []).every(item => missing.includes(item.deviceId) || snapshot.states[item.deviceId] === item.value);
+    const solved = (this.config.required ?? []).every(item => {
+      if (!missing.includes(item.deviceId)) return snapshot.states[item.deviceId] === item.value;
+      const missingDevice = expected.get(item.deviceId);
+      return missingDevice?.external === true || snapshot.completed === true;
+    });
     if (snapshot.completed !== solved) throw new TypeError('Saved puzzle completion state is inconsistent');
     const order = this.config.sequence ?? [];
     if (order.some((id, index) => snapshot.states[id] !== (index < snapshot.sequenceProgress))) {
@@ -804,8 +881,12 @@ export class PuzzleSystem {
 
   restore(snapshot) {
     this.validateSnapshot(snapshot);
-    this.states = new Map(this.devices.map(item => [item.id, Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : false]));
-    this.objectPositions = new Map(Object.entries(snapshot.objects ?? {}).map(([id, position]) => [id, { ...position }]));
+    this.states = new Map(this.devices.map(item => [item.id,
+      Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
+    ]));
+    this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [
+      item.id, snapshot.objects?.[item.id] ? { ...snapshot.objects[item.id] } : { x: item.x, y: item.y }
+    ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
     this.sequenceProgress = snapshot.sequenceProgress;
