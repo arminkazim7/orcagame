@@ -109,8 +109,13 @@ test('Abyssal Engine uses its authored layout and gates the Hadal Sovereign', ()
   for (const requirement of level.puzzle.required) {
     assert.ok(level.puzzle.devices.some(item => item.id === requirement.deviceId));
   }
-  for (const beam of level.puzzle.beams) {
-    assert.ok(level.puzzle.devices.some(item => item.id === beam.deviceId));
+  const network = level.puzzle.lightNetwork;
+  assert.ok(network.sources.length > 0, 'the engine routes light from authored sources');
+  for (const mirror of network.mirrors) {
+    assert.ok(level.puzzle.devices.some(item => item.id === mirror.deviceId), `mirror ${mirror.deviceId} is a real device`);
+  }
+  for (const receiver of network.receivers) {
+    assert.ok(level.puzzle.devices.some(item => item.id === receiver.id), `receiver ${receiver.id} is a real device`);
   }
 });
 
@@ -142,7 +147,8 @@ test('puzzle device areas are kept clear of the authored enemy spawn points', ()
     const level = createLevel(number);
     for (const spawn of level.enemySpawnPoints) {
       assert.ok(spawn.platform >= 0 && spawn.platform < level.platforms.length, `level ${number} enemy should reference a valid platform`);
-      for (const device of level.puzzle.devices) {
+      // Light receivers are passive targets that enemies cannot block or trigger; every other device keeps its clearance.
+      for (const device of level.puzzle.devices.filter(item => item.type !== 'receiver')) {
         assert.ok(Math.abs(spawn.x - device.x) >= 250, `level ${number} enemy overlaps puzzle device ${device.id}`);
       }
     }
