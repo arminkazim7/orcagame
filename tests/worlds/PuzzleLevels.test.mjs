@@ -212,6 +212,15 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
         assert.equal(byId.get(receiver.id).type, 'receiver');
         assert.equal(byId.get(receiver.id).external, true);
       }
+      for (const prism of puzzle.lightNetwork.prisms ?? []) {
+        assert.ok(prism.id && Number.isFinite(prism.x) && Number.isFinite(prism.y));
+        assert.ok(Number.isFinite(prism.radius) && prism.radius > 0);
+        assert.ok(prism.outputs.length >= 2 && prism.outputs.length <= 4);
+        for (const output of prism.outputs) {
+          assert.ok(Number.isFinite(output.angle));
+          assert.equal(typeof output.color, 'string');
+        }
+      }
     }
     for (const gate of puzzle.gates ?? []) {
       assert.ok(gate.id && Number.isFinite(gate.x) && Number.isFinite(gate.y) && gate.w > 0 && gate.h > 0);
