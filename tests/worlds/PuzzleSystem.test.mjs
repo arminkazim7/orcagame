@@ -180,7 +180,7 @@ test('multi-object pressure plates filter tags and count distinct linked weights
   assert.equal(h.puzzles.plateOccupancy.get('weight-cradle').count, 1, 'non-matching material is ignored');
   assert.equal(h.puzzles.states.get('weight-cradle'), false);
 
-  h.puzzles.objectPositions.set('stone-weight', { x: 300, y: 12 });
+  h.puzzles.objectPositions.set('stone-weight', { x: 100, y: 12 });
   h.puzzles.devices.find(item => item.id === 'stone-weight').tags = ['ice'];
   h.tick();
   assert.equal(h.puzzles.plateOccupancy.get('weight-cradle').count, 2);
