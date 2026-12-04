@@ -262,10 +262,12 @@ test('magnetic field renderer draws the coil polarity and field boundary', () =>
   });
   const h = harness(basicMagnetConfig());
   h.puzzles.states.set('coil', 2);
+  h.tick();
   h.puzzles.render(ctx);
 
   assert.ok(calls.some(call => call.name === 'setLineDash'));
   assert.ok(calls.some(call => call.name === 'arc'));
   assert.ok(calls.some(call => call.name === 'fillText' && call.args[0] === 'REPEL'));
   assert.ok(calls.some(call => call.name === 'fillText' && call.args[0] === '−'));
+  assert.ok(calls.some(call => call.name === 'fillText' && call.args[0] === 'E  CHANGE POLARITY'));
 });
