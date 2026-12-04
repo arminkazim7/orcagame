@@ -18,7 +18,7 @@ The canonical configuration is `src/game-config.js`:
 
 | Area | Current implementation | Verification / remaining gap |
 |---|---|---|
-| Runtime / composition | `src/main.js` composes player, progression, audio, save, UI and campaign world systems under one application loop. Frame failures now pause simulation, release controls, report through `onRuntimeError`, and keep the DOM UI responsive until `runtime.resume()` is called. | Add a browser-level fault-injection check; browser acceptance remains outstanding. |
+| Runtime / composition | `src/main.js` composes player, progression, audio, save, UI and campaign world systems under one application loop. Frame failures now pause simulation and audio, release controls, report through `onRuntimeError`, and keep the DOM UI responsive until `runtime.resume()` is called. | Add a browser-level fault-injection check; browser acceptance remains outstanding. |
 | Player / characters | Orca, Raccoon, Octopus and Fox are configured as selectable characters. Fox artwork remains pending. | Automated player tests; verify animation appearance and character movement in browser. |
 | Worlds / levels | `src/worlds/WorldSystem.js` manages 21 campaign levels, seven world themes, bonus echoes and the final Convergence stage. | Automated level/layout/runtime tests; visual level-by-level review remains outstanding. |
 | Enemies / bosses | Fifteen regular enemy types (including seven fish), seven campaign guardians, seven empowered echo encounters and the Primordial Convergence finale. | Automated encounter tests; verify collision, combat feel and every boss pattern in browser. |
