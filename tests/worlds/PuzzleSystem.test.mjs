@@ -164,6 +164,52 @@ test('pressure plates can require both co-op players and preserve occupancy rule
   assert.equal(restored.states.get('team-plate'), false, 'a dual-player plate releases when one player leaves');
 });
 
+test('pressure plate dwell time must elapse continuously and survives save/restore', () => {
+  const config = {
+    id: 'dwell-plate-test',
+    devices: [
+      { id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48, acceptPlayer: true, acceptPushable: false, requiredCount: 2, holdMs: 500 }
+    ],
+    required: [{ deviceId: 'team-plate', value: true }]
+  };
+  const h = harness(config);
+  h.player.x = 82;
+  h.player.y = 0;
+  const partner = { x: 92, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+
+  h.puzzles.update(0.25, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('team-plate'), false);
+  assert.equal(h.puzzles.plateHoldTimes.get('team-plate'), 250);
+
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.plateHoldTimes.get('team-plate'), 250);
+  restored.update(0.25, [h.actor, partnerActor]);
+  assert.equal(restored.states.get('team-plate'), true);
+  assert.equal(restored.isComplete(), true);
+
+  restored.update(1 / 60, [h.actor]);
+  assert.equal(restored.plateHoldTimes.get('team-plate'), 0);
+  assert.equal(restored.states.get('team-plate'), false, 'leaving the plate resets its dwell timer');
+});
+
+test('saved pressure plate dwell timers reject impossible activation states', () => {
+  const config = {
+    id: 'dwell-validation-test',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, holdMs: 800 }],
+    required: [{ deviceId: 'plate', value: true }]
+  };
+  const h = harness(config);
+  const snapshot = h.puzzles.serialize();
+  snapshot.states.plate = true;
+  snapshot.completed = true;
+  snapshot.plateHoldTimes.plate = 300;
+  assert.throws(() => h.puzzles.validateSnapshot(snapshot), /dwell timer/);
+});
+
 test('multi-object pressure plates filter tags and count distinct linked weights', () => {
   const h = harness({
     id: 'multi-weight-plate-test',
