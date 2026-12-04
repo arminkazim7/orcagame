@@ -416,7 +416,7 @@ test('Living Reef opens a physically sealed upper grotto after awakening the bub
   assert.deepEqual(level.puzzle.gates[0].when, { deviceId: 'bubble-vent', value: true });
   assert.ok(level.platforms.some(platform => platform.id === 'bubble-perch'));
   assert.ok(level.platforms.some(platform => platform.id === 'upper-reef-crown'));
-  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1840 && item.y === 240),
+  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1660 && item.y === 250),
     'the sealed upper grotto contains a reward on its crown ledge');
 
   interactAt(h, 850, 430);
