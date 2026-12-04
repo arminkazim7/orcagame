@@ -99,3 +99,22 @@ test('Deep Sea Trench levels author valid acoustic surfaces and relay receivers'
     }
   }
 });
+
+test('pre-echo campaign saves remain loadable after optional relay crystals are added', () => {
+  const config = PUZZLE_LEVELS[7];
+  const oldSnapshot = {
+    id: config.id,
+    states: { 'mouth-beacon': true, 'gallery-beacon': true, 'vault-beacon': true },
+    objects: {},
+    phases: {},
+    plateHoldTimes: {},
+    sequenceProgress: 0,
+    completed: true
+  };
+  const puzzle = new PuzzleSystem();
+  puzzle.start(config);
+  assert.equal(puzzle.restore(oldSnapshot), true);
+  assert.equal(puzzle.states.get('resonant-crystal'), 0);
+  assert.deepEqual(puzzle.objectPositions.get('resonant-crystal'), { x: 1700, y: 445 });
+  assert.equal(puzzle.isComplete(), true, 'a previously completed save stays completed');
+});
