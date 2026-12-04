@@ -393,6 +393,24 @@ function interactAt(h, x, y) {
   h.tick();
 }
 
+test('Flooded Archives requires the player to push its weight into the east current before the cradle can activate', () => {
+  const h = harness(PUZZLE_LEVELS[5]);
+  for (const [x, y] of [[720, 340], [1900, 340], [3050, 340]]) interactAt(h, x, y);
+  const weight = h.puzzles.objectPositions.get('archive-weight');
+  assert.equal(weight.x, 3860, 'opening the sluices does not pull the weight into the current');
+  for (let frame = 0; frame < 60; frame += 1) h.tick();
+  assert.equal(weight.x, 3860, 'the weight stays put until the player pushes it east');
+
+  for (let frame = 0; frame < 260 && !h.puzzles.isComplete(); frame += 1) {
+    const position = h.puzzles.objectPositions.get('archive-weight');
+    h.player.x = position.x - 20; h.player.y = 338; h.player.vx = 180; h.player.vy = 0;
+    h.tick();
+  }
+  assert.equal(h.puzzles.states.get('archive-weight'), 2, 'the current helps seat the weight at the final stop');
+  assert.equal(h.puzzles.states.get('archive-cradle'), true, 'the linked cradle recognizes the weight');
+  assert.equal(h.puzzles.isComplete(), true, 'all sluices and the final weight objective are required');
+});
+
 test('Colossus Sanctuary seats its weight before the traced observatory beam opens the gate', () => {
   const h = harness(PUZZLE_LEVELS[6]);
   for (let frame = 0; frame < 220; frame += 1) {
@@ -413,6 +431,15 @@ test('Colossus Sanctuary seats its weight before the traced observatory beam ope
 
   assert.equal(h.puzzles.states.get('colossus-prism'), true);
   assert.equal(h.puzzles.isComplete(), true);
+
+  h.player.x = 3400; h.player.y = 330; h.player.vx = 0; h.player.vy = 0;
+  h.tick();
+  assert.ok(h.player.vx > 0 && h.player.vy < 0, 'the first pressure valve opens an up-current');
+  h.player.x = 3900; h.player.y = 330; h.player.vx = 0; h.player.vy = 0;
+  h.tick();
+  assert.ok(h.player.vx > 0 && h.player.vy > 0, 'the second pressure valve opens a down-current');
+  h.controls.sonar = true; h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true, 'sonar still exposes the boss core after the sanctuary is restored');
 });
 
 test('Tangled Forest and Spore Gardens complete through their authored environmental chains', () => {
@@ -754,6 +781,22 @@ test('Reef Hearts glowfish join the player after the Tide Heart is restored', ()
   assert.ok(school.x > startingX, 'the school swims after the player as they progress');
   assert.ok(Math.abs(school.x - followTargetX) < 24, 'the school settles behind the player');
   assert.ok(Math.abs(school.y - followTargetY) < 24, 'the school follows the player vertically too');
+});
+
+test('Forgotten Entrance, Flooded Archives and Colossus mechanisms render purpose-built vector icons', () => {
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get(target, key) { if (!(key in target)) target[key] = (...args) => calls.push(String(key)); return target[key]; },
+    set(target, key, value) { target[key] = value; return true; }
+  });
+  for (const levelNumber of [4, 5, 6]) {
+    const puzzle = new PuzzleSystem();
+    puzzle.start(PUZZLE_LEVELS[levelNumber]);
+    calls.length = 0;
+    puzzle.render(ctx);
+    assert.ok(calls.includes('quadraticCurveTo') || calls.includes('bezierCurveTo'), `level ${levelNumber} should draw illustrated mechanism details`);
+    assert.ok(calls.includes('stroke') && calls.includes('fill'), `level ${levelNumber} should draw layered, outlined art`);
+  }
 });
 
 test('Living Reef glowfish join the player after the first coral bud is awakened', () => {
