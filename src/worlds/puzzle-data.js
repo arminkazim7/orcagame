@@ -192,13 +192,23 @@ export const PUZZLE_LEVELS = Object.freeze({
     sequence: ['seedling-bud', 'side-root-switch'],
     devices: [
       device('seedling-bud', 'activate', 540, 340, 'Wake the seedling bud'),
-      device('kelp-fan', 'rotate', 1370, 330, 'Turn the kelp fan', { target: 1 }),
-      device('side-root-switch', 'activate', 2350, 340, 'Activate the side-root switch'),
-      device('heart-root-gate', 'activate', 3910, 340, 'Open the heart root gate', { requiresSequence: true })
+      device('kelp-fan', 'rotate', 1370, 330, 'Turn the kelp fan', {
+        target: 1, requiresDevices: [{ deviceId: 'seedling-bud', value: true }],
+        blockedHint: 'Wake the seedling bud before turning the kelp fan.'
+      }),
+      device('side-root-switch', 'activate', 2350, 340, 'Activate the side-root switch', {
+        requiresDevices: [{ deviceId: 'kelp-fan', value: 1 }],
+        blockedHint: 'Turn the kelp fan to open the root current first.'
+      }),
+      device('heart-root-gate', 'activate', 3910, 340, 'Open the heart root gate', {
+        requiresSequence: true, requiresDevices: [{ deviceId: 'kelp-fan', value: 1 }],
+        blockedHint: 'Open the kelp fan route and activate the side-root switch first.'
+      })
     ],
     currents: [
       { x: 920, y: 270, w: 720, h: 190, vx: 105, vy: -18, when: { deviceId: 'kelp-fan', value: 1 } },
-      { x: 1640, y: 270, w: 520, h: 190, vx: 90, vy: 12, when: { deviceId: 'kelp-fan', value: 1 } }
+      { x: 1640, y: 270, w: 520, h: 190, vx: 90, vy: 12, when: { deviceId: 'kelp-fan', value: 1 } },
+      { x: 2400, y: 270, w: 1320, h: 190, vx: 92, vy: -6, when: { deviceId: 'side-root-switch', value: true } }
     ],
     required: [
       { deviceId: 'seedling-bud', value: true },
@@ -213,21 +223,42 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('amber-spore-bell', 'activate', 520, 340, 'Amber spore bell'),
       device('teal-spore-bell', 'activate', 1710, 330, 'Teal spore bell'),
-      device('crosswind-fan', 'rotate', 2200, 330, 'Align the crosswind fan', { target: 1 }),
-      device('violet-spore-bell', 'activate', 3020, 335, 'Violet spore bell'),
-      device('mooncap-frond', 'toggle', 3650, 340, 'Fold back the mooncap frond'),
-      device('central-bloom', 'activate', 4200, 320, 'Wake the central bloom', { requiresSequence: true })
+      device('crosswind-fan', 'rotate', 2200, 330, 'Align the crosswind fan', {
+        target: 1, requiresDevices: [{ deviceId: 'teal-spore-bell', value: true }],
+        blockedHint: 'Activate the teal spore bell before aligning the crosswind fan.'
+      }),
+      device('violet-spore-bell', 'activate', 3020, 335, 'Violet spore bell', {
+        requiresDevices: [{ deviceId: 'crosswind-fan', value: 1 }],
+        blockedHint: 'Align the crosswind fan to carry the glowfish to the violet bell.'
+      }),
+      device('mooncap-frond', 'toggle', 3650, 340, 'Fold back the mooncap frond', {
+        requiresDevices: [
+          { deviceId: 'violet-spore-bell', value: true },
+          { deviceId: 'crosswind-fan', value: 1 }
+        ],
+        blockedHint: 'Restore all three spore bells and align the crosswind fan first.'
+      }),
+      device('central-bloom', 'activate', 4200, 320, 'Wake the central bloom', {
+        requiresSequence: true, requiresDevices: [{ deviceId: 'mooncap-frond', value: true }],
+        blockedHint: 'Fold back the mooncap frond after restoring the bells.'
+      })
     ],
     schools: [{
       id: 'spore-glowfish',
       x: 330,
       y: 270,
-      speed: 125,
+      speed: 150,
       route: [
         { x: 520, y: 340 },
         { x: 1710, y: 330 },
+        { x: 2200, y: 330 },
         { x: 3020, y: 335 },
+        { x: 3650, y: 340 },
         { x: 4200, y: 320 }
+      ],
+      routeDevices: [
+        'amber-spore-bell', 'teal-spore-bell', 'crosswind-fan',
+        'violet-spore-bell', 'mooncap-frond', 'central-bloom'
       ]
     }],
     currents: [
@@ -247,24 +278,40 @@ export const PUZZLE_LEVELS = Object.freeze({
     sequence: ['spore-pillar-a', 'spore-pillar-b', 'spore-pillar-c'],
     devices: [
       device('tide-valve', 'toggle', 470, 340, 'Open the tide pillar valve'),
-      device('tide-deflector', 'rotate', 1010, 330, 'Align the tide deflector', { target: 1 }),
-      device('tide-receiver', 'activate', 1580, 330, 'Activate the tide pillar receiver'),
-      device('spore-pillar-a', 'activate', 1980, 340, 'First spore pillar'),
+      device('tide-deflector', 'rotate', 1010, 330, 'Align the tide deflector', {
+        target: 1, requiresDevices: [{ deviceId: 'tide-valve', value: true }],
+        blockedHint: 'Open the tide valve before adjusting the deflector.'
+      }),
+      device('tide-receiver', 'receiver', 1580, 330, 'Tide pillar light receiver', { external: true }),
+      device('spore-pillar-a', 'activate', 1980, 340, 'First spore pillar', {
+        requiresDevices: [{ deviceId: 'tide-receiver', value: true }],
+        blockedHint: 'Focus the tide deflector until its beam lights the receiver.'
+      }),
       device('spore-pillar-b', 'activate', 2300, 340, 'Second spore pillar'),
       device('spore-pillar-c', 'activate', 2610, 340, 'Third spore pillar'),
       device('root-seed-stone', 'move', 3190, 350, 'Push the seed stone into its root cradle', {
-        positions: 2,
-        target: 1,
-        pushable: true,
-        w: 52,
-        h: 42,
+        positions: 2, target: 1, pushable: true, w: 52, h: 42,
         bounds: { minX: 3140, maxX: 3470, minY: 300, maxY: 420 },
-        stops: [{ x: 3190, y: 350 }, { x: 3470, y: 350 }]
+        stops: [{ x: 3190, y: 350 }, { x: 3470, y: 350 }],
+        requiresDevices: [
+          { deviceId: 'spore-pillar-a', value: true },
+          { deviceId: 'spore-pillar-b', value: true },
+          { deviceId: 'spore-pillar-c', value: true }
+        ],
+        blockedHint: 'Restore all three root pillars before moving the seed stone.'
       }),
       device('root-cradle', 'plate', 3470, 350, 'Root pillar pressure cradle', {
         w: 104, h: 54, linkedObject: 'root-seed-stone'
       })
     ],
+    lightNetwork: {
+      sources: [{ id: 'tide-lantern', x: 470, y: 205, direction: { x: 540, y: 125 }, maxDistance: 1800 }],
+      mirrors: [{
+        deviceId: 'tide-deflector', x: 1010, y: 330, radius: 26,
+        normals: beamNormals(1, { x: -0.114, y: 0.994 })
+      }],
+      receivers: [{ id: 'tide-receiver', x: 1580, y: 330, radius: 28 }]
+    },
     currents: [
       { x: 620, y: 270, w: 1050, h: 190, vx: 115, vy: -8, when: { deviceId: 'tide-valve', value: true } }
     ],
