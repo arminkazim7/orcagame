@@ -747,7 +747,53 @@ export class PuzzleSystem {
       item.revealMs = 4200;
       revealed += 1;
     }
-    this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: player.x + player.width / 2, y: player.y + player.height / 2, revealed, bossWindowOpened });
+    const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
+    let echoes = 0, relayed = 0;
+    const surfaces = [...(this.echoSurfaces ?? [])].sort((a, b) =>
+      Math.hypot(a.x + a.w / 2 - origin.x, a.y + a.h / 2 - origin.y) -
+      Math.hypot(b.x + b.w / 2 - origin.x, b.y + b.h / 2 - origin.y));
+    for (const surface of surfaces) {
+      const target = { x: surface.x + surface.w / 2, y: surface.y + surface.h / 2 };
+      if (Math.hypot(target.x - origin.x, target.y - origin.y) > range ||
+          this.#echoBlocked(origin, target, surface.id)) continue;
+      const signature = surface.material === 'hollow' ? 'ring' : surface.material === 'absorbing' ? 'damped' : 'sharp';
+      this.echoTraces.push({ x1: origin.x, y1: origin.y, x2: target.x, y2: target.y, signature, remainingMs: surface.material === 'hollow' ? 1800 : 1050 });
+      echoes += 1;
+    }
+    for (const relay of this.echoRelays ?? []) {
+      const relayDevice = this.deviceById.get(relay.deviceId);
+      const relayPosition = this.#position(relayDevice);
+      if (Math.hypot(relayPosition.x - origin.x, relayPosition.y - origin.y) > (relay.range ?? range) ||
+          this.#echoBlocked(origin, relayPosition, null)) continue;
+      for (const receiverId of relay.receiverIds) {
+        const receiver = this.deviceById.get(receiverId);
+        const target = this.#position(receiver);
+        if (Math.hypot(target.x - relayPosition.x, target.y - relayPosition.y) > (relay.range ?? range) ||
+            this.#echoBlocked(relayPosition, target, null)) continue;
+        receiver.revealMs = 4200;
+        this.echoTraces.push({ x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y, signature: 'relay', remainingMs: 2200 });
+        relayed += 1;
+      }
+    }
+    this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: origin.x, y: origin.y, revealed, echoes, relayed, bossWindowOpened });
+  }
+
+  #echoBlocked(from, to, targetId = null) {
+    for (const surface of this.echoSurfaces ?? []) {
+      if (surface.id === targetId || surface.blocksEcho === false) continue;
+      if (surface.material !== 'absorbing' && surface.blocksEcho !== true) continue;
+      const left = surface.x, right = surface.x + surface.w, top = surface.y, bottom = surface.y + surface.h;
+      const dx = to.x - from.x, dy = to.y - from.y;
+      let t0 = 0, t1 = 1, blocked = false;
+      for (const [p, q] of [[-dx, from.x - left], [dx, right - from.x], [-dy, from.y - top], [dy, bottom - from.y]]) {
+        if (p === 0) { if (q < 0) blocked = true; continue; }
+        const t = q / p;
+        if (p < 0) t0 = Math.max(t0, t);
+        else t1 = Math.min(t1, t);
+      }
+      if (!blocked && t0 <= t1 && t0 <= 1 && t1 >= 0) return true;
+    }
+    return false;
   }
 
   #updateSchools(dt, actors = []) {
