@@ -18,7 +18,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     }],
     devices: [
       device('outer-bud', 'activate', 620, 385, 'Outer coral bud'),
-      device('bubble-vent', 'activate', 1120, 430, 'Wake the bubble geyser'),
+      device('bubble-vent', 'activate', 1400, 430, 'Wake the bubble geyser'),
       device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery'),
       device('nursery-bud', 'activate', 2130, 395, 'Nursery coral bud'),
       device('reef-anemone', 'activate', 3020, 255, 'Wake the reef anemone'),
@@ -26,7 +26,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     currents: [
       { x: 680, y: 245, w: 760, h: 180, vx: 82, vy: -18, when: { deviceId: 'outer-bud', value: true } },
-      { x: 1015, y: 405, w: 260, h: 75, vx: 0, vy: -2100, when: { deviceId: 'bubble-vent', value: true } },
+      { x: 1270, y: 355, w: 260, h: 125, vx: 0, vy: -2100, when: { deviceId: 'bubble-vent', value: true } },
       { x: 1540, y: 250, w: 520, h: 190, vx: 62, vy: 24, when: { deviceId: 'shell-organism', value: true } },
       { x: 2170, y: 245, w: 770, h: 190, vx: 88, vy: -18, when: { deviceId: 'nursery-bud', value: true } },
       { x: 3070, y: 250, w: 760, h: 190, vx: 66, vy: 24, when: { deviceId: 'reef-anemone', value: true } }
