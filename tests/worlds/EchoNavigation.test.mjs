@@ -162,9 +162,9 @@ test('sonar trace rendering buffer stays bounded during rapid repeated pulses', 
   });
   for (let index = 0; index < 300; index += 1) {
     h.controls.sonar = true;
-    h.tick();
+    h.puzzle.update(0, [{ index: 0, player: h.player, input: h.controls }]);
     h.controls.sonar = false;
-    h.tick();
+    h.puzzle.update(0, [{ index: 0, player: h.player, input: h.controls }]);
   }
   assert.equal(h.puzzle.echoTraces.length, 256);
 });
