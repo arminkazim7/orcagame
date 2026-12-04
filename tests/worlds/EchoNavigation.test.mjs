@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+
+function createHarness(config) {
+  const events = [];
+  const puzzle = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzle.start(config);
+  const controls = { sonar: false, interact: false, isDown(action) { return this[action] === true; } };
+  const player = { x: 0, y: 0, width: 30, height: 24 };
+  const tick = () => puzzle.update(1 / 60, [{ index: 0, player, input: controls }]);
+  return { puzzle, events, controls, player, tick };
+}
+
+test('sonar produces distinct sharp, resonant and damped acoustic signatures', () => {
+  const h = createHarness({
+    id: 'echo-material-test',
+    sonarRange: 500,
+    devices: [],
+    echoSurfaces: [
+      { id: 'stone', x: 80, y: 0, w: 30, h: 30, material: 'stone' },
+      { id: 'hollow', x: 140, y: 0, w: 30, h: 30, material: 'hollow' },
+      { id: 'absorber', x: 220, y: 0, w: 30, h: 30, material: 'absorbing' }
+    ]
+  });
+  h.tick();
+  h.controls.sonar = true;
+  h.tick();
+  assert.deepEqual(new Set(h.puzzle.echoTraces.map(trace => trace.signature)), new Set(['sharp', 'ring', 'damped']));
+  const pulse = h.events.find(event => event.name === 'puzzle.sonar');
+  assert.equal(pulse.payload.echoes, 3);
+});
+
+test('absorbing rock blocks a relay until the resonant crystal is moved around it', () => {
+  const h = createHarness({
+    id: 'echo-relay-test',
+    sonarRange: 240,
+    devices: [
+      {
+        id: 'crystal', type: 'move', x: 120, y: 60, label: 'Resonant crystal',
+        pushable: true, resonant: true, positions: 2,
+        stops: [{ x: 120, y: 60 }, { x: 160, y: 60 }]
+      },
+      { id: 'receiver', type: 'activate', x: 260, y: 12, label: 'Remote receiver', hidden: true }
+    ],
+    echoSurfaces: [{ id: 'wall', x: 185, y: -20, w: 25, h: 50, material: 'absorbing' }],
+    echoRelays: [{ id: 'crystal-link', deviceId: 'crystal', receiverIds: ['receiver'], range: 240 }]
+  });
+  h.tick();
+  h.controls.sonar = true;
+  h.tick();
+  assert.equal(h.puzzle.devices.find(item => item.id === 'receiver').revealMs, 0);
+  h.controls.sonar = false;
+  h.tick();
+  h.puzzle.objectPositions.set('crystal', { x: 160, y: 60 });
+  h.controls.sonar = true;
+  h.tick();
+  assert.ok(h.puzzle.devices.find(item => item.id === 'receiver').revealMs > 0);
+  assert.ok(h.events.some(event => event.name === 'puzzle.sonar' && event.payload.relayed === 1));
+  assert.ok(h.puzzle.echoTraces.some(trace => trace.signature === 'relay'));
+});
+
+test('echo relay definitions require a marked resonant pushable and real receivers', () => {
+  assert.throws(() => {
+    const puzzle = new PuzzleSystem();
+    puzzle.start({
+      id: 'invalid-relay',
+      devices: [
+        { id: 'stone', type: 'move', x: 0, y: 0, pushable: true },
+        { id: 'receiver', type: 'activate', x: 100, y: 0 }
+      ],
+      echoRelays: [{ id: 'bad-link', deviceId: 'stone', receiverIds: ['receiver'] }]
+    });
+  }, /Invalid echo relay definition/);
+});
+
+test('acoustic surface definitions reject unsupported materials and invalid bounds', () => {
+  assert.throws(() => {
+    const puzzle = new PuzzleSystem();
+    puzzle.start({
+      id: 'invalid-acoustic-surface',
+      devices: [],
+      echoSurfaces: [{ id: 'unknown', x: 0, y: 0, w: 20, h: 20, material: 'glass' }]
+    });
+  }, /Invalid acoustic surface definition/);
+});
