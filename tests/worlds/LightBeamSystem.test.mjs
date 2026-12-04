@@ -80,3 +80,29 @@ test('Forgotten Entrance routes all three authored rays into their receivers and
   assert.deepEqual(result.receivers.map(receiver => receiver.active), [true, false, true]);
   assert.equal(result.receivers[1].active, false, 'a misaligned mirror leaves its receiver dark');
 });
+
+test('all migrated campaign light networks reach their authored receivers only at target mirror states', () => {
+  for (const number of [4, 6, 13, 15, 18, 19, 20, 21]) {
+    const level = createLevel(number);
+    const network = level.puzzle.lightNetwork;
+    assert.ok(network, `level ${number} has a live light network`);
+    const states = new Map(level.puzzle.devices.map(device => [
+      device.id,
+      device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+    ]));
+    for (const mirror of network.mirrors) {
+      states.set(mirror.deviceId, level.puzzle.devices.find(device => device.id === mirror.deviceId).target);
+    }
+
+    const system = new LightBeamSystem();
+    system.configure(network, level.platforms);
+    const aligned = system.update(states);
+    assert.deepEqual(aligned.receivers.map(receiver => receiver.active), network.receivers.map(() => true), `level ${number} all receivers light`);
+
+    const firstMirror = network.mirrors[0];
+    const target = states.get(firstMirror.deviceId);
+    states.set(firstMirror.deviceId, (target + 1) % 4);
+    const misaligned = system.update(states);
+    assert.ok(misaligned.receivers.some(receiver => !receiver.active), `level ${number} loses a receiver when a mirror turns away`);
+  }
+});
