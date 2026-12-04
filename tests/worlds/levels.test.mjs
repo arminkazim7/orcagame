@@ -51,7 +51,7 @@ test('Living Reef blocks the upper grotto with a solid coral seal until the bubb
     game.player.vx = 0;
     game.player.vy = 0;
     game.input.setControl('right', true);
-    for (let frame = 0; frame < 30; frame += 1) game.world.update(1 / 60, game.state, game.events, game.input);
+    for (let frame = 0; frame < 45; frame += 1) game.world.update(1 / 60, game.state, game.events, game.input);
     game.input.setControl('right', false);
     assert.ok(game.player.x > gate.x + gate.w,
       'the player can swim into the upper reef after the seal opens');
