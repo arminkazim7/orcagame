@@ -141,13 +141,13 @@ const refractedNetwork = {
   prisms: [{
     id: 'ice-prism', x: 100, y: 0, radius: 12,
     outputs: [
-      { angle: -0.25, color: 'cyan', intensity: 0.6 },
-      { angle: 0.25, color: 'amber', intensity: 0.4 }
+      { angle: -0.25, color: '#62e7ff', intensity: 0.6 },
+      { angle: 0.25, color: '#ffb45e', intensity: 0.4 }
     ]
   }],
   receivers: [
-    { id: 'cyan-receiver', x: 260, y: -42, radius: 18, color: 'cyan' },
-    { id: 'amber-receiver', x: 260, y: 42, radius: 18, color: 'amber' }
+    { id: 'cyan-receiver', x: 260, y: -42, radius: 18, color: '#62e7ff' },
+    { id: 'amber-receiver', x: 260, y: 42, radius: 18, color: '#ffb45e' }
   ]
 };
 
@@ -156,7 +156,7 @@ test('a refraction prism deterministically splits a beam into coloured branches'
   assert.equal(result.segments[0].hitType, 'prism');
   assert.equal(result.segments[0].hitId, 'ice-prism');
   assert.equal(result.receivers.map(receiver => receiver.active).filter(Boolean).length, 2);
-  assert.deepEqual(result.segments.filter(segment => segment.hitType === 'receiver').map(segment => segment.color).sort(), ['amber', 'cyan']);
+  assert.deepEqual(result.segments.filter(segment => segment.hitType === 'receiver').map(segment => segment.color).sort(), ['#62e7ff', '#ffb45e']);
   assert.deepEqual(result.segments.filter(segment => segment.hitType === 'receiver').map(segment => segment.intensity).sort(), [0.4, 0.6]);
 });
 
@@ -165,7 +165,7 @@ test('a colour-specific receiver rejects the wrong refracted wavelength', () => 
     ...refractedNetwork,
     receivers: [
       { id: 'cyan-receiver', x: 260, y: -42, radius: 18, color: 'cyan' },
-      { id: 'amber-only', x: 260, y: 42, radius: 18, color: 'violet' }
+      { id: 'amber-only', x: 260, y: 42, radius: 18, color: '#bd8cff' }
     ]
   };
   const result = traceLightNetwork(network, new Map());
