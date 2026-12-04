@@ -17,6 +17,14 @@
 **World identity:** A living reef that responds to the orca. The player learns to read and influence biological systems. Palette and art should feel warm, colourful, welcoming, and increasingly ancient toward the heart of the reef.
 
 **Puzzle vocabulary:** responsive coral, shell organisms, glowing fish, anemone switches, living gates, simple water currents.
+**Combined mechanic set — existing mechanics plus proposed addition**
+
+- **Existing:** responsive coral buds and gates; shell organisms; anemone switches; glowing-fish schools; simple, conditionally activated current volumes; persistent puzzle-device states. The runtime already applies basic current forces to players and configured pushable puzzle objects.
+- **New addition — Current Surfing (proposed, not implemented):** an orca inside a surf-enabled current can catch its direction and gain a controllable speed bonus while swimming with the flow. Swimming across or against the flow remains possible, so a current guides rather than takes control away from the player. Flow lanes should carry readable visual streams and lead to shortcuts, higher routes or optional secrets.
+- **How they combine:** coral and anemone interactions open or redirect current lanes; the player rides the resulting flow to reach the next living mechanism. Glowfish routes may visually echo the flow, but creature movement must not be assumed to receive current forces until that support is implemented.
+- **Level rollout:** Level 1 teaches one gentle, wide current after the first coral bloom; Level 2 asks the player to choose and ride between anemone-controlled channels while guiding the school; Level 3 combines alternate current routes with the Tide Heart and a safe, telegraphed Coral Warden vulnerability opportunity.
+- **Required implementation changes:** extend current definitions with opt-in surfing parameters; expose the active current vector to each player; let OrcaPhysics apply a direction-aligned swim-speed bonus while preserving counter-steering; clear flow state immediately on leaving a field or changing levels; add current-stream rendering feedback and deterministic tests for entry, exit, aligned/opposed input, overlapping fields and co-op. Keep basic non-surf currents backward-compatible.
+
 
 ### Level 1 — The Living Reef
 **Role:** Introduce the idea that the reef is alive and that the player's actions can change its shape.
@@ -88,6 +96,14 @@
 **World identity:** An ancient submerged archive built around mechanical cause and effect. The player learns to manipulate physical objects and route light/water through interconnected chambers. The palette shifts to sandstone, bronze, and deep blue.
 
 **Puzzle vocabulary:** rotatable statues, movable stone blocks, mirrors/prisms, sluice gates, water channels, pressure plates, ancient glyphs.
+**Combined mechanic set — existing mechanics plus proposed addition**
+
+- **Existing:** rotatable guardian statues and mirrors; movable stone blocks and weights; reflected light-beam routes and receivers; sluice gates and water channels; pressure plates; ancient glyphs and mechanical traps.
+- **New addition — Magnetic Field Control (proposed, not implemented):** the player activates an ancient magnetic relic and switches between attraction and repulsion. Only clearly marked metal objects respond. The field has a readable radius, limited force and a short cooldown; it must not pull every stone object or disturb unrelated puzzle devices.
+- **How they combine:** magnetic bronze/iron relics become movable puzzle pieces. They can be drawn onto pressure plates, pushed away to clear a blocked path, or positioned as intermediate anchors for a light or water-routing puzzle. Existing stone weights remain governed by their current pushable rules.
+- **Level rollout:** Level 4 safely introduces one small metal relic and a single polarity change; Level 5 combines magnetic object placement with a sluice/current route and a pressure cradle; Level 6 asks the player to alternate attraction and repulsion across the Weight Gallery, Observatory and Flooded Engine before the Colossus encounter.
+- **Required implementation changes:** add data-authored magnetic capability, polarity, range and force limits to eligible objects; add an ability/input and cooldown state; apply forces through the shared environmental-force path; preserve bounds, collision and plate identity; render field radius and polarity cues; include save/restore rules and tests for polarity, range, blocked objects, co-op and objects settling safely. Do not infer magnetic behaviour from object appearance alone.
+
 
 ### Level 4 — Forgotten Entrance
 **Role:** Teach spatial manipulation and observation through a compact temple approach.
@@ -160,6 +176,14 @@
 **World identity:** An abyssal environment where visibility and information are the puzzle. The player learns to use sound/sonar, bioluminescent signals, and safe navigation through darkness. Use strong silhouettes, sparse points of light, and a sense of scale.
 
 **Puzzle vocabulary:** sonar pulses, echo receivers, resonant crystals, sound-blocking stone, light beacons, safe/unsafe current lanes.
+**Combined mechanic set — existing mechanics plus proposed addition**
+
+- **Existing:** radial sonar pulses; temporary reveals of hidden devices and geometry; echo receivers; movable resonant crystals; sound-blocking stone; light beacons; safe and unsafe current lanes.
+- **New addition — Advanced Echo Navigation (proposed, not implemented):** sonar should communicate more than “hidden object nearby”. Different authored surfaces return distinct readable signatures: a sharp return for solid stone, a longer/ringing return for a hollow chamber, and a weak or absent return behind sound-absorbing rock. Resonant crystals can relay a pulse around a dead zone. Feedback must use shape, timing and audio as well as colour.
+- **How they combine:** the player uses existing sonar reveals to find devices, then interprets echo signatures to infer which way a concealed passage continues. Crystal placement changes which receivers or chambers can be heard; currents and light beacons provide orientation once the route is found.
+- **Level rollout:** Level 7 introduces two contrasting echo materials in a safe chamber; Level 8 combines echo mapping with sonar-revealed channels and repeating vent phases; Level 9 uses multiple echo relays to locate the final anchor and offers an echo-based opening during the Abyss guardian encounter.
+- **Required implementation changes:** add optional, data-driven acoustic surfaces/signatures; add a bounded pulse propagation or simplified line-of-sight query with deterministic response timing; connect relays to receivers; render a short-lived world-space echo trace; provide distinct audio/visual cues; test occlusion, relay placement, reveal expiry, accessibility and performance. Preserve the existing sonar reveal behaviour and unlimited/generous pulse availability.
+
 
 ### Level 7 — Echo Caverns
 **Role:** Introduce sonar as a way to reveal hidden geometry and communicate with the environment.
