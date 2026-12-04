@@ -48,11 +48,25 @@ export function chooseEnemyState(e) {
   return e.type === 'walker' || e.type === 'flyer' || e.type === 'clownfish' || e.type === 'angelfish' ? 'move' : 'idle';
 }
 
+// Each world tints its enemies (a canvas filter on the shared sheet, so no extra art) and hard mode looks fiercer.
+const WORLD_FILTERS = ['', 'hue-rotate(45deg)', 'hue-rotate(165deg)', 'hue-rotate(-35deg) saturate(.9)', 'hue-rotate(205deg)', 'hue-rotate(95deg) saturate(1.1)', 'hue-rotate(-65deg)'];
+const HARD_FILTER = 'saturate(1.35) contrast(1.1)';
+
+export function enemyFilter(e) {
+  const world = WORLD_FILTERS[Math.max(0, Math.floor(((e.level ?? 1) - 1) / 3))] ?? '';
+  return [world, e.difficultyKey === 'hard' ? HARD_FILTER : ''].filter(Boolean).join(' ') || 'none';
+}
+
 /** Draws at the enemy centre (the caller has translated there and mirrored for facing). False = use the procedural art. */
 export function drawEnemySprite(g, e) {
   const id = `enemy:${e.type}`;
   const manifest = getCharacterSprites(id);
   if (!manifest) return false;
   const size = Math.max(e.w, e.h) * (manifest.drawScale ?? ENEMY_DRAW_SCALE);
-  return drawCharacterSprite(g, id, -size / 2, -size / 2, size, size, { state: resolveEnemyState(manifest, chooseEnemyState(e)), time: e.t ?? 0 });
+  const filter = enemyFilter(e);
+  const tinted = filter !== 'none' && 'filter' in g;
+  if (tinted) { g.save(); g.filter = filter; }
+  const drawn = drawCharacterSprite(g, id, -size / 2, -size / 2, size, size, { state: resolveEnemyState(manifest, chooseEnemyState(e)), time: e.t ?? 0 });
+  if (tinted) g.restore();
+  return drawn;
 }

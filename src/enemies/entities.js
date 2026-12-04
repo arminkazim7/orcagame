@@ -6,7 +6,7 @@ import { getDifficulty } from './difficulty.js';
 export function createEnemy(type, x, y, { level = 1, difficulty = 'easy', platform = null, rng = Math.random, idFactory = () => 0 } = {}) {
   const d = getDifficulty(difficulty);
   const base = {
-    id: idFactory(), type, x, y, vx: 0, vy: 0, dead: false, hitFlash: 0, touchCooldown: 0,
+    id: idFactory(), type, x, y, level, vx: 0, vy: 0, dead: false, hitFlash: 0, touchCooldown: 0,
     t: rng() * Math.PI * 2, difficultyKey: difficulty,
     palette: {
       walker: '#7a4fd0', flyer: '#c94f9e', shooter: '#4fae5c',

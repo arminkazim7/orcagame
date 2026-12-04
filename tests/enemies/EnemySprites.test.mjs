@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseEnemyState, resolveEnemyState, ENEMY_STATES, drawEnemySprite } from '../../src/enemies/EnemySprites.js';
+import { enemyFilter, chooseEnemyState, resolveEnemyState, ENEMY_STATES, drawEnemySprite } from '../../src/enemies/EnemySprites.js';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { getCharacterSprites } from '../../src/player/CharacterSprites.js';
@@ -44,3 +44,10 @@ for (const type of Object.keys(DESIGNS)) {
     assert.equal(text, sheetFor(type), 'sheet is out of date: run node src/assets/enemies/generate-sheets.mjs');
   });
 }
+
+test('worlds tint enemies and hard mode sharpens them, without changing world 1 on easy', () => {
+  assert.equal(enemyFilter(createEnemy('walker', 0, 0, { level: 1 })), 'none');
+  assert.match(enemyFilter(createEnemy('walker', 0, 0, { level: 4 })), /hue-rotate/);
+  assert.notEqual(enemyFilter(createEnemy('walker', 0, 0, { level: 4 })), enemyFilter(createEnemy('walker', 0, 0, { level: 7 })));
+  assert.match(enemyFilter(createEnemy('walker', 0, 0, { level: 1, difficulty: 'hard' })), /saturate/);
+});
