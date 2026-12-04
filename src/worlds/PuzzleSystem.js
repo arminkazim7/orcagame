@@ -479,11 +479,13 @@ export class PuzzleSystem {
     this.sonarHeld = new Map();
     this.nearby = null;
     this.elapsedMs = 0;
+    this.echoTraces = [];
   }
 
   start(config = null) {
     this.config = config;
     this.elapsedMs = 0;
+    this.echoTraces = [];
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -561,6 +563,36 @@ export class PuzzleSystem {
     }
     this.magneticFields = magneticFields;
 
+    const acousticSurfaces = config?.echoSurfaces ?? [];
+    const surfaceIds = new Set();
+    if (!Array.isArray(acousticSurfaces) || acousticSurfaces.some(surface => {
+      const invalid = !surface || typeof surface !== 'object' ||
+        !surface.id || surfaceIds.has(surface.id) ||
+        !['stone', 'hollow', 'absorbing'].includes(surface.material) ||
+        !Number.isFinite(surface.x) || !Number.isFinite(surface.y) ||
+        !Number.isFinite(surface.w) || surface.w <= 0 ||
+        !Number.isFinite(surface.h) || surface.h <= 0;
+      if (!invalid) surfaceIds.add(surface.id);
+      return invalid;
+    })) throw new TypeError('Invalid acoustic surface definition');
+
+    const echoRelays = config?.echoRelays ?? [];
+    const relayIds = new Set();
+    if (!Array.isArray(echoRelays) || echoRelays.some(relay => {
+      const target = relay && deviceById.get(relay.deviceId);
+      const invalid = !relay || typeof relay !== 'object' ||
+        !relay.id || relayIds.has(relay.id) ||
+        !target?.pushable || target.resonant !== true ||
+        !Array.isArray(relay.receiverIds) || relay.receiverIds.length === 0 ||
+        new Set(relay.receiverIds).size !== relay.receiverIds.length ||
+        relay.receiverIds.some(id => !deviceById.has(id)) ||
+        (relay.range != null && (!Number.isFinite(relay.range) || relay.range <= 0 || relay.range > 1200));
+      if (!invalid) relayIds.add(relay.id);
+      return invalid;
+    })) throw new TypeError('Invalid echo relay definition');
+    this.echoSurfaces = acousticSurfaces;
+    this.echoRelays = echoRelays;
+
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.nearby = null;
@@ -595,6 +627,7 @@ export class PuzzleSystem {
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
     }
     this.elapsedMs += dt * 1000;
+    this.echoTraces = this.echoTraces.map(trace => ({ ...trace, remainingMs: trace.remainingMs - dt * 1000 })).filter(trace => trace.remainingMs > 0);
     for (const item of this.devices) {
       item.revealMs = Math.max(0, item.revealMs - dt * 1000);
       item.pulseMs = Math.max(0, (item.pulseMs ?? 0) - dt * 1000);
