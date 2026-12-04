@@ -772,6 +772,9 @@ test('Roots of Yggdrasil seats two distinct root weights and preserves both in a
   assert.equal(h.puzzles.states.get('west-root-plate'), true);
   assert.equal(h.puzzles.states.get('east-root-weight'), 1);
   assert.equal(h.puzzles.states.get('east-root-plate'), true);
+  interactAt(h, 4150, 335);
+  interactAt(h, 4150, 335);
+  assert.equal(h.puzzles.states.get('world-tree-mirror'), 2);
   assert.equal(h.puzzles.isComplete(), true);
   const saved = h.puzzles.serialize();
   const restored = new PuzzleSystem();
