@@ -37,13 +37,13 @@ test('absorbing rock blocks a relay until the resonant crystal is moved around i
     sonarRange: 240,
     devices: [
       {
-        id: 'crystal', type: 'move', x: 120, y: 60, label: 'Resonant crystal',
+        id: 'crystal', type: 'move', x: 120, y: 12, label: 'Resonant crystal',
         pushable: true, resonant: true, positions: 2,
-        stops: [{ x: 120, y: 60 }, { x: 160, y: 60 }]
+        stops: [{ x: 120, y: 12 }, { x: 160, y: 60 }]
       },
       { id: 'receiver', type: 'activate', x: 260, y: 12, label: 'Remote receiver', hidden: true }
     ],
-    echoSurfaces: [{ id: 'wall', x: 185, y: -20, w: 25, h: 50, material: 'absorbing' }],
+    echoSurfaces: [{ id: 'wall', x: 185, y: 0, w: 15, h: 40, material: 'absorbing' }],
     echoRelays: [{ id: 'crystal-link', deviceId: 'crystal', receiverIds: ['receiver'], range: 240 }]
   });
   h.tick();
