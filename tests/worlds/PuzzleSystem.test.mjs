@@ -265,12 +265,17 @@ test('Frozen Labyrinth uses sonar discovery before the mirror chain can complete
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.requiredDeviceId === 'shore-mirror'));
   interactAt(h, 700, 340);
   for (let turn = 0; turn < 3; turn += 1) interactAt(h, 2130, 335);
-  interactAt(h, 2820, 330);
-  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 3980, 335);
-  assert.equal(h.puzzles.states.get('shore-mirror'), 1);
-  assert.equal(h.puzzles.states.get('blue-mirror'), 3);
-  assert.equal(h.puzzles.states.get('aurora-mirror'), 2);
-  assert.equal(h.puzzles.isComplete(), true);
+
+  const saved = h.puzzles.serialize();
+  const resumed = harness(PUZZLE_LEVELS[13]);
+  assert.equal(resumed.puzzles.restore(saved), true, 'mirror alignment survives a save');
+  interactAt(resumed, 2820, 330);
+  for (let turn = 0; turn < 2; turn += 1) interactAt(resumed, 3980, 335);
+  assert.equal(resumed.puzzles.states.get('shore-mirror'), 1);
+  assert.equal(resumed.puzzles.states.get('blue-mirror'), 3);
+  assert.equal(resumed.puzzles.states.get('hidden-frost-receiver'), true);
+  assert.equal(resumed.puzzles.states.get('aurora-mirror'), 2);
+  assert.equal(resumed.puzzles.isComplete(), true);
 });
 
 test('Drifting Ice Fields routes three separate floes into their own linked moorings', () => {
