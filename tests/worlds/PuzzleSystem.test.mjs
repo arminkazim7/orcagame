@@ -408,24 +408,26 @@ function interactAt(h, x, y) {
   h.tick();
 }
 
-test('Living Reef teaches the bubble geyser lift and rewards reaching its upper perch', () => {
-  const h = harness(createLevel(1).puzzle);
+test('Living Reef opens a physically sealed upper grotto after awakening the bubble gate', () => {
   const level = createLevel(1);
+  const h = harness(level.puzzle);
 
+  assert.equal(level.puzzle.gates.length, 1);
+  assert.deepEqual(level.puzzle.gates[0].when, { deviceId: 'bubble-vent', value: true });
+  assert.ok(level.platforms.some(platform => platform.id === 'bubble-perch'));
+  assert.ok(level.platforms.some(platform => platform.id === 'upper-reef-crown'));
+  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1840 && item.y === 230),
+    'the sealed upper grotto contains a reward on its crown ledge');
+
+  interactAt(h, 850, 430);
+  assert.equal(h.puzzles.states.get('bubble-vent'), false, 'the gate switch waits for the first bloom');
   interactAt(h, 620, 385);
   assert.equal(h.puzzles.states.get('outer-bud'), true);
-  interactAt(h, 1400, 430);
-  assert.equal(h.puzzles.states.get('bubble-vent'), true);
-
-  h.player.x = 1385;
-  h.player.y = 418;
-  h.player.vx = 0;
-  h.player.vy = 0;
-  h.tick();
-  assert.ok(h.player.vy < 0, 'the activated bubble geyser pushes the player upward');
-  assert.ok(level.platforms.some(platform => platform.id === 'bubble-perch'));
-  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1660),
-    'the high perch contains an extra krill reward');
+  interactAt(h, 850, 430);
+  assert.equal(h.puzzles.states.get('bubble-vent'), true, 'the bubble mechanism opens the passage');
+  assert.equal(level.puzzle.gates[0].when.deviceId, 'bubble-vent');
+  assert.equal(level.puzzle.currents.some(current => current.when?.deviceId === 'bubble-vent'), false,
+    'the switch changes world access rather than adding a redundant upward push');
 
   for (const [x, y] of [[1510, 260], [2130, 395], [3020, 255], [3900, 375]]) interactAt(h, x, y);
   assert.equal(h.puzzles.isComplete(), true);
