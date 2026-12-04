@@ -27,6 +27,29 @@ test('activating a nearby device completes a puzzle-gated objective', () => {
   assert.ok(h.events.some(event => event.name === 'puzzle.completed'));
 });
 
+test('external puzzle receivers are non-interactable and gate completion from traced state', () => {
+  const config = {
+    id: 'beam-receiver-test',
+    devices: [
+      { id: 'mirror', type: 'rotate', x: 45, y: 12, label: 'Mirror' },
+      { id: 'receiver', type: 'receiver', x: 45, y: 12, label: 'Receiver', external: true }
+    ],
+    required: [{ deviceId: 'receiver', value: true }]
+  };
+  const h = harness(config);
+  h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('receiver'), false, 'players cannot manually activate an external receiver');
+  assert.equal(h.puzzles.isComplete(), false);
+  assert.equal(h.puzzles.setExternalState('receiver', true), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.states.get('receiver'), true);
+});
+
 test('toggle and movable devices cycle predictably and survive save/restore', () => {
   const config = {
     id: 'archive-test',
