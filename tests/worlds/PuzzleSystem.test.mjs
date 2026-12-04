@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 import { LightBeamSystem } from '../../src/worlds/LightBeamSystem.js';
 import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
-import { createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
+import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 
 function harness(config) {
   const events = [];
@@ -407,6 +407,85 @@ function interactAt(h, x, y) {
   h.controls.interact = false;
   h.tick();
 }
+
+test('Living Reef teaches the bubble geyser lift and rewards reaching its upper perch', () => {
+  const h = harness(createLevel(1).puzzle);
+  const level = createLevel(1);
+
+  interactAt(h, 620, 385);
+  assert.equal(h.puzzles.states.get('outer-bud'), true);
+  interactAt(h, 1120, 430);
+  assert.equal(h.puzzles.states.get('bubble-vent'), true);
+
+  h.player.x = 1105;
+  h.player.y = 418;
+  h.player.vx = 0;
+  h.player.vy = 0;
+  h.tick();
+  assert.ok(h.player.vy < 0, 'the activated bubble geyser pushes the player upward');
+  assert.ok(level.platforms.some(platform => platform.id === 'bubble-perch'));
+  assert.ok(level.collectibles.some(item => item.type === 'powerup' && item.powerUp === 'golden-krill' && item.x === 1140),
+    'the high perch contains an extra krill reward');
+
+  for (const [x, y] of [[1510, 260], [2130, 395], [3020, 255], [3900, 375]]) interactAt(h, x, y);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Anemone Gardens uses the pearl shell as a pressure-plate key and opens a crossing current', () => {
+  const h = harness(createLevel(2).puzzle);
+  interactAt(h, 700, 390);
+  interactAt(h, 2100, 255);
+  assert.equal(h.puzzles.sequenceProgress, 2);
+
+  pushObjectToStop(h, 'garden-shell-weight', 220);
+  assert.equal(h.puzzles.states.get('garden-shell-weight'), 2);
+  assert.equal(h.puzzles.states.get('shell-plate'), true, 'the shell activates its linked pressure plate');
+  assert.equal(h.puzzles.schools[0].route.length, 5);
+  assert.deepEqual(h.puzzles.schools[0].routeDevices, [
+    'blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern'
+  ]);
+
+  h.player.x = 2650;
+  h.player.y = 410;
+  h.player.vx = 0;
+  h.player.vy = 0;
+  h.tick();
+  assert.ok(h.player.vx > 0 && h.player.vy < 0, 'the open current carries the player across the sharp-shell gap');
+
+  interactAt(h, 3300, 390);
+  interactAt(h, 4100, 270);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('Heart of the Reef teaches sonar discovery before the hidden echo shell unlocks the final heart', () => {
+  const h = harness(createLevel(3).puzzle);
+  interactAt(h, 820, 260);
+  interactAt(h, 2250, 390);
+
+  interactAt(h, 3650, 265);
+  assert.equal(h.puzzles.states.get('root-heart'), false, 'the root heart is locked before the echo shell is restored');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /echo shell/i.test(event.payload.message)));
+
+  h.player.x = 3040 - h.player.width / 2;
+  h.player.y = 340 - h.player.height / 2;
+  h.controls.sonar = true;
+  h.tick();
+  h.controls.sonar = false;
+  h.tick();
+  const echoShell = h.puzzles.devices.find(item => item.id === 'deep-echo-shell');
+  assert.ok(echoShell.revealMs > 0, 'sonar reveals the hidden echo shell in the reef passage');
+
+  interactAt(h, 3040, 340);
+  assert.equal(h.puzzles.states.get('deep-echo-shell'), true);
+  interactAt(h, 3650, 265);
+  assert.equal(h.puzzles.isComplete(), true);
+
+  h.controls.sonar = true;
+  h.tick();
+  assert.equal(h.puzzles.isBossVulnerable(), true, 'sonar still exposes the Warden core after the expanded puzzle');
+});
+
+
 
 test('Flooded Archives requires the player to push its weight into the east current before the cradle can activate', () => {
   const h = harness(PUZZLE_LEVELS[5]);
