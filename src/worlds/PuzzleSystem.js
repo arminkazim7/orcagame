@@ -22,11 +22,13 @@ export class PuzzleSystem {
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
     this.nearby = null;
+    this.elapsedMs = 0;
   }
 
   start(config = null) {
     this.config = config;
-    this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0 }));
+    this.elapsedMs = 0;
+    this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(item.type) ? false : 0)]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
@@ -88,7 +90,11 @@ export class PuzzleSystem {
       const elapsed = this.phaseTimes.get(phase.id) ?? 0;
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
     }
-    for (const item of this.devices) item.revealMs = Math.max(0, item.revealMs - dt * 1000);
+    this.elapsedMs += dt * 1000;
+    for (const item of this.devices) {
+      item.revealMs = Math.max(0, item.revealMs - dt * 1000);
+      item.pulseMs = Math.max(0, (item.pulseMs ?? 0) - dt * 1000);
+    }
     this.nearby = null;
     this.#updateSchools(dt);
     for (const actor of actors) {
@@ -179,6 +185,7 @@ export class PuzzleSystem {
     else if (item.type === 'activate') this.states.set(item.id, true);
     else if (item.type === 'rotate') this.states.set(item.id, (this.states.get(item.id) + 1) % 4);
     else if (item.type === 'move') this.states.set(item.id, (this.states.get(item.id) + 1) % (item.positions ?? item.stops?.length ?? 3));
+    item.pulseMs = 1250;
     this.events?.emit?.('puzzle.deviceChanged', { puzzleId: this.config.id, deviceId: item.id, state: this.states.get(item.id) });
     this.#refreshCompletion(true);
   }
@@ -404,25 +411,114 @@ export class PuzzleSystem {
       }
       ctx.restore();
     }
+    const livingReef = this.config.id === 'living-reef';
+    if (livingReef) {
+      const blooms = this.devices.filter(item => (this.config.required ?? []).some(required => required.deviceId === item.id));
+      const points = [...blooms.map(item => this.#position(item)), ...(this.config.gateTarget ? [this.config.gateTarget] : [])];
+      ctx.save();
+      for (let index = 0; index < points.length - 1; index += 1) {
+        const from = points[index], to = points[index + 1];
+        const lit = index < blooms.length && this.states.get(blooms[index].id) === true;
+        const dx = to.x - from.x;
+        const control1 = { x: from.x + dx * 0.34, y: from.y - 62 };
+        const control2 = { x: from.x + dx * 0.68, y: to.y - 62 };
+        ctx.globalAlpha = lit ? 0.78 : 0.13;
+        ctx.strokeStyle = lit ? '#8df4d5' : '#9bc9c1';
+        ctx.lineWidth = lit ? 5 : 2;
+        ctx.shadowColor = '#8df4d5';
+        ctx.shadowBlur = lit ? 15 : 0;
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.bezierCurveTo(control1.x, control1.y, control2.x, control2.y, to.x, to.y);
+        ctx.stroke();
+        if (lit) {
+          const progress = (this.elapsedMs % 1500) / 1500;
+          for (let dot = 0; dot < 3; dot += 1) {
+            const t = (progress + dot / 3) % 1;
+            const inverse = 1 - t;
+            const x = inverse ** 3 * from.x + 3 * inverse ** 2 * t * control1.x +
+              3 * inverse * t ** 2 * control2.x + t ** 3 * to.x;
+            const y = inverse ** 3 * from.y + 3 * inverse ** 2 * t * control1.y +
+              3 * inverse * t ** 2 * control2.y + t ** 3 * to.y;
+            ctx.globalAlpha = 0.95;
+            ctx.fillStyle = '#d8fff1';
+            ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
     for (const item of this.devices) {
       if (!this.#visible(item)) continue;
       const state = this.states.get(item.id), position = this.#position(item);
       const active = state === true || (typeof state === 'number' && state === (item.target ?? 1));
+      const sequenceIndex = this.config.sequence?.indexOf(item.id) ?? -1;
+      const waitingForSequence = sequenceIndex >= 0 && sequenceIndex === this.sequenceProgress && !active;
       const color = active ? '#8df4c7' : '#f5c879';
+      const pulse = Math.min(1, (item.pulseMs ?? 0) / 1250);
       ctx.save(); ctx.translate(position.x, position.y);
       ctx.globalAlpha = item.hidden ? Math.min(1, item.revealMs / 700) : 1;
-      ctx.shadowColor = color; ctx.shadowBlur = active ? 16 : 7;
-      ctx.fillStyle = active ? 'rgba(75,220,165,.28)' : 'rgba(245,200,121,.2)';
-      ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
-      if (item.type === 'rotate') ctx.rect(-17, -17, 34, 34);
-      else if (item.type === 'move') ctx.rect(-19, -13, 38, 26);
-      else if (item.type === 'plate') ctx.rect(-(item.w ?? 84) / 2, -(item.h ?? 28) / 2, item.w ?? 84, item.h ?? 28);
-      else ctx.arc(0, 0, 19, 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+      if (waitingForSequence) {
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = '#fff4a8';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(this.elapsedMs / 180) * 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if (livingReef) {
+        ctx.strokeStyle = active ? '#75e9bd' : '#c9a76e';
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(0, 27); ctx.quadraticCurveTo(-5, 14, 0, 7); ctx.stroke();
+        for (let petal = 0; petal < 5; petal += 1) {
+          const angle = petal * Math.PI * 2 / 5 - Math.PI / 2 + Math.sin(this.elapsedMs / 500 + petal) * 0.035;
+          const spread = active ? 17 : 7;
+          const radius = active ? 8 : 5;
+          const x = Math.cos(angle) * spread, y = Math.sin(angle) * spread;
+          ctx.fillStyle = active ? '#8df4c7' : '#f5c879';
+          ctx.strokeStyle = active ? '#d5fff0' : '#ffe0a6';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = active ? '#effff7' : '#fff1cc';
+        ctx.beginPath(); ctx.arc(0, 0, active ? 8 : 6, 0, Math.PI * 2); ctx.fill();
+      } else if (this.config.id === 'heart-of-the-reef') {
+        ctx.shadowColor = color; ctx.shadowBlur = active ? 24 : 9;
+        ctx.fillStyle = active ? '#ff8aaf' : '#8b789d';
+        ctx.strokeStyle = active ? '#ffe4ee' : '#d4c6df';
+        ctx.lineWidth = 3;
+        ctx.font = 'bold 32px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('♥', 0, 1); ctx.strokeText('♥', 0, 1);
+      } else {
+        ctx.shadowColor = color; ctx.shadowBlur = active ? 16 : 7;
+        ctx.fillStyle = active ? 'rgba(75,220,165,.28)' : 'rgba(245,200,121,.2)';
+        ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+        if (item.type === 'rotate') ctx.rect(-17, -17, 34, 34);
+        else if (item.type === 'move') ctx.rect(-19, -13, 38, 26);
+        else if (item.type === 'plate') ctx.rect(-(item.w ?? 84) / 2, -(item.h ?? 28) / 2, item.w ?? 84, item.h ?? 28);
+        else ctx.arc(0, 0, 19, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      if (pulse > 0) {
+        ctx.save();
+        ctx.globalAlpha = pulse * 0.9;
+        ctx.strokeStyle = livingReef ? '#e5fff4' : color;
+        ctx.lineWidth = 4;
+        ctx.shadowColor = livingReef ? '#a4ffdf' : color;
+        ctx.shadowBlur = 18;
+        ctx.beginPath(); ctx.arc(0, 0, 23 + (1 - pulse) * 54, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.shadowBlur = 0;
       ctx.fillStyle = color; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const occupancy = this.plateOccupancy.get(item.id);
-      const glyph = item.type === 'plate' && occupancy ? `${Math.min(occupancy.count, 9)}/${occupancy.required}` : item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
-      ctx.fillText(glyph, 0, 1); ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(item.label, 0, -31);
+      const glyph = item.type === 'plate' && occupancy ? `${Math.min(occupancy.count, 9)}/${occupancy.required}` :
+        sequenceIndex >= 0 ? (active ? '✓' : String(sequenceIndex + 1)) :
+        item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
+      if (!livingReef && this.config.id !== 'heart-of-the-reef') ctx.fillText(glyph, 0, 1);
+      ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(item.label, 0, livingReef ? -43 : -31);
       ctx.restore();
     }
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
