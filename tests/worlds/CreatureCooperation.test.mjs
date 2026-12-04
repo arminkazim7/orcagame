@@ -111,3 +111,30 @@ test('co-op commands assign companion ownership to the commanding player', () =>
   h.puzzle.update(0.1, [{ index: 0, player: h.player, input: h.input }, { index: 1, player: secondPlayer, input: secondInput }]);
   assert.ok(h.puzzle.companions[0].x > 100, 'companion follows the player who issued the command');
 });
+
+test('all three Kelp Forest companion task graphs initialize and assist their authored mechanisms', () => {
+  const taskIds = new Map([[10, 'heart-root-gate'], [11, 'central-bloom'], [12, 'root-current-switch']]);
+  for (const levelNumber of [10, 11, 12]) {
+    const config = PUZZLE_LEVELS[levelNumber];
+    const puzzle = new PuzzleSystem();
+    puzzle.start(config);
+    const companion = puzzle.companions[0];
+    const target = config.devices.find(device => device.id === taskIds.get(levelNumber));
+    assert.ok(target, `level ${levelNumber} has its authored companion target`);
+    if (levelNumber === 10) {
+      puzzle.states.set('kelp-fan', 1);
+      puzzle.sequenceProgress = 2;
+    } else if (levelNumber === 11) {
+      puzzle.states.set('violet-spore-bell', true);
+      puzzle.states.set('crosswind-fan', 1);
+      puzzle.states.set('mooncap-frond', true);
+      puzzle.sequenceProgress = 3;
+    }
+    companion.x = target.x - 20;
+    companion.y = target.y;
+    companion.mode = 'assist';
+    const player = { x: target.x - 70, y: target.y - 12, width: 30, height: 24, vx: 0, vy: 0 };
+    puzzle.update(0, [{ index: 0, player, input: { isDown: () => false } }]);
+    assert.equal(puzzle.states.get(target.id), true, `level ${levelNumber} companion assists its authored target`);
+  }
+});
