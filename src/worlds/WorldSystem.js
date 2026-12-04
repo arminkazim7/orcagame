@@ -4,6 +4,7 @@ import { LevelRenderer } from './LevelRenderer.js';
 import { CombatResolver } from './CombatResolver.js';
 import { EncounterSystem } from '../enemies/index.js';
 import { PuzzleSystem } from './PuzzleSystem.js';
+import { LightBeamSystem } from './LightBeamSystem.js';
 
 const { gameplay: TUNING, physics: PHYSICS, progression: CAMPAIGN } = GAME_CONFIG;
 const overlaps = (a, x, y, w, h) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
@@ -38,6 +39,7 @@ export class WorldSystem {
     this.encounters = new EncounterSystem(events);
     this.renderer = new LevelRenderer();
     this.puzzles = new PuzzleSystem(events);
+    this.lightBeams = new LightBeamSystem();
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
     this.slots = [this.#createSlot(player, null, powerUps, 0)];
@@ -168,6 +170,7 @@ export class WorldSystem {
     this.encounters.clearEnemies();
     this.level = level;
     this.puzzles.start(level.puzzle ?? null);
+    this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
     this.collectibleState = new Set();
     this.completed = false;
     this.bossEncounterStarted = false;
@@ -238,6 +241,7 @@ export class WorldSystem {
     this.cameraY = 0;
     if (this.coopActive) this.#keepPlayersOnScreen();
     this.puzzles.update(dt, this.slots.map(slot => ({ index: slot.index, player: slot.player, input: slot.input })));
+    this.lightBeams.update(this.puzzles.states);
 
     // The boss encounter begins only when a player reaches the arena boundary.
     // Until then the boss does not exist and cannot patrol or attack from off-screen.
@@ -492,6 +496,8 @@ export class WorldSystem {
     this.level = level;
     this.puzzles.start(level.puzzle ?? null);
     if (snapshot.puzzle) this.puzzles.restore(snapshot.puzzle);
+    this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
+    this.lightBeams.update(this.puzzles.states);
     this.elapsed = snapshot.elapsed;
     this.cameraX = Math.max(0, Math.min(level.width - GAME_CONFIG.canvas.width, snapshot.cameraX));
     this.cameraY = 0;
