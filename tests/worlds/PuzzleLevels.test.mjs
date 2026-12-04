@@ -199,6 +199,10 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
         assert.equal(byId.get(receiver.id).external, true);
       }
     }
+    for (const gate of puzzle.gates ?? []) {
+      assert.ok(gate.id && Number.isFinite(gate.x) && Number.isFinite(gate.y) && gate.w > 0 && gate.h > 0);
+      assert.ok(byId.has(gate.when?.deviceId), `level ${number} puzzle gate references a real device`);
+    }
     for (const current of puzzle.currents ?? []) {
       const condition = current.when;
       if (condition?.phaseId) assert.ok(phaseIds.has(condition.phaseId), `level ${number} current references phase ${condition.phaseId}`);
@@ -219,8 +223,10 @@ test('the first three puzzle routes use varied vertical positions rather than on
     assert.ok(new Set(heights).size >= 3, `level ${number} should use at least three device heights`);
   }
   const firstLevel = createLevel(1).puzzle;
-  assert.equal(firstLevel.currents.length, 5, 'four blooms and the bubble geyser each open a current');
-  assert.ok(firstLevel.devices.some(item => item.id === 'bubble-vent'), 'the first level teaches a rideable bubble lift');
+  assert.equal(firstLevel.currents.length, 4, 'the four awakened reef mechanisms open their currents');
+  assert.equal(firstLevel.gates.length, 1, 'the bubble mechanism opens a physically sealed upper grotto');
+  assert.deepEqual(firstLevel.gates[0].when, { deviceId: 'bubble-vent', value: true });
+  assert.ok(firstLevel.devices.some(item => item.id === 'bubble-vent'), 'the first level teaches a mechanism that changes the route');
   for (const current of firstLevel.currents) {
     assert.ok(firstLevel.devices.some(item => item.id === current.when.deviceId), 'each current is linked to a real switch');
   }
