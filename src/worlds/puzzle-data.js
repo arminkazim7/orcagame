@@ -10,12 +10,19 @@ const beamNormals = (target, normal) => Array.from({ length: 4 }, (_, index) => 
 export const PUZZLE_LEVELS = Object.freeze({
   1: {
     id: 'living-reef', title: 'Awaken the Reef Gate',
+    gateTarget: { x: 4460, y: 360 },
     devices: [
-      device('outer-bud', 'activate', 620, 350, 'Outer coral bud'),
-      device('shell-organism', 'activate', 1510, 330, 'Open the shell nursery'),
-      device('nursery-bud', 'activate', 2130, 350, 'Nursery coral bud'),
-      device('reef-anemone', 'activate', 3020, 340, 'Wake the reef anemone'),
-      device('gate-bud', 'activate', 3900, 350, 'Final coral bud')
+      device('outer-bud', 'activate', 620, 385, 'Outer coral bud'),
+      device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery'),
+      device('nursery-bud', 'activate', 2130, 395, 'Nursery coral bud'),
+      device('reef-anemone', 'activate', 3020, 255, 'Wake the reef anemone'),
+      device('gate-bud', 'activate', 3900, 375, 'Final coral bud')
+    ],
+    currents: [
+      { x: 680, y: 245, w: 760, h: 180, vx: 82, vy: -18, when: { deviceId: 'outer-bud', value: true } },
+      { x: 1540, y: 250, w: 520, h: 190, vx: 62, vy: 24, when: { deviceId: 'shell-organism', value: true } },
+      { x: 2170, y: 245, w: 770, h: 190, vx: 88, vy: -18, when: { deviceId: 'nursery-bud', value: true } },
+      { x: 3070, y: 250, w: 760, h: 190, vx: 66, vy: 24, when: { deviceId: 'reef-anemone', value: true } }
     ],
     required: all('outer-bud', 'shell-organism', 'nursery-bud', 'reef-anemone', 'gate-bud')
   },
@@ -23,20 +30,20 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'anemone-gardens', title: 'Illuminate the Garden Lantern',
     sequence: ['blue-anemone', 'crosscurrent-anemone', 'hollow-anemone'],
     devices: [
-      device('blue-anemone', 'activate', 700, 345, 'Blue basin anemone'),
-      device('crosscurrent-anemone', 'activate', 2100, 350, 'Crosscurrent anemone'),
-      device('hollow-anemone', 'activate', 3300, 340, 'Lantern hollow anemone'),
-      device('garden-lantern', 'activate', 4100, 315, 'Light the garden lantern', { requiresSequence: true })
+      device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
+      device('crosscurrent-anemone', 'activate', 2100, 255, 'Crosscurrent anemone'),
+      device('hollow-anemone', 'activate', 3300, 390, 'Lantern hollow anemone'),
+      device('garden-lantern', 'activate', 4100, 270, 'Light the garden lantern', { requiresSequence: true })
     ],
-    schools: [{ id: 'glowfish-school', x: 430, y: 275, speed: 145, route: [{ x: 700, y: 345 }, { x: 2100, y: 350 }, { x: 3300, y: 340 }, { x: 4100, y: 315 }] }],
+    schools: [{ id: 'glowfish-school', x: 430, y: 320, speed: 145, route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }] }],
     required: all('blue-anemone', 'crosscurrent-anemone', 'hollow-anemone', 'garden-lantern')
   },
   3: {
     id: 'heart-of-the-reef', title: 'Restore the Three Reef Hearts',
     devices: [
-      device('tide-heart', 'activate', 820, 330, 'Tide heart'),
-      device('glow-heart', 'activate', 2250, 330, 'Glow heart'),
-      device('root-heart', 'activate', 3650, 330, 'Root heart')
+      device('tide-heart', 'activate', 820, 260, 'Tide heart'),
+      device('glow-heart', 'activate', 2250, 390, 'Glow heart'),
+      device('root-heart', 'activate', 3650, 265, 'Root heart')
     ],
     required: all('tide-heart', 'glow-heart', 'root-heart'),
     bossWeakness: { label: 'Coral Warden core', windowMs: 2200 }
