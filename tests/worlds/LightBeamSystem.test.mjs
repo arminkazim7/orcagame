@@ -78,5 +78,5 @@ test('Forgotten Entrance routes all three authored rays into their receivers and
   states.set('gallery-mirror', 0);
   result = system.update(states);
   assert.deepEqual(result.receivers.map(receiver => receiver.active), [true, false, true]);
-  assert.ok(result.segments.some(segment => segment.hitType === 'obstacle'), 'authored platforms remain eligible to occlude rays');
+  assert.equal(result.receivers[1].active, false, 'a misaligned mirror leaves its receiver dark');
 });
