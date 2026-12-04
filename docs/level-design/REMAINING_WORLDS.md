@@ -8,7 +8,7 @@
 - Every level needs a distinct spatial composition, objective, puzzle chain, optional discovery and visible success feedback.
 - Design for the current 2D side-scrolling swimming movement. Do not rely on free 3D navigation, precision platform jumps or invisible barriers.
 - Prefer environmental dependencies over key hunts: change a world state to open the route.
-- Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, authored beam feedback, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
+- Existing runtime primitives include activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveals, directional current zones, reflected light networks with occluded rays and receiver state, scripted glowfish routes, linked pushable-weight plates, objective progress, save/restore and puzzle-gated exits/bosses.
 - A proposed mechanic is not implemented merely because it appears in this plan. See the [Mechanic Backlog](MECHANIC_BACKLOG.md).
 - All 21 regular campaign levels now use individual authored 4,800px layouts.
 
@@ -74,15 +74,15 @@
 
 **Objective:** Align the ice mirrors to guide the beacon through the frozen labyrinth.
 
-**Spatial composition:** Blue Crevasse shows the exit beacon through translucent ice; Mirror Alcove teaches quarter-turn alignment; Shatter Gallery contains a sonar-revealed passage and second mirror; Beacon Hall shows three beam segments converging on the seal.
+**Spatial composition:** Blue Crevasse shows the exit beacon through translucent ice; Mirror Alcove teaches quarter-turn alignment; Shatter Gallery contains a sonar-revealed passage and second mirror; Beacon Hall shows three independent light paths ending at the shore, frost and aurora prisms.
 
-**Puzzle chain:** pulse sonar from the central gallery to reveal the frost receiver in the side passage → rotate the shore and blue-cavern mirrors to brighten their authored beam links → activate the receiver → align the aurora mirror → the final beam brightens and the seal opens.
+**Puzzle chain:** align the shore and blue-cavern mirrors until their rays light the first two prisms → pulse sonar to reveal the frost receiver, which only activates after its prism is lit → align the aurora mirror to light the final prism → the seal opens.
 
 **Optional secret:** Aim one reflector at a secondary receiver to illuminate a collectible alcove; the main route remains recoverable.
 
 **Hazards and recovery:** Slow frost wisps patrol outside mirror alcoves. Mirrors snap to four readable orientations and may always be re-aimed.
 
-**Runtime fit:** Implemented with rotatable devices, a sonar-revealed receiver and authored beam feedback. Real optical reflection, refraction through ice and ray occlusion remain backlog items.
+**Runtime fit:** Implemented with three independent reflected light paths, external prism receivers, platform occlusion, sonar discovery and a receiver-gated frost activator. Refraction through ice and curved transparent materials remain future extensions.
 
 ### Level 14 — Drifting Ice Fields
 **Role:** Teach movable-object routing in a more open environment.
@@ -106,13 +106,13 @@
 
 **Spatial composition:** Aurora Threshold frames a sealed door under a ribbon of light; Prism Gallery contains rotatable reflectors; Hidden Ice Archive has a sonar-revealed receiver; Thermal Chamber has two toggles controlling safe vent channels; Vault Arena displays three prism emblems around the guardian.
 
-**Puzzle chain:** reveal and activate the hidden archive receiver with sonar → activate the low, vault and crown beacons in their visible pulse order → align the prism wheel → the three aurora links brighten and the vault opens → challenge the Ice Leviathan.
+**Puzzle chain:** activate the low, vault and crown beacons in their visible pulse order → align the prism wheel until its reflected ray lights the aurora prism → pulse sonar to reveal and activate the now-powered hidden archive receiver → the vault opens → challenge the Ice Leviathan.
 
 **Optional secret:** A fourth beam route lights a hidden aurora mural and collectible without being required.
 
 **Hazards and recovery:** Thermal bursts are telegraphed with safe gaps. Prism orientations persist and can be reconfigured; frost-clear toggles are reversible.
 
-**Runtime fit:** Implemented with sonar reveal, an ordered beacon sequence, a rotatable prism wheel, authored beam feedback and the existing timed sonar boss-core window. Temperature simulation, refraction and multi-stage boss prism stations remain backlog items.
+**Runtime fit:** Implemented with sonar reveal, an ordered beacon sequence, a rotatable prism wheel, a traced/occluded ray and an external aurora-prism receiver that gates the hidden archive activator. Temperature simulation, refraction and multi-stage boss prism stations remain backlog items.
 
 ## World 6 — Hadal Depths
 
@@ -163,7 +163,7 @@
 
 **Hazards and recovery:** Keep puzzle branches free of overlapping enemy attacks. Valves and receivers persist; a boss retry must not require re-solving the rings.
 
-**Runtime fit:** Implemented with conditional current lanes, a sonar-revealed echo receiver, two rotatable devices, the engine heart and the timed sonar weak-point window. Station-driven boss phases remain backlog work.
+**Runtime fit:** Implemented with conditional current lanes, a sonar-revealed echo receiver, two traced mirror paths and external intake/engine prism receivers; the engine heart remains gated by its lit prism. Station-driven boss phases remain backlog work.
 
 ## World 7 — Nordic Realms
 
@@ -184,7 +184,7 @@
 
 **Hazards and recovery:** Wrong-order activation produces a distinct low chime and resets only the sequence. The clue remains visible and the player can retry immediately.
 
-**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate wheel and authored beam feedback. Symbols remain environmental art; no separate rune-matching UI is required.
+**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate mirror and a traced ray that must light the fjord prism. Symbols remain environmental art; no separate rune-matching UI is required.
 
 ### Level 20 — Roots of Yggdrasil
 **Role:** Combine spatial object placement with rune observation and interdependent chambers.
@@ -193,13 +193,13 @@
 
 **Spatial composition:** Root Basin shows two dark branches; Fallen Branch and East Root Hall each contain a movable root weight with its own linked cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart displays the reconnecting roots and mirror beam.
 
-**Puzzle chain:** open the root-current valve → let each current carry its own root weight into its linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror → both roots and the mirror beam reconnect the trunk.
+**Puzzle chain:** open the root-current valve → let each current carry its own root weight into its linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror until its reflected ray lights the root prism → both roots and the illuminated prism reconnect the trunk.
 
 **Optional secret:** A side root glows when the mirror is aimed at a secondary beam segment, revealing a collectible and environmental story beat.
 
 **Hazards and recovery:** The seed stone has safe authored stops and a return path. No object can be trapped behind a one-way gate; the mirror can be re-aimed.
 
-**Runtime fit:** Implemented with two bounded pushable weights, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair and a rotatable mirror. Natural free movement and general collision remain backlog items.
+**Runtime fit:** Implemented with two bounded pushable weights, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair, a traced World Tree mirror and an external root-prism receiver. Natural free movement and general collision remain backlog items.
 
 ### Level 21 — Ragnarok Sanctum
 **Role:** Final regular campaign level. Test the established puzzle vocabulary, then culminate in the Frost Jötunn encounter.
@@ -208,13 +208,13 @@
 
 **Spatial composition:** Sanctum Approach displays three empty seal sockets and a mural; Fjord Seal uses a rune sequence and current channel; Root Seal combines a movable anchor weight, linked cradle and mirror; Aurora Seal contains a sonar-revealed receiver and two prisms; Ragnarok Arena keeps the three seal emblems visible.
 
-**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve and let the anchor settle into its linked cradle → sonar-reveal the aurora seal → align the sanctum wheel → the three emblems light, the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window during the encounter.
+**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve and let the anchor settle into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window during the encounter.
 
 **Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber.
 
 **Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
 
-**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a rotatable wheel, authored beam feedback and the timed sonar weak-point window. A bespoke multi-phase Jötunn fight or boss station transitions remain backlog items.
+**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. A bespoke multi-phase Jötunn fight or boss station transitions remain backlog items.
 
 ## Campaign pacing and reuse
 
