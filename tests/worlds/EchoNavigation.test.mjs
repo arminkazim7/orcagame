@@ -135,3 +135,36 @@ test('Rift Below reveals its hidden current anchor only after the crystal clears
   h.tick();
   assert.ok(receiver.revealMs > 0, 'the lower relay path reveals the hidden anchor');
 });
+
+
+test('echo authoring limits reject oversized surface and relay graphs', () => {
+  const surfaces = Array.from({ length: 65 }, (_, index) => ({
+    id: `surface-${index}`, x: index * 30, y: 0, w: 20, h: 20, material: 'stone'
+  }));
+  assert.throws(() => new PuzzleSystem().start({ id: 'too-many-surfaces', devices: [], echoSurfaces: surfaces }), /Invalid acoustic surface definition/);
+
+  const devices = [
+    { id: 'crystal', type: 'move', x: 0, y: 0, pushable: true, resonant: true },
+    ...Array.from({ length: 9 }, (_, index) => ({ id: `receiver-${index}`, type: 'activate', x: 100 + index * 20, y: 0 }))
+  ];
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'too-many-relay-targets', devices,
+    echoRelays: [{ id: 'relay', deviceId: 'crystal', receiverIds: devices.slice(1).map(item => item.id) }]
+  }), /Invalid echo relay definition/);
+});
+
+test('sonar trace rendering buffer stays bounded during rapid repeated pulses', () => {
+  const h = createHarness({
+    id: 'echo-trace-cap',
+    sonarRange: 500,
+    devices: [],
+    echoSurfaces: [{ id: 'stone', x: 80, y: 0, w: 30, h: 30, material: 'stone' }]
+  });
+  for (let index = 0; index < 300; index += 1) {
+    h.controls.sonar = true;
+    h.tick();
+    h.controls.sonar = false;
+    h.tick();
+  }
+  assert.equal(h.puzzle.echoTraces.length, 256);
+});
