@@ -169,8 +169,11 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
       }
     }
     for (const plate of devices.filter(item => item.type === 'plate')) {
-      const linked = byId.get(plate.linkedObject);
-      assert.ok(linked?.pushable, `level ${number} plate ${plate.id} links to a pushable device`);
+      const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
+      for (const linkedId of linkedIds) {
+        assert.ok(byId.get(linkedId)?.pushable, `level ${number} plate ${plate.id} links to pushable device ${linkedId}`);
+      }
+      if (plate.requiredCount != null) assert.ok(Number.isInteger(plate.requiredCount) && plate.requiredCount > 0);
     }
     for (const item of devices.filter(device => device.pushable)) {
       assert.ok(item.bounds && item.stops?.length >= 2, `level ${number} pushable ${item.id} has bounds and recovery stops`);
