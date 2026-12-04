@@ -68,13 +68,14 @@ export function traceLightNetwork(network, states, obstacles = []) {
   const receivers = (network.receivers ?? []).map(receiver => ({ ...receiver, active: false }));
   const segments = [];
   const maxBounces = network.maxBounces ?? mirrors.length + prisms.length + 1;
-  const maxSegments = Math.max(1, Math.min(128, network.maxSegments ?? 64));
+  const requestedSegments = network.maxSegments ?? 64;
+  const maxSegments = Number.isFinite(requestedSegments) ? Math.max(1, Math.min(128, Math.floor(requestedSegments))) : 64;
   const pending = (network.sources ?? []).map(source => ({
     origin: { x: source.x, y: source.y },
     direction: normalize(source.direction),
     remaining: source.maxDistance ?? network.maxDistance ?? 5000,
     color: source.color ?? '#9feaff',
-    intensity: source.intensity ?? 1,
+    intensity: Number.isFinite(source.intensity) ? Math.max(0, Math.min(1, source.intensity)) : 1,
     lastMirror: null,
     lastPrism: null,
     bounces: 0,
@@ -141,7 +142,7 @@ export function traceLightNetwork(network, states, obstacles = []) {
           pending.push({
             origin: addScaled(end, branchDirection, 0.05), direction: branchDirection,
             remaining: branchRemaining, color: output.color,
-            intensity: intensity * (output.intensity ?? 1 / prism.outputs.length),
+            intensity: intensity * (Number.isFinite(output.intensity) ? Math.max(0, Math.min(1, output.intensity)) : 1 / prism.outputs.length),
             lastMirror: null, lastPrism: prism.id, bounces: bounces + 1, sourceId
           });
         }
