@@ -5,6 +5,7 @@
  */
 const device = (id, type, x, y, label, extra = {}) => ({ id, type, x, y, label, ...extra });
 const all = (...ids) => ids.map(deviceId => ({ deviceId, value: true }));
+const beamNormals = (target, normal) => Array.from({ length: 4 }, (_, index) => index === target ? normal : { x: 1, y: 0 });
 
 export const PUZZLE_LEVELS = Object.freeze({
   1: {
@@ -45,17 +46,36 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('forecourt-mirror', 'rotate', 760, 340, 'Forecourt statue', { target: 1 }),
       device('gallery-mirror', 'rotate', 2180, 340, 'Gallery mirror', { target: 3 }),
-      device('court-mirror', 'rotate', 3630, 340, 'Guardian statue', { target: 2 })
+      device('court-mirror', 'rotate', 3630, 340, 'Guardian statue', { target: 2 }),
+      device('forecourt-prism', 'receiver', 1450, 340, 'Forecourt prism', { external: true }),
+      device('gallery-prism', 'receiver', 2870, 340, 'Gallery prism', { external: true }),
+      device('guardian-prism', 'receiver', 4320, 340, 'Guardian prism', { external: true })
     ],
-    beams: [
-      { deviceId: 'forecourt-mirror', target: 1, from: { x: 180, y: 235 }, to: { x: 760, y: 340 } },
-      { deviceId: 'gallery-mirror', target: 3, from: { x: 760, y: 340 }, to: { x: 2180, y: 340 } },
-      { deviceId: 'court-mirror', target: 2, from: { x: 2180, y: 340 }, to: { x: 3630, y: 340 } }
-    ],
+    lightNetwork: {
+      maxBounces: 2,
+      sources: [
+        { id: 'forecourt-lantern', x: 180, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
+        { id: 'gallery-lantern', x: 1600, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
+        { id: 'court-lantern', x: 3050, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 }
+      ],
+      mirrors: [
+        { deviceId: 'forecourt-mirror', x: 760, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }] },
+        { deviceId: 'gallery-mirror', x: 2180, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }, { x: -0.089, y: 0.996 }] },
+        { deviceId: 'court-mirror', x: 3630, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: -0.707 }] }
+      ],
+      receivers: [
+        { id: 'forecourt-prism', x: 1450, y: 340, radius: 28 },
+        { id: 'gallery-prism', x: 2870, y: 340, radius: 28 },
+        { id: 'guardian-prism', x: 4320, y: 340, radius: 28 }
+      ]
+    },
     required: [
       { deviceId: 'forecourt-mirror', value: 1 },
       { deviceId: 'gallery-mirror', value: 3 },
-      { deviceId: 'court-mirror', value: 2 }
+      { deviceId: 'court-mirror', value: 2 },
+      { deviceId: 'forecourt-prism', value: true },
+      { deviceId: 'gallery-prism', value: true },
+      { deviceId: 'guardian-prism', value: true }
     ]
   },
   5: {
@@ -84,17 +104,23 @@ export const PUZZLE_LEVELS = Object.freeze({
   6: {
     id: 'colossus-sanctuary', title: 'Awaken the Colossus',
     devices: [
-      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, target: 1, pushable: true, w: 52, h: 42, bounds: { minX: 800, maxX: 1210, minY: 300, maxY: 420 }, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
+      device('weight-gallery', 'move', 850, 345, 'Set the sanctuary weight', { positions: 2, target: 1, pushable: true, w: 52, h: 42, bounds: { minX: 800, maxX: 1150, minY: 300, maxY: 420 }, stops: [{ x: 850, y: 345 }, { x: 1150, y: 345 }] }),
       device('colossus-pressure-plate', 'plate', 1150, 345, 'Colossus pressure plate', { w: 96, h: 44, linkedObject: 'weight-gallery' }),
       device('observatory-mirror', 'rotate', 2300, 330, 'Focus the observatory mirror', { target: 2 }),
+      device('colossus-prism', 'receiver', 2800, 330, 'Colossus prism', { external: true }),
       device('engine-valve-a', 'toggle', 3400, 340, 'Open the first pressure valve'),
       device('engine-valve-b', 'toggle', 3900, 340, 'Open the second pressure valve')
     ],
-    beams: [{ deviceId: 'observatory-mirror', target: 2, from: { x: 1750, y: 205 }, to: { x: 2300, y: 330 } }],
+    lightNetwork: {
+      sources: [{ id: 'observatory-lantern', x: 1750, y: 205, direction: { x: 550, y: 125 }, maxDistance: 1800 }],
+      mirrors: [{ deviceId: 'observatory-mirror', x: 2300, y: 330, radius: 26, normals: beamNormals(2, { x: -0.11, y: 0.994 }) }],
+      receivers: [{ id: 'colossus-prism', x: 2800, y: 330, radius: 28 }]
+    },
     required: [
       { deviceId: 'weight-gallery', value: 1 },
       { deviceId: 'colossus-pressure-plate', value: true },
       { deviceId: 'observatory-mirror', value: 2 },
+      { deviceId: 'colossus-prism', value: true },
       { deviceId: 'engine-valve-a', value: true },
       { deviceId: 'engine-valve-b', value: true }
     ],
@@ -238,19 +264,37 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
       device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', { target: 3 }),
-      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true, requiresDevices: [{ deviceId: 'shore-mirror', value: 1 }, { deviceId: 'blue-mirror', value: 3 }], blockedHint: 'Align both ice mirrors to focus the frost receiver.' }),
-      device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' })
+      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true, requiresDevices: [{ deviceId: 'shore-mirror', value: 1 }, { deviceId: 'blue-mirror', value: 3 }, { deviceId: 'frost-prism', value: true }], blockedHint: 'Align both ice mirrors to focus the frost receiver.' }),
+      device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' }),
+      device('shore-prism', 'receiver', 1450, 340, 'Shore prism', { external: true }),
+      device('frost-prism', 'receiver', 2920, 335, 'Frost prism', { external: true }),
+      device('aurora-prism', 'receiver', 4500, 335, 'Aurora prism', { external: true })
     ],
-    beams: [
-      { deviceId: 'shore-mirror', target: 1, from: { x: 180, y: 225 }, to: { x: 700, y: 340 } },
-      { deviceId: 'blue-mirror', target: 3, from: { x: 700, y: 340 }, to: { x: 2130, y: 335 } },
-      { deviceId: 'aurora-mirror', target: 2, from: { x: 2130, y: 335 }, to: { x: 3980, y: 335 } }
-    ],
+    lightNetwork: {
+      sources: [
+        { id: 'shore-lantern', x: 180, y: 225, direction: { x: 520, y: 115 }, maxDistance: 1800 },
+        { id: 'blue-lantern', x: 1500, y: 225, direction: { x: 630, y: 110 }, maxDistance: 1800 },
+        { id: 'aurora-lantern', x: 3000, y: 225, direction: { x: 980, y: 110 }, maxDistance: 1800 }
+      ],
+      mirrors: [
+        { deviceId: 'shore-mirror', x: 700, y: 340, radius: 26, normals: beamNormals(1, { x: -0.107, y: 0.994 }) },
+        { deviceId: 'blue-mirror', x: 2130, y: 335, radius: 26, normals: beamNormals(3, { x: -0.085, y: 0.996 }) },
+        { deviceId: 'aurora-mirror', x: 3980, y: 335, radius: 26, normals: beamNormals(2, { x: -0.056, y: 0.998 }) }
+      ],
+      receivers: [
+        { id: 'shore-prism', x: 1450, y: 340, radius: 28 },
+        { id: 'frost-prism', x: 2920, y: 335, radius: 28 },
+        { id: 'aurora-prism', x: 4500, y: 335, radius: 28 }
+      ]
+    },
     required: [
       { deviceId: 'shore-mirror', value: 1 },
       { deviceId: 'blue-mirror', value: 3 },
       { deviceId: 'hidden-frost-receiver', value: true },
-      { deviceId: 'aurora-mirror', value: 2 }
+      { deviceId: 'aurora-mirror', value: 2 },
+      { deviceId: 'shore-prism', value: true },
+      { deviceId: 'frost-prism', value: true },
+      { deviceId: 'aurora-prism', value: true }
     ]
   },
   14: {
@@ -318,17 +362,23 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('low-beacon', 'activate', 760, 335, 'Low aurora beacon'),
       device('vault-beacon', 'activate', 2240, 335, 'Vault aurora beacon'),
-      device('hidden-archive-receiver', 'activate', 2860, 330, 'Hidden archive receiver', { hidden: true }),
+      device('hidden-archive-receiver', 'activate', 2860, 330, 'Hidden archive receiver', { hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }], blockedHint: 'Focus the prism wheel and light the aurora prism first.' }),
       device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon'),
-      device('prism-wheel', 'rotate', 4230, 330, 'Align the prism wheel', { target: 2, requiresSequence: true })
+      device('prism-wheel', 'rotate', 4230, 330, 'Align the prism wheel', { target: 2, requiresSequence: true }),
+      device('aurora-prism', 'receiver', 4600, 330, 'Aurora vault prism', { external: true })
     ],
-    beams: [{ deviceId: 'prism-wheel', target: 2, from: { x: 2240, y: 185 }, to: { x: 4230, y: 330 } }],
+    lightNetwork: {
+      sources: [{ id: 'vault-lantern', x: 3400, y: 205, direction: { x: 830, y: 125 }, maxDistance: 1500 }],
+      mirrors: [{ deviceId: 'prism-wheel', x: 4230, y: 330, radius: 26, normals: beamNormals(2, { x: -0.074, y: 0.997 }) }],
+      receivers: [{ id: 'aurora-prism', x: 4600, y: 330, radius: 28 }]
+    },
     required: [
       { deviceId: 'low-beacon', value: true },
       { deviceId: 'vault-beacon', value: true },
       { deviceId: 'hidden-archive-receiver', value: true },
       { deviceId: 'crown-beacon', value: true },
-      { deviceId: 'prism-wheel', value: 2 }
+      { deviceId: 'prism-wheel', value: 2 },
+      { deviceId: 'aurora-prism', value: true }
     ],
     bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
   },
@@ -373,13 +423,24 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('hidden-echo-receiver', 'activate', 2300, 330, 'Wake the hidden echo coil', { hidden: true }),
       device('pressure-coil', 'toggle', 3000, 340, 'Open the pressure coil'),
       device('light-coil', 'rotate', 3600, 335, 'Focus the engine light coil', { target: 3 }),
-      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart')
+      device('intake-prism', 'receiver', 1900, 335, 'Intake prism', { external: true }),
+      device('engine-prism', 'receiver', 4400, 335, 'Engine prism', { external: true }),
+      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart', { requiresDevices: [{ deviceId: 'engine-prism', value: true }], blockedHint: 'Focus the light coil until the engine prism is illuminated.' })
     ],
-    beams: [
-      { deviceId: 'intake-deflector', target: 2, from: { x: 700, y: 205 }, to: { x: 1450, y: 335 } },
-      { deviceId: 'light-coil', target: 3, from: { x: 3000, y: 205 }, to: { x: 3600, y: 335 } },
-      { deviceId: 'light-coil', target: 3, from: { x: 3600, y: 335 }, to: { x: 4250, y: 330 } }
-    ],
+    lightNetwork: {
+      sources: [
+        { id: 'intake-lantern', x: 700, y: 205, direction: { x: 750, y: 130 }, maxDistance: 1800 },
+        { id: 'engine-lantern', x: 3000, y: 205, direction: { x: 600, y: 130 }, maxDistance: 1800 }
+      ],
+      mirrors: [
+        { deviceId: 'intake-deflector', x: 1450, y: 335, radius: 26, normals: beamNormals(2, { x: -0.086, y: 0.996 }) },
+        { deviceId: 'light-coil', x: 3600, y: 335, radius: 26, normals: beamNormals(3, { x: -0.113, y: 0.994 }) }
+      ],
+      receivers: [
+        { id: 'intake-prism', x: 1900, y: 335, radius: 28 },
+        { id: 'engine-prism', x: 4400, y: 335, radius: 28 }
+      ]
+    },
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-valve', value: true } },
       { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
@@ -391,6 +452,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'hidden-echo-receiver', value: true },
       { deviceId: 'pressure-coil', value: true },
       { deviceId: 'light-coil', value: 3 },
+      { deviceId: 'intake-prism', value: true },
+      { deviceId: 'engine-prism', value: true },
       { deviceId: 'engine-heart', value: true }
     ],
     bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 }
@@ -402,15 +465,21 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('shore-rune', 'activate', 700, 335, 'Shore rune'),
       device('tide-rune', 'activate', 2150, 335, 'Tide rune'),
       device('sky-rune', 'activate', 3650, 335, 'Hidden sky rune', { hidden: true }),
-      device('fjord-gate', 'rotate', 4250, 330, 'Align the fjord gate', { target: 1, requiresSequence: true })
+      device('fjord-gate', 'rotate', 4250, 330, 'Align the fjord gate', { target: 1, requiresSequence: true }),
+      device('fjord-prism', 'receiver', 4650, 330, 'Fjord prism', { external: true })
     ],
-    beams: [{ deviceId: 'fjord-gate', target: 1, from: { x: 3650, y: 205 }, to: { x: 4250, y: 330 } }],
+    lightNetwork: {
+      sources: [{ id: 'fjord-lantern', x: 3650, y: 205, direction: { x: 600, y: 125 }, maxDistance: 1300 }],
+      mirrors: [{ deviceId: 'fjord-gate', x: 4250, y: 330, radius: 26, normals: beamNormals(1, { x: -0.103, y: 0.995 }) }],
+      receivers: [{ id: 'fjord-prism', x: 4650, y: 330, radius: 28 }]
+    },
     currents: [{ x: 2600, y: 280, w: 700, h: 180, vx: 105, vy: 0, when: { deviceId: 'tide-rune', value: true } }],
     required: [
       { deviceId: 'shore-rune', value: true },
       { deviceId: 'tide-rune', value: true },
       { deviceId: 'sky-rune', value: true },
-      { deviceId: 'fjord-gate', value: 1 }
+      { deviceId: 'fjord-gate', value: 1 },
+      { deviceId: 'fjord-prism', value: true }
     ]
   },
   20: {
@@ -432,9 +501,14 @@ export const PUZZLE_LEVELS = Object.freeze({
         stops: [{ x: 3300, y: 345 }, { x: 3600, y: 345 }]
       }),
       device('east-root-plate', 'plate', 3600, 345, 'Eastern root cradle', { w: 104, h: 50, linkedObject: 'east-root-weight' }),
-      device('world-tree-mirror', 'rotate', 4150, 335, 'Focus the World Tree mirror', { target: 2 })
+      device('world-tree-mirror', 'rotate', 4150, 335, 'Focus the World Tree mirror', { target: 2 }),
+      device('world-root-prism', 'receiver', 4600, 335, 'World root prism', { external: true })
     ],
-    beams: [{ deviceId: 'world-tree-mirror', target: 2, from: { x: 2650, y: 205 }, to: { x: 4150, y: 335 } }],
+    lightNetwork: {
+      sources: [{ id: 'world-tree-lantern', x: 2650, y: 205, direction: { x: 1500, y: 130 }, maxDistance: 2200 }],
+      mirrors: [{ deviceId: 'world-tree-mirror', x: 4150, y: 335, radius: 26, normals: beamNormals(2, { x: -0.043, y: 0.999 }) }],
+      receivers: [{ id: 'world-root-prism', x: 4600, y: 335, radius: 28 }]
+    },
     currents: [
       { x: 760, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } },
       { x: 3160, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } }
@@ -447,7 +521,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'hidden-root-rune-b', value: true },
       { deviceId: 'east-root-weight', value: 1 },
       { deviceId: 'east-root-plate', value: true },
-      { deviceId: 'world-tree-mirror', value: 2 }
+      { deviceId: 'world-tree-mirror', value: 2 },
+      { deviceId: 'world-root-prism', value: true }
     ]
   },
   21: {
@@ -464,10 +539,15 @@ export const PUZZLE_LEVELS = Object.freeze({
         stops: [{ x: 3000, y: 345 }, { x: 3400, y: 345 }]
       }),
       device('root-cradle', 'plate', 3400, 345, 'Sanctum root cradle', { w: 108, h: 52, linkedObject: 'root-anchor' }),
-      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', { hidden: true }),
-      device('sanctum-wheel', 'rotate', 4250, 330, 'Align the Ragnarok wheel', { target: 2 })
+      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', { hidden: true, requiresDevices: [{ deviceId: 'sanctum-prism', value: true }], blockedHint: 'Align the sanctum wheel and illuminate its prism first.' }),
+      device('sanctum-wheel', 'rotate', 4250, 330, 'Align the Ragnarok wheel', { target: 2 }),
+      device('sanctum-prism', 'receiver', 4650, 330, 'Sanctum prism', { external: true })
     ],
-    beams: [{ deviceId: 'sanctum-wheel', target: 2, from: { x: 2500, y: 205 }, to: { x: 4250, y: 330 } }],
+    lightNetwork: {
+      sources: [{ id: 'sanctum-lantern', x: 2500, y: 205, direction: { x: 1750, y: 125 }, maxDistance: 2300 }],
+      mirrors: [{ deviceId: 'sanctum-wheel', x: 4250, y: 330, radius: 26, normals: beamNormals(2, { x: -0.036, y: 0.999 }) }],
+      receivers: [{ id: 'sanctum-prism', x: 4650, y: 330, radius: 28 }]
+    },
     currents: [{ x: 2940, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-valve', value: true } }],
     required: [
       { deviceId: 'fjord-rune-a', value: true },
@@ -477,7 +557,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'root-anchor', value: 1 },
       { deviceId: 'root-cradle', value: true },
       { deviceId: 'hidden-aurora-receiver', value: true },
-      { deviceId: 'sanctum-wheel', value: 2 }
+      { deviceId: 'sanctum-wheel', value: 2 },
+      { deviceId: 'sanctum-prism', value: true }
     ],
     bossWeakness: { label: 'Frost Jotunn rune heart', windowMs: 1600 }
   }

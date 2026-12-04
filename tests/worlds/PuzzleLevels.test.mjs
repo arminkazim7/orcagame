@@ -181,6 +181,18 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
     for (const beam of puzzle.beams ?? []) {
       assert.ok(byId.has(beam.deviceId), `level ${number} beam references ${beam.deviceId}`);
     }
+    if (puzzle.lightNetwork) {
+      for (const mirror of puzzle.lightNetwork.mirrors ?? []) {
+        assert.ok(byId.has(mirror.deviceId), `level ${number} light mirror references ${mirror.deviceId}`);
+        assert.equal(byId.get(mirror.deviceId).type, 'rotate');
+        assert.equal(mirror.normals.length, 4);
+      }
+      for (const receiver of puzzle.lightNetwork.receivers ?? []) {
+        assert.ok(byId.has(receiver.id), `level ${number} light receiver references ${receiver.id}`);
+        assert.equal(byId.get(receiver.id).type, 'receiver');
+        assert.equal(byId.get(receiver.id).external, true);
+      }
+    }
     for (const current of puzzle.currents ?? []) {
       const condition = current.when;
       if (condition?.phaseId) assert.ok(phaseIds.has(condition.phaseId), `level ${number} current references phase ${condition.phaseId}`);

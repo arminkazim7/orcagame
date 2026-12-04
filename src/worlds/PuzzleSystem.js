@@ -1,6 +1,6 @@
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const validState = (device, value) => {
-  if (device.type === 'toggle' || device.type === 'activate' || device.type === 'plate') return typeof value === 'boolean';
+  if (device.type === 'toggle' || device.type === 'activate' || device.type === 'plate' || device.type === 'receiver') return typeof value === 'boolean';
   if (device.pushable && value === -1) return true;
   const limit = device.type === 'rotate' ? 4 : device.positions ?? device.stops?.length ?? 3;
   return Number.isInteger(value) && value >= 0 && value < limit;
@@ -27,7 +27,7 @@ export class PuzzleSystem {
   start(config = null) {
     this.config = config;
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0 }));
-    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate'].includes(item.type) ? false : 0)]));
+    this.states = new Map(this.devices.map(item => [item.id, item.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(item.type) ? false : 0)]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
     this.sequenceProgress = 0;
@@ -62,6 +62,16 @@ export class PuzzleSystem {
   }
 
   isComplete() { return !this.config || this.completed; }
+
+  /** Update a non-interactable device whose state is supplied by another world simulation. */
+  setExternalState(deviceId, value) {
+    const device = this.devices.find(item => item.id === deviceId && item.external);
+    if (!device || typeof value !== 'boolean') return false;
+    if (this.states.get(deviceId) === value) return true;
+    this.states.set(deviceId, value);
+    this.#refreshCompletion(true);
+    return true;
+  }
 
   isBossVulnerable() { return !this.config?.bossWeakness || this.bossWindowMs > 0; }
 
@@ -122,7 +132,7 @@ export class PuzzleSystem {
   #nearest(player) {
     let best = null, bestDistance = Infinity;
     for (const item of this.devices) {
-      if (item.type === 'plate' || !this.#visible(item)) continue;
+      if (item.type === 'plate' || item.external || !this.#visible(item)) continue;
       const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item));
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
@@ -307,7 +317,9 @@ export class PuzzleSystem {
     }
     const expected = new Map(this.devices.map(item => [item.id, item]));
     const keys = Object.keys(snapshot.states);
-    if (keys.length !== expected.size || keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id]))) {
+    const missing = [...expected.keys()].filter(id => !Object.hasOwn(snapshot.states, id));
+    if (keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id])) ||
+        missing.some(id => !expected.get(id).external)) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
     const phaseDefinitions = this.config.phases ?? [];
@@ -331,7 +343,7 @@ export class PuzzleSystem {
     if (holdTimes != null && plates.some(plate => snapshot.states[plate.id] === true && holdTimes[plate.id] < (plate.holdMs ?? 0))) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
-    const solved = (this.config.required ?? []).every(item => snapshot.states[item.deviceId] === item.value);
+    const solved = (this.config.required ?? []).every(item => missing.includes(item.deviceId) || snapshot.states[item.deviceId] === item.value);
     if (snapshot.completed !== solved) throw new TypeError('Saved puzzle completion state is inconsistent');
     const order = this.config.sequence ?? [];
     if (order.some((id, index) => snapshot.states[id] !== (index < snapshot.sequenceProgress))) {
@@ -342,7 +354,7 @@ export class PuzzleSystem {
 
   restore(snapshot) {
     this.validateSnapshot(snapshot);
-    this.states = new Map(Object.entries(snapshot.states));
+    this.states = new Map(this.devices.map(item => [item.id, Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : false]));
     this.objectPositions = new Map(Object.entries(snapshot.objects ?? {}).map(([id, position]) => [id, { ...position }]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));

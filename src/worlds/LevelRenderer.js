@@ -69,6 +69,7 @@ export class LevelRenderer {
     }
     for (const decoration of level.decorations ?? []) this.#drawDecoration(ctx, decoration, theme);
     world.puzzles?.render?.(ctx);
+    world.lightBeams?.render?.(ctx);
     for (const hazard of level.hazards ?? []) this.#drawHazard(ctx, hazard, theme);
     const puzzleOpen = world.puzzles?.isComplete?.() ?? true;
     ctx.fillStyle = puzzleOpen ? theme.detail : '#8a5264';
