@@ -240,6 +240,96 @@ function drawReefHeart(ctx, item, active, time) {
   ctx.restore();
 }
 
+
+function drawTempleMirror(ctx, state, active, time) {
+  const angles = [0, -Math.PI / 4, -Math.PI / 2, Math.PI / 4];
+  const angle = angles[((state ?? 0) % 4 + 4) % 4];
+  const glow = active ? '#fff0a8' : '#9db7c7';
+  ctx.save();
+  ctx.shadowColor = glow; ctx.shadowBlur = active ? 20 : 8;
+  ctx.fillStyle = '#5c5144'; ctx.strokeStyle = '#d9c69a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 19, 25, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#8d7a5a'; ctx.fillRect(-6, 8, 12, 12);
+  ctx.save(); ctx.rotate(angle);
+  ctx.fillStyle = active ? '#d9fbff' : '#8298a7'; ctx.strokeStyle = glow; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-18, -18); ctx.lineTo(18, -18); ctx.lineTo(18, 18); ctx.lineTo(-18, 18); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-11, 12); ctx.lineTo(12, -12); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = active ? '#fff5c9' : '#9bb1bd'; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 31 + Math.sin(time / 300) * 1.5, -Math.PI * 0.8, -Math.PI * 0.2);
+  ctx.moveTo(-20, 25); ctx.quadraticCurveTo(0, 32, 20, 25);
+  ctx.stroke(); ctx.restore();
+}
+
+function drawRuinPrism(ctx, active, time) {
+  const glow = active ? '#fff0a5' : '#9db7c7';
+  ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = active ? 23 : 8;
+  ctx.fillStyle = active ? 'rgba(255,235,156,.34)' : 'rgba(130,160,180,.2)';
+  ctx.strokeStyle = glow; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, -27); ctx.lineTo(19, -5); ctx.lineTo(12, 24); ctx.lineTo(-12, 24); ctx.lineTo(-19, -5); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#f7ffff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -23); ctx.lineTo(0, 19); ctx.moveTo(-14, -5); ctx.lineTo(14, -5); ctx.stroke();
+  if (active) for (let ray = 0; ray < 4; ray += 1) {
+    const angle = ray * Math.PI / 2 + time / 1600;
+    ctx.beginPath(); ctx.moveTo(Math.cos(angle) * 25, Math.sin(angle) * 25); ctx.lineTo(Math.cos(angle) * 35, Math.sin(angle) * 35); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSluiceGate(ctx, active, time) {
+  ctx.save(); ctx.shadowColor = active ? '#76e5d6' : '#b4c6cf'; ctx.shadowBlur = active ? 18 : 7;
+  ctx.fillStyle = '#566c78'; ctx.strokeStyle = active ? '#8df4df' : '#d1dce0'; ctx.lineWidth = 3;
+  ctx.fillRect(-21, -20, 7, 42); ctx.fillRect(14, -20, 7, 42); ctx.strokeRect(-21, -20, 42, 42);
+  ctx.fillStyle = active ? '#6acdbb' : '#9caeb8';
+  ctx.fillRect(-12, active ? -14 : -4, 24, 24); ctx.strokeRect(-12, active ? -14 : -4, 24, 24);
+  ctx.strokeStyle = '#d8fbff'; ctx.lineWidth = 2;
+  for (let wave = 0; wave < 3; wave += 1) {
+    const y = 17 + wave * 5 + Math.sin(time / 260 + wave) * 1.5;
+    ctx.beginPath(); ctx.moveTo(-15, y); ctx.quadraticCurveTo(0, y - 4, 15, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawPressureValve(ctx, active, time) {
+  ctx.save();
+  const glow = active ? '#8ef0d2' : '#c1d0d5';
+  ctx.shadowColor = glow; ctx.shadowBlur = active ? 20 : 8;
+  ctx.strokeStyle = glow; ctx.fillStyle = active ? 'rgba(84,222,184,.24)' : 'rgba(157,181,194,.18)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (let spoke = 0; spoke < 4; spoke += 1) {
+    const angle = spoke * Math.PI / 2 + (active ? time / 1200 : 0);
+    ctx.beginPath(); ctx.moveTo(Math.cos(angle) * 5, Math.sin(angle) * 5); ctx.lineTo(Math.cos(angle) * 17, Math.sin(angle) * 17); ctx.stroke();
+  }
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawStoneWeight(ctx, active) {
+  ctx.save(); ctx.shadowColor = active ? '#ffe4a0' : '#a9bec9'; ctx.shadowBlur = active ? 18 : 7;
+  ctx.fillStyle = active ? '#8e9d9a' : '#687985'; ctx.strokeStyle = active ? '#f5e1ab' : '#c3d2d8'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-22, -13); ctx.lineTo(-11, -21); ctx.lineTo(13, -19); ctx.lineTo(23, -8);
+  ctx.lineTo(20, 15); ctx.lineTo(7, 21); ctx.lineTo(-17, 18); ctx.lineTo(-23, 5); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#dce8e7'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-7, -13); ctx.lineTo(1, -3); ctx.lineTo(-5, 7); ctx.moveTo(1, -3); ctx.lineTo(12, -9); ctx.stroke();
+  ctx.restore();
+}
+
+function drawPressureCradle(ctx, active) {
+  ctx.save(); ctx.shadowColor = active ? '#8df4c7' : '#a9bfce'; ctx.shadowBlur = active ? 22 : 6;
+  ctx.fillStyle = active ? 'rgba(93,232,177,.35)' : 'rgba(139,165,180,.2)';
+  ctx.strokeStyle = active ? '#a8ffda' : '#a9bfce'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-36, -7); ctx.lineTo(-26, 13); ctx.lineTo(26, 13); ctx.lineTo(36, -7); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 1, 21, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
 /** Runtime for data-authored, world-space environmental puzzles. */
 export class PuzzleSystem {
   constructor(events = null) {
@@ -726,6 +816,20 @@ export class PuzzleSystem {
         drawAnemone(ctx, item, active, this.elapsedMs);
       } else if (this.config.id === 'heart-of-the-reef') {
         drawReefHeart(ctx, item, active, this.elapsedMs);
+      } else if (['forgotten-entrance', 'colossus-sanctuary'].includes(this.config.id) && item.type === 'rotate') {
+        drawTempleMirror(ctx, state, active, this.elapsedMs);
+      } else if (['forgotten-entrance', 'colossus-sanctuary'].includes(this.config.id) && item.type === 'receiver') {
+        drawRuinPrism(ctx, active, this.elapsedMs);
+      } else if (this.config.id === 'flooded-archives' && item.type === 'toggle') {
+        drawSluiceGate(ctx, active, this.elapsedMs);
+      } else if (this.config.id === 'flooded-archives' && (item.type === 'move' || item.type === 'plate')) {
+        if (item.type === 'move') drawStoneWeight(ctx, active);
+        else drawPressureCradle(ctx, active);
+      } else if (this.config.id === 'colossus-sanctuary' && item.type === 'toggle') {
+        drawPressureValve(ctx, active, this.elapsedMs);
+      } else if (this.config.id === 'colossus-sanctuary' && (item.type === 'move' || item.type === 'plate')) {
+        if (item.type === 'move') drawStoneWeight(ctx, active);
+        else drawPressureCradle(ctx, active);
       } else {
         ctx.shadowColor = color; ctx.shadowBlur = active ? 16 : 7;
         ctx.fillStyle = active ? 'rgba(75,220,165,.28)' : 'rgba(245,200,121,.2)';
