@@ -616,6 +616,7 @@ export class PuzzleSystem {
         player.vy = Math.max(-260, Math.min(260, player.vy + (current.vy ?? 0) * dt));
       }
       for (const item of this.devices.filter(device => device.pushable)) {
+        if (this.#unmetRequirement(item)) continue;
         const position = this.objectPositions.get(item.id), width = item.w ?? 48, height = item.h ?? 38;
         const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
           position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
