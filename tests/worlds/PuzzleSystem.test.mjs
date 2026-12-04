@@ -683,3 +683,28 @@ test('Ragnarok Sanctum combines the rune sequence, root anchor and aurora seal',
   assert.equal(h.puzzles.isBossVulnerable(), true);
   assert.ok(h.events.some(event => event.name === 'boss.weakpointExposed'));
 });
+
+test('successful interactions create a visible pulse that fades without affecting saved puzzle state', () => {
+  const h = harness(PUZZLE_LEVELS[1]);
+  interactAt(h, 620, 385);
+  const bud = h.puzzles.devices.find(item => item.id === 'outer-bud');
+  assert.equal(h.puzzles.states.get('outer-bud'), true);
+  assert.ok(bud.pulseMs > 1000, 'a successful press starts a strong activation pulse');
+  const saved = h.puzzles.serialize();
+  assert.equal(Object.hasOwn(saved.states, 'outer-bud'), true);
+  h.puzzles.update(1.5, [h.actor]);
+  assert.equal(bud.pulseMs, 0, 'the visual pulse naturally fades');
+  assert.equal(h.puzzles.states.get('outer-bud'), true, 'the activated state remains persistent');
+});
+
+test('the first reef bloom activates a gentle current toward the next raised switch', () => {
+  const h = harness(PUZZLE_LEVELS[1]);
+  interactAt(h, 620, 385);
+  h.player.x = 900;
+  h.player.y = 320;
+  h.player.vx = 0;
+  h.player.vy = 0;
+  h.tick();
+  assert.ok(h.player.vx > 0, 'the first bloom pushes the player along the reef route');
+  assert.ok(h.player.vy < 0, 'the current also guides the player toward the higher next bloom');
+});
