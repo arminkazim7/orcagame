@@ -28,7 +28,77 @@ function drawBonusBackdrop(ctx,backdrop,cameraX){
 }
 
 
+function getBonusObjectiveHint(puzzles) {
+  const state = puzzles.states;
+  const has = id => state.get(id) === true;
+  const is = (id, value) => state.get(id) === value;
+
+  if (puzzles.config.id === 'final-convergence-heart') {
+    if (!has('convergence-shard-a')) return 'AWAKEN THE FIRST REALM FRAGMENT';
+    if (!has('convergence-shard-b')) return 'FOLLOW THE FRAGMENT SEQUENCE  ·  AWAKEN THE SECOND';
+    if (!has('convergence-shard-c')) return 'AWAKEN THE THIRD REALM FRAGMENT';
+    if (!has('convergence-shard-d')) return 'AWAKEN THE FINAL REALM FRAGMENT';
+    if (!has('convergence-west-prism')) return 'FOCUS THE WESTERN MIRROR TO LIGHT ITS PRISM';
+    if (!has('convergence-east-prism')) return 'FOCUS THE EASTERN MIRROR TO LIGHT ITS PRISM';
+    return 'BOTH REALM PRISMS ARE LIT  ·  AWAKEN THE CONVERGENCE HEART';
+  }
+
+  switch (puzzles.config.bonusIndex) {
+    case 1:
+      if (!has('echo-pearl-a')) return 'FOLLOW THE GLOWFISH  ·  AWAKEN CHORUS PEARL 1';
+      if (!has('echo-pearl-b')) return 'AWAKEN CHORUS PEARL 2';
+      if (!has('echo-pearl-c')) return 'AWAKEN CHORUS PEARL 3';
+      if (!is('tidal-vane', 1)) return 'TURN THE TIDAL VANE TO OPEN THE CROWN CURRENT';
+      if (!is('coral-crown-mirror', 2)) return 'ALIGN THE CORAL CROWN MIRROR';
+      return 'THE CORAL ECHO PRISM IS LIT';
+    case 2:
+      if (!is('foundry-west-weight', 1)) return 'PUSH THE WESTERN WEIGHT INTO ITS CRADLE';
+      if (!has('resonance-switch')) return 'OPEN THE RESONANCE BRIDGE';
+      if (!is('foundry-east-weight', 1)) return 'PUSH THE EASTERN WEIGHT INTO ITS CRADLE';
+      if (!has('colossus-drum')) return 'STRIKE THE COLOSSUS DRUM';
+      if (!is('foundry-seal-mirror', 2)) return 'ALIGN THE FOUNDRY SEAL MIRROR';
+      return 'THE FOUNDRY SEAL PRISM IS LIT';
+    case 3:
+      if (!has('void-signature-a')) return 'Q: SONAR TO TRACK THE FIRST VOID SIGNATURE';
+      if (!has('void-signature-b')) return 'FOLLOW THE VOID TIDE  ·  Q: FIND THE SECOND SIGNATURE';
+      if (!has('void-signature-c')) return 'Q: SONAR NEAR THE FAR RIFT TO FIND THE FINAL SIGNATURE';
+      return 'BIND THE VOID HEART ANCHOR';
+    case 4:
+      if (!has('thorn-bloom-a')) return 'FOLLOW THE GLOWFISH  ·  AWAKEN THORN BLOOM 1';
+      if (!has('thorn-bloom-b')) return 'AWAKEN THORN BLOOM 2';
+      if (!has('thorn-bloom-c')) return 'AWAKEN THORN BLOOM 3';
+      if (!is('thornheart-fan', 2)) return 'AIM THE THORNHEART FAN TO RELEASE THE SEED CURRENT';
+      if (!is('thornheart-seed', 1)) return 'LET THE CURRENT CARRY THE THORNHEART SEED';
+      if (!has('thornheart-seal')) return 'WAKE THE THORNHEART SEAL';
+      return 'THE THORNHEART CIRCUIT IS RESTORED';
+    case 5:
+      if (!has('whiteout-prism-a')) return 'ALIGN THE SHORELINE MIRROR TO LIGHT PRISM 1';
+      if (!has('whiteout-prism-b')) return 'ALIGN THE GLACIER MIRROR TO LIGHT PRISM 2';
+      if (!has('hidden-whiteout-shard')) return 'Q: SONAR TO FIND THE SHARD BEHIND THE WHITEOUT';
+      if (!has('whiteout-prism-c')) return 'ALIGN THE AURORA CROWN MIRROR TO LIGHT PRISM 3';
+      return 'ALL THREE WHITEOUT PRISMS ARE LIT';
+    case 6:
+      if (!has('deep-pressure-valve-a')) return 'OPEN THE WESTERN PRESSURE VALVE';
+      if (!has('deep-pressure-valve-b')) return 'OPEN THE EASTERN PRESSURE VALVE';
+      if (!is('deep-pressure-core', 1)) return 'TIME THE PRESSURE SURGE TO CARRY THE CORE INTO ITS CRADLE';
+      if (!is('pressure-relief-wheel', 1)) return 'SET THE PRESSURE RELIEF WHEEL';
+      return 'RELEASE THE SOVEREIGN SEAL';
+    case 7:
+      if (!has('echo-rune-a')) return 'RESTORE THE FIRST ECHO RUNE';
+      if (!has('echo-rune-b')) return 'RESTORE THE SECOND ECHO RUNE';
+      if (!has('echo-rune-c')) return 'Q: SONAR TO REVEAL THE LAST ECHO RUNE';
+      if (!has('echo-root-valve')) return 'OPEN THE LAST WORLD-ROOT CURRENT';
+      if (!is('echo-root-anchor', 1)) return 'LET THE ROOT CURRENT GUIDE THE ANCHOR INTO ITS CRADLE';
+      if (!is('ragnarok-echo-prism', true)) return 'ALIGN THE RAGNAROK MIRROR TO LIGHT THE ECHO PRISM';
+      if (!has('hidden-aurora-seal')) return 'Q: SONAR NEAR THE ROOT CRADLE  ·  E: WAKE THE AURORA SEAL';
+      return 'THE LAST WORLD ROOT IS SEALED';
+    default:
+      return null;
+  }
+}
+
 /** Draws the active level and its world-space entities. */
+
 export class LevelRenderer {
   render(world, ctx) {
     if (!world.level) {
@@ -100,7 +170,7 @@ export class LevelRenderer {
       const hasSonar = world.puzzles.devices.some(device => device.hidden) || Boolean(world.puzzles.config.bossWeakness);
       const hasPushable = world.puzzles.devices.some(device => device.pushable);
       ctx.fillStyle = '#d8eaf5'; ctx.font = '10px system-ui, sans-serif';
-      const puzzleHint = world.puzzles.config.id === 'living-reef'
+      const puzzleHint = getBonusObjectiveHint(world.puzzles) ?? (world.puzzles.config.id === 'living-reef'
         ? 'E: AWAKEN FIRST BLOOM  ·  GLOWFISH WILL JOIN YOU'
         : world.puzzles.config.id === 'anemone-gardens'
           ? 'FOLLOW GLOWFISH 1 → 2 → 3  ·  E TO ACTIVATE'
@@ -201,7 +271,7 @@ export class LevelRenderer {
                                         : 'AURORA VAULT RESTORED  ·  Q: SONAR TO EXPOSE THE LEVIATHAN CORE'
                               : hasSonar ? 'E / NUM 0: INTERACT   ·   Q / NUM .: SONAR'
                     : hasPushable ? 'E / NUM 0: INTERACT   ·   SWIM TO PUSH'
-                      : 'E / NUM 0: INTERACT';
+                      : 'E / NUM 0: INTERACT');
       const bossHint = world.puzzles.config.bossWeakness && world.puzzles.isComplete() ? 'Q / NUM .: SONAR TO EXPOSE BOSS CORE' : null;
       ctx.fillText(bossHint ?? puzzleHint, 28, top + 49);
       if (world.bossEncounterStarted && world.puzzles.config.bossWeakness) {
