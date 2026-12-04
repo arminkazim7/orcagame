@@ -506,6 +506,8 @@ export class PuzzleSystem {
     this.states = new Map();
     this.objectPositions = new Map();
     this.schools = [];
+    this.companions = [];
+    this.nearbyCompanion = null;
     this.sequenceProgress = 0;
     this.completed = false;
     this.bossWindowMs = 0;
@@ -526,6 +528,32 @@ export class PuzzleSystem {
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     this.schools = (config?.schools ?? []).map(school => ({ ...school }));
+    const companionIds = new Set();
+    const companionDefinitions = config?.companions ?? [];
+    if (!Array.isArray(companionDefinitions) || companionDefinitions.length > 4 || companionDefinitions.some(companion => {
+      const invalid = !companion || typeof companion !== 'object' || !companion.id || companionIds.has(companion.id) ||
+        !Number.isFinite(companion.x) || !Number.isFinite(companion.y) ||
+        !Number.isFinite(companion.speed) || companion.speed <= 0 || companion.speed > 260 ||
+        !Number.isFinite(companion.followDistance ?? 92) || (companion.followDistance ?? 92) < 20 || (companion.followDistance ?? 92) > 220 ||
+        !Number.isFinite(companion.commandRadius ?? 100) || (companion.commandRadius ?? 100) < 40 || (companion.commandRadius ?? 100) > 180 ||
+        !Number.isFinite(companion.recoverDistance ?? 1200) || (companion.recoverDistance ?? 1200) < 300 || (companion.recoverDistance ?? 1200) > 3000 ||
+        !companion.bounds || !['minX','maxX','minY','maxY'].every(key => Number.isFinite(companion.bounds[key])) ||
+        companion.bounds.minX > companion.bounds.maxX || companion.bounds.minY > companion.bounds.maxY ||
+        companion.bounds.minX > companion.x || companion.bounds.maxX < companion.x || companion.bounds.minY > companion.y || companion.bounds.maxY < companion.y ||
+        !Array.isArray(companion.tasks) || companion.tasks.length > 8 || companion.tasks.some(task => {
+          const target = task && this.deviceById.get(task.deviceId);
+          return !target || target.type !== 'activate' || target.external || !task.deviceId ||
+            (config?.sequence ?? []).includes(task.deviceId) ||
+            (task.range != null && (!Number.isFinite(task.range) || task.range < 20 || task.range > 120));
+        }) ||
+        (companion.recovery != null && (!Number.isFinite(companion.recovery.x) || !Number.isFinite(companion.recovery.y) ||
+          companion.recovery.x < companion.bounds.minX || companion.recovery.x > companion.bounds.maxX ||
+          companion.recovery.y < companion.bounds.minY || companion.recovery.y > companion.bounds.maxY));
+      if (!invalid) companionIds.add(companion.id);
+      return invalid;
+    })) throw new TypeError('Invalid companion definition');
+    this.companions = companionDefinitions.map(companion => ({ ...companion, mode: 'follow', taskIndex: 0, x: companion.x, y: companion.y, recovery: { x: companion.recovery?.x ?? companion.x, y: companion.recovery?.y ?? companion.y } }));
+    this.nearbyCompanion = null;
     this.sequenceProgress = 0;
     this.completed = !config;
     this.bossWindowMs = 0;
@@ -668,10 +696,13 @@ export class PuzzleSystem {
       item.pulseMs = Math.max(0, (item.pulseMs ?? 0) - dt * 1000);
     }
     this.nearby = null;
+    this.nearbyCompanion = null;
     for (const actor of actors) {
       const player = actor.player, input = actor.input, index = actor.index ?? 0;
       if (!player || !input) continue;
-      const candidate = this.#nearest(player);
+      const companion = this.#nearestCompanion(player);
+      if (companion) this.nearbyCompanion = companion;
+      const candidate = companion ? null : this.#nearest(player);
       if (candidate) {
         const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(candidate));
         const currentD = this.nearby ? distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(this.nearby)) : Infinity;
@@ -679,7 +710,10 @@ export class PuzzleSystem {
       }
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
       const wasHeld = this.interactHeld.get(index) ?? false;
-      if (!this.completed && held && !wasHeld) this.#interact(player);
+      if (!this.completed && held && !wasHeld) {
+        if (companion) this.#commandCompanion(companion, index);
+        else this.#interact(player);
+      }
       this.interactHeld.set(index, held);
       const sonar = Boolean(input.isDown?.('sonar') ?? input.sonar);
       const sonarWasHeld = this.sonarHeld.get(index) ?? false;
@@ -687,6 +721,7 @@ export class PuzzleSystem {
       this.sonarHeld.set(index, sonar);
     }
     this.#updateSchools(dt, actors);
+    this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
     this.#applyMagneticFields(dt);
@@ -716,6 +751,62 @@ export class PuzzleSystem {
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
     return best;
+  }
+
+  #nearestCompanion(player) {
+    let best = null, bestDistance = Infinity;
+    for (const companion of this.companions) {
+      const d = Math.hypot(player.x + player.width / 2 - companion.x, player.y + player.height / 2 - companion.y);
+      if (d <= (companion.commandRadius ?? 100) && d < bestDistance) { best = companion; bestDistance = d; }
+    }
+    return best;
+  }
+
+  #commandCompanion(companion, actorIndex) {
+    const modes = ['follow', 'wait', 'assist'];
+    companion.mode = modes[(modes.indexOf(companion.mode) + 1) % modes.length];
+    companion.ownerIndex = actorIndex;
+    if (companion.mode === 'wait') { companion.waitX = companion.x; companion.waitY = companion.y; }
+    this.events?.emit?.('puzzle.companionCommand', { puzzleId: this.config.id, companionId: companion.id, mode: companion.mode, actorIndex });
+  }
+
+  #updateCompanions(dt, actors) {
+    for (const companion of this.companions) {
+      const owner = actors.find(actor => actor.index === companion.ownerIndex && actor.player) ?? actors.find(actor => actor.player);
+      const player = owner?.player;
+      if (!player) continue;
+      const separation = Math.hypot(player.x + player.width / 2 - companion.x, player.y + player.height / 2 - companion.y);
+      if (separation > (companion.recoverDistance ?? 1200)) {
+        companion.x = companion.recovery.x; companion.y = companion.recovery.y;
+        companion.mode = 'follow'; companion.taskIndex = 0;
+        this.events?.emit?.('puzzle.companionRecovered', { puzzleId: this.config.id, companionId: companion.id });
+      }
+      let target = null;
+      if (companion.mode === 'follow') {
+        const facing = player.facing ?? (player.vx < 0 ? -1 : 1);
+        target = { x: player.x + player.width / 2 - facing * (companion.followDistance ?? 92), y: player.y + player.height / 2 + (companion.followHeight ?? -18) };
+      } else if (companion.mode === 'wait') target = { x: companion.waitX ?? companion.x, y: companion.waitY ?? companion.y };
+      else if (companion.mode === 'assist') {
+        while (companion.taskIndex < companion.tasks.length && this.states.get(companion.tasks[companion.taskIndex].deviceId) === true) companion.taskIndex += 1;
+        const task = companion.tasks[companion.taskIndex];
+        if (!task) { companion.mode = 'follow'; continue; }
+        const device = this.deviceById.get(task.deviceId), position = this.#position(device);
+        target = { x: position.x, y: position.y };
+        if (Math.hypot(target.x - companion.x, target.y - companion.y) <= (task.range ?? 44) && !this.#unmetRequirement(device) && (!device.requiresSequence || this.sequenceProgress >= (this.config.sequence?.length ?? 0))) {
+          this.states.set(device.id, true); device.pulseMs = 1250;
+          this.events?.emit?.('puzzle.deviceChanged', { puzzleId: this.config.id, deviceId: device.id, state: true, source: 'companion' });
+          this.#refreshCompletion(true); companion.taskIndex += 1;
+          if (companion.taskIndex >= companion.tasks.length) companion.mode = 'follow';
+        }
+      }
+      if (!target) continue;
+      target.x = Math.max(companion.bounds.minX, Math.min(companion.bounds.maxX, target.x));
+      target.y = Math.max(companion.bounds.minY, Math.min(companion.bounds.maxY, target.y));
+      const dx = target.x - companion.x, dy = target.y - companion.y, length = Math.hypot(dx, dy);
+      const step = companion.speed * Math.max(0, Math.min(dt, 0.1));
+      if (length <= step || length < 1) { companion.x = target.x; companion.y = target.y; }
+      else { companion.x += dx / length * step; companion.y += dy / length * step; }
+    }
   }
 
   #unmetRequirement(item) {
@@ -1019,7 +1110,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -1069,6 +1160,18 @@ export class PuzzleSystem {
     )) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
+    const companionData = snapshot.companions ?? {};
+    if (typeof companionData !== 'object' || Array.isArray(companionData) || Object.keys(companionData).some(id => !this.companions.some(companion => companion.id === id)) || this.companions.some(companion => {
+      const saved = companionData[companion.id];
+      if (!saved) return false;
+      return !Number.isFinite(saved.x) || !Number.isFinite(saved.y) || !['follow','wait','assist'].includes(saved.mode) ||
+        !Number.isInteger(saved.taskIndex) || saved.taskIndex < 0 || saved.taskIndex > companion.tasks.length ||
+        !Number.isInteger(saved.ownerIndex ?? 0) || (saved.ownerIndex ?? 0) < 0 || (saved.ownerIndex ?? 0) > 1 ||
+        saved.x < companion.bounds.minX || saved.x > companion.bounds.maxX || saved.y < companion.bounds.minY || saved.y > companion.bounds.maxY ||
+        !Number.isFinite(saved.waitX ?? saved.x) || !Number.isFinite(saved.waitY ?? saved.y) ||
+        (saved.waitX ?? saved.x) < companion.bounds.minX || (saved.waitX ?? saved.x) > companion.bounds.maxX ||
+        (saved.waitY ?? saved.y) < companion.bounds.minY || (saved.waitY ?? saved.y) > companion.bounds.maxY;
+    })) throw new TypeError('Saved companion states do not match the active level');
     const solved = (this.config.required ?? []).every(item => {
       if (!missing.includes(item.deviceId)) return snapshot.states[item.deviceId] === item.value;
       const missingDevice = expected.get(item.deviceId);
@@ -1092,6 +1195,13 @@ export class PuzzleSystem {
     ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
+    for (const companion of this.companions) {
+      const saved = snapshot.companions?.[companion.id];
+      companion.x = saved?.x ?? companion.x; companion.y = saved?.y ?? companion.y;
+      companion.mode = saved?.mode ?? 'follow'; companion.taskIndex = saved?.taskIndex ?? 0; companion.ownerIndex = saved?.ownerIndex ?? 0;
+      if (!saved) { companion.x = companion.recovery.x; companion.y = companion.recovery.y; companion.taskIndex = 0; companion.ownerIndex = 0; }
+      companion.waitX = saved?.waitX ?? companion.x; companion.waitY = saved?.waitY ?? companion.y;
+    }
     this.sequenceProgress = snapshot.sequenceProgress;
     this.completed = snapshot.completed;
     return true;
@@ -1176,6 +1286,12 @@ export class PuzzleSystem {
       ctx.globalAlpha = 0.28; ctx.fillRect(x - 54, y + 7, 108, 4);
       ctx.globalAlpha = 0.9; ctx.fillRect(x - 54, y + 7, 108 * ((this.phaseTimes.get(phase.id) ?? 0) / phase.periodMs), 4);
       ctx.restore();
+    }
+    for (const companion of this.companions) {
+      ctx.save(); ctx.translate(companion.x, companion.y); ctx.fillStyle = '#b7ffd7'; ctx.strokeStyle = '#e6fff2'; ctx.lineWidth = 2; ctx.shadowColor = '#78f0bd'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-25, -8); ctx.lineTo(-25, 8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#163d38'; ctx.beginPath(); ctx.arc(8, -3, 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
     for (const school of this.schools) {
       ctx.save(); ctx.translate(school.x, school.y); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
@@ -1328,6 +1444,11 @@ export class PuzzleSystem {
       ctx.arc(trace.x2, trace.y2, trace.signature === 'ring' ? 13 : 5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
+    }
+    if (this.nearbyCompanion) {
+      const labels = { follow: 'WAIT', wait: 'ASSIST', assist: 'FOLLOW' };
+      ctx.save(); ctx.fillStyle = '#e8fff3'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`E  COMMAND: ${labels[this.nearbyCompanion.mode] ?? 'FOLLOW'}`, this.nearbyCompanion.x, this.nearbyCompanion.y - 34); ctx.restore();
     }
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);

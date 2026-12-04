@@ -14,7 +14,7 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 ## Runtime architecture
 
 - `src/worlds/puzzle-data.js` defines per-level devices, required states, sequences, currents, light paths and scripted creature routes.
-- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, magnetic polarity/field forces, glowfish route movement, external receiver state, visual feedback, and state validation. Zone 3 adds bounded acoustic surface responses, absorbing-wall occlusion, resonant relay routing and timed visual echo traces while retaining the existing hidden-device reveal. Audio signature cues and broader accessibility/performance verification remain pending.
+- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, magnetic polarity/field forces, glowfish route movement, creature companion commands, external receiver state, visual feedback, and state validation. Zone 3 adds bounded acoustic surface responses, absorbing-wall occlusion, resonant relay routing and timed visual echo traces while retaining the existing hidden-device reveal. Zone 4 adds bounded follow/wait/assist companions with explicit activate-task allowlists, command ownership, safe-distance recovery and snapshot persistence. Obstacle-aware navigation and species-specific behaviour remain pending.
 - `src/worlds/LightBeamSystem.js` traces data-authored sources through state-oriented mirrors, solid platform rectangles and receivers. Traces are deterministic and derived from current puzzle state.
 - `src/worlds/LightBeamSystem.js` traces data-authored light sources through state-oriented mirrors, solid platform rectangles and receivers. Traces are deterministic and derived from current puzzle state.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle and light network with the level, updates both each simulation step, gates boss spawning and level completion, and serializes puzzle state.
@@ -24,6 +24,10 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 Levels 10–21 now have data-authored puzzle definitions and use their individual 4,800px layouts directly.
 
 Puzzle state is included in world save snapshots. Snapshot validation checks the puzzle ID, device IDs/types, state values, sequence progress and completion consistency. A legacy save without a puzzle field starts the new puzzle in its initial state; it cannot complete the level until the new objective is solved. New optional magnetic devices, objects and plates use explicit restore defaults so saves made before the Zone 2 addition remain loadable; unfinished saves remain unfinished, and already-completed saves stay completed.
+
+## Creature cooperation — Zone 4
+
+Levels 10–12 can author one companion each. Interact near the creature to cycle follow → wait → assist. Assist moves only toward the next authored activate-device task, checks that device's prerequisites and sequence gate, and emits the same device-changed event as player interaction. The companion follows its owning player, stays inside authored bounds, and returns to its recovery point if separation exceeds its configured limit. Companion mode, position, task index and owner are saved; older snapshots without companion data initialize at the authored spawn in follow mode. Companion assistance is optional: the existing required puzzle chain remains player-solvable. Navigation currently uses direct bounded movement; obstacle avoidance/pathfinding and deeper species-specific behaviours are not implemented.
 
 ## Implemented level mechanics
 
