@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 function createHarness(config) {
   const events = [];
@@ -83,4 +84,18 @@ test('acoustic surface definitions reject unsupported materials and invalid boun
       echoSurfaces: [{ id: 'unknown', x: 0, y: 0, w: 20, h: 20, material: 'glass' }]
     });
   }, /Invalid acoustic surface definition/);
+});
+
+test('Deep Sea Trench levels author valid acoustic surfaces and relay receivers', () => {
+  for (const number of [7, 8, 9]) {
+    const config = PUZZLE_LEVELS[number];
+    const puzzle = new PuzzleSystem();
+    assert.doesNotThrow(() => puzzle.start(config), `level ${number} acoustic data should validate`);
+    for (const relay of config.echoRelays ?? []) {
+      assert.ok(config.devices.some(item => item.id === relay.deviceId && item.pushable && item.resonant));
+      for (const receiverId of relay.receiverIds) {
+        assert.ok(config.devices.some(item => item.id === receiverId));
+      }
+    }
+  }
 });
