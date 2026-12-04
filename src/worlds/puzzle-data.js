@@ -340,12 +340,12 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'rift-below', title: 'Stabilize the Three Rift Anchors', sonarRange: 860,
     devices: [
       device('echo-anchor', 'activate', 900, 335, 'Echo anchor'),
-      device('current-anchor', 'activate', 2300, 335, 'Current anchor', { hidden: true }),
+      device('current-anchor', 'activate', 2300, 455, 'Current anchor', { hidden: true }),
       device('light-anchor', 'activate', 3700, 335, 'Light anchor'),
-      device('rift-resonant-crystal', 'move', 1800, 455, 'Move the rift crystal below the sound wall', {
-        positions: 2, target: 1, pushable: true, resonant: true, w: 48, h: 38,
-        bounds: { minX: 1800, maxX: 1920, minY: 430, maxY: 465 },
-        stops: [{ x: 1800, y: 455 }, { x: 1920, y: 465 }]
+      device('rift-resonant-crystal', 'move', 1800, 335, 'Move the rift crystal below the sound wall', {
+        positions: 2, target: 1, pushable: true, resonant: true, optionalOnRestore: true, w: 48, h: 38,
+        bounds: { minX: 1800, maxX: 1920, minY: 335, maxY: 465 },
+        stops: [{ x: 1800, y: 335 }, { x: 1920, y: 455 }]
       })
     ],
     echoSurfaces: [
