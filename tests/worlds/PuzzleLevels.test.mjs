@@ -137,6 +137,29 @@ test('Nordic Realms levels use authored layouts and distinct rune/object puzzle 
   assert.equal(createLevel(20).puzzle.devices.filter(item => item.pushable).length, 2);
 });
 
+test('Forgotten Entrance authors a complete reflected light network', () => {
+  const level = createLevel(4);
+  const network = level.puzzle.lightNetwork;
+  const deviceIds = new Set(level.puzzle.devices.map(device => device.id));
+  assert.equal(network.sources.length, 3);
+  assert.equal(network.mirrors.length, 3);
+  assert.equal(network.receivers.length, 3);
+  for (const mirror of network.mirrors) {
+    assert.ok(deviceIds.has(mirror.deviceId));
+    assert.equal(mirror.normals.length, 4);
+    for (const normal of mirror.normals) {
+      assert.ok(Number.isFinite(normal.x) && Number.isFinite(normal.y));
+      assert.ok(Math.hypot(normal.x, normal.y) > 0.9);
+    }
+  }
+  for (const source of network.sources) {
+    assert.ok(Number.isFinite(source.x) && Number.isFinite(source.y));
+    assert.ok(Math.hypot(source.direction.x, source.direction.y) > 0);
+  }
+  assert.ok(network.receivers.every(receiver => receiver.radius > 0));
+  assert.equal(level.puzzle.beams, undefined);
+});
+
 test('puzzle device areas are kept clear of the authored enemy spawn points', () => {
   for (let number = 1; number <= 21; number += 1) {
     const level = createLevel(number);
