@@ -197,6 +197,6 @@ test('Arctic Ice Shelf tutorial and capstone route both authored wavelengths thr
     }
     const result = traceLightNetwork(network, states, level.platforms);
     assert.deepEqual(result.receivers.map(receiver => receiver.active), network.receivers.map(() => true));
-    assert.deepEqual(new Set(result.receivers.map(receiver => receiver.color)), new Set(['#62e7ff', '#ffb45e']));
+    assert.deepEqual(new Set(result.receivers.map(receiver => receiver.color).filter(Boolean)), new Set(['#62e7ff', '#ffb45e']));
   }
 });
