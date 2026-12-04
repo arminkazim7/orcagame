@@ -264,7 +264,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
       device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', { target: 3 }),
-      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true, requiresDevices: [{ deviceId: 'shore-mirror', value: 1 }, { deviceId: 'blue-mirror', value: 3 }], blockedHint: 'Align both ice mirrors to focus the frost receiver.' }),
+      device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', { hidden: true, requiresDevices: [{ deviceId: 'shore-mirror', value: 1 }, { deviceId: 'blue-mirror', value: 3 }, { deviceId: 'frost-prism', value: true }], blockedHint: 'Align both ice mirrors to focus the frost receiver.' }),
       device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' }),
       device('shore-prism', 'receiver', 1450, 340, 'Shore prism', { external: true }),
       device('frost-prism', 'receiver', 2920, 335, 'Frost prism', { external: true }),
@@ -362,7 +362,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('low-beacon', 'activate', 760, 335, 'Low aurora beacon'),
       device('vault-beacon', 'activate', 2240, 335, 'Vault aurora beacon'),
-      device('hidden-archive-receiver', 'activate', 2860, 330, 'Hidden archive receiver', { hidden: true }),
+      device('hidden-archive-receiver', 'activate', 2860, 330, 'Hidden archive receiver', { hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }], blockedHint: 'Focus the prism wheel and light the aurora prism first.' }),
       device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon'),
       device('prism-wheel', 'rotate', 4230, 330, 'Align the prism wheel', { target: 2, requiresSequence: true }),
       device('aurora-prism', 'receiver', 4600, 330, 'Aurora vault prism', { external: true })
@@ -425,7 +425,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('light-coil', 'rotate', 3600, 335, 'Focus the engine light coil', { target: 3 }),
       device('intake-prism', 'receiver', 1900, 335, 'Intake prism', { external: true }),
       device('engine-prism', 'receiver', 4400, 335, 'Engine prism', { external: true }),
-      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart')
+      device('engine-heart', 'activate', 4250, 330, 'Restart the abyssal engine heart', { requiresDevices: [{ deviceId: 'engine-prism', value: true }], blockedHint: 'Focus the light coil until the engine prism is illuminated.' })
     ],
     lightNetwork: {
       sources: [
@@ -539,7 +539,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         stops: [{ x: 3000, y: 345 }, { x: 3400, y: 345 }]
       }),
       device('root-cradle', 'plate', 3400, 345, 'Sanctum root cradle', { w: 108, h: 52, linkedObject: 'root-anchor' }),
-      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', { hidden: true }),
+      device('hidden-aurora-receiver', 'activate', 3650, 330, 'Hidden aurora seal', { hidden: true, requiresDevices: [{ deviceId: 'sanctum-prism', value: true }], blockedHint: 'Align the sanctum wheel and illuminate its prism first.' }),
       device('sanctum-wheel', 'rotate', 4250, 330, 'Align the Ragnarok wheel', { target: 2 }),
       device('sanctum-prism', 'receiver', 4650, 330, 'Sanctum prism', { external: true })
     ],
