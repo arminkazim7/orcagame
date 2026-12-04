@@ -6,6 +6,233 @@ const validState = (device, value) => {
   return Number.isInteger(value) && value >= 0 && value < limit;
 };
 
+function drawCoralBloom(ctx, item, active, time) {
+  const palette = {
+    'outer-bud': ['#ffb0ac', '#ffe4ba'],
+    'shell-organism': ['#f4c77c', '#fff0bd'],
+    'nursery-bud': ['#8ee8c5', '#d8fff0'],
+    'reef-anemone': ['#d3a8ff', '#f4e3ff'],
+    'gate-bud': ['#ff9b8a', '#ffe0b0']
+  }[item.id] ?? ['#f3bf83', '#fff0bd'];
+  const [main, highlight] = palette;
+  const sway = Math.sin(time / 570 + item.x * 0.01) * 2.2;
+  const open = active ? 1 : 0.48;
+
+  ctx.save();
+  ctx.shadowColor = main;
+  ctx.shadowBlur = active ? 20 : 8;
+
+  ctx.fillStyle = '#385d67';
+  ctx.strokeStyle = '#a8d7ce';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 22, 24, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = active ? main : '#b5c6b6';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, 20);
+  ctx.bezierCurveTo(-5 + sway, 9, 4 + sway, -1, 0, -13);
+  ctx.moveTo(0, 9);
+  ctx.quadraticCurveTo(-17, 1, -20 + sway, -10);
+  ctx.moveTo(1, 5);
+  ctx.quadraticCurveTo(17, -2, 20 + sway, -13);
+  ctx.stroke();
+
+  for (let petal = 0; petal < 5; petal += 1) {
+    const angle = petal * Math.PI * 2 / 5 - Math.PI / 2 + sway * 0.012;
+    const spread = 8 + open * 13;
+    const x = Math.cos(angle) * spread;
+    const y = Math.sin(angle) * spread - 13;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.fillStyle = main;
+    ctx.strokeStyle = highlight;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 10);
+    ctx.bezierCurveTo(-11, 1, -8, -12, 0, -15);
+    ctx.bezierCurveTo(8, -12, 11, 1, 0, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = highlight;
+  ctx.beginPath();
+  ctx.arc(0, -13, active ? 7 : 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f3ffff';
+  ctx.beginPath();
+  ctx.arc(-2, -15, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (const [x, y] of [[-25, -5], [25, -12], [-14, -29], [16, -32]]) {
+    ctx.globalAlpha = active ? 0.92 : 0.58;
+    ctx.fillStyle = highlight;
+    ctx.beginPath();
+    ctx.arc(x, y + Math.sin(time / 380 + x) * 2, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawAnemone(ctx, item, active, time) {
+  const palette = {
+    'blue-anemone': ['#63d9ff', '#d8f8ff'],
+    'crosscurrent-anemone': ['#79e5c4', '#e3fff1'],
+    'hollow-anemone': ['#b99aff', '#f0e5ff']
+  }[item.id] ?? ['#ffd27d', '#fff4cc'];
+  const [main, highlight] = palette;
+  const sway = Math.sin(time / 350 + item.x * 0.004) * 0.09;
+
+  ctx.save();
+  ctx.shadowColor = main;
+  ctx.shadowBlur = active ? 23 : 10;
+  ctx.strokeStyle = active ? highlight : 'rgba(177,210,225,.72)';
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = active ? 0.85 : 0.42;
+  ctx.beginPath();
+  ctx.arc(0, 0, 29 + Math.sin(time / 260) * 1.6, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  for (let arm = 0; arm < 8; arm += 1) {
+    const angle = arm * Math.PI / 4 + sway;
+    const innerX = Math.cos(angle) * 10;
+    const innerY = Math.sin(angle) * 10;
+    const outerX = Math.cos(angle) * 30;
+    const outerY = Math.sin(angle) * 30;
+    const bend = Math.sin(time / 280 + arm * 1.6) * 5;
+    ctx.strokeStyle = arm % 2 ? highlight : main;
+    ctx.lineWidth = arm % 2 ? 3 : 4;
+    ctx.beginPath();
+    ctx.moveTo(innerX, innerY);
+    ctx.bezierCurveTo(
+      innerX + Math.cos(angle + Math.PI / 2) * bend,
+      innerY + Math.sin(angle + Math.PI / 2) * bend,
+      outerX - Math.cos(angle) * 9 + bend,
+      outerY - Math.sin(angle) * 9,
+      outerX, outerY
+    );
+    ctx.stroke();
+    ctx.fillStyle = highlight;
+    ctx.beginPath();
+    ctx.arc(outerX, outerY, active ? 3 : 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = active ? main : '#657f9b';
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = highlight;
+  ctx.beginPath();
+  ctx.ellipse(-4, -5, 4, 6, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGardenLantern(ctx, active, time) {
+  const glow = active ? '#ffe49a' : '#93a8b7';
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = active ? 26 : 9;
+  ctx.strokeStyle = glow;
+  ctx.fillStyle = active ? 'rgba(255,215,132,.3)' : 'rgba(146,169,186,.14)';
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  ctx.moveTo(0, -30);
+  ctx.lineTo(0, -23);
+  ctx.moveTo(-12, -22);
+  ctx.quadraticCurveTo(0, -31, 12, -22);
+  ctx.lineTo(17, -14);
+  ctx.lineTo(13, 17);
+  ctx.quadraticCurveTo(0, 29, -13, 17);
+  ctx.lineTo(-17, -14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(-11, -9);
+  ctx.quadraticCurveTo(0, -18, 11, -9);
+  ctx.lineTo(8, 11);
+  ctx.quadraticCurveTo(0, 18, -8, 11);
+  ctx.closePath();
+  ctx.fillStyle = active ? '#fff1b7' : '#8197a8';
+  ctx.fill();
+
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 2;
+  for (let ray = 0; ray < 8; ray += 1) {
+    const angle = ray * Math.PI / 4 + time / 1800;
+    const inner = 23, outer = active ? 38 : 30;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+    ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawReefHeart(ctx, item, active, time) {
+  const palette = {
+    'tide-heart': ['#63d9ff', '#d6f8ff'],
+    'glow-heart': ['#ff86c5', '#ffe0f0'],
+    'root-heart': ['#8de6a8', '#e2ffe8']
+  }[item.id] ?? ['#ff8aaf', '#ffe4ee'];
+  const [main, highlight] = palette;
+  const beat = 1 + Math.sin(time / (active ? 210 : 520)) * (active ? 0.045 : 0.018);
+
+  ctx.save();
+  ctx.scale(beat, beat);
+  ctx.shadowColor = main;
+  ctx.shadowBlur = active ? 27 : 10;
+
+  ctx.fillStyle = active ? main : '#596d82';
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 24);
+  ctx.bezierCurveTo(-9, 16, -29, 1, -27, -13);
+  ctx.bezierCurveTo(-25, -30, -5, -34, 0, -17);
+  ctx.bezierCurveTo(6, -34, 25, -30, 27, -13);
+  ctx.bezierCurveTo(29, 1, 9, 16, 0, 24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.globalAlpha = active ? 0.9 : 0.5;
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 15);
+  ctx.lineTo(0, -12);
+  ctx.moveTo(0, -1);
+  ctx.lineTo(-13, -12);
+  ctx.moveTo(0, 2);
+  ctx.lineTo(14, -11);
+  ctx.stroke();
+
+  ctx.fillStyle = highlight;
+  for (const [x, y, radius] of [[-35, -22, 2.6], [34, -18, 2], [0, -39, 2.5]]) {
+    ctx.beginPath();
+    ctx.arc(x, y + Math.sin(time / 300 + x) * 2, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** Runtime for data-authored, world-space environmental puzzles. */
 export class PuzzleSystem {
   constructor(events = null) {
@@ -468,28 +695,13 @@ export class PuzzleSystem {
         ctx.restore();
       }
       if (livingReef) {
-        ctx.strokeStyle = active ? '#75e9bd' : '#c9a76e';
-        ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(0, 27); ctx.quadraticCurveTo(-5, 14, 0, 7); ctx.stroke();
-        for (let petal = 0; petal < 5; petal += 1) {
-          const angle = petal * Math.PI * 2 / 5 - Math.PI / 2 + Math.sin(this.elapsedMs / 500 + petal) * 0.035;
-          const spread = active ? 17 : 7;
-          const radius = active ? 8 : 5;
-          const x = Math.cos(angle) * spread, y = Math.sin(angle) * spread;
-          ctx.fillStyle = active ? '#8df4c7' : '#f5c879';
-          ctx.strokeStyle = active ? '#d5fff0' : '#ffe0a6';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        }
-        ctx.fillStyle = active ? '#effff7' : '#fff1cc';
-        ctx.beginPath(); ctx.arc(0, 0, active ? 8 : 6, 0, Math.PI * 2); ctx.fill();
+        drawCoralBloom(ctx, item, active, this.elapsedMs);
+      } else if (this.config.id === 'anemone-gardens' && item.id === 'garden-lantern') {
+        drawGardenLantern(ctx, active, this.elapsedMs);
+      } else if (this.config.id === 'anemone-gardens') {
+        drawAnemone(ctx, item, active, this.elapsedMs);
       } else if (this.config.id === 'heart-of-the-reef') {
-        ctx.shadowColor = color; ctx.shadowBlur = active ? 24 : 9;
-        ctx.fillStyle = active ? '#ff8aaf' : '#8b789d';
-        ctx.strokeStyle = active ? '#ffe4ee' : '#d4c6df';
-        ctx.lineWidth = 3;
-        ctx.font = 'bold 32px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('♥', 0, 1); ctx.strokeText('♥', 0, 1);
+        drawReefHeart(ctx, item, active, this.elapsedMs);
       } else {
         ctx.shadowColor = color; ctx.shadowBlur = active ? 16 : 7;
         ctx.fillStyle = active ? 'rgba(75,220,165,.28)' : 'rgba(245,200,121,.2)';
