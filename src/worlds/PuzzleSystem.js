@@ -518,7 +518,8 @@ export class PuzzleSystem {
         item.type === 'rotate' || item.type === 'move' ? String(state + 1) : active ? '✓' : '○';
       if (!livingReef && this.config.id !== 'heart-of-the-reef') ctx.fillText(glyph, 0, 1);
       ctx.fillStyle = '#f2fbff'; ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(item.label, 0, livingReef ? -43 : -31);
+      const hasCustomIcon = ['living-reef', 'anemone-gardens', 'heart-of-the-reef'].includes(this.config.id);
+      ctx.fillText(item.label, 0, hasCustomIcon ? -48 : -31);
       ctx.restore();
     }
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
