@@ -227,7 +227,7 @@
 
 **Recovery/readability:** Baffles can be repositioned. Vent timing repeats predictably; no one-shot timing window. The gate visibly stabilizes one segment at a time.
 
-**Runtime dependencies:** Reuse sonar, add current/thermal fields, movable baffles, rhythm/phase state, multi-input gate — **new systems required**.
+**Runtime dependencies:** Existing current/phase/baffle systems plus the new acoustic surface signatures and short-lived echo traces — **Zone 3 implementation in progress; full verification pending**.
 
 ### Level 9 — Rift Below
 **Role:** Master the Trench vocabulary and culminate in the Abyss boss.
@@ -241,7 +241,7 @@
 - **Light Anchor:** Guide bioluminescent creatures through a dark channel to illuminate the anchor glyph.
 - **Abyss Arena:** The guardian's shield is maintained by the three anchors. During boss phases, the player can destabilize one anchor to expose the boss.
 
-**Puzzle chain:** stabilize Echo, Current and Light Anchors in any order → each sends a visible pulse to the rift rim → the guardian's shield drops → boss encounter begins → use the same three systems as phase-based vulnerability opportunities.
+**Puzzle chain:** activate the Echo Anchor → use the resonant crystal to relay sonar beneath the absorbing wall and reveal the hidden Current Anchor → stabilize the Current and Light Anchors → each sends a visible pulse to the rift rim → the guardian's shield drops → boss encounter begins. The existing sonar weak-point window remains the combat hook; puzzle-station boss phases are future work.
 
 **Optional secret:** A concealed side pocket contains an ancient trench record and a collectible, revealed only by combining sonar with a distant light beacon.
 
@@ -249,7 +249,7 @@
 
 **Recovery/readability:** Anchor progress persists. Sonar reveals threats before contact. The boss can be retried without repeating the three anchor puzzles.
 
-**Runtime dependencies:** Reuse sonar, current, creature guidance and multi-branch objective systems; add boss shield/anchor hooks — **new systems required**.
+**Runtime dependencies:** Existing sonar/current and multi-anchor objective systems plus the resonant relay; boss station-driven vulnerability hooks remain future work — **Zone 3 implementation in progress; full verification pending**.
 
 ---
 
