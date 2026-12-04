@@ -126,18 +126,17 @@ export class WorldSystem {
     if (!this.level) return;
     const platforms = this.level.platforms;
     const gates = this.level.puzzle?.gates ?? [];
-    const gateIds = new Set(gates.map(gate => gate.id));
 
     for (let index = platforms.length - 1; index >= 0; index -= 1) {
       const platform = platforms[index];
       if (!platform.puzzleGateId) continue;
       const gate = gates.find(item => item.id === platform.puzzleGateId);
-      const open = gate && this.puzzles.states.get(gate.when?.deviceId) === gate.when?.value;
+      const open = Boolean(gate?.when) && this.puzzles.states.get(gate.when.deviceId) === gate.when.value;
       if (!gate || open) platforms.splice(index, 1);
     }
 
     for (const gate of gates) {
-      const open = this.puzzles.states.get(gate.when?.deviceId) === gate.when?.value;
+      const open = Boolean(gate.when) && this.puzzles.states.get(gate.when.deviceId) === gate.when.value;
       if (open || platforms.some(platform => platform.puzzleGateId === gate.id)) continue;
       platforms.push({
         id: `puzzle-gate-${gate.id}`,
