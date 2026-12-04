@@ -658,7 +658,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Activate the low aurora beacon before the vault beacon.'
       }),
       device('hidden-archive-receiver', 'activate', 4250, 330, 'Hidden archive receiver', {
-        hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }],
+        hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }, { deviceId: 'aurora-ice-prism', value: true }],
         blockedHint: 'Focus the prism wheel and light the aurora prism before activating the archive receiver.'
       }),
       device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon', {
@@ -670,12 +670,20 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'crown-beacon', value: true }],
         blockedHint: 'Restore all three aurora beacons before turning the prism wheel.'
       }),
-      device('aurora-prism', 'receiver', 4600, 330, 'Aurora vault prism', { external: true })
+      device('aurora-prism', 'receiver', 4600, 250, 'Cyan aurora prism', { external: true }),
+      device('aurora-ice-prism', 'receiver', 4600, 410, 'Amber aurora prism', { external: true })
     ],
     lightNetwork: {
       sources: [{ id: 'vault-lantern', x: 3400, y: 205, direction: { x: 650, y: 125 }, maxDistance: 1500 }],
       mirrors: [{ deviceId: 'prism-wheel', x: 4050, y: 330, radius: 26, normals: beamNormals(2, { x: -0.095, y: 0.995 }) }],
-      receivers: [{ id: 'aurora-prism', x: 4600, y: 330, radius: 28 }]
+      prisms: [{ id: 'aurora-refraction', x: 4300, y: 330, radius: 26, outputs: [
+        { angle: -0.28, color: '#62e7ff', intensity: 0.5 },
+        { angle: 0.28, color: '#ffb45e', intensity: 0.5 }
+      ] }],
+      receivers: [
+        { id: 'aurora-prism', x: 4600, y: 250, radius: 28, color: '#62e7ff' },
+        { id: 'aurora-ice-prism', x: 4600, y: 410, radius: 28, color: '#ffb45e' }
+      ]
     },
     required: [
       { deviceId: 'low-beacon', value: true },
@@ -683,7 +691,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'hidden-archive-receiver', value: true },
       { deviceId: 'crown-beacon', value: true },
       { deviceId: 'prism-wheel', value: 2 },
-      { deviceId: 'aurora-prism', value: true }
+      { deviceId: 'aurora-prism', value: true },
+      { deviceId: 'aurora-ice-prism', value: true }
     ],
     bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
   },
