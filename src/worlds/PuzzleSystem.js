@@ -44,6 +44,7 @@ export class PuzzleSystem {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
       if ((plate.linkedObject && plate.linkedObjects) ||
+          (plate.linkedObjects != null && !Array.isArray(plate.linkedObjects)) ||
           new Set(linkedIds).size !== linkedIds.length ||
           linkedIds.some(id => !deviceById.get(id)?.pushable) ||
           (plate.requiredCount != null && (!Number.isInteger(plate.requiredCount) || plate.requiredCount < 1 || plate.requiredCount > 8)) ||
