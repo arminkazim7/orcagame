@@ -90,7 +90,7 @@ game.start();
 game.dispose();
 ```
 
-The runtime also exposes `startBonusLevel(index)`, `startFinalLevel()`, `stop()`, `unlockAudio()`, `registerSystem(system)`, `resume()`, `runtimeError`, the shared managers/state/event bus and the input controller. If an update or render system throws, the runtime pauses simulation, releases held controls and calls `onRuntimeError`; the animation loop keeps the DOM UI responsive. Call `resume()` after addressing the fault to retry simulation.
+The runtime also exposes `startBonusLevel(index)`, `startFinalLevel()`, `stop()`, `unlockAudio()`, `registerSystem(system)`, `resume()`, `runtimeError`, the shared managers/state/event bus and the input controller. If an update or render system throws, the runtime pauses simulation and audio, releases held controls and calls `onRuntimeError`; the animation loop keeps the DOM UI responsive. Call `resume()` after addressing the fault to resume audio and retry simulation.
 
 ## Save contract
 
