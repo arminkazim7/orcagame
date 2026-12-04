@@ -534,13 +534,16 @@ export class PuzzleSystem {
       const invalid = !companion || typeof companion !== 'object' || !companion.id || companionIds.has(companion.id) ||
         !Number.isFinite(companion.x) || !Number.isFinite(companion.y) ||
         !Number.isFinite(companion.speed) || companion.speed <= 0 || companion.speed > 260 ||
+        !Number.isFinite(companion.followDistance ?? 92) || (companion.followDistance ?? 92) < 20 || (companion.followDistance ?? 92) > 220 ||
         !Number.isFinite(companion.commandRadius ?? 100) || (companion.commandRadius ?? 100) < 40 || (companion.commandRadius ?? 100) > 180 ||
         !Number.isFinite(companion.recoverDistance ?? 1200) || (companion.recoverDistance ?? 1200) < 300 || (companion.recoverDistance ?? 1200) > 3000 ||
         !companion.bounds || !['minX','maxX','minY','maxY'].every(key => Number.isFinite(companion.bounds[key])) ||
+        companion.bounds.minX > companion.bounds.maxX || companion.bounds.minY > companion.bounds.maxY ||
         companion.bounds.minX > companion.x || companion.bounds.maxX < companion.x || companion.bounds.minY > companion.y || companion.bounds.maxY < companion.y ||
         !Array.isArray(companion.tasks) || companion.tasks.length > 8 || companion.tasks.some(task => {
           const target = task && this.deviceById.get(task.deviceId);
           return !target || target.type !== 'activate' || target.external || !task.deviceId ||
+            (config?.sequence ?? []).includes(task.deviceId) ||
             (task.range != null && (!Number.isFinite(task.range) || task.range < 20 || task.range > 120));
         }) ||
         (companion.recovery != null && (!Number.isFinite(companion.recovery.x) || !Number.isFinite(companion.recovery.y) ||
@@ -699,7 +702,7 @@ export class PuzzleSystem {
       if (!player || !input) continue;
       const companion = this.#nearestCompanion(player);
       if (companion) this.nearbyCompanion = companion;
-      const candidate = this.#nearest(player);
+      const candidate = companion ? null : this.#nearest(player);
       if (candidate) {
         const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(candidate));
         const currentD = this.nearby ? distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(this.nearby)) : Infinity;
@@ -1165,7 +1168,9 @@ export class PuzzleSystem {
         !Number.isInteger(saved.taskIndex) || saved.taskIndex < 0 || saved.taskIndex > companion.tasks.length ||
         !Number.isInteger(saved.ownerIndex ?? 0) || (saved.ownerIndex ?? 0) < 0 || (saved.ownerIndex ?? 0) > 1 ||
         saved.x < companion.bounds.minX || saved.x > companion.bounds.maxX || saved.y < companion.bounds.minY || saved.y > companion.bounds.maxY ||
-        !Number.isFinite(saved.waitX ?? saved.x) || !Number.isFinite(saved.waitY ?? saved.y);
+        !Number.isFinite(saved.waitX ?? saved.x) || !Number.isFinite(saved.waitY ?? saved.y) ||
+        (saved.waitX ?? saved.x) < companion.bounds.minX || (saved.waitX ?? saved.x) > companion.bounds.maxX ||
+        (saved.waitY ?? saved.y) < companion.bounds.minY || (saved.waitY ?? saved.y) > companion.bounds.maxY;
     })) throw new TypeError('Saved companion states do not match the active level');
     const solved = (this.config.required ?? []).every(item => {
       if (!missing.includes(item.deviceId)) return snapshot.states[item.deviceId] === item.value;
@@ -1194,6 +1199,7 @@ export class PuzzleSystem {
       const saved = snapshot.companions?.[companion.id];
       companion.x = saved?.x ?? companion.x; companion.y = saved?.y ?? companion.y;
       companion.mode = saved?.mode ?? 'follow'; companion.taskIndex = saved?.taskIndex ?? 0; companion.ownerIndex = saved?.ownerIndex ?? 0;
+      if (!saved) { companion.x = companion.recovery.x; companion.y = companion.recovery.y; companion.taskIndex = 0; companion.ownerIndex = 0; }
       companion.waitX = saved?.waitX ?? companion.x; companion.waitY = saved?.waitY ?? companion.y;
     }
     this.sequenceProgress = snapshot.sequenceProgress;
