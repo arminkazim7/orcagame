@@ -44,7 +44,7 @@ Study the design principles of underwater and platform-adventure games such as S
 
 ## Current implementation and extension constraints
 
-The shared puzzle runtime is in `src/worlds/PuzzleSystem.js`; puzzle definitions for all 21 regular campaign levels are in `src/worlds/puzzle-data.js`. Those fifteen levels use their authored 4,800px layouts directly, rather than fivefold mirrored expansion. All 21 regular campaign levels use individual authored 4,800px layouts.
+The shared puzzle runtime is in `src/worlds/PuzzleSystem.js`; puzzle definitions for all 21 regular campaign levels are in `src/worlds/puzzle-data.js`. All 21 regular campaign levels use their individual authored 4,800px layouts directly, rather than fivefold mirrored expansion.
 
 Implemented puzzle primitives include edge-triggered interact/sonar controls, activate/toggle/rotate/step-position devices, ordered sequences, short-range sonar reveal, current volumes that affect players and configured pushable puzzle objects, authored light-beam segments, scripted glowfish route progression, objective progress rendering, puzzle-gated exits and bosses, and save/restore validation.
 
