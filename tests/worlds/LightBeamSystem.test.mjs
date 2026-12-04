@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LightBeamSystem, traceLightNetwork } from '../../src/worlds/LightBeamSystem.js';
-import { createLevel } from '../../src/worlds/levels.js';
+import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 
 const network = {
   maxBounces: 2,
@@ -104,5 +104,32 @@ test('all migrated campaign light networks reach their authored receivers only a
     states.set(firstMirror.deviceId, (target + 1) % 4);
     const misaligned = system.update(states);
     assert.ok(misaligned.receivers.some(receiver => !receiver.active), `level ${number} loses a receiver when a mirror turns away`);
+  }
+});
+
+
+test('Echo Trial and Convergence beam networks reach every authored prism through real platforms', () => {
+  const specialLevels = [
+    ...Array.from({ length: 7 }, (_, index) => createBonusLevel(index + 1)),
+    createFinalLevel()
+  ];
+  for (const level of specialLevels) {
+    const network = level.puzzle.lightNetwork;
+    if (!network) continue;
+    const states = new Map(level.puzzle.devices.map(device => [
+      device.id,
+      device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+    ]));
+    for (const mirror of network.mirrors) {
+      states.set(mirror.deviceId, level.puzzle.devices.find(device => device.id === mirror.deviceId).target);
+    }
+    const system = new LightBeamSystem();
+    system.configure(network, level.platforms);
+    const aligned = system.update(states);
+    assert.deepEqual(
+      aligned.receivers.map(receiver => receiver.active),
+      network.receivers.map(() => true),
+      `${level.id} should illuminate each prism at target mirror states`
+    );
   }
 });
