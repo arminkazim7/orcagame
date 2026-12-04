@@ -11,7 +11,7 @@ test('a frame failure pauses simulation, releases input and reports once without
 
   try {
     const errors = [];
-    const runtime = createGameRuntime({ audioEnabled: false, onRuntimeError: error => errors.push(error) });
+    const runtime = createGameRuntime({ audioEnabled: true, onRuntimeError: error => errors.push(error) });
     const unregister = runtime.registerSystem({ update() { throw new Error('system failed'); } });
     runtime.input.setControl('right', true);
 
@@ -20,6 +20,7 @@ test('a frame failure pauses simulation, releases input and reports once without
     queue.shift()(50); // the next fixed-step update invokes the failing system
 
     assert.equal(runtime.state.gameplay.paused, true);
+    assert.equal(runtime.audio.paused, true, 'audio is suspended while the runtime is faulted');
     assert.equal(runtime.input.isDown('right'), false, 'held controls are released on failure');
     assert.equal(runtime.runtimeError?.message, 'system failed');
     assert.equal(errors.length, 1);
@@ -31,6 +32,7 @@ test('a frame failure pauses simulation, releases input and reports once without
     unregister();
     assert.equal(runtime.resume(), true);
     assert.equal(runtime.state.gameplay.paused, false);
+    assert.equal(runtime.audio.paused, false, 'audio resumes with the runtime');
     queue.shift()(82);
     assert.equal(runtime.runtimeError, null);
     runtime.dispose();
