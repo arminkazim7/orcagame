@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 function harness(config) {
   const events = [];
@@ -168,4 +169,68 @@ test('magnetic field definitions reject unknown controllers and non-magnetic tar
   const invalidTarget = basicMagnetConfig();
   invalidTarget.magneticFields[0].objectIds = ['stone-weight'];
   assert.throws(() => new PuzzleSystem().start(invalidTarget), /Invalid magnetic field definition/);
+});
+
+
+test('Forgotten Entrance teaches attraction before the first mirror can be aligned', () => {
+  const h = harness(PUZZLE_LEVELS[4]);
+
+  h.interactAt(760, 340);
+  assert.equal(h.puzzles.states.get('forecourt-mirror'), 0, 'the first mirror waits for the relic cradle');
+
+  h.interactAt(1220, 230);
+  assert.equal(h.puzzles.states.get('forecourt-magnet'), 1);
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('forecourt-iron-relic'), 1);
+  assert.equal(h.puzzles.states.get('forecourt-magnetic-cradle'), true);
+  h.interactAt(760, 340);
+  assert.equal(h.puzzles.states.get('forecourt-mirror'), 1);
+});
+
+test('Flooded Archives uses a repelling field after the west current is opened', () => {
+  const h = harness(PUZZLE_LEVELS[5]);
+
+  h.interactAt(3050, 340);
+  assert.equal(h.puzzles.states.get('east-waterwheel-gate'), false,
+    'the waterwheel stays locked until the magnetic relic reaches its cradle');
+
+  h.interactAt(1900, 340);
+  assert.equal(h.puzzles.states.get('west-current-gate'), true);
+  h.interactAt(3400, 220);
+  h.interactAt(3400, 220);
+  assert.equal(h.puzzles.states.get('archive-polarity-control'), 2);
+
+  for (let frame = 0; frame < 420; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('archive-iron-relic'), 1);
+  assert.equal(h.puzzles.states.get('archive-magnetic-cradle'), true);
+  h.interactAt(3050, 340);
+  assert.equal(h.puzzles.states.get('east-waterwheel-gate'), true);
+});
+
+test('Colossus Sanctuary combines attraction and repulsion across two magnetic cradles', () => {
+  const h = harness(PUZZLE_LEVELS[6]);
+
+  h.interactAt(2700, 230);
+  assert.equal(h.puzzles.states.get('colossus-repeller'), 0,
+    'the repeller is locked until the core reaches the first cradle');
+
+  h.interactAt(1300, 230);
+  assert.equal(h.puzzles.states.get('colossus-attractor'), 1);
+  for (let frame = 0; frame < 240; frame += 1) h.tick();
+  assert.equal(h.puzzles.states.get('colossus-core-cradle-west'), true);
+
+  h.interactAt(2700, 230);
+  h.interactAt(2700, 230);
+  assert.equal(h.puzzles.states.get('colossus-repeller'), 2);
+  for (let frame = 0; frame < 650; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('colossus-magnetic-core'), 2);
+  assert.equal(h.puzzles.states.get('colossus-core-cradle-east'), true);
+
+  h.interactAt(2300, 330);
+  h.interactAt(2300, 330);
+  assert.equal(h.puzzles.states.get('observatory-mirror'), 2,
+    'the magnetic core must reach the eastern cradle before the observatory mirror can be aligned');
 });
