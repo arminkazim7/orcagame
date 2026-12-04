@@ -393,6 +393,28 @@ function interactAt(h, x, y) {
   h.tick();
 }
 
+test('Colossus Sanctuary seats its weight before the traced observatory beam opens the gate', () => {
+  const h = harness(PUZZLE_LEVELS[6]);
+  for (let frame = 0; frame < 220; frame += 1) {
+    const position = h.puzzles.objectPositions.get('weight-gallery');
+    h.player.x = position.x - 20;
+    h.player.y = 333;
+    h.player.vx = 180;
+    h.tick();
+  }
+  h.player.vx = 0;
+  assert.equal(h.puzzles.states.get('weight-gallery'), 1);
+  assert.equal(h.puzzles.objectPositions.get('weight-gallery').x, 1150);
+  assert.equal(h.puzzles.states.get('colossus-pressure-plate'), true);
+
+  for (let turn = 0; turn < 2; turn += 1) interactAt(h, 2300, 330);
+  interactAt(h, 3400, 340);
+  interactAt(h, 3900, 340);
+
+  assert.equal(h.puzzles.states.get('colossus-prism'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
 test('Tangled Forest and Spore Gardens complete through their authored environmental chains', () => {
   const forest = harness(PUZZLE_LEVELS[10]);
   for (const [x, y] of [[540, 340], [1370, 330], [2350, 340], [3910, 340]]) interactAt(forest, x, y);
