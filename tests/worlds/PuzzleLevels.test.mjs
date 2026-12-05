@@ -84,6 +84,10 @@ test('Pressure Stations uses its authored Hadal layout and valid current network
   for (const current of level.puzzle.currents) {
     assert.ok(level.puzzle.devices.some(item => item.id === current.when.deviceId));
   }
+  const core = level.puzzle.devices.find(item => item.id === 'north-pressure-core');
+  assert.equal(core.pressureReactive, true);
+  assert.ok(level.puzzle.devices.some(item => item.id === 'north-pressure-cradle' && item.linkedObject === core.id));
+  assert.ok(level.puzzle.pressureEmitters.some(emitter => emitter.objectIds.includes(core.id)));
 });
 
 test('Black Smoker Fields defines a valid periodic phase and direct authored layout', () => {
@@ -111,6 +115,8 @@ test('Abyssal Engine uses its authored layout and gates the Hadal Sovereign', ()
   }
   const network = level.puzzle.lightNetwork;
   assert.ok(network.sources.length > 0, 'the engine routes light from authored sources');
+  assert.equal(level.puzzle.pressureRelays.length, 1);
+  assert.equal(level.puzzle.pressureRelays[0].emitterId, level.puzzle.pressureEmitters[0].id);
   for (const mirror of network.mirrors) {
     assert.ok(level.puzzle.devices.some(item => item.id === mirror.deviceId), `mirror ${mirror.deviceId} is a real device`);
   }
