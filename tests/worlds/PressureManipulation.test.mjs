@@ -33,7 +33,10 @@ test('activating a pressure valve applies a directional impulse to the player an
   const { puzzle, events, player, input, actors } = setup();
   input.interact = true;
   puzzle.update(0.1, actors);
-  assert.ok(player.vx > 0, 'player is propelled in the emitter direction');
+  assert.equal(player.vx, 0, 'the burst does not fire before its warning window');
+  assert.ok(events.some(event => event.name === 'puzzle.pressureWarning'), 'the emitter announces its direction and warning window');
+  puzzle.update(0.35, actors);
+  assert.ok(player.vx > 0, 'player is propelled in the emitter direction after the warning');
   assert.ok(puzzle.objectPositions.get('pressure-core').x > 250, 'marked core receives the pressure impulse');
   const burst = events.find(event => event.name === 'puzzle.pressureBurst');
   assert.equal(burst.payload.affectedPlayers, 1);
@@ -44,6 +47,7 @@ test('pressure emitter cooldown prevents rapid toggle retriggers', () => {
   const { puzzle, events, input, actors } = setup();
   input.interact = true;
   puzzle.update(0.1, actors);
+  puzzle.update(0.35, actors);
   input.interact = false;
   puzzle.update(0.1, actors);
   input.interact = true;
@@ -52,6 +56,7 @@ test('pressure emitter cooldown prevents rapid toggle retriggers', () => {
   puzzle.update(0.1, actors);
   input.interact = true;
   puzzle.update(0.1, actors);
+  puzzle.update(0.35, actors);
   assert.equal(events.filter(event => event.name === 'puzzle.pressureBurst').length, 1);
 });
 
@@ -63,6 +68,7 @@ test('pressure impulse is transient across puzzle restore', () => {
   puzzle.restore(snapshot);
   assert.equal(puzzle.pressureObjectVelocities.size, 0);
   assert.equal(puzzle.pressureCooldowns.size, 0);
+  assert.equal(puzzle.pressureWarnings.size, 0);
 });
 
 test('invalid pressure emitters are rejected during puzzle initialization', () => {
