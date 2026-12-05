@@ -618,9 +618,17 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'pressure-stations', title: 'Equalize the Three Hadal Stations', sonarRange: 900,
     devices: [
       device('north-station-valve', 'toggle', 700, 340, 'Open the north station valve'),
+      device('north-pressure-core', 'move', 1000, 340, 'Ride the pressure burst into the north cradle', {
+        positions: 2, target: 1, pushable: true, pressureReactive: true, w: 54, h: 44,
+        bounds: { minX: 1000, maxX: 1320, minY: 320, maxY: 360 },
+        stops: [{ x: 1000, y: 340 }, { x: 1320, y: 340 }],
+        requiresDevices: [{ deviceId: 'north-station-valve', value: true }],
+        blockedHint: 'Open the north station valve to release a pressure burst.'
+      }),
+      device('north-pressure-cradle', 'plate', 1320, 340, 'North pressure cradle', { w: 104, h: 52, linkedObject: 'north-pressure-core' }),
       device('north-deflector', 'rotate', 1450, 335, 'Align the north pressure deflector', {
-        target: 2, requiresDevices: [{ deviceId: 'north-station-valve', value: true }],
-        blockedHint: 'Open the north station valve before turning the pressure deflector.'
+        target: 2, requiresDevices: [{ deviceId: 'north-station-valve', value: true }, { deviceId: 'north-pressure-cradle', value: true }],
+        blockedHint: 'Seat the pressure core in its cradle before turning the pressure deflector.'
       }),
       device('hidden-sponge-receiver', 'activate', 2500, 330, 'Wake the sponge gallery receiver', {
         hidden: true, requiresDevices: [{ deviceId: 'north-deflector', value: 2 }],
@@ -635,7 +643,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Open the lower transit lock before setting the relief wheel.'
       })
     ],
-    pressureEmitters: [{ id: 'north-station-burst', deviceId: 'north-station-valve', x: 700, y: 340, direction: { x: 1, y: 0 }, range: 760, halfAngle: 0.48, strength: 170, cooldownMs: 1200 }],
+    pressureEmitters: [{ id: 'north-station-burst', deviceId: 'north-station-valve', x: 700, y: 340, direction: { x: 1, y: 0 }, range: 760, halfAngle: 0.48, strength: 300, cooldownMs: 1200, objectIds: ['north-pressure-core'] }],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-deflector', value: 2 } },
       { x: 1900, y: 280, w: 820, h: 180, vx: 105, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
@@ -643,6 +651,8 @@ export const PUZZLE_LEVELS = Object.freeze({
     ],
     required: [
       { deviceId: 'north-station-valve', value: true },
+      { deviceId: 'north-pressure-core', value: 1 },
+      { deviceId: 'north-pressure-cradle', value: true },
       { deviceId: 'north-deflector', value: 2 },
       { deviceId: 'hidden-sponge-receiver', value: true },
       { deviceId: 'lower-lock-valve', value: true },
@@ -793,6 +803,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       ]
     },
     pressureEmitters: [{ id: 'engine-pressure-coil', deviceId: 'pressure-coil', x: 3000, y: 340, direction: { x: 0, y: -1 }, range: 760, halfAngle: 0.52, strength: 190, cooldownMs: 1400 }],
+    pressureRelays: [{ id: 'engine-crossflow-relay', emitterId: 'engine-pressure-coil', x: 3000, y: 180, direction: { x: 1, y: 0 }, range: 620, halfAngle: 0.48, strengthMultiplier: 0.82 }],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-deflector', value: 2 } },
       { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
