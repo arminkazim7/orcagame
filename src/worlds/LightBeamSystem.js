@@ -8,6 +8,10 @@ const addScaled = (origin, direction, distance) => ({
   x: origin.x + direction.x * distance,
   y: origin.y + direction.y * distance
 });
+const rotate = (direction, angle) => ({
+  x: direction.x * Math.cos(angle) - direction.y * Math.sin(angle),
+  y: direction.x * Math.sin(angle) + direction.y * Math.cos(angle)
+});
 
 function rayRectangle(origin, direction, rectangle) {
   let near = 0, far = Infinity;
@@ -40,10 +44,18 @@ function rayCircle(origin, direction, circle) {
   return distance > EPSILON ? distance : projection + Math.sqrt(radius ** 2 - perpendicularSquared);
 }
 
+function validPrism(prism) {
+  return prism && typeof prism.id === 'string' && Number.isFinite(prism.x) && Number.isFinite(prism.y) &&
+    Number.isFinite(prism.radius ?? 22) && (prism.radius ?? 22) > 0 &&
+    Array.isArray(prism.outputs) && prism.outputs.length >= 2 && prism.outputs.length <= 4 &&
+    prism.outputs.every(output => Number.isFinite(output.angle) && typeof output.color === 'string' && output.color.length > 0);
+}
+
 /**
- * Trace authored light sources through state-driven mirrors, receivers and solid
- * world rectangles. Geometry and device state are inputs, so traces are
- * deterministic and require no separately saved simulation state.
+ * Trace authored light sources through state-driven mirrors, refraction prisms,
+ * receivers and solid world rectangles. Prism output angles are relative to the
+ * incoming ray; each branch retains its own colour and intensity. Geometry and
+ * device state are inputs, so traces are deterministic and require no saved state.
  */
 export function traceLightNetwork(network, states, obstacles = []) {
   if (!network) return { segments: [], receivers: [] };
@@ -52,25 +64,35 @@ export function traceLightNetwork(network, states, obstacles = []) {
     const normal = normalize(mirror.normals?.[state]);
     return { ...mirror, state, normal };
   });
+  const prisms = network.prisms ?? [];
   const receivers = (network.receivers ?? []).map(receiver => ({ ...receiver, active: false }));
   const segments = [];
-  const maxBounces = network.maxBounces ?? mirrors.length + 1;
+  const maxBounces = network.maxBounces ?? mirrors.length + prisms.length + 1;
+  const requestedSegments = network.maxSegments ?? 64;
+  const maxSegments = Number.isFinite(requestedSegments) ? Math.max(1, Math.min(128, Math.floor(requestedSegments))) : 64;
+  const pending = (network.sources ?? []).map(source => ({
+    origin: { x: source.x, y: source.y },
+    direction: normalize(source.direction),
+    remaining: source.maxDistance ?? network.maxDistance ?? 5000,
+    color: source.color ?? '#9feaff',
+    intensity: Number.isFinite(source.intensity) ? Math.max(0, Math.min(1, source.intensity)) : 1,
+    lastMirror: null,
+    lastPrism: null,
+    bounces: 0,
+    sourceId: source.id
+  })).filter(ray => ray.direction && ray.remaining > EPSILON);
 
-  for (const source of network.sources ?? []) {
-    let origin = { x: source.x, y: source.y };
-    let direction = normalize(source.direction);
-    if (!direction) continue;
-    let remaining = source.maxDistance ?? network.maxDistance ?? 5000;
-    let lastMirror = null;
-
-    for (let bounce = 0; bounce <= maxBounces && remaining > EPSILON; bounce += 1) {
+  while (pending.length && segments.length < maxSegments) {
+    const ray = pending.shift();
+    let { origin, direction, remaining, color, intensity, lastMirror, lastPrism, bounces, sourceId } = ray;
+    while (remaining > EPSILON && segments.length < maxSegments) {
       let nearest = null;
       const consider = (distance, kind, item) => {
-        if (distance != null && distance <= remaining && (!nearest || distance < nearest.distance)) {
+        if (distance != null && distance <= remaining && (!nearest || distance < nearest.distance ||
+          (Math.abs(distance - nearest.distance) <= EPSILON && kind === 'prism'))) {
           nearest = { distance, kind, item };
         }
       };
-
       for (const obstacle of obstacles) {
         if (obstacle.blocksLight === false || !(obstacle.w > 0 && obstacle.h > 0)) continue;
         consider(rayRectangle(origin, direction, obstacle), 'obstacle', obstacle);
@@ -79,6 +101,10 @@ export function traceLightNetwork(network, states, obstacles = []) {
         if (!mirror.normal || mirror.deviceId === lastMirror) continue;
         consider(rayCircle(origin, direction, { x: mirror.x, y: mirror.y, radius: mirror.radius ?? 26 }), 'mirror', mirror);
       }
+      for (const prism of prisms) {
+        if (!validPrism(prism) || prism.id === lastPrism) continue;
+        consider(rayCircle(origin, direction, prism), 'prism', prism);
+      }
       for (const receiver of receivers) {
         if (receiver.active) continue;
         consider(rayCircle(origin, direction, receiver), 'receiver', receiver);
@@ -86,32 +112,45 @@ export function traceLightNetwork(network, states, obstacles = []) {
 
       const distance = nearest?.distance ?? remaining;
       const end = addScaled(origin, direction, distance);
-      segments.push({
-        sourceId: source.id,
-        from: origin,
-        to: end,
-        hitType: nearest?.kind ?? 'range',
-        hitId: nearest?.item?.id ?? nearest?.item?.deviceId ?? null
-      });
+      segments.push({ sourceId, from: origin, to: end, hitType: nearest?.kind ?? 'range',
+        hitId: nearest?.item?.id ?? nearest?.item?.deviceId ?? null, color, intensity });
       remaining -= distance;
       if (!nearest || nearest.kind === 'obstacle' || nearest.kind === 'receiver') {
-        if (nearest?.kind === 'receiver') nearest.item.active = true;
+        if (nearest?.kind === 'receiver') {
+          const requiredColor = nearest.item.color;
+          if (!requiredColor || requiredColor === color || (Array.isArray(requiredColor) && requiredColor.includes(color))) {
+            nearest.item.active = true;
+          }
+        }
         break;
       }
-
-      const mirror = nearest.item;
-      const dot = direction.x * mirror.normal.x + direction.y * mirror.normal.y;
-      direction = normalize({
-        x: direction.x - 2 * dot * mirror.normal.x,
-        y: direction.y - 2 * dot * mirror.normal.y
-      });
-      if (!direction) break;
-      origin = addScaled(end, direction, 0.05);
-      remaining = Math.max(0, remaining - 0.05);
-      lastMirror = mirror.deviceId;
+      if (bounces >= maxBounces) break;
+      if (nearest.kind === 'mirror') {
+        const mirror = nearest.item;
+        const dot = direction.x * mirror.normal.x + direction.y * mirror.normal.y;
+        direction = normalize({ x: direction.x - 2 * dot * mirror.normal.x, y: direction.y - 2 * dot * mirror.normal.y });
+        if (!direction) break;
+        origin = addScaled(end, direction, 0.05);
+        remaining = Math.max(0, remaining - 0.05);
+        lastMirror = mirror.deviceId;
+      } else {
+        const prism = nearest.item;
+        const branchRemaining = Math.max(0, remaining - 0.05);
+        for (const output of prism.outputs) {
+          const branchDirection = normalize(rotate(direction, output.angle));
+          if (!branchDirection || branchRemaining <= EPSILON || segments.length + pending.length >= maxSegments) continue;
+          pending.push({
+            origin: addScaled(end, branchDirection, 0.05), direction: branchDirection,
+            remaining: branchRemaining, color: output.color,
+            intensity: intensity * (Number.isFinite(output.intensity) ? Math.max(0, Math.min(1, output.intensity)) : 1 / prism.outputs.length),
+            lastMirror: null, lastPrism: prism.id, bounces: bounces + 1, sourceId
+          });
+        }
+        break;
+      }
+      bounces += 1;
     }
   }
-
   return { segments, receivers };
 }
 
@@ -137,10 +176,10 @@ export class LightBeamSystem {
   render(ctx) {
     for (const segment of this.result.segments) {
       ctx.save();
-      ctx.strokeStyle = segment.hitType === 'receiver' ? '#fff6b0' : '#9feaff';
-      ctx.globalAlpha = segment.hitType === 'obstacle' ? 0.38 : 0.92;
+      ctx.strokeStyle = segment.color ?? '#9feaff';
+      ctx.globalAlpha = (segment.hitType === 'obstacle' ? 0.38 : 0.92) * Math.max(0.18, Math.min(1, segment.intensity ?? 1));
       ctx.lineWidth = 4;
-      ctx.shadowColor = '#b9f4ff';
+      ctx.shadowColor = segment.color ?? '#b9f4ff';
       ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.moveTo(segment.from.x, segment.from.y);
@@ -148,13 +187,31 @@ export class LightBeamSystem {
       ctx.stroke();
       ctx.restore();
     }
+    for (const prism of this.network?.prisms ?? []) {
+      if (!validPrism(prism)) continue;
+      ctx.save();
+      ctx.shadowColor = '#d9f7ff';
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(170,225,255,.28)';
+      ctx.strokeStyle = '#e5faff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(prism.x, prism.y - (prism.radius ?? 22));
+      ctx.lineTo(prism.x + (prism.radius ?? 22), prism.y);
+      ctx.lineTo(prism.x, prism.y + (prism.radius ?? 22));
+      ctx.lineTo(prism.x - (prism.radius ?? 22), prism.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
     for (const receiver of this.result.receivers) {
       ctx.save();
       ctx.globalAlpha = receiver.active ? 1 : 0.3;
-      ctx.fillStyle = receiver.active ? '#fff4a8' : '#9db7c7';
+      ctx.fillStyle = receiver.color ?? (receiver.active ? '#fff4a8' : '#9db7c7');
       ctx.strokeStyle = '#eafcff';
       ctx.lineWidth = 3;
-      ctx.shadowColor = receiver.active ? '#fff4a8' : 'transparent';
+      ctx.shadowColor = receiver.active ? (receiver.color ?? '#fff4a8') : 'transparent';
       ctx.shadowBlur = receiver.active ? 18 : 0;
       ctx.beginPath();
       ctx.arc(receiver.x, receiver.y, receiver.radius ?? 24, 0, Math.PI * 2);

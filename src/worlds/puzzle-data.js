@@ -512,27 +512,29 @@ export const PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('shore-mirror', 'rotate', 700, 340, 'Shore ice mirror', { target: 1 }),
       device('blue-mirror', 'rotate', 2130, 335, 'Blue cavern mirror', {
-        target: 3, requiresDevices: [{ deviceId: 'shore-prism', value: true }],
-        blockedHint: 'Light the shore prism before turning the blue cavern mirror.'
+        target: 3, requiresDevices: [{ deviceId: 'shore-prism', value: true }, { deviceId: 'shore-ice-prism', value: true }],
+        blockedHint: 'Route both cyan and amber branches into the shore receivers before turning the blue cavern mirror.'
       }),
       device('hidden-frost-receiver', 'activate', 2820, 330, 'Hidden frost receiver', {
         hidden: true,
         requiresDevices: [
           { deviceId: 'shore-mirror', value: 1 },
           { deviceId: 'shore-prism', value: true },
+          { deviceId: 'shore-ice-prism', value: true },
           { deviceId: 'blue-mirror', value: 3 },
           { deviceId: 'frost-prism', value: true }
         ],
-        blockedHint: 'Align both ice mirrors and light the frost prism before activating the receiver.'
+        blockedHint: 'Route both shore wavelengths, align the blue mirror and light the frost prism before activating the receiver.'
       }),
       device('aurora-mirror', 'rotate', 3980, 335, 'Aurora mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-frost-receiver', value: true }], blockedHint: 'Activate the frost receiver before focusing the aurora mirror.' }),
-      device('shore-prism', 'receiver', 1450, 340, 'Shore prism', { external: true }),
+      device('shore-prism', 'receiver', 2100, 220, 'Cyan shore prism', { external: true }),
+      device('shore-ice-prism', 'receiver', 2100, 460, 'Amber shore prism', { external: true }),
       device('frost-prism', 'receiver', 2920, 335, 'Frost prism', { external: true }),
       device('aurora-prism', 'receiver', 4500, 335, 'Aurora prism', { external: true })
     ],
     lightNetwork: {
       sources: [
-        { id: 'shore-lantern', x: 180, y: 225, direction: { x: 520, y: 115 }, maxDistance: 1800 },
+        { id: 'shore-lantern', x: 180, y: 225, direction: { x: 520, y: 115 }, maxDistance: 2200 },
         { id: 'blue-lantern', x: 1500, y: 225, direction: { x: 630, y: 110 }, maxDistance: 1800 },
         { id: 'aurora-lantern', x: 3000, y: 225, direction: { x: 980, y: 110 }, maxDistance: 1800 }
       ],
@@ -541,8 +543,13 @@ export const PUZZLE_LEVELS = Object.freeze({
         { deviceId: 'blue-mirror', x: 2130, y: 335, radius: 26, normals: beamNormals(3, { x: -0.085, y: 0.996 }) },
         { deviceId: 'aurora-mirror', x: 3980, y: 335, radius: 26, normals: beamNormals(2, { x: -0.056, y: 0.998 }) }
       ],
+      prisms: [{ id: 'shore-refraction', x: 1450, y: 340, radius: 26, outputs: [
+        { angle: -0.18, color: '#62e7ff', intensity: 0.5 },
+        { angle: 0.18, color: '#ffb45e', intensity: 0.5 }
+      ] }],
       receivers: [
-        { id: 'shore-prism', x: 1450, y: 340, radius: 28 },
+        { id: 'shore-prism', x: 2100, y: 220, radius: 28, color: '#62e7ff' },
+        { id: 'shore-ice-prism', x: 2100, y: 460, radius: 28, color: '#ffb45e' },
         { id: 'frost-prism', x: 2920, y: 335, radius: 28 },
         { id: 'aurora-prism', x: 4500, y: 335, radius: 28 }
       ]
@@ -553,6 +560,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'hidden-frost-receiver', value: true },
       { deviceId: 'aurora-mirror', value: 2 },
       { deviceId: 'shore-prism', value: true },
+      { deviceId: 'shore-ice-prism', value: true },
       { deviceId: 'frost-prism', value: true },
       { deviceId: 'aurora-prism', value: true }
     ]
@@ -651,7 +659,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Activate the low aurora beacon before the vault beacon.'
       }),
       device('hidden-archive-receiver', 'activate', 4250, 330, 'Hidden archive receiver', {
-        hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }],
+        hidden: true, requiresDevices: [{ deviceId: 'aurora-prism', value: true }, { deviceId: 'aurora-ice-prism', value: true }],
         blockedHint: 'Focus the prism wheel and light the aurora prism before activating the archive receiver.'
       }),
       device('crown-beacon', 'activate', 3730, 335, 'Crown aurora beacon', {
@@ -663,12 +671,20 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'crown-beacon', value: true }],
         blockedHint: 'Restore all three aurora beacons before turning the prism wheel.'
       }),
-      device('aurora-prism', 'receiver', 4600, 330, 'Aurora vault prism', { external: true })
+      device('aurora-prism', 'receiver', 4600, 250, 'Cyan aurora prism', { external: true }),
+      device('aurora-ice-prism', 'receiver', 4600, 410, 'Amber aurora prism', { external: true })
     ],
     lightNetwork: {
       sources: [{ id: 'vault-lantern', x: 3400, y: 205, direction: { x: 650, y: 125 }, maxDistance: 1500 }],
       mirrors: [{ deviceId: 'prism-wheel', x: 4050, y: 330, radius: 26, normals: beamNormals(2, { x: -0.095, y: 0.995 }) }],
-      receivers: [{ id: 'aurora-prism', x: 4600, y: 330, radius: 28 }]
+      prisms: [{ id: 'aurora-refraction', x: 4300, y: 330, radius: 26, outputs: [
+        { angle: -0.28, color: '#62e7ff', intensity: 0.5 },
+        { angle: 0.28, color: '#ffb45e', intensity: 0.5 }
+      ] }],
+      receivers: [
+        { id: 'aurora-prism', x: 4600, y: 250, radius: 28, color: '#62e7ff' },
+        { id: 'aurora-ice-prism', x: 4600, y: 410, radius: 28, color: '#ffb45e' }
+      ]
     },
     required: [
       { deviceId: 'low-beacon', value: true },
@@ -676,7 +692,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'hidden-archive-receiver', value: true },
       { deviceId: 'crown-beacon', value: true },
       { deviceId: 'prism-wheel', value: 2 },
-      { deviceId: 'aurora-prism', value: true }
+      { deviceId: 'aurora-prism', value: true },
+      { deviceId: 'aurora-ice-prism', value: true }
     ],
     bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
   },
