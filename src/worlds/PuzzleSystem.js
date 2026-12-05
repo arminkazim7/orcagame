@@ -972,7 +972,7 @@ export class PuzzleSystem {
       const nextX = position.x + velocity.x * step, nextY = position.y + velocity.y * step;
       position.x = Math.max(bounds.minX, Math.min(bounds.maxX, nextX));
       position.y = Math.max(bounds.minY, Math.min(bounds.maxY, nextY));
-      const damping = Math.exp(-3.2 * step);
+      const damping = Math.exp(-0.9 * step);
       velocity.x *= damping; velocity.y *= damping;
       if (Math.hypot(velocity.x, velocity.y) < 8 || position.x !== nextX || position.y !== nextY) this.pressureObjectVelocities.delete(id);
       else this.pressureObjectVelocities.set(id, velocity);
