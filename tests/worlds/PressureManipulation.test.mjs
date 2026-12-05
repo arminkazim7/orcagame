@@ -48,6 +48,10 @@ test('pressure emitter cooldown prevents rapid toggle retriggers', () => {
   puzzle.update(0.1, actors);
   input.interact = true;
   puzzle.update(0.1, actors);
+  input.interact = false;
+  puzzle.update(0.1, actors);
+  input.interact = true;
+  puzzle.update(0.1, actors);
   assert.equal(events.filter(event => event.name === 'puzzle.pressureBurst').length, 1);
 });
 
