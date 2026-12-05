@@ -96,6 +96,18 @@ Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage gu
 | 6 | **Hadal Sovereign — Pressure King** | A twenty-shot pressure wave |
 | 7 | **Frost Jötunn — Ragnarök** | A heavy thirteen-shot frost volley |
 
+Each Echo Trial also remixes the Nordic Realms gravity-well mechanic into its own object-routing challenge. Rune anchors switch between attract and repel to guide a marked relic or weight into a linked cradle; the field only affects its explicitly assigned puzzle object and is gated by that stage's existing progression.
+
+| Bonus stage | Gravity-well challenge |
+|---|---|
+| Crown of Tides | Attract the tidal pearl into its cradle |
+| Echo Titan | Repel the eastern foundry weight across the lane |
+| Void Crown | Attract the orbit shard into the void cradle |
+| Thorn Sovereign | Repel the thornheart seed into its cradle |
+| Whiteout | Repel the ice relic through the whiteout route |
+| Pressure King | Repel the pressure core into its cradle |
+| Ragnarök | Attract the last world-root anchor into its cradle |
+
 Every echo stage has its own **original synthesized background-music remix** and a dedicated layered backdrop. Each soundtrack reshapes the melody and bass identity of its matching realm guardian theme, so it remains recognizable while sounding more urgent and otherworldly. The boss encounter keeps that stage's echo theme.
 
 | Bonus stage | Music identity | Dedicated backdrop |
@@ -112,7 +124,7 @@ The echo fights attack more frequently as their health drops. Bonus-stage comple
 
 ### Ultimate finale — The Convergence
 
-Defeat **all seven** guardian echoes to unlock one final endgame level: **The Convergence — Heart of All Realms**. Its route remixes the Nordic and hadal arenas with shifting realm fragments, cross-current hazards, and a final arena at the heart of a luminous rift. The final boss, **The Primordial Convergence**, is a many-form chimera that fuses the silhouettes, colours and signature attacks of all seven original guardians and their empowered echoes. Its multi-phase attack cycle rotates through arcing volleys, aimed shard fans, telegraphed charges, thorn and pressure rings, repositioning, and a mixed crossfire finale. Each pattern has readable gaps; the encounter grows more demanding as the boss loses health. Defeating it records the true endgame completion.
+Defeat **all seven** guardian echoes to unlock one final endgame level: **The Convergence — Heart of All Realms**. Its route remixes the Nordic and hadal arenas with shifting realm fragments, cross-current hazards, and a final arena at the heart of a luminous rift. The final boss, **The Primordial Convergence**, is a many-form chimera that fuses the silhouettes, colours and signature attacks of all seven original guardians and their empowered echoes. Its multi-phase attack cycle rotates through arcing volleys, aimed shard fans, telegraphed charges, thorn and pressure rings, repositioning, and a mixed crossfire finale. Each pattern has readable gaps; the encounter grows more demanding as the boss loses health. Defeating it records the true endgame completion. The finale also combines the gravity-well mechanic: a rune anchor draws the final realm shard into a linked balance cradle before the heart can be harmonized.
 
 ## Collectibles and power-ups
 
