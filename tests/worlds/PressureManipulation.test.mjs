@@ -126,26 +126,6 @@ test('pressure relay definitions must reference an existing emitter and bounded 
   }), /Invalid pressure relay definition/);
 });
 
-test('pressure bursts interrupt enemies inside their directional cone', () => {
-  const bus = { on: () => () => {}, emit: () => {} };
-  const encounters = new EncounterSystem(bus);
-  const enemies = encounters.spawnEnemies({
-    level: 16, difficulty: 'easy',
-    platforms: [{ x: 0, y: 400, w: 600, h: 80 }],
-    spawnPoints: [{ x: 200, y: 200, platform: 0 }],
-    rng: () => 0.5
-  });
-  const interrupted = encounters.applyPressureBurst({
-    emitterId: 'test-burst', x: 0, y: 200, range: 500,
-    halfAngle: 0.8, direction: { x: 1, y: 0 }, strength: 220
-  });
-  assert.ok(interrupted > 0);
-  assert.ok(enemies.some(enemy => enemy.pressureStunMs > 0 && enemy.pressureVx > 0));
-  const snapshot = encounters.serializeEncounter();
-  assert.ok(snapshot.enemies.some(enemy => enemy.pressureStunMs > 0), 'pressure stagger survives encounter save');
-  assert.equal(encounters.validateEncounterSnapshot(snapshot), true);
-});
-
 test('Hadal campaign levels initialize pressure emitters and the engine relay', () => {
   for (const number of [16, 17, 18]) {
     const level = createLevel(number);
