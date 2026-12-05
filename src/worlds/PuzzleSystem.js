@@ -651,6 +651,7 @@ export class PuzzleSystem {
         !Number.isFinite(emitter.strength) || emitter.strength < 40 || emitter.strength > 360 ||
         !Number.isFinite(emitter.halfAngle ?? 0.55) || (emitter.halfAngle ?? 0.55) < 0.1 || (emitter.halfAngle ?? 0.55) > 1.5 ||
         !Number.isFinite(emitter.cooldownMs ?? 900) || (emitter.cooldownMs ?? 900) < 250 || (emitter.cooldownMs ?? 900) > 8000 ||
+        !Number.isFinite(emitter.warningMs ?? 350) || (emitter.warningMs ?? 350) < 100 || (emitter.warningMs ?? 350) > 1200 ||
         !Number.isFinite(emitter.warningMs ?? 320) || (emitter.warningMs ?? 320) < 100 || (emitter.warningMs ?? 320) > 1200 ||
         (emitter.interruptStrength != null && (!Number.isFinite(emitter.interruptStrength) || emitter.interruptStrength < 0 || emitter.interruptStrength > 1)) ||
         (emitter.objectIds != null && (!Array.isArray(emitter.objectIds) || new Set(emitter.objectIds).size !== emitter.objectIds.length || emitter.objectIds.some(id => {
@@ -952,14 +953,24 @@ export class PuzzleSystem {
       const last = this.pressureCooldowns.get(emitter.id) ?? -Infinity;
       if (this.elapsedMs - last < (emitter.cooldownMs ?? 900)) continue;
       this.pressureCooldowns.set(emitter.id, this.elapsedMs);
-      this.pressurePulseMs.set(emitter.id, 260);
-      this.#applyPressurePulse(emitter, actors, emitter.id, emitter.strength);
-      for (const relay of this.pressureRelays.filter(item => item.emitterId === emitter.id)) {
-        if (!this.#insidePressureCone(emitter, { x: relay.x, y: relay.y })) continue;
-        const strength = emitter.strength * (relay.strengthMultiplier ?? 0.8);
-        this.pressurePulseMs.set(relay.id, 260);
-        this.#applyPressurePulse(relay, actors, emitter.id, strength, relay.id);
-      }
+      const warningMs = emitter.warningMs ?? 350;
+      this.pressureWarnings.set(emitter.id, warningMs);
+      this.events?.emit?.('puzzle.pressureWarning', {
+        puzzleId: this.config.id, emitterId: emitter.id, deviceId,
+        x: emitter.x, y: emitter.y, range: emitter.range,
+        direction: { ...emitter.direction }, warningMs
+      });
+    }
+  }
+
+  #firePressureEmitter(emitter, actors) {
+    this.pressurePulseMs.set(emitter.id, 260);
+    this.#applyPressurePulse(emitter, actors, emitter.id, emitter.strength);
+    for (const relay of this.pressureRelays.filter(item => item.emitterId === emitter.id)) {
+      if (!this.#insidePressureCone(emitter, { x: relay.x, y: relay.y })) continue;
+      const strength = emitter.strength * (relay.strengthMultiplier ?? 0.8);
+      this.pressurePulseMs.set(relay.id, 260);
+      this.#applyPressurePulse(relay, actors, emitter.id, strength, relay.id);
     }
   }
 
