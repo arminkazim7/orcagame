@@ -60,6 +60,7 @@ export class WorldSystem {
     this.#refreshSlotCaches();
     this.unsubscribers = [
       events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
+      events.on('puzzle.pressureBurst', event => this.encounters.applyPressureBurst(event)),
       events.on('enemy.stomped', event => {
         const stomper = (this.slots[event?.playerIndex ?? 0] ?? this.slots[0]).player;
         stomper.vy = -300; stomper.grounded = false;

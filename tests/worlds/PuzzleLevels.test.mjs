@@ -84,6 +84,10 @@ test('Pressure Stations uses its authored Hadal layout and valid current network
   for (const current of level.puzzle.currents) {
     assert.ok(level.puzzle.devices.some(item => item.id === current.when.deviceId));
   }
+  const core = level.puzzle.devices.find(item => item.id === 'north-pressure-core');
+  assert.equal(core.pressureReactive, true);
+  assert.ok(level.puzzle.devices.some(item => item.id === 'north-pressure-cradle' && item.linkedObject === core.id));
+  assert.ok(level.puzzle.pressureEmitters.some(emitter => emitter.objectIds.includes(core.id)));
 });
 
 test('Black Smoker Fields defines a valid periodic phase and direct authored layout', () => {
@@ -111,6 +115,8 @@ test('Abyssal Engine uses its authored layout and gates the Hadal Sovereign', ()
   }
   const network = level.puzzle.lightNetwork;
   assert.ok(network.sources.length > 0, 'the engine routes light from authored sources');
+  assert.equal(level.puzzle.pressureRelays.length, 1);
+  assert.equal(level.puzzle.pressureRelays[0].emitterId, level.puzzle.pressureEmitters[0].id);
   for (const mirror of network.mirrors) {
     assert.ok(level.puzzle.devices.some(item => item.id === mirror.deviceId), `mirror ${mirror.deviceId} is a real device`);
   }
@@ -221,6 +227,27 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
           assert.equal(typeof output.color, 'string');
         }
       }
+      for (const prism of puzzle.lightNetwork.prisms ?? []) {
+        assert.ok(prism.id && Number.isFinite(prism.x) && Number.isFinite(prism.y));
+        assert.ok(Number.isFinite(prism.radius) && prism.radius > 0);
+        assert.ok(prism.outputs.length >= 2 && prism.outputs.length <= 4);
+        for (const output of prism.outputs) {
+          assert.ok(Number.isFinite(output.angle));
+          assert.equal(typeof output.color, 'string');
+        }
+      }
+    }
+    for (const emitter of puzzle.pressureEmitters ?? []) {
+      assert.ok(emitter.id && Number.isFinite(emitter.x) && Number.isFinite(emitter.y));
+      assert.ok(['toggle', 'activate'].includes(byId.get(emitter.deviceId)?.type));
+      assert.ok(Number.isFinite(emitter.direction?.x) && Number.isFinite(emitter.direction?.y));
+      assert.ok(Math.hypot(emitter.direction.x, emitter.direction.y) > 0);
+      assert.ok(emitter.range >= 80 && emitter.range <= 1400);
+      assert.ok(emitter.strength >= 40 && emitter.strength <= 360);
+      for (const id of emitter.objectIds ?? []) {
+        assert.equal(byId.get(id)?.pushable, true);
+        assert.equal(byId.get(id)?.pressureReactive, true);
+      }
     }
     for (const gate of puzzle.gates ?? []) {
       assert.ok(gate.id && Number.isFinite(gate.x) && Number.isFinite(gate.y) && gate.w > 0 && gate.h > 0);
@@ -243,6 +270,22 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
     for (const phase of puzzle.phases ?? []) {
       assert.ok(phase.id && Number.isFinite(phase.periodMs) && phase.periodMs > 0);
       assert.ok(Number.isFinite(phase.activeMs) && phase.activeMs >= 0 && phase.activeMs <= phase.periodMs);
+    }
+    for (const emitter of puzzle.pressureEmitters ?? []) {
+      assert.ok(emitter.id && Number.isFinite(emitter.x) && Number.isFinite(emitter.y));
+      assert.ok(['toggle', 'activate'].includes(byId.get(emitter.deviceId)?.type));
+      assert.ok(Number.isFinite(emitter.range) && emitter.range >= 80 && emitter.range <= 1400);
+      assert.ok(Number.isFinite(emitter.strength) && emitter.strength >= 40 && emitter.strength <= 360);
+      for (const objectId of emitter.objectIds ?? []) assert.equal(byId.get(objectId)?.pressureReactive, true);
+      if (emitter.when?.deviceId) assert.ok(byId.has(emitter.when.deviceId));
+      if (emitter.when?.phaseId) assert.ok(phaseIds.has(emitter.when.phaseId));
+    }
+    for (const relay of puzzle.pressureRelays ?? []) {
+      assert.ok(relay.id && Number.isFinite(relay.x) && Number.isFinite(relay.y));
+      assert.ok((puzzle.pressureEmitters ?? []).some(emitter => emitter.id === relay.emitterId));
+      assert.ok(Number.isFinite(relay.range) && relay.range >= 80 && relay.range <= 1000);
+      assert.ok(Number.isFinite(relay.strengthMultiplier ?? 0.8));
+      for (const objectId of relay.objectIds ?? []) assert.equal(byId.get(objectId)?.pressureReactive, true);
     }
   }
 });
@@ -301,4 +344,21 @@ test('all seven Echo Trials and the Convergence finale use independent, valid pu
       for (const receiver of puzzle.lightNetwork.receivers ?? []) assert.equal(byId.get(receiver.id)?.external, true);
     }
   }
+});
+
+
+test('Hadal Depths levels author pressure bursts as distinct from their current lanes', () => {
+  for (const number of [16, 17, 18]) {
+    const puzzle = createLevel(number).puzzle;
+    assert.ok(puzzle.pressureEmitters?.length, `level ${number} should teach or use pressure bursts`);
+    for (const emitter of puzzle.pressureEmitters) {
+      assert.ok(puzzle.devices.some(device => device.id === emitter.deviceId));
+    }
+  }
+  const smoker = createLevel(17).puzzle;
+  assert.equal(smoker.devices.find(device => device.id === 'smoker-core').pressureReactive, true);
+  assert.ok(smoker.pressureEmitters.some(emitter => emitter.objectIds?.includes('smoker-core')));
+  const engine = createLevel(18).puzzle;
+  assert.equal(engine.pressureRelays?.length, 1);
+  assert.equal(engine.pressureRelays[0].emitterId, engine.pressureEmitters[0].id);
 });
