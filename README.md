@@ -96,6 +96,22 @@ Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage gu
 | 6 | **Hadal Sovereign — Pressure King** | A twenty-shot pressure wave |
 | 7 | **Frost Jötunn — Ragnarök** | A heavy thirteen-shot frost volley |
 
+Each Echo Trial remixes the Nordic Realms gravity-well mechanic into a stage-specific object-routing challenge. Find and activate the rune gravity anchor, then interact with it to cycle its three states: **○ dormant**, **+ attract**, and **− repel**. Choose the polarity that moves the marked relic or weight toward its linked cradle. The well affects only the puzzle object named for that field—not the player or enemies—and stays inactive until the stage's stated progression condition is met. The target must reach its marked stop and settle into its linked cradle to satisfy the gravity objective.
+
+| Bonus stage | Gravity-well target | Polarity | When the well becomes available |
+|---|---|---|---|
+| 1 — Crown of Tides | Draw the tidal pearl into the tidal cradle | **Attract (+)** | Restore all three chorus pearls and turn the tidal vane |
+| 2 — Echo Titan | Push the eastern foundry weight across the lane into its cradle | **Repel (−)** | Open the resonance bridge |
+| 3 — Void Crown | Draw the orbit shard into the void cradle | **Attract (+)** | Find all three void signatures and bind the void heart |
+| 4 — Thorn Sovereign | Push the thornheart seed into its cradle | **Repel (−)** | Aim the thornheart fan |
+| 5 — Whiteout | Push the ice relic through the whiteout route into its cradle | **Repel (−)** | Reveal the hidden whiteout shard |
+| 6 — Pressure King | Push the deep pressure core into its cradle | **Repel (−)** | Open both pressure valves |
+| 7 — Ragnarök | Draw the last world-root anchor into its cradle | **Attract (+)** | Open the last world-root current |
+
+**Tips:** A dormant (○) anchor is off; cycle it until its displayed + or − matches the stage's polarity. If the relic does not move, complete the stage's prerequisite first and check that you have selected the required polarity. The pressure pulse in Pressure King is a separate timing hazard; it does not replace the gravity anchor.
+
+The Convergence finale also combines the mechanic: after the third realm fragment is restored, use the attract state to draw the final realm shard into its balance cradle before harmonizing the heart.
+
 Every echo stage has its own **original synthesized background-music remix** and a dedicated layered backdrop. Each soundtrack reshapes the melody and bass identity of its matching realm guardian theme, so it remains recognizable while sounding more urgent and otherworldly. The boss encounter keeps that stage's echo theme.
 
 | Bonus stage | Music identity | Dedicated backdrop |
@@ -112,7 +128,7 @@ The echo fights attack more frequently as their health drops. Bonus-stage comple
 
 ### Ultimate finale — The Convergence
 
-Defeat **all seven** guardian echoes to unlock one final endgame level: **The Convergence — Heart of All Realms**. Its route remixes the Nordic and hadal arenas with shifting realm fragments, cross-current hazards, and a final arena at the heart of a luminous rift. The final boss, **The Primordial Convergence**, is a many-form chimera that fuses the silhouettes, colours and signature attacks of all seven original guardians and their empowered echoes. Its multi-phase attack cycle rotates through arcing volleys, aimed shard fans, telegraphed charges, thorn and pressure rings, repositioning, and a mixed crossfire finale. Each pattern has readable gaps; the encounter grows more demanding as the boss loses health. Defeating it records the true endgame completion.
+Defeat **all seven** guardian echoes to unlock one final endgame level: **The Convergence — Heart of All Realms**. Its route remixes the Nordic and hadal arenas with shifting realm fragments, cross-current hazards, and a final arena at the heart of a luminous rift. The final boss, **The Primordial Convergence**, is a many-form chimera that fuses the silhouettes, colours and signature attacks of all seven original guardians and their empowered echoes. Its multi-phase attack cycle rotates through arcing volleys, aimed shard fans, telegraphed charges, thorn and pressure rings, repositioning, and a mixed crossfire finale. Each pattern has readable gaps; the encounter grows more demanding as the boss loses health. Defeating it records the true endgame completion. The finale also combines the gravity-well mechanic: a rune anchor draws the final realm shard into a linked balance cradle before the heart can be harmonized.
 
 ## Collectibles and power-ups
 

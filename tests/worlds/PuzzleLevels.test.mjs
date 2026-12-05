@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
+import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 
 test('all twenty-one campaign levels use distinct authored-length puzzle levels', () => {
   for (let number = 1; number <= 21; number += 1) {
@@ -343,6 +344,44 @@ test('all seven Echo Trials and the Convergence finale use independent, valid pu
       for (const mirror of puzzle.lightNetwork.mirrors ?? []) assert.equal(byId.get(mirror.deviceId)?.type, 'rotate');
       for (const receiver of puzzle.lightNetwork.receivers ?? []) assert.equal(byId.get(receiver.id)?.external, true);
     }
+  }
+});
+
+
+
+test('all Seven Echoes and the Convergence finale use progression-gated gravity-well puzzles', () => {
+  const stages = Array.from({ length: 7 }, (_, index) => createBonusLevel(index + 1));
+  stages.push(createFinalLevel());
+
+  for (const [index, stage] of stages.entries()) {
+    const puzzle = stage.puzzle;
+    assert.equal(puzzle.magneticFields?.length, 1, `special stage ${index + 1} has one deliberate gravity-well challenge`);
+    const field = puzzle.magneticFields[0];
+    const byId = new Map(puzzle.devices.map(device => [device.id, device]));
+    const runtime = new PuzzleSystem();
+    assert.doesNotThrow(() => runtime.start(puzzle), `special stage ${index + 1} gravity data should validate`);
+
+    const controller = byId.get(field.controllerDeviceId);
+    assert.equal(controller?.type, 'polarity');
+    const requiredPolarity = puzzle.required.find(item => item.deviceId === controller.id);
+    assert.ok([1, 2].includes(requiredPolarity?.value), 'the puzzle requires an explicit attract or repel state');
+
+    assert.ok(field.when?.deviceId, 'the field is gated by the stage progression');
+    assert.equal(byId.has(field.when.deviceId), true, 'the field prerequisite references an authored device');
+    assert.ok(puzzle.required.some(item => item.deviceId === field.when.deviceId && item.value === field.when.value),
+      'the field prerequisite is part of the stage objective');
+
+    assert.equal(field.objectIds.length, 1, 'each stage has one explicit gravity target');
+    const targetId = field.objectIds[0];
+    const target = byId.get(targetId);
+    assert.equal(target?.pushable, true);
+    assert.equal(target?.magnetic, true);
+    assert.equal(puzzle.required.find(item => item.deviceId === targetId)?.value, target?.target,
+      'the gravity target must reach its authored stop');
+    const linkedCradles = puzzle.devices.filter(device => device.type === 'plate' && device.linkedObject === targetId);
+    assert.equal(linkedCradles.length, 1, 'the gravity target has one unambiguous linked cradle');
+    assert.ok(puzzle.required.some(item => item.deviceId === linkedCradles[0].id && item.value === true),
+      'the linked cradle is part of the stage objective');
   }
 });
 

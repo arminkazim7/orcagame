@@ -988,7 +988,10 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('echo-pearl-c', 'activate', 2920, 345, 'Third chorus pearl', { requiresDevices: [{ deviceId: 'echo-pearl-b', value: true }], blockedHint: 'Awaken the second chorus pearl before the third.' }),
       device('tidal-vane', 'rotate', 3550, 330, 'Turn the tidal vane', { target: 1, requiresSequence: true, requiresDevices: [{ deviceId: 'echo-pearl-c', value: true }], blockedHint: 'Restore all three chorus pearls before turning the tidal vane.' }),
       device('coral-crown-mirror', 'rotate', 4100, 330, 'Focus the coral crown mirror', { target: 2, requiresDevices: [{ deviceId: 'tidal-vane', value: 1 }], blockedHint: 'Turn the tidal vane to feed the crown mirror.' }),
-      device('coral-echo-prism', 'receiver', 4620, 330, 'Coral echo prism', { external: true })
+      device('coral-echo-prism', 'receiver', 4620, 330, 'Coral echo prism', { external: true }),
+      device('tidal-gravity-anchor', 'polarity', 1100, 220, 'Switch the tidal gravity anchor'),
+      device('tidal-gravity-pearl', 'move', 700, 345, 'Draw the pearl into the gravity cradle', { positions: 2, target: 1, pushable: true, magnetic: true, w: 48, h: 38, bounds: { minX: 650, maxX: 1100, minY: 300, maxY: 420 }, stops: [{ x: 700, y: 345 }, { x: 1050, y: 345 }] }),
+      device('tidal-gravity-cradle', 'plate', 1050, 345, 'Tidal gravity cradle', { w: 104, h: 50, linkedObject: 'tidal-gravity-pearl' })
     ],
     lightNetwork: {
       sources: [{ id: 'tidal-lantern', x: 3450, y: 205, direction: { x: 650, y: 125 }, maxDistance: 1700 }],
@@ -996,10 +999,12 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'coral-echo-prism', x: 4620, y: 330, radius: 28 }]
     },
     currents: [{ x: 2940, y: 280, w: 610, h: 180, vx: 105, vy: -10, when: { deviceId: 'tidal-vane', value: 1 } }],
+    magneticFields: [{ id: 'tidal-echo-well', controllerDeviceId: 'tidal-gravity-anchor', x: 1050, y: 345, radius: 520, strength: 220, stopRadius: 28, when: { deviceId: 'tidal-vane', value: 1 }, objectIds: ['tidal-gravity-pearl'] }],
     required: [
       { deviceId: 'echo-pearl-a', value: true }, { deviceId: 'echo-pearl-b', value: true },
       { deviceId: 'echo-pearl-c', value: true }, { deviceId: 'tidal-vane', value: 1 },
-      { deviceId: 'coral-crown-mirror', value: 2 }, { deviceId: 'coral-echo-prism', value: true }
+      { deviceId: 'coral-crown-mirror', value: 2 }, { deviceId: 'coral-echo-prism', value: true },
+      { deviceId: 'tidal-gravity-anchor', value: 1 }, { deviceId: 'tidal-gravity-pearl', value: 1 }, { deviceId: 'tidal-gravity-cradle', value: true }
     ],
     bossWeakness: { label: 'Ascendant Warden heart', windowMs: 1800 }
   },
@@ -1009,7 +1014,8 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('foundry-west-weight', 'move', 700, 345, 'Seat the western foundry weight', { positions: 2, target: 1, pushable: true, w: 56, h: 44, bounds: { minX: 650, maxX: 1080, minY: 300, maxY: 420 }, stops: [{ x: 700, y: 345 }, { x: 1080, y: 345 }] }),
       device('foundry-west-cradle', 'plate', 1080, 345, 'Western foundry cradle', { w: 108, h: 52, linkedObject: 'foundry-west-weight' }),
       device('resonance-switch', 'toggle', 1600, 340, 'Open the resonance bridge', { requiresDevices: [{ deviceId: 'foundry-west-cradle', value: true }], blockedHint: 'Seat the western weight before opening the resonance bridge.' }),
-      device('foundry-east-weight', 'move', 2700, 345, 'Push the eastern foundry weight', { positions: 2, target: 1, pushable: true, w: 56, h: 44, bounds: { minX: 2640, maxX: 3100, minY: 300, maxY: 420 }, stops: [{ x: 2700, y: 345 }, { x: 3100, y: 345 }], requiresDevices: [{ deviceId: 'resonance-switch', value: true }], blockedHint: 'Open the resonance bridge before moving the eastern weight.' }),
+      device('foundry-gravity-anchor', 'polarity', 2900, 220, 'Set the foundry gravity anchor'),
+      device('foundry-east-weight', 'move', 2700, 345, 'Push the eastern foundry weight', { positions: 2, target: 1, pushable: true, magnetic: true, w: 56, h: 44, bounds: { minX: 2640, maxX: 3100, minY: 300, maxY: 420 }, stops: [{ x: 2700, y: 345 }, { x: 3100, y: 345 }], requiresDevices: [{ deviceId: 'resonance-switch', value: true }], blockedHint: 'Open the resonance bridge before moving the eastern weight.' }),
       device('foundry-east-cradle', 'plate', 3100, 345, 'Eastern foundry cradle', { w: 108, h: 52, linkedObject: 'foundry-east-weight' }),
       device('colossus-drum', 'activate', 3650, 330, 'Strike the colossus drum', { requiresDevices: [{ deviceId: 'foundry-east-cradle', value: true }], blockedHint: 'Seat the eastern weight to charge the colossus drum.' }),
       device('foundry-seal-mirror', 'rotate', 4100, 330, 'Turn the foundry seal mirror', { target: 2, requiresDevices: [{ deviceId: 'colossus-drum', value: true }], blockedHint: 'Strike the colossus drum before aligning the seal mirror.' }),
@@ -1020,6 +1026,7 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       mirrors: [{ deviceId: 'foundry-seal-mirror', x: 4100, y: 330, radius: 26, normals: beamNormals(2, { x: -0.092, y: 0.996 }) }],
       receivers: [{ id: 'foundry-seal-prism', x: 4620, y: 330, radius: 28 }]
     },
+    magneticFields: [{ id: 'foundry-crosswell', controllerDeviceId: 'foundry-gravity-anchor', x: 2600, y: 345, radius: 600, strength: 210, stopRadius: 28, when: { deviceId: 'resonance-switch', value: true }, objectIds: ['foundry-east-weight'] }],
     currents: [
       { x: 1120, y: 280, w: 420, h: 180, vx: 95, vy: 0, when: { deviceId: 'resonance-switch', value: true } },
       { x: 3160, y: 280, w: 420, h: 180, vx: 100, vy: -6, when: { deviceId: 'colossus-drum', value: true } }
@@ -1028,7 +1035,8 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'foundry-west-weight', value: 1 }, { deviceId: 'foundry-west-cradle', value: true },
       { deviceId: 'resonance-switch', value: true }, { deviceId: 'foundry-east-weight', value: 1 },
       { deviceId: 'foundry-east-cradle', value: true }, { deviceId: 'colossus-drum', value: true },
-      { deviceId: 'foundry-seal-mirror', value: 2 }, { deviceId: 'foundry-seal-prism', value: true }
+      { deviceId: 'foundry-seal-mirror', value: 2 }, { deviceId: 'foundry-seal-prism', value: true },
+      { deviceId: 'foundry-gravity-anchor', value: 2 }
     ],
     bossWeakness: { label: 'Echo Colossus core', windowMs: 1700 }
   },
@@ -1040,15 +1048,20 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('void-signature-a', 'activate', 680, 330, 'First hidden void signature', { hidden: true }),
       device('void-signature-b', 'activate', 2220, 330, 'Second hidden void signature', { hidden: true, requiresDevices: [{ deviceId: 'void-signature-a', value: true }], blockedHint: 'Find and activate the first void signature before the second.' }),
       device('void-signature-c', 'activate', 3650, 330, 'Final hidden void signature', { hidden: true, requiresDevices: [{ deviceId: 'void-signature-b', value: true }], blockedHint: 'Find and activate the second void signature before the final one.' }),
-      device('void-heart-anchor', 'activate', 4310, 330, 'Bind the void heart', { requiresSequence: true, requiresDevices: [{ deviceId: 'void-signature-c', value: true }], blockedHint: 'Track all three signatures in order before binding the void heart.' })
+      device('void-heart-anchor', 'activate', 4310, 330, 'Bind the void heart', { requiresSequence: true, requiresDevices: [{ deviceId: 'void-signature-c', value: true }], blockedHint: 'Track all three signatures in order before binding the void heart.' }),
+      device('void-gravity-anchor', 'polarity', 3900, 220, 'Tune the void gravity anchor'),
+      device('void-orbit-shard', 'move', 3700, 345, 'Draw the orbit shard into its cradle', { positions: 2, target: 1, pushable: true, magnetic: true, w: 50, h: 40, bounds: { minX: 3650, maxX: 4150, minY: 300, maxY: 420 }, stops: [{ x: 3700, y: 345 }, { x: 4100, y: 345 }] }),
+      device('void-orbit-cradle', 'plate', 4100, 345, 'Void orbit cradle', { w: 108, h: 52, linkedObject: 'void-orbit-shard' })
     ],
+    magneticFields: [{ id: 'void-orbit-well', controllerDeviceId: 'void-gravity-anchor', x: 4100, y: 345, radius: 650, strength: 220, stopRadius: 28, when: { deviceId: 'void-heart-anchor', value: true }, objectIds: ['void-orbit-shard'] }],
     currents: [
       { x: 900, y: 280, w: 760, h: 180, vx: 115, vy: -12, when: { phaseId: 'void-tide', active: true } },
       { x: 2600, y: 280, w: 760, h: 180, vx: -100, vy: 10, when: { phaseId: 'void-tide', active: false } }
     ],
     required: [
       { deviceId: 'void-signature-a', value: true }, { deviceId: 'void-signature-b', value: true },
-      { deviceId: 'void-signature-c', value: true }, { deviceId: 'void-heart-anchor', value: true }
+      { deviceId: 'void-signature-c', value: true }, { deviceId: 'void-heart-anchor', value: true },
+      { deviceId: 'void-gravity-anchor', value: 1 }, { deviceId: 'void-orbit-shard', value: 1 }, { deviceId: 'void-orbit-cradle', value: true }
     ],
     bossWeakness: { label: 'Void Emperor core', windowMs: 1500 }
   },
@@ -1065,15 +1078,17 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('thorn-bloom-b', 'activate', 1680, 335, 'Second thorn bloom', { requiresDevices: [{ deviceId: 'thorn-bloom-a', value: true }], blockedHint: 'Awaken the first thorn bloom before the second.' }),
       device('thorn-bloom-c', 'activate', 2820, 335, 'Third thorn bloom', { requiresDevices: [{ deviceId: 'thorn-bloom-b', value: true }], blockedHint: 'Awaken the second thorn bloom before the third.' }),
       device('thornheart-fan', 'rotate', 3340, 330, 'Aim the thornheart fan', { target: 2, requiresSequence: true, requiresDevices: [{ deviceId: 'thorn-bloom-c', value: true }], blockedHint: 'Restore the three thorn blooms before aiming the fan.' }),
-      device('thornheart-seed', 'move', 3650, 345, 'Carry the thornheart seed to its cradle', { positions: 2, target: 1, pushable: true, w: 56, h: 44, bounds: { minX: 3600, maxX: 4100, minY: 300, maxY: 420 }, stops: [{ x: 3650, y: 345 }, { x: 4100, y: 345 }], requiresDevices: [{ deviceId: 'thornheart-fan', value: 2 }], blockedHint: 'Aim the thornheart fan before the seed can ride its current.' }),
+      device('thornheart-seed', 'move', 3650, 345, 'Carry the thornheart seed to its cradle', { positions: 2, target: 1, pushable: true, magnetic: true, w: 56, h: 44, bounds: { minX: 3600, maxX: 4100, minY: 300, maxY: 420 }, stops: [{ x: 3650, y: 345 }, { x: 4100, y: 345 }], requiresDevices: [{ deviceId: 'thornheart-fan', value: 2 }], blockedHint: 'Aim the thornheart fan before the seed can ride its current.' }),
       device('thornheart-cradle', 'plate', 4100, 345, 'Thornheart seed cradle', { w: 112, h: 54, linkedObject: 'thornheart-seed' }),
+      device('thornheart-gravity-anchor', 'polarity', 3850, 220, 'Set the thornheart gravity anchor'),
       device('thornheart-seal', 'activate', 4450, 330, 'Wake the thornheart seal', { requiresDevices: [{ deviceId: 'thornheart-cradle', value: true }], blockedHint: 'Carry the seed into its cradle to wake the thornheart seal.' })
     ],
+    magneticFields: [{ id: 'thornheart-well', controllerDeviceId: 'thornheart-gravity-anchor', x: 3500, y: 345, radius: 620, strength: 210, stopRadius: 28, when: { deviceId: 'thornheart-fan', value: 2 }, objectIds: ['thornheart-seed'] }],
     currents: [{ x: 3600, y: 280, w: 500, h: 180, vx: 145, vy: 0, when: { deviceId: 'thornheart-fan', value: 2 } }],
     required: [
       { deviceId: 'thorn-bloom-a', value: true }, { deviceId: 'thorn-bloom-b', value: true },
       { deviceId: 'thorn-bloom-c', value: true }, { deviceId: 'thornheart-fan', value: 2 },
-      { deviceId: 'thornheart-seed', value: 1 }, { deviceId: 'thornheart-cradle', value: true },
+      { deviceId: 'thornheart-seed', value: 1 }, { deviceId: 'thornheart-cradle', value: true }, { deviceId: 'thornheart-gravity-anchor', value: 2 },
       { deviceId: 'thornheart-seal', value: true }
     ],
     bossWeakness: { label: 'Thorn Guardian heart', windowMs: 1900 }
@@ -1086,6 +1101,9 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('whiteout-mirror-b', 'rotate', 2130, 335, 'Glacier cavern mirror', { target: 3, requiresDevices: [{ deviceId: 'whiteout-prism-a', value: true }], blockedHint: 'Light the shoreline prism before turning the cavern mirror.' }),
       device('whiteout-prism-b', 'receiver', 2920, 335, 'Glacier cavern prism', { external: true }),
       device('hidden-whiteout-shard', 'activate', 3400, 330, 'Hidden whiteout shard', { hidden: true, requiresDevices: [{ deviceId: 'whiteout-prism-b', value: true }], blockedHint: 'Light the cavern prism before searching for the hidden shard.' }),
+      device('whiteout-gravity-anchor', 'polarity', 3450, 220, 'Tune the whiteout gravity anchor'),
+      device('whiteout-ice-relic', 'move', 3200, 345, 'Draw the ice relic through the whiteout', { positions: 2, target: 1, pushable: true, magnetic: true, w: 50, h: 40, bounds: { minX: 3150, maxX: 3650, minY: 300, maxY: 420 }, stops: [{ x: 3200, y: 345 }, { x: 3550, y: 345 }] }),
+      device('whiteout-ice-cradle', 'plate', 3550, 345, 'Whiteout ice cradle', { w: 108, h: 52, linkedObject: 'whiteout-ice-relic' }),
       device('whiteout-mirror-c', 'rotate', 3980, 335, 'Aurora crown mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-whiteout-shard', value: true }], blockedHint: 'Use sonar to uncover the whiteout shard before aligning the crown mirror.' }),
       device('whiteout-prism-c', 'receiver', 4500, 335, 'Aurora crown prism', { external: true })
     ],
@@ -1106,11 +1124,13 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
         { id: 'whiteout-prism-c', x: 4500, y: 335, radius: 28 }
       ]
     },
+    magneticFields: [{ id: 'whiteout-ice-well', controllerDeviceId: 'whiteout-gravity-anchor', x: 3050, y: 345, radius: 520, strength: 210, stopRadius: 28, when: { deviceId: 'hidden-whiteout-shard', value: true }, objectIds: ['whiteout-ice-relic'] }],
     required: [
       { deviceId: 'whiteout-mirror-a', value: 1 }, { deviceId: 'whiteout-prism-a', value: true },
       { deviceId: 'whiteout-mirror-b', value: 3 }, { deviceId: 'whiteout-prism-b', value: true },
       { deviceId: 'hidden-whiteout-shard', value: true }, { deviceId: 'whiteout-mirror-c', value: 2 },
-      { deviceId: 'whiteout-prism-c', value: true }
+      { deviceId: 'whiteout-prism-c', value: true }, { deviceId: 'whiteout-gravity-anchor', value: 2 },
+      { deviceId: 'whiteout-ice-relic', value: 1 }, { deviceId: 'whiteout-ice-cradle', value: true }
     ],
     bossWeakness: { label: 'Whiteout Leviathan heart', windowMs: 1600 }
   },
@@ -1120,15 +1140,17 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
     devices: [
       device('deep-pressure-valve-a', 'toggle', 700, 340, 'Open the western pressure valve'),
       device('deep-pressure-valve-b', 'toggle', 1550, 340, 'Open the eastern pressure valve', { requiresDevices: [{ deviceId: 'deep-pressure-valve-a', value: true }], blockedHint: 'Open the western pressure valve before the eastern valve.' }),
-      device('deep-pressure-core', 'move', 2500, 345, 'Ride the pressure surge with the core', { positions: 2, target: 1, pushable: true, w: 56, h: 46, bounds: { minX: 2440, maxX: 2800, minY: 295, maxY: 425 }, stops: [{ x: 2500, y: 345 }, { x: 2800, y: 345 }], requiresDevices: [{ deviceId: 'deep-pressure-valve-a', value: true }, { deviceId: 'deep-pressure-valve-b', value: true }], blockedHint: 'Open both pressure valves before the core can move.' }),
+      device('pressure-gravity-anchor', 'polarity', 2650, 220, 'Tune the pressure gravity anchor'),
+      device('deep-pressure-core', 'move', 2500, 345, 'Ride the pressure surge with the core', { positions: 2, target: 1, pushable: true, magnetic: true, w: 56, h: 46, bounds: { minX: 2440, maxX: 2800, minY: 295, maxY: 425 }, stops: [{ x: 2500, y: 345 }, { x: 2800, y: 345 }], requiresDevices: [{ deviceId: 'deep-pressure-valve-a', value: true }, { deviceId: 'deep-pressure-valve-b', value: true }], blockedHint: 'Open both pressure valves before the core can move.' }),
       device('deep-pressure-cradle', 'plate', 2800, 345, 'Deep pressure cradle', { w: 112, h: 54, linkedObject: 'deep-pressure-core' }),
       device('pressure-relief-wheel', 'rotate', 3600, 335, 'Set the pressure relief wheel', { target: 1, requiresDevices: [{ deviceId: 'deep-pressure-cradle', value: true }], blockedHint: 'Wait for a surge to seat the pressure core before setting the relief wheel.' }),
       device('deep-pressure-seal', 'activate', 4300, 330, 'Release the sovereign seal', { requiresDevices: [{ deviceId: 'pressure-relief-wheel', value: 1 }], blockedHint: 'Set the pressure relief wheel before releasing the seal.' })
     ],
+    magneticFields: [{ id: 'pressure-core-well', controllerDeviceId: 'pressure-gravity-anchor', x: 2300, y: 345, radius: 500, strength: 220, stopRadius: 28, when: { deviceId: 'deep-pressure-valve-b', value: true }, objectIds: ['deep-pressure-core'] }],
     currents: [{ x: 2450, y: 280, w: 430, h: 180, vx: 160, vy: 0, when: { phaseId: 'deep-pressure-pulse', active: true } }],
     required: [
       { deviceId: 'deep-pressure-valve-a', value: true }, { deviceId: 'deep-pressure-valve-b', value: true },
-      { deviceId: 'deep-pressure-core', value: 1 }, { deviceId: 'deep-pressure-cradle', value: true },
+      { deviceId: 'deep-pressure-core', value: 1 }, { deviceId: 'deep-pressure-cradle', value: true }, { deviceId: 'pressure-gravity-anchor', value: 2 },
       { deviceId: 'pressure-relief-wheel', value: 1 }, { deviceId: 'deep-pressure-seal', value: true }
     ],
     bossWeakness: { label: 'Pressure Sovereign core', windowMs: 1450 }
@@ -1141,7 +1163,8 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('echo-rune-b', 'activate', 1600, 335, 'Second echo rune', { requiresDevices: [{ deviceId: 'echo-rune-a', value: true }], blockedHint: 'Restore the first echo rune before the second.' }),
       device('echo-rune-c', 'activate', 2550, 335, 'Hidden final echo rune', { hidden: true, requiresDevices: [{ deviceId: 'echo-rune-b', value: true }], blockedHint: 'Restore the second echo rune before revealing the final rune.' }),
       device('echo-root-valve', 'toggle', 2950, 340, 'Open the last world-root current', { requiresSequence: true, requiresDevices: [{ deviceId: 'echo-rune-c', value: true }], blockedHint: 'Restore the three echo runes before opening the world-root current.' }),
-      device('echo-root-anchor', 'move', 3250, 345, 'Guide the root anchor into its cradle', { positions: 2, target: 1, pushable: true, w: 56, h: 46, bounds: { minX: 3190, maxX: 3650, minY: 295, maxY: 425 }, stops: [{ x: 3250, y: 345 }, { x: 3650, y: 345 }], requiresDevices: [{ deviceId: 'echo-root-valve', value: true }], blockedHint: 'Open the last world-root current before moving the anchor.' }),
+      device('echo-gravity-anchor', 'polarity', 3400, 220, 'Set the last world-root gravity anchor'),
+      device('echo-root-anchor', 'move', 3250, 345, 'Guide the root anchor into its cradle', { positions: 2, target: 1, pushable: true, magnetic: true, w: 56, h: 46, bounds: { minX: 3190, maxX: 3650, minY: 295, maxY: 425 }, stops: [{ x: 3250, y: 345 }, { x: 3650, y: 345 }], requiresDevices: [{ deviceId: 'echo-root-valve', value: true }], blockedHint: 'Open the last world-root current before moving the anchor.' }),
       device('echo-root-cradle', 'plate', 3650, 345, 'Last world-root cradle', { w: 112, h: 54, linkedObject: 'echo-root-anchor' }),
       device('ragnarok-echo-mirror', 'rotate', 4200, 330, 'Align the Ragnarok echo mirror', { target: 2, requiresDevices: [{ deviceId: 'echo-root-cradle', value: true }], blockedHint: 'Seat the world-root anchor before aligning the echo mirror.' }),
       device('ragnarok-echo-prism', 'receiver', 4650, 330, 'Ragnarok echo prism', { external: true }),
@@ -1152,11 +1175,12 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       mirrors: [{ deviceId: 'ragnarok-echo-mirror', x: 4200, y: 330, radius: 26, normals: beamNormals(2, { x: -0.092, y: 0.996 }) }],
       receivers: [{ id: 'ragnarok-echo-prism', x: 4650, y: 330, radius: 28 }]
     },
+    magneticFields: [{ id: 'echo-root-well', controllerDeviceId: 'echo-gravity-anchor', x: 3650, y: 345, radius: 620, strength: 220, stopRadius: 28, when: { deviceId: 'echo-root-valve', value: true }, objectIds: ['echo-root-anchor'] }],
     currents: [{ x: 3190, y: 280, w: 460, h: 180, vx: 115, vy: 0, when: { deviceId: 'echo-root-valve', value: true } }],
     required: [
       { deviceId: 'echo-rune-a', value: true }, { deviceId: 'echo-rune-b', value: true },
       { deviceId: 'echo-rune-c', value: true }, { deviceId: 'echo-root-valve', value: true },
-      { deviceId: 'echo-root-anchor', value: 1 }, { deviceId: 'echo-root-cradle', value: true },
+      { deviceId: 'echo-root-anchor', value: 1 }, { deviceId: 'echo-root-cradle', value: true }, { deviceId: 'echo-gravity-anchor', value: 1 },
       { deviceId: 'ragnarok-echo-mirror', value: 2 }, { deviceId: 'ragnarok-echo-prism', value: true },
       { deviceId: 'hidden-aurora-seal', value: true }
     ],
@@ -1176,7 +1200,10 @@ export const FINAL_CONVERGENCE_PUZZLE = Object.freeze({
     device('convergence-west-prism', 'receiver', 1500, 330, 'Western convergence prism', { external: true }),
     device('convergence-east-mirror', 'rotate', 3450, 330, 'Focus the eastern convergence mirror', { target: 2, requiresSequence: true, requiresDevices: [{ deviceId: 'convergence-shard-d', value: true }, { deviceId: 'convergence-west-prism', value: true }], blockedHint: 'Restore all four fragments and light the western prism before focusing the eastern mirror.' }),
     device('convergence-east-prism', 'receiver', 4600, 330, 'Eastern convergence prism', { external: true }),
-    device('convergence-heart', 'activate', 4200, 330, 'Awaken the heart of all realms', { requiresDevices: [{ deviceId: 'convergence-west-prism', value: true }, { deviceId: 'convergence-east-prism', value: true }], blockedHint: 'Light both convergence prisms before awakening the final heart.' })
+    device('convergence-heart', 'activate', 4200, 330, 'Awaken the heart of all realms', { requiresDevices: [{ deviceId: 'convergence-west-prism', value: true }, { deviceId: 'convergence-east-prism', value: true }], blockedHint: 'Light both convergence prisms before awakening the final heart.' }),
+    device('convergence-gravity-anchor', 'polarity', 2900, 220, 'Balance the convergence gravity anchor'),
+    device('convergence-gravity-shard', 'move', 2700, 345, 'Draw the final realm shard into balance', { positions: 2, target: 1, pushable: true, magnetic: true, w: 54, h: 44, bounds: { minX: 2650, maxX: 3150, minY: 300, maxY: 420 }, stops: [{ x: 2700, y: 345 }, { x: 3100, y: 345 }] }),
+    device('convergence-gravity-cradle', 'plate', 3100, 345, 'Convergence gravity cradle', { w: 112, h: 54, linkedObject: 'convergence-gravity-shard' })
   ],
   lightNetwork: {
     sources: [
@@ -1192,12 +1219,14 @@ export const FINAL_CONVERGENCE_PUZZLE = Object.freeze({
       { id: 'convergence-east-prism', x: 4600, y: 330, radius: 28 }
     ]
   },
+  magneticFields: [{ id: 'convergence-balance-well', controllerDeviceId: 'convergence-gravity-anchor', x: 3100, y: 345, radius: 620, strength: 230, stopRadius: 28, when: { deviceId: 'convergence-shard-c', value: true }, objectIds: ['convergence-gravity-shard'] }],
   required: [
     { deviceId: 'convergence-shard-a', value: true }, { deviceId: 'convergence-shard-b', value: true },
     { deviceId: 'convergence-shard-c', value: true }, { deviceId: 'convergence-shard-d', value: true },
     { deviceId: 'convergence-west-mirror', value: 1 }, { deviceId: 'convergence-west-prism', value: true },
     { deviceId: 'convergence-east-mirror', value: 2 }, { deviceId: 'convergence-east-prism', value: true },
-    { deviceId: 'convergence-heart', value: true }
+    { deviceId: 'convergence-heart', value: true }, { deviceId: 'convergence-gravity-anchor', value: 1 },
+    { deviceId: 'convergence-gravity-shard', value: 1 }, { deviceId: 'convergence-gravity-cradle', value: true }
   ],
   bossWeakness: { label: 'Primordial convergence heart', windowMs: 1100 }
 });
