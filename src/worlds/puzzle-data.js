@@ -1026,7 +1026,7 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       mirrors: [{ deviceId: 'foundry-seal-mirror', x: 4100, y: 330, radius: 26, normals: beamNormals(2, { x: -0.092, y: 0.996 }) }],
       receivers: [{ id: 'foundry-seal-prism', x: 4620, y: 330, radius: 28 }]
     },
-    magneticFields: [{ id: 'foundry-crosswell', controllerDeviceId: 'foundry-gravity-anchor', x: 3100, y: 345, radius: 600, strength: 210, stopRadius: 28, when: { deviceId: 'resonance-switch', value: true }, objectIds: ['foundry-east-weight'] }],
+    magneticFields: [{ id: 'foundry-crosswell', controllerDeviceId: 'foundry-gravity-anchor', x: 2600, y: 345, radius: 600, strength: 210, stopRadius: 28, when: { deviceId: 'resonance-switch', value: true }, objectIds: ['foundry-east-weight'] }],
     currents: [
       { x: 1120, y: 280, w: 420, h: 180, vx: 95, vy: 0, when: { deviceId: 'resonance-switch', value: true } },
       { x: 3160, y: 280, w: 420, h: 180, vx: 100, vy: -6, when: { deviceId: 'colossus-drum', value: true } }
@@ -1036,7 +1036,7 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'resonance-switch', value: true }, { deviceId: 'foundry-east-weight', value: 1 },
       { deviceId: 'foundry-east-cradle', value: true }, { deviceId: 'colossus-drum', value: true },
       { deviceId: 'foundry-seal-mirror', value: 2 }, { deviceId: 'foundry-seal-prism', value: true },
-      { deviceId: 'foundry-gravity-anchor', value: 1 }
+      { deviceId: 'foundry-gravity-anchor', value: 2 }
     ],
     bossWeakness: { label: 'Echo Colossus core', windowMs: 1700 }
   },
@@ -1083,12 +1083,12 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('thornheart-gravity-anchor', 'polarity', 3850, 220, 'Set the thornheart gravity anchor'),
       device('thornheart-seal', 'activate', 4450, 330, 'Wake the thornheart seal', { requiresDevices: [{ deviceId: 'thornheart-cradle', value: true }], blockedHint: 'Carry the seed into its cradle to wake the thornheart seal.' })
     ],
-    magneticFields: [{ id: 'thornheart-well', controllerDeviceId: 'thornheart-gravity-anchor', x: 4100, y: 345, radius: 620, strength: 210, stopRadius: 28, when: { deviceId: 'thornheart-fan', value: 2 }, objectIds: ['thornheart-seed'] }],
+    magneticFields: [{ id: 'thornheart-well', controllerDeviceId: 'thornheart-gravity-anchor', x: 3500, y: 345, radius: 620, strength: 210, stopRadius: 28, when: { deviceId: 'thornheart-fan', value: 2 }, objectIds: ['thornheart-seed'] }],
     currents: [{ x: 3600, y: 280, w: 500, h: 180, vx: 145, vy: 0, when: { deviceId: 'thornheart-fan', value: 2 } }],
     required: [
       { deviceId: 'thorn-bloom-a', value: true }, { deviceId: 'thorn-bloom-b', value: true },
       { deviceId: 'thorn-bloom-c', value: true }, { deviceId: 'thornheart-fan', value: 2 },
-      { deviceId: 'thornheart-seed', value: 1 }, { deviceId: 'thornheart-cradle', value: true }, { deviceId: 'thornheart-gravity-anchor', value: 1 },
+      { deviceId: 'thornheart-seed', value: 1 }, { deviceId: 'thornheart-cradle', value: true }, { deviceId: 'thornheart-gravity-anchor', value: 2 },
       { deviceId: 'thornheart-seal', value: true }
     ],
     bossWeakness: { label: 'Thorn Guardian heart', windowMs: 1900 }
@@ -1124,12 +1124,12 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
         { id: 'whiteout-prism-c', x: 4500, y: 335, radius: 28 }
       ]
     },
-    magneticFields: [{ id: 'whiteout-ice-well', controllerDeviceId: 'whiteout-gravity-anchor', x: 3550, y: 345, radius: 520, strength: 210, stopRadius: 28, when: { deviceId: 'hidden-whiteout-shard', value: true }, objectIds: ['whiteout-ice-relic'] }],
+    magneticFields: [{ id: 'whiteout-ice-well', controllerDeviceId: 'whiteout-gravity-anchor', x: 3050, y: 345, radius: 520, strength: 210, stopRadius: 28, when: { deviceId: 'hidden-whiteout-shard', value: true }, objectIds: ['whiteout-ice-relic'] }],
     required: [
       { deviceId: 'whiteout-mirror-a', value: 1 }, { deviceId: 'whiteout-prism-a', value: true },
       { deviceId: 'whiteout-mirror-b', value: 3 }, { deviceId: 'whiteout-prism-b', value: true },
       { deviceId: 'hidden-whiteout-shard', value: true }, { deviceId: 'whiteout-mirror-c', value: 2 },
-      { deviceId: 'whiteout-prism-c', value: true }, { deviceId: 'whiteout-gravity-anchor', value: 1 },
+      { deviceId: 'whiteout-prism-c', value: true }, { deviceId: 'whiteout-gravity-anchor', value: 2 },
       { deviceId: 'whiteout-ice-relic', value: 1 }, { deviceId: 'whiteout-ice-cradle', value: true }
     ],
     bossWeakness: { label: 'Whiteout Leviathan heart', windowMs: 1600 }
@@ -1146,11 +1146,11 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('pressure-relief-wheel', 'rotate', 3600, 335, 'Set the pressure relief wheel', { target: 1, requiresDevices: [{ deviceId: 'deep-pressure-cradle', value: true }], blockedHint: 'Wait for a surge to seat the pressure core before setting the relief wheel.' }),
       device('deep-pressure-seal', 'activate', 4300, 330, 'Release the sovereign seal', { requiresDevices: [{ deviceId: 'pressure-relief-wheel', value: 1 }], blockedHint: 'Set the pressure relief wheel before releasing the seal.' })
     ],
-    magneticFields: [{ id: 'pressure-core-well', controllerDeviceId: 'pressure-gravity-anchor', x: 2800, y: 345, radius: 500, strength: 220, stopRadius: 28, when: { deviceId: 'deep-pressure-valve-b', value: true }, objectIds: ['deep-pressure-core'] }],
+    magneticFields: [{ id: 'pressure-core-well', controllerDeviceId: 'pressure-gravity-anchor', x: 2300, y: 345, radius: 500, strength: 220, stopRadius: 28, when: { deviceId: 'deep-pressure-valve-b', value: true }, objectIds: ['deep-pressure-core'] }],
     currents: [{ x: 2450, y: 280, w: 430, h: 180, vx: 160, vy: 0, when: { phaseId: 'deep-pressure-pulse', active: true } }],
     required: [
       { deviceId: 'deep-pressure-valve-a', value: true }, { deviceId: 'deep-pressure-valve-b', value: true },
-      { deviceId: 'deep-pressure-core', value: 1 }, { deviceId: 'deep-pressure-cradle', value: true }, { deviceId: 'pressure-gravity-anchor', value: 1 },
+      { deviceId: 'deep-pressure-core', value: 1 }, { deviceId: 'deep-pressure-cradle', value: true }, { deviceId: 'pressure-gravity-anchor', value: 2 },
       { deviceId: 'pressure-relief-wheel', value: 1 }, { deviceId: 'deep-pressure-seal', value: true }
     ],
     bossWeakness: { label: 'Pressure Sovereign core', windowMs: 1450 }
