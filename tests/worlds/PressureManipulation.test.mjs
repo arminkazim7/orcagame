@@ -175,3 +175,17 @@ test('Pressure Stations burst moves the marked core into its linked cradle', () 
   assert.equal(puzzle.states.get('north-pressure-core'), 1);
   assert.equal(puzzle.states.get('north-pressure-cradle'), true);
 });
+
+
+test('Abyssal Engine relay redirects the coil burst into a solo-player firing lane', () => {
+  const puzzle = new PuzzleSystem();
+  puzzle.start(createLevel(18).puzzle);
+  puzzle.states.set('hidden-echo-receiver', true);
+  const player = { x: 3060, y: 270, width: 20, height: 20, vx: 0, vy: 0 };
+  const input = { interact: true, isDown(action) { return action === 'interact' && this.interact; } };
+  const actors = [{ player, input, index: 0 }];
+  puzzle.update(0.1, actors);
+  puzzle.update(0.4, actors);
+  assert.ok(player.vx > 0, 'the east-facing relay catches the player in its cone');
+  assert.ok(puzzle.pressurePulseMs.get('engine-crossflow-relay') > 0);
+});
