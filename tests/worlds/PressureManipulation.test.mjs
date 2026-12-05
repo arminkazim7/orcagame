@@ -141,6 +141,9 @@ test('pressure bursts interrupt enemies inside their directional cone', () => {
   });
   assert.ok(interrupted > 0);
   assert.ok(enemies.some(enemy => enemy.pressureStunMs > 0 && enemy.pressureVx > 0));
+  const snapshot = encounters.serializeEncounter();
+  assert.ok(snapshot.enemies.some(enemy => enemy.pressureStunMs > 0), 'pressure stagger survives encounter save');
+  assert.equal(encounters.validateEncounterSnapshot(snapshot), true);
 });
 
 test('Hadal campaign levels initialize pressure emitters and the engine relay', () => {
