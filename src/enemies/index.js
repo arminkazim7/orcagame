@@ -211,6 +211,17 @@ function updateEnemies(dt, world) {
 
   for (const e of state.enemies) {
     if (e.dead) continue;
+    if ((e.pressureStunMs ?? 0) > 0) {
+      e.pressureStunMs = Math.max(0, e.pressureStunMs - dt);
+      e.x += (e.pressureVx ?? 0) * dt;
+      e.y += (e.pressureVy ?? 0) * dt;
+      const damping = Math.exp(-5 * dt);
+      e.pressureVx = (e.pressureVx ?? 0) * damping;
+      e.pressureVy = (e.pressureVy ?? 0) * damping;
+      e.hitFlash = Math.max(0, e.hitFlash - dt);
+      e.touchCooldown = Math.max(0, e.touchCooldown - dt);
+      continue;
+    }
     updateEnemyMovement(e, dt, world);
     e.hitFlash = Math.max(0, e.hitFlash - dt);
     e.touchCooldown = Math.max(0, e.touchCooldown - dt);
@@ -341,6 +352,32 @@ function stompEnemy(e, player) {
 }
 
 /** Apply damage to an enemy; handles defeat effects + event. Exposed per spec. */
+function applyPressureBurst(event = {}) {
+  if (!Number.isFinite(event.x) || !Number.isFinite(event.y) ||
+      !Number.isFinite(event.range) || !event.direction ||
+      !Number.isFinite(event.direction.x) || !Number.isFinite(event.direction.y)) return 0;
+  const halfAngle = Number.isFinite(event.halfAngle) ? event.halfAngle : 0.55;
+  const strength = Number.isFinite(event.strength) ? Math.max(0, Math.min(360, event.strength)) : 0;
+  let interrupted = 0;
+  for (const enemy of state.enemies) {
+    if (enemy.dead) continue;
+    const dx = enemy.x + enemy.w / 2 - event.x;
+    const dy = enemy.y + enemy.h / 2 - event.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > event.range) continue;
+    if (distance > 1 && (dx * event.direction.x + dy * event.direction.y) / distance < Math.cos(halfAngle)) continue;
+    enemy.pressureStunMs = Math.max(enemy.pressureStunMs ?? 0, 0.55);
+    enemy.pressureVx = Math.max(-420, Math.min(420, event.direction.x * strength * 1.15));
+    enemy.pressureVy = Math.max(-360, Math.min(360, event.direction.y * strength * 1.15));
+    state.events.emit('enemy.pressureInterrupted', {
+      enemyId: enemy.id, enemyType: enemy.type, emitterId: event.emitterId,
+      relayId: event.relayId ?? null, durationMs: 550
+    });
+    interrupted += 1;
+  }
+  return interrupted;
+}
+
 function damageEnemy(enemy, amount, meta = {}) {
   if (!enemy || enemy.dead) return false;
   enemy.hp -= amount;
@@ -1252,6 +1289,6 @@ function restoreEncounter(snapshot) {
 function getEnemiesForCollision() { return state.enemies; }
 
 
-    Object.assign(this, { configure, spawnEnemies, updateEnemies, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
+    Object.assign(this, { configure, spawnEnemies, updateEnemies, applyPressureBurst, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
   }
 }
