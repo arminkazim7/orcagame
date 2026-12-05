@@ -1,8 +1,18 @@
 # Orca Adventure
 
-A browser-based underwater platform adventure built with HTML5 Canvas and JavaScript ES modules. Explore seven themed worlds, defeat distinct guardians, collect power-ups and level badges, and track campaign progress in your player profile.
+A browser-based underwater platform adventure built with HTML5 Canvas and JavaScript ES modules. Explore seven themed worlds, solve environmental puzzles, defeat guardians, collect level badges and uncover a secret bonus campaign.
 
-## Play locally
+## Player guide
+
+- [Start playing](#start-playing)
+- [Controls](#controls)
+- [Campaign and level guide](#campaign-and-level-guide)
+- [Enemies and guardians](#enemies-and-guardians)
+- [Collectibles and power-ups](#collectibles-and-power-ups)
+- [Bonus campaign](#bonus-campaign)
+- [Badges, profile and world map](#badges-profile-and-world-map)
+
+## Start playing
 
 **Requirements:** Python 3 and Node.js 20+.
 
@@ -16,158 +26,179 @@ py -m http.server 8000
 python3 -m http.server 8000
 ```
 
-Then open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo/orca-adventure.html).
+Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo/orca-adventure.html) in your browser. Keep the server running while playing. The game uses JavaScript ES modules, so serve it over HTTP rather than opening the file directly with `file://`.
 
-Keep the server running while playing. The game uses ES modules and should be served over HTTP rather than opened directly through `file://`.
+## Controls
 
-## Runtime reliability
+| Action | Player 1 / solo | Player 2 (co-op) |
+|---|---|---|
+| Move left / right | A / D | ← / → |
+| Swim up | W or Space | ↑ |
+| Swim down | S | ↓ |
+| Shoot | F | Enter |
 
-The simulation uses bounded sub-steps after long frames, menu-safe keyboard handling, and a single canonical level label. Respawns share one safe-start routine with configurable invulnerability and recovery timing. Event dispatch continues through all listeners before reporting subscriber failures; bonus unlock and level-completion notifications are idempotent.
+Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. The same interaction action is used for switches, rune anchors and other marked devices.
 
-## Campaign
+### Two-player co-op
 
-The main campaign contains **21 levels across seven worlds**, with three levels in each realm. Each course is expanded into five 4,800-unit sections (24,000 world units total). The sequence below follows the game's configured world order:
+Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyboard. Player 2 has a separate character and colour; choose the colour using the player toggle.
 
-| World | Realm | Atmosphere |
+- Lives, score, checkpoints and badges are shared by the team. Power-ups and shields belong to the player who collects them.
+- The camera follows the leader and keeps the other player on screen. If a player falls into the void, the team loses one life and that player rejoins their partner. Losing all lives sends both players back to the checkpoint.
+- Enemies and bosses target the nearest player. Either player can reach the exit to finish a level, after its boss has been defeated where applicable.
+- Co-op is a session setting. Saves store the main player's progress; loading a save places Player 2 beside Player 1. On-screen touch buttons control Player 1.
+
+## Campaign and level guide
+
+The main campaign contains **21 levels across seven worlds**, with three levels in each realm. Every level has its own authored route, puzzle objective and optional discoveries. Each world ends with its guardian encounter.
+
+| World | Realm | What to expect |
 |---:|---|---|
-| 1 | Coral Coast | Sunlit reefs, coral shelves and warm-water hazards |
-| 2 | Sunken Ruins | Ancient stonework, submerged halls and forgotten mechanisms |
-| 3 | Deep Sea Trench | Lightless depths, strange life and crushing pressure |
-| 4 | Kelp Forest | Towering kelp corridors and tangled underwater routes |
-| 5 | Arctic Ice Shelf | Frozen caverns, drifting ice and frigid currents |
-| 6 | Hadal Depths | Bioluminescent caverns, black-smoker vents and the hadal throne |
-| 7 | Nordic Realms | Frozen fjords, rune bridges, Yggdrasil roots and mythic architecture |
+| 1 | Coral Coast | Sunlit reefs, living coral, glowfish and gentle currents |
+| 2 | Sunken Ruins | Ancient temples, movable relics, mirrors, sluices and water channels |
+| 3 | Deep Sea Trench | Dark caverns, sonar, echo relays and vent routes |
+| 4 | Kelp Forest | Root gates, spore sequences, seed weights and forest currents |
+| 5 | Arctic Ice Shelf | Frozen mirrors, reflected light, floe routing and aurora prisms |
+| 6 | Hadal Depths | Black-smoker chimneys, pressure valves, vent rhythms and deep-sea machinery |
+| 7 | Nordic Realms | Rune sequences, root anchors, linked cradles and the World Tree |
 
-Each realm has its own guardian encounter at the end of its three-level chapter. The Hadal Depths and Nordic Realms expand the campaign with individually authored stages, platform routes, hazards, enemy placements, pickups, checkpoints and badges.
+### Level-by-level overview
+
+| Level | Name | Main objective |
+|---:|---|---|
+| 1 | **The Living Reef** | Awaken three coral growths to open the reef gate |
+| 2 | **Anemone Gardens** | Guide a glowfish school through garden basins to light the central lantern |
+| 3 | **Heart of the Reef** | Restore the Tide, Glow and Root Hearts before facing the Coral Warden |
+| 4 | **Forgotten Entrance** | Align guardian statues and mirrors to focus light on the temple seal |
+| 5 | **Flooded Archives** | Route water through sluices and guide a marked relic and stone weight into their cradles |
+| 6 | **Colossus Sanctuary** | Transfer the magnetic core, restore the sanctuary systems and awaken the Ruin Colossus |
+| 7 | **Echo Caverns** | Use sonar and a resonant crystal relay to activate three echo beacons |
+| 8 | **Vent Labyrinth** | Map hidden channels and redirect three vent streams to stabilise the rift gate |
+| 9 | **Rift Below** | Stabilise the Echo, Current and Light Anchors before confronting the Abyss Emperor |
+| 10 | **Tangled Forest** | Open three root gates by activating switches and redirecting a current |
+| 11 | **Spore Gardens** | Activate the garden's spore bells in the correct sequence |
+| 12 | **Kelp Cathedral** | Restore the Tide, Spore and Anchor Pillars before facing the Kelp Guardian |
+| 13 | **Frozen Labyrinth** | Align ice mirrors to guide light to the shore, frost and aurora prisms |
+| 14 | **Drifting Ice Fields** | Bring three marked floes into their matching moorings |
+| 15 | **Aurora Vault** | Activate the beacon sequence and focus the aurora beam to open the vault |
+| 16 | **Pressure Stations** | Bring three pressure stations online using valves, currents and a sonar-revealed receiver |
+| 17 | **Black Smoker Fields** | Route repeating vent pulses through deflectors and settle the basalt core |
+| 18 | **Abyssal Engine** | Restart the Intake, Echo and Vent rings before facing the Hadal Sovereign |
+| 19 | **Rune Fjords** | Read the shoreline clue, activate three runes in order and align the fjord gate |
+| 20 | **Roots of Yggdrasil** | Seat two root weights, reveal the hidden runes and align the World Tree mirror |
+| 21 | **Ragnarok Sanctum** | Restore the three sanctum seals and challenge the Frost Jötunn |
+
+### Reading the puzzle language
+
+The campaign introduces mechanics gradually and then combines them in later levels:
+
+- **Living systems and currents:** interact with coral, anemones and switches; use visible water flow to find routes.
+- **Objects and light:** move marked puzzle objects, use linked cradles, rotate mirrors and follow the beam to its receiver.
+- **Sonar and echoes:** pulse sonar to reveal hidden devices and geometry; compare echo responses and use marked relays.
+- **Sequences and environmental routing:** observe visual clues, activate runes or bells in order, and redirect currents or vent lanes.
+- **Gravity wells in Nordic Realms and the bonus campaign:** interact with a rune anchor to cycle its state: **○ dormant**, **+ attract**, or **− repel**. Select the polarity shown for the marked target. Bonus-stage fields affect only their assigned puzzle object and remain inactive until the stage's prerequisite is met.
+
+If a mechanism does not respond, look for a nearby clue, a missing prerequisite or a linked object that has not reached its marked cradle. Puzzle progress is designed to be readable from changes in the environment.
 
 ## Enemies and guardians
 
-The game features **15 regular enemy types**, **seven campaign guardians**, and **seven empowered guardian echoes** in the secret bonus campaign. Regular enemies patrol, pursue or attack using their own movement patterns; guardians are larger set-piece encounters with dedicated attack logic.
+The game features **15 regular enemy types**, **seven campaign guardians**, and **seven empowered guardian echoes** in the secret bonus campaign. Regular enemies patrol, pursue or attack using distinct movement patterns. A well-timed downward stomp defeats regular enemies; keep moving when ranged enemies begin an attack and watch for wind-ups before lunges, bursts and blink attacks.
 
 ### Regular enemies
 
-| Enemy | Silhouette and visual cues | Behaviour |
+| Enemy | Appearance | Behaviour |
 |---|---|---|
-| **Walker** | Purple reef crawler with a domed shell, pincers and articulated legs | Patrols platforms and turns at platform edges |
-| **Flyer** | Pink glow-jellyfish with a rounded bell and trailing tentacles | Hovers and drifts along an aerial patrol |
-| **Shooter** | Green, spined puffer turret with a distinct cannon muzzle | Patrols the ground and fires aimed shots when the player enters range |
-| **Razorfin** | Coral-red predator with a streamlined body, dorsal fin, teeth and forked tail | Makes fast aerial passes and periodically commits to a high-speed dash |
-| **Electric Ray** | Cyan diamond-shaped ray with a long tail and luminous electrical markings | Glides through its patrol area and aims slow electric bolts at the player |
-| **Undertow Eel** | Violet ribbon-bodied eel with swept fins and a glowing lure | Circles in the water, signals its target, then lunges toward the player's last position |
-| **Bubble Mine** | Pink floating orb with a scalloped shell rim and a pulsing core | Bobs in place and releases a six-direction burst of slow bubbles when the player approaches |
-| **Frost Wisp** | Pale-blue spirit with an icy crown and a bright central eye | Drifts, briefly vanishes, reappears near the player and fires a three-shard ice fan |
-| **Angelfish** | Golden tropical fish with tall fins and vertical markings | Slow, gentle hovering patrol |
-| **Clownfish** | Orange fish with bright white bands | Quick zigzag movement with frequent direction changes |
-| **Piranha** | Red fish with visible teeth and a sharp tail | Patrols and snaps at nearby players with a short bite |
-| **Swordfish** | Streamlined blue fish with a long pointed bill | Telegraphs and launches a targeted charge |
-| **Lionfish** | Purple-red fish with long striped venom spines | Fires a three-projectile spine fan |
+| **Walker** | Purple reef crawler with a domed shell and pincers | Patrols platforms and turns at platform edges |
+| **Flyer** | Pink glow-jellyfish with trailing tentacles | Hovers and drifts along an aerial patrol |
+| **Shooter** | Green spined puffer with a cannon muzzle | Patrols and fires aimed shots when the player enters range |
+| **Razorfin** | Coral-red predator with a dorsal fin and forked tail | Makes fast aerial passes and high-speed dashes |
+| **Electric Ray** | Cyan diamond-shaped ray with luminous markings | Glides through its patrol area and aims electric bolts |
+| **Undertow Eel** | Violet ribbon-bodied eel with a glowing lure | Signals its target, then lunges toward the player's last position |
+| **Bubble Mine** | Pink floating orb with a pulsing core | Bobs in place and releases a six-direction bubble burst nearby |
+| **Frost Wisp** | Pale-blue spirit with an icy crown and bright eye | Drifts, vanishes briefly, reappears near the player and fires ice shards |
+| **Angelfish** | Golden tropical fish with tall fins | Slow, gentle hovering patrol |
+| **Clownfish** | Orange fish with white bands | Quick zigzag movement |
+| **Piranha** | Red fish with visible teeth | Patrols and snaps at nearby players |
+| **Swordfish** | Blue fish with a long pointed bill | Telegraphs and launches a targeted charge |
+| **Lionfish** | Purple-red fish with venom spines | Fires a three-projectile spine fan |
 | **Lanternfish** | Deep-sea fish with a glowing lure | Fires a single luminous projectile |
-| **Barracuda** | Long blue predator with a narrow head and sharp teeth | Hunts at range and dashes toward the player after a wind-up |
+| **Barracuda** | Long blue predator with sharp teeth | Hunts at range and dashes after a wind-up |
 
-Fish are introduced progressively from level 2 through level 19; the full encounter progression and save-state details are documented in [Enemy Types and Encounter Progression](docs/ENEMIES.md).
-
-All regular enemies are dangerous on contact. A well-timed downward stomp defeats them. Keep moving when ranged enemies begin an attack, and watch for the wind-up before lunges, bursts and blink attacks.
+Fish are introduced progressively from level 2 through level 19. See [Enemy Types and Encounter Progression](docs/ENEMIES.md) for the full encounter progression and save-state details.
 
 ### The seven campaign guardians
 
-Each guardian anchors one realm. Their attack patterns are deliberately different, so the safest approach is to learn the rhythm of each encounter rather than treating every boss as the same fight.
-
 | Guardian | Realm | Signature encounter |
 |---|---|---|
-| **Coral Warden** | 1 — Coral Coast | A heavy reef brute that lobs arcing fire shots across the arena. Watch the projectile arcs and avoid standing still beneath them. |
-| **Ruin Colossus** | 2 — Sunken Ruins | An ancient crystal-armoured giant that sends a five-shard ice fan toward the player's position. Change elevation or move through the gaps. |
-| **Abyss Emperor** | 3 — Deep Sea Trench | A trench serpent that alternates a direct bolt with a telegraphed horizontal charge. Keep room to evade when it lines up a dash. |
-| **Kelp Guardian** | 4 — Kelp Forest | A root-bound warden that alternates radial projectile bursts with summoned ground minions. Control the arena and avoid being surrounded. |
-| **Ice Leviathan** | 5 — Arctic Ice Shelf | A massive sovereign that relocates near the player before releasing a projectile ring; its second phase intensifies the barrage. |
-| **Hadal Sovereign** | 6 — Hadal Depths | A deep-sea serpent that combines pressure-charged shots with fast arena-crossing dashes. Read its positioning before committing to an attack. |
-| **Frost Jötunn** | 7 — Nordic Realms | A crystalline giant that launches a broad fan of ice shards. Its heavy presence and hard-hitting volleys reward careful timing. |
-
-### Guardian echoes — secret bonus campaign
-
-Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians, with its own name, visual treatment, increased durability and a more demanding attack pattern.
-
-| Bonus stage | Alternate guardian | Enhanced attack identity |
-|---:|---|---|
-| 1 | **Coral Warden — Crown of Tides** | A sweeping seven-shot tidal fan |
-| 2 | **Ruin Colossus — Echo Titan** | A dense nine-shot rune barrage |
-| 3 | **Abyss Emperor — Void Crown** | A sixteen-projectile void pulse ring |
-| 4 | **Kelp Guardian — Thorn Sovereign** | A thorn ring backed by Razorfin support |
-| 5 | **Ice Leviathan — Whiteout** | A wide eleven-shot ice storm |
-| 6 | **Hadal Sovereign — Pressure King** | A twenty-shot pressure wave |
-| 7 | **Frost Jötunn — Ragnarök** | A heavy thirteen-shot frost volley |
-
-Each Echo Trial also remixes the Nordic Realms gravity-well mechanic into its own object-routing challenge. Rune anchors switch between attract and repel to guide a marked relic or weight into a linked cradle; the field only affects its explicitly assigned puzzle object and is gated by that stage's existing progression.
-
-| Bonus stage | Gravity-well challenge |
-|---|---|
-| Crown of Tides | Attract the tidal pearl into its cradle |
-| Echo Titan | Repel the eastern foundry weight across the lane |
-| Void Crown | Attract the orbit shard into the void cradle |
-| Thorn Sovereign | Repel the thornheart seed into its cradle |
-| Whiteout | Repel the ice relic through the whiteout route |
-| Pressure King | Repel the pressure core into its cradle |
-| Ragnarök | Attract the last world-root anchor into its cradle |
-
-Every echo stage has its own **original synthesized background-music remix** and a dedicated layered backdrop. Each soundtrack reshapes the melody and bass identity of its matching realm guardian theme, so it remains recognizable while sounding more urgent and otherworldly. The boss encounter keeps that stage's echo theme.
-
-| Bonus stage | Music identity | Dedicated backdrop |
-|---:|---|---|
-| 1 — Crown of Tides | Coral Warden motif, lifted into a faster tidal phrase | Dark coral arches and branching reef fans |
-| 2 — Echo Titan | Ruin Colossus motif, rearranged into a weightier rune march | Broken temple columns and carved lintels |
-| 3 — Void Crown | Abyss Emperor motif, transposed into a spectral phrase | Abyssal spires and violet rift halos |
-| 4 — Thorn Sovereign | Kelp Guardian motif, sharpened into a quicker rhythm | Towering kelp fronds and root arches |
-| 5 — Whiteout | Ice Leviathan motif, reshaped into a glacial battle theme | Jagged ice ridges and aurora ribbons |
-| 6 — Pressure King | Hadal Sovereign motif, deepened into a pulsing pressure march | Black-smoker chimneys and bioluminescent vent plumes |
-| 7 — Ragnarök | Frost Jötunn motif, transformed into a northern battle theme | Yggdrasil roots, rune stones and northern aurora |
-
-The echo fights attack more frequently as their health drops. Bonus-stage completion is tracked separately from the main 21-level campaign, and cleared echoes remain replayable. Bonus stages do not award duplicate campaign badges.
-
-### Ultimate finale — The Convergence
-
-Defeat **all seven** guardian echoes to unlock one final endgame level: **The Convergence — Heart of All Realms**. Its route remixes the Nordic and hadal arenas with shifting realm fragments, cross-current hazards, and a final arena at the heart of a luminous rift. The final boss, **The Primordial Convergence**, is a many-form chimera that fuses the silhouettes, colours and signature attacks of all seven original guardians and their empowered echoes. Its multi-phase attack cycle rotates through arcing volleys, aimed shard fans, telegraphed charges, thorn and pressure rings, repositioning, and a mixed crossfire finale. Each pattern has readable gaps; the encounter grows more demanding as the boss loses health. Defeating it records the true endgame completion. The finale also combines the gravity-well mechanic: a rune anchor draws the final realm shard into a linked balance cradle before the heart can be harmonized.
+| **Coral Warden** | 1 — Coral Coast | Lobs arcing fire shots across the arena; watch the projectile arcs and keep moving |
+| **Ruin Colossus** | 2 — Sunken Ruins | Sends a five-shard ice fan toward the player's position; change elevation or pass through the gaps |
+| **Abyss Emperor** | 3 — Deep Sea Trench | Alternates a direct bolt with a telegraphed horizontal charge |
+| **Kelp Guardian** | 4 — Kelp Forest | Alternates radial projectile bursts with summoned ground minions |
+| **Ice Leviathan** | 5 — Arctic Ice Shelf | Relocates near the player before releasing a projectile ring; its second phase intensifies the barrage |
+| **Hadal Sovereign** | 6 — Hadal Depths | Combines pressure-charged shots with fast arena-crossing dashes |
+| **Frost Jötunn** | 7 — Nordic Realms | Launches a broad fan of ice shards; careful timing is essential |
 
 ## Collectibles and power-ups
 
 | Item | Effect |
 |---|---|
-| Sea Berry | Enlarges the player to 1.4× and grants one shield hit |
-| Golden Krill | Enlarges the player to 1.8×, boosts jump to 1.35× and grants one shield hit |
-| Bubble Shell | Grants one shield hit without changing size or jump; combines with either size upgrade |
-| Bonus Life | Adds one life |
-| Checkpoint | Sets the player's recovery point |
+| **Sea Berry** | Enlarges the player to 1.4× and grants one shield hit |
+| **Golden Krill** | Enlarges the player to 1.8×, boosts jump to 1.35× and grants one shield hit |
+| **Bubble Shell** | Grants one shield hit without changing size or jump |
+| **Bonus Life** | Adds one life |
+| **Checkpoint** | Sets the player's recovery point |
+| **Level badge** | Adds that level's badge to the profile collection |
 
-Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one replaces the other. Bubble Shell is an independent defensive layer and can be collected before or after either size upgrade without shrinking the Orca. When the shield absorbs a hit, only protection is consumed; size and jump boosts remain until power-ups are explicitly cleared during recovery.
+Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one replaces the other. Bubble Shell is independent and can be collected before or after either size upgrade without shrinking the Orca. When a shield absorbs a hit, only the protection is consumed; size and jump boosts remain until power-ups are explicitly cleared during recovery.
 
-## Two-player co-op
+## Bonus campaign
 
-Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyboard. Player 2 gets their own character and colour (pick them under the toggle).
+Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians, with its own name, visual treatment, increased durability and a more demanding attack pattern.
 
-| | Move | Swim up | Swim down | Shoot |
-| --- | --- | --- | --- | --- |
-| Player 1 | A / D | W or Space | S | F |
-| Player 2 | ← / → | ↑ | ↓ | Enter |
+| Stage | Echo guardian | Signature attack |
+|---:|---|---|
+| 1 | **Crown of Tides** — Coral Warden | Sweeping seven-shot tidal fan |
+| 2 | **Echo Titan** — Ruin Colossus | Dense nine-shot rune barrage |
+| 3 | **Void Crown** — Abyss Emperor | Sixteen-projectile void pulse ring |
+| 4 | **Thorn Sovereign** — Kelp Guardian | Thorn ring backed by Razorfin support |
+| 5 | **Whiteout** — Ice Leviathan | Wide eleven-shot ice storm |
+| 6 | **Pressure King** — Hadal Sovereign | Twenty-shot pressure wave |
+| 7 | **Ragnarök** — Frost Jötunn | Heavy thirteen-shot frost volley |
 
-- Lives, score, checkpoints and badges are shared by the team; power-ups and shields belong to whoever collects them.
-- The camera follows the leader and the other player is kept on screen. A player who falls into the void costs one life and rejoins their partner; losing every life sends both back to the checkpoint.
-- Enemies and bosses chase the nearest player. A level ends when either player reaches the exit (after the boss, where there is one).
-- Co-op is a session setting: saves store the main player's progress, and loading a save puts player 2 beside player 1. The on-screen touch buttons control player 1.
-- Developers: `createGameRuntime().setPlayerCount(2)`; the world takes `world.players`, and `world.setCoop({ player, input, powerUps })` adds a second slot.
+### Gravity-well challenges
 
-## Level badges and player profile
+Each Echo Trial has one dedicated rune anchor and one marked puzzle object. Interact with the anchor to cycle **○ dormant**, **+ attract**, and **− repel**. Match the stage's required polarity and complete its progression prerequisite before expecting the field to move its target. The field affects only its assigned puzzle object, not the player or enemies. Guide the object to its linked cradle and let it settle.
 
-Every level has a dedicated badge collectible placed along its platform route. Collecting it adds that level's badge to the profile collection.
+| Bonus stage | Target and required polarity | Unlock condition |
+|---|---|---|
+| **Crown of Tides** | Attract (+) the tidal pearl into its cradle | Restore all three chorus pearls and turn the tidal vane |
+| **Echo Titan** | Repel (−) the eastern foundry weight into its cradle | Open the resonance bridge |
+| **Void Crown** | Attract (+) the orbit shard into the void cradle | Find all three void signatures and bind the void heart |
+| **Thorn Sovereign** | Repel (−) the thornheart seed into its cradle | Aim the thornheart fan |
+| **Whiteout** | Repel (−) the ice relic through the whiteout route | Reveal the hidden whiteout shard |
+| **Pressure King** | Repel (−) the deep pressure core into its cradle | Open both pressure valves |
+| **Ragnarök** | Attract (+) the last world-root anchor into its cradle | Open the last world-root current |
 
-- Use the in-game **Badges / Profile** control to open the collection.
-- The collection displays all 21 level badges, including locked or uncollected badges.
+**Tips:** A dormant anchor is off; cycle it until its displayed + or − matches the stage requirement. If the target does not move, complete the prerequisite and check the polarity. Pressure King's timed pressure pulse is a separate hazard, not a replacement for the gravity anchor.
+
+Each echo stage has an original synthesized music remix and a dedicated layered backdrop inspired by its matching realm. The echo fights attack more frequently as their health drops. Bonus completion is tracked separately from the main 21-level campaign, cleared echoes remain replayable, and bonus stages do not award duplicate campaign badges.
+
+### Ultimate finale — The Convergence
+
+Defeat **all seven** guardian echoes to unlock **The Convergence — Heart of All Realms**. Its route combines Nordic and hadal arenas with shifting realm fragments, cross-current hazards and a final arena at a luminous rift. The final boss, **The Primordial Convergence**, combines the silhouettes, colours and signature attacks of the seven original guardians and their empowered echoes. Its multi-phase cycle mixes arcing volleys, shard fans, telegraphed charges, thorn and pressure rings, repositioning and a crossfire finale.
+
+The finale also uses a gravity well: after the third realm fragment is restored, set the rune anchor to attract (+) and draw the final realm shard into its balance cradle before harmonizing the heart.
+
+## Badges, profile and world map
+
+- Every level has a dedicated badge collectible along its route. Collect it to add that level's badge to the profile.
+- Use the in-game **Badges / Profile** control to view all 21 badges, including locked and uncollected ones.
 - Earned badges receive their own illustrated medallion treatment; unearned badges remain visually subdued.
 - Opening the profile pauses the dive. Choose **Return to Dive** to resume.
-- Badge ownership is included in portable save files and persists when a save is loaded. Replaying a level does not award duplicate copies.
+- Badge ownership is included in portable save files. Replaying a level does not award duplicate copies.
+- The **Expedition Atlas** world map shows the seven realms, route markers, cleared levels, available stages, locked stages and guardian encounters.
 
-## World map
-
-The world map is presented as an **Expedition Atlas**, with a distinct visual identity for each of the seven realms. Its route and level markers communicate campaign progression, cleared levels, available stages, locked stages and guardian encounters.
-
-## Develop and verify
+## Developer guide
 
 The integrated application package and its scripts are in `src/`:
 
@@ -178,17 +209,16 @@ npm run check
 npm run build
 ```
 
-The tests live in the repository-level `tests/` directory. Run `npm run build` from `src/`; the standalone HTML is written to the repository-level `dist/orca-adventure.html`, and CI uploads that file as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
+Tests live in the repository-level `tests/` directory. Run `npm run build` from `src/`; the standalone HTML is written to `dist/orca-adventure.html` at the repository root, and CI uploads that file as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
 
-## Repository guide
+### Repository guide
 
 - `src/` — integrated game runtime and production source
 - `tests/` — automated tests for the integrated project
 - `demo/` — browser entry points and demos
-- `docs/` — current public module and API documentation
+- `docs/` — player-facing module, API and level-design documentation
 - `architecture/` — shared contracts and integration status
 - `agents/` — original specialist work briefs, retained as historical planning material
 - `project/` — project-wide rules and acceptance checklist
 
 The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not authoritative current status. Use `architecture/INTEGRATION_STATUS.md`, the source code and the latest CI run for current integration state. Keep documentation aligned with implementation and tests.
-
