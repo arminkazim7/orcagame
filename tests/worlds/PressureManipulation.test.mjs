@@ -156,3 +156,26 @@ test('Hadal campaign levels initialize pressure emitters and the engine relay', 
   const stations = createLevel(16).puzzle;
   assert.equal(stations.devices.find(item => item.id === 'north-pressure-core').pressureReactive, true);
 });
+
+
+test('pressure bursts interrupt enemies inside the emitter cone', () => {
+  const emitted = [];
+  const bus = { on() {}, emit(name, payload) { emitted.push({ name, payload }); } };
+  const encounters = new EncounterSystem(bus, { rng: () => 0.5 });
+  encounters.spawnEnemies({
+    level: 16, difficulty: 'easy',
+    platforms: [{ x: 0, y: 500, w: 900, h: 40 }],
+    spawnPoints: [{ x: 300, y: 180, platform: 0 }], rng: () => 0.5
+  });
+  const enemy = encounters.getEnemiesForCollision()[0];
+  assert.ok(enemy, 'the Hadal encounter has an enemy to interrupt');
+  enemy.x = 220; enemy.y = 100;
+  const interrupted = encounters.applyPressureBurst({
+    x: 100, y: 100, range: 400, halfAngle: 0.55,
+    direction: { x: 1, y: 0 }, strength: 220, emitterId: 'test-burst'
+  });
+  assert.equal(interrupted, 1);
+  assert.equal(enemy.pressureStunMs, 0.55);
+  assert.ok(enemy.pressureVx > 0, 'the burst knocks the enemy away from the emitter');
+  assert.ok(emitted.some(event => event.name === 'enemy.pressureInterrupted'));
+});
