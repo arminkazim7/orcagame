@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { EncounterSystem } from '../../src/enemies/index.js';
+import { createLevel } from '../../src/worlds/levels.js';
 
-function setup() {
+function setup({ pressureRelays = [] } = {}) {
   const events = [];
   const puzzle = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
   puzzle.start({
@@ -21,6 +23,7 @@ function setup() {
       direction: { x: 1, y: 0 }, range: 400, halfAngle: 0.5,
       strength: 300, cooldownMs: 1000, objectIds: ['pressure-core']
     }],
+    pressureRelays,
     required: [{ deviceId: 'burst-valve', value: true }]
   });
   const player = { x: 100, y: 90, width: 20, height: 20, vx: 0, vy: 0 };
@@ -81,4 +84,75 @@ test('invalid pressure emitters are rejected during puzzle initialization', () =
       direction: { x: 0, y: 0 }, range: 200, strength: 120
     }]
   }), /Invalid pressure emitter definition/);
+});
+
+
+test('pressure bursts affect both local co-op players inside the authored cone', () => {
+  const { puzzle, events, player, input, actors } = setup();
+  const secondPlayer = { x: 150, y: 90, width: 20, height: 20, vx: 0, vy: 0 };
+  actors.push({ player: secondPlayer, input: { interact: false, isDown: () => false }, index: 1 });
+  input.interact = true;
+  puzzle.update(0.1, actors);
+  puzzle.update(0.35, actors);
+  assert.ok(player.vx > 0);
+  assert.ok(secondPlayer.vx > 0);
+  const burst = events.find(event => event.name === 'puzzle.pressureBurst');
+  assert.equal(burst.payload.affectedPlayers, 2);
+});
+
+test('a pressure relay redirects a secondary pulse and reports its source', () => {
+  const relay = {
+    id: 'upper-relay', emitterId: 'test-burst', x: 200, y: 100,
+    direction: { x: 0, y: -1 }, range: 300, halfAngle: 0.6,
+    strengthMultiplier: 0.8
+  };
+  const { puzzle, events, input, actors } = setup({ pressureRelays: [relay] });
+  input.interact = true;
+  puzzle.update(0.1, actors);
+  puzzle.update(0.35, actors);
+  const redirected = events.find(event => event.name === 'puzzle.pressureBurst' && event.payload.relayId === 'upper-relay');
+  assert.ok(redirected);
+  assert.equal(redirected.payload.direction.y, -1);
+  assert.equal(redirected.payload.strength, 240);
+});
+
+test('pressure relay definitions must reference an existing emitter and bounded direction', () => {
+  const puzzle = new PuzzleSystem();
+  assert.throws(() => puzzle.start({
+    id: 'invalid-relay',
+    devices: [{ id: 'valve', type: 'toggle', x: 0, y: 0 }],
+    pressureEmitters: [{ id: 'burst', deviceId: 'valve', x: 0, y: 0, direction: { x: 1, y: 0 }, range: 200, strength: 120 }],
+    pressureRelays: [{ id: 'orphan', emitterId: 'missing', x: 10, y: 0, direction: { x: 1, y: 0 }, range: 200 }]
+  }), /Invalid pressure relay definition/);
+});
+
+test('pressure bursts interrupt enemies inside their directional cone', () => {
+  const bus = { on: () => () => {}, emit: () => {} };
+  const encounters = new EncounterSystem(bus);
+  const enemies = encounters.spawnEnemies({
+    level: 16, difficulty: 'easy',
+    platforms: [{ x: 0, y: 400, w: 600, h: 80 }],
+    spawnPoints: [{ x: 200, y: 200, platform: 0 }],
+    rng: () => 0.5
+  });
+  const interrupted = encounters.applyPressureBurst({
+    emitterId: 'test-burst', x: 0, y: 200, range: 500,
+    halfAngle: 0.8, direction: { x: 1, y: 0 }, strength: 220
+  });
+  assert.ok(interrupted > 0);
+  assert.ok(enemies.some(enemy => enemy.pressureStunMs > 0 && enemy.pressureVx > 0));
+});
+
+test('Hadal campaign levels initialize pressure emitters and the engine relay', () => {
+  for (const number of [16, 17, 18]) {
+    const level = createLevel(number);
+    const puzzle = new PuzzleSystem();
+    assert.ok(level.puzzle.pressureEmitters.length > 0, `level ${number} has a pressure emitter`);
+    assert.doesNotThrow(() => puzzle.start(level.puzzle));
+  }
+  const engine = createLevel(18).puzzle;
+  assert.equal(engine.pressureRelays.length, 1);
+  assert.equal(engine.pressureRelays[0].emitterId, engine.pressureEmitters[0].id);
+  const stations = createLevel(16).puzzle;
+  assert.equal(stations.devices.find(item => item.id === 'north-pressure-core').pressureReactive, true);
 });
