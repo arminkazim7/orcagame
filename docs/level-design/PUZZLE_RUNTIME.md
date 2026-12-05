@@ -53,7 +53,7 @@ Levels 10–12 can author one companion each. Interact near the creature to cycl
 | 15 — Aurora Vault | Sonar reveals an archive receiver; three aurora beacons are activated in order, then a traced prism-wheel reflection must light the vault prism to open the Ice Leviathan arena. |
 | 16 — Pressure Stations | The north station valve fires a directional swimmer burst; the deflector and sustained currents route the swimmer onward, while sonar reveals the sponge-gallery receiver. |
 | 17 — Black Smoker Fields | After aligning the western baffle, the smoker burst valve propels the marked basalt core into its linked cradle; the repeating SURGE/QUIET current provides a second sustained force. |
-| 18 — Abyssal Engine | Opening the pressure coil fires an upward swimmer burst; sonar reveals the echo coil, three sustained current lanes and two traced mirror paths still gate the engine restart. |
+| 18 — Abyssal Engine | The pressure coil fires an upward burst into an overhead relay, which redirects a weaker horizontal flow; sonar reveals the echo coil, three sustained current lanes and two traced mirror paths still gate the engine restart. |
 | 19 — Rune Fjords | A sonar-revealed sky rune completes an ordered three-rune sequence; the fjord gate must reflect its source into the fjord prism. |
 | 20 — Roots of Yggdrasil | Two independently linked root weights are carried by separate current lanes to their own cradles; hidden runes and a traced World Tree mirror light the root prism. |
 | 21 — Ragnarok Sanctum | A three-rune sequence, a current-driven root anchor and a sonar-revealed aurora seal lead to a traced sanctum-wheel reflection that lights the final prism and opens the Frost Jötunn arena. |
