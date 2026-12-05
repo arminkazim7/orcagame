@@ -803,7 +803,6 @@ export const PUZZLE_LEVELS = Object.freeze({
       ]
     },
     pressureEmitters: [{ id: 'engine-pressure-coil', deviceId: 'pressure-coil', x: 3000, y: 340, direction: { x: 0, y: -1 }, range: 760, halfAngle: 0.52, strength: 190, cooldownMs: 1400 }],
-    pressureRelays: [{ id: 'engine-pressure-relay', emitterId: 'engine-pressure-coil', x: 3000, y: 170, direction: { x: 1, y: 0 }, range: 850, halfAngle: 0.48, strengthMultiplier: 0.72 }],
     pressureRelays: [{ id: 'engine-crossflow-relay', emitterId: 'engine-pressure-coil', x: 3000, y: 180, direction: { x: 1, y: 0 }, range: 620, halfAngle: 0.48, strengthMultiplier: 0.82 }],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-deflector', value: 2 } },
