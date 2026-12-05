@@ -2,40 +2,42 @@
 
 **Campaign scope:** Levels 16–18 (Pressure Stations, Black Smoker Fields, Abyssal Engine).
 
-**Player promise:** Valves do more than open water lanes. They release short, directional pressure bursts that propel nearby swimmers and move explicitly pressure-reactive machinery. The player reads the emitter's cone, lines up with its direction, and uses the impulse to cross a chamber or seat a heavy core.
+**Player promise:** Valves and pressure coils release short, directional bursts. Players read the emitter's cone, move into a safe firing lane, and use the impulse to cross gaps or propel marked heavy mechanisms. The pressure system is deliberate and bounded: it is not a continuous fluid or buoyancy simulation.
 
 ## Core mechanic
 
-- **Directed burst:** activating an authored toggle/activate controller fires its linked emitter once on the false-to-true state transition.
-- **Cone and range:** each emitter defines a world-space origin, normalized direction, range and half-angle. Only targets inside that cone receive the impulse.
-- **Impulse targets:** players are affected by default. A data-authored allowlist may additionally include pushable devices marked `pressureReactive: true`; unlisted objects are never moved by pressure.
-- **Cooldown:** each emitter has an independent cooldown. Rapidly switching a valve off and on cannot spam a burst.
-- **Bounded object movement:** pressure adds transient velocity to an eligible object; damping reduces it over time and the object's authored bounds clamp its travel. The existing linked pressure plates observe the resulting position.
-- **Readable feedback:** emitters draw their directional cone and arrow. Their label indicates whether the emitter is off, ready or in its brief firing flash.
-- **Existing systems remain:** currents still provide sustained flow, while periodic phases still gate surge lanes. A burst is an impulse, not a current and not a physical pressure-volume simulation.
+- **Directed impulse:** an emitter has an authored world position, normalized direction, range, half-angle and impulse strength. It affects targets inside its forward cone, not targets behind or outside the range.
+- **Warning telegraph:** activating a connected valve first displays a visible cone and PRESSURE WARNING for an authored short interval. The burst follows after the warning window, giving the player time to react.
+- **Player response:** eligible players receive a bounded velocity impulse. Existing movement and platform collision remain responsible for resolving the resulting motion.
+- **Object response:** only explicitly listed pushable devices marked `pressureReactive: true` receive the impulse. Their velocity is damped, positions remain inside authored bounds, and their linked plate state is recalculated by the normal puzzle update.
+- **Cooldown and recovery:** each emitter has a bounded cooldown. Pressure object velocity is transient and is cleared on puzzle restore; saved object positions remain authoritative.
+- **Combat event contract:** every completed burst emits `puzzle.pressureBurst` with its direction, strength, affected player/object counts and optional interrupt strength. This provides a stable hook for encounter integration. Actual enemy/boss interrupt reactions are not yet wired into the encounter runtime.
+- **Limits:** at most 12 emitters per puzzle; emitter range, impulse strength, cone angle, warning time and cooldown are validated. Emitter object allowlists reject unmarked pushables.
 
 ## Level rollout
 
 ### Level 16 — Pressure Stations
-Teach the player to stand in front of the north station outlet and open its valve. The short burst propels the swimmer along the first chamber, then the deflector and sustained current take over. Sonar still reveals the sponge-gallery receiver; the lower lock and transit relief wheel remain the final route controls.
+Open the north station valve to trigger a forward pressure burst. It teaches the warning cone and directional movement before the player aligns the north deflector. The sponge-gallery receiver and lower transit lock continue the route through the three station chambers.
 
 ### Level 17 — Black Smoker Fields
-After sonar reveals the smoker receiver and the western basalt baffle is aligned, the player can open the dedicated burst valve. Its outlet drives the marked basalt core toward its linked cradle. The smoker's repeating SURGE/QUIET phase remains a second, separate force that helps carry the core through the lane. The eastern baffle and regulator still complete the puzzle.
+After sonar reveals the smoker receiver and the western basalt baffle is aligned, fire the smoker burst. Its cone pushes the basalt core toward its linked cradle. The smoker's repeating SURGE/QUIET phase continues to govern the later current lane; it is not replaced by the one-shot burst.
 
 ### Level 18 — Abyssal Engine
-Opening the pressure coil fires an upward burst at the engine shaft, giving the player a short vertical boost. The existing intake and engine light paths, hidden echo coil and three sustained current lanes remain required to restart the engine.
+The pressure coil releases an upward impulse in the engine chamber. Use it as a traversal assist after waking the hidden echo coil, then route the two reflected light paths and restart the engine heart. The existing Hadal Sovereign arena and sonar weak-point window remain unchanged.
 
-## Runtime contract and limitations
+## Runtime status and boundaries
 
-`PuzzleSystem` validates at most 12 emitters per puzzle. Each emitter references a toggle/activate controller and defines a nonzero direction, range (80–1400), strength (40–360), half-angle, cooldown (250–8000 ms), optional condition, player participation and an optional allowlist of pressure-reactive pushables. Invalid references and unmarked objects are rejected at initialization.
+The shared puzzle runtime validates pressure emitters, schedules a visible warning interval, applies directional impulses to players and whitelisted pressure-reactive pushables, damps object velocity, clamps objects to authored bounds, and emits a `puzzle.pressureBurst` event. Cooldown, pulse feedback and transient object velocity are reset safely on restore. Focused runtime tests cover cone targeting, player/object impulses, warning timing, cooldown, invalid definitions and transient restore behaviour; campaign graph tests validate the three Hadal emitter definitions.
 
-Pressure impulses are transient: object velocity and cooldown state are cleared on restore, while the existing device states and object positions remain saved. This avoids resuming a stale mid-burst force after loading. Object movement is bounded and damping-based, but it is not full rigid-body simulation: platform collision, object stacking, buoyancy and general mass are not implemented. The runtime emits a `puzzle.pressureBurst` event with affected-target counts; direct boss telegraph interruption is not part of this pass.
+Still pending: connect the pressure-burst event to actual enemy/boss interrupt states, add dedicated telegraph/recovery behaviour to encounter attacks, test full co-op and boss interactions, and run browser/full-suite verification. There is no general fluid pressure simulation, buoyancy, or arbitrary rigid-body response.
 
 ## Acceptance tests
 
-- A rising-edge valve activation fires the configured emitter once.
-- Player and explicitly marked pushable targets in the cone receive an impulse in the authored direction.
-- Targets outside the cone/range and unlisted objects are unaffected.
-- Repeated off/on interactions inside the cooldown do not fire another burst.
-- Transient object velocity and cooldown are cleared on restore; saved object positions remain intact.
-- All Level 16–18 emitter/controller/object references are valid and do not replace their existing current, sonar, light or phase requirements.
+- Targets in front of an emitter and within range are affected; targets behind or outside its cone are not.
+- The warning event and visible cone precede the impulse by the configured warning interval.
+- Player velocity is clamped; only allowlisted pressure-reactive objects receive force.
+- Object motion damps over time and remains inside authored bounds.
+- Re-triggering inside cooldown does not produce a second burst.
+- Invalid directions, ranges, strengths, warning intervals, cooldowns and object references reject puzzle initialization.
+- Restore clears transient warning, cooldown, pulse and object-velocity state without losing saved puzzle object positions.
+- Levels 16–18 define valid emitters; Level 17 routes its basalt core through the pressure-reactive object path.
