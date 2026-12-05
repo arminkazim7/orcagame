@@ -963,6 +963,7 @@ export class PuzzleSystem {
   }
 
   #firePressureEmitter(emitter, actors) {
+    if (this.states.get(emitter.deviceId) !== true || !this.#conditionMet(emitter.when)) return;
     this.pressurePulseMs.set(emitter.id, 260);
     this.#applyPressurePulse(emitter, actors, emitter.id, emitter.strength);
     for (const relay of this.pressureRelays.filter(item => item.emitterId === emitter.id)) {
