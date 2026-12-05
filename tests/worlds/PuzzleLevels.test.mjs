@@ -244,6 +244,15 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
       assert.ok(phase.id && Number.isFinite(phase.periodMs) && phase.periodMs > 0);
       assert.ok(Number.isFinite(phase.activeMs) && phase.activeMs >= 0 && phase.activeMs <= phase.periodMs);
     }
+    for (const emitter of puzzle.pressureEmitters ?? []) {
+      assert.ok(emitter.id && Number.isFinite(emitter.x) && Number.isFinite(emitter.y));
+      assert.ok(['toggle', 'activate'].includes(byId.get(emitter.deviceId)?.type));
+      assert.ok(Number.isFinite(emitter.range) && emitter.range >= 80 && emitter.range <= 1400);
+      assert.ok(Number.isFinite(emitter.strength) && emitter.strength >= 40 && emitter.strength <= 360);
+      for (const objectId of emitter.objectIds ?? []) assert.equal(byId.get(objectId)?.pressureReactive, true);
+      if (emitter.when?.deviceId) assert.ok(byId.has(emitter.when.deviceId));
+      if (emitter.when?.phaseId) assert.ok(phaseIds.has(emitter.when.phaseId));
+    }
   }
 });
 
@@ -301,4 +310,18 @@ test('all seven Echo Trials and the Convergence finale use independent, valid pu
       for (const receiver of puzzle.lightNetwork.receivers ?? []) assert.equal(byId.get(receiver.id)?.external, true);
     }
   }
+});
+
+
+test('Hadal Depths levels author pressure bursts as distinct from their current lanes', () => {
+  for (const number of [16, 17, 18]) {
+    const puzzle = createLevel(number).puzzle;
+    assert.ok(puzzle.pressureEmitters?.length, `level ${number} should teach or use pressure bursts`);
+    for (const emitter of puzzle.pressureEmitters) {
+      assert.ok(puzzle.devices.some(device => device.id === emitter.deviceId));
+    }
+  }
+  const smoker = createLevel(17).puzzle;
+  assert.equal(smoker.devices.find(device => device.id === 'smoker-core').pressureReactive, true);
+  assert.ok(smoker.pressureEmitters.some(emitter => emitter.objectIds?.includes('smoker-core')));
 });
