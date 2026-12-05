@@ -652,7 +652,6 @@ export class PuzzleSystem {
         !Number.isFinite(emitter.halfAngle ?? 0.55) || (emitter.halfAngle ?? 0.55) < 0.1 || (emitter.halfAngle ?? 0.55) > 1.5 ||
         !Number.isFinite(emitter.cooldownMs ?? 900) || (emitter.cooldownMs ?? 900) < 250 || (emitter.cooldownMs ?? 900) > 8000 ||
         !Number.isFinite(emitter.warningMs ?? 350) || (emitter.warningMs ?? 350) < 100 || (emitter.warningMs ?? 350) > 1200 ||
-        !Number.isFinite(emitter.warningMs ?? 320) || (emitter.warningMs ?? 320) < 100 || (emitter.warningMs ?? 320) > 1200 ||
         (emitter.interruptStrength != null && (!Number.isFinite(emitter.interruptStrength) || emitter.interruptStrength < 0 || emitter.interruptStrength > 1)) ||
         (emitter.objectIds != null && (!Array.isArray(emitter.objectIds) || new Set(emitter.objectIds).size !== emitter.objectIds.length || emitter.objectIds.some(id => {
           const object = deviceById.get(id);
