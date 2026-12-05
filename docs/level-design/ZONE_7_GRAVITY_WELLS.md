@@ -95,12 +95,31 @@ Combine the mechanic vocabulary of the campaign in a final, readable test:
 
 The guardian's current sonar weak-point window remains intact unless a separate boss-station/phase feature is designed and verified. Do not claim gravity interrupts boss attacks until that integration exists.
 
+## Bonus campaign extension — The Seven Echoes
+
+The gravity-well vocabulary continues into the secret bonus campaign so the Zone 7 mechanic is learned, remixed and mastered rather than ending after Level 21. Each Echo Trial has one dedicated polarity anchor, one explicitly magnetic pushable target, a linked cradle, and a field condition tied to that stage's existing progression. The existing bespoke Echo puzzle chains, light routes, guardian identities and music remain intact.
+
+| Stage | Gravity challenge | Polarity | Existing puzzle relationship |
+|---|---|---|---|
+| 1 — Crown of Tides | Draw the tidal pearl into its cradle | Attract | Added after the chorus pearls and tidal vane |
+| 2 — Echo Titan | Push the eastern foundry weight across the foundry lane | Repel | Enabled by the resonance bridge |
+| 3 — Void Crown | Pull the orbit shard into the void cradle | Attract | Unlocked after the three void signatures bind the heart |
+| 4 — Thorn Sovereign | Repel the thornheart seed into its cradle | Repel | Shares the thornheart fan's activation gate |
+| 5 — Whiteout | Push the ice relic through the whiteout route | Repel | Hidden shard opens the field |
+| 6 — Pressure King | Repel the pressure core into its cradle | Repel | Requires both pressure valves; the pressure phase remains a separate timing challenge |
+| 7 — Ragnarök | Draw the last world-root anchor into its cradle | Attract | Enabled by the final world-root valve |
+| Finale — The Convergence | Draw the final realm shard into balance | Attract | Opens after the third realm fragment |
+
+The current implementation reuses the established polarity-controller / magnetic-field runtime contract: a controller cycles dormant, attract and repel; each field has a bounded radius and strength, a single explicit allowlist of magnetic pushables, and any authored prerequisite. The bonus-stage puzzle requires the intended attract or repel state and the linked object/cradle state. Field motion is bounded by the object's authored movement limits. It does not alter global player gravity, move enemies, or interrupt guardian attacks.
+
+This is an object-routing implementation of the gravity-well mechanic. Player-directed gravity, collision-aware movement of gravity-driven objects against arbitrary platform geometry, and boss interaction are not silently implied by these bonus-stage additions; they remain separate runtime work and acceptance gates.
+
 ## Implementation sequence
 
 1. **Design and data audit:** confirm current Level 19–21 device IDs, platform geometry, light networks, save semantics and existing interaction limits. Keep this brief authoritative.
 2. **Runtime contract:** validate gravity field definitions and controller references; add deterministic field evaluation, allowlisted target handling, bounded force and transient-state reset.
 3. **Visual feedback:** render anchor polarity and active field cues in the existing puzzle renderer.
-4. **Level composition:** add the gravity tutorial and object routes to Levels 19–21 without breaking their existing required chains.
+4. **Level composition:** add the gravity tutorial and object routes to Levels 19–21, then extend the mechanic through all seven Echo Trials and the Convergence finale without breaking their bespoke required chains.
 5. **Persistence and recovery:** test controller/object snapshot round trips, legacy snapshots, level reset and respawn.
 6. **Verification:** add focused force/validation/co-op/collision tests and three-level integration coverage; run `npm test`, `npm run check`, and `npm run build` from `src/`. Browser playtesting remains a separate acceptance gate.
 
@@ -115,6 +134,7 @@ The guardian's current sonar weak-point window remains intact unless a separate 
 - Co-op players receive independent, consistent forces.
 - Polarity and object positions restore correctly; transient velocities do not survive a restore.
 - Levels 19, 20 and 21 preserve their existing rune, linked-cradle, light-network and boss-unlock requirements.
+- All seven Echo Trials and the Convergence finale contain a validated polarity anchor, bounded field, explicitly magnetic target and linked cradle; each stage requires its intended attract/repel state.
 - Automated tests, syntax checks and build pass; browser traversal and visual feedback are reviewed separately.
 
 ## Explicit non-goals
