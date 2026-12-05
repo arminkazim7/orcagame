@@ -1219,7 +1219,11 @@ function validateEncounterSnapshot(snapshot) {
     if (!enemy || !Number.isSafeInteger(enemy.id) || enemy.id < 0 ||
         !['walker','flyer','shooter','razorfin','electricRay','undertowEel','bubbleMine','frostWisp','angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'].includes(enemy.type) ||
         !['x','y','vx','vy','w','h','hp','speed','dir'].every(key => finite(enemy[key])) ||
-        typeof enemy.dead !== 'boolean' || !['easy','hard'].includes(enemy.difficultyKey) ||
+        typeof enemy.dead !== 'boolean' ||
+        (enemy.pressureStunMs !== undefined && (!finite(enemy.pressureStunMs) || enemy.pressureStunMs < 0 || enemy.pressureStunMs > 2)) ||
+        (enemy.pressureVx !== undefined && (!finite(enemy.pressureVx) || Math.abs(enemy.pressureVx) > 420)) ||
+        (enemy.pressureVy !== undefined && (!finite(enemy.pressureVy) || Math.abs(enemy.pressureVy) > 360)) ||
+        !['easy','hard'].includes(enemy.difficultyKey) ||
         typeof enemy.palette !== 'string' ||
         !['patrolMin','patrolMax'].every(key => finite(enemy[key])) ||
         (['flyer','razorfin','electricRay','undertowEel','bubbleMine','frostWisp','angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'].includes(enemy.type) && !['hoverAmp','hoverFreq'].every(key => finite(enemy[key]))) ||
