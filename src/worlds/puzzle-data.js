@@ -635,6 +635,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Open the lower transit lock before setting the relief wheel.'
       })
     ],
+    pressureEmitters: [{ id: 'north-station-burst', deviceId: 'north-station-valve', x: 700, y: 340, direction: { x: 1, y: 0 }, range: 760, halfAngle: 0.48, strength: 170, cooldownMs: 1200 }],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-deflector', value: 2 } },
       { x: 1900, y: 280, w: 820, h: 180, vx: 105, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
@@ -710,12 +711,16 @@ export const PUZZLE_LEVELS = Object.freeze({
         target: 2, requiresDevices: [{ deviceId: 'hidden-smoker-receiver', value: true }],
         blockedHint: 'Use sonar to find and wake the hidden smoker receiver before turning the western baffle.'
       }),
+      device('smoker-burst-valve', 'toggle', 2180, 345, 'Fire the basalt pressure burst', {
+        requiresDevices: [{ deviceId: 'west-basalt-baffle', value: 2 }],
+        blockedHint: 'Align the western basalt baffle before firing the pressure burst.'
+      }),
       device('smoker-core', 'move', 2500, 345, 'Guide the basalt core through the pulse lane', {
-        positions: 2, target: 1, pushable: true, w: 56, h: 46,
+        positions: 2, target: 1, pushable: true, pressureReactive: true, w: 56, h: 46,
         bounds: { minX: 2440, maxX: 2840, minY: 295, maxY: 425 },
         stops: [{ x: 2500, y: 345 }, { x: 2840, y: 345 }],
-        requiresDevices: [{ deviceId: 'west-basalt-baffle', value: 2 }],
-        blockedHint: 'Align the western basalt baffle before guiding the core through the pulse lane.'
+        requiresDevices: [{ deviceId: 'west-basalt-baffle', value: 2 }, { deviceId: 'smoker-burst-valve', value: true }],
+        blockedHint: 'Align the western basalt baffle and fire the pressure burst before guiding the core through the pulse lane.'
       }),
       device('smoker-cradle', 'plate', 2840, 345, 'Basalt smoker cradle', { w: 108, h: 52, linkedObject: 'smoker-core' }),
       device('east-basalt-baffle', 'rotate', 3600, 335, 'Turn the eastern basalt baffle', {
@@ -727,6 +732,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Align the eastern basalt baffle before stabilizing the regulator.'
       })
     ],
+    pressureEmitters: [{ id: 'smoker-core-burst', deviceId: 'smoker-burst-valve', x: 2180, y: 345, direction: { x: 1, y: 0 }, range: 720, halfAngle: 0.42, strength: 230, cooldownMs: 1800, affectsPlayers: true, objectIds: ['smoker-core'] }],
     currents: [
       { x: 1320, y: 280, w: 560, h: 180, vx: 95, vy: -8, when: { deviceId: 'west-basalt-baffle', value: 2 } },
       { x: 2440, y: 280, w: 440, h: 180, vx: 105, vy: 0, when: { phaseId: 'smoker-pulse', active: true } },
@@ -735,6 +741,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     required: [
       { deviceId: 'hidden-smoker-receiver', value: true },
       { deviceId: 'west-basalt-baffle', value: 2 },
+      { deviceId: 'smoker-burst-valve', value: true },
       { deviceId: 'smoker-core', value: 1 },
       { deviceId: 'smoker-cradle', value: true },
       { deviceId: 'east-basalt-baffle', value: 3 },
@@ -785,6 +792,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         { id: 'engine-prism', x: 4400, y: 335, radius: 28 }
       ]
     },
+    pressureEmitters: [{ id: 'engine-pressure-coil', deviceId: 'pressure-coil', x: 3000, y: 340, direction: { x: 0, y: -1 }, range: 760, halfAngle: 0.52, strength: 190, cooldownMs: 1400 }],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-deflector', value: 2 } },
       { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
