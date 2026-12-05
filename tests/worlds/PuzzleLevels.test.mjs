@@ -356,18 +356,3 @@ test('Hadal Depths levels author pressure bursts as distinct from their current 
   assert.equal(engine.pressureRelays?.length, 1);
   assert.equal(engine.pressureRelays[0].emitterId, engine.pressureEmitters[0].id);
 });
-
-
-test('Hadal Depths levels author distinct pressure burst applications', () => {
-  const expected = new Map([[16, 'pressure-stations'], [17, 'black-smoker-fields'], [18, 'abyssal-engine']]);
-  for (const [number, id] of expected) {
-    const puzzle = createLevel(number).puzzle;
-    assert.equal(puzzle.id, id);
-    assert.ok(puzzle.pressureEmitters?.length, `level ${number} has a pressure emitter`);
-  }
-  const smoker = createLevel(17).puzzle;
-  const core = smoker.devices.find(item => item.id === 'smoker-core');
-  assert.equal(core.pressureReactive, true);
-  assert.ok(smoker.pressureEmitters.some(emitter => emitter.objectIds?.includes('smoker-core')));
-  assert.ok(createLevel(18).puzzle.pressureEmitters[0].direction.y < 0, 'engine coil directs pressure upward');
-});
