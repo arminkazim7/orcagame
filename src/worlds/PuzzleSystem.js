@@ -518,6 +518,7 @@ export class PuzzleSystem {
     this.elapsedMs = 0;
     this.echoTraces = [];
     this.pressureEmitters = [];
+    this.pressureRelays = [];
     this.pressureCooldowns = new Map();
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
@@ -663,6 +664,30 @@ export class PuzzleSystem {
       return invalid;
     })) throw new TypeError('Invalid pressure emitter definition');
     this.pressureEmitters = pressureEmitters.map(emitter => ({ ...emitter, direction: { x: emitter.direction.x / Math.hypot(emitter.direction.x, emitter.direction.y), y: emitter.direction.y / Math.hypot(emitter.direction.x, emitter.direction.y) } }));
+
+    const pressureRelays = config?.pressureRelays ?? [];
+    const pressureRelayIds = new Set();
+    if (!Array.isArray(pressureRelays) || pressureRelays.length > 16 || pressureRelays.some(relay => {
+      const emitter = relay && pressureEmitterIds.has(relay.emitterId);
+      const direction = relay?.direction;
+      const magnitude = direction ? Math.hypot(direction.x, direction.y) : 0;
+      const invalid = !relay || typeof relay !== 'object' || !relay.id || pressureRelayIds.has(relay.id) ||
+        !emitter || !Number.isFinite(relay.x) || !Number.isFinite(relay.y) ||
+        !direction || !Number.isFinite(direction.x) || !Number.isFinite(direction.y) || magnitude < 0.001 ||
+        !Number.isFinite(relay.range) || relay.range < 80 || relay.range > 1000 ||
+        !Number.isFinite(relay.strengthMultiplier ?? 0.8) || (relay.strengthMultiplier ?? 0.8) < 0.1 || (relay.strengthMultiplier ?? 0.8) > 1.5 ||
+        !Number.isFinite(relay.halfAngle ?? 0.5) || (relay.halfAngle ?? 0.5) < 0.1 || (relay.halfAngle ?? 0.5) > 1.5 ||
+        (relay.objectIds != null && (!Array.isArray(relay.objectIds) || new Set(relay.objectIds).size !== relay.objectIds.length || relay.objectIds.some(id => {
+          const object = deviceById.get(id);
+          return !object?.pushable || object.pressureReactive !== true;
+        })));
+      if (!invalid) pressureRelayIds.add(relay.id);
+      return invalid;
+    })) throw new TypeError('Invalid pressure relay definition');
+    this.pressureRelays = pressureRelays.map(relay => ({
+      ...relay,
+      direction: { x: relay.direction.x / Math.hypot(relay.direction.x, relay.direction.y), y: relay.direction.y / Math.hypot(relay.direction.x, relay.direction.y) }
+    }));
 
     const acousticSurfaces = config?.echoSurfaces ?? [];
     const surfaceIds = new Set();
@@ -927,44 +952,43 @@ export class PuzzleSystem {
       const last = this.pressureCooldowns.get(emitter.id) ?? -Infinity;
       if (this.elapsedMs - last < (emitter.cooldownMs ?? 900)) continue;
       this.pressureCooldowns.set(emitter.id, this.elapsedMs);
-      const warningMs = emitter.warningMs ?? 320;
-      this.pressureWarnings.set(emitter.id, warningMs);
-      this.events?.emit?.('puzzle.pressureWarning', {
-        puzzleId: this.config.id, emitterId: emitter.id, deviceId, warningMs,
-        direction: { ...emitter.direction }, range: emitter.range, halfAngle: emitter.halfAngle ?? 0.55
-      });
+      this.pressurePulseMs.set(emitter.id, 260);
+      this.#applyPressurePulse(emitter, actors, emitter.id, emitter.strength);
+      for (const relay of this.pressureRelays.filter(item => item.emitterId === emitter.id)) {
+        if (!this.#insidePressureCone(emitter, { x: relay.x, y: relay.y })) continue;
+        const strength = emitter.strength * (relay.strengthMultiplier ?? 0.8);
+        this.pressurePulseMs.set(relay.id, 260);
+        this.#applyPressurePulse(relay, actors, emitter.id, strength, relay.id);
+      }
     }
   }
 
-  #firePressureEmitter(emitter, actors) {
-    if (!this.#conditionMet(emitter.when) || this.states.get(emitter.deviceId) !== true) return;
-    this.pressurePulseMs.set(emitter.id, 260);
-    const direction = emitter.direction;
+  #applyPressurePulse(source, actors, emitterId, strength, relayId = null) {
     let affectedPlayers = 0, affectedObjects = 0;
-    if (emitter.affectsPlayers !== false) {
+    if (source.affectsPlayers !== false) {
       for (const actor of actors) {
         const player = actor.player;
         if (!player) continue;
         const target = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
-        if (!this.#insidePressureCone(emitter, target)) continue;
-        player.vx = Math.max(-360, Math.min(360, player.vx + direction.x * emitter.strength));
-        player.vy = Math.max(-300, Math.min(300, player.vy + direction.y * emitter.strength));
+        if (!this.#insidePressureCone(source, target)) continue;
+        player.vx = Math.max(-360, Math.min(360, player.vx + source.direction.x * strength));
+        player.vy = Math.max(-300, Math.min(300, player.vy + source.direction.y * strength));
         affectedPlayers += 1;
       }
     }
-    for (const id of emitter.objectIds ?? []) {
+    for (const id of source.objectIds ?? []) {
       const item = this.deviceById.get(id), position = this.objectPositions.get(id);
-      if (!item || !position || this.#unmetRequirement(item) || !this.#insidePressureCone(emitter, position)) continue;
+      if (!item || !position || this.#unmetRequirement(item) || !this.#insidePressureCone(source, position)) continue;
       const velocity = this.pressureObjectVelocities.get(id) ?? { x: 0, y: 0 };
-      velocity.x = Math.max(-360, Math.min(360, velocity.x + direction.x * emitter.strength));
-      velocity.y = Math.max(-300, Math.min(300, velocity.y + direction.y * emitter.strength));
+      velocity.x = Math.max(-360, Math.min(360, velocity.x + source.direction.x * strength));
+      velocity.y = Math.max(-300, Math.min(300, velocity.y + source.direction.y * strength));
       this.pressureObjectVelocities.set(id, velocity);
       affectedObjects += 1;
     }
     this.events?.emit?.('puzzle.pressureBurst', {
-      puzzleId: this.config.id, emitterId: emitter.id, deviceId: emitter.deviceId,
-      affectedPlayers, affectedObjects, direction: { ...direction }, strength: emitter.strength,
-      interruptStrength: emitter.interruptStrength ?? 0
+      puzzleId: this.config.id, emitterId, relayId, deviceId: source.deviceId,
+      x: source.x, y: source.y, range: source.range, halfAngle: source.halfAngle ?? 0.55,
+      affectedPlayers, affectedObjects, direction: { ...source.direction }, strength
     });
   }
 
@@ -1407,8 +1431,8 @@ export class PuzzleSystem {
       );
       ctx.restore();
     }
-    for (const emitter of this.pressureEmitters ?? []) {
-      const active = this.states.get(emitter.deviceId) === true && this.#conditionMet(emitter.when);
+    for (const emitter of [...(this.pressureEmitters ?? []), ...(this.pressureRelays ?? [])]) {
+      const active = this.states.get(emitter.deviceId) === true && (emitter.emitterId ? true : this.#conditionMet(emitter.when));
       const pulsing = (this.pressurePulseMs.get(emitter.id) ?? 0) > 0;
       const length = emitter.range;
       const angle = Math.atan2(emitter.direction.y, emitter.direction.x);
