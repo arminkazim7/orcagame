@@ -719,28 +719,6 @@ export class PuzzleSystem {
   update(dt, actors = []) {
     if (!this.config) return;
     this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
-    for (const emitter of this.pressureEmitters ?? []) {
-      const active = this.states.get(emitter.deviceId) === true && this.#conditionMet(emitter.when);
-      const pulsing = (this.pressurePulseMs.get(emitter.id) ?? 0) > 0;
-      const length = emitter.range;
-      const angle = Math.atan2(emitter.direction.y, emitter.direction.x);
-      ctx.save();
-      ctx.globalAlpha = active ? (pulsing ? 0.8 : 0.22) : 0.08;
-      ctx.strokeStyle = pulsing ? '#ffe4a8' : '#70dcf5';
-      ctx.fillStyle = 'rgba(77,205,235,.10)';
-      ctx.lineWidth = pulsing ? 4 : 2;
-      ctx.beginPath();
-      ctx.moveTo(emitter.x, emitter.y);
-      ctx.arc(emitter.x, emitter.y, length, angle - (emitter.halfAngle ?? 0.55), angle + (emitter.halfAngle ?? 0.55));
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(emitter.x, emitter.y);
-      ctx.lineTo(emitter.x + emitter.direction.x * Math.min(84, length), emitter.y + emitter.direction.y * Math.min(84, length));
-      ctx.stroke();
-      ctx.fillStyle = '#d8f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(pulsing ? 'PRESSURE BURST' : active ? 'BURST READY' : 'PRESSURE OFF', emitter.x, emitter.y - 18);
-      ctx.restore();
-    }
     for (const phase of this.config.phases ?? []) {
       const elapsed = this.phaseTimes.get(phase.id) ?? 0;
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
@@ -1399,6 +1377,28 @@ export class PuzzleSystem {
         !conditionActive || polarity === 0 ? 'MAGNETIC FIELD OFF' : polarity === 1 ? 'ATTRACT' : 'REPEL',
         field.x, field.y - field.radius - 12
       );
+      ctx.restore();
+    }
+    for (const emitter of this.pressureEmitters ?? []) {
+      const active = this.states.get(emitter.deviceId) === true && this.#conditionMet(emitter.when);
+      const pulsing = (this.pressurePulseMs.get(emitter.id) ?? 0) > 0;
+      const length = emitter.range;
+      const angle = Math.atan2(emitter.direction.y, emitter.direction.x);
+      ctx.save();
+      ctx.globalAlpha = active ? (pulsing ? 0.8 : 0.22) : 0.08;
+      ctx.strokeStyle = pulsing ? '#ffe4a8' : '#70dcf5';
+      ctx.fillStyle = 'rgba(77,205,235,.10)';
+      ctx.lineWidth = pulsing ? 4 : 2;
+      ctx.beginPath();
+      ctx.moveTo(emitter.x, emitter.y);
+      ctx.arc(emitter.x, emitter.y, length, angle - (emitter.halfAngle ?? 0.55), angle + (emitter.halfAngle ?? 0.55));
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(emitter.x, emitter.y);
+      ctx.lineTo(emitter.x + emitter.direction.x * Math.min(84, length), emitter.y + emitter.direction.y * Math.min(84, length));
+      ctx.stroke();
+      ctx.fillStyle = '#d8f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(pulsing ? 'PRESSURE BURST' : active ? 'BURST READY' : 'PRESSURE OFF', emitter.x, emitter.y - 18);
       ctx.restore();
     }
     for (const phase of this.config.phases ?? []) {
