@@ -970,7 +970,7 @@ export class PuzzleSystem {
       if (!this.#insidePressureCone(emitter, { x: relay.x, y: relay.y })) continue;
       const strength = emitter.strength * (relay.strengthMultiplier ?? 0.8);
       this.pressurePulseMs.set(relay.id, 260);
-      this.#applyPressurePulse(relay, actors, emitter.id, strength, relay.id);
+      this.#applyPressurePulse({ ...relay, interruptStrength: emitter.interruptStrength }, actors, emitter.id, strength, relay.id);
     }
   }
 
@@ -999,7 +999,8 @@ export class PuzzleSystem {
     this.events?.emit?.('puzzle.pressureBurst', {
       puzzleId: this.config.id, emitterId, relayId, deviceId: source.deviceId,
       x: source.x, y: source.y, range: source.range, halfAngle: source.halfAngle ?? 0.55,
-      affectedPlayers, affectedObjects, direction: { ...source.direction }, strength
+      affectedPlayers, affectedObjects, direction: { ...source.direction }, strength,
+      interruptStrength: source.interruptStrength ?? 1
     });
   }
 
