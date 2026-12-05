@@ -221,6 +221,27 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
           assert.equal(typeof output.color, 'string');
         }
       }
+      for (const prism of puzzle.lightNetwork.prisms ?? []) {
+        assert.ok(prism.id && Number.isFinite(prism.x) && Number.isFinite(prism.y));
+        assert.ok(Number.isFinite(prism.radius) && prism.radius > 0);
+        assert.ok(prism.outputs.length >= 2 && prism.outputs.length <= 4);
+        for (const output of prism.outputs) {
+          assert.ok(Number.isFinite(output.angle));
+          assert.equal(typeof output.color, 'string');
+        }
+      }
+    }
+    for (const emitter of puzzle.pressureEmitters ?? []) {
+      assert.ok(emitter.id && Number.isFinite(emitter.x) && Number.isFinite(emitter.y));
+      assert.ok(['toggle', 'activate'].includes(byId.get(emitter.deviceId)?.type));
+      assert.ok(Number.isFinite(emitter.direction?.x) && Number.isFinite(emitter.direction?.y));
+      assert.ok(Math.hypot(emitter.direction.x, emitter.direction.y) > 0);
+      assert.ok(emitter.range >= 80 && emitter.range <= 1400);
+      assert.ok(emitter.strength >= 40 && emitter.strength <= 360);
+      for (const id of emitter.objectIds ?? []) {
+        assert.equal(byId.get(id)?.pushable, true);
+        assert.equal(byId.get(id)?.pressureReactive, true);
+      }
     }
     for (const gate of puzzle.gates ?? []) {
       assert.ok(gate.id && Number.isFinite(gate.x) && Number.isFinite(gate.y) && gate.w > 0 && gate.h > 0);
@@ -324,4 +345,19 @@ test('Hadal Depths levels author pressure bursts as distinct from their current 
   const smoker = createLevel(17).puzzle;
   assert.equal(smoker.devices.find(device => device.id === 'smoker-core').pressureReactive, true);
   assert.ok(smoker.pressureEmitters.some(emitter => emitter.objectIds?.includes('smoker-core')));
+});
+
+
+test('Hadal Depths levels author distinct pressure burst applications', () => {
+  const expected = new Map([[16, 'pressure-stations'], [17, 'black-smoker-fields'], [18, 'abyssal-engine']]);
+  for (const [number, id] of expected) {
+    const puzzle = createLevel(number).puzzle;
+    assert.equal(puzzle.id, id);
+    assert.ok(puzzle.pressureEmitters?.length, `level ${number} has a pressure emitter`);
+  }
+  const smoker = createLevel(17).puzzle;
+  const core = smoker.devices.find(item => item.id === 'smoker-core');
+  assert.equal(core.pressureReactive, true);
+  assert.ok(smoker.pressureEmitters.some(emitter => emitter.objectIds?.includes('smoker-core')));
+  assert.ok(createLevel(18).puzzle.pressureEmitters[0].direction.y < 0, 'engine coil directs pressure upward');
 });
