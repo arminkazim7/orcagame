@@ -51,7 +51,7 @@ Levels 10–12 can author one companion each. Interact near the creature to cycl
 | 13 — Frozen Labyrinth | The shore mirror feeds a two-way prism; cyan and amber branches must reach separate receivers before the blue cavern mirror can be aligned. Sonar reveals the later frost receiver. |
 | 14 — Drifting Ice Fields | Three separate pushable floes ride individually enabled current lanes into their own linked moorings; all three must register. |
 | 15 — Aurora Vault | Sonar reveals an archive receiver; three aurora beacons are activated in order, then a traced prism-wheel reflection must light the vault prism to open the Ice Leviathan arena. |
-| 16 — Pressure Stations | The north station valve fires a directional swimmer burst; the deflector and sustained currents route the swimmer onward, while sonar reveals the sponge-gallery receiver. |
+| 16 — Pressure Stations | The north station valve propels a marked pressure core into its linked cradle; deflector, sonar receiver and transit controls complete the route. |
 | 17 — Black Smoker Fields | After aligning the western baffle, the smoker burst valve propels the marked basalt core into its linked cradle; the repeating SURGE/QUIET current provides a second sustained force. |
 | 18 — Abyssal Engine | The pressure coil fires an upward burst into an overhead relay, which redirects a weaker horizontal flow; sonar reveals the echo coil, three sustained current lanes and two traced mirror paths still gate the engine restart. |
 | 19 — Rune Fjords | A sonar-revealed sky rune completes an ordered three-rune sequence; the fjord gate must reflect its source into the fjord prism. |
