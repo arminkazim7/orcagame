@@ -903,7 +903,8 @@ export class PuzzleSystem {
   #insidePressureCone(emitter, target) {
     const dx = target.x - emitter.x, dy = target.y - emitter.y;
     const distanceToTarget = Math.hypot(dx, dy);
-    if (distanceToTarget < 1 || distanceToTarget > emitter.range) return false;
+    if (distanceToTarget > emitter.range) return false;
+    if (distanceToTarget < 1) return true;
     const dot = (dx * emitter.direction.x + dy * emitter.direction.y) / distanceToTarget;
     return dot >= Math.cos(emitter.halfAngle ?? 0.55);
   }
