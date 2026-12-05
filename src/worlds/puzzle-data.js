@@ -732,7 +732,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Align the eastern basalt baffle before stabilizing the regulator.'
       })
     ],
-    pressureEmitters: [{ id: 'smoker-core-burst', deviceId: 'smoker-burst-valve', x: 2180, y: 345, direction: { x: 1, y: 0 }, range: 720, halfAngle: 0.42, strength: 230, cooldownMs: 1800, affectsPlayers: true, objectIds: ['smoker-core'] }],
+    pressureEmitters: [{ id: 'smoker-core-burst', deviceId: 'smoker-burst-valve', x: 2180, y: 345, direction: { x: 1, y: 0 }, range: 720, halfAngle: 0.42, strength: 320, cooldownMs: 1800, affectsPlayers: true, objectIds: ['smoker-core'] }],
     currents: [
       { x: 1320, y: 280, w: 560, h: 180, vx: 95, vy: -8, when: { deviceId: 'west-basalt-baffle', value: 2 } },
       { x: 2440, y: 280, w: 440, h: 180, vx: 105, vy: 0, when: { phaseId: 'smoker-pulse', active: true } },
