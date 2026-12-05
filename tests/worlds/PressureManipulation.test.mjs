@@ -159,3 +159,19 @@ test('Hadal campaign levels initialize pressure emitters and the engine relay', 
   const stations = createLevel(16).puzzle;
   assert.equal(stations.devices.find(item => item.id === 'north-pressure-core').pressureReactive, true);
 });
+
+
+test('Pressure Stations burst moves the marked core into its linked cradle', () => {
+  const level = createLevel(16);
+  const puzzle = new PuzzleSystem();
+  puzzle.start(level.puzzle);
+  const player = { x: 700, y: 330, width: 20, height: 20, vx: 0, vy: 0 };
+  const input = { interact: true, isDown(action) { return action === 'interact' && this.interact; } };
+  const actors = [{ player, input, index: 0 }];
+  puzzle.update(0.1, actors);
+  puzzle.update(0.4, actors);
+  input.interact = false;
+  for (let frame = 0; frame < 80; frame += 1) puzzle.update(0.05, actors);
+  assert.equal(puzzle.states.get('north-pressure-core'), 1);
+  assert.equal(puzzle.states.get('north-pressure-cradle'), true);
+});
