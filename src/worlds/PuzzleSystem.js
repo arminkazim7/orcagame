@@ -520,6 +520,7 @@ export class PuzzleSystem {
     this.pressureEmitters = [];
     this.pressureCooldowns = new Map();
     this.pressurePulseMs = new Map();
+    this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
   }
 
@@ -530,6 +531,7 @@ export class PuzzleSystem {
     this.pressureEmitters = [];
     this.pressureCooldowns = new Map();
     this.pressurePulseMs = new Map();
+    this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
@@ -648,6 +650,8 @@ export class PuzzleSystem {
         !Number.isFinite(emitter.strength) || emitter.strength < 40 || emitter.strength > 360 ||
         !Number.isFinite(emitter.halfAngle ?? 0.55) || (emitter.halfAngle ?? 0.55) < 0.1 || (emitter.halfAngle ?? 0.55) > 1.5 ||
         !Number.isFinite(emitter.cooldownMs ?? 900) || (emitter.cooldownMs ?? 900) < 250 || (emitter.cooldownMs ?? 900) > 8000 ||
+        !Number.isFinite(emitter.warningMs ?? 320) || (emitter.warningMs ?? 320) < 100 || (emitter.warningMs ?? 320) > 1200 ||
+        (emitter.interruptStrength != null && (!Number.isFinite(emitter.interruptStrength) || emitter.interruptStrength < 0 || emitter.interruptStrength > 1)) ||
         (emitter.objectIds != null && (!Array.isArray(emitter.objectIds) || new Set(emitter.objectIds).size !== emitter.objectIds.length || emitter.objectIds.some(id => {
           const object = deviceById.get(id);
           return !object?.pushable || object.pressureReactive !== true;
@@ -753,6 +757,14 @@ export class PuzzleSystem {
       const sonarWasHeld = this.sonarHeld.get(index) ?? false;
       if (sonar && !sonarWasHeld) this.#pulseSonar(player);
       this.sonarHeld.set(index, sonar);
+    }
+    for (const [id, remaining] of this.pressureWarnings) {
+      const next = remaining - dt * 1000;
+      if (next <= 0) {
+        this.pressureWarnings.delete(id);
+        const emitter = this.pressureEmitters.find(item => item.id === id);
+        if (emitter) this.#firePressureEmitter(emitter, actors);
+      } else this.pressureWarnings.set(id, next);
     }
     for (const [id, remaining] of this.pressurePulseMs) {
       const next = Math.max(0, remaining - dt * 1000);
@@ -915,31 +927,45 @@ export class PuzzleSystem {
       const last = this.pressureCooldowns.get(emitter.id) ?? -Infinity;
       if (this.elapsedMs - last < (emitter.cooldownMs ?? 900)) continue;
       this.pressureCooldowns.set(emitter.id, this.elapsedMs);
-      this.pressurePulseMs.set(emitter.id, 260);
-      const direction = emitter.direction;
-      let affectedPlayers = 0, affectedObjects = 0;
-      if (emitter.affectsPlayers !== false) {
-        for (const actor of actors) {
-          const player = actor.player;
-          if (!player) continue;
-          const target = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
-          if (!this.#insidePressureCone(emitter, target)) continue;
-          player.vx = Math.max(-360, Math.min(360, player.vx + direction.x * emitter.strength));
-          player.vy = Math.max(-300, Math.min(300, player.vy + direction.y * emitter.strength));
-          affectedPlayers += 1;
-        }
-      }
-      for (const id of emitter.objectIds ?? []) {
-        const item = this.deviceById.get(id), position = this.objectPositions.get(id);
-        if (!item || !position || this.#unmetRequirement(item) || !this.#insidePressureCone(emitter, position)) continue;
-        const velocity = this.pressureObjectVelocities.get(id) ?? { x: 0, y: 0 };
-        velocity.x = Math.max(-360, Math.min(360, velocity.x + direction.x * emitter.strength));
-        velocity.y = Math.max(-300, Math.min(300, velocity.y + direction.y * emitter.strength));
-        this.pressureObjectVelocities.set(id, velocity);
-        affectedObjects += 1;
-      }
-      this.events?.emit?.('puzzle.pressureBurst', { puzzleId: this.config.id, emitterId: emitter.id, deviceId, affectedPlayers, affectedObjects, direction: { ...direction }, strength: emitter.strength });
+      const warningMs = emitter.warningMs ?? 320;
+      this.pressureWarnings.set(emitter.id, warningMs);
+      this.events?.emit?.('puzzle.pressureWarning', {
+        puzzleId: this.config.id, emitterId: emitter.id, deviceId, warningMs,
+        direction: { ...emitter.direction }, range: emitter.range, halfAngle: emitter.halfAngle ?? 0.55
+      });
     }
+  }
+
+  #firePressureEmitter(emitter, actors) {
+    if (!this.#conditionMet(emitter.when) || this.states.get(emitter.deviceId) !== true) return;
+    this.pressurePulseMs.set(emitter.id, 260);
+    const direction = emitter.direction;
+    let affectedPlayers = 0, affectedObjects = 0;
+    if (emitter.affectsPlayers !== false) {
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player) continue;
+        const target = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
+        if (!this.#insidePressureCone(emitter, target)) continue;
+        player.vx = Math.max(-360, Math.min(360, player.vx + direction.x * emitter.strength));
+        player.vy = Math.max(-300, Math.min(300, player.vy + direction.y * emitter.strength));
+        affectedPlayers += 1;
+      }
+    }
+    for (const id of emitter.objectIds ?? []) {
+      const item = this.deviceById.get(id), position = this.objectPositions.get(id);
+      if (!item || !position || this.#unmetRequirement(item) || !this.#insidePressureCone(emitter, position)) continue;
+      const velocity = this.pressureObjectVelocities.get(id) ?? { x: 0, y: 0 };
+      velocity.x = Math.max(-360, Math.min(360, velocity.x + direction.x * emitter.strength));
+      velocity.y = Math.max(-300, Math.min(300, velocity.y + direction.y * emitter.strength));
+      this.pressureObjectVelocities.set(id, velocity);
+      affectedObjects += 1;
+    }
+    this.events?.emit?.('puzzle.pressureBurst', {
+      puzzleId: this.config.id, emitterId: emitter.id, deviceId: emitter.deviceId,
+      affectedPlayers, affectedObjects, direction: { ...direction }, strength: emitter.strength,
+      interruptStrength: emitter.interruptStrength ?? 0
+    });
   }
 
   #applyPressureObjectForces(dt) {
@@ -1295,6 +1321,7 @@ export class PuzzleSystem {
     ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.pressureCooldowns.clear();
+    this.pressureWarnings.clear();
     this.pressurePulseMs.clear();
     this.pressureObjectVelocities.clear();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
@@ -1386,10 +1413,11 @@ export class PuzzleSystem {
       const length = emitter.range;
       const angle = Math.atan2(emitter.direction.y, emitter.direction.x);
       ctx.save();
-      ctx.globalAlpha = active ? (pulsing ? 0.8 : 0.22) : 0.08;
-      ctx.strokeStyle = pulsing ? '#ffe4a8' : '#70dcf5';
+      const warning = (this.pressureWarnings.get(emitter.id) ?? 0) > 0;
+      ctx.globalAlpha = active ? (pulsing || warning ? 0.8 : 0.22) : 0.08;
+      ctx.strokeStyle = pulsing || warning ? '#ffe4a8' : '#70dcf5';
       ctx.fillStyle = 'rgba(77,205,235,.10)';
-      ctx.lineWidth = pulsing ? 4 : 2;
+      ctx.lineWidth = pulsing || warning ? 4 : 2;
       ctx.beginPath();
       ctx.moveTo(emitter.x, emitter.y);
       ctx.arc(emitter.x, emitter.y, length, angle - (emitter.halfAngle ?? 0.55), angle + (emitter.halfAngle ?? 0.55));
@@ -1399,7 +1427,7 @@ export class PuzzleSystem {
       ctx.lineTo(emitter.x + emitter.direction.x * Math.min(84, length), emitter.y + emitter.direction.y * Math.min(84, length));
       ctx.stroke();
       ctx.fillStyle = '#d8f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(pulsing ? 'PRESSURE BURST' : active ? 'BURST READY' : 'PRESSURE OFF', emitter.x, emitter.y - 18);
+      ctx.fillText(pulsing ? 'PRESSURE BURST' : warning ? 'PRESSURE WARNING' : active ? 'BURST READY' : 'PRESSURE OFF', emitter.x, emitter.y - 18);
       ctx.restore();
     }
     for (const phase of this.config.phases ?? []) {
