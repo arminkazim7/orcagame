@@ -169,3 +169,29 @@ test('Abyssal Engine relay redirects the coil burst into a solo-player firing la
   assert.ok(player.vx > 0, 'the east-facing relay catches the player in its cone');
   assert.ok(puzzle.pressurePulseMs.get('engine-crossflow-relay') > 0);
 });
+
+
+test('pressure bursts interrupt enemies in their cone and persist the stagger snapshot', () => {
+  const emitted = [];
+  const bus = { on() {}, emit(name, payload) { emitted.push({ name, payload }); } };
+  const encounters = new EncounterSystem(bus, { rng: () => 0.5 });
+  encounters.spawnEnemies({
+    level: 16, difficulty: 'easy',
+    platforms: [{ x: 0, y: 500, w: 900, h: 40 }],
+    spawnPoints: [{ x: 300, y: 180, platform: 0 }], rng: () => 0.5
+  });
+  const enemy = encounters.getEnemiesForCollision()[0];
+  assert.ok(enemy, 'the Hadal encounter has an enemy to interrupt');
+  enemy.x = 220; enemy.y = 100;
+  const interrupted = encounters.applyPressureBurst({
+    x: 100, y: 100, range: 400, halfAngle: 0.55,
+    direction: { x: 1, y: 0 }, strength: 220, emitterId: 'test-burst'
+  });
+  assert.equal(interrupted, 1);
+  assert.equal(enemy.pressureStunMs, 0.55);
+  assert.ok(enemy.pressureVx > 0);
+  assert.ok(emitted.some(event => event.name === 'enemy.pressureInterrupted'));
+  const snapshot = encounters.serializeEncounter();
+  assert.ok(snapshot.enemies.some(saved => saved.pressureStunMs > 0));
+  assert.equal(encounters.validateEncounterSnapshot(snapshot), true);
+});
