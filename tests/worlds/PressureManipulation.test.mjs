@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+
+function setup() {
+  const events = [];
+  const puzzle = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzle.start({
+    id: 'pressure-test',
+    devices: [
+      { id: 'burst-valve', type: 'toggle', x: 100, y: 100 },
+      {
+        id: 'pressure-core', type: 'move', x: 250, y: 100, positions: 2,
+        pushable: true, pressureReactive: true, w: 40, h: 30,
+        bounds: { minX: 200, maxX: 500, minY: 70, maxY: 130 },
+        stops: [{ x: 250, y: 100 }, { x: 500, y: 100 }]
+      }
+    ],
+    pressureEmitters: [{
+      id: 'test-burst', deviceId: 'burst-valve', x: 100, y: 100,
+      direction: { x: 1, y: 0 }, range: 400, halfAngle: 0.5,
+      strength: 300, cooldownMs: 1000, objectIds: ['pressure-core']
+    }],
+    required: [{ deviceId: 'burst-valve', value: true }]
+  });
+  const player = { x: 100, y: 90, width: 20, height: 20, vx: 0, vy: 0 };
+  const input = { interact: false, isDown(action) { return action === 'interact' && this.interact; } };
+  const actors = [{ player, input, index: 0 }];
+  return { puzzle, events, player, input, actors };
+}
+
+test('activating a pressure valve applies a directional impulse to the player and authored reactive objects', () => {
+  const { puzzle, events, player, input, actors } = setup();
+  input.interact = true;
+  puzzle.update(0.1, actors);
+  assert.ok(player.vx > 0, 'player is propelled in the emitter direction');
+  assert.ok(puzzle.objectPositions.get('pressure-core').x > 250, 'marked core receives the pressure impulse');
+  const burst = events.find(event => event.name === 'puzzle.pressureBurst');
+  assert.equal(burst.payload.affectedPlayers, 1);
+  assert.equal(burst.payload.affectedObjects, 1);
+});
+
+test('pressure emitter cooldown prevents rapid toggle retriggers', () => {
+  const { puzzle, events, input, actors } = setup();
+  input.interact = true;
+  puzzle.update(0.1, actors);
+  input.interact = false;
+  puzzle.update(0.1, actors);
+  input.interact = true;
+  puzzle.update(0.1, actors);
+  assert.equal(events.filter(event => event.name === 'puzzle.pressureBurst').length, 1);
+});
+
+test('pressure impulse is transient across puzzle restore', () => {
+  const { puzzle, input, actors } = setup();
+  input.interact = true;
+  puzzle.update(0.1, actors);
+  const snapshot = puzzle.serialize();
+  puzzle.restore(snapshot);
+  assert.equal(puzzle.pressureObjectVelocities.size, 0);
+  assert.equal(puzzle.pressureCooldowns.size, 0);
+});
+
+test('invalid pressure emitters are rejected during puzzle initialization', () => {
+  const puzzle = new PuzzleSystem();
+  assert.throws(() => puzzle.start({
+    id: 'invalid-pressure',
+    devices: [{ id: 'valve', type: 'toggle', x: 0, y: 0 }],
+    pressureEmitters: [{
+      id: 'bad-burst', deviceId: 'valve', x: 0, y: 0,
+      direction: { x: 0, y: 0 }, range: 200, strength: 120
+    }]
+  }), /Invalid pressure emitter definition/);
+});
