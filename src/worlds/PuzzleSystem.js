@@ -1432,7 +1432,8 @@ export class PuzzleSystem {
       ctx.restore();
     }
     for (const emitter of [...(this.pressureEmitters ?? []), ...(this.pressureRelays ?? [])]) {
-      const active = this.states.get(emitter.deviceId) === true && (emitter.emitterId ? true : this.#conditionMet(emitter.when));
+      const parent = emitter.emitterId ? this.pressureEmitters.find(source => source.id === emitter.emitterId) : null;
+      const active = parent ? this.states.get(parent.deviceId) === true && this.#conditionMet(parent.when) : this.states.get(emitter.deviceId) === true && this.#conditionMet(emitter.when);
       const pulsing = (this.pressurePulseMs.get(emitter.id) ?? 0) > 0;
       const length = emitter.range;
       const angle = Math.atan2(emitter.direction.y, emitter.direction.x);
