@@ -999,7 +999,7 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'coral-echo-prism', x: 4620, y: 330, radius: 28 }]
     },
     currents: [{ x: 2940, y: 280, w: 610, h: 180, vx: 105, vy: -10, when: { deviceId: 'tidal-vane', value: 1 } }],
-    magneticFields: [{ id: 'tidal-echo-well', controllerDeviceId: 'tidal-gravity-anchor', x: 1050, y: 345, radius: 520, strength: 220, stopRadius: 28, objectIds: ['tidal-gravity-pearl'] }],
+    magneticFields: [{ id: 'tidal-echo-well', controllerDeviceId: 'tidal-gravity-anchor', x: 1050, y: 345, radius: 520, strength: 220, stopRadius: 28, when: { deviceId: 'tidal-vane', value: 1 }, objectIds: ['tidal-gravity-pearl'] }],
     required: [
       { deviceId: 'echo-pearl-a', value: true }, { deviceId: 'echo-pearl-b', value: true },
       { deviceId: 'echo-pearl-c', value: true }, { deviceId: 'tidal-vane', value: 1 },
