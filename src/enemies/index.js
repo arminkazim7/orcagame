@@ -357,7 +357,8 @@ function applyPressureBurst(event = {}) {
       !Number.isFinite(event.range) || !event.direction ||
       !Number.isFinite(event.direction.x) || !Number.isFinite(event.direction.y)) return 0;
   const halfAngle = Number.isFinite(event.halfAngle) ? event.halfAngle : 0.55;
-  const strength = Number.isFinite(event.strength) ? Math.max(0, Math.min(360, event.strength)) : 0;
+  const strength = (Number.isFinite(event.strength) ? Math.max(0, Math.min(360, event.strength)) : 0) *
+    (Number.isFinite(event.interruptStrength) ? Math.max(0, Math.min(1, event.interruptStrength)) : 1);
   let interrupted = 0;
   for (const enemy of state.enemies) {
     if (enemy.dead) continue;
