@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
+import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 
 test('all twenty-one campaign levels use distinct authored-length puzzle levels', () => {
   for (let number = 1; number <= 21; number += 1) {
@@ -342,6 +343,33 @@ test('all seven Echo Trials and the Convergence finale use independent, valid pu
     if (puzzle.lightNetwork) {
       for (const mirror of puzzle.lightNetwork.mirrors ?? []) assert.equal(byId.get(mirror.deviceId)?.type, 'rotate');
       for (const receiver of puzzle.lightNetwork.receivers ?? []) assert.equal(byId.get(receiver.id)?.external, true);
+    }
+  }
+});
+
+
+
+test('all Seven Echoes and the Convergence finale include validated gravity-well puzzles', () => {
+  const stages = Array.from({ length: 7 }, (_, index) => createBonusLevel(index + 1));
+  stages.push(createFinalLevel());
+
+  for (const [index, stage] of stages.entries()) {
+    const puzzle = stage.puzzle;
+    assert.ok(puzzle.magneticFields?.length, `special stage ${index + 1} should include a gravity well`);
+    const byId = new Map(puzzle.devices.map(device => [device.id, device]));
+    const runtime = new PuzzleSystem();
+    assert.doesNotThrow(() => runtime.start(puzzle), `special stage ${index + 1} gravity data should validate`);
+
+    for (const field of puzzle.magneticFields) {
+      const controller = byId.get(field.controllerDeviceId);
+      assert.equal(controller?.type, 'polarity');
+      const requiredPolarity = puzzle.required.find(item => item.deviceId === controller.id);
+      assert.ok([1, 2].includes(requiredPolarity?.value), 'the puzzle requires an explicit attract or repel state');
+      for (const objectId of field.objectIds) {
+        const target = byId.get(objectId);
+        assert.equal(target?.pushable, true);
+        assert.equal(target?.magnetic, true);
+      }
     }
   }
 });
