@@ -274,6 +274,13 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
       if (emitter.when?.deviceId) assert.ok(byId.has(emitter.when.deviceId));
       if (emitter.when?.phaseId) assert.ok(phaseIds.has(emitter.when.phaseId));
     }
+    for (const relay of puzzle.pressureRelays ?? []) {
+      assert.ok(relay.id && Number.isFinite(relay.x) && Number.isFinite(relay.y));
+      assert.ok((puzzle.pressureEmitters ?? []).some(emitter => emitter.id === relay.emitterId));
+      assert.ok(Number.isFinite(relay.range) && relay.range >= 80 && relay.range <= 1000);
+      assert.ok(Number.isFinite(relay.strengthMultiplier ?? 0.8));
+      for (const objectId of relay.objectIds ?? []) assert.equal(byId.get(objectId)?.pressureReactive, true);
+    }
   }
 });
 
@@ -345,6 +352,9 @@ test('Hadal Depths levels author pressure bursts as distinct from their current 
   const smoker = createLevel(17).puzzle;
   assert.equal(smoker.devices.find(device => device.id === 'smoker-core').pressureReactive, true);
   assert.ok(smoker.pressureEmitters.some(emitter => emitter.objectIds?.includes('smoker-core')));
+  const engine = createLevel(18).puzzle;
+  assert.equal(engine.pressureRelays?.length, 1);
+  assert.equal(engine.pressureRelays[0].emitterId, engine.pressureEmitters[0].id);
 });
 
 
