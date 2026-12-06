@@ -49,7 +49,7 @@ Levels 10–12 can author one companion each. Interact near the creature to cycl
 | 11 — Spore Gardens | Three ordered spore bells, a crosswind fan, frond toggle and scripted glowfish route wake the central bloom. |
 | 12 — Kelp Cathedral | Tide routing, a three-bell spore sequence and a linked seed-stone pressure cradle restore the root pillars and gate the Kelp Guardian. |
 | 13 — Frozen Labyrinth | The shore mirror feeds a two-way prism; cyan and amber branches must reach separate receivers before the blue cavern mirror can be aligned. Sonar reveals the later frost receiver. |
-| 14 — Drifting Ice Fields | Three separate pushable floes ride individually enabled current lanes into their own linked moorings; all three must register. |
+| 14 — Drifting Ice Fields | Three separate pushable floes ride individually enabled current lanes into their own linked moorings; an optional upper-route mirror and prism split cyan/amber beams into matching receivers. |
 | 15 — Aurora Vault | Sonar reveals an archive receiver; three aurora beacons are activated in order, then a traced prism-wheel reflection must light the vault prism to open the Ice Leviathan arena. |
 | 16 — Pressure Stations | The north station valve propels a marked pressure core into its linked cradle; deflector, sonar receiver and transit controls complete the route. |
 | 17 — Black Smoker Fields | After aligning the western baffle, the smoker burst valve propels the marked basalt core into its linked cradle; the repeating SURGE/QUIET current provides a second sustained force. |
@@ -87,7 +87,7 @@ When extending these systems, implement the complete loop: input/interaction, wo
 
 ## Light refraction — Zone 5 runtime
 
-The shared tracer supports authored prism nodes with two-to-four outputs. Each output specifies an angle relative to the incoming ray, a colour, and an optional intensity multiplier. Each branch independently checks mirrors, solid platform occlusion and receivers. A receiver may require one colour or accept any colour. Prism branches are bounded by a default 64-segment budget (maximum 128), so malformed networks cannot create unbounded work. This runtime primitive is used by the Level 13 shore tutorial and Level 15 Aurora Vault capstone. Level 14 remains a floe-only progression in this pass; an optional refraction side challenge is still planned.
+The shared tracer supports authored prism nodes with two-to-four outputs. Each output specifies an angle relative to the incoming ray, a colour, and an optional intensity multiplier. Each branch independently checks mirrors, solid platform occlusion and receivers. A receiver may require one colour or accept any colour. Prism branches are bounded by a default 64-segment budget (maximum 128), so malformed networks cannot create unbounded work. This runtime primitive is used by the Level 13 shore tutorial, an optional Level 14 side challenge, and the Level 15 Aurora Vault capstone. Level 14's optional branch requires the authored mirror's target orientation, then splits the beam into cyan and amber rays for matching receivers. Its mirror and external receiver states are save-compatible, and none are included in the mandatory floe objective.
 
 ## Gravity-well bonus-stage integration
 
