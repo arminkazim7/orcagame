@@ -1680,23 +1680,6 @@ export class PuzzleSystem {
 
   #applyPressureFields(dt, actors = []) {
     const step = Math.max(0, Math.min(dt, 0.05));
-    for (const field of this.thermalFields ?? []) {
-      const active = this.#conditionMet(field.when);
-      const hot = field.temperature >= 0;
-      const color = hot ? '#ffb36b' : '#8ddfff';
-      ctx.save();
-      ctx.globalAlpha = active ? 0.16 : 0.045;
-      ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 2;
-      ctx.fillRect(field.x, field.y, field.w, field.h);
-      ctx.globalAlpha = active ? 0.72 : 0.18;
-      ctx.setLineDash([9, 7]); ctx.strokeRect(field.x, field.y, field.w, field.h); ctx.setLineDash([]);
-      ctx.globalAlpha = active ? 0.95 : 0.45;
-      ctx.fillStyle = hot ? '#ffe0bd' : '#d8f5ff';
-      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${field.label ?? (hot ? 'THERMAL VENT' : 'FROST FIELD')} · ${field.temperature > 0 ? '+' : ''}${field.temperature}°`,
-        field.x + field.w / 2, field.y - 9);
-      ctx.restore();
-    }
     for (const field of this.pressureFields ?? []) {
       if (!this.#conditionMet(field.when)) continue;
       const strength = field.strength ?? 1;
@@ -1992,6 +1975,23 @@ export class PuzzleSystem {
       ctx.beginPath(); ctx.moveTo(volume.x, surfaceY); ctx.lineTo(volume.x + volume.w, surfaceY); ctx.stroke();
       ctx.fillStyle = '#d9f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(moving ? (target < surfaceY ? 'WATER RISING' : 'WATER FALLING') : active ? 'HIGH WATER' : 'LOW WATER', volume.x + volume.w / 2, surfaceY - 10);
+      ctx.restore();
+    }
+    for (const field of this.thermalFields ?? []) {
+      const active = this.#conditionMet(field.when);
+      const hot = field.temperature >= 0;
+      const color = hot ? '#ffb36b' : '#8ddfff';
+      ctx.save();
+      ctx.globalAlpha = active ? 0.16 : 0.045;
+      ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.fillRect(field.x, field.y, field.w, field.h);
+      ctx.globalAlpha = active ? 0.72 : 0.18;
+      ctx.setLineDash([9, 7]); ctx.strokeRect(field.x, field.y, field.w, field.h); ctx.setLineDash([]);
+      ctx.globalAlpha = active ? 0.95 : 0.45;
+      ctx.fillStyle = hot ? '#ffe0bd' : '#d8f5ff';
+      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`${field.label ?? (hot ? 'THERMAL VENT' : 'FROST FIELD')} · ${field.temperature > 0 ? '+' : ''}${field.temperature}°`,
+        field.x + field.w / 2, field.y - 9);
       ctx.restore();
     }
     for (const field of this.pressureFields ?? []) {
