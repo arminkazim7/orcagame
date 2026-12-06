@@ -168,3 +168,37 @@ test('sonar trace rendering buffer stays bounded during rapid repeated pulses', 
   }
   assert.equal(h.puzzle.echoTraces.length, 256);
 });
+
+
+test('co-op players can pulse sonar independently in the same update', () => {
+  const events = [];
+  const puzzle = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzle.start({
+    id: 'echo-coop-sonar',
+    sonarRange: 500,
+    devices: [],
+    echoSurfaces: [
+      { id: 'west-stone', x: 80, y: 0, w: 30, h: 30, material: 'stone' },
+      { id: 'east-hollow', x: 380, y: 0, w: 30, h: 30, material: 'hollow' }
+    ]
+  });
+  const firstInput = { sonar: false, isDown(action) { return this[action] === true; } };
+  const secondInput = { sonar: false, isDown(action) { return this[action] === true; } };
+  const firstPlayer = { x: 0, y: 0, width: 30, height: 24 };
+  const secondPlayer = { x: 300, y: 0, width: 30, height: 24 };
+  const actors = [
+    { index: 0, player: firstPlayer, input: firstInput },
+    { index: 1, player: secondPlayer, input: secondInput }
+  ];
+
+  puzzle.update(1 / 60, actors);
+  firstInput.sonar = true;
+  secondInput.sonar = true;
+  puzzle.update(1 / 60, actors);
+
+  const pulses = events.filter(event => event.name === 'puzzle.sonar');
+  assert.equal(pulses.length, 2);
+  assert.deepEqual(new Set(pulses.map(event => event.payload.x)), new Set([15, 315]));
+  assert.ok(puzzle.echoTraces.some(trace => trace.x1 === 15));
+  assert.ok(puzzle.echoTraces.some(trace => trace.x1 === 315));
+});
