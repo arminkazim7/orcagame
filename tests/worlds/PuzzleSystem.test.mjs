@@ -23,6 +23,104 @@ function harness(config) {
   return { puzzles, events, controls, player, actor, lightBeams, tick };
 }
 
+test('kelp fields grow and retract from puzzle conditions while responding to active water flow', () => {
+  const config = {
+    id: 'kelp-growth-test',
+    devices: [{ id: 'fan', type: 'rotate', x: 300, y: 300 }],
+    currents: [{ x: 0, y: 0, w: 120, h: 100, vx: 200, vy: 0, when: { deviceId: 'fan', value: 1 } }],
+    kelpFields: [{
+      id: 'root-gate', x: 0, y: 0, w: 120, h: 100, growthRate: 1,
+      initialGrowth: 0, flowResponse: 1, entangleStrength: 0.5,
+      when: { deviceId: 'fan', value: 1 },
+      gate: { x: 48, y: 0, w: 24, h: 100 }, gateThreshold: 0.9
+    }]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  const field = puzzles.kelpFields[0];
+  assert.equal(field.growth, 0);
+  puzzles.states.set('fan', 1);
+  puzzles.update(0.1, []);
+  assert.ok(field.growth > 0.1, 'flow accelerates bounded growth');
+  assert.ok(field.flowX > 0, 'the field records the active current direction');
+  for (let i = 0; i < 12; i += 1) puzzles.update(0.1, []);
+  assert.equal(field.growth, 1, 'growth is clamped at its full stage');
+  puzzles.states.set('fan', 0);
+  puzzles.update(0.1, []);
+  assert.ok(field.growth < 1, 'the kelp retracts when its controlling fan changes state');
+  assert.equal(field.flowX, 0, 'inactive current no longer bends the kelp');
+});
+
+test('kelp entanglement gently damps motion without immobilizing players and emits contact transitions once', () => {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzles.start({
+    id: 'kelp-contact-test',
+    kelpFields: [{ id: 'tangle', x: 0, y: 0, w: 100, h: 80, initialGrowth: 1, entangleStrength: 0.8 }]
+  });
+  const player = { x: 10, y: 10, width: 24, height: 20, vx: 140, vy: -60 };
+  const actor = { index: 0, player };
+  puzzles.update(0.1, [actor]);
+  assert.ok(player.vx > 0 && player.vx < 140);
+  assert.ok(player.vy < 0 && player.vy > -60);
+  assert.equal(events.filter(event => event.name === 'puzzle.kelpEntangled').length, 1);
+  puzzles.update(0.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.kelpEntangled').length, 1, 'continuous contact does not spam events');
+  player.x = 140;
+  puzzles.update(0.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.kelpFreed').length, 1);
+});
+
+test('kelp growth survives save restore, accepts legacy snapshots, and rejects invalid growth data', () => {
+  const config = {
+    id: 'kelp-save-test',
+    devices: [{ id: 'fan', type: 'toggle', x: 300, y: 300 }],
+    kelpFields: [{ id: 'vine', x: 0, y: 0, w: 100, h: 80, initialGrowth: 0.25, when: { deviceId: 'fan', value: true } }]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.states.set('fan', true);
+  puzzles.update(0.2, []);
+  const snapshot = puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(snapshot), true);
+  assert.equal(restored.kelpFields[0].growth, snapshot.kelpGrowth.vine);
+
+  const legacy = { ...snapshot };
+  delete legacy.kelpGrowth;
+  assert.equal(restored.restore(legacy), true);
+  assert.equal(restored.kelpFields[0].growth, 0.25, 'legacy snapshots use the authored initial growth stage');
+  assert.throws(() => restored.validateSnapshot({ ...snapshot, kelpGrowth: { vine: 1.2 } }), /Saved kelp growth/);
+  assert.throws(() => restored.validateSnapshot({ ...snapshot, kelpGrowth: { unknown: 0.5 } }), /Saved kelp growth/);
+});
+
+test('kelp field definitions reject invalid bounds, conditions, growth rates and gates', () => {
+  const base = { id: 'kelp-validation', devices: [{ id: 'fan', type: 'toggle', x: 0, y: 0 }] };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 0, h: 20 }]
+  }), /Invalid kelp field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, growthRate: 9 }]
+  }), /Invalid kelp field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, when: { deviceId: 'missing' } }]
+  }), /Invalid kelp field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, gate: { x: 0, y: 0, w: 0, h: 20 } }]
+  }), /Invalid kelp field definition/);
+});
+
+test('Level 10 authors a retractable kelp gate and a current-responsive entanglement patch', () => {
+  const puzzles = new PuzzleSystem();
+  puzzles.start(PUZZLE_LEVELS[10]);
+  assert.equal(puzzles.kelpFields.length, 2);
+  assert.equal(puzzles.kelpFields[0].growth, 1);
+  assert.equal(puzzles.kelpFields[0].gate.w, 28);
+  assert.equal(puzzles.kelpFields[0].when.deviceId, 'kelp-fan');
+  assert.equal(puzzles.kelpFields[1].when.deviceId, 'side-root-switch');
+});
+
 test('activating a nearby device completes a puzzle-gated objective', () => {
   const h = harness({
     id: 'reef-test',
