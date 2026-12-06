@@ -48,6 +48,22 @@ test('Kelp Forest levels use individual authored layouts and data-driven puzzles
 });
 
 
+test('Kelp Forest kelp fields use valid device conditions and safe gate geometry', () => {
+  const level = createLevel(10);
+  const fields = level.puzzle.kelpFields;
+  assert.equal(fields.length, 2);
+  for (const field of fields) {
+    assert.ok(Number.isFinite(field.x) && Number.isFinite(field.y));
+    assert.ok(field.w > 0 && field.h > 0);
+    if (field.when?.deviceId) assert.ok(level.puzzle.devices.some(device => device.id === field.when.deviceId));
+    if (field.gate) {
+      assert.ok(field.gate.w > 0 && field.gate.h > 0);
+      assert.ok(field.gate.x >= field.x && field.gate.x + field.gate.w <= field.x + field.w);
+      assert.ok(field.gate.y >= field.y && field.gate.y + field.gate.h <= field.y + field.h);
+    }
+  }
+});
+
 test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle links', () => {
   const expected = new Map([
     [13, 'frozen-labyrinth'],
