@@ -1259,3 +1259,44 @@ test('surf-enabled currents provide independent flow vectors to both co-op playe
   assert.equal(h.player.currentFlowX, 120, 'the lead player remains inside the active current');
   assert.equal(h.player.currentSurfMultiplier, 1.28);
 });
+
+
+test('authored gravity wells pull and repel players with bounded acceleration', () => {
+  const make = initial => harness({
+    id: 'player-gravity-test',
+    devices: [{ id: 'rune-anchor', type: 'polarity', x: 100, y: 100, initial }],
+    magneticFields: [{
+      id: 'player-well', controllerDeviceId: 'rune-anchor',
+      x: 100, y: 100, radius: 200, strength: 180,
+      affectsPlayers: true, objectIds: []
+    }]
+  });
+  const attracted = make(1);
+  attracted.player.x = 130; attracted.player.y = 90;
+  attracted.tick();
+  assert.ok(attracted.player.vx < 0, 'attraction accelerates the player toward the rune');
+  assert.ok(attracted.player.vy < 0, 'attraction also acts vertically');
+
+  const repelled = make(2);
+  repelled.player.x = 130; repelled.player.y = 90;
+  repelled.tick();
+  assert.ok(repelled.player.vx > 0, 'repulsion accelerates the player away from the rune');
+  assert.ok(repelled.player.vy > 0, 'repulsion acts vertically as well');
+  assert.ok(Math.abs(repelled.player.vx) <= 300 && Math.abs(repelled.player.vy) <= 260,
+    'gravity acceleration respects the player velocity limits');
+});
+
+test('Nordic campaign levels author player-directed gravity behind their rune and route prerequisites', () => {
+  for (const [level, controller, prerequisite] of [
+    [19, 'fjord-gravity-anchor', 'tide-rune'],
+    [20, 'yggdrasil-gravity-anchor', 'root-current-valve'],
+    [21, 'ragnarok-gravity-anchor', 'root-valve']
+  ]) {
+    const config = PUZZLE_LEVELS[level];
+    assert.ok(config.devices.some(item => item.id === controller && item.type === 'polarity'));
+    const field = config.magneticFields?.find(item => item.affectsPlayers === true && item.controllerDeviceId === controller);
+    assert.ok(field, `level ${level} includes a player-directed gravity well`);
+    assert.deepEqual(field.objectIds, []);
+    assert.equal(field.when.deviceId, prerequisite);
+  }
+});
