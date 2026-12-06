@@ -555,6 +555,8 @@ export class PuzzleSystem {
     this.sequenceProgress = 0;
     this.completed = false;
     this.bossWindowMs = 0;
+    this.bossStationCooldownMs = 0;
+    this.bossStation = null;
     this.phaseTimes = new Map();
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
@@ -616,6 +618,18 @@ export class PuzzleSystem {
     this.sequenceProgress = 0;
     this.completed = !config;
     this.bossWindowMs = 0;
+    this.bossStationCooldownMs = 0;
+    const bossStation = config?.bossStation;
+    if (bossStation != null && (!bossStation || typeof bossStation !== 'object' ||
+        !Number.isFinite(bossStation.x) || !Number.isFinite(bossStation.y) ||
+        !Number.isFinite(bossStation.radius ?? 112) || (bossStation.radius ?? 112) < 48 || (bossStation.radius ?? 112) > 220 ||
+        !Number.isFinite(bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) ||
+        (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) < 500 || (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) > 5000 ||
+        !Number.isFinite(bossStation.cooldownMs ?? 2600) || (bossStation.cooldownMs ?? 2600) < 1000 || (bossStation.cooldownMs ?? 2600) > 12000 ||
+        typeof (bossStation.label ?? 'Guardian station') !== 'string')) {
+      throw new TypeError('Invalid boss station definition');
+    }
+    this.bossStation = bossStation ?? null;
     const phases = config?.phases ?? [];
     if (new Set(phases.map(phase => phase.id)).size !== phases.length || phases.some(phase => !phase.id || !Number.isFinite(phase.periodMs) || phase.periodMs <= 0 || !Number.isFinite(phase.activeMs) || phase.activeMs < 0 || phase.activeMs > phase.periodMs || (phase.offsetMs != null && !Number.isFinite(phase.offsetMs)))) {
       throw new TypeError('Invalid puzzle phase definition');
@@ -797,6 +811,7 @@ export class PuzzleSystem {
   update(dt, actors = []) {
     if (!this.config) return;
     this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
+    this.bossStationCooldownMs = Math.max(0, this.bossStationCooldownMs - dt * 1000);
     for (const phase of this.config.phases ?? []) {
       const elapsed = this.phaseTimes.get(phase.id) ?? 0;
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
@@ -814,7 +829,7 @@ export class PuzzleSystem {
       if (!player || !input) continue;
       const companion = this.#nearestCompanion(player);
       if (companion) this.nearbyCompanion = companion;
-      const candidate = companion ? null : this.#nearest(player);
+      const candidate = companion ? null : (this.completed && this.bossStation ? this.#bossStationCandidate(player) : this.#nearest(player));
       if (candidate) {
         const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(candidate));
         const currentD = this.nearby ? distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(this.nearby)) : Infinity;
@@ -822,9 +837,10 @@ export class PuzzleSystem {
       }
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
       const wasHeld = this.interactHeld.get(index) ?? false;
-      if (!this.completed && held && !wasHeld) {
+      if (held && !wasHeld) {
         if (companion) this.#commandCompanion(companion, index);
-        else this.#interact(player, actors);
+        else if (this.completed && this.bossStation) this.#activateBossStation(player, index);
+        else if (!this.completed) this.#interact(player, actors);
       }
       this.interactHeld.set(index, held);
       const sonar = Boolean(input.isDown?.('sonar') ?? input.sonar);
@@ -876,6 +892,36 @@ export class PuzzleSystem {
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
     return best;
+  }
+
+  #bossStationCandidate(player) {
+    const station = this.bossStation;
+    if (!station) return null;
+    const candidate = { id: 'boss-station', x: station.x, y: station.y, label: station.label ?? 'Guardian station' };
+    return distance({ x: player.x, y: player.y, w: player.width, h: player.height }, candidate) <= (station.radius ?? 112) ? candidate : null;
+  }
+
+  #activateBossStation(player, actorIndex) {
+    const candidate = this.#bossStationCandidate(player);
+    if (!candidate) return false;
+    if (this.bossStationCooldownMs > 0) {
+      this.events?.emit?.('puzzle.hint', {
+        puzzleId: this.config.id, deviceId: candidate.id,
+        message: 'The guardian station is recharging.'
+      });
+      return false;
+    }
+    const station = this.bossStation;
+    this.bossWindowMs = station.windowMs ?? this.config.bossWeakness?.windowMs ?? 1800;
+    this.bossStationCooldownMs = station.cooldownMs ?? Math.max(2600, this.bossWindowMs);
+    const payload = {
+      puzzleId: this.config.id, stationId: station.id ?? 'guardian-station',
+      actorIndex, windowMs: this.bossWindowMs,
+      label: this.config.bossWeakness?.label ?? station.label ?? 'Guardian core exposed'
+    };
+    this.events?.emit?.('boss.stationActivated', payload);
+    this.events?.emit?.('boss.weakpointExposed', payload);
+    return true;
   }
 
   #nearestCompanion(player) {
@@ -1075,7 +1121,7 @@ export class PuzzleSystem {
     const range = this.config.sonarRange ?? 680;
     let revealed = 0;
     let bossWindowOpened = false;
-    if (this.completed && this.config.bossWeakness) {
+    if (this.completed && this.config.bossWeakness && !this.bossStation) {
       this.bossWindowMs = this.config.bossWeakness.windowMs ?? 1800;
       bossWindowOpened = true;
       this.events?.emit?.('boss.weakpointExposed', { puzzleId: this.config.id, windowMs: this.bossWindowMs, label: this.config.bossWeakness.label ?? 'Weak point exposed' });
@@ -1436,11 +1482,34 @@ export class PuzzleSystem {
     }
     this.sequenceProgress = snapshot.sequenceProgress;
     this.completed = snapshot.completed;
+    // Boss exposure and station cooldown are encounter-local; saves never restore a free damage window.
+    this.bossWindowMs = 0;
+    this.bossStationCooldownMs = 0;
     return true;
   }
 
   render(ctx) {
     if (!this.config) return;
+    if (this.bossStation) {
+      const station = this.bossStation;
+      const ready = this.completed && this.bossStationCooldownMs <= 0;
+      const active = this.bossWindowMs > 0;
+      const color = active ? '#fff0a8' : ready ? '#8df4d5' : '#9aafbd';
+      ctx.save();
+      ctx.globalAlpha = this.completed ? 0.92 : 0.35;
+      ctx.strokeStyle = color; ctx.fillStyle = 'rgba(8,28,43,.86)'; ctx.lineWidth = 4;
+      ctx.shadowColor = color; ctx.shadowBlur = ready || active ? 18 : 5;
+      ctx.beginPath(); ctx.arc(station.x, station.y, 27 + Math.sin(this.elapsedMs / 260) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(station.x - 12, station.y); ctx.lineTo(station.x + 12, station.y);
+      ctx.moveTo(station.x, station.y - 12); ctx.lineTo(station.x, station.y + 12); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(station.label ?? 'GUARDIAN STATION', station.x, station.y - 43);
+      if (this.bossStationCooldownMs > 0) {
+        ctx.globalAlpha = 0.65; ctx.fillStyle = '#172638'; ctx.fillRect(station.x - 22, station.y + 35, 44, 4);
+        ctx.fillStyle = color; ctx.fillRect(station.x - 22, station.y + 35, 44 * (1 - this.bossStationCooldownMs / (station.cooldownMs ?? 2600)), 4);
+      }
+      ctx.restore();
+    }
     for (const beam of this.config.beams ?? []) {
       const aligned = this.states.get(beam.deviceId) === beam.target;
       ctx.save(); ctx.globalAlpha = aligned ? 0.95 : 0.22;
