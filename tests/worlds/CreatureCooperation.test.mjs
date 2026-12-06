@@ -339,3 +339,16 @@ test('current group selectors and exclusion zones are validated', () => {
     ...config, currents: [{ ...config.currents[0], entityGroupIds: ['group'], exclusionZones: [{ x: 0, y: 0, w: -1, h: 20 }] }]
   }), /Invalid current field definition/);
 });
+
+
+test('Level 11 authors the crosswind current for its selected living entity group', () => {
+  const config = PUZZLE_LEVELS[11];
+  const group = config.entityGroups.find(item => item.id === 'spore-garden-living-school');
+  assert.deepEqual(group.members.map(member => [member.type, member.id]), [
+    ['school', 'spore-glowfish'], ['companion', 'spore-sprite']
+  ]);
+  assert.deepEqual(config.currents[0].entityGroupIds, ['spore-garden-living-school']);
+  const puzzle = new PuzzleSystem();
+  puzzle.start(config);
+  assert.equal(puzzle.entityGroupById.has(group.id), true);
+});
