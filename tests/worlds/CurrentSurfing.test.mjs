@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 import { createGameRuntime } from '../../src/main.js';
+import { fakeContext } from '../helpers.js';
 
 function harness(config) {
   const puzzles = new PuzzleSystem();
@@ -128,6 +129,37 @@ test('level transitions and save restoration clear current-surf state for both c
     assert.equal(game.world.restore(snapshot), true);
     assertSurfStateCleared(game.player);
     assertSurfStateCleared(game.player2);
+  } finally {
+    game.dispose();
+    game.world.encounters.clearEnemies();
+  }
+});
+
+
+test('current surfing HUD teaches how to ride the flow and steer against it', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  const ctx = fakeContext();
+  ctx.createLinearGradient = () => ({ addColorStop() {} });
+  ctx.createRadialGradient = () => ({ addColorStop() {} });
+
+  const renderedText = () => ctx.calls
+    .filter(([name]) => name === 'fillText')
+    .map(([, value]) => value);
+
+  try {
+    game.startLevel(1);
+    game.player.currentFlowX = 120;
+    game.player.currentFlowY = -30;
+    game.player.currentSurfMultiplier = 1.28;
+    game.player.isSurfingCurrent = false;
+
+    game.world.render(ctx);
+    assert.ok(renderedText().some(value => value === 'CURRENT ACTIVE · SWIM WITH THE FLOW TO GAIN SPEED'));
+
+    ctx.calls.length = 0;
+    game.player.isSurfingCurrent = true;
+    game.world.render(ctx);
+    assert.ok(renderedText().some(value => value === 'SURFING CURRENT · STEER AGAINST FLOW TO TURN'));
   } finally {
     game.dispose();
     game.world.encounters.clearEnemies();
