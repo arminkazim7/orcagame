@@ -422,6 +422,95 @@ test('pressure plate definitions reject unknown linked objects and invalid thres
   }), /Invalid pressure plate/);
 });
 
+test('dynamic water levels apply bounded buoyancy and persist their surface on save restore', () => {
+  const config = {
+    id: 'water-volume-test',
+    devices: [
+      { id: 'valve', type: 'toggle', x: 900, y: 900 },
+      { id: 'float', type: 'move', x: 110, y: 80, pushable: true, w: 20, h: 20,
+        bounds: { minX: 0, maxX: 180, minY: 0, maxY: 180 }, stops: [{ x: 110, y: 80 }, { x: 110, y: 100 }] }
+    ],
+    waterVolumes: [{
+      id: 'basin', x: 0, y: 0, w: 200, h: 200, surfaceY: 150, activeSurfaceY: 50,
+      transitionSpeed: 500, buoyancy: 150, drag: 1.2, objectIds: ['float'],
+      when: { deviceId: 'valve', value: true }
+    }]
+  };
+  const h = harness(config);
+  h.player.x = 40; h.player.y = 70;
+  h.puzzles.states.set('valve', true);
+  const initialObjectY = h.puzzles.objectPositions.get('float').y;
+  for (let index = 0; index < 8; index += 1) h.puzzles.update(0.05, [h.actor]);
+  assert.equal(h.puzzles.waterSurfaceLevels.get('basin'), 50, 'the authored valve raises the water surface to its bounded target');
+  assert.ok(h.player.vy < 0, 'submerged players receive upward buoyancy');
+  assert.ok(h.puzzles.objectPositions.get('float').y < initialObjectY, 'allowlisted pushables receive buoyancy too');
+
+  const saved = h.puzzles.serialize();
+  assert.equal(saved.waterLevels.basin, 50);
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.waterSurfaceLevels.get('basin'), 50, 'the current water level survives save/restore');
+  assert.equal(restored.objectPositions.get('float').y, saved.objects.float.y);
+});
+
+test('water volume definitions and saved water levels reject out-of-bounds values', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-water', devices: [],
+    waterVolumes: [{ id: 'bad', x: 0, y: 0, w: 100, h: 100, surfaceY: 120 }]
+  }), /Invalid water volume/);
+  const h = harness({
+    id: 'water-snapshot-test', devices: [],
+    waterVolumes: [{ id: 'basin', x: 0, y: 0, w: 100, h: 100, surfaceY: 60 }]
+  });
+  const saved = h.puzzles.serialize();
+  saved.waterLevels.basin = 120;
+  assert.throws(() => h.puzzles.validateSnapshot(saved), /Saved water levels/);
+});
+
+test('continuous pressure fields move players and only allowlisted pressure-reactive objects', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-pressure-field', devices: [],
+    pressureFields: [{ id: 'bad-field', x: 0, y: 0, w: 100, h: 100, vx: 80, vy: 0, objectIds: ['missing'] }]
+  }), /Invalid pressure field/);
+  const config = {
+    id: 'pressure-field-test',
+    devices: [
+      { id: 'valve', type: 'toggle', x: 900, y: 900 },
+      { id: 'core', type: 'move', x: 45, y: 12, pushable: true, pressureReactive: true, w: 20, h: 20,
+        bounds: { minX: 0, maxX: 180, minY: 0, maxY: 80 }, stops: [{ x: 45, y: 12 }, { x: 150, y: 12 }] },
+      { id: 'ordinary', type: 'move', x: 45, y: 12, pushable: true, w: 20, h: 20,
+        bounds: { minX: 0, maxX: 180, minY: 0, maxY: 80 }, stops: [{ x: 45, y: 12 }, { x: 150, y: 12 }] }
+    ],
+    pressureFields: [{
+      id: 'gallery-flow', x: 0, y: 0, w: 120, h: 100, vx: 120, vy: -30,
+      objectIds: ['core'], when: { deviceId: 'valve', value: true }
+    }]
+  };
+  const h = harness(config);
+  h.puzzles.states.set('valve', true);
+  const coreBefore = h.puzzles.objectPositions.get('core').x;
+  const ordinaryBefore = h.puzzles.objectPositions.get('ordinary').x;
+  h.puzzles.update(0.05, [h.actor]);
+  assert.ok(h.player.vx > 0 && h.player.vy < 0, 'the bounded pressure vector accelerates players');
+  assert.ok(h.puzzles.objectPositions.get('core').x > coreBefore, 'allowlisted pressure-reactive objects are carried');
+  assert.equal(h.puzzles.objectPositions.get('ordinary').x, ordinaryBefore, 'other pushables are excluded');
+
+  const velocity = h.player.vx;
+  h.puzzles.states.set('valve', false);
+  h.puzzles.update(0.05, [h.actor]);
+  assert.equal(h.player.vx, velocity, 'a sealed field stops adding force immediately');
+});
+
+test('campaign water and pressure field definitions are present only in the authored target rooms', () => {
+  for (const level of [14, 16, 18]) {
+    assert.ok(PUZZLE_LEVELS[level].waterVolumes?.length, `level ${level} authors a bounded water volume`);
+    assert.ok(PUZZLE_LEVELS[level].waterVolumes.every(volume => Number.isFinite(volume.surfaceY) && Number.isFinite(volume.activeSurfaceY)));
+    if (level === 14) assert.equal(PUZZLE_LEVELS[level].pressureFields?.length ?? 0, 0, 'level 14 uses water level and current routing without a pressure jet');
+    else assert.ok(PUZZLE_LEVELS[level].pressureFields?.length, `level ${level} authors sustained pressure fields`);
+  }
+});
+
 test('active current volumes influence swimming physics', () => {
   const h = harness({
     id: 'current-test',

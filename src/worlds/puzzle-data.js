@@ -629,6 +629,11 @@ export const PUZZLE_LEVELS = Object.freeze({
         { id: 'ice-amber-receiver', x: 4400, y: 390, radius: 28, color: '#ffb45e' }
       ]
     },
+    waterVolumes: [
+      { id: 'west-ice-basin', x: 840, y: 260, w: 780, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, when: { deviceId: 'west-current-valve', value: true } },
+      { id: 'middle-ice-basin', x: 2140, y: 260, w: 680, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, when: { deviceId: 'middle-current-valve', value: true } },
+      { id: 'east-ice-basin', x: 3440, y: 260, w: 1160, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, when: { deviceId: 'east-current-valve', value: true } }
+    ],
     currents: [
       { x: 1280, y: 285, w: 340, h: 175, vx: 90, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
       { x: 2580, y: 285, w: 240, h: 175, vx: 90, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
@@ -670,6 +675,12 @@ export const PUZZLE_LEVELS = Object.freeze({
       })
     ],
     pressureEmitters: [{ id: 'north-station-burst', deviceId: 'north-station-valve', x: 700, y: 340, direction: { x: 1, y: 0 }, range: 760, halfAngle: 0.48, strength: 300, cooldownMs: 1200, objectIds: ['north-pressure-core'] }],
+    waterVolumes: [
+      { id: 'north-station-basin', x: 920, y: 280, w: 520, h: 180, surfaceY: 395, activeSurfaceY: 350, transitionSpeed: 75, buoyancy: 48, drag: 2.2, objectIds: ['north-pressure-core'], when: { deviceId: 'north-station-valve', value: true } }
+    ],
+    pressureFields: [
+      { id: 'sponge-gallery-pressure', x: 1900, y: 280, w: 820, h: 180, vx: 92, vy: -12, strength: 1, when: { deviceId: 'hidden-sponge-receiver', value: true } }
+    ],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-deflector', value: 2 } },
       { x: 1900, y: 280, w: 820, h: 180, vx: 105, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
@@ -831,6 +842,13 @@ export const PUZZLE_LEVELS = Object.freeze({
     },
     pressureEmitters: [{ id: 'engine-pressure-coil', deviceId: 'pressure-coil', x: 3000, y: 340, direction: { x: 0, y: -1 }, range: 760, halfAngle: 0.52, strength: 190, cooldownMs: 1400 }],
     pressureRelays: [{ id: 'engine-crossflow-relay', emitterId: 'engine-pressure-coil', x: 3000, y: 280, direction: { x: 1, y: 0 }, range: 620, halfAngle: 0.8, strengthMultiplier: 0.82 }],
+    waterVolumes: [
+      { id: 'engine-intake-water', x: 2200, y: 250, w: 850, h: 220, surfaceY: 440, activeSurfaceY: 315, transitionSpeed: 110, buoyancy: 165, drag: 1.9, when: { deviceId: 'pressure-coil', value: true } }
+    ],
+    pressureFields: [
+      { id: 'engine-lift-pressure', x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -125, strength: 1, when: { deviceId: 'pressure-coil', value: true } },
+      { id: 'engine-crossflow-pressure', x: 3200, y: 280, w: 850, h: 180, vx: 100, vy: 0, strength: 0.9, when: { deviceId: 'light-coil', value: 3 } }
+    ],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-deflector', value: 2 } },
       { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
