@@ -628,6 +628,7 @@ export class PuzzleSystem {
         (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) < 500 || (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) > 5000 ||
         !Number.isFinite(bossStation.cooldownMs ?? 2600) || (bossStation.cooldownMs ?? 2600) < 1000 || (bossStation.cooldownMs ?? 2600) > 12000 ||
         typeof (bossStation.label ?? 'Guardian station') !== 'string' ||
+        (bossStation.bossId != null && (typeof bossStation.bossId !== 'string' || !bossStation.bossId)) ||
         (bossStation.safeStates != null && (!Array.isArray(bossStation.safeStates) || !bossStation.safeStates.length || bossStation.safeStates.some(value => !['recovery'].includes(value)))) ||
         !Number.isFinite(bossStation.minSafeMs ?? 500) || (bossStation.minSafeMs ?? 500) < 250 || (bossStation.minSafeMs ?? 500) > 1500)) {
       throw new TypeError('Invalid boss station definition');
@@ -921,7 +922,8 @@ export class PuzzleSystem {
     const station = this.bossStation;
     const safeStates = station.safeStates ?? ['recovery'];
     const minSafeMs = station.minSafeMs ?? 500;
-    if (!bossState || !safeStates.includes(bossState.state) || bossState.remainingMs < minSafeMs) {
+    if (!bossState || (station.bossId && bossState.bossId !== station.bossId) ||
+        !safeStates.includes(bossState.state) || bossState.remainingMs < minSafeMs) {
       this.events?.emit?.('puzzle.hint', {
         puzzleId: this.config.id, deviceId: candidate.id,
         message: 'Wait for the guardian to finish its attack and recover.'
@@ -1535,6 +1537,8 @@ export class PuzzleSystem {
         ctx.globalAlpha = 0.65; ctx.fillStyle = '#172638'; ctx.fillRect(station.x - 22, station.y + 35, 44, 4);
         ctx.fillStyle = color; ctx.fillRect(station.x - 22, station.y + 35, 44 * (1 - this.bossStationCooldownMs / (station.cooldownMs ?? 2600)), 4);
       }
+      ctx.shadowBlur = 0; ctx.fillStyle = color; ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(active ? 'CORE EXPOSED' : this.bossStationCooldownMs > 0 ? 'RECHARGING' : ready ? 'READY · INTERACT' : 'WAIT FOR RECOVERY', station.x, station.y + 54);
       ctx.restore();
     }
     for (const beam of this.config.beams ?? []) {
