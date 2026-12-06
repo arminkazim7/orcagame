@@ -80,7 +80,7 @@ Levels 10–12 can author one companion each. Interact near the creature to cycl
 ## Current implementation boundaries
 
 The following are real runtime behaviours:
-- Current zones apply directional acceleration to players and can also move configured pushable puzzle objects while those objects overlap an active volume.
+- Current zones apply directional acceleration to players, retain legacy pushable-object movement, and can opt into bounded authored entity groups containing glowfish schools, companion creatures and selected pushable objects. Grouped motion uses per-member mass/drag, speed caps, obstacle checks, exclusion zones and recovery points.
 - P1 dynamic water volumes move between bounded authored surface heights, apply buoyancy and drag to submerged players and explicitly allowlisted pushables, render text/shape water-state cues, and persist the current waterline with validation. Sustained pressure fields apply bounded vector acceleration inside authored rectangles to players and explicitly allowlisted pressure-reactive objects; closing the controller immediately stops further acceleration. These are not full fluid or rigid-body simulations.
 - Data-authored periodic phases advance deterministically, gate current conditions, show a world-space SURGE/QUIET indicator and persist elapsed phase time in puzzle snapshots.
 - Data-authored pressure emitters fire a bounded directional impulse when their toggle/activate controller changes from off to on. Players and explicitly allowlisted `pressureReactive: true` pushables inside the emitter cone receive the impulse; pushable velocity is damped and clamped to authored bounds. A short warning window emits `puzzle.pressureWarning` before the impulse; `puzzle.pressureBurst` reports affected-target counts after firing. Per-emitter cooldown prevents rapid retriggers. Burst velocity, warning and cooldown are transient and clear on restore; object positions remain in the normal puzzle snapshot.
@@ -95,7 +95,7 @@ The following are real runtime behaviours:
 
 The following are intentionally not claimed as complete:
 - Step-position weights now support simple swim-pushing and current-driven movement between authored bounds/stops. They are not yet full rigid-body objects with platform collision, inertia, stacking or general object-to-object physics.
-- Currents do not transport creatures. Dynamic water levels are implemented only for explicitly authored bounded water volumes; a general fluid simulation is not present.
+- Currents do not affect creatures implicitly: a school or companion participates only when included in a current's explicitly selected entity group. Dynamic water levels are implemented only for explicitly authored bounded water volumes; a general fluid simulation is not present.
 - Periodic phases are deterministic repeating windows; they do not simulate physical pressure, temperature or dynamic water volumes. Zone 6 pressure bursts add short impulses, not continuous pressure fields or dynamic water-volume simulation.
 - Pressure-reactive object movement is bounded and damped but is not full rigid-body physics; platform collision, stacking, buoyancy and mass are not simulated. The Hadal Sovereign has a tested pressure-burst telegraph interrupt; generalized phase-aware boss attack hooks and safe recovery windows remain future work.
 - Glowfish are scripted route followers, not independently steerable creature AI.
