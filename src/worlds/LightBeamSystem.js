@@ -217,6 +217,32 @@ export class LightBeamSystem {
       ctx.arc(receiver.x, receiver.y, receiver.radius ?? 24, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // Shape cues duplicate wavelength information without relying on colour.
+      // Cyan uses parallel bars; amber uses a diamond and centre point.
+      ctx.strokeStyle = '#16384a';
+      ctx.fillStyle = '#16384a';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      if (receiver.color === '#62e7ff') {
+        for (const offset of [-6, 0, 6]) {
+          ctx.beginPath();
+          ctx.moveTo(receiver.x - 8, receiver.y + offset);
+          ctx.lineTo(receiver.x + 8, receiver.y + offset);
+          ctx.stroke();
+        }
+      } else if (receiver.color === '#ffb45e') {
+        ctx.beginPath();
+        ctx.moveTo(receiver.x, receiver.y - 9);
+        ctx.lineTo(receiver.x + 8, receiver.y);
+        ctx.lineTo(receiver.x, receiver.y + 9);
+        ctx.lineTo(receiver.x - 8, receiver.y);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(receiver.x, receiver.y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
