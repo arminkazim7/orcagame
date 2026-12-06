@@ -1546,6 +1546,42 @@ export class PuzzleSystem {
       );
       ctx.restore();
     }
+    for (const field of this.gravityFields ?? []) {
+      const polarity = this.states.get(field.controllerDeviceId) ?? 0;
+      const conditionActive = this.#conditionMet(field.when);
+      const active = conditionActive && (polarity === 1 || polarity === 2);
+      const color = polarity === 1 ? '#c7a6ff' : polarity === 2 ? '#ffcf83' : '#9aafbd';
+      ctx.save();
+      ctx.globalAlpha = active ? 0.3 : 0.08;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = active ? 3 : 2;
+      ctx.setLineDash([8, 10]);
+      ctx.beginPath();
+      ctx.arc(field.x, field.y, field.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (active) {
+        for (let index = 0; index < 8; index += 1) {
+          const angle = index * Math.PI / 4;
+          const inward = polarity === 1;
+          const startRadius = field.radius * (inward ? 0.88 : 0.66);
+          const endRadius = field.radius * (inward ? 0.66 : 0.88);
+          ctx.beginPath();
+          ctx.moveTo(field.x + Math.cos(angle) * startRadius, field.y + Math.sin(angle) * startRadius);
+          ctx.lineTo(field.x + Math.cos(angle) * endRadius, field.y + Math.sin(angle) * endRadius);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = active ? 0.9 : 0.42;
+      ctx.fillStyle = color;
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        !conditionActive || polarity === 0 ? 'RUNE GRAVITY OFF' : polarity === 1 ? 'GRAVITY ATTRACT' : 'GRAVITY REPEL',
+        field.x, field.y - field.radius - 12
+      );
+      ctx.restore();
+    }
     for (const emitter of [...(this.pressureEmitters ?? []), ...(this.pressureRelays ?? [])]) {
       const parent = emitter.emitterId ? this.pressureEmitters.find(source => source.id === emitter.emitterId) : null;
       const active = parent ? this.states.get(parent.deviceId) === true && this.#conditionMet(parent.when) : this.states.get(emitter.deviceId) === true && this.#conditionMet(emitter.when);
