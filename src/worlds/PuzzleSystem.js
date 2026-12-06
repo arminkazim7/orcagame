@@ -1543,7 +1543,9 @@ export class PuzzleSystem {
       const d = Math.hypot(position.x - stop.x, position.y - stop.y);
       if (d <= best) { best = d; nearest = index; }
     });
-    this.states.set(item.id, nearest);
+    if (nearest >= 0) this.states.set(item.id, nearest);
+    else if (this.iceFloeById.has(item.id)) this.states.set(item.id, 0);
+    else this.states.set(item.id, nearest);
   }
 
   #applyCurrents(dt, actors) {
