@@ -1603,19 +1603,24 @@ export class PuzzleSystem {
           prior.elapsedMs = Math.min(field.maxExposureMs, prior.elapsedMs + dt * 1000);
           if (!prior.warned && prior.elapsedMs >= field.maxExposureMs) {
             prior.warned = true;
-            this.events?.emit?.('puzzle.thermalExposure', {
+            const warning = {
               puzzleId: this.config.id, fieldId: field.id, actorIndex: actor.index ?? 0,
               temperature: field.temperature, message: 'Thermal exposure limit reached — leave the field to recover.'
-            });
+            };
+            this.events?.emit?.('puzzle.thermalExposure', warning);
+            this.events?.emit?.('puzzle.hint', warning);
           }
           this.thermalExposure.set(key, prior);
         } else if (prior.elapsedMs > 0) {
           const recoveryRate = (field.maxExposureMs / (field.recoveryMs ?? 4000)) * dt * 1000;
           prior.elapsedMs = Math.max(0, prior.elapsedMs - recoveryRate);
           if (prior.elapsedMs === 0) {
-            if (prior.warned) this.events?.emit?.('puzzle.thermalRecovered', {
-              puzzleId: this.config.id, fieldId: field.id, actorIndex: actor.index ?? 0
-            });
+            if (prior.warned) {
+              const recovery = { puzzleId: this.config.id, fieldId: field.id, actorIndex: actor.index ?? 0,
+                message: 'Thermal exposure recovered.' };
+              this.events?.emit?.('puzzle.thermalRecovered', recovery);
+              this.events?.emit?.('puzzle.hint', recovery);
+            }
             this.thermalExposure.delete(key);
           } else this.thermalExposure.set(key, prior);
         }
