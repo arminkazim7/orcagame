@@ -663,10 +663,15 @@ export const PUZZLE_LEVELS = Object.freeze({
         { id: 'ice-amber-receiver', x: 4400, y: 390, radius: 28, color: '#ffb45e' }
       ]
     },
+    iceFloes: [
+      { id: 'west-floe', mass: 1.25, gravity: 82, buoyancy: 150, drag: 1.7, angularDrag: 2.8, pushForce: 1.2, currentResponse: 0.62, maxSpeed: 138, maxAngularSpeed: 1.5, recovery: { x: 900, y: 345 } },
+      { id: 'middle-floe', mass: 1.35, gravity: 82, buoyancy: 150, drag: 1.8, angularDrag: 2.9, pushForce: 1.1, currentResponse: 0.58, maxSpeed: 132, maxAngularSpeed: 1.4, recovery: { x: 2200, y: 345 } },
+      { id: 'east-floe', mass: 1.45, gravity: 82, buoyancy: 150, drag: 1.9, angularDrag: 3, pushForce: 1.05, currentResponse: 0.55, maxSpeed: 126, maxAngularSpeed: 1.35, recovery: { x: 3500, y: 345 } }
+    ],
     waterVolumes: [
-      { id: 'west-ice-basin', x: 840, y: 260, w: 780, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, when: { deviceId: 'west-current-valve', value: true } },
-      { id: 'middle-ice-basin', x: 2140, y: 260, w: 680, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, when: { deviceId: 'middle-current-valve', value: true } },
-      { id: 'east-ice-basin', x: 3440, y: 260, w: 1160, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, when: { deviceId: 'east-current-valve', value: true } }
+      { id: 'west-ice-basin', x: 840, y: 260, w: 780, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['west-floe'], when: { deviceId: 'west-current-valve', value: true } },
+      { id: 'middle-ice-basin', x: 2140, y: 260, w: 680, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['middle-floe'], when: { deviceId: 'middle-current-valve', value: true } },
+      { id: 'east-ice-basin', x: 3440, y: 260, w: 1160, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['east-floe'], when: { deviceId: 'east-current-valve', value: true } }
     ],
     currents: [
       { x: 1280, y: 285, w: 340, h: 175, vx: 90, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
