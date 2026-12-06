@@ -138,3 +138,51 @@ test('all three Kelp Forest companion task graphs initialize and assist their au
     assert.equal(puzzle.states.get(target.id), true, `level ${levelNumber} companion assists its authored target`);
   }
 });
+
+
+test('follow navigation detours around authored companion obstacles', () => {
+  const obstacle = { x: 145, y: 75, w: 40, h: 50 };
+  const config = {
+    ...fixture,
+    id: 'obstacle-aware-companion',
+    companions: [{ ...fixture.companions[0], obstacles: [obstacle] }]
+  };
+  const h = makeHarness(config);
+  h.player.x = 235; h.player.y = 88;
+  const companion = h.puzzle.companions[0];
+  companion.x = 100; companion.y = 100;
+
+  let movedAround = false;
+  for (let frame = 0; frame < 100; frame += 1) {
+    h.tick(0.05);
+    const insideObstacle = companion.x > obstacle.x - 14 && companion.x < obstacle.x + obstacle.w + 14 &&
+      companion.y > obstacle.y - 14 && companion.y < obstacle.y + obstacle.h + 14;
+    assert.equal(insideObstacle, false, 'companion must not enter the obstacle safety margin');
+    if (companion.y < obstacle.y - 14) movedAround = true;
+  }
+  assert.equal(movedAround, true, 'companion should choose a route around the obstacle');
+  assert.ok(Math.hypot(companion.x - 230, companion.y - 82) < 12, 'companion should rejoin its follow target after the detour');
+});
+
+test('companion obstacle definitions are validated', () => {
+  const invalid = {
+    ...fixture,
+    id: 'invalid-companion-obstacles',
+    companions: [{ ...fixture.companions[0], obstacles: [{ x: 120, y: 80, w: -10, h: 40 }] }]
+  };
+  assert.throws(() => new PuzzleSystem().start(invalid), /Invalid companion definition/);
+});
+
+
+test('assist companions reach authored tasks by routing around obstacles', () => {
+  const config = {
+    ...fixture,
+    id: 'obstacle-aware-assist',
+    companions: [{ ...fixture.companions[0], obstacles: [{ x: 135, y: 75, w: 40, h: 50 }] }]
+  };
+  const h = makeHarness(config);
+  const companion = h.puzzle.companions[0];
+  companion.x = 100; companion.y = 100; companion.mode = 'assist';
+  for (let frame = 0; frame < 100; frame += 1) h.tick(0.05);
+  assert.equal(h.puzzle.states.get('helper-switch'), true, 'companion should reach and activate its authored task');
+});
