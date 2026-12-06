@@ -505,7 +505,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'root-seed-stone', value: 1 },
       { deviceId: 'root-cradle', value: true }
     ],
-    bossWeakness: { label: 'Kelp Guardian heart', windowMs: 2200 }
+    bossWeakness: { label: 'Kelp Guardian heart', windowMs: 2200 },
+    bossStation: { id: 'kelp-guardian-station', x: 4200, y: 335, radius: 132, windowMs: 2200, cooldownMs: 3400, label: 'ROOT HEART STATION' }
   },
   13: {
     id: 'frozen-labyrinth', title: 'Align the Iceflow Mirrors', sonarRange: 900,
@@ -731,7 +732,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'aurora-prism', value: true },
       { deviceId: 'aurora-ice-prism', value: true }
     ],
-    bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
+    bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 },
+    bossStation: { id: 'ice-leviathan-station', x: 4480, y: 330, radius: 132, windowMs: 1900, cooldownMs: 3200, label: 'AURORA CORE STATION' }
   },
   17: {
     id: 'black-smoker-fields', title: 'Stabilize the Three Smoker Vents', sonarRange: 850,
@@ -844,7 +846,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'engine-prism', value: true },
       { deviceId: 'engine-heart', value: true }
     ],
-    bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 }
+    bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 },
+    bossStation: { id: 'hadal-sovereign-station', x: 4480, y: 335, radius: 132, windowMs: 1700, cooldownMs: 3000, label: 'PRESSURE CORE STATION' }
   },
   19: {
     id: 'rune-fjords', title: 'Restore the Three Fjord Runes', sonarRange: 900,
@@ -998,7 +1001,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'sanctum-wheel', value: 2 },
       { deviceId: 'sanctum-prism', value: true }
     ],
-    bossWeakness: { label: 'Frost Jotunn rune heart', windowMs: 1600 }
+    bossWeakness: { label: 'Frost Jotunn rune heart', windowMs: 1600 },
+    bossStation: { id: 'frost-jotunn-station', x: 4580, y: 330, radius: 132, windowMs: 1600, cooldownMs: 2900, label: 'RUNE HEART STATION' }
   }
 
 });
