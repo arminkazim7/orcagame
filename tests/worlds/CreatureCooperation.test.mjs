@@ -285,3 +285,57 @@ test('Spore Gardens authors a lure, bounded glowfish route and obstacle avoidanc
   assert.ok(school.obstacles.length > 0);
   assert.ok(school.bounds && school.recovery);
 });
+
+test('authored current entity groups move selected creatures with mass, drag, bounds and exclusion zones', () => {
+  const config = {
+    id: 'current-entity-group-test',
+    devices: [{ id: 'drift-weight', type: 'move', x: 140, y: 100, pushable: true, w: 24, h: 24,
+      bounds: { minX: 0, maxX: 300, minY: 0, maxY: 200 }, stops: [{ x: 140, y: 100 }, { x: 250, y: 100 }] }],
+    schools: [{ id: 'school', x: 100, y: 100, speed: 100,
+      bounds: { minX: 0, maxX: 300, minY: 0, maxY: 200 }, recovery: { x: 100, y: 100 } }],
+    companions: [{ id: 'sprite', x: 120, y: 100, speed: 100, followDistance: 50, recoverDistance: 900,
+      bounds: { minX: 0, maxX: 300, minY: 0, maxY: 200 }, recovery: { x: 120, y: 100 }, tasks: [] }],
+    entityGroups: [{ id: 'reef-life', members: [
+      { type: 'school', id: 'school', mass: 2, drag: 1 },
+      { type: 'companion', id: 'sprite', mass: 2, drag: 1 },
+      { type: 'object', id: 'drift-weight', mass: 1, drag: 0 }
+    ] }],
+    currents: [{ x: 0, y: 0, w: 300, h: 200, vx: 100, vy: 0,
+      entityGroupIds: ['reef-life'], entityMaxSpeed: 160,
+      exclusionZones: [{ x: 110, y: 80, w: 25, h: 40 }] }]
+  };
+  const h = makeHarness(config);
+  h.puzzle.companions[0].mode = 'wait';
+  h.tick(0.1);
+  assert.ok(h.puzzle.schools[0].x > 100 && h.puzzle.schools[0].x < 105, 'mass and drag damp school drift');
+  assert.equal(h.puzzle.companions[0].x, 120, 'excluded creature remains in its authored refuge');
+  assert.ok(h.puzzle.objectPositions.get('drift-weight').x > 140, 'explicitly grouped pushable receives the current');
+});
+
+test('current entity group definitions reject missing entities, unbounded objects and invalid tuning', () => {
+  const base = {
+    id: 'invalid-current-group',
+    devices: [{ id: 'weight', type: 'move', x: 100, y: 100, pushable: true }],
+    entityGroups: [{ id: 'group', members: [{ type: 'object', id: 'weight' }] }]
+  };
+  assert.throws(() => new PuzzleSystem().start(base), /Invalid current entity group definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, entityGroups: [{ id: 'group', members: [{ type: 'school', id: 'missing' }] }]
+  }), /Invalid current entity group definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, entityGroups: [{ id: 'group', members: [{ type: 'object', id: 'weight', mass: 0 }] }]
+  }), /Invalid current entity group definition/);
+});
+
+test('current group selectors and exclusion zones are validated', () => {
+  const config = {
+    id: 'invalid-current-selector',
+    schools: [{ id: 'school', x: 100, y: 100, speed: 100 }],
+    entityGroups: [{ id: 'group', members: [{ type: 'school', id: 'school' }] }],
+    currents: [{ x: 0, y: 0, w: 200, h: 200, vx: 10, vy: 0, entityGroupIds: ['missing'] }]
+  };
+  assert.throws(() => new PuzzleSystem().start(config), /Invalid current field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...config, currents: [{ ...config.currents[0], entityGroupIds: ['group'], exclusionZones: [{ x: 0, y: 0, w: -1, h: 20 }] }]
+  }), /Invalid current field definition/);
+});
