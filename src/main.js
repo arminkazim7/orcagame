@@ -45,6 +45,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const audio = audioEnabled ? new AudioManager({ musicEnabled: state.settings.musicEnabled, soundEnabled: state.settings.soundEnabled }) : null;
   if (audio) {
     bus.on('player.jump', () => audio.playSound('jump'));
+    bus.on('player.currentSurfStarted', () => audio.playSound('currentSurf'));
     bus.on('player.shoot', () => audio.playSound('shoot'));
     bus.on('enemy.defeated', () => audio.playSound('enemyDefeat'));
     bus.on('powerup.collected', () => audio.playSound('powerUp'));
