@@ -655,6 +655,32 @@ export class PuzzleSystem {
       return invalid;
     })) throw new TypeError('Invalid companion definition');
     this.companions = companionDefinitions.map(companion => ({ ...companion, mode: 'follow', taskIndex: 0, x: companion.x, y: companion.y, recovery: { x: companion.recovery?.x ?? companion.x, y: companion.recovery?.y ?? companion.y } }));
+    const entityGroups = config?.entityGroups ?? [];
+    const entityGroupIds = new Set();
+    if (!Array.isArray(entityGroups) || entityGroups.length > 8 || entityGroups.some(group => {
+      const invalid = !group || typeof group !== 'object' || typeof group.id !== 'string' || !group.id ||
+        entityGroupIds.has(group.id) || !Array.isArray(group.members) || !group.members.length || group.members.length > 16 ||
+        new Set(group.members.map(member => `${member?.type}:${member?.id}`)).size !== group.members.length ||
+        group.members.some(member => {
+          if (!member || !['school', 'companion', 'object'].includes(member.type) || typeof member.id !== 'string' ||
+              !Number.isFinite(member.mass ?? 1) || (member.mass ?? 1) < 0.25 || (member.mass ?? 1) > 4 ||
+              !Number.isFinite(member.drag ?? 0) || (member.drag ?? 0) < 0 || (member.drag ?? 0) > 3) return true;
+          const entity = member.type === 'school' ? this.schools.find(item => item.id === member.id)
+            : member.type === 'companion' ? this.companions.find(item => item.id === member.id)
+              : this.deviceById.get(member.id);
+          if (!entity || (member.type === 'object' && (!entity.pushable || !entity.bounds))) return true;
+          const bounds = entity.bounds;
+          if (!bounds || !['minX', 'maxX', 'minY', 'maxY'].every(key => Number.isFinite(bounds[key])) ||
+              bounds.minX > bounds.maxX || bounds.minY > bounds.maxY) return true;
+          return member.recovery != null && (!Number.isFinite(member.recovery.x) || !Number.isFinite(member.recovery.y) ||
+            member.recovery.x < bounds.minX || member.recovery.x > bounds.maxX ||
+            member.recovery.y < bounds.minY || member.recovery.y > bounds.maxY);
+        });
+      if (!invalid) entityGroupIds.add(group.id);
+      return invalid;
+    })) throw new TypeError('Invalid current entity group definition');
+    this.entityGroups = entityGroups;
+    this.entityGroupById = new Map(entityGroups.map(group => [group.id, group]));
     this.nearbyCompanion = null;
     this.sequenceProgress = 0;
     this.completed = !config;
@@ -681,11 +707,19 @@ export class PuzzleSystem {
     }
     const currents = config?.currents ?? [];
     if (!Array.isArray(currents) || currents.some(current =>
-      current.surfMultiplier != null &&
-      (!Number.isFinite(current.surfMultiplier) || current.surfMultiplier < 1 ||
-        current.surfMultiplier > 1.4 || Math.hypot(current.vx ?? 0, current.vy ?? 0) <= 0)
+      !current || ![current.x, current.y, current.w, current.h].every(Number.isFinite) ||
+      current.w <= 0 || current.h <= 0 ||
+      (current.surfMultiplier != null &&
+        (!Number.isFinite(current.surfMultiplier) || current.surfMultiplier < 1 ||
+          current.surfMultiplier > 1.4 || Math.hypot(current.vx ?? 0, current.vy ?? 0) <= 0)) ||
+      (current.entityGroupIds != null && (!Array.isArray(current.entityGroupIds) ||
+        new Set(current.entityGroupIds).size !== current.entityGroupIds.length ||
+        current.entityGroupIds.some(id => !this.entityGroupById.has(id)))) ||
+      (current.exclusionZones != null && (!Array.isArray(current.exclusionZones) || current.exclusionZones.length > 16 ||
+        current.exclusionZones.some(rect => !rect || ![rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) || rect.w <= 0 || rect.h <= 0))) ||
+      (current.entityMaxSpeed != null && (!Number.isFinite(current.entityMaxSpeed) || current.entityMaxSpeed < 10 || current.entityMaxSpeed > 260))
     )) {
-      throw new TypeError('Invalid current surfing definition');
+      throw new TypeError('Invalid current field definition');
     }
     const deviceById = this.deviceById;
     const waterVolumes = config?.waterVolumes ?? [];
@@ -1436,8 +1470,12 @@ export class PuzzleSystem {
           player.currentSurfMultiplier = Math.max(player.currentSurfMultiplier, current.surfMultiplier);
         }
       }
+      const groupedMembers = current.entityGroupIds?.length
+        ? current.entityGroupIds.flatMap(id => this.entityGroupById.get(id)?.members ?? [])
+        : [];
+      const groupedObjectIds = new Set(groupedMembers.filter(member => member.type === 'object').map(member => member.id));
       for (const item of this.devices.filter(device => device.pushable)) {
-        if (this.#unmetRequirement(item)) continue;
+        if (this.#unmetRequirement(item) || (current.entityGroupIds?.length && !groupedObjectIds.has(item.id))) continue;
         const position = this.objectPositions.get(item.id), width = item.w ?? 48, height = item.h ?? 38;
         const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
           position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
@@ -1446,6 +1484,38 @@ export class PuzzleSystem {
         position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + (current.vx ?? 0) * dt));
         position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + (current.vy ?? 0) * dt));
         this.#syncObjectState(item);
+      }
+      for (const member of groupedMembers) {
+        const entity = member.type === 'school' ? this.schools.find(item => item.id === member.id)
+          : member.type === 'companion' ? this.companions.find(item => item.id === member.id)
+            : this.deviceById.get(member.id);
+        if (!entity) continue;
+        const position = member.type === 'object' ? this.objectPositions.get(member.id) : entity;
+        if (!position) continue;
+        const width = member.type === 'object' ? (entity.w ?? 48) : 0;
+        const height = member.type === 'object' ? (entity.h ?? 38) : 0;
+        const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
+          position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
+        if (!overlaps) continue;
+        const excluded = (current.exclusionZones ?? []).some(rect =>
+          position.x >= rect.x && position.x <= rect.x + rect.w &&
+          position.y >= rect.y && position.y <= rect.y + rect.h);
+        if (excluded) continue;
+        const bounds = entity.bounds;
+        const recovery = member.recovery ?? entity.recovery ?? { x: entity.x, y: entity.y };
+        if (position.x < bounds.minX || position.x > bounds.maxX || position.y < bounds.minY || position.y > bounds.maxY) {
+          position.x = recovery.x; position.y = recovery.y;
+          if (member.type === 'object') this.#syncObjectState(entity);
+          continue;
+        }
+        const mass = member.mass ?? 1, drag = member.drag ?? 0;
+        const damping = 1 / (mass * (1 + drag));
+        const vx = (current.vx ?? 0) * damping, vy = (current.vy ?? 0) * damping;
+        const speed = Math.hypot(vx, vy), maxSpeed = current.entityMaxSpeed ?? 180;
+        const scale = speed > maxSpeed ? maxSpeed / speed : 1;
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + vx * scale * dt));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + vy * scale * dt));
+        if (member.type === 'object') this.#syncObjectState(entity);
       }
     }
   }
