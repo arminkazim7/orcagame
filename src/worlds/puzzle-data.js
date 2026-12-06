@@ -820,7 +820,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         when: { deviceId: 'smoker-burst-valve', value: true } }
     ],
     thermalControls: [
-      { deviceId: 'smoker-thermal-relay', mode: 'heat', activateAt: 45, releaseAt: 30 }
+      { deviceId: 'smoker-thermal-relay', mode: 'cold', activateAt: -25, releaseAt: -12 }
     ],
     pressureEmitters: [{ id: 'smoker-core-burst', deviceId: 'smoker-burst-valve', x: 2180, y: 345, direction: { x: 1, y: 0 }, range: 720, halfAngle: 0.42, strength: 320, cooldownMs: 1800, affectsPlayers: true, objectIds: ['smoker-core'] }],
     currents: [
