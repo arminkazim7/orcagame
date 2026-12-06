@@ -441,13 +441,26 @@ export const PUZZLE_LEVELS = Object.freeze({
       lureDeviceId: 'glowfish-lure',
       lureRadius: 1050,
       lureArrivalRadius: 42,
-      currentInfluence: 0.22,
+      currentInfluence: 0,
       bounds: { minX: 240, maxX: 4580, minY: 180, maxY: 470 },
       recovery: { x: 330, y: 270 },
       obstacles: [{ x: 1390, y: 275, w: 115, h: 115 }]
     }],
+    entityGroups: [{
+      id: 'spore-garden-living-school',
+      members: [
+        { type: 'school', id: 'spore-glowfish', mass: 1.6, drag: 0.5 },
+        { type: 'companion', id: 'spore-sprite', mass: 2.2, drag: 1.1 }
+      ]
+    }],
     currents: [
-      { x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0, when: { deviceId: 'crosswind-fan', value: 1 } }
+      {
+        x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0,
+        entityGroupIds: ['spore-garden-living-school'],
+        exclusionZones: [{ x: 2180, y: 300, w: 95, h: 90 }],
+        entityMaxSpeed: 145,
+        when: { deviceId: 'crosswind-fan', value: 1 }
+      }
     ],
     required: [
       { deviceId: 'amber-spore-bell', value: true },
