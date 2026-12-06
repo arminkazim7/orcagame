@@ -1242,7 +1242,7 @@ export class PuzzleSystem {
       return;
     }
     if (item.pushable) {
-      this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, deviceId: item.id, message: 'Swim into the stone to push it.' });
+      this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, deviceId: item.id, message: this.iceFloeById.has(item.id) ? 'Swim into the ice floe to push it.' : 'Swim into the stone to push it.' });
       return;
     }
     if (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0)) {
@@ -2507,6 +2507,7 @@ export class PuzzleSystem {
         ctx.restore();
       }
       if (this.iceFloeById.has(item.id)) {
+        ctx.save();
         const motion = this.iceFloeMotion.get(item.id);
         ctx.rotate(motion?.angle ?? 0);
         const halfW = (item.w ?? 58) / 2, halfH = (item.h ?? 48) / 2;
@@ -2519,6 +2520,7 @@ export class PuzzleSystem {
         ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(-halfW * 0.52, -halfH * 0.45); ctx.lineTo(halfW * 0.36, halfH * 0.42); ctx.stroke();
+        ctx.restore();
       } else if (item.type === 'polarity') {
         drawMagneticCoil(ctx, state, this.elapsedMs);
       } else if (item.magnetic && item.type === 'move') {
