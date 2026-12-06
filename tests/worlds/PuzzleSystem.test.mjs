@@ -437,9 +437,10 @@ test('dynamic water fields transition safely, buoy players and puzzle objects, a
     }]
   };
   const h = harness(config);
+  h.player.x = 100; h.player.y = 320;
   const initialSurface = h.puzzles.waterSurfaces.get('test-basin');
   h.puzzles.states.set('sluice', true);
-  for (let frame = 0; frame < 20; frame += 1) h.puzzles.update(0.05, [h.actor]);
+  for (let frame = 0; frame < 30; frame += 1) h.puzzles.update(0.05, [h.actor]);
   const raisedSurface = h.puzzles.waterSurfaces.get('test-basin');
   assert.ok(raisedSurface < initialSurface && raisedSurface > 300,
     'water rises gradually instead of teleporting to its target');
