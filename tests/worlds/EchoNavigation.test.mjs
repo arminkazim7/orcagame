@@ -204,6 +204,32 @@ test('co-op players can pulse sonar independently in the same update', () => {
 });
 
 
+
+test('co-op sonar edge tracking stays independent across releases and actor reordering', () => {
+  const events = [];
+  const puzzle = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzle.start({ id: 'echo-coop-sonar-edges', devices: [] });
+  const firstInput = { sonar: false, isDown(action) { return this[action] === true; } };
+  const secondInput = { sonar: false, isDown(action) { return this[action] === true; } };
+  const actors = [
+    { index: 0, player: { x: 0, y: 0, width: 30, height: 24 }, input: firstInput },
+    { index: 1, player: { x: 300, y: 0, width: 30, height: 24 }, input: secondInput }
+  ];
+
+  puzzle.update(1 / 60, actors);
+  firstInput.sonar = true;
+  secondInput.sonar = true;
+  puzzle.update(1 / 60, actors);
+  firstInput.sonar = false;
+  puzzle.update(1 / 60, [...actors].reverse());
+  firstInput.sonar = true;
+  puzzle.update(1 / 60, [...actors].reverse());
+
+  const pulses = events.filter(event => event.name === 'puzzle.sonar');
+  assert.equal(pulses.length, 3, 'only the player who released and re-pressed sonar should pulse again');
+  assert.deepEqual(pulses.map(event => event.payload.x), [15, 315, 15]);
+});
+
 test('authored Deep Sea Trench levels preserve independent same-frame co-op sonar pulses', () => {
   for (const number of [7, 8, 9]) {
     const events = [];
