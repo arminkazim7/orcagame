@@ -608,6 +608,7 @@ export class PuzzleSystem {
         !Number.isFinite(school.lureRadius ?? 900) || (school.lureRadius ?? 900) < 100 || (school.lureRadius ?? 900) > 1800 ||
         !Number.isFinite(school.lureArrivalRadius ?? 36) || (school.lureArrivalRadius ?? 36) < 12 || (school.lureArrivalRadius ?? 36) > 100 ||
         !Number.isFinite(school.currentInfluence ?? 0) || (school.currentInfluence ?? 0) < 0 || (school.currentInfluence ?? 0) > 0.75 ||
+        ((school.lureDeviceId != null || (school.currentInfluence ?? 0) > 0) && !school.bounds) ||
         (school.obstacles != null && (!Array.isArray(school.obstacles) || school.obstacles.length > 16 ||
           school.obstacles.some(rect => !rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.y) ||
             !Number.isFinite(rect.w) || rect.w <= 0 || !Number.isFinite(rect.h) || rect.h <= 0))) ||
