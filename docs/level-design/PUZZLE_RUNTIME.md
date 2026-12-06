@@ -35,7 +35,7 @@ Puzzle definitions may author up to eight bounded `waterVolumes` and eight bound
 
 A pressure field declares a bounded rectangle, a force vector, optional strength, an optional device/phase prerequisite, and an explicit allowlist of pressure-reactive pushables. Players inside receive a continuous bounded acceleration; listed objects receive damped, bounded movement through the existing pressure-object motion path. Closing the controlling valve stops new acceleration immediately. Field geometry and directional arrows remain visible with PRESSURE FLOW / PRESSURE SEALED labels. Sustained fields are separate from one-shot pressure emitters and relays.
 
-Levels 14, 16 and 18 author water volumes; Levels 16 and 18 also author sustained pressure fields. Level 16's water basin buoyantly affects only its pressure core. These are bounded environmental forces, not full fluid simulation: no water surface collision, fluid displacement, object stacking or platform collision is implied. Safe transitions rely on authored surface bounds, force caps, damping and existing object movement bounds.
+Levels 14, 16 and 18 author water volumes; Levels 16 and 18 also author sustained pressure fields. Level 16's water basin buoyantly affects only its pressure core. Level 14's three explicitly authored ice floes opt into a separate bounded rigid-body-lite model: current and player impulses add linear/angular velocity, water volumes apply buoyancy and drag, floes collide with solid platform rectangles and one another, and authored bounds/recovery stops prevent loss. Floe positions and orientation persist; linear/angular velocity resets on restore. Rotated artwork uses axis-aligned collision bounds, and this is not a general-purpose rigid-body or fluid solver.
 
 ## Pressure manipulation — Zone 6
 
@@ -103,7 +103,7 @@ The following are real runtime behaviours:
 - Puzzle completion prevents further interaction with puzzle devices, so a solved mechanism cannot accidentally be undone. On Levels 12, 15, 18 and 21, the separate guardian station remains interactable.
 
 The following are intentionally not claimed as complete:
-- Step-position weights now support simple swim-pushing and current-driven movement between authored bounds/stops. They are not yet full rigid-body objects with platform collision, inertia, stacking or general object-to-object physics.
+- Ordinary step-position weights still use simple swim-pushing and authored stops. Only explicitly configured ice floes opt into bounded linear/angular motion, buoyancy, platform/floe collision and recovery; rotated floe art uses axis-aligned collision bounds, not general rigid-body stacking.
 - Currents do not affect creatures implicitly: a school or companion participates only when included in a current's explicitly selected entity group. Dynamic water levels are implemented only for explicitly authored bounded water volumes; a general fluid simulation is not present.
 - Periodic phases are deterministic repeating windows. They can gate authored thermal fields and dynamic water/pressure fields, but do not simulate continuous heat transfer or a general fluid model. Zone 6 pressure bursts add short impulses; bounded sustained pressure and water volumes are separately authored.
 - Pressure-reactive object movement is bounded and damped but is not full rigid-body physics; platform collision, stacking, buoyancy and mass are not simulated. The Hadal Sovereign has a tested pressure-burst telegraph interrupt; generalized phase-aware boss attack hooks and safe recovery windows remain future work.
