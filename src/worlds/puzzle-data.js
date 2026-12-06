@@ -366,6 +366,19 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'tangled-forest', title: 'Open the Three Root Gates',
     sequence: ['seedling-bud', 'side-root-switch'],
     companions: [{ id: 'kelp-sprite', x: 420, y: 250, speed: 190, followDistance: 96, commandRadius: 118, recoverDistance: 1450, bounds: { minX: 280, maxX: 4550, minY: 190, maxY: 470 }, recovery: { x: 420, y: 250 }, tasks: [{ deviceId: 'heart-root-gate', range: 48 }] }],
+    kelpFields: [
+      {
+        id: 'fan-root-gate', x: 1600, y: 190, w: 110, h: 270,
+        initialGrowth: 1, growthRate: 0.85, entangleStrength: 0.45, flowResponse: 0.8,
+        when: { deviceId: 'kelp-fan', value: 0 },
+        gate: { x: 1640, y: 190, w: 28, h: 270 }, gateThreshold: 0.94
+      },
+      {
+        id: 'side-root-tangle', x: 2500, y: 245, w: 190, h: 205,
+        growthRate: 0.65, entangleStrength: 0.7, flowResponse: 0.9,
+        when: { deviceId: 'side-root-switch', value: true }
+      }
+    ],
     devices: [
       device('seedling-bud', 'activate', 540, 340, 'Wake the seedling bud'),
       device('kelp-fan', 'rotate', 1370, 330, 'Turn the kelp fan', {
