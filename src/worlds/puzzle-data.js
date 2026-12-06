@@ -623,8 +623,8 @@ export const PUZZLE_LEVELS = Object.freeze({
         ]
       }],
       receivers: [
-        { id: 'secret-cyan-receiver', x: 3050, y: 60, radius: 28, color: '#62e7ff' },
-        { id: 'secret-amber-receiver', x: 3150, y: 60, radius: 28, color: '#ffb45e' }
+        { id: 'secret-cyan-receiver', x: 3028, y: 60, radius: 28, color: '#62e7ff' },
+        { id: 'secret-amber-receiver', x: 3120, y: 60, radius: 28, color: '#ffb45e' }
       ]
     },
     currents: [
