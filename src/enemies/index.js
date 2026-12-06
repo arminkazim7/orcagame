@@ -456,6 +456,31 @@ function resolveBoss(target) {
   return null;
 }
 
+function describeBossCombatState(boss) {
+  if (!boss) return null;
+  let combatState = 'windup';
+  if (boss.defeated) combatState = 'defeated';
+  else if (boss.dashState?.phase === 'telegraph') combatState = 'telegraph';
+  else if (boss.dashState?.phase === 'dashing') combatState = 'dashing';
+  else {
+    const interval = boss.def.attackInterval * (boss.phase === 2 ? 0.65 : 1);
+    if (boss.attackTimer > interval * 0.55) combatState = 'recovery';
+  }
+  return {
+    bossId: boss.id, world: boss.world, state: combatState,
+    remainingMs: combatState === 'recovery' ? Math.max(0, boss.attackTimer * 1000) : 0,
+    phase: boss.phase ?? 1
+  };
+}
+
+function emitBossCombatState(boss) {
+  const snapshot = describeBossCombatState(boss);
+  if (!snapshot || boss.combatState === snapshot.state) return;
+  const previousState = boss.combatState ?? null;
+  boss.combatState = snapshot.state;
+  state.events.emit('boss.combatStateChanged', { ...snapshot, previousState });
+}
+
 /** Apply damage to a boss. Accepts a boss object, a world number, or nothing (active boss). */
 function damageBoss(target, amount, meta = {}) {
   const boss = resolveBoss(target);
@@ -498,6 +523,7 @@ function updateBoss(dt, world) {
   boss.hitFlash = Math.max(0, boss.hitFlash - dt);
 
   if (boss.defeated) {
+    emitBossCombatState(boss);
     // Defeat animation: shake, sink and fade out; then emit the final event.
     boss.defeatTimer -= dt;
     boss.y += 30 * dt;
@@ -559,6 +585,7 @@ function updateBoss(dt, world) {
       }
     }
   }
+  emitBossCombatState(boss);
 }
 
 /** True once the boss for the given world (or the active boss) has 0 HP. */
@@ -1337,10 +1364,15 @@ function restoreEncounter(snapshot) {
   return true;
 }
 
+/** Current authored-combat window for a boss; recovery is the only safe station state. */
+function getBossCombatState(target = state.activeBossId) {
+  return describeBossCombatState(resolveBoss(target));
+}
+
 /** Read-only enemy list used by world collision resolution. */
 function getEnemiesForCollision() { return state.enemies; }
 
 
-    Object.assign(this, { configure, spawnEnemies, updateEnemies, applyPressureBurst, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
+    Object.assign(this, { configure, spawnEnemies, updateEnemies, applyPressureBurst, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, getBossCombatState, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
   }
 }
