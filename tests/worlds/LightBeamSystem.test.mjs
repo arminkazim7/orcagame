@@ -228,3 +228,24 @@ test('Drifting Ice optional refraction challenge splits cyan and amber beams aft
   assert.deepEqual(result.segments.filter(segment => segment.hitType === 'receiver').map(segment => segment.color),
     ['#62e7ff', '#ffb45e']);
 });
+
+
+test('colour-specific receivers render distinct shape cues as well as their colours', () => {
+  const system = new LightBeamSystem();
+  system.configure({
+    sources: [],
+    receivers: [
+      { id: 'cyan', x: 30, y: 30, radius: 18, color: '#62e7ff' },
+      { id: 'amber', x: 80, y: 30, radius: 18, color: '#ffb45e' }
+    ]
+  });
+  const lineToCalls = [];
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, fill() {}, stroke() {}, closePath() {},
+    arc() {}, moveTo() {},
+    lineTo(x, y) { lineToCalls.push([x, y]); }
+  };
+  system.render(ctx);
+  assert.equal(lineToCalls.length, 7,
+    'cyan has three bar strokes and amber has a four-sided diamond');
+});
