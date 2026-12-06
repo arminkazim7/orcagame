@@ -378,6 +378,27 @@ function applyPressureBurst(event = {}) {
     });
     interrupted += 1;
   }
+  const boss = state.activeBossId != null ? state.bosses.get(state.activeBossId) : null;
+  if (boss && !boss.defeated && boss.def.pressureInterruptible &&
+      boss.dashState?.phase === 'telegraph') {
+    const dx = boss.x + boss.w / 2 - event.x;
+    const dy = boss.y + boss.h / 2 - event.y;
+    const distance = Math.hypot(dx, dy);
+    const inRange = distance <= event.range;
+    const inCone = distance <= 1 ||
+      (dx * event.direction.x + dy * event.direction.y) / distance >= Math.cos(halfAngle);
+    if (inRange && inCone) {
+      // Cancel the charge and force a readable recovery pause before another attack.
+      const recoveryMs = Math.max(900, Math.min(1800, event.bossRecoveryMs ?? 1250));
+      boss.dashState = null;
+      boss.vx = 0;
+      boss.attackTimer = Math.max(boss.attackTimer, recoveryMs / 1000);
+      state.events.emit('boss.pressureInterrupted', {
+        bossId: boss.id, emitterId: event.emitterId ?? null,
+        relayId: event.relayId ?? null, recoveryMs
+      });
+    }
+  }
   return interrupted;
 }
 
