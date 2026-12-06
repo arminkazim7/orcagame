@@ -616,7 +616,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         normals: beamNormals(1, { x: Math.SQRT1_2, y: Math.SQRT1_2 })
       }],
       prisms: [{
-        id: 'secret-ice-prism', x: 3100, y: 190, radius: 26,
+        id: 'secret-ice-prism', x: 3074, y: 190, radius: 26,
         outputs: [
           { angle: -0.35, color: '#62e7ff', intensity: 0.55 },
           { angle: 0.35, color: '#ffb45e', intensity: 0.55 }
