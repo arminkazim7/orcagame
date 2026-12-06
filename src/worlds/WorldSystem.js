@@ -182,9 +182,13 @@ export class WorldSystem {
         platform = { id, kelpGateId: field.id, x: field.gate.x, y: field.gate.y, w: field.gate.w, h: field.gate.h, oneWay: false };
         this.puzzleGatePlatforms.set(id, platform);
       }
-      const occupied = this.slots.some(({ player }) =>
-        player.x < platform.x + platform.w && player.x + player.width > platform.x &&
-        player.y < platform.y + platform.h && player.y + player.height > platform.y);
+      const occupied = this.slots.some(({ player, index }) => {
+        const spawnX = this.level.start.x + index * COOP_SPAWN_SPACING;
+        const spawnY = this.level.start.y - (player.height - 43);
+        const overlaps = (x, y) => x < platform.x + platform.w && x + player.width > platform.x &&
+          y < platform.y + platform.h && y + player.height > platform.y;
+        return overlaps(player.x, player.y) || overlaps(spawnX, spawnY);
+      });
       const shouldBlock = field.growth >= (field.gateThreshold ?? 0.92) && !occupied;
       const isBlocking = platforms.includes(platform);
       if (shouldBlock && !isBlocking) platforms.push(platform);
