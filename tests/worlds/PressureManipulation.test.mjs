@@ -195,3 +195,48 @@ test('pressure bursts interrupt enemies in their cone and persist the stagger sn
   assert.ok(snapshot.enemies.some(saved => saved.pressureStunMs > 0));
   assert.equal(encounters.validateEncounterSnapshot(snapshot), true);
 });
+
+
+test('a Hadal pressure burst cancels an in-cone boss charge telegraph and enforces recovery', () => {
+  const emitted = [];
+  const bus = { on() {}, emit(name, payload) { emitted.push({ name, payload }); } };
+  const encounters = new EncounterSystem(bus, { rng: () => 0.5 });
+  const boss = encounters.spawnBoss({
+    bossId: 'hadal-sovereign', difficulty: 'easy',
+    arena: { x: 0, y: 100, w: 900, h: 400 }
+  });
+  boss.x = 220; boss.y = 100;
+  boss.dashState = { phase: 'telegraph', timer: 0.5 };
+  boss.attackTimer = 0.1;
+  encounters.applyPressureBurst({
+    x: 100, y: 130, range: 400, halfAngle: 0.6,
+    direction: { x: 1, y: 0 }, strength: 220, emitterId: 'hadal-test'
+  });
+  assert.equal(boss.dashState, null, 'the visible telegraph is cancelled before the dash');
+  assert.equal(boss.vx, 0, 'cancelled charge cannot retain dash velocity');
+  assert.equal(boss.attackTimer, 1.25, 'the boss enters a bounded recovery window');
+  assert.ok(emitted.some(event => event.name === 'boss.pressureInterrupted' &&
+    event.payload.bossId === 'hadal-sovereign' && event.payload.recoveryMs === 1250));
+});
+
+test('pressure bursts cannot interrupt a Hadal boss outside the cone or after the telegraph', () => {
+  const bus = { on() {}, emit() {} };
+  const encounters = new EncounterSystem(bus, { rng: () => 0.5 });
+  const boss = encounters.spawnBoss({
+    bossId: 'hadal-sovereign', difficulty: 'easy',
+    arena: { x: 0, y: 100, w: 900, h: 400 }
+  });
+  boss.x = 220; boss.y = 100;
+  boss.dashState = { phase: 'telegraph', timer: 0.5 };
+  encounters.applyPressureBurst({
+    x: 100, y: 130, range: 400, halfAngle: 0.3,
+    direction: { x: 0, y: -1 }, strength: 220
+  });
+  assert.equal(boss.dashState.phase, 'telegraph', 'a burst outside the cone does not cancel');
+  boss.dashState = { phase: 'dashing', timer: 0.5 };
+  encounters.applyPressureBurst({
+    x: 100, y: 130, range: 400, halfAngle: 0.6,
+    direction: { x: 1, y: 0 }, strength: 220
+  });
+  assert.equal(boss.dashState.phase, 'dashing', 'an already launched dash is not cancelled');
+});
