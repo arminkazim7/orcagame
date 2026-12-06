@@ -202,3 +202,30 @@ test('co-op players can pulse sonar independently in the same update', () => {
   assert.ok(puzzle.echoTraces.some(trace => trace.x1 === 15));
   assert.ok(puzzle.echoTraces.some(trace => trace.x1 === 315));
 });
+
+
+test('authored Deep Sea Trench levels preserve independent same-frame co-op sonar pulses', () => {
+  for (const number of [7, 8, 9]) {
+    const events = [];
+    const puzzle = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+    puzzle.start(PUZZLE_LEVELS[number]);
+    const inputs = [0, 1].map(() => ({ sonar: false, isDown(action) { return this[action] === true; } }));
+    const players = [
+      { x: 120, y: 330, width: 30, height: 24 },
+      { x: 4380, y: 330, width: 30, height: 24 }
+    ];
+    const actors = players.map((player, index) => ({ index, player, input: inputs[index] }));
+
+    puzzle.update(1 / 60, actors);
+    for (const input of inputs) input.sonar = true;
+    puzzle.update(1 / 60, actors);
+
+    const pulses = events.filter(event => event.name === 'puzzle.sonar');
+    assert.equal(pulses.length, 2, `level ${number} should emit one pulse per player`);
+    assert.deepEqual(
+      new Set(pulses.map(event => event.payload.x)),
+      new Set(players.map(player => player.x + player.width / 2)),
+      `level ${number} should preserve each player's sonar origin`
+    );
+  }
+});
