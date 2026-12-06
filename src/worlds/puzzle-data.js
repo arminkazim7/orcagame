@@ -809,7 +809,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'east-basalt-baffle', value: 3 }],
         blockedHint: 'Align the eastern basalt baffle before stabilizing the regulator.'
       }),
-      device('smoker-thermal-relay', 'activate', 3050, 335, 'Smoker thermal relay', { external: true })
+      device('smoker-thermal-relay', 'activate', 2650, 335, 'Smoker thermal relay', { external: true })
     ],
     thermalFields: [
       { id: 'smoker-hot-plume', x: 2380, y: 270, w: 520, h: 185, temperature: 58,
