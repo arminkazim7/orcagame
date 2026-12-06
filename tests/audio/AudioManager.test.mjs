@@ -81,7 +81,11 @@ test('campaign boss IDs select their matching distinct music tracks', async () =
 test('music and sound settings are independent', async () => {
   const audio = makeAudio(); await audio.unlockAudio(); audio.playMusic(); audio.setMusicEnabled(false);
   assert.equal(audio.musicEnabled, false); assert.equal(audio.scheduler, null); assert.equal(audio.soundEnabled, true);
-  assert.equal(audio.playSound('jump'), true); audio.setSoundEnabled(false); assert.equal(audio.playSound('jump'), false);
+  assert.equal(audio.playSound('jump'), true);
+  assert.equal(audio.playSound('currentSurf'), true, 'current surfing cue is available while sound is enabled');
+  audio.setSoundEnabled(false);
+  assert.equal(audio.playSound('jump'), false);
+  assert.equal(audio.playSound('currentSurf'), false, 'current surfing cue respects the sound mute setting');
   audio.setMusicEnabled(true); assert.equal(audio.currentTrack, 'gameplay'); await audio.dispose();
 });
 
