@@ -408,6 +408,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'crosswind-fan', value: 1 }],
         blockedHint: 'Align the crosswind fan to carry the glowfish to the violet bell.'
       }),
+      device('glowfish-lure', 'activate', 1180, 250, 'Call the glowfish with the garden lure'),
       device('mooncap-frond', 'toggle', 3650, 340, 'Fold back the mooncap frond', {
         requiresDevices: [
           { deviceId: 'violet-spore-bell', value: true },
@@ -436,7 +437,14 @@ export const PUZZLE_LEVELS = Object.freeze({
       routeDevices: [
         'amber-spore-bell', 'teal-spore-bell', 'crosswind-fan',
         'violet-spore-bell', 'mooncap-frond', 'central-bloom'
-      ]
+      ],
+      lureDeviceId: 'glowfish-lure',
+      lureRadius: 1050,
+      lureArrivalRadius: 42,
+      currentInfluence: 0.22,
+      bounds: { minX: 240, maxX: 4580, minY: 180, maxY: 470 },
+      recovery: { x: 330, y: 270 },
+      obstacles: [{ x: 1390, y: 275, w: 115, h: 115 }]
     }],
     currents: [
       { x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0, when: { deviceId: 'crosswind-fan', value: 1 } }
