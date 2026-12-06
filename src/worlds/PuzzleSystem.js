@@ -579,6 +579,9 @@ export class PuzzleSystem {
     this.thermalExposure = new Map();
     this.kelpFields = [];
     this.kelpContacts = new Set();
+    this.iceFloes = [];
+    this.iceFloeById = new Map();
+    this.iceFloeMotion = new Map();
   }
 
   start(config = null) {
@@ -592,6 +595,7 @@ export class PuzzleSystem {
     this.pressureObjectVelocities = new Map();
     this.waterObjectVelocities = new Map();
     this.waterSurfaceLevels = new Map();
+    this.iceFloeMotion = new Map();
     this.thermalExposure = new Map();
     this.kelpContacts = new Set();
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
@@ -748,6 +752,33 @@ export class PuzzleSystem {
     })) throw new TypeError('Invalid water volume definition');
     this.waterVolumes = waterVolumes;
     this.waterSurfaceLevels = new Map(waterVolumes.map(volume => [volume.id, volume.surfaceY]));
+
+    const iceFloeDefinitions = config?.iceFloes ?? [];
+    const iceFloeIds = new Set();
+    if (!Array.isArray(iceFloeDefinitions) || iceFloeDefinitions.length > 8 || iceFloeDefinitions.some(floe => {
+      const device = floe && this.deviceById.get(floe.id);
+      const invalid = !floe || typeof floe !== 'object' || typeof floe.id !== 'string' || !floe.id ||
+        iceFloeIds.has(floe.id) || !device || device.type !== 'move' || !device.pushable ||
+        !device.bounds || !Number.isFinite(floe.mass ?? 1) || (floe.mass ?? 1) < 0.5 || (floe.mass ?? 1) > 5 ||
+        !Number.isFinite(floe.gravity ?? 90) || (floe.gravity ?? 90) < 0 || (floe.gravity ?? 90) > 300 ||
+        !Number.isFinite(floe.buoyancy ?? 145) || (floe.buoyancy ?? 145) < 0 || (floe.buoyancy ?? 145) > 400 ||
+        !Number.isFinite(floe.drag ?? 1.8) || (floe.drag ?? 1.8) < 0 || (floe.drag ?? 1.8) > 6 ||
+        !Number.isFinite(floe.angularDrag ?? 2.4) || (floe.angularDrag ?? 2.4) < 0 || (floe.angularDrag ?? 2.4) > 8 ||
+        !Number.isFinite(floe.pushForce ?? 1.15) || (floe.pushForce ?? 1.15) < 0 || (floe.pushForce ?? 1.15) > 4 ||
+        !Number.isFinite(floe.currentResponse ?? 0.55) || (floe.currentResponse ?? 0.55) < 0 || (floe.currentResponse ?? 0.55) > 2 ||
+        !Number.isFinite(floe.maxSpeed ?? 150) || (floe.maxSpeed ?? 150) < 10 || (floe.maxSpeed ?? 150) > 260 ||
+        !Number.isFinite(floe.maxAngularSpeed ?? 1.8) || (floe.maxAngularSpeed ?? 1.8) < 0.1 || (floe.maxAngularSpeed ?? 1.8) > 4 ||
+        (floe.recovery != null && (!Number.isFinite(floe.recovery.x) || !Number.isFinite(floe.recovery.y) ||
+          floe.recovery.x < device.bounds.minX || floe.recovery.x > device.bounds.maxX ||
+          floe.recovery.y < device.bounds.minY || floe.recovery.y > device.bounds.maxY));
+      if (!invalid) iceFloeIds.add(floe.id);
+      return invalid;
+    })) throw new TypeError('Invalid ice floe definition');
+    this.iceFloes = iceFloeDefinitions.map(floe => ({ ...floe }));
+    this.iceFloeById = new Map(this.iceFloes.map(floe => [floe.id, floe]));
+    this.iceFloeMotion = new Map(this.iceFloes.map(floe => [floe.id, {
+      vx: 0, vy: 0, angularVelocity: 0, angle: 0
+    }]));
 
     const kelpFields = config?.kelpFields ?? [];
     const kelpIds = new Set();
@@ -987,7 +1018,7 @@ export class PuzzleSystem {
     return { solved: required.filter(item => this.states.get(item.deviceId) === item.value).length, total: required.length };
   }
 
-  update(dt, actors = [], bossState = null, sensorEnemies = []) {
+  update(dt, actors = [], bossState = null, sensorEnemies = [], collisionRects = []) {
     if (!this.config) return;
     this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
     this.bossStationCooldownMs = Math.max(0, this.bossStationCooldownMs - dt * 1000);
@@ -1060,6 +1091,7 @@ export class PuzzleSystem {
     this.#applyMagneticFields(dt, actors);
     this.#applyPressureObjectForces(dt);
     this.#applyWaterObjectForces(dt);
+    this.#updateIceFloes(dt, actors, collisionRects);
     this.#updatePressurePlates(actors, dt, sensorEnemies);
     this.#refreshCompletion(true);
   }
@@ -1293,6 +1325,13 @@ export class PuzzleSystem {
     for (const id of source.objectIds ?? []) {
       const item = this.deviceById.get(id), position = this.objectPositions.get(id);
       if (!item || !position || this.#unmetRequirement(item) || !this.#insidePressureCone(source, position)) continue;
+      const floeMotion = this.iceFloeMotion.get(id);
+      if (floeMotion) {
+        floeMotion.vx = Math.max(-260, Math.min(260, floeMotion.vx + source.direction.x * strength));
+        floeMotion.vy = Math.max(-220, Math.min(220, floeMotion.vy + source.direction.y * strength));
+        affectedObjects += 1;
+        continue;
+      }
       const velocity = this.pressureObjectVelocities.get(id) ?? { x: 0, y: 0 };
       velocity.x = Math.max(-360, Math.min(360, velocity.x + source.direction.x * strength));
       velocity.y = Math.max(-300, Math.min(300, velocity.y + source.direction.y * strength));
@@ -1479,6 +1518,7 @@ export class PuzzleSystem {
 
   #moveObjects(dt, actors) {
     for (const item of this.devices.filter(device => device.pushable)) {
+      if (this.iceFloeById.has(item.id)) continue;
       const position = this.objectPositions.get(item.id);
       const width = item.w ?? 48, height = item.h ?? 38;
       for (const actor of actors) {
@@ -1542,6 +1582,13 @@ export class PuzzleSystem {
         const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
           position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
         if (!overlaps) continue;
+        const floeMotion = this.iceFloeMotion.get(item.id);
+        if (floeMotion) {
+          const floe = this.iceFloeById.get(item.id);
+          floeMotion.vx += (current.vx ?? 0) * (floe.currentResponse ?? 0.55) * Math.max(0, Math.min(dt, 0.05));
+          floeMotion.vy += (current.vy ?? 0) * (floe.currentResponse ?? 0.55) * Math.max(0, Math.min(dt, 0.05));
+          continue;
+        }
         const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
         position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + (current.vx ?? 0) * dt));
         position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + (current.vy ?? 0) * dt));
@@ -1740,6 +1787,15 @@ export class PuzzleSystem {
             position.y + height / 2 <= next || position.y - height / 2 >= volume.y + volume.h) continue;
         const submerged = Math.max(0, Math.min(1, (position.y + height / 2 - Math.max(position.y - height / 2, next)) / height));
         if (submerged <= 0) continue;
+        const floeMotion = this.iceFloeMotion.get(id);
+        if (floeMotion) {
+          const floe = this.iceFloeById.get(id);
+          floeMotion.vy -= (volume.buoyancy ?? floe.buoyancy ?? 145) * submerged * step;
+          const damping = Math.exp(-(volume.drag ?? floe.drag ?? 1.8) * submerged * step);
+          floeMotion.vx *= damping;
+          floeMotion.vy *= damping;
+          continue;
+        }
         const velocity = this.waterObjectVelocities.get(id) ?? { x: 0, y: 0 };
         velocity.y = Math.max(-180, Math.min(180, velocity.y - buoyancy * submerged * step));
         const damping = Math.exp(-drag * submerged * step);
@@ -1753,6 +1809,7 @@ export class PuzzleSystem {
     const step = Math.max(0, Math.min(dt, 0.05));
     for (const [id, velocity] of this.waterObjectVelocities) {
       const item = this.deviceById.get(id), position = this.objectPositions.get(id);
+      if (this.iceFloeById.has(id)) { this.waterObjectVelocities.delete(id); continue; }
       if (!item || !position) { this.waterObjectVelocities.delete(id); continue; }
       const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
       const nextX = position.x + velocity.x * step, nextY = position.y + velocity.y * step;
@@ -1763,6 +1820,98 @@ export class PuzzleSystem {
       if (Math.hypot(velocity.x, velocity.y) < 6 || position.x !== nextX || position.y !== nextY) this.waterObjectVelocities.delete(id);
       else this.waterObjectVelocities.set(id, velocity);
       this.#syncObjectState(item);
+    }
+  }
+
+  #updateIceFloes(dt, actors = [], collisionRects = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    if (step <= 0) return;
+    const solids = (collisionRects ?? []).filter(rect =>
+      rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
+    );
+    for (const floe of this.iceFloes) {
+      const item = this.deviceById.get(floe.id), position = this.objectPositions.get(floe.id);
+      const motion = this.iceFloeMotion.get(floe.id);
+      if (!item || !position || !motion) continue;
+      const width = item.w ?? 58, height = item.h ?? 48, bounds = item.bounds;
+      if (position.x < bounds.minX - width || position.x > bounds.maxX + width ||
+          position.y < bounds.minY - height || position.y > bounds.maxY + height) {
+        const recovery = floe.recovery ?? { x: item.x, y: item.y };
+        position.x = recovery.x; position.y = recovery.y;
+        motion.vx = 0; motion.vy = 0; motion.angularVelocity = 0;
+      }
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player || this.#unmetRequirement(item)) continue;
+        const overlaps = player.x < position.x + width / 2 && player.x + player.width > position.x - width / 2 &&
+          player.y < position.y + height / 2 && player.y + player.height > position.y - height / 2;
+        if (!overlaps) continue;
+        const mass = floe.mass ?? 1, push = floe.pushForce ?? 1.15;
+        motion.vx += Math.max(-240, Math.min(240, player.vx * push / mass)) * step;
+        motion.vy += Math.max(-180, Math.min(180, player.vy * push / mass)) * step;
+        const contactOffset = (player.x + player.width / 2 - position.x) / Math.max(1, width / 2);
+        motion.angularVelocity += Math.max(-1.5, Math.min(1.5, contactOffset * player.vx * push / (mass * 150))) * step;
+      }
+      motion.vy += (floe.gravity ?? 90) * step;
+      const speed = Math.hypot(motion.vx, motion.vy), maxSpeed = floe.maxSpeed ?? 150;
+      if (speed > maxSpeed) { motion.vx *= maxSpeed / speed; motion.vy *= maxSpeed / speed; }
+      motion.angularVelocity = Math.max(-(floe.maxAngularSpeed ?? 1.8), Math.min(floe.maxAngularSpeed ?? 1.8, motion.angularVelocity));
+      motion.vx *= Math.exp(-(floe.drag ?? 1.8) * step);
+      motion.vy *= Math.exp(-(floe.drag ?? 1.8) * step);
+      motion.angularVelocity *= Math.exp(-(floe.angularDrag ?? 2.4) * step);
+
+      const previousX = position.x, previousY = position.y;
+      const nextX = Math.max(bounds.minX, Math.min(bounds.maxX, previousX + motion.vx * step));
+      const nextY = Math.max(bounds.minY, Math.min(bounds.maxY, previousY + motion.vy * step));
+      let resolvedX = nextX;
+      for (const rect of solids) {
+        if (rect.oneWay) continue;
+        const overlap = resolvedX + width / 2 > rect.x && resolvedX - width / 2 < rect.x + rect.w &&
+          previousY + height / 2 > rect.y && previousY - height / 2 < rect.y + rect.h;
+        if (overlap) { resolvedX = previousX; motion.vx *= -0.12; break; }
+      }
+      let resolvedY = nextY;
+      for (const rect of solids) {
+        if (resolvedX + width / 2 <= rect.x || resolvedX - width / 2 >= rect.x + rect.w) continue;
+        const oldBottom = previousY + height / 2, nextBottom = resolvedY + height / 2;
+        const oldTop = previousY - height / 2;
+        if (rect.oneWay) {
+          if (motion.vy > 0 && oldBottom <= rect.y && nextBottom >= rect.y) { resolvedY = rect.y - height / 2; motion.vy = 0; }
+          continue;
+        }
+        if (resolvedY + height / 2 > rect.y && resolvedY - height / 2 < rect.y + rect.h) {
+          if (motion.vy >= 0 && oldBottom <= rect.y + 8) resolvedY = rect.y - height / 2;
+          else if (motion.vy < 0 && oldTop >= rect.y + rect.h - 8) resolvedY = rect.y + rect.h + height / 2;
+          else resolvedY = previousY;
+          motion.vy = 0;
+        }
+      }
+      position.x = resolvedX; position.y = resolvedY;
+      motion.angle = ((motion.angle + motion.angularVelocity * step) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      if (position.x !== nextX) motion.vx = 0;
+      if (position.y !== nextY) motion.vy = 0;
+      this.#syncObjectState(item);
+    }
+    for (let i = 0; i < this.iceFloes.length; i += 1) {
+      const a = this.iceFloes[i], itemA = this.deviceById.get(a.id), posA = this.objectPositions.get(a.id);
+      for (let j = i + 1; j < this.iceFloes.length; j += 1) {
+        const b = this.iceFloes[j], itemB = this.deviceById.get(b.id), posB = this.objectPositions.get(b.id);
+        if (!itemA || !itemB || !posA || !posB) continue;
+        const overlapX = (itemA.w ?? 58) / 2 + (itemB.w ?? 58) / 2 - Math.abs(posB.x - posA.x);
+        const overlapY = (itemA.h ?? 48) / 2 + (itemB.h ?? 48) / 2 - Math.abs(posB.y - posA.y);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        const ma = this.iceFloeMotion.get(a.id), mb = this.iceFloeMotion.get(b.id);
+        if (overlapX < overlapY) {
+          const sign = posB.x >= posA.x ? 1 : -1, correction = overlapX / 2;
+          posA.x -= sign * correction; posB.x += sign * correction;
+          if (ma) ma.vx = 0; if (mb) mb.vx = 0;
+        } else {
+          const sign = posB.y >= posA.y ? 1 : -1, correction = overlapY / 2;
+          posA.y -= sign * correction; posB.y += sign * correction;
+          if (ma) ma.vy = 0; if (mb) mb.vy = 0;
+        }
+        this.#syncObjectState(itemA); this.#syncObjectState(itemB);
+      }
     }
   }
 
@@ -1924,7 +2073,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -1950,6 +2099,15 @@ export class PuzzleSystem {
           const level = waterLevels[volume.id];
           return level == null ? false : !Number.isFinite(level) || level < volume.y || level > volume.y + volume.h;
         })) throw new TypeError('Saved water levels do not match the active puzzle');
+    const floeDefinitions = this.iceFloes ?? [];
+    const floeAngles = snapshot.iceFloeAngles ?? {};
+    const floeAngleKeys = Object.keys(floeAngles);
+    if ((snapshot.iceFloeAngles != null && (typeof snapshot.iceFloeAngles !== 'object' || Array.isArray(snapshot.iceFloeAngles) ||
+        floeAngleKeys.length !== floeDefinitions.length || floeAngleKeys.some(id => !floeDefinitions.some(floe => floe.id === id)))) ||
+        (snapshot.iceFloeAngles != null && floeDefinitions.some(floe =>
+          !Number.isFinite(floeAngles[floe.id]) || floeAngles[floe.id] < 0 || floeAngles[floe.id] >= Math.PI * 2))) {
+      throw new TypeError('Saved ice floe angles do not match the active puzzle');
+    }
     const kelpDefinitions = this.kelpFields ?? [];
     const kelpGrowth = snapshot.kelpGrowth ?? {};
     const kelpGrowthKeys = Object.keys(kelpGrowth);
@@ -2036,6 +2194,9 @@ export class PuzzleSystem {
     ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.waterSurfaceLevels = new Map(this.waterVolumes.map(volume => [volume.id, snapshot.waterLevels?.[volume.id] ?? volume.surfaceY]));
+    this.iceFloeMotion = new Map(this.iceFloes.map(floe => [floe.id, {
+      vx: 0, vy: 0, angularVelocity: 0, angle: snapshot.iceFloeAngles?.[floe.id] ?? 0
+    }]));
     for (const field of this.kelpFields) {
       field.growth = snapshot.kelpGrowth?.[field.id] ?? field.initialGrowth ?? 0;
       field.flowX = 0; field.flowY = 0;
@@ -2343,7 +2504,20 @@ export class PuzzleSystem {
         ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(this.elapsedMs / 180) * 3, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      if (item.type === 'polarity') {
+      if (this.iceFloeById.has(item.id)) {
+        const motion = this.iceFloeMotion.get(item.id);
+        ctx.rotate(motion?.angle ?? 0);
+        const halfW = (item.w ?? 58) / 2, halfH = (item.h ?? 48) / 2;
+        ctx.shadowColor = '#a8edff'; ctx.shadowBlur = active ? 16 : 9;
+        ctx.fillStyle = '#9eddf0'; ctx.strokeStyle = '#e5fbff'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-halfW * 0.78, -halfH); ctx.lineTo(halfW * 0.55, -halfH);
+        ctx.lineTo(halfW, -halfH * 0.18); ctx.lineTo(halfW * 0.72, halfH);
+        ctx.lineTo(-halfW * 0.72, halfH); ctx.lineTo(-halfW, halfH * 0.12);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-halfW * 0.52, -halfH * 0.45); ctx.lineTo(halfW * 0.36, halfH * 0.42); ctx.stroke();
+      } else if (item.type === 'polarity') {
         drawMagneticCoil(ctx, state, this.elapsedMs);
       } else if (item.magnetic && item.type === 'move') {
         drawMagneticRelic(ctx, active, this.elapsedMs);
