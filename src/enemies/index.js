@@ -462,8 +462,15 @@ function damageBoss(target, amount, meta = {}) {
   if (!boss || boss.defeated) return false;
   boss.health = Math.max(0, boss.health - amount);
   boss.hitFlash = 0.12;
+  const previousPhase = boss.phase ?? 1;
   if (boss.health <= boss.maxHealth / 2) boss.phase = 2;
-  state.events.emit('boss.damaged', { bossId: boss.id, world: boss.world, health: boss.health, maxHealth: boss.maxHealth, ...meta });
+  if (boss.phase !== previousPhase) {
+    state.events.emit('boss.phaseChanged', {
+      bossId: boss.id, world: boss.world, previousPhase,
+      phase: boss.phase, health: boss.health, maxHealth: boss.maxHealth
+    });
+  }
+  state.events.emit('boss.damaged', { bossId: boss.id, world: boss.world, health: boss.health, maxHealth: boss.maxHealth, phase: boss.phase ?? 1, ...meta });
 
   if (boss.health <= 0) {
     boss.defeated = true;
