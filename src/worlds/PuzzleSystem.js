@@ -557,6 +557,7 @@ export class PuzzleSystem {
     this.bossWindowMs = 0;
     this.bossStationCooldownMs = 0;
     this.bossStation = null;
+    this.bossStationReady = false;
     this.phaseTimes = new Map();
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
@@ -626,10 +627,13 @@ export class PuzzleSystem {
         !Number.isFinite(bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) ||
         (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) < 500 || (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) > 5000 ||
         !Number.isFinite(bossStation.cooldownMs ?? 2600) || (bossStation.cooldownMs ?? 2600) < 1000 || (bossStation.cooldownMs ?? 2600) > 12000 ||
-        typeof (bossStation.label ?? 'Guardian station') !== 'string')) {
+        typeof (bossStation.label ?? 'Guardian station') !== 'string' ||
+        (bossStation.safeStates != null && (!Array.isArray(bossStation.safeStates) || !bossStation.safeStates.length || bossStation.safeStates.some(value => !['recovery'].includes(value)))) ||
+        !Number.isFinite(bossStation.minSafeMs ?? 500) || (bossStation.minSafeMs ?? 500) < 250 || (bossStation.minSafeMs ?? 500) > 1500)) {
       throw new TypeError('Invalid boss station definition');
     }
     this.bossStation = bossStation ?? null;
+    this.bossStationReady = false;
     const phases = config?.phases ?? [];
     if (new Set(phases.map(phase => phase.id)).size !== phases.length || phases.some(phase => !phase.id || !Number.isFinite(phase.periodMs) || phase.periodMs <= 0 || !Number.isFinite(phase.activeMs) || phase.activeMs < 0 || phase.activeMs > phase.periodMs || (phase.offsetMs != null && !Number.isFinite(phase.offsetMs)))) {
       throw new TypeError('Invalid puzzle phase definition');
@@ -808,10 +812,19 @@ export class PuzzleSystem {
     return { solved: required.filter(item => this.states.get(item.deviceId) === item.value).length, total: required.length };
   }
 
-  update(dt, actors = []) {
+  update(dt, actors = [], bossState = null) {
     if (!this.config) return;
     this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
     this.bossStationCooldownMs = Math.max(0, this.bossStationCooldownMs - dt * 1000);
+    const stationSafeStates = this.bossStation?.safeStates ?? ['recovery'];
+    const minSafeMs = this.bossStation?.minSafeMs ?? 500;
+    this.bossStationReady = Boolean(this.completed && this.bossStation && bossState &&
+      stationSafeStates.includes(bossState.state) && bossState.remainingMs >= minSafeMs);
+    if (this.bossWindowMs > 0 && this.bossStation &&
+        (!bossState || !stationSafeStates.includes(bossState.state))) {
+      this.bossWindowMs = 0;
+      this.events?.emit?.('boss.weakpointClosed', { puzzleId: this.config.id, reason: 'combat-state-changed' });
+    }
     for (const phase of this.config.phases ?? []) {
       const elapsed = this.phaseTimes.get(phase.id) ?? 0;
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
@@ -839,7 +852,7 @@ export class PuzzleSystem {
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
       const wasHeld = this.interactHeld.get(index) ?? false;
       if (held && !wasHeld) {
-        if (stationCandidate) this.#activateBossStation(player, index);
+        if (stationCandidate) this.#activateBossStation(player, index, bossState);
         else if (companion) this.#commandCompanion(companion, index);
         else if (!this.completed) this.#interact(player, actors);
       }
@@ -902,9 +915,19 @@ export class PuzzleSystem {
     return distance({ x: player.x, y: player.y, w: player.width, h: player.height }, candidate) <= (station.radius ?? 112) ? candidate : null;
   }
 
-  #activateBossStation(player, actorIndex) {
+  #activateBossStation(player, actorIndex, bossState) {
     const candidate = this.#bossStationCandidate(player);
     if (!candidate) return false;
+    const station = this.bossStation;
+    const safeStates = station.safeStates ?? ['recovery'];
+    const minSafeMs = station.minSafeMs ?? 500;
+    if (!bossState || !safeStates.includes(bossState.state) || bossState.remainingMs < minSafeMs) {
+      this.events?.emit?.('puzzle.hint', {
+        puzzleId: this.config.id, deviceId: candidate.id,
+        message: 'Wait for the guardian to finish its attack and recover.'
+      });
+      return false;
+    }
     if (this.bossStationCooldownMs > 0) {
       this.events?.emit?.('puzzle.hint', {
         puzzleId: this.config.id, deviceId: candidate.id,
@@ -912,8 +935,10 @@ export class PuzzleSystem {
       });
       return false;
     }
-    const station = this.bossStation;
-    this.bossWindowMs = station.windowMs ?? this.config.bossWeakness?.windowMs ?? 1800;
+    this.bossWindowMs = Math.min(
+      station.windowMs ?? this.config.bossWeakness?.windowMs ?? 1800,
+      bossState.remainingMs
+    );
     this.bossStationCooldownMs = station.cooldownMs ?? Math.max(2600, this.bossWindowMs);
     const payload = {
       puzzleId: this.config.id, stationId: station.id ?? 'guardian-station',
@@ -1486,6 +1511,7 @@ export class PuzzleSystem {
     // Boss exposure and station cooldown are encounter-local; saves never restore a free damage window.
     this.bossWindowMs = 0;
     this.bossStationCooldownMs = 0;
+    this.bossStationReady = false;
     return true;
   }
 
@@ -1493,7 +1519,7 @@ export class PuzzleSystem {
     if (!this.config) return;
     if (this.bossStation) {
       const station = this.bossStation;
-      const ready = this.completed && this.bossStationCooldownMs <= 0;
+      const ready = this.bossStationReady && this.bossStationCooldownMs <= 0;
       const active = this.bossWindowMs > 0;
       const color = active ? '#fff0a8' : ready ? '#8df4d5' : '#9aafbd';
       ctx.save();
