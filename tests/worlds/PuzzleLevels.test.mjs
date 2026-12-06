@@ -64,6 +64,21 @@ test('Kelp Forest kelp fields use valid device conditions and safe gate geometry
   }
 });
 
+test('Level 14 authors three bounded rigid ice floes with matching basin buoyancy', () => {
+  const config = PUZZLE_LEVELS[14];
+  assert.equal(config.iceFloes.length, 3);
+  for (const floe of config.iceFloes) {
+    const device = config.devices.find(item => item.id === floe.id);
+    assert.ok(device?.pushable);
+    assert.ok(floe.mass >= 0.5 && floe.mass <= 5);
+    const basin = config.waterVolumes.find(volume => volume.objectIds?.includes(floe.id));
+    assert.ok(basin, `${floe.id} has an explicit buoyancy basin`);
+    assert.ok(device.bounds.minX <= floe.recovery.x && device.bounds.maxX >= floe.recovery.x);
+  }
+  const puzzle = new PuzzleSystem(); puzzle.start(config);
+  assert.equal(puzzle.iceFloeMotion.size, 3);
+});
+
 test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle links', () => {
   const expected = new Map([
     [13, 'frozen-labyrinth'],
