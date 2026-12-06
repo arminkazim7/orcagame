@@ -6,7 +6,7 @@
 - Dependencies and expected interfaces: Existing `PuzzleSystem.update(dt, actors)` current-field behaviour and per-player transient flow fields.
 - State fields read: Player position/bounds and current flow/surf fields.
 - State fields this module may mutate: Test fixtures only; runtime state schema unchanged.
-- Setup and usage instructions: Run the focused test from `src/` with `node --experimental-default-type=module --test ../tests/worlds/PuzzleSystem.test.mjs`; then run the repository commands listed below.
+- Setup and usage instructions: Run the focused test from the repository root with `node --experimental-default-type=module --test tests/worlds/PuzzleSystem.test.mjs`; then run `npm test`, `npm run check`, and `npm run build` from `src/`.
 - Test command: Focused `PuzzleSystem.test.mjs`, followed by `npm test`, `npm run check`, and `npm run build` from `src/`.
 - Tests actually executed: None in this environment. A local clone attempt failed because the execution environment could not resolve `github.com`.
 - Passed / failed / not run: Not run locally; GitHub Actions results are pending pull-request creation.
