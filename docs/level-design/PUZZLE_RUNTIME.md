@@ -88,3 +88,15 @@ When extending these systems, implement the complete loop: input/interaction, wo
 ## Light refraction — Zone 5 runtime
 
 The shared tracer supports authored prism nodes with two-to-four outputs. Each output specifies an angle relative to the incoming ray, a colour, and an optional intensity multiplier. Each branch independently checks mirrors, solid platform occlusion and receivers. A receiver may require one colour or accept any colour. Prism branches are bounded by a default 64-segment budget (maximum 128), so malformed networks cannot create unbounded work. This runtime primitive is used by the Level 13 shore tutorial and Level 15 Aurora Vault capstone. Level 14 remains a floe-only progression in this pass; an optional refraction side challenge is still planned.
+
+## Gravity-well bonus-stage integration
+
+The Seven Echoes and The Convergence reuse the existing polarity / magnetic-field runtime as their object-routing implementation of gravity wells. A puzzle may define:
+
+- a `polarity` device that cycles through dormant (`0`), attract (`1`) and repel (`2`);
+- a `magneticFields` entry with a stable ID, controller device ID, world-space centre, radius, strength, optional `when` prerequisite and explicit `objectIds` allowlist;
+- each allowlisted target as a `pushable: true`, `magnetic: true` move device with authored bounds and stops.
+
+The field applies deterministic radial movement with distance falloff. Attraction stops at the authored inner stop radius; repulsion moves away from the field centre. Targets remain within their authored movement bounds and continue to update their linked stop/plate state. Field prerequisites are evaluated from the puzzle state each update. Polarity and object positions are covered by the existing puzzle snapshot; the field itself has no separately persisted force accumulator.
+
+This integration is intentionally object-only. It does not change player gravity, apply gravity to enemies or companions, provide platform-aware collision for field-driven objects, or interrupt guardian attacks. Those remain separate features requiring their own runtime contracts and tests.
