@@ -65,7 +65,7 @@ test('Kelp Forest kelp fields use valid device conditions and safe gate geometry
 });
 
 test('Level 14 authors three bounded rigid ice floes with matching basin buoyancy', () => {
-  const config = PUZZLE_LEVELS[14];
+  const config = createLevel(14).puzzle;
   assert.equal(config.iceFloes.length, 3);
   for (const floe of config.iceFloes) {
     const device = config.devices.find(item => item.id === floe.id);
