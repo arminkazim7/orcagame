@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 import { LightBeamSystem } from '../../src/worlds/LightBeamSystem.js';
 import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
+import { EncounterSystem, BOSS_DEFS } from '../../src/enemies/index.js';
 import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 
 function harness(config) {
@@ -82,6 +83,37 @@ test('boss station definitions are bounded and all four campaign guardian rooms 
   for (const level of [12, 15, 18, 21]) {
     assert.ok(PUZZLE_LEVELS[level]?.bossStation, `level ${level} authors a guardian station`);
   }
+});
+
+test('boss phase changes emit a hook and persist the phase across encounter saves', () => {
+  const events = [];
+  const listeners = new Map();
+  const bus = {
+    on(name, callback) {
+      if (!listeners.has(name)) listeners.set(name, []);
+      listeners.get(name).push(callback);
+    },
+    emit(name, payload) {
+      events.push({ name, payload });
+      for (const callback of listeners.get(name) ?? []) callback(payload);
+    }
+  };
+  const encounters = new EncounterSystem(bus);
+  const bossId = Object.keys(BOSS_DEFS)[0];
+  const boss = encounters.spawnBoss({ bossId, arena: { x: 0, y: 0, w: 800, h: 600 } });
+  encounters.damageBoss(boss, boss.maxHealth / 2);
+  const transition = events.find(event => event.name === 'boss.phaseChanged');
+  assert.deepEqual(
+    { previousPhase: transition?.payload.previousPhase, phase: transition?.payload.phase },
+    { previousPhase: 1, phase: 2 }
+  );
+
+  const snapshot = encounters.serializeEncounter();
+  assert.equal(snapshot.bosses[0].phase, 2);
+  const restored = new EncounterSystem(bus);
+  assert.equal(restored.restoreEncounter(snapshot), true);
+  assert.equal(restored.getBoss(bossId).phase, 2);
+  assert.equal(restored.getBoss(bossId).health, boss.health);
 });
 
 test('external puzzle receivers are non-interactable and gate completion from traced state', () => {
