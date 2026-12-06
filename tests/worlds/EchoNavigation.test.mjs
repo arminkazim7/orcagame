@@ -255,3 +255,30 @@ test('authored Deep Sea Trench levels preserve independent same-frame co-op sona
     );
   }
 });
+
+
+test('echo relay range is enforced independently on both relay legs', () => {
+  const makeRelayHarness = (crystalX, receiverX) => createHarness({
+    id: 'echo-relay-range',
+    sonarRange: 110,
+    devices: [
+      { id: 'crystal', type: 'move', x: crystalX, y: 12, label: 'Resonant crystal', pushable: true, resonant: true },
+      { id: 'receiver', type: 'activate', x: receiverX, y: 12, label: 'Remote receiver', hidden: true }
+    ],
+    echoRelays: [{ id: 'bounded-link', deviceId: 'crystal', receiverIds: ['receiver'], range: 110 }]
+  });
+
+  const destinationTooFar = makeRelayHarness(120, 260);
+  destinationTooFar.tick();
+  destinationTooFar.controls.sonar = true;
+  destinationTooFar.tick();
+  assert.equal(destinationTooFar.puzzle.devices.find(item => item.id === 'receiver').revealMs, 0,
+    'a receiver outside the crystal-to-receiver range must remain hidden');
+
+  const sourceTooFar = makeRelayHarness(180, 220);
+  sourceTooFar.tick();
+  sourceTooFar.controls.sonar = true;
+  sourceTooFar.tick();
+  assert.equal(sourceTooFar.puzzle.devices.find(item => item.id === 'receiver').revealMs, 0,
+    'a crystal outside the sonar-to-crystal range must not relay the pulse');
+});
