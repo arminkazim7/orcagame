@@ -56,7 +56,7 @@ const BOSS_TRACK_BY_ID = Object.freeze({
 
 const SOUND_IDS = new Set([
   'jump', 'shoot', 'enemyDefeat', 'powerUp', 'bonusLife', 'playerDamage',
-  'checkpoint', 'bossDamage', 'bossDefeat', 'levelComplete', 'victory'
+  'checkpoint', 'currentSurf', 'bossDamage', 'bossDefeat', 'levelComplete', 'victory'
 ]);
 
 function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
@@ -220,12 +220,13 @@ export class AudioManager {
       bonusLife: [[NOTE.G4, 0, .08], [NOTE.C5, .08, .08], [NOTE.E5, .16, .08], [NOTE.G5, .24, .08], [NOTE.C6, .32, .22]],
       playerDamage: [[NOTE.G4, 0, .12, 'sawtooth'], [NOTE.C4, .10, .20, 'sawtooth']],
       checkpoint: [[NOTE.C5, 0, .08], [NOTE.G5, .09, .15]],
+      currentSurf: [[NOTE.E5, 0, .055, 'sine', .12], [NOTE.G5, .06, .07, 'sine', .12]],
       bossDamage: [[NOTE.C5, 0, .05, 'sawtooth'], [NOTE.G4, .05, .09, 'sawtooth']],
       bossDefeat: [[NOTE.G4, 0, .09], [NOTE.C5, .10, .09], [NOTE.E5, .20, .09], [NOTE.G5, .30, .24]],
       levelComplete: [[NOTE.C5, 0, .08], [NOTE.E5, .09, .08], [NOTE.G5, .18, .08], [NOTE.C6, .27, .24]],
       victory: [[NOTE.C5, 0, .10], [NOTE.E5, .11, .10], [NOTE.G5, .22, .10], [NOTE.C6, .33, .34]]
     }[soundId];
-    for (const [freq, offset, duration, type] of sequence) beep(freq, offset, duration, type);
+    for (const [freq, offset, duration, type, volume] of sequence) beep(freq, offset, duration, type, volume);
     return true;
   }
 
