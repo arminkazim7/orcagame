@@ -146,7 +146,7 @@ export class WorldSystem {
     return rect;
   }
 
-  /** Add or remove solid terrain gates as their authored puzzle conditions change. */
+  /** Add/remove authored gates and grown kelp gates without trapping an overlapping player. */
   #syncPuzzleGates() {
     if (!this.level) return;
     const gates = this.level.puzzle?.gates ?? [];
@@ -172,6 +172,24 @@ export class WorldSystem {
       if (open && index >= 0) platforms.splice(index, 1);
       else if (!open && index < 0) platforms.push(platform);
       this.puzzleGateStates.set(gate.id, open);
+    }
+
+    for (const field of this.puzzles.kelpFields ?? []) {
+      if (!field.gate) continue;
+      const id = `kelp-gate-${field.id}`;
+      let platform = this.puzzleGatePlatforms.get(id);
+      if (!platform) {
+        platform = { id, kelpGateId: field.id, x: field.gate.x, y: field.gate.y, w: field.gate.w, h: field.gate.h, oneWay: false };
+        this.puzzleGatePlatforms.set(id, platform);
+      }
+      const occupied = this.slots.some(({ player }) =>
+        player.x < platform.x + platform.w && player.x + player.width > platform.x &&
+        player.y < platform.y + platform.h && player.y + player.height > platform.y);
+      const shouldBlock = field.growth >= (field.gateThreshold ?? 0.92) && !occupied;
+      const isBlocking = platforms.includes(platform);
+      if (shouldBlock && !isBlocking) platforms.push(platform);
+      else if (!shouldBlock && isBlocking) platforms.splice(platforms.indexOf(platform), 1);
+      this.puzzleGateStates.set(id, shouldBlock);
     }
   }
 
