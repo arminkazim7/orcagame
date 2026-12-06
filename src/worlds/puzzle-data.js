@@ -741,7 +741,16 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Restore all three aurora beacons before turning the prism wheel.'
       }),
       device('aurora-prism', 'receiver', 4600, 250, 'Cyan aurora prism', { external: true }),
-      device('aurora-ice-prism', 'receiver', 4600, 410, 'Amber aurora prism', { external: true })
+      device('aurora-ice-prism', 'receiver', 4600, 410, 'Amber aurora prism', { external: true }),
+      device('vault-frost-relay', 'activate', 3000, 335, 'Vault frost relay', { external: true })
+    ],
+    thermalFields: [
+      { id: 'vault-frost-pocket', x: 2760, y: 250, w: 520, h: 205, temperature: -42,
+        label: 'AURORA FROST', maxExposureMs: 9000, recoveryMs: 5000,
+        when: { deviceId: 'vault-beacon', value: true } }
+    ],
+    thermalControls: [
+      { deviceId: 'vault-frost-relay', mode: 'cold', activateAt: -30, releaseAt: -20 }
     ],
     lightNetwork: {
       sources: [{ id: 'vault-lantern', x: 3400, y: 205, direction: { x: 650, y: 125 }, maxDistance: 1500 }],
@@ -799,7 +808,19 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('smoker-regulator', 'activate', 4250, 330, 'Stabilize the smoker regulator', {
         requiresDevices: [{ deviceId: 'east-basalt-baffle', value: 3 }],
         blockedHint: 'Align the eastern basalt baffle before stabilizing the regulator.'
-      })
+      }),
+      device('smoker-thermal-relay', 'activate', 3050, 335, 'Smoker thermal relay', { external: true })
+    ],
+    thermalFields: [
+      { id: 'smoker-hot-plume', x: 2380, y: 270, w: 520, h: 185, temperature: 58,
+        label: 'HOT SMOKER PLUME', maxExposureMs: 7000, recoveryMs: 4500,
+        when: { phaseId: 'smoker-pulse', active: true } },
+      { id: 'smoker-cooling-current', x: 2940, y: 270, w: 430, h: 185, temperature: -34,
+        label: 'COOLING FLOW', maxExposureMs: 11000, recoveryMs: 5000,
+        when: { deviceId: 'smoker-burst-valve', value: true } }
+    ],
+    thermalControls: [
+      { deviceId: 'smoker-thermal-relay', mode: 'heat', activateAt: 45, releaseAt: 30 }
     ],
     pressureEmitters: [{ id: 'smoker-core-burst', deviceId: 'smoker-burst-valve', x: 2180, y: 345, direction: { x: 1, y: 0 }, range: 720, halfAngle: 0.42, strength: 320, cooldownMs: 1800, affectsPlayers: true, objectIds: ['smoker-core'] }],
     currents: [
