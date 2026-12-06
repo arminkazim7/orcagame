@@ -827,9 +827,10 @@ export class PuzzleSystem {
     for (const actor of actors) {
       const player = actor.player, input = actor.input, index = actor.index ?? 0;
       if (!player || !input) continue;
-      const companion = this.#nearestCompanion(player);
+      const stationCandidate = this.completed && this.bossStation ? this.#bossStationCandidate(player) : null;
+      const companion = stationCandidate ? null : this.#nearestCompanion(player);
       if (companion) this.nearbyCompanion = companion;
-      const candidate = companion ? null : (this.completed && this.bossStation ? this.#bossStationCandidate(player) : this.#nearest(player));
+      const candidate = stationCandidate ?? (companion ? null : this.#nearest(player));
       if (candidate) {
         const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(candidate));
         const currentD = this.nearby ? distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(this.nearby)) : Infinity;
@@ -838,8 +839,8 @@ export class PuzzleSystem {
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
       const wasHeld = this.interactHeld.get(index) ?? false;
       if (held && !wasHeld) {
-        if (companion) this.#commandCompanion(companion, index);
-        else if (this.completed && this.bossStation) this.#activateBossStation(player, index);
+        if (stationCandidate) this.#activateBossStation(player, index);
+        else if (companion) this.#commandCompanion(companion, index);
         else if (!this.completed) this.#interact(player, actors);
       }
       this.interactHeld.set(index, held);
