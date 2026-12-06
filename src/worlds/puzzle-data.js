@@ -629,6 +629,11 @@ export const PUZZLE_LEVELS = Object.freeze({
         { id: 'ice-amber-receiver', x: 4400, y: 390, radius: 28, color: '#ffb45e' }
       ]
     },
+    waterFields: [
+      { id: 'west-floe-tide', label: 'WEST BASIN LEVEL', controllerDeviceId: 'west-current-valve', x: 820, y: 250, w: 430, h: 190, surfaceLevels: [420, 315], transitionSpeed: 48, buoyancy: 150, pressureX: 12, objectIds: ['west-floe'] },
+      { id: 'middle-floe-tide', label: 'MIDDLE BASIN LEVEL', controllerDeviceId: 'middle-current-valve', x: 2120, y: 250, w: 430, h: 190, surfaceLevels: [420, 315], transitionSpeed: 48, buoyancy: 150, pressureX: 12, objectIds: ['middle-floe'] },
+      { id: 'east-floe-tide', label: 'EAST BASIN LEVEL', controllerDeviceId: 'east-current-valve', x: 3420, y: 250, w: 430, h: 190, surfaceLevels: [420, 315], transitionSpeed: 48, buoyancy: 150, pressureX: 12, objectIds: ['east-floe'] }
+    ],
     currents: [
       { x: 1280, y: 285, w: 340, h: 175, vx: 90, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
       { x: 2580, y: 285, w: 240, h: 175, vx: 90, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
@@ -669,6 +674,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Open the lower transit lock before setting the relief wheel.'
       })
     ],
+    waterFields: [{ id: 'north-station-water', label: 'NORTH STATION WATERLINE', controllerDeviceId: 'north-station-valve', x: 820, y: 250, w: 560, h: 190, surfaceLevels: [420, 305], transitionSpeed: 62, buoyancy: 175, pressureX: 18, objectIds: ['north-pressure-core'] }],
     pressureEmitters: [{ id: 'north-station-burst', deviceId: 'north-station-valve', x: 700, y: 340, direction: { x: 1, y: 0 }, range: 760, halfAngle: 0.48, strength: 300, cooldownMs: 1200, objectIds: ['north-pressure-core'] }],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-deflector', value: 2 } },
@@ -829,6 +835,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         { id: 'engine-prism', x: 4400, y: 335, radius: 28 }
       ]
     },
+    waterFields: [{ id: 'engine-pressure-waterline', label: 'ENGINE PRESSURE LEVEL', controllerDeviceId: 'pressure-coil', x: 2140, y: 250, w: 900, h: 190, surfaceLevels: [420, 300], transitionSpeed: 68, buoyancy: 205, pressureY: -24 }],
     pressureEmitters: [{ id: 'engine-pressure-coil', deviceId: 'pressure-coil', x: 3000, y: 340, direction: { x: 0, y: -1 }, range: 760, halfAngle: 0.52, strength: 190, cooldownMs: 1400 }],
     pressureRelays: [{ id: 'engine-crossflow-relay', emitterId: 'engine-pressure-coil', x: 3000, y: 280, direction: { x: 1, y: 0 }, range: 620, halfAngle: 0.8, strengthMultiplier: 0.82 }],
     currents: [
