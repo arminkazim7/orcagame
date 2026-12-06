@@ -591,7 +591,40 @@ export class PuzzleSystem {
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
-    this.schools = (config?.schools ?? []).map(school => ({ ...school }));
+    const schoolDefinitions = config?.schools ?? [];
+    const schoolIds = new Set();
+    if (!Array.isArray(schoolDefinitions) || schoolDefinitions.length > 4 || schoolDefinitions.some(school => {
+      const invalid = !school || typeof school !== 'object' || typeof school.id !== 'string' || !school.id ||
+        schoolIds.has(school.id) || !Number.isFinite(school.x) || !Number.isFinite(school.y) ||
+        !Number.isFinite(school.speed) || school.speed <= 0 || school.speed > 260 ||
+        (school.route != null && (!Array.isArray(school.route) || school.route.length > 16 ||
+          school.route.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)))) ||
+        (school.routeDevices != null && (!Array.isArray(school.routeDevices) ||
+          school.routeDevices.length > (school.route?.length ?? 0) ||
+          school.routeDevices.some(id => !this.deviceById.has(id)))) ||
+        (school.followPlayerAfterDevice != null && !this.deviceById.has(school.followPlayerAfterDevice)) ||
+        (school.lureDeviceId != null && (!this.deviceById.has(school.lureDeviceId) ||
+          !['activate', 'toggle'].includes(this.deviceById.get(school.lureDeviceId).type))) ||
+        !Number.isFinite(school.lureRadius ?? 900) || (school.lureRadius ?? 900) < 100 || (school.lureRadius ?? 900) > 1800 ||
+        !Number.isFinite(school.lureArrivalRadius ?? 36) || (school.lureArrivalRadius ?? 36) < 12 || (school.lureArrivalRadius ?? 36) > 100 ||
+        !Number.isFinite(school.currentInfluence ?? 0) || (school.currentInfluence ?? 0) < 0 || (school.currentInfluence ?? 0) > 0.75 ||
+        (school.obstacles != null && (!Array.isArray(school.obstacles) || school.obstacles.length > 16 ||
+          school.obstacles.some(rect => !rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.y) ||
+            !Number.isFinite(rect.w) || rect.w <= 0 || !Number.isFinite(rect.h) || rect.h <= 0))) ||
+        (school.bounds != null && (!['minX','maxX','minY','maxY'].every(key => Number.isFinite(school.bounds[key])) ||
+          school.bounds.minX > school.bounds.maxX || school.bounds.minY > school.bounds.maxY ||
+          school.x < school.bounds.minX || school.x > school.bounds.maxX ||
+          school.y < school.bounds.minY || school.y > school.bounds.maxY)) ||
+        (school.recovery != null && (!Number.isFinite(school.recovery.x) || !Number.isFinite(school.recovery.y) ||
+          (school.bounds && (school.recovery.x < school.bounds.minX || school.recovery.x > school.bounds.maxX ||
+            school.recovery.y < school.bounds.minY || school.recovery.y > school.bounds.maxY))));
+      if (!invalid) schoolIds.add(school.id);
+      return invalid;
+    })) throw new TypeError('Invalid glowfish school definition');
+    this.schools = schoolDefinitions.map(school => ({
+      ...school, lureSatisfied: false,
+      recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y }
+    }));
     const companionIds = new Set();
     const companionDefinitions = config?.companions ?? [];
     if (!Array.isArray(companionDefinitions) || companionDefinitions.length > 4 || companionDefinitions.some(companion => {
@@ -1259,7 +1292,14 @@ export class PuzzleSystem {
   }
 
   #updateSchools(dt, actors = []) {
+    const stepTime = Math.max(0, Math.min(dt, 0.1));
     for (const school of this.schools) {
+      if (school.bounds && (school.x < school.bounds.minX || school.x > school.bounds.maxX ||
+          school.y < school.bounds.minY || school.y > school.bounds.maxY)) {
+        school.x = school.recovery.x; school.y = school.recovery.y;
+        school.lureSatisfied = false;
+        this.events?.emit?.('puzzle.schoolRecovered', { puzzleId: this.config.id, schoolId: school.id });
+      }
       const followPlayer = school.followPlayerAfterDevice &&
         this.states.get(school.followPlayerAfterDevice) === true;
       let target = null;
@@ -1276,7 +1316,7 @@ export class PuzzleSystem {
         let routeIndex = this.sequenceProgress;
         if (school.routeDevices?.length) {
           const nextDeviceIndex = school.routeDevices.findIndex(deviceId => {
-            const device = this.devices.find(item => item.id === deviceId);
+            const device = this.deviceById.get(deviceId);
             const expected = device && (device.type === 'rotate' || device.type === 'move')
               ? (device.target ?? 1)
               : true;
@@ -1290,10 +1330,52 @@ export class PuzzleSystem {
         school.following = false;
         continue;
       }
+
+      let followingLure = false;
+      if (school.lureDeviceId && !school.lureSatisfied && this.states.get(school.lureDeviceId) === true) {
+        const lure = this.deviceById.get(school.lureDeviceId);
+        const lureTarget = this.#position(lure);
+        if (Math.hypot(lureTarget.x - school.x, lureTarget.y - school.y) <= (school.lureRadius ?? 900)) {
+          if (Math.hypot(lureTarget.x - school.x, lureTarget.y - school.y) <= (school.lureArrivalRadius ?? 36)) {
+            school.lureSatisfied = true;
+            this.events?.emit?.('puzzle.schoolLured', { puzzleId: this.config.id, schoolId: school.id, deviceId: lure.id });
+          } else {
+            target = lureTarget;
+            followingLure = true;
+          }
+        }
+      }
+
+      if (school.bounds) {
+        target = {
+          x: Math.max(school.bounds.minX, Math.min(school.bounds.maxX, target.x)),
+          y: Math.max(school.bounds.minY, Math.min(school.bounds.maxY, target.y))
+        };
+      }
+      target = companionWaypoint(school, target);
       const dx = target.x - school.x, dy = target.y - school.y, length = Math.hypot(dx, dy);
-      const step = (followPlayer ? (school.followSpeed ?? school.speed ?? 210) : (school.speed ?? 115)) * dt;
-      if (length <= step || length < 1) { school.x = target.x; school.y = target.y; }
-      else { school.x += dx / length * step; school.y += dy / length * step; }
+      if (length < 1) continue;
+      const speed = followPlayer ? (school.followSpeed ?? school.speed ?? 210) : (school.speed ?? 115);
+      let vx = dx / length * speed, vy = dy / length * speed;
+      if (!followingLure && (school.currentInfluence ?? 0) > 0) {
+        let currentX = 0, currentY = 0;
+        for (const current of this.config.currents ?? []) {
+          if (!this.#conditionMet(current.when) || school.x < current.x || school.x > current.x + current.w ||
+              school.y < current.y || school.y > current.y + current.h) continue;
+          currentX += current.vx * school.currentInfluence;
+          currentY += current.vy * school.currentInfluence;
+        }
+        const proposed = { x: school.x + (vx + currentX) * stepTime, y: school.y + (vy + currentY) * stepTime };
+        const paddedObstacles = (school.obstacles ?? []).map(rect => ({ x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30 }));
+        const blocked = paddedObstacles.some(rect => segmentIntersectsRect(school, proposed, rect));
+        if (!blocked) { vx += currentX; vy += currentY; }
+      }
+      const maxSpeed = speed * 1.35;
+      const velocityLength = Math.hypot(vx, vy);
+      if (velocityLength > maxSpeed) { vx = vx / velocityLength * maxSpeed; vy = vy / velocityLength * maxSpeed; }
+      const nextX = school.x + vx * stepTime, nextY = school.y + vy * stepTime;
+      school.x = school.bounds ? Math.max(school.bounds.minX, Math.min(school.bounds.maxX, nextX)) : nextX;
+      school.y = school.bounds ? Math.max(school.bounds.minY, Math.min(school.bounds.maxY, nextY)) : nextY;
     }
   }
 
@@ -1543,7 +1625,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -1603,6 +1685,15 @@ export class PuzzleSystem {
     )) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
+    const schoolData = snapshot.schools ?? [];
+    if (!Array.isArray(schoolData) || schoolData.length > this.schools.length ||
+        schoolData.some(saved => !saved || !this.schools.some(school => school.id === saved.id) ||
+          !Number.isFinite(saved.x) || !Number.isFinite(saved.y) || typeof saved.lureSatisfied !== 'boolean') ||
+        this.schools.some(school => {
+          const saved = schoolData.find(item => item.id === school.id);
+          return saved && school.bounds && (saved.x < school.bounds.minX || saved.x > school.bounds.maxX ||
+            saved.y < school.bounds.minY || saved.y > school.bounds.maxY);
+        })) throw new TypeError('Saved glowfish school states do not match the active level');
     const companionData = snapshot.companions ?? {};
     if (typeof companionData !== 'object' || Array.isArray(companionData) || Object.keys(companionData).some(id => !this.companions.some(companion => companion.id === id)) || this.companions.some(companion => {
       const saved = companionData[companion.id];
@@ -1644,6 +1735,12 @@ export class PuzzleSystem {
     this.pressurePulseMs.clear();
     this.pressureObjectVelocities.clear();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
+    for (const school of this.schools) {
+      const saved = snapshot.schools?.find(item => item.id === school.id);
+      school.x = saved?.x ?? school.recovery.x;
+      school.y = saved?.y ?? school.recovery.y;
+      school.lureSatisfied = saved?.lureSatisfied ?? false;
+    }
     for (const companion of this.companions) {
       const saved = snapshot.companions?.[companion.id];
       companion.x = saved?.x ?? companion.x; companion.y = saved?.y ?? companion.y;
