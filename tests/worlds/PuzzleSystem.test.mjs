@@ -67,6 +67,9 @@ test('authored boss stations open a shared timed weakpoint window after puzzle c
   h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
   assert.equal(h.puzzles.bossWindowMs, 0, 'stations reject activation during attack telegraphs');
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /finish its attack/.test(event.payload.message)));
+  partnerControls.interact = false;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  partnerControls.interact = true;
   h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'recovery', remainingMs: 900 });
   assert.equal(h.puzzles.bossWindowMs, 900, 'exposure is capped by the remaining safe recovery window');
   assert.equal(h.events.find(event => event.name === 'boss.stationActivated')?.payload.actorIndex, 1,
