@@ -316,3 +316,24 @@ test('magnetic field renderer draws the coil polarity and field boundary', () =>
   assert.ok(calls.some(call => call.name === 'fillText' && call.args[0] === '−'));
   assert.ok(calls.some(call => call.name === 'fillText' && call.args[0] === 'E  CHANGE POLARITY'));
 });
+
+
+test('magnetic fields respect active and inactive authored phase windows', () => {
+  const config = basicMagnetConfig();
+  config.phases = [{ id: 'magnetic-window', periodMs: 1000, activeMs: 0 }];
+  config.magneticFields[0].when = { phaseId: 'magnetic-window', active: false };
+  const h = harness(config);
+  const iron = h.puzzles.objectPositions.get('iron-relic');
+  const initialX = iron.x;
+  h.puzzles.states.set('coil', 1);
+
+  for (let frame = 0; frame < 6; frame += 1) h.tick();
+  assert.ok(iron.x < initialX,
+    'an explicitly inactive phase window should enable the field while the phase is inactive');
+
+  const positionAfterInactiveWindow = { ...iron };
+  h.puzzles.magneticFields[0].when.active = true;
+  for (let frame = 0; frame < 6; frame += 1) h.tick();
+  assert.deepEqual(iron, positionAfterInactiveWindow,
+    'the same field should stop immediately when conditioned on the inactive phase being active');
+});
