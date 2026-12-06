@@ -1587,7 +1587,11 @@ export class PuzzleSystem {
     }
 
     for (const field of this.thermalFields) {
-      if (!this.#conditionMet(field.when) || field.maxExposureMs == null) continue;
+      if (!this.#conditionMet(field.when)) {
+        for (const key of this.thermalExposure.keys()) if (key.startsWith(`${field.id}:`)) this.thermalExposure.delete(key);
+        continue;
+      }
+      if (field.maxExposureMs == null) continue;
       for (const actor of actors) {
         const player = actor.player;
         if (!player) continue;
