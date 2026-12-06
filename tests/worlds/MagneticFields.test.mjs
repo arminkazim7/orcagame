@@ -105,6 +105,12 @@ test('magnetic fields obey authored device conditions and object prerequisites',
   h.puzzles.states.set('sluice', true);
   for (let frame = 0; frame < 6; frame += 1) h.tick();
   assert.ok(iron.x < initialX, 'opening the sluice enables the conditioned field');
+
+  const positionAfterOpening = { ...iron };
+  h.puzzles.states.set('sluice', false);
+  for (let frame = 0; frame < 6; frame += 1) h.tick();
+  assert.deepEqual(iron, positionAfterOpening,
+    'closing the sluice immediately disables the conditioned field');
 });
 
 test('polarity and magnetic object position survive save and restore', () => {
