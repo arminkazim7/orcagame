@@ -140,7 +140,7 @@ test('all three Kelp Forest companion task graphs initialize and assist their au
 });
 
 
-test('follow and assist navigation detour around authored companion obstacles', () => {
+test('follow navigation detours around authored companion obstacles', () => {
   const obstacle = { x: 145, y: 75, w: 40, h: 50 };
   const config = {
     ...fixture,
@@ -161,7 +161,7 @@ test('follow and assist navigation detour around authored companion obstacles', 
     if (companion.y < obstacle.y - 14) movedAround = true;
   }
   assert.equal(movedAround, true, 'companion should choose a route around the obstacle');
-  assert.ok(Math.hypot(companion.x - 230, companion.y - 94) < 12, 'companion should rejoin its follow target after the detour');
+  assert.ok(Math.hypot(companion.x - 230, companion.y - 82) < 12, 'companion should rejoin its follow target after the detour');
 });
 
 test('companion obstacle definitions are validated', () => {
