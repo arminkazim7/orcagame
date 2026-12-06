@@ -1259,3 +1259,52 @@ test('surf-enabled currents provide independent flow vectors to both co-op playe
   assert.equal(h.player.currentFlowX, 120, 'the lead player remains inside the active current');
   assert.equal(h.player.currentSurfMultiplier, 1.28);
 });
+
+
+test('rune gravity wells attract and repel players with bounded velocity', () => {
+  const config = {
+    id: 'gravity-player-test',
+    devices: [{ id: 'anchor', type: 'polarity', x: 0, y: 0, initial: 1 }],
+    gravityFields: [{ id: 'well', controllerDeviceId: 'anchor', x: 200, y: 100, radius: 300, strength: 300, maxSpeed: 180 }]
+  };
+  const h = harness(config);
+  h.player.x = 40; h.player.y = 88; h.player.vx = 0; h.player.vy = 0;
+  h.puzzles.update(0.1, [h.actor]);
+  assert.ok(h.player.vx > 0, 'attraction accelerates toward the rune anchor');
+  assert.ok(Math.hypot(h.player.vx, h.player.vy) <= 180);
+
+  h.puzzles.states.set('anchor', 2);
+  h.player.vx = 0; h.player.vy = 0;
+  h.puzzles.update(0.1, [h.actor]);
+  assert.ok(h.player.vx < 0, 'repulsion accelerates away from the rune anchor');
+});
+
+test('gravity wells respect authored prerequisites and affect co-op players independently', () => {
+  const h = harness({
+    id: 'gravity-coop-test',
+    devices: [
+      { id: 'anchor', type: 'polarity', x: 0, y: 0, initial: 1 },
+      { id: 'rune', type: 'activate', x: 0, y: 0 }
+    ],
+    gravityFields: [{ id: 'well', controllerDeviceId: 'anchor', x: 200, y: 100, radius: 300, strength: 240, when: { deviceId: 'rune', value: true } }]
+  });
+  const partner = { x: 50, y: 88, vx: 0, vy: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+  h.puzzles.update(0.1, [h.actor, partnerActor]);
+  assert.equal(h.player.vx, 0, 'inactive prerequisite suppresses the field');
+  assert.equal(partner.vx, 0);
+  h.puzzles.states.set('rune', true);
+  h.puzzles.update(0.1, [h.actor, partnerActor]);
+  assert.ok(h.player.vx > 0);
+  assert.ok(partner.vx > 0);
+  assert.notEqual(h.player, partner);
+});
+
+test('gravity field definitions reject invalid anchors and unsafe bounds', () => {
+  const puzzles = new PuzzleSystem();
+  assert.throws(() => puzzles.start({
+    id: 'bad-gravity-field',
+    devices: [{ id: 'switch', type: 'toggle' }],
+    gravityFields: [{ id: 'bad', controllerDeviceId: 'switch', x: 0, y: 0, radius: 300, strength: 200 }]
+  }), /Invalid gravity field definition/);
+});
