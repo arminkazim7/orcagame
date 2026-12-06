@@ -186,3 +186,102 @@ test('assist companions reach authored tasks by routing around obstacles', () =>
   for (let frame = 0; frame < 100; frame += 1) h.tick(0.05);
   assert.equal(h.puzzle.states.get('helper-switch'), true, 'companion should reach and activate its authored task');
 });
+
+
+test('glowfish follow an activated lure, detour around obstacles, then rejoin their route', () => {
+  const config = {
+    id: 'lure-school-test',
+    devices: [{ id: 'lure', type: 'activate', x: 230, y: 100, label: 'Glowfish lure' }],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 100, route: [{ x: 450, y: 100 }],
+      lureDeviceId: 'lure', lureRadius: 400, lureArrivalRadius: 20,
+      bounds: { minX: 50, maxX: 500, minY: 40, maxY: 200 },
+      recovery: { x: 100, y: 100 }, obstacles: [{ x: 160, y: 70, w: 40, h: 60 }]
+    }]
+  };
+  const h = makeHarness(config);
+  const school = h.puzzle.schools[0];
+  h.puzzle.states.set('lure', true);
+  for (let frame = 0; frame < 60; frame += 1) {
+    h.tick(0.05);
+    const insideSafetyMargin = school.x > 145 && school.x < 215 && school.y > 55 && school.y < 145;
+    assert.equal(insideSafetyMargin, false, 'school stays outside the obstacle safety margin');
+  }
+  assert.equal(school.lureSatisfied, true, 'school reaches the lure once');
+  assert.ok(h.events.some(event => event.name === 'puzzle.schoolLured'));
+  const lureX = school.x;
+  h.tick(0.1);
+  assert.ok(school.x > lureX, 'school resumes its authored route after visiting the lure');
+});
+
+test('glowfish blend authored current flow without exceeding their speed envelope', () => {
+  const config = {
+    id: 'current-school-test',
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 100, route: [{ x: 350, y: 100 }],
+      currentInfluence: 0.5,
+      bounds: { minX: 50, maxX: 400, minY: 40, maxY: 180 },
+      recovery: { x: 100, y: 100 }
+    }],
+    currents: [{ x: 80, y: 50, w: 160, h: 100, vx: 100, vy: 0 }]
+  };
+  const h = makeHarness(config);
+  h.tick(0.1);
+  assert.ok(h.puzzle.schools[0].x > 110, 'active current increases downstream movement');
+  assert.ok(h.puzzle.schools[0].x <= 113.6, 'combined steering remains inside the 1.35x speed cap');
+});
+
+test('glowfish recover to their safe basin and persist lure progress', () => {
+  const config = {
+    id: 'school-recovery-test',
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 80, route: [{ x: 300, y: 100 }],
+      bounds: { minX: 50, maxX: 350, minY: 40, maxY: 180 },
+      recovery: { x: 100, y: 100 }
+    }]
+  };
+  const h = makeHarness(config);
+  const school = h.puzzle.schools[0];
+  school.x = 400;
+  h.tick(0);
+  assert.deepEqual({ x: school.x, y: school.y }, { x: 100, y: 100 });
+  assert.ok(h.events.some(event => event.name === 'puzzle.schoolRecovered'));
+  school.x = 180; school.y = 110; school.lureSatisfied = true;
+  const snapshot = h.puzzle.serialize();
+  const restored = new PuzzleSystem(); restored.start(config);
+  assert.equal(restored.restore(snapshot), true);
+  assert.deepEqual({ x: restored.schools[0].x, y: restored.schools[0].y, lureSatisfied: restored.schools[0].lureSatisfied },
+    { x: 180, y: 110, lureSatisfied: true });
+  const invalid = { ...snapshot, schools: [{ id: 'school', x: 999, y: 110, lureSatisfied: true }] };
+  assert.throws(() => restored.validateSnapshot(invalid), /Saved glowfish school states/);
+  const legacy = { ...snapshot }; delete legacy.schools;
+  assert.equal(restored.restore(legacy), true);
+  assert.deepEqual({ x: restored.schools[0].x, y: restored.schools[0].y, lureSatisfied: restored.schools[0].lureSatisfied },
+    { x: 100, y: 100, lureSatisfied: false });
+});
+
+test('glowfish school definitions reject invalid lure, obstacle and recovery bounds', () => {
+  const base = {
+    id: 'invalid-school-test',
+    devices: [{ id: 'lure', type: 'activate', x: 100, y: 100 }],
+    schools: [{ id: 'school', x: 100, y: 100, speed: 80, route: [{ x: 200, y: 100 }] }]
+  };
+  assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], lureDeviceId: 'missing' }] }),
+    /Invalid glowfish school/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], lureDeviceId: 'lure' }] }),
+    /Invalid glowfish school/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], obstacles: [{ x: 0, y: 0, w: -1, h: 20 }] }] }),
+    /Invalid glowfish school/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], bounds: { minX: 0, maxX: 50, minY: 0, maxY: 50 } }] }),
+    /Invalid glowfish school/);
+});
+
+test('Spore Gardens authors a lure, bounded glowfish route and obstacle avoidance', () => {
+  const config = PUZZLE_LEVELS[11];
+  const puzzle = new PuzzleSystem();
+  assert.doesNotThrow(() => puzzle.start(config));
+  const school = puzzle.schools.find(item => item.id === 'spore-glowfish');
+  assert.equal(school.lureDeviceId, 'glowfish-lure');
+  assert.ok(school.obstacles.length > 0);
+  assert.ok(school.bounds && school.recovery);
+});
