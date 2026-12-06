@@ -1,0 +1,15 @@
+# Specialist Agent Handoff
+
+- Agent number and module: Step 1 — Current surfing (Levels 1–3)
+- Source files created/modified: `tests/worlds/PuzzleSystem.test.mjs`; `docs/level-design/MECHANIC_BACKLOG.md`; no runtime source changed.
+- Public API (exports, args, return values, events): None changed.
+- Dependencies and expected interfaces: Existing `PuzzleSystem.update(dt, actors)` current-field behaviour and per-player transient flow fields.
+- State fields read: Player position/bounds and current flow/surf fields.
+- State fields this module may mutate: Test fixtures only; runtime state schema unchanged.
+- Setup and usage instructions: Run the focused test from `src/` with `node --experimental-default-type=module --test ../tests/worlds/PuzzleSystem.test.mjs`; then run the repository commands listed below.
+- Test command: Focused `PuzzleSystem.test.mjs`, followed by `npm test`, `npm run check`, and `npm run build` from `src/`.
+- Tests actually executed: None in this environment. A local clone attempt failed because the execution environment could not resolve `github.com`.
+- Passed / failed / not run: Not run locally; GitHub Actions results are pending pull-request creation.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented): Added a co-op regression test asserting both players receive independent surf-flow vectors and that a player leaving the field has its derived flow and multiplier cleared. Test implementation is unverified until CI runs.
+- Known issues and limitations: Browser feel, audio/wake feedback, co-op playthrough and level-transition behaviour have not been browser-tested. Existing runtime implementation was not changed.
+- Integration notes and initialization order: The test drives the existing public `PuzzleSystem.update` API with two actors. No save format, initialization order, gameplay API or co-op ownership behaviour changes.
