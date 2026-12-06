@@ -133,3 +133,70 @@ test('Echo Trial and Convergence beam networks reach every authored prism throug
     );
   }
 });
+
+
+const refractedNetwork = {
+  maxBounces: 2,
+  sources: [{ id: 'white-lamp', x: 0, y: 0, direction: { x: 1, y: 0 }, maxDistance: 500 }],
+  prisms: [{
+    id: 'ice-prism', x: 100, y: 0, radius: 12,
+    outputs: [
+      { angle: -0.25, color: '#62e7ff', intensity: 0.6 },
+      { angle: 0.25, color: '#ffb45e', intensity: 0.4 }
+    ]
+  }],
+  receivers: [
+    { id: 'cyan-receiver', x: 260, y: -42, radius: 18, color: '#62e7ff' },
+    { id: 'amber-receiver', x: 260, y: 42, radius: 18, color: '#ffb45e' }
+  ]
+};
+
+test('a refraction prism deterministically splits a beam into coloured branches', () => {
+  const result = traceLightNetwork(refractedNetwork, new Map());
+  assert.equal(result.segments[0].hitType, 'prism');
+  assert.equal(result.segments[0].hitId, 'ice-prism');
+  assert.equal(result.receivers.map(receiver => receiver.active).filter(Boolean).length, 2);
+  assert.deepEqual(result.segments.filter(segment => segment.hitType === 'receiver').map(segment => segment.color).sort(), ['#62e7ff', '#ffb45e']);
+  assert.deepEqual(result.segments.filter(segment => segment.hitType === 'receiver').map(segment => segment.intensity).sort(), [0.4, 0.6]);
+});
+
+test('a colour-specific receiver rejects the wrong refracted wavelength', () => {
+  const network = {
+    ...refractedNetwork,
+    receivers: [
+      { id: 'cyan-receiver', x: 260, y: -42, radius: 18, color: '#62e7ff' },
+      { id: 'amber-only', x: 260, y: 42, radius: 18, color: '#bd8cff' }
+    ]
+  };
+  const result = traceLightNetwork(network, new Map());
+  assert.deepEqual(result.receivers.map(receiver => receiver.active), [true, false]);
+});
+
+test('solid geometry occludes refracted branches and prism output remains bounded', () => {
+  const wall = { id: 'ice-wall', x: 180, y: -100, w: 12, h: 200 };
+  const result = traceLightNetwork(refractedNetwork, new Map(), [wall]);
+  assert.equal(result.receivers.some(receiver => receiver.active), false);
+  assert.ok(result.segments.every(segment => segment.hitType === 'prism' || segment.hitType === 'obstacle'));
+  const capped = traceLightNetwork({ ...refractedNetwork, maxSegments: 2 }, new Map());
+  assert.ok(capped.segments.length <= 2);
+});
+
+
+test('Arctic Ice Shelf tutorial and capstone route both authored wavelengths through real platforms', () => {
+  for (const number of [13, 15]) {
+    const level = createLevel(number);
+    const network = level.puzzle.lightNetwork;
+    assert.equal(network.prisms.length, 1, `level ${number} authors one refraction prism`);
+    assert.equal(network.prisms[0].outputs.length, 2);
+    const states = new Map(level.puzzle.devices.map(device => [
+      device.id,
+      device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+    ]));
+    for (const mirror of network.mirrors) {
+      states.set(mirror.deviceId, level.puzzle.devices.find(device => device.id === mirror.deviceId).target);
+    }
+    const result = traceLightNetwork(network, states, level.platforms);
+    assert.deepEqual(result.receivers.map(receiver => receiver.active), network.receivers.map(() => true));
+    assert.deepEqual(new Set(result.receivers.map(receiver => receiver.color).filter(Boolean)), new Set(['#62e7ff', '#ffb45e']));
+  }
+});

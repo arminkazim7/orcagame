@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
+import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 
 test('all twenty-one campaign levels use distinct authored-length puzzle levels', () => {
   for (let number = 1; number <= 21; number += 1) {
@@ -84,6 +85,10 @@ test('Pressure Stations uses its authored Hadal layout and valid current network
   for (const current of level.puzzle.currents) {
     assert.ok(level.puzzle.devices.some(item => item.id === current.when.deviceId));
   }
+  const core = level.puzzle.devices.find(item => item.id === 'north-pressure-core');
+  assert.equal(core.pressureReactive, true);
+  assert.ok(level.puzzle.devices.some(item => item.id === 'north-pressure-cradle' && item.linkedObject === core.id));
+  assert.ok(level.puzzle.pressureEmitters.some(emitter => emitter.objectIds.includes(core.id)));
 });
 
 test('Black Smoker Fields defines a valid periodic phase and direct authored layout', () => {
@@ -111,6 +116,8 @@ test('Abyssal Engine uses its authored layout and gates the Hadal Sovereign', ()
   }
   const network = level.puzzle.lightNetwork;
   assert.ok(network.sources.length > 0, 'the engine routes light from authored sources');
+  assert.equal(level.puzzle.pressureRelays.length, 1);
+  assert.equal(level.puzzle.pressureRelays[0].emitterId, level.puzzle.pressureEmitters[0].id);
   for (const mirror of network.mirrors) {
     assert.ok(level.puzzle.devices.some(item => item.id === mirror.deviceId), `mirror ${mirror.deviceId} is a real device`);
   }
@@ -181,6 +188,20 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
       }
       if (plate.requiredCount != null) assert.ok(Number.isInteger(plate.requiredCount) && plate.requiredCount > 0);
     }
+    for (const field of puzzle.magneticFields ?? []) {
+      const controller = byId.get(field.controllerDeviceId);
+      assert.equal(controller?.type, 'polarity', `level ${number} magnetic field ${field.id} uses a polarity controller`);
+      assert.ok(Number.isFinite(field.x) && Number.isFinite(field.y));
+      assert.ok(Number.isFinite(field.radius) && field.radius > 0);
+      assert.ok(Number.isFinite(field.strength) && field.strength > 0);
+      assert.ok(field.objectIds.length > 0);
+      for (const objectId of field.objectIds) {
+        assert.equal(byId.get(objectId)?.pushable, true, `level ${number} magnetic field targets a pushable object`);
+        assert.equal(byId.get(objectId)?.magnetic, true, `level ${number} magnetic field targets a marked magnetic object`);
+      }
+      if (field.when?.deviceId) assert.ok(byId.has(field.when.deviceId));
+      if (field.when?.phaseId) assert.ok(phaseIds.has(field.when.phaseId));
+    }
     for (const item of devices.filter(device => device.pushable)) {
       assert.ok(item.bounds && item.stops?.length >= 2, `level ${number} pushable ${item.id} has bounds and recovery stops`);
     }
@@ -198,6 +219,36 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
         assert.equal(byId.get(receiver.id).type, 'receiver');
         assert.equal(byId.get(receiver.id).external, true);
       }
+      for (const prism of puzzle.lightNetwork.prisms ?? []) {
+        assert.ok(prism.id && Number.isFinite(prism.x) && Number.isFinite(prism.y));
+        assert.ok(Number.isFinite(prism.radius) && prism.radius > 0);
+        assert.ok(prism.outputs.length >= 2 && prism.outputs.length <= 4);
+        for (const output of prism.outputs) {
+          assert.ok(Number.isFinite(output.angle));
+          assert.equal(typeof output.color, 'string');
+        }
+      }
+      for (const prism of puzzle.lightNetwork.prisms ?? []) {
+        assert.ok(prism.id && Number.isFinite(prism.x) && Number.isFinite(prism.y));
+        assert.ok(Number.isFinite(prism.radius) && prism.radius > 0);
+        assert.ok(prism.outputs.length >= 2 && prism.outputs.length <= 4);
+        for (const output of prism.outputs) {
+          assert.ok(Number.isFinite(output.angle));
+          assert.equal(typeof output.color, 'string');
+        }
+      }
+    }
+    for (const emitter of puzzle.pressureEmitters ?? []) {
+      assert.ok(emitter.id && Number.isFinite(emitter.x) && Number.isFinite(emitter.y));
+      assert.ok(['toggle', 'activate'].includes(byId.get(emitter.deviceId)?.type));
+      assert.ok(Number.isFinite(emitter.direction?.x) && Number.isFinite(emitter.direction?.y));
+      assert.ok(Math.hypot(emitter.direction.x, emitter.direction.y) > 0);
+      assert.ok(emitter.range >= 80 && emitter.range <= 1400);
+      assert.ok(emitter.strength >= 40 && emitter.strength <= 360);
+      for (const id of emitter.objectIds ?? []) {
+        assert.equal(byId.get(id)?.pushable, true);
+        assert.equal(byId.get(id)?.pressureReactive, true);
+      }
     }
     for (const gate of puzzle.gates ?? []) {
       assert.ok(gate.id && Number.isFinite(gate.x) && Number.isFinite(gate.y) && gate.w > 0 && gate.h > 0);
@@ -208,9 +259,34 @@ test('all campaign puzzle graphs have valid device, phase, plate and beam refere
       if (condition?.phaseId) assert.ok(phaseIds.has(condition.phaseId), `level ${number} current references phase ${condition.phaseId}`);
       if (condition?.deviceId) assert.ok(byId.has(condition.deviceId), `level ${number} current references device ${condition.deviceId}`);
     }
+    for (const companion of puzzle.companions ?? []) {
+      assert.ok(companion.id && Number.isFinite(companion.x) && Number.isFinite(companion.y));
+      assert.ok(companion.bounds && companion.bounds.minX <= companion.x && companion.bounds.maxX >= companion.x);
+      assert.ok(companion.bounds.minY <= companion.y && companion.bounds.maxY >= companion.y);
+      for (const task of companion.tasks ?? []) {
+        assert.equal(byId.get(task.deviceId)?.type, 'activate', `level ${number} companion task targets an activate device`);
+        assert.equal((puzzle.sequence ?? []).includes(task.deviceId), false, `level ${number} companion task does not bypass an ordered sequence`);
+      }
+    }
     for (const phase of puzzle.phases ?? []) {
       assert.ok(phase.id && Number.isFinite(phase.periodMs) && phase.periodMs > 0);
       assert.ok(Number.isFinite(phase.activeMs) && phase.activeMs >= 0 && phase.activeMs <= phase.periodMs);
+    }
+    for (const emitter of puzzle.pressureEmitters ?? []) {
+      assert.ok(emitter.id && Number.isFinite(emitter.x) && Number.isFinite(emitter.y));
+      assert.ok(['toggle', 'activate'].includes(byId.get(emitter.deviceId)?.type));
+      assert.ok(Number.isFinite(emitter.range) && emitter.range >= 80 && emitter.range <= 1400);
+      assert.ok(Number.isFinite(emitter.strength) && emitter.strength >= 40 && emitter.strength <= 360);
+      for (const objectId of emitter.objectIds ?? []) assert.equal(byId.get(objectId)?.pressureReactive, true);
+      if (emitter.when?.deviceId) assert.ok(byId.has(emitter.when.deviceId));
+      if (emitter.when?.phaseId) assert.ok(phaseIds.has(emitter.when.phaseId));
+    }
+    for (const relay of puzzle.pressureRelays ?? []) {
+      assert.ok(relay.id && Number.isFinite(relay.x) && Number.isFinite(relay.y));
+      assert.ok((puzzle.pressureEmitters ?? []).some(emitter => emitter.id === relay.emitterId));
+      assert.ok(Number.isFinite(relay.range) && relay.range >= 80 && relay.range <= 1000);
+      assert.ok(Number.isFinite(relay.strengthMultiplier ?? 0.8));
+      for (const objectId of relay.objectIds ?? []) assert.equal(byId.get(objectId)?.pressureReactive, true);
     }
   }
 });
@@ -269,4 +345,59 @@ test('all seven Echo Trials and the Convergence finale use independent, valid pu
       for (const receiver of puzzle.lightNetwork.receivers ?? []) assert.equal(byId.get(receiver.id)?.external, true);
     }
   }
+});
+
+
+
+test('all Seven Echoes and the Convergence finale use progression-gated gravity-well puzzles', () => {
+  const stages = Array.from({ length: 7 }, (_, index) => createBonusLevel(index + 1));
+  stages.push(createFinalLevel());
+
+  for (const [index, stage] of stages.entries()) {
+    const puzzle = stage.puzzle;
+    assert.equal(puzzle.magneticFields?.length, 1, `special stage ${index + 1} has one deliberate gravity-well challenge`);
+    const field = puzzle.magneticFields[0];
+    const byId = new Map(puzzle.devices.map(device => [device.id, device]));
+    const runtime = new PuzzleSystem();
+    assert.doesNotThrow(() => runtime.start(puzzle), `special stage ${index + 1} gravity data should validate`);
+
+    const controller = byId.get(field.controllerDeviceId);
+    assert.equal(controller?.type, 'polarity');
+    const requiredPolarity = puzzle.required.find(item => item.deviceId === controller.id);
+    assert.ok([1, 2].includes(requiredPolarity?.value), 'the puzzle requires an explicit attract or repel state');
+
+    assert.ok(field.when?.deviceId, 'the field is gated by the stage progression');
+    assert.equal(byId.has(field.when.deviceId), true, 'the field prerequisite references an authored device');
+    assert.ok(puzzle.required.some(item => item.deviceId === field.when.deviceId && item.value === field.when.value),
+      'the field prerequisite is part of the stage objective');
+
+    assert.equal(field.objectIds.length, 1, 'each stage has one explicit gravity target');
+    const targetId = field.objectIds[0];
+    const target = byId.get(targetId);
+    assert.equal(target?.pushable, true);
+    assert.equal(target?.magnetic, true);
+    assert.equal(puzzle.required.find(item => item.deviceId === targetId)?.value, target?.target,
+      'the gravity target must reach its authored stop');
+    const linkedCradles = puzzle.devices.filter(device => device.type === 'plate' && device.linkedObject === targetId);
+    assert.equal(linkedCradles.length, 1, 'the gravity target has one unambiguous linked cradle');
+    assert.ok(puzzle.required.some(item => item.deviceId === linkedCradles[0].id && item.value === true),
+      'the linked cradle is part of the stage objective');
+  }
+});
+
+
+test('Hadal Depths levels author pressure bursts as distinct from their current lanes', () => {
+  for (const number of [16, 17, 18]) {
+    const puzzle = createLevel(number).puzzle;
+    assert.ok(puzzle.pressureEmitters?.length, `level ${number} should teach or use pressure bursts`);
+    for (const emitter of puzzle.pressureEmitters) {
+      assert.ok(puzzle.devices.some(device => device.id === emitter.deviceId));
+    }
+  }
+  const smoker = createLevel(17).puzzle;
+  assert.equal(smoker.devices.find(device => device.id === 'smoker-core').pressureReactive, true);
+  assert.ok(smoker.pressureEmitters.some(emitter => emitter.objectIds?.includes('smoker-core')));
+  const engine = createLevel(18).puzzle;
+  assert.equal(engine.pressureRelays?.length, 1);
+  assert.equal(engine.pressureRelays[0].emitterId, engine.pressureEmitters[0].id);
 });
