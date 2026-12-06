@@ -1615,10 +1615,12 @@ export class PuzzleSystem {
         : Math.max(target, field.growth - rate * step);
 
       if (field.growth <= 0.05 || (field.entangleStrength ?? 0) <= 0) continue;
+      const grownHeight = field.h * (0.28 + field.growth * 0.72);
+      const grownTop = field.y + field.h - grownHeight;
       for (const actor of actors) {
         const player = actor.player;
         if (!player || player.x >= field.x + field.w || player.x + player.width <= field.x ||
-            player.y >= field.y + field.h || player.y + player.height <= field.y) continue;
+            player.y >= field.y + field.h || player.y + player.height <= grownTop) continue;
         const key = `${field.id}:${actor.index ?? 0}`;
         activeContacts.add(key);
         const damping = Math.exp(-(field.entangleStrength ?? 0.55) * field.growth * step);
@@ -2251,8 +2253,9 @@ export class PuzzleSystem {
     for (const field of this.kelpFields) {
       if (field.growth <= 0.01) continue;
       const growth = field.growth;
-      const flowAngle = Math.atan2(field.flowY ?? 0, field.flowX ?? 0);
-      const lean = Math.max(-0.45, Math.min(0.45, Math.sin(flowAngle) * Math.min(1, Math.hypot(field.flowX ?? 0, field.flowY ?? 0) / 220) * (field.flowResponse ?? 0.65)));
+      const flowMagnitude = Math.hypot(field.flowX ?? 0, field.flowY ?? 0);
+      const lean = Math.max(-0.45, Math.min(0.45,
+        (field.flowX ?? 0) / Math.max(1, flowMagnitude) * Math.min(1, flowMagnitude / 220) * 0.45));
       ctx.save();
       ctx.globalAlpha = 0.35 + growth * 0.6;
       ctx.strokeStyle = '#65cba7'; ctx.fillStyle = '#9be8bd'; ctx.lineWidth = 5;
