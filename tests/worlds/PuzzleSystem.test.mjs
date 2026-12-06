@@ -1505,3 +1505,125 @@ test('Nordic campaign levels author player-directed gravity behind their rune an
     assert.equal(field.when.deviceId, prerequisite);
   }
 });
+
+
+test('thermal fields drive external devices with separate activation and release thresholds', () => {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  const config = {
+    id: 'thermal-hysteresis-test',
+    devices: [{ id: 'frost-relay', type: 'activate', x: 100, y: 100, label: 'Frost relay', external: true }],
+    thermalFields: [{ id: 'frost', x: 0, y: 0, w: 200, h: 200, temperature: -45 }],
+    thermalControls: [{ deviceId: 'frost-relay', mode: 'cold', activateAt: -35, releaseAt: -24 }]
+  };
+  puzzles.start(config);
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('frost-relay'), true);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalThreshold').length, 1);
+  config.thermalFields[0].temperature = -30;
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('frost-relay'), true, 'hysteresis holds state above the release threshold');
+  config.thermalFields[0].temperature = -18;
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('frost-relay'), false);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalThreshold').length, 2);
+});
+
+test('thermal exposure warns after its safe window and clears after leaving and recovering', () => {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  const config = {
+    id: 'thermal-exposure-test',
+    devices: [],
+    thermalFields: [{ id: 'hot-vent', x: 0, y: 0, w: 120, h: 100, temperature: 60,
+      maxExposureMs: 3000, recoveryMs: 3000 }]
+  };
+  puzzles.start(config);
+  const player = { x: 10, y: 10, width: 20, height: 20 };
+  const actor = { index: 0, player };
+  puzzles.update(3.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalExposure').length, 1);
+  player.x = 200;
+  puzzles.update(3.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalRecovered').length, 1);
+});
+
+test('thermal fields and threshold controls reject unsafe or inconsistent definitions', () => {
+  const base = { id: 'invalid-thermal', devices: [] };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, thermalFields: [{ id: 'bad', x: 0, y: 0, w: -1, h: 20, temperature: 20 }]
+  }), /Invalid thermal field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, thermalFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, temperature: 101 }]
+  }), /Invalid thermal field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, devices: [{ id: 'manual', type: 'activate', x: 0, y: 0 }],
+    thermalControls: [{ deviceId: 'manual', mode: 'heat', activateAt: 40, releaseAt: 30 }]
+  }), /Invalid thermal control definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, devices: [{ id: 'relay', type: 'activate', x: 0, y: 0, external: true }],
+    thermalControls: [{ deviceId: 'relay', mode: 'heat', activateAt: 30, releaseAt: 40 }]
+  }), /Invalid thermal control definition/);
+});
+
+test('thermal threshold outputs persist as device state while exposure timers remain transient', () => {
+  const config = {
+    id: 'thermal-save-test',
+    devices: [{ id: 'heat-relay', type: 'activate', x: 50, y: 50, external: true }],
+    thermalFields: [{ id: 'vent', x: 0, y: 0, w: 100, h: 100, temperature: 55, maxExposureMs: 5000 }],
+    thermalControls: [{ deviceId: 'heat-relay', mode: 'heat', activateAt: 40, releaseAt: 28 }]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.update(1 / 60, []);
+  const snapshot = puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(snapshot), true);
+  assert.equal(restored.states.get('heat-relay'), true);
+  assert.equal(restored.thermalExposure.size, 0, 'transient player exposure does not survive a save');
+});
+
+test('Levels 15 and 17 author bounded thermal routes and hysteretic device outputs', () => {
+  for (const level of [15, 17]) {
+    const config = PUZZLE_LEVELS[level];
+    assert.ok(config.thermalFields?.length, `level ${level} authors thermal fields`);
+    assert.ok(config.thermalControls?.length, `level ${level} authors a thermal threshold output`);
+    const puzzle = new PuzzleSystem();
+    puzzle.start(config);
+    assert.ok(puzzle.thermalFields.length <= 8);
+  }
+});
+
+
+test('Level 17 smoker relay follows the hot plume and releases outside the pulse phase', () => {
+  const puzzle = new PuzzleSystem();
+  puzzle.start(PUZZLE_LEVELS[17]);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), false);
+  puzzle.phaseTimes.set('smoker-pulse', 0);
+  puzzle.update(1 / 60, []);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), true,
+    'the relay activates above its heat threshold inside the hot plume');
+  puzzle.phaseTimes.set('smoker-pulse', 2200);
+  puzzle.update(1 / 60, []);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), false,
+    'the relay releases when the plume is inactive');
+});
+
+test('thermal exposure clears when its authored field is switched off', () => {
+  const puzzle = new PuzzleSystem();
+  const config = {
+    id: 'thermal-field-shutdown',
+    devices: [{ id: 'vent-switch', type: 'toggle', x: 0, y: 0 }],
+    thermalFields: [{ id: 'vent', x: 0, y: 0, w: 100, h: 100, temperature: 60,
+      maxExposureMs: 3000, when: { deviceId: 'vent-switch', value: true } }]
+  };
+  puzzle.start(config);
+  puzzle.states.set('vent-switch', true);
+  const actor = { index: 0, player: { x: 10, y: 10, width: 20, height: 20 } };
+  puzzle.update(1, [actor]);
+  assert.equal(puzzle.thermalExposure.has('vent:0'), true);
+  puzzle.states.set('vent-switch', false);
+  puzzle.update(1 / 60, [actor]);
+  assert.equal(puzzle.thermalExposure.has('vent:0'), false);
+});

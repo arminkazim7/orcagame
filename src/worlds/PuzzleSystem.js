@@ -574,6 +574,9 @@ export class PuzzleSystem {
     this.waterSurfaceLevels = new Map();
     this.waterVolumes = [];
     this.pressureFields = [];
+    this.thermalFields = [];
+    this.thermalControls = [];
+    this.thermalExposure = new Map();
   }
 
   start(config = null) {
@@ -587,6 +590,7 @@ export class PuzzleSystem {
     this.pressureObjectVelocities = new Map();
     this.waterObjectVelocities = new Map();
     this.waterSurfaceLevels = new Map();
+    this.thermalExposure = new Map();
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -760,6 +764,35 @@ export class PuzzleSystem {
       return invalid;
     })) throw new TypeError('Invalid pressure field definition');
     this.pressureFields = pressureFields;
+    const thermalFields = config?.thermalFields ?? [];
+    const thermalIds = new Set();
+    if (!Array.isArray(thermalFields) || thermalFields.length > 8 || thermalFields.some(field => {
+      const invalid = !field || typeof field !== 'object' || typeof field.id !== 'string' || !field.id ||
+        thermalIds.has(field.id) || ![field.x, field.y, field.w, field.h, field.temperature].every(Number.isFinite) ||
+        field.w <= 0 || field.h <= 0 || field.temperature < -100 || field.temperature > 100 ||
+        (field.maxExposureMs != null && (!Number.isFinite(field.maxExposureMs) || field.maxExposureMs < 3000 || field.maxExposureMs > 30000)) ||
+        (field.recoveryMs != null && (!Number.isFinite(field.recoveryMs) || field.recoveryMs < 500 || field.recoveryMs > 15000)) ||
+        (field.label != null && (typeof field.label !== 'string' || field.label.length > 48)) ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId));
+      if (!invalid) thermalIds.add(field.id);
+      return invalid;
+    })) throw new TypeError('Invalid thermal field definition');
+    this.thermalFields = thermalFields;
+    const thermalControls = config?.thermalControls ?? [];
+    const thermalControlIds = new Set();
+    if (!Array.isArray(thermalControls) || thermalControls.length > 16 || thermalControls.some(control => {
+      const device = control && deviceById.get(control.deviceId);
+      const invalid = !control || typeof control !== 'object' || !device || !device.external ||
+        !['activate', 'toggle'].includes(device.type) || thermalControlIds.has(control.deviceId) ||
+        !['heat', 'cold'].includes(control.mode) ||
+        !Number.isFinite(control.activateAt) || !Number.isFinite(control.releaseAt) ||
+        (control.mode === 'heat' ? control.releaseAt > control.activateAt : control.releaseAt < control.activateAt) ||
+        Math.abs(control.activateAt) > 100 || Math.abs(control.releaseAt) > 100;
+      if (!invalid) thermalControlIds.add(control.deviceId);
+      return invalid;
+    })) throw new TypeError('Invalid thermal control definition');
+    this.thermalControls = thermalControls;
 
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
@@ -944,6 +977,7 @@ export class PuzzleSystem {
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
     }
     this.elapsedMs += dt * 1000;
+    this.#updateThermal(dt, actors);
     this.echoTraces = this.echoTraces.map(trace => ({ ...trace, remainingMs: trace.remainingMs - dt * 1000 })).filter(trace => trace.remainingMs > 0);
     for (const item of this.devices) {
       item.revealMs = Math.max(0, item.revealMs - dt * 1000);
@@ -1524,6 +1558,76 @@ export class PuzzleSystem {
     }
   }
 
+  #temperatureAt(x, y) {
+    let temperature = 0;
+    for (const field of this.thermalFields) {
+      if (!this.#conditionMet(field.when) || x < field.x || x > field.x + field.w ||
+          y < field.y || y > field.y + field.h) continue;
+      temperature += field.temperature;
+    }
+    return Math.max(-100, Math.min(100, temperature));
+  }
+
+  #updateThermal(dt, actors = []) {
+    for (const control of this.thermalControls) {
+      const device = this.deviceById.get(control.deviceId);
+      const position = this.#position(device);
+      const temperature = this.#temperatureAt(position.x, position.y);
+      const wasActive = this.states.get(device.id) === true;
+      const active = control.mode === 'heat'
+        ? (wasActive ? temperature >= control.releaseAt : temperature >= control.activateAt)
+        : (wasActive ? temperature <= control.releaseAt : temperature <= control.activateAt);
+      if (active !== wasActive) {
+        this.states.set(device.id, active);
+        this.events?.emit?.('puzzle.thermalThreshold', {
+          puzzleId: this.config.id, deviceId: device.id, active, temperature, mode: control.mode
+        });
+        this.#refreshCompletion(true);
+      }
+    }
+
+    for (const field of this.thermalFields) {
+      if (!this.#conditionMet(field.when)) {
+        for (const key of this.thermalExposure.keys()) if (key.startsWith(`${field.id}:`)) this.thermalExposure.delete(key);
+        continue;
+      }
+      if (field.maxExposureMs == null) continue;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player) continue;
+        const overlaps = player.x < field.x + field.w && player.x + player.width > field.x &&
+          player.y < field.y + field.h && player.y + player.height > field.y;
+        const key = `${field.id}:${actor.index ?? 0}`;
+        const prior = this.thermalExposure.get(key) ?? { elapsedMs: 0, warned: false };
+        if (overlaps) {
+          prior.elapsedMs = Math.min(field.maxExposureMs, prior.elapsedMs + dt * 1000);
+          if (!prior.warned && prior.elapsedMs >= field.maxExposureMs) {
+            prior.warned = true;
+            const warning = {
+              puzzleId: this.config.id, fieldId: field.id, actorIndex: actor.index ?? 0,
+              temperature: field.temperature, message: 'Thermal exposure limit reached — leave the field to recover.'
+            };
+            this.events?.emit?.('puzzle.thermalExposure', warning);
+            this.events?.emit?.('puzzle.hint', warning);
+          }
+          this.thermalExposure.set(key, prior);
+        } else if (prior.elapsedMs > 0) {
+          const recoveryRate = (field.maxExposureMs / (field.recoveryMs ?? 4000)) * dt * 1000;
+          prior.elapsedMs = Math.max(0, prior.elapsedMs - recoveryRate);
+          if (prior.elapsedMs === 0) {
+            if (prior.warned) {
+              const recovery = { puzzleId: this.config.id, fieldId: field.id, actorIndex: actor.index ?? 0,
+                message: 'Thermal exposure recovered.' };
+              this.events?.emit?.('puzzle.thermalRecovered', recovery);
+              this.events?.emit?.('puzzle.hint', recovery);
+            }
+            this.thermalExposure.delete(key);
+          } else this.thermalExposure.set(key, prior);
+        }
+      }
+    }
+  }
+
   #applyWaterVolumes(dt, actors = []) {
     const step = Math.max(0, Math.min(dt, 0.05));
     for (const volume of this.waterVolumes ?? []) {
@@ -1804,6 +1908,7 @@ export class PuzzleSystem {
     ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.waterSurfaceLevels = new Map(this.waterVolumes.map(volume => [volume.id, snapshot.waterLevels?.[volume.id] ?? volume.surfaceY]));
+    this.thermalExposure.clear();
     this.waterObjectVelocities.clear();
     this.pressureCooldowns.clear();
     this.pressureWarnings.clear();
@@ -1875,6 +1980,23 @@ export class PuzzleSystem {
       ctx.beginPath(); ctx.moveTo(volume.x, surfaceY); ctx.lineTo(volume.x + volume.w, surfaceY); ctx.stroke();
       ctx.fillStyle = '#d9f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(moving ? (target < surfaceY ? 'WATER RISING' : 'WATER FALLING') : active ? 'HIGH WATER' : 'LOW WATER', volume.x + volume.w / 2, surfaceY - 10);
+      ctx.restore();
+    }
+    for (const field of this.thermalFields ?? []) {
+      const active = this.#conditionMet(field.when);
+      const hot = field.temperature >= 0;
+      const color = hot ? '#ffb36b' : '#8ddfff';
+      ctx.save();
+      ctx.globalAlpha = active ? 0.16 : 0.045;
+      ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.fillRect(field.x, field.y, field.w, field.h);
+      ctx.globalAlpha = active ? 0.72 : 0.18;
+      ctx.setLineDash([9, 7]); ctx.strokeRect(field.x, field.y, field.w, field.h); ctx.setLineDash([]);
+      ctx.globalAlpha = active ? 0.95 : 0.45;
+      ctx.fillStyle = hot ? '#ffe0bd' : '#d8f5ff';
+      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`${field.label ?? (hot ? 'THERMAL VENT' : 'FROST FIELD')} · ${field.temperature > 0 ? '+' : ''}${field.temperature}°`,
+        field.x + field.w / 2, field.y - 9);
       ctx.restore();
     }
     for (const field of this.pressureFields ?? []) {
