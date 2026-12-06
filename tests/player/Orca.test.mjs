@@ -260,3 +260,24 @@ test('size upgrade collected while shield is active preserves both effects', () 
   assert.equal(o.sizeScale, 1.4);
   assert.equal(o.protectionHits, 0);
 });
+
+
+test('current surfing emits one feedback event on entry, not on every swimming frame', () => {
+  const events = [];
+  const o = new Orca({ onEvent: (name, data) => events.push([name, data]) });
+  o.currentFlowX = 100;
+  o.currentSurfMultiplier = 1.2;
+
+  step(o, { ArrowRight: true }, [], 3);
+  assert.equal(events.filter(([name]) => name === 'player.currentSurfStarted').length, 1);
+  const event = events.find(([name]) => name === 'player.currentSurfStarted');
+  assert.equal(event[1].flowX, 100);
+  assert.equal(event[1].flowY, 0);
+
+  o.currentSurfMultiplier = 1;
+  step(o, { ArrowRight: true }, [], 1);
+  o.currentSurfMultiplier = 1.2;
+  step(o, { ArrowRight: true }, [], 1);
+  assert.equal(events.filter(([name]) => name === 'player.currentSurfStarted').length, 2,
+    're-entering a surf state emits a fresh cue');
+});
