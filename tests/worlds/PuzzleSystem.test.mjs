@@ -64,16 +64,23 @@ test('authored boss stations open a shared timed weakpoint window after puzzle c
   const partnerControls = { interact: true, isDown(action) { return this[action] === true; } };
   const partner = { x: 185, y: 0, width: 30, height: 24 };
   const partnerActor = { index: 1, player: partner, input: partnerControls };
-  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
-  assert.equal(h.puzzles.bossWindowMs, 1800);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  assert.equal(h.puzzles.bossWindowMs, 0, 'stations reject activation during attack telegraphs');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /finish its attack/.test(event.payload.message)));
+  partnerControls.interact = false;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  partnerControls.interact = true;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'recovery', remainingMs: 900 });
+  assert.equal(h.puzzles.bossWindowMs, 900, 'exposure is capped by the remaining safe recovery window');
   assert.equal(h.events.find(event => event.name === 'boss.stationActivated')?.payload.actorIndex, 1,
     'either co-op player may activate the shared station');
   assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1);
   assert.equal(h.events.filter(event => event.name === 'boss.weakpointExposed').length, 1);
   partnerControls.interact = false;
-  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  assert.equal(h.puzzles.bossWindowMs, 0, 'the weak point closes immediately when the boss leaves recovery');
   partnerControls.interact = true;
-  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'recovery', remainingMs: 900 });
   assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1,
     'the cooldown is shared and prevents a second player from retriggering the station');
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /recharging/.test(event.payload.message)));
@@ -91,8 +98,11 @@ test('boss station definitions are bounded and all four campaign guardian rooms 
     id: 'invalid-boss-station', devices: [],
     bossStation: { x: 0, y: 0, radius: 500 }
   }), /Invalid boss station/);
-  for (const level of [12, 15, 18, 21]) {
+  const guardians = new Map([[12, 'kelp-guardian'], [15, 'ice-leviathan'], [18, 'hadal-sovereign'], [21, 'frost-jotunn']]);
+  for (const [level, bossId] of guardians) {
     assert.ok(PUZZLE_LEVELS[level]?.bossStation, `level ${level} authors a guardian station`);
+    assert.equal(PUZZLE_LEVELS[level].bossStation.bossId, bossId, `level ${level} binds its station to the matching guardian`);
+    assert.deepEqual(PUZZLE_LEVELS[level].bossStation.safeStates, ['recovery']);
   }
 });
 
@@ -112,6 +122,21 @@ test('boss phase changes emit a hook and persist the phase across encounter save
   const encounters = new EncounterSystem(bus);
   const bossId = Object.keys(BOSS_DEFS)[0];
   const boss = encounters.spawnBoss({ bossId, arena: { x: 0, y: 0, w: 800, h: 600 } });
+  assert.equal(encounters.getBossCombatState(bossId).state, 'recovery');
+  const combatWorld = {
+    player: { x: 80, y: 80, w: 30, h: 24 }, players: [],
+    platforms: [], bounds: { w: 800, h: 600 }, playerProjectiles: [], bossVulnerable: true
+  };
+  encounters.updateBoss(1 / 60, combatWorld);
+  boss.dashState = { phase: 'telegraph', timer: 0.5 };
+  encounters.updateBoss(1 / 60, combatWorld);
+  assert.equal(encounters.getBossCombatState(bossId).state, 'telegraph');
+  boss.dashState = null;
+  boss.attackTimer = 1.5;
+  encounters.updateBoss(1 / 60, combatWorld);
+  assert.equal(encounters.getBossCombatState(bossId).state, 'recovery');
+  assert.ok(events.some(event => event.name === 'boss.combatStateChanged' && event.payload.state === 'telegraph'));
+  assert.ok(events.some(event => event.name === 'boss.combatStateChanged' && event.payload.state === 'recovery'));
   encounters.damageBoss(boss, boss.maxHealth / 2);
   const transition = events.find(event => event.name === 'boss.phaseChanged');
   assert.deepEqual(
