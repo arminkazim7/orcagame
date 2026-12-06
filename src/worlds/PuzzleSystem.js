@@ -577,6 +577,8 @@ export class PuzzleSystem {
     this.thermalFields = [];
     this.thermalControls = [];
     this.thermalExposure = new Map();
+    this.kelpFields = [];
+    this.kelpContacts = new Set();
   }
 
   start(config = null) {
@@ -591,6 +593,7 @@ export class PuzzleSystem {
     this.waterObjectVelocities = new Map();
     this.waterSurfaceLevels = new Map();
     this.thermalExposure = new Map();
+    this.kelpContacts = new Set();
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -745,6 +748,27 @@ export class PuzzleSystem {
     })) throw new TypeError('Invalid water volume definition');
     this.waterVolumes = waterVolumes;
     this.waterSurfaceLevels = new Map(waterVolumes.map(volume => [volume.id, volume.surfaceY]));
+
+    const kelpFields = config?.kelpFields ?? [];
+    const kelpIds = new Set();
+    if (!Array.isArray(kelpFields) || kelpFields.length > 8 || kelpFields.some(field => {
+      const gate = field?.gate;
+      const invalid = !field || typeof field !== 'object' || typeof field.id !== 'string' || !field.id || kelpIds.has(field.id) ||
+        ![field.x, field.y, field.w, field.h].every(Number.isFinite) || field.w <= 0 || field.h <= 0 ||
+        !Number.isFinite(field.growthRate ?? 0.7) || (field.growthRate ?? 0.7) < 0.05 || (field.growthRate ?? 0.7) > 2 ||
+        !Number.isFinite(field.initialGrowth ?? 0) || (field.initialGrowth ?? 0) < 0 || (field.initialGrowth ?? 0) > 1 ||
+        !Number.isFinite(field.entangleStrength ?? 0.55) || (field.entangleStrength ?? 0.55) < 0 || (field.entangleStrength ?? 0.55) > 1.5 ||
+        !Number.isFinite(field.flowResponse ?? 0.65) || (field.flowResponse ?? 0.65) < 0 || (field.flowResponse ?? 0.65) > 1 ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId)) ||
+        (field.gate != null && (!gate || ![gate.x, gate.y, gate.w, gate.h].every(Number.isFinite) || gate.w <= 0 || gate.h <= 0 ||
+          !Number.isFinite(field.gateThreshold ?? 0.92) || (field.gateThreshold ?? 0.92) < 0.5 || (field.gateThreshold ?? 0.92) > 1));
+      if (!invalid) kelpIds.add(field.id);
+      return invalid;
+    })) throw new TypeError('Invalid kelp field definition');
+    this.kelpFields = kelpFields.map(field => ({
+      ...field, growth: field.initialGrowth ?? 0, flowX: 0, flowY: 0
+    }));
 
     const pressureFields = config?.pressureFields ?? [];
     const pressureFieldIds = new Set();
@@ -982,6 +1006,7 @@ export class PuzzleSystem {
     }
     this.elapsedMs += dt * 1000;
     this.#updateThermal(dt, actors);
+    this.#updateKelpFields(dt, actors);
     this.echoTraces = this.echoTraces.map(trace => ({ ...trace, remainingMs: trace.remainingMs - dt * 1000 })).filter(trace => trace.remainingMs > 0);
     for (const item of this.devices) {
       item.revealMs = Math.max(0, item.revealMs - dt * 1000);
@@ -1562,6 +1587,60 @@ export class PuzzleSystem {
     }
   }
 
+  #updateKelpFields(dt, actors = []) {
+    const step = Math.max(0, Math.min(dt, 0.1));
+    const activeContacts = new Set();
+    for (const field of this.kelpFields) {
+      const centreX = field.x + field.w / 2, centreY = field.y + field.h / 2;
+      let flowX = 0, flowY = 0;
+      for (const current of this.config.currents ?? []) {
+        if (!this.#conditionMet(current.when) || centreX < current.x || centreX > current.x + current.w ||
+            centreY < current.y || centreY > current.y + current.h) continue;
+        flowX += current.vx ?? 0; flowY += current.vy ?? 0;
+      }
+      for (const pressure of this.pressureFields ?? []) {
+        if (!this.#conditionMet(pressure.when) || centreX < pressure.x || centreX > pressure.x + pressure.w ||
+            centreY < pressure.y || centreY > pressure.y + pressure.h) continue;
+        flowX += pressure.vx ?? 0; flowY += pressure.vy ?? 0;
+      }
+      const flowMagnitude = Math.hypot(flowX, flowY);
+      if (flowMagnitude > 320) { flowX *= 320 / flowMagnitude; flowY *= 320 / flowMagnitude; }
+      field.flowX = flowX * (field.flowResponse ?? 0.65);
+      field.flowY = flowY * (field.flowResponse ?? 0.65);
+      const target = this.#conditionMet(field.when) ? 1 : 0;
+      const flowBoost = Math.min(0.35, flowMagnitude / 320 * 0.35 * (field.flowResponse ?? 0.65));
+      const rate = (field.growthRate ?? 0.7) * (1 + flowBoost);
+      field.growth = target > field.growth
+        ? Math.min(target, field.growth + rate * step)
+        : Math.max(target, field.growth - rate * step);
+
+      if (field.growth <= 0.05 || (field.entangleStrength ?? 0) <= 0) continue;
+      const grownHeight = field.h * (0.28 + field.growth * 0.72);
+      const grownTop = field.y + field.h - grownHeight;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player || player.x >= field.x + field.w || player.x + player.width <= field.x ||
+            player.y >= field.y + field.h || player.y + player.height <= grownTop) continue;
+        const key = `${field.id}:${actor.index ?? 0}`;
+        activeContacts.add(key);
+        const damping = Math.exp(-(field.entangleStrength ?? 0.55) * field.growth * step);
+        player.vx *= damping;
+        player.vy *= damping;
+        if (!this.kelpContacts.has(key)) this.events?.emit?.('puzzle.kelpEntangled', {
+          puzzleId: this.config.id, fieldId: field.id, playerIndex: actor.index ?? 0, growth: field.growth
+        });
+      }
+    }
+    for (const key of this.kelpContacts) {
+      if (activeContacts.has(key)) continue;
+      const separator = key.lastIndexOf(':');
+      this.events?.emit?.('puzzle.kelpFreed', {
+        puzzleId: this.config.id, fieldId: key.slice(0, separator), playerIndex: Number(key.slice(separator + 1))
+      });
+    }
+    this.kelpContacts = activeContacts;
+  }
+
   #temperatureAt(x, y) {
     let temperature = 0;
     for (const field of this.thermalFields) {
@@ -1845,7 +1924,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -1871,6 +1950,14 @@ export class PuzzleSystem {
           const level = waterLevels[volume.id];
           return level == null ? false : !Number.isFinite(level) || level < volume.y || level > volume.y + volume.h;
         })) throw new TypeError('Saved water levels do not match the active puzzle');
+    const kelpDefinitions = this.kelpFields ?? [];
+    const kelpGrowth = snapshot.kelpGrowth ?? {};
+    const kelpGrowthKeys = Object.keys(kelpGrowth);
+    if ((snapshot.kelpGrowth != null && (typeof snapshot.kelpGrowth !== 'object' || Array.isArray(snapshot.kelpGrowth) ||
+        kelpGrowthKeys.length !== kelpDefinitions.length || kelpGrowthKeys.some(id => !kelpDefinitions.some(field => field.id === id)))) ||
+        (snapshot.kelpGrowth != null && kelpDefinitions.some(field => !Number.isFinite(kelpGrowth[field.id]) || kelpGrowth[field.id] < 0 || kelpGrowth[field.id] > 1))) {
+      throw new TypeError('Saved kelp growth does not match the active puzzle');
+    }
     const phaseDefinitions = this.config.phases ?? [];
     const phaseKeys = Object.keys(snapshot.phases ?? {});
     if ((phaseDefinitions.length && (!snapshot.phases || typeof snapshot.phases !== 'object' || phaseKeys.length !== phaseDefinitions.length)) ||
@@ -1949,6 +2036,11 @@ export class PuzzleSystem {
     ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
     this.waterSurfaceLevels = new Map(this.waterVolumes.map(volume => [volume.id, snapshot.waterLevels?.[volume.id] ?? volume.surfaceY]));
+    for (const field of this.kelpFields) {
+      field.growth = snapshot.kelpGrowth?.[field.id] ?? field.initialGrowth ?? 0;
+      field.flowX = 0; field.flowY = 0;
+    }
+    this.kelpContacts.clear();
     this.thermalExposure.clear();
     this.waterObjectVelocities.clear();
     this.pressureCooldowns.clear();
@@ -2157,6 +2249,34 @@ export class PuzzleSystem {
       ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-25, -8); ctx.lineTo(-25, 8); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#163d38'; ctx.beginPath(); ctx.arc(8, -3, 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    for (const field of this.kelpFields) {
+      if (field.growth <= 0.01) continue;
+      const growth = field.growth;
+      const flowMagnitude = Math.hypot(field.flowX ?? 0, field.flowY ?? 0);
+      const lean = Math.max(-0.45, Math.min(0.45,
+        (field.flowX ?? 0) / Math.max(1, flowMagnitude) * Math.min(1, flowMagnitude / 220) * 0.45));
+      ctx.save();
+      ctx.globalAlpha = 0.35 + growth * 0.6;
+      ctx.strokeStyle = '#65cba7'; ctx.fillStyle = '#9be8bd'; ctx.lineWidth = 5;
+      const blades = Math.max(3, Math.min(9, Math.floor(field.w / 24)));
+      for (let index = 0; index < blades; index += 1) {
+        const baseX = field.x + (index + 0.5) * field.w / blades;
+        const baseY = field.y + field.h;
+        const height = field.h * (0.28 + growth * 0.72) * (0.72 + (index % 3) * 0.12);
+        const tipX = baseX + lean * height;
+        const tipY = baseY - height;
+        ctx.beginPath(); ctx.moveTo(baseX, baseY);
+        ctx.quadraticCurveTo(baseX - lean * height * 0.3, baseY - height * 0.58, tipX, tipY);
+        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(tipX, tipY + 9, 5, 11, lean, 0, Math.PI * 2); ctx.fill();
+      }
+      if (field.gate && growth >= (field.gateThreshold ?? 0.92)) {
+        ctx.globalAlpha = 0.75;
+        ctx.strokeStyle = '#b7f1c8'; ctx.lineWidth = 4; ctx.setLineDash([7, 5]);
+        ctx.strokeRect(field.gate.x, field.gate.y, field.gate.w, field.gate.h);
+      }
+      ctx.restore();
     }
     for (const school of this.schools) {
       ctx.save(); ctx.translate(school.x, school.y); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
