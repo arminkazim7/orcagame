@@ -653,6 +653,7 @@ export class PuzzleSystem {
     )) {
       throw new TypeError('Invalid current surfing definition');
     }
+    const deviceById = this.deviceById;
     const waterVolumes = config?.waterVolumes ?? [];
     const waterIds = new Set();
     if (!Array.isArray(waterVolumes) || waterVolumes.length > 8 || waterVolumes.some(volume => {
@@ -695,7 +696,6 @@ export class PuzzleSystem {
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
-    const deviceById = this.deviceById;
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
       if ((plate.linkedObject && plate.linkedObjects) ||
