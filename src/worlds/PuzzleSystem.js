@@ -1,4 +1,48 @@
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
+const segmentIntersectsRect = (from, to, rect) => {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, from.x - rect.x], [dx, rect.x + rect.w - from.x], [-dy, from.y - rect.y], [dy, rect.y + rect.h - from.y]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
+};
+
+const companionWaypoint = (companion, target) => {
+  const obstacles = (companion.obstacles ?? []).map(rect => ({
+    x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30
+  }));
+  const blocked = (from, to) => obstacles.some(rect => segmentIntersectsRect(from, to, rect));
+  for (const obstacle of obstacles) {
+    if (!segmentIntersectsRect(companion, target, obstacle)) continue;
+    const left = obstacle.x - 1, right = obstacle.x + obstacle.w + 1;
+    const top = obstacle.y - 1, bottom = obstacle.y + obstacle.h + 1;
+    const topLeft = { x: left, y: top }, topRight = { x: right, y: top };
+    const bottomLeft = { x: left, y: bottom }, bottomRight = { x: right, y: bottom };
+    const routes = [
+      [topLeft, topRight], [bottomLeft, bottomRight],
+      [topLeft, bottomLeft], [topRight, bottomRight]
+    ].filter(route => {
+      const points = [companion, ...route, target];
+      return points.slice(1).every((point, index) => !blocked(points[index], point));
+    });
+    if (!routes.length) return companion;
+    routes.sort((a, b) => {
+      const length = route => {
+        const points = [companion, ...route, target];
+        return points.slice(1).reduce((sum, point, index) =>
+          sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
+      };
+      return length(a) - length(b);
+    });
+    return routes[0].find(point => Math.hypot(point.x - companion.x, point.y - companion.y) > 16) ?? target;
+  }
+  return target;
+};
 const BOOLEAN_DEVICE_TYPES = new Set(['toggle', 'activate', 'plate', 'receiver']);
 const defaultDeviceState = device => device.initial ?? (BOOLEAN_DEVICE_TYPES.has(device.type) ? false : 0);
 const validState = (device, value) => {
@@ -549,6 +593,10 @@ export class PuzzleSystem {
         !Number.isFinite(companion.commandRadius ?? 100) || (companion.commandRadius ?? 100) < 40 || (companion.commandRadius ?? 100) > 180 ||
         !Number.isFinite(companion.recoverDistance ?? 1200) || (companion.recoverDistance ?? 1200) < 300 || (companion.recoverDistance ?? 1200) > 3000 ||
         !companion.bounds || !['minX','maxX','minY','maxY'].every(key => Number.isFinite(companion.bounds[key])) ||
+        (companion.obstacles != null && (!Array.isArray(companion.obstacles) || companion.obstacles.length > 16 || companion.obstacles.some(rect =>
+          !rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.y) || !Number.isFinite(rect.w) || rect.w <= 0 ||
+          !Number.isFinite(rect.h) || rect.h <= 0
+        ))) ||
         companion.bounds.minX > companion.bounds.maxX || companion.bounds.minY > companion.bounds.maxY ||
         companion.bounds.minX > companion.x || companion.bounds.maxX < companion.x || companion.bounds.minY > companion.y || companion.bounds.maxY < companion.y ||
         !Array.isArray(companion.tasks) || companion.tasks.length > 8 || companion.tasks.some(task => {
@@ -878,6 +926,7 @@ export class PuzzleSystem {
       if (!target) continue;
       target.x = Math.max(companion.bounds.minX, Math.min(companion.bounds.maxX, target.x));
       target.y = Math.max(companion.bounds.minY, Math.min(companion.bounds.maxY, target.y));
+      target = companionWaypoint(companion, target);
       const dx = target.x - companion.x, dy = target.y - companion.y, length = Math.hypot(dx, dy);
       const step = companion.speed * Math.max(0, Math.min(dt, 0.1));
       if (length <= step || length < 1) { companion.x = target.x; companion.y = target.y; }

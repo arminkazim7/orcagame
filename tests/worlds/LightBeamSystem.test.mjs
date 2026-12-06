@@ -200,3 +200,31 @@ test('Arctic Ice Shelf tutorial and capstone route both authored wavelengths thr
     assert.deepEqual(new Set(result.receivers.map(receiver => receiver.color).filter(Boolean)), new Set(['#62e7ff', '#ffb45e']));
   }
 });
+
+
+test('Drifting Ice optional refraction challenge splits cyan and amber beams after mirror alignment', () => {
+  const level = createLevel(14);
+  const network = level.puzzle.lightNetwork;
+  assert.ok(network, 'Level 14 authors a separate optional refraction network');
+  assert.equal(level.puzzle.required.some(item =>
+    ['refraction-mirror', 'ice-cyan-receiver', 'ice-amber-receiver'].includes(item.deviceId)
+  ), false, 'the side challenge is not part of mandatory floe progression');
+
+  const states = new Map(level.puzzle.devices.map(device => [
+    device.id,
+    device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+  ]));
+  const system = new LightBeamSystem();
+  system.configure(network, level.platforms);
+
+  let result = system.update(states);
+  assert.deepEqual(result.receivers.map(receiver => receiver.active), [false, false],
+    'the optional mirror starts misaligned and both colour receivers stay dark');
+
+  states.set('refraction-mirror', 1);
+  result = system.update(states);
+  assert.deepEqual(result.receivers.map(receiver => receiver.active), [true, true],
+    'the prism sends cyan and amber branches to their matching receivers');
+  assert.deepEqual(result.segments.filter(segment => segment.hitType === 'receiver').map(segment => segment.color),
+    ['#62e7ff', '#ffb45e']);
+});
