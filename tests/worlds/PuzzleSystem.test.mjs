@@ -502,7 +502,8 @@ test('campaign water and pressure field definitions are present only in the auth
   for (const level of [14, 16, 18]) {
     assert.ok(PUZZLE_LEVELS[level].waterVolumes?.length, `level ${level} authors a bounded water volume`);
     assert.ok(PUZZLE_LEVELS[level].waterVolumes.every(volume => Number.isFinite(volume.surfaceY) && Number.isFinite(volume.activeSurfaceY)));
-    assert.ok(PUZZLE_LEVELS[level].pressureFields?.length, `level ${level} authors sustained pressure fields`);
+    if (level === 14) assert.equal(PUZZLE_LEVELS[level].pressureFields?.length ?? 0, 0, 'level 14 uses water level and current routing without a pressure jet');
+    else assert.ok(PUZZLE_LEVELS[level].pressureFields?.length, `level ${level} authors sustained pressure fields`);
   }
 });
 
