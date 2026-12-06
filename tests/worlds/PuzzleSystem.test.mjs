@@ -652,6 +652,21 @@ test('ice floes resolve platform contact, stay inside bounds and recover from in
   assert.equal(motion.vx, 0);
 });
 
+test('ice floes separate from one another instead of occupying the same space', () => {
+  const config = {
+    id: 'ice-floe-pair-collision',
+    devices: [
+      { id: 'a', type: 'move', x: 70, y: 70, pushable: true, w: 58, h: 48, bounds: { minX: 20, maxX: 160, minY: 20, maxY: 160 }, stops: [{ x: 70, y: 70 }] },
+      { id: 'b', type: 'move', x: 70, y: 70, pushable: true, w: 58, h: 48, bounds: { minX: 20, maxX: 160, minY: 20, maxY: 160 }, stops: [{ x: 70, y: 70 }] }
+    ],
+    iceFloes: [{ id: 'a', gravity: 0, drag: 0 }, { id: 'b', gravity: 0, drag: 0 }]
+  };
+  const puzzles = new PuzzleSystem(); puzzles.start(config);
+  puzzles.update(1 / 60, [], null, [], []);
+  const a = puzzles.objectPositions.get('a'), b = puzzles.objectPositions.get('b');
+  assert.ok(Math.abs(a.y - b.y) >= 48, 'overlapping floes are separated along their shallowest overlap axis');
+});
+
 test('ice floe definitions and saved orientation reject unknown, duplicate or unbounded data', () => {
   const base = { id: 'ice-floe-validation', devices: [{ id: 'floe', type: 'move', x: 50, y: 50, pushable: true,
     bounds: { minX: 0, maxX: 100, minY: 0, maxY: 100 } }] };
