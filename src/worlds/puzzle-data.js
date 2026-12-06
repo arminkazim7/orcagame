@@ -990,7 +990,7 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('coral-crown-mirror', 'rotate', 4100, 330, 'Focus the coral crown mirror', { target: 2, requiresDevices: [{ deviceId: 'tidal-vane', value: 1 }], blockedHint: 'Turn the tidal vane to feed the crown mirror.' }),
       device('coral-echo-prism', 'receiver', 4620, 330, 'Coral echo prism', { external: true }),
       device('tidal-gravity-anchor', 'polarity', 1100, 220, 'Switch the tidal gravity anchor'),
-      device('tidal-gravity-pearl', 'move', 700, 345, 'Draw the pearl into the gravity cradle', { positions: 2, target: 1, pushable: true, magnetic: true, w: 48, h: 38, bounds: { minX: 650, maxX: 1100, minY: 300, maxY: 420 }, stops: [{ x: 700, y: 345 }, { x: 1050, y: 345 }] }),
+      device('tidal-gravity-pearl', 'move', 700, 345, 'Draw the pearl into the gravity cradle', { positions: 2, target: 1, pushable: true, magnetic: true, requiresDevices: [{ deviceId: 'tidal-vane', value: 1 }], blockedHint: 'Turn the tidal vane before using the gravity pearl.', w: 48, h: 38, bounds: { minX: 650, maxX: 1100, minY: 300, maxY: 420 }, stops: [{ x: 700, y: 345 }, { x: 1050, y: 345 }] }),
       device('tidal-gravity-cradle', 'plate', 1050, 345, 'Tidal gravity cradle', { w: 104, h: 50, linkedObject: 'tidal-gravity-pearl' })
     ],
     lightNetwork: {
@@ -1050,7 +1050,7 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('void-signature-c', 'activate', 3650, 330, 'Final hidden void signature', { hidden: true, requiresDevices: [{ deviceId: 'void-signature-b', value: true }], blockedHint: 'Find and activate the second void signature before the final one.' }),
       device('void-heart-anchor', 'activate', 4310, 330, 'Bind the void heart', { requiresSequence: true, requiresDevices: [{ deviceId: 'void-signature-c', value: true }], blockedHint: 'Track all three signatures in order before binding the void heart.' }),
       device('void-gravity-anchor', 'polarity', 3900, 220, 'Tune the void gravity anchor'),
-      device('void-orbit-shard', 'move', 3700, 345, 'Draw the orbit shard into its cradle', { positions: 2, target: 1, pushable: true, magnetic: true, w: 50, h: 40, bounds: { minX: 3650, maxX: 4150, minY: 300, maxY: 420 }, stops: [{ x: 3700, y: 345 }, { x: 4100, y: 345 }] }),
+      device('void-orbit-shard', 'move', 3700, 345, 'Draw the orbit shard into its cradle', { positions: 2, target: 1, pushable: true, magnetic: true, requiresDevices: [{ deviceId: 'void-heart-anchor', value: true }], blockedHint: 'Bind the void heart before moving its orbit shard.', w: 50, h: 40, bounds: { minX: 3650, maxX: 4150, minY: 300, maxY: 420 }, stops: [{ x: 3700, y: 345 }, { x: 4100, y: 345 }] }),
       device('void-orbit-cradle', 'plate', 4100, 345, 'Void orbit cradle', { w: 108, h: 52, linkedObject: 'void-orbit-shard' })
     ],
     magneticFields: [{ id: 'void-orbit-well', controllerDeviceId: 'void-gravity-anchor', x: 4100, y: 345, radius: 650, strength: 220, stopRadius: 28, when: { deviceId: 'void-heart-anchor', value: true }, objectIds: ['void-orbit-shard'] }],
@@ -1102,7 +1102,7 @@ export const BONUS_PUZZLE_LEVELS = Object.freeze({
       device('whiteout-prism-b', 'receiver', 2920, 335, 'Glacier cavern prism', { external: true }),
       device('hidden-whiteout-shard', 'activate', 3400, 330, 'Hidden whiteout shard', { hidden: true, requiresDevices: [{ deviceId: 'whiteout-prism-b', value: true }], blockedHint: 'Light the cavern prism before searching for the hidden shard.' }),
       device('whiteout-gravity-anchor', 'polarity', 3450, 220, 'Tune the whiteout gravity anchor'),
-      device('whiteout-ice-relic', 'move', 3200, 345, 'Draw the ice relic through the whiteout', { positions: 2, target: 1, pushable: true, magnetic: true, w: 50, h: 40, bounds: { minX: 3150, maxX: 3650, minY: 300, maxY: 420 }, stops: [{ x: 3200, y: 345 }, { x: 3550, y: 345 }] }),
+      device('whiteout-ice-relic', 'move', 3200, 345, 'Draw the ice relic through the whiteout', { positions: 2, target: 1, pushable: true, magnetic: true, requiresDevices: [{ deviceId: 'hidden-whiteout-shard', value: true }], blockedHint: 'Reveal the hidden whiteout shard before moving the ice relic.', w: 50, h: 40, bounds: { minX: 3150, maxX: 3650, minY: 300, maxY: 420 }, stops: [{ x: 3200, y: 345 }, { x: 3550, y: 345 }] }),
       device('whiteout-ice-cradle', 'plate', 3550, 345, 'Whiteout ice cradle', { w: 108, h: 52, linkedObject: 'whiteout-ice-relic' }),
       device('whiteout-mirror-c', 'rotate', 3980, 335, 'Aurora crown mirror', { target: 2, requiresDevices: [{ deviceId: 'hidden-whiteout-shard', value: true }], blockedHint: 'Use sonar to uncover the whiteout shard before aligning the crown mirror.' }),
       device('whiteout-prism-c', 'receiver', 4500, 335, 'Aurora crown prism', { external: true })
@@ -1202,7 +1202,7 @@ export const FINAL_CONVERGENCE_PUZZLE = Object.freeze({
     device('convergence-east-prism', 'receiver', 4600, 330, 'Eastern convergence prism', { external: true }),
     device('convergence-heart', 'activate', 4200, 330, 'Awaken the heart of all realms', { requiresDevices: [{ deviceId: 'convergence-west-prism', value: true }, { deviceId: 'convergence-east-prism', value: true }], blockedHint: 'Light both convergence prisms before awakening the final heart.' }),
     device('convergence-gravity-anchor', 'polarity', 2900, 220, 'Balance the convergence gravity anchor'),
-    device('convergence-gravity-shard', 'move', 2700, 345, 'Draw the final realm shard into balance', { positions: 2, target: 1, pushable: true, magnetic: true, w: 54, h: 44, bounds: { minX: 2650, maxX: 3150, minY: 300, maxY: 420 }, stops: [{ x: 2700, y: 345 }, { x: 3100, y: 345 }] }),
+    device('convergence-gravity-shard', 'move', 2700, 345, 'Draw the final realm shard into balance', { positions: 2, target: 1, pushable: true, magnetic: true, requiresDevices: [{ deviceId: 'convergence-shard-c', value: true }], blockedHint: 'Awaken the third realm fragment before balancing the final shard.', w: 54, h: 44, bounds: { minX: 2650, maxX: 3150, minY: 300, maxY: 420 }, stops: [{ x: 2700, y: 345 }, { x: 3100, y: 345 }] }),
     device('convergence-gravity-cradle', 'plate', 3100, 345, 'Convergence gravity cradle', { w: 112, h: 54, linkedObject: 'convergence-gravity-shard' })
   ],
   lightNetwork: {

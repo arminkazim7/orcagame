@@ -97,6 +97,16 @@ function getBonusObjectiveHint(puzzles) {
   }
 }
 
+function getCurrentSurfHint(players) {
+  const inFlow = players.filter(player =>
+    Math.hypot(player.currentFlowX ?? 0, player.currentFlowY ?? 0) > 0
+  );
+  if (!inFlow.length) return null;
+  return inFlow.some(player => player.isSurfingCurrent)
+    ? 'SURFING CURRENT · STEER AGAINST FLOW TO TURN'
+    : 'CURRENT ACTIVE · SWIM WITH THE FLOW TO GAIN SPEED';
+}
+
 /** Draws the active level and its world-space entities. */
 
 export class LevelRenderer {
@@ -189,7 +199,10 @@ export class LevelRenderer {
       // The DOM HUD (stats, buttons) covers the top of the canvas, so the puzzle panel sits below it.
       const top = PUZZLE_PANEL_TOP;
       ctx.save();
-      ctx.fillStyle = 'rgba(5,20,38,.68)'; ctx.fillRect(16, top, Math.min(430, GAME_CONFIG.canvas.width - 32), world.bossEncounterStarted && world.puzzles.config.bossWeakness ? 80 : 58);
+      const surfHint = getCurrentSurfHint(world.players ?? [world.player]);
+      const hasBossHint = world.bossEncounterStarted && world.puzzles.config.bossWeakness;
+      const panelHeight = 58 + (surfHint ? 18 : 0) + (hasBossHint ? 22 : 0);
+      ctx.fillStyle = 'rgba(5,20,38,.68)'; ctx.fillRect(16, top, Math.min(430, GAME_CONFIG.canvas.width - 32), panelHeight);
       ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left';
       ctx.fillText(world.puzzles.config.title ?? 'Environmental puzzle', 28, top + 17);
       ctx.fillStyle = '#9cecff'; ctx.font = '11px system-ui, sans-serif';
@@ -312,10 +325,15 @@ export class LevelRenderer {
                       : 'E / NUM 0: INTERACT');
       const bossHint = world.puzzles.config.bossWeakness && world.puzzles.isComplete() ? 'Q / NUM .: SONAR TO EXPOSE BOSS CORE' : null;
       ctx.fillText(bossHint ?? puzzleHint, 28, top + 49);
-      if (world.bossEncounterStarted && world.puzzles.config.bossWeakness) {
+      if (surfHint) {
+        ctx.fillStyle = '#9cecff';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.fillText(surfHint, 28, top + 66);
+      }
+      if (hasBossHint) {
         ctx.fillStyle = world.puzzles.isBossVulnerable() ? '#9cf5ca' : '#ffc879';
         ctx.font = 'bold 11px system-ui, sans-serif';
-        ctx.fillText(world.puzzles.isBossVulnerable() ? 'BOSS CORE EXPOSED — FIRE!' : 'BOSS SHIELDED — SONAR PULSE', 28, top + 68);
+        ctx.fillText(world.puzzles.isBossVulnerable() ? 'BOSS CORE EXPOSED — FIRE!' : 'BOSS SHIELDED — SONAR PULSE', 28, top + (surfHint ? 86 : 68));
       }
       ctx.restore();
     }
