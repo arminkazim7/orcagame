@@ -469,6 +469,10 @@ test('water volume definitions and saved water levels reject out-of-bounds value
 });
 
 test('continuous pressure fields move players and only allowlisted pressure-reactive objects', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-pressure-field', devices: [],
+    pressureFields: [{ id: 'bad-field', x: 0, y: 0, w: 100, h: 100, vx: 80, vy: 0, objectIds: ['missing'] }]
+  }), /Invalid pressure field/);
   const config = {
     id: 'pressure-field-test',
     devices: [
