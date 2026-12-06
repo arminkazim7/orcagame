@@ -422,6 +422,71 @@ test('pressure plate definitions reject unknown linked objects and invalid thres
   }), /Invalid pressure plate/);
 });
 
+test('dynamic water fields transition safely, buoy players and puzzle objects, and persist the waterline', () => {
+  const config = {
+    id: 'dynamic-water-test',
+    devices: [
+      { id: 'sluice', type: 'toggle', x: 40, y: 20, label: 'Sluice' },
+      { id: 'core', type: 'move', x: 120, y: 340, label: 'Floating core', pushable: true, w: 36, h: 30,
+        bounds: { minX: 100, maxX: 180, minY: 280, maxY: 380 } }
+    ],
+    waterFields: [{
+      id: 'test-basin', controllerDeviceId: 'sluice', x: 80, y: 250, w: 140, h: 180,
+      surfaceLevels: [420, 300], transitionSpeed: 60, buoyancy: 180, pressureX: 20,
+      objectIds: ['core'], label: 'TEST WATERLINE'
+    }]
+  };
+  const h = harness(config);
+  const initialSurface = h.puzzles.waterSurfaces.get('test-basin');
+  h.puzzles.states.set('sluice', true);
+  for (let frame = 0; frame < 20; frame += 1) h.puzzles.update(0.05, [h.actor]);
+  const raisedSurface = h.puzzles.waterSurfaces.get('test-basin');
+  assert.ok(raisedSurface < initialSurface && raisedSurface > 300,
+    'water rises gradually instead of teleporting to its target');
+  assert.ok(h.player.vy < 0, 'submerged players receive upward buoyancy');
+  assert.ok(h.player.vx > 0, 'the authored pressure component pushes horizontally');
+  assert.ok(h.puzzles.objectPositions.get('core').y < 340,
+    'listed puzzle objects receive bounded buoyancy');
+  const snapshot = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(snapshot), true);
+  assert.equal(restored.waterSurfaces.get('test-basin'), raisedSurface,
+    'the in-progress waterline survives save/restore');
+  assert.equal(restored.waterObjectVelocities.size, 0,
+    'transient water force velocity is cleared on restore');
+});
+
+test('dynamic water definitions and saved waterlines reject invalid bounds', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'bad-water', devices: [{ id: 'valve', type: 'toggle', x: 0, y: 0 }],
+    waterFields: [{ id: 'basin', controllerDeviceId: 'valve', x: 0, y: 0, w: 100, h: 100, surfaceLevels: [0, 120] }]
+  }), /Invalid dynamic water field/);
+  const config = {
+    id: 'water-snapshot-test', devices: [{ id: 'valve', type: 'toggle', x: 0, y: 0 }],
+    waterFields: [{ id: 'basin', controllerDeviceId: 'valve', x: 0, y: 0, w: 100, h: 100, surfaceLevels: [80, 20] }]
+  };
+  const puzzle = new PuzzleSystem();
+  puzzle.start(config);
+  const snapshot = puzzle.serialize();
+  snapshot.waterSurfaces.basin = 120;
+  assert.throws(() => puzzle.validateSnapshot(snapshot), /Saved water surfaces/);
+});
+
+test('Levels 14, 16 and 18 author bounded dynamic water and pressure fields', () => {
+  for (const level of [14, 16, 18]) {
+    const config = PUZZLE_LEVELS[level];
+    assert.ok(Array.isArray(config.waterFields) && config.waterFields.length > 0,
+      `level ${level} authors at least one dynamic water field`);
+    const puzzle = new PuzzleSystem();
+    assert.doesNotThrow(() => puzzle.start(config));
+    for (const field of config.waterFields) {
+      assert.ok(field.surfaceLevels.length >= 2);
+      assert.ok(field.surfaceLevels.every(y => y >= field.y && y <= field.y + field.h));
+    }
+  }
+});
+
 test('active current volumes influence swimming physics', () => {
   const h = harness({
     id: 'current-test',
