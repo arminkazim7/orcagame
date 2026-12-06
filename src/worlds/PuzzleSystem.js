@@ -1562,8 +1562,10 @@ export class PuzzleSystem {
     const waterDefinitions = this.waterVolumes ?? [];
     const waterLevels = snapshot.waterLevels ?? {};
     const waterLevelKeys = Object.keys(waterLevels);
-    if (waterLevelKeys.some(id => !waterDefinitions.some(volume => volume.id === id)) ||
+    if ((snapshot.waterLevels != null && (typeof snapshot.waterLevels !== 'object' || Array.isArray(snapshot.waterLevels))) ||
+        waterLevelKeys.some(id => !waterDefinitions.some(volume => volume.id === id)) ||
         waterDefinitions.some(volume => {
+          if (snapshot.waterLevels != null && !Object.hasOwn(waterLevels, volume.id)) return true;
           const level = waterLevels[volume.id];
           return level == null ? false : !Number.isFinite(level) || level < volume.y || level > volume.y + volume.h;
         })) throw new TypeError('Saved water levels do not match the active puzzle');
