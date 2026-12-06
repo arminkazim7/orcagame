@@ -14,10 +14,10 @@ Interactions trigger once per key press. Hold/release is tracked separately per 
 ## Runtime architecture
 
 - `src/worlds/puzzle-data.js` defines per-level devices, required states, sequences, currents, light paths and scripted creature routes.
-- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, magnetic polarity/field forces, glowfish route movement, creature companion commands, external receiver state, data-authored guardian station interactions, visual feedback, and state validation. Zone 3 adds bounded acoustic surface responses, absorbing-wall occlusion, resonant relay routing and timed visual echo traces while retaining the existing hidden-device reveal. Zone 4 adds bounded follow/wait/assist companions with explicit activate-task allowlists, command ownership, safe-distance recovery and snapshot persistence. Obstacle-aware navigation and species-specific behaviour remain pending.
+- `src/worlds/PuzzleSystem.js` owns interaction range, device state, sequence logic, sonar reveal, current forces, bounded water-volume transitions and buoyancy, sustained pressure fields, magnetic polarity/field forces, glowfish route movement, creature companion commands, external receiver state, data-authored guardian station interactions, visual feedback, and state validation. Zone 3 adds bounded acoustic surface responses, absorbing-wall occlusion, resonant relay routing and timed visual echo traces while retaining the existing hidden-device reveal. Zone 4 adds bounded follow/wait/assist companions with explicit activate-task allowlists, command ownership, safe-distance recovery and snapshot persistence. Obstacle-aware navigation and species-specific behaviour remain pending.
 - `src/worlds/LightBeamSystem.js` traces data-authored sources through state-oriented mirrors, refracting prisms, solid platform rectangles and receivers. Prism outputs branch into authored relative angles with per-branch colour/intensity; colour-specific receivers reject mismatches. Branches are deterministic and bounded by a per-network segment cap. Existing mirror-only networks retain their original behaviour.
 - `src/worlds/WorldSystem.js` starts/resets the puzzle and light network with the level, updates both each simulation step, gates boss spawning and level completion, and serializes puzzle state.
-- `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, magnetic coil/field/relic feedback, glowfish, a sealed exit, and the objective/progress HUD.
+- `src/worlds/LevelRenderer.js` renders devices, beam segments, current arrows, water surfaces and status labels, pressure-field direction/status cues, magnetic coil/field/relic feedback, glowfish, a sealed exit, and the objective/progress HUD.
 - `src/worlds/levels.js` uses each authored 4,800px layout directly for all 21 regular campaign levels; there is no remaining legacy expansion path for the main campaign.
 
 Levels 10–21 now have data-authored puzzle definitions and use their individual 4,800px layouts directly.
@@ -89,7 +89,7 @@ The following are real runtime behaviours:
 
 The following are intentionally not claimed as complete:
 - Step-position weights now support simple swim-pushing and current-driven movement between authored bounds/stops. They are not yet full rigid-body objects with platform collision, inertia, stacking or general object-to-object physics.
-- Currents do not transport creatures and do not simulate dynamic water levels.
+- Currents do not transport creatures. Dynamic water levels are implemented only for explicitly authored bounded water volumes; a general fluid simulation is not present.
 - Periodic phases are deterministic repeating windows; they do not simulate physical pressure, temperature or dynamic water volumes. Zone 6 pressure bursts add short impulses, not continuous pressure fields or dynamic water-volume simulation.
 - Pressure-reactive object movement is bounded and damped but is not full rigid-body physics; platform collision, stacking, buoyancy and mass are not simulated. The Hadal Sovereign has a tested pressure-burst telegraph interrupt; generalized phase-aware boss attack hooks and safe recovery windows remain future work.
 - Glowfish are scripted route followers, not independently steerable creature AI.
