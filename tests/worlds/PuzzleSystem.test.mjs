@@ -70,6 +70,13 @@ test('authored boss stations open a shared timed weakpoint window after puzzle c
     'either co-op player may activate the shared station');
   assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1);
   assert.equal(h.events.filter(event => event.name === 'boss.weakpointExposed').length, 1);
+  partnerControls.interact = false;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  partnerControls.interact = true;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1,
+    'the cooldown is shared and prevents a second player from retriggering the station');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /recharging/.test(event.payload.message)));
 
   const saved = h.puzzles.serialize();
   const restored = new PuzzleSystem();
