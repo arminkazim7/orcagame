@@ -246,6 +246,6 @@ test('colour-specific receivers render distinct shape cues as well as their colo
     lineTo(x, y) { lineToCalls.push([x, y]); }
   };
   system.render(ctx);
-  assert.equal(lineToCalls.length, 7,
-    'cyan has three bar strokes and amber has a four-sided diamond');
+  assert.equal(lineToCalls.length, 6,
+    'cyan has three bar strokes and amber has a closed four-sided diamond');
 });
