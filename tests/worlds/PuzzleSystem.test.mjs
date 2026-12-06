@@ -36,6 +36,54 @@ test('activating a nearby device completes a puzzle-gated objective', () => {
   assert.ok(h.events.some(event => event.name === 'puzzle.completed'));
 });
 
+test('authored boss stations open a shared timed weakpoint window after puzzle completion', () => {
+  const config = {
+    id: 'boss-station-test',
+    devices: [{ id: 'seal', type: 'activate', x: 45, y: 12, label: 'Seal' }],
+    required: [{ deviceId: 'seal', value: true }],
+    bossWeakness: { label: 'Guardian core', windowMs: 1800 },
+    bossStation: { id: 'guardian-console', x: 200, y: 12, radius: 90, windowMs: 1800, cooldownMs: 3000 }
+  };
+  const h = harness(config);
+  h.tick();
+  h.controls.interact = true;
+  h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.bossWindowMs, 0, 'solving the room alone does not expose the boss');
+
+  h.controls.interact = false;
+  h.tick();
+  h.controls.interact = true;
+  h.tick();
+  assert.equal(h.puzzles.bossWindowMs, 0, 'the station cannot be activated outside its safe interaction radius');
+
+  h.controls.interact = false;
+  h.tick();
+  h.player.x = 185;
+  h.controls.interact = true;
+  h.tick();
+  assert.equal(h.puzzles.bossWindowMs, 1800);
+  assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1);
+  assert.equal(h.events.filter(event => event.name === 'boss.weakpointExposed').length, 1);
+
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.bossWindowMs, 0, 'save restore never grants a free boss damage window');
+  assert.equal(restored.bossStationCooldownMs, 0, 'the station cooldown is encounter-local');
+});
+
+test('boss station definitions are bounded and all four campaign guardian rooms author one', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-boss-station', devices: [],
+    bossStation: { x: 0, y: 0, radius: 500 }
+  }), /Invalid boss station/);
+  for (const level of [12, 15, 18, 21]) {
+    assert.ok(PUZZLE_LEVELS[level]?.bossStation, `level ${level} authors a guardian station`);
+  }
+});
+
 test('external puzzle receivers are non-interactable and gate completion from traced state', () => {
   const config = {
     id: 'beam-receiver-test',
