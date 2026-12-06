@@ -567,6 +567,7 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.gravityFields = [];
   }
 
   start(config = null) {
@@ -578,6 +579,7 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.gravityFields = [];
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -684,6 +686,27 @@ export class PuzzleSystem {
       throw new TypeError('Invalid magnetic field stop radius');
     }
     this.magneticFields = magneticFields;
+
+    const gravityFields = config?.gravityFields ?? [];
+    const gravityFieldIds = new Set();
+    if (!Array.isArray(gravityFields) || gravityFields.length > 8 || gravityFields.some(field => {
+      const controller = field && deviceById.get(field.controllerDeviceId);
+      const invalid = !field || typeof field !== 'object' ||
+        !field.id || gravityFieldIds.has(field.id) ||
+        !controller || controller.type !== 'polarity' ||
+        !Number.isFinite(field.x) || !Number.isFinite(field.y) ||
+        !Number.isFinite(field.radius) || field.radius <= 0 || field.radius > 1600 ||
+        !Number.isFinite(field.strength) || field.strength <= 0 || field.strength > 600 ||
+        (field.maxSpeed != null && (!Number.isFinite(field.maxSpeed) || field.maxSpeed <= 0 || field.maxSpeed > 700)) ||
+        (field.stopRadius != null && (!Number.isFinite(field.stopRadius) || field.stopRadius < 0 || field.stopRadius >= field.radius)) ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId));
+      if (!invalid) gravityFieldIds.add(field.id);
+      return invalid;
+    })) {
+      throw new TypeError('Invalid gravity field definition');
+    }
+    this.gravityFields = gravityFields;
 
     const pressureEmitters = config?.pressureEmitters ?? [];
     const pressureEmitterIds = new Set();
@@ -847,6 +870,7 @@ export class PuzzleSystem {
     this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
+    this.#applyGravityFields(dt, actors);
     this.#applyMagneticFields(dt);
     this.#applyPressureObjectForces(dt);
     this.#updatePressurePlates(actors, dt);
@@ -1240,6 +1264,36 @@ export class PuzzleSystem {
         position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + (current.vx ?? 0) * dt));
         position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + (current.vy ?? 0) * dt));
         this.#syncObjectState(item);
+      }
+    }
+  }
+
+  #applyGravityFields(dt, actors) {
+    for (const actor of actors) {
+      const player = actor.player;
+      if (!player) continue;
+      for (const field of this.gravityFields ?? []) {
+        if (!this.#conditionMet(field.when)) continue;
+        const polarity = this.states.get(field.controllerDeviceId);
+        if (polarity !== 1 && polarity !== 2) continue;
+        const dx = field.x - (player.x + player.width / 2);
+        const dy = field.y - (player.y + player.height / 2);
+        const distanceToField = Math.hypot(dx, dy);
+        if (distanceToField <= 1 || distanceToField >= field.radius) continue;
+        if (polarity === 1 && distanceToField <= (field.stopRadius ?? 20)) continue;
+        const falloff = 1 - distanceToField / field.radius;
+        const direction = polarity === 1 ? 1 : -1;
+        const acceleration = Math.min(600, field.strength) * falloff * dt * direction;
+        let vx = (player.vx ?? 0) + dx / distanceToField * acceleration;
+        let vy = (player.vy ?? 0) + dy / distanceToField * acceleration;
+        const speed = Math.hypot(vx, vy);
+        const maxSpeed = field.maxSpeed ?? 520;
+        if (speed > maxSpeed) {
+          vx = vx / speed * maxSpeed;
+          vy = vy / speed * maxSpeed;
+        }
+        player.vx = vx;
+        player.vy = vy;
       }
     }
   }
