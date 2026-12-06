@@ -855,6 +855,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'shore-rune', value: true }],
         blockedHint: 'Restore the shore rune before activating the tide rune.'
       }),
+      device('fjord-gravity-anchor', 'polarity', 2850, 330, 'Tune the fjord gravity rune'),
       device('sky-rune', 'activate', 3650, 335, 'Hidden sky rune', {
         hidden: true, requiresDevices: [{ deviceId: 'tide-rune', value: true }],
         blockedHint: 'Restore the tide rune before activating the hidden sky rune.'
@@ -872,6 +873,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'fjord-prism', x: 4650, y: 330, radius: 28 }]
     },
     currents: [{ x: 2600, y: 280, w: 700, h: 180, vx: 105, vy: 0, when: { deviceId: 'tide-rune', value: true } }],
+    magneticFields: [{ id: 'fjord-player-well', controllerDeviceId: 'fjord-gravity-anchor', x: 2850, y: 330, radius: 500, strength: 150, affectsPlayers: true, objectIds: [], when: { deviceId: 'tide-rune', value: true } }],
     required: [
       { deviceId: 'shore-rune', value: true },
       { deviceId: 'tide-rune', value: true },
@@ -891,6 +893,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('west-root-plate', 'plate', 1200, 345, 'Western root cradle', { w: 104, h: 50, linkedObject: 'west-root-weight' }),
       device('root-current-valve', 'toggle', 2200, 340, 'Open the World Tree current'),
+      device('yggdrasil-gravity-anchor', 'polarity', 2850, 330, 'Tune the World Tree gravity rune'),
       device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', {
         hidden: true, requiresDevices: [{ deviceId: 'root-current-valve', value: true }],
         blockedHint: 'Open the World Tree current before searching for its root runes.'
@@ -921,6 +924,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       mirrors: [{ deviceId: 'world-tree-mirror', x: 4150, y: 335, radius: 26, normals: beamNormals(2, { x: -0.043, y: 0.999 }) }],
       receivers: [{ id: 'world-root-prism', x: 4600, y: 335, radius: 28 }]
     },
+    magneticFields: [{ id: 'yggdrasil-player-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 2850, y: 330, radius: 520, strength: 155, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-current-valve', value: true } }],
     currents: [
       { x: 760, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } },
       { x: 3160, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } }
@@ -950,6 +954,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         hidden: true, requiresDevices: [{ deviceId: 'fjord-rune-b', value: true }],
         blockedHint: 'Activate the second fjord rune before the hidden sky rune.'
       }),
+      device('ragnarok-gravity-anchor', 'polarity', 2750, 330, 'Tune the sanctum gravity rune'),
       device('root-valve', 'toggle', 2850, 340, 'Open the World Root current', {
         requiresSequence: true, requiresDevices: [{ deviceId: 'fjord-rune-c', value: true }],
         blockedHint: 'Restore all three fjord runes before opening the World Root current.'
@@ -981,6 +986,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'sanctum-prism', x: 4650, y: 330, radius: 28 }]
     },
     currents: [{ x: 2940, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-valve', value: true } }],
+    magneticFields: [{ id: 'ragnarok-player-well', controllerDeviceId: 'ragnarok-gravity-anchor', x: 3150, y: 345, radius: 520, strength: 160, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-valve', value: true } }],
     required: [
       { deviceId: 'fjord-rune-a', value: true },
       { deviceId: 'fjord-rune-b', value: true },

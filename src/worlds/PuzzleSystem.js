@@ -658,7 +658,8 @@ export class PuzzleSystem {
         !Number.isFinite(field.x) || !Number.isFinite(field.y) ||
         !Number.isFinite(field.radius) || field.radius <= 0 || field.radius > 2000 ||
         !Number.isFinite(field.strength) || field.strength <= 0 || field.strength > 500 ||
-        !Array.isArray(objectIds) || objectIds.length === 0 ||
+        !Array.isArray(objectIds) || (!objectIds.length && field.affectsPlayers !== true) ||
+        (field.affectsPlayers != null && typeof field.affectsPlayers !== 'boolean') ||
         new Set(objectIds).size !== objectIds.length ||
         objectIds.some(id => {
           const object = deviceById.get(id);
@@ -847,7 +848,7 @@ export class PuzzleSystem {
     this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
-    this.#applyMagneticFields(dt);
+    this.#applyMagneticFields(dt, actors);
     this.#applyPressureObjectForces(dt);
     this.#updatePressurePlates(actors, dt);
     this.#refreshCompletion(true);
@@ -1244,11 +1245,27 @@ export class PuzzleSystem {
     }
   }
 
-  #applyMagneticFields(dt) {
+  #applyMagneticFields(dt, actors = []) {
     for (const field of this.magneticFields ?? []) {
       if (!this.#conditionMet(field.when)) continue;
       const polarity = this.states.get(field.controllerDeviceId);
       if (polarity !== 1 && polarity !== 2) continue;
+
+      if (field.affectsPlayers === true) {
+        for (const actor of actors) {
+          const player = actor.player;
+          if (!player) continue;
+          const dx = field.x - (player.x + player.width / 2);
+          const dy = field.y - (player.y + player.height / 2);
+          const distanceToField = Math.hypot(dx, dy);
+          if (distanceToField <= (field.stopRadius ?? 18) || distanceToField >= field.radius) continue;
+          const falloff = 1 - distanceToField / field.radius;
+          const direction = polarity === 1 ? 1 : -1;
+          const acceleration = field.strength * falloff * dt * direction;
+          player.vx = Math.max(-300, Math.min(300, player.vx + dx / distanceToField * acceleration));
+          player.vy = Math.max(-260, Math.min(260, player.vy + dy / distanceToField * acceleration));
+        }
+      }
 
       for (const id of field.objectIds) {
         const item = this.deviceById.get(id);
