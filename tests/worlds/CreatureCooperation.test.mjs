@@ -172,3 +172,17 @@ test('companion obstacle definitions are validated', () => {
   };
   assert.throws(() => new PuzzleSystem().start(invalid), /Invalid companion definition/);
 });
+
+
+test('assist companions reach authored tasks by routing around obstacles', () => {
+  const config = {
+    ...fixture,
+    id: 'obstacle-aware-assist',
+    companions: [{ ...fixture.companions[0], obstacles: [{ x: 135, y: 75, w: 40, h: 50 }] }]
+  };
+  const h = makeHarness(config);
+  const companion = h.puzzle.companions[0];
+  companion.x = 100; companion.y = 100; companion.mode = 'assist';
+  for (let frame = 0; frame < 100; frame += 1) h.tick(0.05);
+  assert.equal(h.puzzle.states.get('helper-switch'), true, 'companion should reach and activate its authored task');
+});
