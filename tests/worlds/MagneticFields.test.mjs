@@ -254,6 +254,45 @@ test('Colossus Sanctuary combines attraction and repulsion across two magnetic c
 });
 
 
+
+test('attraction settles at the authored stop radius without overshooting', () => {
+  const config = basicMagnetConfig();
+  config.magneticFields[0].stopRadius = 18;
+  const h = harness(config);
+  const iron = h.puzzles.objectPositions.get('iron-relic');
+  iron.x = 70;
+  iron.y = 50;
+  h.puzzles.states.set('coil', 1);
+
+  for (let frame = 0; frame < 12; frame += 1) h.tick();
+
+  const distance = Math.hypot(iron.x - 50, iron.y - 50);
+  assert.ok(distance >= 18 - 1e-9, 'attraction must not pull the relic inside its stop radius');
+  assert.ok(distance <= 20, 'the relic should settle at the stop radius');
+});
+
+test('magnetic force is radius-limited and repulsion respects object bounds', () => {
+  const outsideConfig = basicMagnetConfig();
+  outsideConfig.magneticFields[0].radius = 70;
+  const outside = harness(outsideConfig);
+  const outsideIron = outside.puzzles.objectPositions.get('iron-relic');
+  const outsideStart = { ...outsideIron };
+  outside.puzzles.states.set('coil', 2);
+  for (let frame = 0; frame < 30; frame += 1) outside.tick();
+  assert.deepEqual(outsideIron, outsideStart, 'objects outside the field radius must not move');
+
+  const boundedConfig = basicMagnetConfig();
+  boundedConfig.devices[1].bounds.maxX = 132;
+  boundedConfig.magneticFields[0].strength = 500;
+  const bounded = harness(boundedConfig);
+  const boundedIron = bounded.puzzles.objectPositions.get('iron-relic');
+  boundedIron.x = 130;
+  boundedIron.y = 50;
+  bounded.puzzles.states.set('coil', 2);
+  for (let frame = 0; frame < 600; frame += 1) bounded.tick();
+  assert.equal(boundedIron.x, 132, 'repulsion must clamp the relic at its authored maximum X');
+});
+
 test('magnetic field renderer draws the coil polarity and field boundary', () => {
   const calls = [];
   const ctx = new Proxy({}, {
