@@ -601,8 +601,33 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('east-current-valve', 'toggle', 4100, 340, 'Open eastern crossing current', {
         requiresDevices: [{ deviceId: 'east-mooring', value: true }],
         blockedHint: 'Moor the eastern floe before opening the final crossing current.'
-      })
+      }),
+      device('refraction-mirror', 'rotate', 3000, 170, 'Align the optional refraction mirror', {
+        target: 1, optionalOnRestore: true
+      }),
+      device('ice-cyan-receiver', 'receiver', 4400, 50, 'Optional cyan ice receiver', { external: true }),
+      device('ice-amber-receiver', 'receiver', 4400, 290, 'Optional amber ice receiver', { external: true })
     ],
+    lightNetwork: {
+      maxBounces: 2,
+      maxSegments: 16,
+      sources: [{ id: 'ice-side-lantern', x: 2600, y: 170, direction: { x: 1, y: 0 }, maxDistance: 1900 }],
+      mirrors: [{
+        deviceId: 'refraction-mirror', x: 3000, y: 170, radius: 26,
+        normals: beamNormals(1, { x: 0, y: 1 })
+      }],
+      prisms: [{
+        id: 'ice-side-prism', x: 3400, y: 170, radius: 26,
+        outputs: [
+          { angle: -0.12, color: '#62e7ff', intensity: 0.5 },
+          { angle: 0.12, color: '#ffb45e', intensity: 0.5 }
+        ]
+      }],
+      receivers: [
+        { id: 'ice-cyan-receiver', x: 4400, y: 50, radius: 28, color: '#62e7ff' },
+        { id: 'ice-amber-receiver', x: 4400, y: 290, radius: 28, color: '#ffb45e' }
+      ]
+    },
     currents: [
       { x: 1280, y: 285, w: 340, h: 175, vx: 90, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
       { x: 2580, y: 285, w: 240, h: 175, vx: 90, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
