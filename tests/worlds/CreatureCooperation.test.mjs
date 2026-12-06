@@ -330,7 +330,7 @@ test('current entity group definitions reject missing entities, unbounded object
 test('current group selectors and exclusion zones are validated', () => {
   const config = {
     id: 'invalid-current-selector',
-    schools: [{ id: 'school', x: 100, y: 100, speed: 100 }],
+    schools: [{ id: 'school', x: 100, y: 100, speed: 100, bounds: { minX: 0, maxX: 300, minY: 0, maxY: 200 } }],
     entityGroups: [{ id: 'group', members: [{ type: 'school', id: 'school' }] }],
     currents: [{ x: 0, y: 0, w: 200, h: 200, vx: 10, vy: 0, entityGroupIds: ['missing'] }]
   };
