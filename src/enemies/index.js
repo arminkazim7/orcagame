@@ -5,6 +5,7 @@ import { getDifficulty, enemyCountFor, DIFFICULTIES } from './difficulty.js';
 import { createEnemy, createProjectile, createParticle } from './entities.js';
 import { BOSS_DEFS, createBoss, runBossPattern, DEFEAT_ANIMATION_DURATION } from './bosses.js';
 import { drawBossSprite } from './BossSprites.js';
+import { createBonusState, resolveBonusHit, renderBonusBoss, validateBonusState } from './bonusBosses.js';
 import { drawEnemySprite } from './EnemySprites.js';
 import './enemyManifests.js';
 
@@ -482,7 +483,7 @@ function updateBoss(dt, world) {
 
   // Patrol back and forth across the arena; dash overrides patrol velocity.
   const { arena } = boss;
-  const patrolling = !boss.dashState;
+  const patrolling = !boss.dashState && !boss.bonus?.hold; // echo guardians can stand still (stunned, ringing, exhausted)
   if (patrolling) {
     boss.x += boss.def.walkSpeed * boss.dir * dt;
     if (boss.x <= arena.x + 8) boss.dir = 1;
@@ -505,6 +506,7 @@ function updateBoss(dt, world) {
       state.enemies.push(e);
     },
     playerBounds: nearestBounds(world, boss),
+    arena, playerProjectiles: world.playerProjectiles || [], windowOpen: world.bossVulnerable !== false,
     rng: state.rng,
   });
 
@@ -515,10 +517,17 @@ function updateBoss(dt, world) {
     const pb = { x: proj.x - proj.radius, y: proj.y - proj.radius, w: proj.radius * 2, h: proj.radius * 2 };
     if (overlaps(boss, pb)) {
       proj.consumed = true;
-      if (world.bossVulnerable !== false) {
-        damageBoss(boss, proj.damage, { source: 'player-projectile' });
+      // Echo guardians decide how much of a shot lands (their own shield, ward or weak point); others take it as is.
+      const hit = boss.bonus
+        ? resolveBonusHit(boss, proj, {
+          windowOpen: world.bossVulnerable !== false, playerBounds: nearestBounds(world, boss),
+          fireProjectile: (x, y, vx, vy, opts) => state.projectiles.push(createProjectile(x, y, vx, vy, { ...opts, idFactory: nextId }))
+        })
+        : { damage: proj.damage };
+      if (world.bossVulnerable !== false && hit.damage > 0) {
+        damageBoss(boss, hit.damage, { source: 'player-projectile' });
       } else {
-        state.events.emit('boss.shielded', { bossId: boss.id, source: 'player-projectile' });
+        state.events.emit('boss.shielded', { bossId: boss.id, source: 'player-projectile', ...(hit.reflected ? { reflected: true } : {}) });
       }
     }
   }
@@ -760,7 +769,7 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
   // Boss
   const boss = getBoss();
   if (boss) {
-    const alpha = boss.defeated ? Math.max(0, boss.defeatTimer / DEFEAT_ANIMATION_DURATION) : 1;
+    const alpha = boss.defeated ? Math.max(0, boss.defeatTimer / DEFEAT_ANIMATION_DURATION) : (boss.bonus?.alpha ?? 1);
     g.globalAlpha = alpha;
     g.save();
     const anim = boss.animationTime ?? 0;
@@ -1131,6 +1140,8 @@ function renderEnemies(g, camera = { x: 0, y: 0 }) {
       g.restore();
     }
 
+    renderBonusBoss(g, boss); // echo guardian rule overlay (shield, markers, pods, runes...)
+
     // Health bar (top of screen, centered)
     const bw = 320, bh = 18;
     const bx = (g.canvas?.width ?? 800) / 2 - bw / 2;
@@ -1193,7 +1204,7 @@ function serializeEncounter() {
     enemy: ['id','type','x','y','vx','vy','pressureStunMs','pressureVx','pressureVy','dead','hitFlash','touchCooldown','t','difficultyKey','palette','w','h','hp','speed','dir','patrolMin','patrolMax','hoverAmp','hoverFreq','fireCooldown','fireTimer','range','dashTimer','dashing','dashDuration','lungeCooldown','lungeTimer','lungeState','lungeVx','lungeVy','lungeRange','lungeTargetX','lungeTargetY','burstCooldown','burstTimer','burstRange','blinkCooldown','blinkTimer','blinkState','blinkRange','shardTimer','zigzagTimer','biteCooldown','biteState','biteTimer','biteVx','biteVy','chargeCooldown','chargeState','chargeTimer','chargeVx','chargeVy','chargeRange','chargeTargetX','chargeTargetY','spineCooldown','spineTimer','spineRange','lureCooldown','lureTimer','lureRange','chaseCooldown','chaseState','chaseTimer','chaseVx','chaseVy','chaseRange','chaseTargetX','chaseTargetY'],
     projectile: ['id','x','y','vx','vy','owner','damage','radius','gravity','color','ttl'],
     particle: ['x','y','vx','vy','life','maxLife','size','color'],
-    boss: ['id','world','arena','x','y','vx','vy','dir','w','h','health','maxHealth','attackTimer','dashState','teleportCooldown','minionsSpawned','phase','defeated','defeatTimer','hitFlash','difficultyKey','defeatEventSent','attackCount']
+    boss: ['id','world','arena','x','y','vx','vy','dir','w','h','health','maxHealth','attackTimer','dashState','teleportCooldown','minionsSpawned','phase','defeated','defeatTimer','hitFlash','difficultyKey','defeatEventSent','attackCount','bonus']
   };
   const pick = (value, keys) => Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]]));
   return {
@@ -1268,6 +1279,9 @@ function validateEncounterSnapshot(snapshot) {
           (!['telegraph','dashing'].includes(boss.dashState.phase) || !finite(boss.dashState.timer)))) {
       throw new TypeError('Encounter contains an invalid boss');
     }
+    if (boss.bonus != null && !validateBonusState(boss, boss.bonus)) {
+      throw new TypeError('Encounter contains an invalid boss state');
+    }
   }
   if (snapshot.activeBossId !== null && snapshot.activeBossId !== undefined &&
       (typeof snapshot.activeBossId !== 'string' || !snapshot.bosses.some(boss => boss.id === snapshot.activeBossId))) {
@@ -1283,7 +1297,11 @@ function restoreEncounter(snapshot) {
   state.particles = JSON.parse(JSON.stringify(snapshot.particles));
   state.bosses = new Map(snapshot.bosses.map(snapshotBoss => [
     snapshotBoss.id,
-    { ...JSON.parse(JSON.stringify(snapshotBoss)), def: BOSS_DEFS[snapshotBoss.id] }
+    {
+      ...JSON.parse(JSON.stringify(snapshotBoss)), def: BOSS_DEFS[snapshotBoss.id],
+      // Saves made before the echo rules existed get a fresh rule state instead of an unknown pattern.
+      ...(BOSS_DEFS[snapshotBoss.id].bonusRule && !snapshotBoss.bonus ? { bonus: createBonusState(BOSS_DEFS[snapshotBoss.id].bonusRule, snapshotBoss.arena) } : {})
+    }
   ]));
   state.activeBossId = snapshot.activeBossId ?? null;
   const ids = [...state.enemies, ...state.projectiles].map(entity => entity.id).filter(Number.isInteger);

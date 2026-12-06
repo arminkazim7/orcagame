@@ -198,6 +198,10 @@ The finale also uses a gravity well: after the third realm fragment is restored,
 - Badge ownership is included in portable save files. Replaying a level does not award duplicate copies.
 - The **Expedition Atlas** world map shows the seven realms, route markers, cleared levels, available stages, locked stages and guardian encounters.
 
+## Runtime reliability
+
+The simulation uses bounded sub-steps after long frames, menu-safe keyboard handling and a single canonical level label. Respawns share one safe-start routine with configurable invulnerability and recovery timing. Event dispatch continues through all listeners before reporting subscriber failures; bonus unlock and level-completion notifications are idempotent.
+
 ## Developer guide
 
 The integrated application package and its scripts are in `src/`:

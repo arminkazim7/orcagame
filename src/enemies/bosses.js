@@ -1,5 +1,6 @@
 import { bossHealthFor } from './difficulty.js';
 import { createProjectile, createParticle } from './entities.js';
+import { createBonusState, updateBonusBoss } from './bonusBosses.js';
 
 /** Canonical boss registry: stable IDs own names, world association and combat behavior. */
 export const BOSS_DEFS = {
@@ -11,13 +12,15 @@ export const BOSS_DEFS = {
   'hadal-sovereign': { id:'hadal-sovereign', world:6, name:'Hadal Sovereign', shape:'serpent', color:'#092f52', accent:'#36d7d0', eyeColor:'#b9fff4', w:116, h:62, easyHealth:88, walkSpeed:52, attackInterval:1.9, pattern:'dash-charge', projectile:{kind:'straight',color:'#65f0df',damage:2,gravity:150,speed:360} },
   'frost-jotunn': { id:'frost-jotunn', world:7, name:'Frost Jötunn', shape:'crystal', color:'#547f9b', accent:'#f1f8ff', eyeColor:'#fff2bf', w:108, h:116, easyHealth:96, walkSpeed:28, attackInterval:2.1, pattern:'ice-spread', projectile:{kind:'straight',color:'#c7f1ff',damage:2,gravity:0,speed:350} },
 
-  'coral-warden-ascendant': {id:'coral-warden-ascendant',world:1,name:'Coral Warden — Crown of Tides',shape:'brute',color:'#672c62',accent:'#ffb86b',eyeColor:'#fff2a6',w:108,h:102,easyHealth:68,walkSpeed:55,attackInterval:1.55,pattern:'tidal-surge',projectile:{kind:'straight',color:'#ff9d73',damage:2,gravity:0,speed:340}},
-  'ruin-colossus-echo': {id:'ruin-colossus-echo',world:2,name:'Ruin Colossus — Echo Titan',shape:'crystal',color:'#31506f',accent:'#f5d68a',eyeColor:'#fff4c4',w:100,h:116,easyHealth:78,walkSpeed:44,attackInterval:1.65,pattern:'rune-barrage',projectile:{kind:'straight',color:'#f4d58d',damage:2,gravity:0,speed:360}},
-  'abyss-emperor-void': {id:'abyss-emperor-void',world:3,name:'Abyss Emperor — Void Crown',shape:'serpent',color:'#101c43',accent:'#d36bff',eyeColor:'#f6c6ff',w:126,h:66,easyHealth:88,walkSpeed:68,attackInterval:1.45,pattern:'void-pulse',projectile:{kind:'radial',color:'#cf8aff',damage:2,gravity:0,speed:320}},
-  'kelp-guardian-thorn': {id:'kelp-guardian-thorn',world:4,name:'Kelp Guardian — Thorn Sovereign',shape:'warden',color:'#164c3e',accent:'#a8f07b',eyeColor:'#f4ffb2',w:108,h:118,easyHealth:98,walkSpeed:48,attackInterval:1.55,pattern:'thorn-ring',projectile:{kind:'radial',color:'#a9ef83',damage:2,gravity:0,speed:300}},
-  'ice-leviathan-whiteout': {id:'ice-leviathan-whiteout',world:5,name:'Ice Leviathan — Whiteout',shape:'sovereign',color:'#244d72',accent:'#f2fbff',eyeColor:'#fff',w:118,h:126,easyHealth:108,walkSpeed:58,attackInterval:1.4,pattern:'whiteout',projectile:{kind:'straight',color:'#d8f6ff',damage:2,gravity:0,speed:390}},
-  'hadal-sovereign-pressure': {id:'hadal-sovereign-pressure',world:6,name:'Hadal Sovereign — Pressure King',shape:'serpent',color:'#041a35',accent:'#4ef6e6',eyeColor:'#d0fff8',w:136,h:72,easyHealth:118,walkSpeed:72,attackInterval:1.35,pattern:'pressure-wave',projectile:{kind:'straight',color:'#4ef6e6',damage:2,gravity:0,speed:420}},
-  'frost-jotunn-ragnarok': {id:'frost-jotunn-ragnarok',world:7,name:'Frost Jötunn — Ragnarök',shape:'crystal',color:'#354b69',accent:'#f4c8ff',eyeColor:'#fff5ff',w:126,h:134,easyHealth:128,walkSpeed:42,attackInterval:1.4,pattern:'ragnarok-volley',projectile:{kind:'straight',color:'#f2caff',damage:2,gravity:0,speed:410}},
+  // Echo guardians: each runs its own rule from bonusBosses.js (see docs/BONUS_BOSSES.md).
+  // Health is lower than the old inflated values because most of each fight is spent on the rule, not on damage uptime.
+  'coral-warden-ascendant': {id:'coral-warden-ascendant',world:1,name:'Coral Warden — Crown of Tides',shape:'brute',color:'#672c62',accent:'#ffb86b',eyeColor:'#fff2a6',w:108,h:102,easyHealth:40,walkSpeed:32,attackInterval:1.9,pattern:'tide-cycle',bonusRule:'tide-cycle',projectile:{kind:'straight',color:'#ff9d73',damage:1,gravity:0,speed:300}},
+  'ruin-colossus-echo': {id:'ruin-colossus-echo',world:2,name:'Ruin Colossus — Echo Titan',shape:'crystal',color:'#31506f',accent:'#f5d68a',eyeColor:'#fff4c4',w:100,h:116,easyHealth:48,walkSpeed:24,attackInterval:2.2,pattern:'echo-recall',bonusRule:'echo-recall',projectile:{kind:'straight',color:'#f4d58d',damage:1,gravity:0,speed:340}},
+  'abyss-emperor-void': {id:'abyss-emperor-void',world:3,name:'Abyss Emperor — Void Crown',shape:'serpent',color:'#101c43',accent:'#d36bff',eyeColor:'#f6c6ff',w:126,h:66,easyHealth:46,walkSpeed:60,attackInterval:2.2,pattern:'void-veil',bonusRule:'void-veil',projectile:{kind:'radial',color:'#cf8aff',damage:1,gravity:0,speed:320}},
+  'kelp-guardian-thorn': {id:'kelp-guardian-thorn',world:4,name:'Kelp Guardian — Thorn Sovereign',shape:'warden',color:'#164c3e',accent:'#a8f07b',eyeColor:'#f4ffb2',w:108,h:118,easyHealth:56,walkSpeed:30,attackInterval:2.0,pattern:'thorn-regrowth',bonusRule:'thorn-regrowth',projectile:{kind:'radial',color:'#a9ef83',damage:1,gravity:0,speed:280}},
+  'ice-leviathan-whiteout': {id:'ice-leviathan-whiteout',world:5,name:'Ice Leviathan — Whiteout',shape:'sovereign',color:'#244d72',accent:'#f2fbff',eyeColor:'#fff',w:118,h:126,easyHealth:64,walkSpeed:40,attackInterval:2.2,pattern:'mirror-ward',bonusRule:'mirror-ward',projectile:{kind:'straight',color:'#d8f6ff',damage:1,gravity:0,speed:340}},
+  'hadal-sovereign-pressure': {id:'hadal-sovereign-pressure',world:6,name:'Hadal Sovereign — Pressure King',shape:'serpent',color:'#041a35',accent:'#4ef6e6',eyeColor:'#d0fff8',w:136,h:72,easyHealth:70,walkSpeed:45,attackInterval:2.0,pattern:'pressure-wake',bonusRule:'pressure-wake',projectile:{kind:'straight',color:'#4ef6e6',damage:1,gravity:0,speed:360}},
+  'frost-jotunn-ragnarok': {id:'frost-jotunn-ragnarok',world:7,name:'Frost Jötunn — Ragnarök',shape:'crystal',color:'#354b69',accent:'#f4c8ff',eyeColor:'#fff5ff',w:126,h:134,easyHealth:80,walkSpeed:20,attackInterval:2.4,pattern:'rune-sequence',bonusRule:'rune-sequence',projectile:{kind:'straight',color:'#f2caff',damage:1,gravity:0,speed:340}},
   'primordial-convergence': {id:'primordial-convergence',world:8,name:'The Primordial Convergence',shape:'sovereign',color:'#26345c',accent:'#f5bd72',eyeColor:'#ffffff',w:174,h:150,easyHealth:260,walkSpeed:24,attackInterval:1.7,pattern:'convergence',projectile:{kind:'radial',color:'#9df5e7',damage:2,gravity:0,speed:330}},
 };
 
@@ -36,12 +39,15 @@ export function createBoss(bossId, difficultyKey, arena) {
     attackTimer: def.attackInterval * 0.6,
     dashState: null, teleportCooldown: 0, minionsSpawned: 0,
     phase: 1, defeated: false, defeatTimer: 0, hitFlash: 0, difficultyKey,
+    bonus: def.bonusRule ? createBonusState(def.bonusRule, arena) : null,
   };
 }
 
 /** Runs the boss's unique attack pattern. `api` provides fire/spawn/rng/player access. */
 export function runBossPattern(boss, dt, api) {
   const { def } = boss;
+  // Echo guardians run their own rule (bonusBosses.js) instead of a timed projectile pattern.
+  if (boss.bonus) { updateBonusBoss(boss, dt, api); return; }
   const { fireProjectile, spawnMinion, rng } = api;
   const speedScale = boss.phase === 2 ? 0.65 : 1;   // phase 2 attacks more often
   const px = api.playerBounds.x + api.playerBounds.w / 2;
