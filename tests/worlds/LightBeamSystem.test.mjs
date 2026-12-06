@@ -200,3 +200,27 @@ test('Arctic Ice Shelf tutorial and capstone route both authored wavelengths thr
     assert.deepEqual(new Set(result.receivers.map(receiver => receiver.color).filter(Boolean)), new Set(['#62e7ff', '#ffb45e']));
   }
 });
+
+
+test('Level 14 optional aurora secret splits light into both colour-specific receivers', () => {
+  const level = createLevel(14);
+  const { puzzle } = level;
+  assert.ok(puzzle.lightNetwork?.prisms?.some(prism => prism.id === 'secret-ice-prism'));
+  assert.ok(!puzzle.required.some(requirement => requirement.deviceId.startsWith('secret-')),
+    'the refraction secret must not gate the main floe objective');
+
+  const states = new Map(puzzle.devices.map(device => [
+    device.id,
+    device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+  ]));
+  const system = new LightBeamSystem();
+  system.configure(puzzle.lightNetwork, level.platforms);
+
+  states.set('secret-refraction-mirror', 1);
+  const aligned = system.update(states);
+  assert.deepEqual(aligned.receivers.map(receiver => receiver.active), [true, true]);
+
+  states.set('secret-refraction-mirror', 0);
+  const misaligned = system.update(states);
+  assert.deepEqual(misaligned.receivers.map(receiver => receiver.active), [false, false]);
+});
