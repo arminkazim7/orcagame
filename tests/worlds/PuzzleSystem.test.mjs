@@ -116,6 +116,21 @@ test('boss phase changes emit a hook and persist the phase across encounter save
   const encounters = new EncounterSystem(bus);
   const bossId = Object.keys(BOSS_DEFS)[0];
   const boss = encounters.spawnBoss({ bossId, arena: { x: 0, y: 0, w: 800, h: 600 } });
+  assert.equal(encounters.getBossCombatState(bossId).state, 'recovery');
+  const combatWorld = {
+    player: { x: 80, y: 80, w: 30, h: 24 }, players: [],
+    platforms: [], bounds: { w: 800, h: 600 }, playerProjectiles: [], bossVulnerable: true
+  };
+  encounters.updateBoss(1 / 60, combatWorld);
+  boss.dashState = { phase: 'telegraph', timer: 0.5 };
+  encounters.updateBoss(1 / 60, combatWorld);
+  assert.equal(encounters.getBossCombatState(bossId).state, 'telegraph');
+  boss.dashState = null;
+  boss.attackTimer = 1.5;
+  encounters.updateBoss(1 / 60, combatWorld);
+  assert.equal(encounters.getBossCombatState(bossId).state, 'recovery');
+  assert.ok(events.some(event => event.name === 'boss.combatStateChanged' && event.payload.state === 'telegraph'));
+  assert.ok(events.some(event => event.name === 'boss.combatStateChanged' && event.payload.state === 'recovery'));
   encounters.damageBoss(boss, boss.maxHealth / 2);
   const transition = events.find(event => event.name === 'boss.phaseChanged');
   assert.deepEqual(
