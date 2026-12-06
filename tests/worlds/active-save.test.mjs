@@ -4,6 +4,36 @@ import { createGameRuntime } from '../../src/main.js';
 import { createEnemy } from '../../src/enemies/entities.js';
 import { solvePuzzles, settlePuzzles } from '../helpers.js';
 
+test('grown kelp gates wait for clear space, then retract without trapping a player', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.startLevel(10);
+    const field = game.world.puzzles.kelpFields.find(item => item.id === 'fan-root-gate');
+    const gate = field.gate;
+    field.growth = 1;
+    game.player.x = gate.x + 2;
+    game.player.y = gate.y + 12;
+    game.player.vx = 0; game.player.vy = 0;
+    game.world.update(0, game.state, game.events, game.input);
+    assert.equal(game.world.level.platforms.some(platform => platform.kelpGateId === field.id), false,
+      'a gate must not become solid while either player overlaps it');
+
+    game.player.x = 900; game.player.y = 250;
+    game.world.update(0, game.state, game.events, game.input);
+    assert.equal(game.world.level.platforms.some(platform => platform.kelpGateId === field.id), true,
+      'a fully grown gate becomes solid once the space is clear');
+
+    game.player.x = gate.x + 2;
+    game.player.y = gate.y + 12;
+    game.world.puzzles.states.set('kelp-fan', 1);
+    game.world.update(0.1, game.state, game.events, game.input);
+    assert.equal(game.world.level.platforms.some(platform => platform.kelpGateId === field.id), false,
+      'retracting kelp removes its collision gate before it can trap an overlapping player');
+  } finally {
+    game.dispose();
+  }
+});
+
 test('portable save restores active level, player position, collectibles and boss encounter', async () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
