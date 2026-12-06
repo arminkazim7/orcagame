@@ -87,7 +87,7 @@ When extending these systems, implement the complete loop: input/interaction, wo
 
 ## Light refraction — Zone 5 runtime
 
-The shared tracer supports authored prism nodes with two-to-four outputs. Each output specifies an angle relative to the incoming ray, a colour, and an optional intensity multiplier. Each branch independently checks mirrors, solid platform occlusion and receivers. A receiver may require one colour or accept any colour. Prism branches are bounded by a default 64-segment budget (maximum 128), so malformed networks cannot create unbounded work. This runtime primitive is used by the Level 13 shore tutorial and Level 15 Aurora Vault capstone. Level 14 remains a floe-only progression in this pass; an optional refraction side challenge is still planned.
+The shared tracer supports authored prism nodes with two-to-four outputs. Each output specifies an angle relative to the incoming ray, a colour, and an optional intensity multiplier. Each branch independently checks mirrors, solid platform occlusion and receivers. A receiver may require one colour or accept any colour. Prism branches are bounded by a default 64-segment budget (maximum 128), so malformed networks cannot create unbounded work. This runtime primitive is used by the Level 13 shore tutorial, the optional Level 14 aurora secret and the Level 15 Aurora Vault capstone. Level 14's optional secret uses a rotatable mirror to route a beam into a two-output prism, then matches cyan and amber branches to separate receivers. Both receivers are external puzzle states but are deliberately excluded from the required objective, so the three-floe progression remains independently completable.
 
 ## Gravity-well bonus-stage integration
 
