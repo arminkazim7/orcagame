@@ -611,10 +611,10 @@ export const PUZZLE_LEVELS = Object.freeze({
     lightNetwork: {
       maxBounces: 2,
       maxSegments: 16,
-      sources: [{ id: 'ice-side-lantern', x: 2600, y: 170, direction: { x: 1, y: 0 }, maxDistance: 1900 }],
+      sources: [{ id: 'ice-side-lantern', x: 2600, y: 50, direction: { x: 400, y: 120 }, maxDistance: 1900 }],
       mirrors: [{
         deviceId: 'refraction-mirror', x: 3000, y: 170, radius: 26,
-        normals: beamNormals(1, { x: 0, y: 1 })
+        normals: beamNormals(1, { x: -0.145, y: 0.989 })
       }],
       prisms: [{
         id: 'ice-side-prism', x: 3400, y: 170, radius: 26,
