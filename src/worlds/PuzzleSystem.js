@@ -707,8 +707,8 @@ export class PuzzleSystem {
     }
     const currents = config?.currents ?? [];
     if (!Array.isArray(currents) || currents.some(current =>
-      !current || ![current.x, current.y, current.w, current.h].every(Number.isFinite) ||
-      current.w <= 0 || current.h <= 0 ||
+      !current || ![current.x, current.y, current.w, current.h, current.vx ?? 0, current.vy ?? 0].every(Number.isFinite) ||
+      current.w <= 0 || current.h <= 0 || Math.hypot(current.vx ?? 0, current.vy ?? 0) > 320 ||
       (current.surfMultiplier != null &&
         (!Number.isFinite(current.surfMultiplier) || current.surfMultiplier < 1 ||
           current.surfMultiplier > 1.4 || Math.hypot(current.vx ?? 0, current.vy ?? 0) <= 0)) ||
@@ -1473,9 +1473,8 @@ export class PuzzleSystem {
       const groupedMembers = current.entityGroupIds?.length
         ? current.entityGroupIds.flatMap(id => this.entityGroupById.get(id)?.members ?? [])
         : [];
-      const groupedObjectIds = new Set(groupedMembers.filter(member => member.type === 'object').map(member => member.id));
       for (const item of this.devices.filter(device => device.pushable)) {
-        if (this.#unmetRequirement(item) || (current.entityGroupIds?.length && !groupedObjectIds.has(item.id))) continue;
+        if (this.#unmetRequirement(item) || current.entityGroupIds?.length) continue;
         const position = this.objectPositions.get(item.id), width = item.w ?? 48, height = item.h ?? 38;
         const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
           position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
@@ -1513,8 +1512,13 @@ export class PuzzleSystem {
         const vx = (current.vx ?? 0) * damping, vy = (current.vy ?? 0) * damping;
         const speed = Math.hypot(vx, vy), maxSpeed = current.entityMaxSpeed ?? 180;
         const scale = speed > maxSpeed ? maxSpeed / speed : 1;
-        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + vx * scale * dt));
-        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + vy * scale * dt));
+        const proposed = { x: position.x + vx * scale * dt, y: position.y + vy * scale * dt };
+        const blocked = (entity.obstacles ?? []).some(rect => segmentIntersectsRect(position, proposed, {
+          x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30
+        }));
+        if (blocked) continue;
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, proposed.x));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, proposed.y));
         if (member.type === 'object') this.#syncObjectState(entity);
       }
     }
