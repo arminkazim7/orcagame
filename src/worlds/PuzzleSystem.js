@@ -804,8 +804,12 @@ export class PuzzleSystem {
           new Set(linkedIds).size !== linkedIds.length ||
           linkedIds.some(id => !deviceById.get(id)?.pushable) ||
           (plate.requiredCount != null && (!Number.isInteger(plate.requiredCount) || plate.requiredCount < 1 || plate.requiredCount > 8)) ||
+          (plate.releaseCount != null && (!Number.isInteger(plate.releaseCount) || plate.releaseCount < 1 ||
+            plate.releaseCount > (plate.requiredCount ?? 1))) ||
           (plate.acceptPlayer != null && typeof plate.acceptPlayer !== 'boolean') ||
           (plate.acceptPushable != null && typeof plate.acceptPushable !== 'boolean') ||
+          (plate.acceptEnemies != null && typeof plate.acceptEnemies !== 'boolean') ||
+          (plate.acceptCreatures != null && typeof plate.acceptCreatures !== 'boolean') ||
           (plate.acceptedTags != null && (!Array.isArray(plate.acceptedTags) || plate.acceptedTags.some(tag => typeof tag !== 'string' || !tag))) ||
           (plate.holdMs != null && (!Number.isFinite(plate.holdMs) || plate.holdMs < 0 || plate.holdMs > 10000))) {
         throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
@@ -959,7 +963,7 @@ export class PuzzleSystem {
     return { solved: required.filter(item => this.states.get(item.deviceId) === item.value).length, total: required.length };
   }
 
-  update(dt, actors = [], bossState = null) {
+  update(dt, actors = [], bossState = null, sensorEnemies = []) {
     if (!this.config) return;
     this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
     this.bossStationCooldownMs = Math.max(0, this.bossStationCooldownMs - dt * 1000);
@@ -1031,7 +1035,7 @@ export class PuzzleSystem {
     this.#applyMagneticFields(dt, actors);
     this.#applyPressureObjectForces(dt);
     this.#applyWaterObjectForces(dt);
-    this.#updatePressurePlates(actors, dt);
+    this.#updatePressurePlates(actors, dt, sensorEnemies);
     this.#refreshCompletion(true);
   }
 
@@ -1763,7 +1767,7 @@ export class PuzzleSystem {
     }
   }
 
-  #updatePressurePlates(actors, dt) {
+  #updatePressurePlates(actors, dt, sensorEnemies = []) {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
       const left = platePosition.x - width / 2, top = platePosition.y - height / 2;
@@ -1785,13 +1789,50 @@ export class PuzzleSystem {
               player.y < top + height && player.y + player.height > top) occupants.push(`player:${index}`);
         });
       }
+      if (plate.acceptEnemies) {
+        for (const enemy of sensorEnemies) {
+          if (!enemy || enemy.dead || !Number.isFinite(enemy.x) || !Number.isFinite(enemy.y)) continue;
+          const enemyWidth = enemy.w ?? 30, enemyHeight = enemy.h ?? 24;
+          if (enemy.x < left + width && enemy.x + enemyWidth > left &&
+              enemy.y < top + height && enemy.y + enemyHeight > top) occupants.push(`enemy:${enemy.id}`);
+        }
+      }
+      if (plate.acceptCreatures) {
+        for (const creature of this.schools) {
+          const creatureWidth = creature.w ?? 40, creatureHeight = creature.h ?? 28;
+          if (creature.x - creatureWidth / 2 < left + width && creature.x + creatureWidth / 2 > left &&
+              creature.y - creatureHeight / 2 < top + height && creature.y + creatureHeight / 2 > top) {
+            occupants.push(`creature:school:${creature.id}`);
+          }
+        }
+        for (const creature of this.companions) {
+          const creatureWidth = creature.w ?? 34, creatureHeight = creature.h ?? 28;
+          if (creature.x - creatureWidth / 2 < left + width && creature.x + creatureWidth / 2 > left &&
+              creature.y - creatureHeight / 2 < top + height && creature.y + creatureHeight / 2 > top) {
+            occupants.push(`creature:companion:${creature.id}`);
+          }
+        }
+      }
+
       const requiredCount = plate.requiredCount ?? 1;
-      const occupied = occupants.length >= requiredCount;
+      const releaseCount = plate.releaseCount ?? requiredCount;
       const holdMs = plate.holdMs ?? 0;
-      const elapsed = occupied ? Math.min(holdMs, (this.plateHoldTimes.get(plate.id) ?? 0) + dt * 1000) : 0;
+      const wasActive = this.states.get(plate.id) === true;
+      const count = occupants.length;
+      const qualifies = count >= requiredCount;
+      const remainsActive = wasActive && count >= releaseCount;
+      let elapsed = this.plateHoldTimes.get(plate.id) ?? 0;
+      if (wasActive) elapsed = remainsActive ? Math.max(elapsed, holdMs) : 0;
+      else elapsed = qualifies ? Math.min(holdMs, elapsed + dt * 1000) : 0;
+      const active = wasActive ? remainsActive : qualifies && elapsed >= holdMs;
       this.plateHoldTimes.set(plate.id, elapsed);
-      this.plateOccupancy.set(plate.id, { count: occupants.length, required: requiredCount, elapsedMs: elapsed, holdMs });
-      this.states.set(plate.id, occupied && elapsed >= holdMs);
+      this.plateOccupancy.set(plate.id, { count, required: requiredCount, elapsedMs: elapsed, holdMs });
+      this.states.set(plate.id, active);
+      if (active !== wasActive) {
+        this.events?.emit?.(active ? 'puzzle.plateActivated' : 'puzzle.plateReleased', {
+          puzzleId: this.config.id, plateId: plate.id, count, requiredCount, releaseCount
+        });
+      }
     }
   }
 

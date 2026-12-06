@@ -422,6 +422,89 @@ test('pressure plate definitions reject unknown linked objects and invalid thres
   }), /Invalid pressure plate/);
 });
 
+test('pressure plate hysteresis keeps an activated plate latched until occupancy falls below releaseCount', () => {
+  const h = harness({
+    id: 'plate-hysteresis-test',
+    devices: [{
+      id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48,
+      acceptPlayer: true, acceptPushable: false, requiredCount: 2, releaseCount: 1
+    }],
+    required: [{ deviceId: 'team-plate', value: true }]
+  });
+  h.player.x = 82; h.player.y = 0;
+  const partner = { x: 92, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('team-plate'), true);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.plateActivated').length, 1);
+
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('team-plate'), true, 'one remaining occupant is above the release threshold');
+  assert.equal(h.puzzles.plateOccupancy.get('team-plate').count, 1);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.plateReleased').length, 0);
+
+  h.puzzles.update(1 / 60, []);
+  assert.equal(h.puzzles.states.get('team-plate'), false, 'the plate releases below releaseCount');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.plateReleased').length, 1);
+});
+
+test('pressure plates can sense live enemies without counting defeated enemies', () => {
+  const h = harness({
+    id: 'enemy-pressure-sensor-test',
+    devices: [{
+      id: 'enemy-plate', type: 'plate', x: 100, y: 12, w: 100, h: 48,
+      acceptPushable: false, acceptEnemies: true
+    }],
+    required: [{ deviceId: 'enemy-plate', value: true }]
+  });
+  const enemies = [
+    { id: 7, type: 'walker', x: 90, y: 0, w: 24, h: 24, dead: false },
+    { id: 8, type: 'flyer', x: 90, y: 0, w: 24, h: 24, dead: true }
+  ];
+  h.puzzles.update(1 / 60, [h.actor], null, enemies);
+  assert.equal(h.puzzles.plateOccupancy.get('enemy-plate').count, 1);
+  assert.equal(h.puzzles.states.get('enemy-plate'), true);
+
+  enemies[0].x = 240;
+  h.puzzles.update(1 / 60, [h.actor], null, enemies);
+  assert.equal(h.puzzles.states.get('enemy-plate'), false);
+});
+
+test('pressure plates can sense authored glowfish and companion creatures', () => {
+  const h = harness({
+    id: 'creature-pressure-sensor-test',
+    devices: [{
+      id: 'creature-plate', type: 'plate', x: 100, y: 12, w: 110, h: 54,
+      acceptPushable: false, acceptCreatures: true, requiredCount: 2
+    }],
+    schools: [{ id: 'glowfish-school', x: 100, y: 12, speed: 40 }],
+    companions: [{
+      id: 'reef-turtle', x: 100, y: 12, speed: 40,
+      bounds: { minX: 0, maxX: 200, minY: 0, maxY: 100 }, tasks: []
+    }],
+    required: [{ deviceId: 'creature-plate', value: true }]
+  });
+  h.puzzles.update(1 / 60, []);
+  assert.equal(h.puzzles.plateOccupancy.get('creature-plate').count, 2);
+  assert.equal(h.puzzles.states.get('creature-plate'), true);
+});
+
+test('pressure plate definitions reject invalid release thresholds and actor filters', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-release-count',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, requiredCount: 2, releaseCount: 3 }]
+  }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-enemy-filter',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, acceptEnemies: 'yes' }]
+  }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-creature-filter',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, acceptCreatures: 1 }]
+  }), /Invalid pressure plate/);
+});
+
 test('dynamic water levels apply bounded buoyancy and persist their surface on save restore', () => {
   const config = {
     id: 'water-volume-test',
