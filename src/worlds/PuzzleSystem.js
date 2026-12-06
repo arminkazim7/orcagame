@@ -13,27 +13,33 @@ const segmentIntersectsRect = (from, to, rect) => {
 };
 
 const companionWaypoint = (companion, target) => {
-  const obstacles = companion.obstacles ?? [];
+  const obstacles = (companion.obstacles ?? []).map(rect => ({
+    x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30
+  }));
   const blocked = (from, to) => obstacles.some(rect => segmentIntersectsRect(from, to, rect));
   for (const obstacle of obstacles) {
     if (!segmentIntersectsRect(companion, target, obstacle)) continue;
-    const margin = 14;
-    const candidates = [
-      { x: obstacle.x - margin, y: obstacle.y - margin },
-      { x: obstacle.x + obstacle.w + margin, y: obstacle.y - margin },
-      { x: obstacle.x - margin, y: obstacle.y + obstacle.h + margin },
-      { x: obstacle.x + obstacle.w + margin, y: obstacle.y + obstacle.h + margin }
-    ].filter(point =>
-      point.x >= companion.bounds.minX && point.x <= companion.bounds.maxX &&
-      point.y >= companion.bounds.minY && point.y <= companion.bounds.maxY &&
-      !blocked(companion, point) && !blocked(point, target)
-    );
-    if (!candidates.length) return companion;
-    candidates.sort((a, b) =>
-      Math.hypot(a.x - companion.x, a.y - companion.y) + Math.hypot(target.x - a.x, target.y - a.y) -
-      Math.hypot(b.x - companion.x, b.y - companion.y) - Math.hypot(target.x - b.x, target.y - b.y)
-    );
-    return candidates[0];
+    const left = obstacle.x - 1, right = obstacle.x + obstacle.w + 1;
+    const top = obstacle.y - 1, bottom = obstacle.y + obstacle.h + 1;
+    const topLeft = { x: left, y: top }, topRight = { x: right, y: top };
+    const bottomLeft = { x: left, y: bottom }, bottomRight = { x: right, y: bottom };
+    const routes = [
+      [topLeft, topRight], [bottomLeft, bottomRight],
+      [topLeft, bottomLeft], [topRight, bottomRight]
+    ].filter(route => {
+      const points = [companion, ...route, target];
+      return points.slice(1).every((point, index) => !blocked(points[index], point));
+    });
+    if (!routes.length) return companion;
+    routes.sort((a, b) => {
+      const length = route => {
+        const points = [companion, ...route, target];
+        return points.slice(1).reduce((sum, point, index) =>
+          sum + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);
+      };
+      return length(a) - length(b);
+    });
+    return routes[0].find(point => Math.hypot(point.x - companion.x, point.y - companion.y) > 16) ?? target;
   }
   return target;
 };
