@@ -98,8 +98,11 @@ test('boss station definitions are bounded and all four campaign guardian rooms 
     id: 'invalid-boss-station', devices: [],
     bossStation: { x: 0, y: 0, radius: 500 }
   }), /Invalid boss station/);
-  for (const level of [12, 15, 18, 21]) {
+  const guardians = new Map([[12, 'kelp-guardian'], [15, 'ice-leviathan'], [18, 'hadal-sovereign'], [21, 'frost-jotunn']]);
+  for (const [level, bossId] of guardians) {
     assert.ok(PUZZLE_LEVELS[level]?.bossStation, `level ${level} authors a guardian station`);
+    assert.equal(PUZZLE_LEVELS[level].bossStation.bossId, bossId, `level ${level} binds its station to the matching guardian`);
+    assert.deepEqual(PUZZLE_LEVELS[level].bossStation.safeStates, ['recovery']);
   }
 });
 
