@@ -300,7 +300,9 @@ export class WorldSystem {
     this.cameraY = 0;
     if (this.coopActive) this.#keepPlayersOnScreen();
     for (let index = 0; index < this.slots.length; index += 1) this.puzzleActors[index].input = this.slots[index].input;
-    this.puzzles.update(dt, this.puzzleActors);
+    const activeBoss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
+    const bossCombatState = activeBoss ? this.encounters.getBossCombatState(level.boss.id) : null;
+    this.puzzles.update(dt, this.puzzleActors, bossCombatState);
     this.#syncPuzzleGates();
     const lightResult = this.#updateLightBeams();
     for (const receiver of lightResult.receivers) this.puzzles.setExternalState(receiver.id, receiver.active);
