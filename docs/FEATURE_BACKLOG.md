@@ -1,0 +1,253 @@
+# Feature Backlog
+
+This is the canonical backlog for **cross-cutting product features**: things that change what the game *is* rather than what one level does. Per-level and per-world puzzle mechanics live in [`docs/level-design/MECHANIC_BACKLOG.md`](level-design/MECHANIC_BACKLOG.md); work on any item here follows [`AGENTS.md`](../AGENTS.md).
+
+Everything below is **proposed, not implemented**, unless the status says otherwise. A level, doc or UI may depend on an item only after the feature has a tested runtime implementation and this file is updated to match shipped behaviour.
+
+## Why these features
+
+The game already has a strong base: a data-driven puzzle runtime, sonar as a core verb, runtime-synthesized audio, seven realms, a secret echo campaign, co-op and an Expedition Atlas. What it lacks is a signature that says "you are an orca". Most of its verbs (swim, shoot, interact) are generic; the ideas here make sound, the surface of the sea and curiosity part of how it plays.
+
+## How to use this file (agents)
+
+1. Pick an item whose status is **Ready** or **Proposed**. Check open pull requests first so work is not duplicated.
+2. Open an issue or PR that names the item ID (for example `F-01`) and set its status to **In progress** in this file, with the PR link.
+3. Build the **first slice** listed for the item before anything else. Ship slices, not whole features.
+4. Meet the cross-cutting rules below and the item's acceptance criteria.
+5. In the same PR, update this file, the owning API doc, `docs/level-design/PUZZLE_RUNTIME.md` if puzzles are involved, and `architecture/INTEGRATION_STATUS.md`.
+6. Only mark an item **Done** when code, tests, save/restore, feedback (visual **and** audio) and a recorded browser check are complete. Passing unit tests alone is "In progress".
+
+### Status and sizing
+
+| Status | Meaning |
+|---|---|
+| Proposed | Idea written up; needs a design review before work starts |
+| Ready | Design agreed; first slice can start |
+| In progress | Has an owner and a PR |
+| Done | Merged and verified in a browser |
+| Parked | Deliberately postponed (record why) |
+
+Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 weeks, split into slices.
+
+## Cross-cutting rules for every feature
+
+- **Data-driven first.** New behaviour belongs in a generic primitive configured from data (`puzzle-data.js`, manifests, registries), never in level-number checks.
+- **Deterministic.** Use the injected seeded RNG and the fixed sub-step simulation; no wall-clock time in gameplay logic. Tests must be repeatable.
+- **Save/restore.** Any runtime state that must persist is serialized, validated (types, finite numbers, bounded sizes, known IDs), restored with safe defaults for older saves, and covered by round-trip and invalid-snapshot tests.
+- **Co-op.** State is per player unless explicitly shared. Solo play must always be able to finish the game.
+- **Solvable and safe.** New mandatory mechanics are taught in a safe space before hazards or boss combat. No unwinnable states; recovery paths must exist.
+- **Accessible.** Nothing relies on colour or sound alone. Every new audio cue needs a visual equivalent, and every new visual cue a non-colour cue (shape, motion or text).
+- **Original and offline.** All audio is synthesized at runtime, all art and text is original, nothing is fetched at runtime.
+- **Performance.** Bounded entity, voice, particle and array sizes; no per-frame allocations in hot paths where avoidable.
+- **Docs.** Update the relevant `docs/*_API.md` and the player guide in the README when behaviour is player-visible.
+
+## Summary
+
+| ID | Feature | Priority | Effort | Status | Depends on |
+|---|---|---|---|---|---|
+| F-01 | Orca Voice (call and response) | P1 | M | Proposed | Audio module, puzzle runtime |
+| F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
+| F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Proposed | Audio module, UI |
+| F-04 | Expedition Journal (scan to log species) | P1 | S–M | Proposed | Sonar, Expedition Atlas, save |
+| F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
+| F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
+| F-07 | Tide Trials (generated daily puzzles) | P3 | L | Proposed | Puzzle solver |
+
+Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 with F-02**, then **F-05**, with the later items afterwards.
+
+---
+
+## F-01 Orca Voice (call and response)
+
+**Summary.** The player can sing short calls. Devices, creatures and some enemies respond to them, and in co-op two players can harmonize.
+
+**Player experience.** Press a call input and the orca emits a visible ring plus a synthesized sound. A resonant crystal rings back, a glowfish school gathers, a heavy stone door shudders. Two players singing two different calls within a short window open a harmony gate.
+
+**Why it fits.** Real orcas communicate with pod-specific calls. Sonar already proves that sound is a core verb here; this makes sound an *input*, not just a scan.
+
+**v1 scope.** Three calls only: **low pulse** (wakes heavy devices, nudges small enemies), **whistle** (resonates crystals, calls friendly schools), **contact call** (rallies companions and the partner). Sonar stays as it is. One new device capability and one demo room.
+
+**Out of scope for v1.** Free-form melody input, microphone input, procedural call variation, per-species voices.
+
+**Builds on.** `src/audio/AudioManager.js`; the sonar reveal pattern in `src/worlds/PuzzleSystem.js` (range check, then response); schools in `PuzzleSystem`; the shared event bus.
+
+**Design sketch.**
+- New input actions `callPulse`, `callWhistle`, `callContact` per player (check `src/main.js` key tables so the keys do not clash; add a touch button; P2 needs its own keys).
+- Event `player.call { playerIndex, call, x, y }` on the bus.
+- Device and school fields, validated at `start()` like the other device options: `listensTo: ['whistle']`, `callRadius`, `cooldownMs`, and `requiresHarmony: { calls: ['whistle', 'pulse'], windowMs: 700 }` for co-op gates.
+- `AudioManager.playCall(callId, { pan, pitch })` synthesized from the existing oscillator helpers; a short response chime on a hit.
+- Visual: an expanding ring per call with a different shape per call (circle, double ring, dotted ring) and a short caption.
+
+**Save, co-op, accessibility.** No new persistent state in v1 (all calls unlocked; device states already save). Calls are per player; harmony uses the two players' calls inside the window. Every response has a visual and audio cue; solo can open harmony gates only if an authored solo alternative exists.
+
+**Tests.** Call range and cooldown; listener filtering; harmony window success and timeout; co-op independence; invalid `listensTo` / `callRadius` definitions throw with the device ID; audio call does not throw when audio is locked or disabled.
+
+**Acceptance.** Three calls work and are audible and visible; one authored room demonstrates each response; solo and co-op both solvable; docs (`AUDIO_API.md`, `PUZZLE_RUNTIME.md`) updated; browser check recorded.
+
+**Risks and questions.** Key layout on one keyboard for two players; avoid making calls a second sonar; tune cooldowns so calls cannot be spammed through a puzzle.
+
+**First slice.** `player.call` event, one call (whistle), one resonant device type, one test room.
+
+---
+
+## F-02 Adaptive level song
+
+**Summary.** Each level has a short motif. Every solved device adds a note or stem, and finishing the puzzle completes the motif. Echo stages get remixes.
+
+**Builds on.** The music scheduler in `AudioManager`; `puzzle.deviceChanged` and `puzzle.completed` events. Pairs naturally with F-01 (calls can echo the motif).
+
+**Design sketch.**
+- Data file such as `src/audio/level-motifs.js`: per level, a tempo, scale and an ordered list of stems/notes keyed by device ID (or by required-device order).
+- `AudioManager.setMotifLayer(id, on)` and `playMotifNote(index)`; layers are added with a short fade so nothing clicks.
+- On load or restore, layers are rebuilt from the saved puzzle states (no extra save field).
+
+**Accessibility.** Optional visual progress cue (HUD pips) so progress is not audio-only; music toggle still silences everything.
+
+**Tests.** Layers follow device states; restore rebuilds layers; no duplicate schedulers after repeated events; bounded voice count; pause and resume keep layers consistent.
+
+**Acceptance.** All 21 levels have a motif (placeholders allowed in the first slice); completing a puzzle sounds finished; no audio glitches after pause, restore or level change.
+
+**Risks.** Voice budget on low-end devices; keep motifs short and the stem count small.
+
+**First slice.** Motif support for one world (Coral Coast), driven only by device states.
+
+---
+
+## F-03 Sound radar (spatial sonar and captions)
+
+**Summary.** Sonar pings and key cues are positional: stereo-panned toward their source, with matching visual markers and optional captions, so puzzles can be solved by ear, by eye, or both.
+
+**Builds on.** `AudioManager` (add a stereo panner per cue), `puzzle.sonar` events, `UIManager` HUD and settings.
+
+**Design sketch.**
+- `playSound(id, { pan, gain })` with pan computed from the cue's horizontal position relative to the player (clamped, smoothed).
+- On a sonar pulse, one panned tick per revealed device, spaced slightly so several are distinguishable; a visual edge indicator toward off-screen devices.
+- Settings: **Captions** (short text such as "Echo: right, close"), **Sound radar** on/off, both stored with the other settings.
+
+**Accessibility.** This is an accessibility feature in itself. Check against the "no cue by sound or colour alone" rule; test with sound off and with a colour-blind simulation.
+
+**Tests.** Pan maths (left, right, centre, clamp); one cue per revealed device; settings persist; nothing plays when sound is disabled.
+
+**Acceptance.** All sonar-revealed devices are locatable by sound alone and by sight alone; settings are in the UI; docs updated.
+
+**First slice.** Panned sonar ticks and an off-screen indicator for Levels 7 to 9.
+
+---
+
+## F-04 Expedition Journal (scan to log species)
+
+**Summary.** Sonar-scanning a creature logs it in the Expedition Atlas with a short, accurate fact. Completed pages unlock cosmetic rewards such as pod markings.
+
+**Player experience.** Pulse sonar near a fish and a "Species logged" card appears. The journal shows each realm's creatures, seen or still unknown, with short facts about real orca pods, dialects and deep-sea life.
+
+**Builds on.** The Expedition Atlas in `src/ui/UIManager.js`, badges and profile in the save, sonar events, the enemy and boss tables in `src/enemies/`.
+
+**Design sketch.**
+- Data file `src/progression/species.js` (or similar): `id`, `name`, `realm`, `source` (enemy type, boss ID or authored ambient creature), `fact` (original wording), `scanRange`.
+- A scan resolver listens for sonar pulses and logs the nearest unlogged creature in range; emits `journal.speciesLogged { id }`.
+- Save: `profile.journal.species` as a bounded array of known IDs, validated on load and defaulting to empty for older saves.
+- UI: a Journal tab in the Atlas with locked silhouettes, logged entries and per-realm completion.
+- Co-op: the journal is shared.
+
+**Content rule.** Every fact must be **accurate and original**; record a source in the PR description. Keep each to one or two sentences.
+
+**Tests.** Scan range and nearest selection; no duplicate logs; save round trip and old-save default; invalid IDs rejected; every species maps to a real enemy or boss; UI renders locked and unlocked states.
+
+**Acceptance.** All 15 enemy types and 7 guardians have entries; scanning works in solo and co-op; the Journal appears in the Atlas; facts reviewed.
+
+**First slice.** Species data and scan logging for the Coral Coast creatures, with a basic list view.
+
+---
+
+## F-05 The Surface (breach, spyhop, breath)
+
+**Summary.** Add a water surface with air above it. The orca can breach (leap out to cross gaps and smash ice from below), spyhop (lift the head to look ahead) and, under ice shelves, must reach air holes to breathe.
+
+**Why it fits.** Real orcas breach, spyhop and breathe at the surface. It also gives the Arctic realm a defining rule and adds vertical variety to every world.
+
+**Builds on.** The dynamic water-level work in `MECHANIC_BACKLOG.md` (water volumes, player buoyancy), `src/player/OrcaPhysics.js`, camera and `LevelRenderer.js`, the ice worlds. Needs a design pass with the water-level owner first to avoid two systems.
+
+**Design sketch.**
+- Per-level `surface: { y, airZone }` plus optional `iceCover: [{ x, w }]` and `airHoles`.
+- Physics: above the surface, a brief ballistic arc using speed carried out of the water; breach needs a minimum upward speed.
+- Spyhop: hold near the surface to raise the camera look-ahead for a short time.
+- Breath: a per-player meter only under ice cover, refilled at air holes. It warns early, drains slowly and gives a grace period; no instant failure.
+- Share a generic "survival zone" primitive with the Hadal crush-depth proposal (see Appendix A).
+
+**Save, co-op.** Breath is per player and part of the player save fields (add to the `SaveManager` allow-list with validation and a default for old saves).
+
+**Tests.** Surface crossing and ballistic arc; breach threshold; breath drain, refill and grace; no stuck-in-air states; save round trip; co-op independence.
+
+**Acceptance.** Breach and spyhop work in at least one level of each of two worlds; breath works under ice; all recoverable; browser check including camera.
+
+**Risks.** Large cross-cutting change to physics and camera; plan slices carefully and keep it behind per-level data so unchanged levels are unaffected.
+
+**First slice.** A surface line, breach and spyhop in one Coral Coast level, no breath yet.
+
+---
+
+## F-06 Ecosystem puzzles
+
+**Summary.** Creatures follow simple rules (follow a song, flee light, eat smaller fish), and puzzles emerge from those behaviours.
+
+**Builds on.** Schools and creature cooperation in `PuzzleSystem`, enemy AI, F-01 (songs as attractors), light sources.
+
+**Design sketch.** A small data-authored behaviour set per creature kind (attractors, repellers, bounds, speed); deterministic updates; authored exclusion zones; safe recovery so creatures are never permanently stuck or scattered. Needs a design pass with the creature-cooperation owner.
+
+**Tests.** Attractor and repeller response; bounds; recovery; deterministic snapshots; no hard requirement in co-op.
+
+**First slice.** One level where a school follows a call to open a gate.
+
+---
+
+## F-07 Tide Trials (generated daily puzzles)
+
+**Summary.** A generator composes small puzzles from existing primitives (devices, currents, phases, mirrors, plates) and proves each is solvable by simulation before offering it as a daily challenge.
+
+**Prerequisite.** A puzzle solver that can search device actions against `PuzzleSystem` and report a solution and length.
+
+**Design sketch.** Seed from the UTC date; templates per realm; difficulty tiers; reject unsolvable or trivial results; a share code is just the seed and tier. No server.
+
+**Tests.** Seeds are reproducible; every generated puzzle has a solver-found solution within a length bound; generated layouts pass the same layout rules as authored levels.
+
+**Acceptance.** Daily seed, three tiers, solver-verified output, a short "how generation works" doc.
+
+**First slice.** The solver, run over the authored puzzles, as a test tool.
+
+---
+
+## Appendix A: per-world mechanic proposals
+
+These come from the design pass that asked for one additional mechanic per realm. They are **candidates for promotion into `MECHANIC_BACKLOG.md`**; check the overlap column before starting, because several realms already have a mechanic in progress.
+
+| ID | Realm | Proposal | Player gets | Overlap with the current backlog |
+|---|---|---|---|---|
+| W-1 | Coral Coast | **Seedshot** | Shots wake distant coral and grow temporary shelves (`shootable` devices; barriers solid when a condition is true) | None |
+| W-2 | Sunken Ruins | **Sentinel beams** | Statue eyes cast harmful beams; pushable relics with `blocksLight` cast shadow; mirrors turn beams onto sentry sensors | Extends dynamic light tracing and occlusion |
+| W-3 | Deep Sea Trench | **Bioluminescence** | Dark zones lit by a lantern radius, glowfish and glow-spore shots; unlit hazards drawn as faint outlines | Distinct from echo navigation (sound versus light) |
+| W-4 | Kelp Forest | **Anchor and slingshot** | Hold a kelp stalk to resist a surge, release to be flung with the flow | Distinct from creature cooperation |
+| W-5 | Arctic Ice Shelf | **Breath** | Air meter under ice with breathing holes | Part of F-05 (The Surface) |
+| W-6 | Hadal Depths | **Crush depth and pressure domes** | Deep bands hurt unless inside powered domes | Overlaps pressure fields; share the survival-zone primitive with W-5 |
+| W-7 | Nordic Realms | **Norn's Shade** | Record 8 seconds; a shade replays it and holds plates (shade is added to the plate actors list) | Complements cooperative puzzle roles |
+
+Suggested build order for these: W-1, W-7, the shared survival-zone primitive (W-5 and W-6), W-4, W-2, W-3 last.
+
+## Appendix B: dependency map
+
+```
+F-03 Sound radar ─┐
+F-01 Orca Voice ──┼─> F-02 Adaptive song
+                  └─> F-06 Ecosystem puzzles
+F-04 Journal  (independent; uses sonar)
+F-07 Tide Trials  (needs a puzzle solver; independent otherwise)
+F-05 The Surface <─ dynamic water level (MECHANIC_BACKLOG)  ─> W-5, W-6 survival zones
+```
+
+## Governance
+
+- Keep this file as the source of truth for unimplemented cross-cutting features.
+- Do not mark an item implemented because a document or level references it.
+- Promote an item only after code, tests, save/restore, visible and audio feedback, and a browser check are complete.
+- Prefer small, generic, data-driven primitives with strict definition validation.
+- Update this file, the owning API doc and `architecture/INTEGRATION_STATUS.md` in the same PR as the work.
+- New mandatory mechanics must be taught in a safe space before they are combined with hazards or boss combat.
