@@ -69,7 +69,7 @@
 
 **Hazards and recovery:** Keep branches mostly enemy-free. The seed stone has a return route and authored stops. Boss attacks need clear telegraphs and safe swim lanes.
 
-**Runtime fit:** Implementable with currents, sequences, step-position weights and a generic bossWeakness definition. Full plant growth, root entanglement physics and boss station phases are backlog items.
+**Runtime fit:** The optional Level 10 remix now uses condition-driven kelp growth/retraction, a collision-safe root gate and a current-responsive soft-entanglement patch. Growth stages are saved and validated; plant contact never hard-locks player movement. Boss station interaction is implemented separately; broader boss attack-phase tuning remains an acceptance task.
 
 ## World 5 — Arctic Ice Shelf
 
