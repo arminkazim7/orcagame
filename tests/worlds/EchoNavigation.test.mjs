@@ -260,7 +260,7 @@ test('authored Deep Sea Trench levels preserve independent same-frame co-op sona
 test('echo relay range is enforced independently on both relay legs', () => {
   const makeRelayHarness = (crystalX, receiverX) => createHarness({
     id: 'echo-relay-range',
-    sonarRange: 500,
+    sonarRange: 110,
     devices: [
       { id: 'crystal', type: 'move', x: crystalX, y: 12, label: 'Resonant crystal', pushable: true, resonant: true },
       { id: 'receiver', type: 'activate', x: receiverX, y: 12, label: 'Remote receiver', hidden: true }
