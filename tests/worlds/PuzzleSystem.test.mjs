@@ -619,8 +619,10 @@ test('ice floes drift, rotate under player push, collide with platforms and pers
   puzzles.update(1 / 30, [{ index: 0, player }], null, [], []);
   const motion = puzzles.iceFloeMotion.get('floe');
   assert.ok(motion.vx > 0, 'current and player contact accelerate the floe');
+  assert.ok(motion.vy < 0, 'the submerged floe receives upward buoyancy');
   assert.ok(Math.abs(motion.angle) > 0, 'off-centre player contact adds angular velocity');
   assert.ok(puzzles.objectPositions.get('floe').x > 60, 'the floe moves continuously rather than snapping between stops');
+  assert.equal(puzzles.states.get('floe'), 0, 'a floe between moorings retains a valid puzzle state');
   const saved = puzzles.serialize();
   assert.ok(saved.iceFloeAngles.floe >= 0 && saved.iceFloeAngles.floe < Math.PI * 2);
   const restored = new PuzzleSystem(); restored.start(config);
