@@ -46,10 +46,16 @@ export class Orca {
     if (!this.alive) return;
     const dt = Math.min(Math.max(deltaTime, 0), 1 / 30);
     this.invulnerabilityMs = Math.max(0, this.invulnerabilityMs - dt * 1000);
+    const wasSurfingCurrent = this.isSurfingCurrent;
     this.physics.update(this, dt, input, platforms, {
       onJump: () => this.#emit('player.jump', { x: this.x, y: this.y }),
       onDropThrough: () => this.#emit('player.dropThrough', { x: this.x, y: this.y })
     });
+    if (!wasSurfingCurrent && this.isSurfingCurrent) {
+      this.#emit('player.currentSurfStarted', {
+        x: this.x, y: this.y, flowX: this.currentFlowX, flowY: this.currentFlowY
+      });
+    }
     const shooting = inputDown(input, PLAYER_CONTROLS.shoot, 'shoot');
     if (shooting) this.shoot();
     this.shootWasDown = shooting;
