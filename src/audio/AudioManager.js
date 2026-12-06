@@ -226,7 +226,7 @@ export class AudioManager {
       levelComplete: [[NOTE.C5, 0, .08], [NOTE.E5, .09, .08], [NOTE.G5, .18, .08], [NOTE.C6, .27, .24]],
       victory: [[NOTE.C5, 0, .10], [NOTE.E5, .11, .10], [NOTE.G5, .22, .10], [NOTE.C6, .33, .34]]
     }[soundId];
-    for (const [freq, offset, duration, type] of sequence) beep(freq, offset, duration, type);
+    for (const [freq, offset, duration, type, volume] of sequence) beep(freq, offset, duration, type, volume);
     return true;
   }
 
