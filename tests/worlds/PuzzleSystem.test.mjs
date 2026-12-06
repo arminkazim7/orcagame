@@ -61,9 +61,13 @@ test('authored boss stations open a shared timed weakpoint window after puzzle c
   h.controls.interact = false;
   h.tick();
   h.player.x = 185;
-  h.controls.interact = true;
-  h.tick();
+  const partnerControls = { interact: true, isDown(action) { return this[action] === true; } };
+  const partner = { x: 185, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: partnerControls };
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
   assert.equal(h.puzzles.bossWindowMs, 1800);
+  assert.equal(h.events.find(event => event.name === 'boss.stationActivated')?.payload.actorIndex, 1,
+    'either co-op player may activate the shared station');
   assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1);
   assert.equal(h.events.filter(event => event.name === 'boss.weakpointExposed').length, 1);
 
