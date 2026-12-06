@@ -268,6 +268,8 @@ test('glowfish school definitions reject invalid lure, obstacle and recovery bou
   };
   assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], lureDeviceId: 'missing' }] }),
     /Invalid glowfish school/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], lureDeviceId: 'lure' }] }),
+    /Invalid glowfish school/);
   assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], obstacles: [{ x: 0, y: 0, w: -1, h: 20 }] }] }),
     /Invalid glowfish school/);
   assert.throws(() => new PuzzleSystem().start({ ...base, schools: [{ ...base.schools[0], bounds: { minX: 0, maxX: 50, minY: 0, maxY: 50 } }] }),
