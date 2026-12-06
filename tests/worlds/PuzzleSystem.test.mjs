@@ -1594,3 +1594,36 @@ test('Levels 15 and 17 author bounded thermal routes and hysteretic device outpu
     assert.ok(puzzle.thermalFields.length <= 8);
   }
 });
+
+
+test('Level 17 smoker relay follows the hot plume and releases outside the pulse phase', () => {
+  const puzzle = new PuzzleSystem();
+  puzzle.start(PUZZLE_LEVELS[17]);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), false);
+  puzzle.phaseTimes.set('smoker-pulse', 0);
+  puzzle.update(1 / 60, []);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), true,
+    'the relay activates above its heat threshold inside the hot plume');
+  puzzle.phaseTimes.set('smoker-pulse', 2200);
+  puzzle.update(1 / 60, []);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), false,
+    'the relay releases when the plume is inactive');
+});
+
+test('thermal exposure clears when its authored field is switched off', () => {
+  const puzzle = new PuzzleSystem();
+  const config = {
+    id: 'thermal-field-shutdown',
+    devices: [{ id: 'vent-switch', type: 'toggle', x: 0, y: 0 }],
+    thermalFields: [{ id: 'vent', x: 0, y: 0, w: 100, h: 100, temperature: 60,
+      maxExposureMs: 3000, when: { deviceId: 'vent-switch', value: true } }]
+  };
+  puzzle.start(config);
+  puzzle.states.set('vent-switch', true);
+  const actor = { index: 0, player: { x: 10, y: 10, width: 20, height: 20 } };
+  puzzle.update(1, [actor]);
+  assert.equal(puzzle.thermalExposure.has('vent:0'), true);
+  puzzle.states.set('vent-switch', false);
+  puzzle.update(1 / 60, [actor]);
+  assert.equal(puzzle.thermalExposure.has('vent:0'), false);
+});
