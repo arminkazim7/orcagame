@@ -8,6 +8,7 @@ test('grown kelp gates wait for clear space, then retract without trapping a pla
   const game = createGameRuntime({ audioEnabled: false });
   try {
     game.startLevel(10);
+    game.world.fallRecoveryMs = 1000;
     const field = game.world.puzzles.kelpFields.find(item => item.id === 'fan-root-gate');
     const gate = field.gate;
     field.growth = 1;
