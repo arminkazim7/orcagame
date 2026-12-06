@@ -352,3 +352,116 @@ test('Level 11 authors the crosswind current for its selected living entity grou
   puzzle.start(config);
   assert.equal(puzzle.entityGroupById.has(group.id), true);
 });
+
+
+test('glowfish lure is one-shot and only attracts while the activated lure is within range', () => {
+  const config = {
+    id: 'one-shot-lure-test',
+    devices: [{ id: 'lure', type: 'activate', x: 180, y: 100 }],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 80, route: [{ x: 400, y: 100 }],
+      lureDeviceId: 'lure', lureRadius: 120, lureArrivalRadius: 16,
+      bounds: { minX: 40, maxX: 450, minY: 40, maxY: 180 }
+    }]
+  };
+  const h = makeHarness(config);
+  const school = h.puzzle.schools[0];
+  h.puzzle.states.set('lure', true);
+  for (let frame = 0; frame < 40 && !school.lureSatisfied; frame += 1) h.tick(0.05);
+  assert.equal(school.lureSatisfied, true);
+  const arrivalX = school.x;
+  h.puzzle.states.set('lure', false);
+  h.tick(0.1);
+  assert.ok(school.x > arrivalX, 'after the lure is satisfied the school resumes its authored route');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.schoolLured').length, 1);
+});
+
+test('glowfish current steering refuses obstacle-crossing drift and clamps to authored bounds', () => {
+  const config = {
+    id: 'school-current-obstacle-test',
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 100, route: [{ x: 350, y: 100 }],
+      currentInfluence: 0.75,
+      bounds: { minX: 50, maxX: 400, minY: 40, maxY: 180 },
+      obstacles: [{ x: 145, y: 70, w: 40, h: 60 }]
+    }],
+    currents: [{ x: 80, y: 50, w: 160, h: 100, vx: 300, vy: 0 }]
+  };
+  const h = makeHarness(config);
+  const school = h.puzzle.schools[0];
+  school.x = 125;
+  h.tick(0.1);
+  assert.ok(school.x < 130, 'current steering does not push the school through the obstacle safety margin');
+  school.x = 399; school.y = 179;
+  h.tick(0.1);
+  assert.ok(school.x <= 400 && school.y <= 180, 'movement remains inside authored bounds');
+});
+
+test('current entity groups leave unselected pushables untouched and preserve legacy currents', () => {
+  const config = {
+    id: 'current-group-selection-test',
+    devices: [
+      { id: 'selected-weight', type: 'move', x: 100, y: 100, pushable: true,
+        bounds: { minX: 0, maxX: 300, minY: 0, maxY: 200 } },
+      { id: 'unselected-weight', type: 'move', x: 140, y: 100, pushable: true,
+        bounds: { minX: 0, maxX: 300, minY: 0, maxY: 200 } }
+    ],
+    entityGroups: [{ id: 'selected-only', members: [{ type: 'object', id: 'selected-weight' }] }],
+    currents: [{ x: 0, y: 0, w: 300, h: 200, vx: 100, vy: 0, entityGroupIds: ['selected-only'] }]
+  };
+  const h = makeHarness(config);
+  h.tick(0.1);
+  assert.ok(h.puzzle.objectPositions.get('selected-weight').x > 100);
+  assert.equal(h.puzzle.objectPositions.get('unselected-weight').x, 140,
+    'an authored selector must not implicitly move unrelated pushables');
+
+  const legacy = {
+    id: 'legacy-current-pushable-test',
+    devices: [{ id: 'legacy-weight', type: 'move', x: 100, y: 100, pushable: true,
+      bounds: { minX: 0, maxX: 300, minY: 0, maxY: 200 } }],
+    currents: [{ x: 0, y: 0, w: 300, h: 200, vx: 100, vy: 0 }]
+  };
+  const legacyHarness = makeHarness(legacy);
+  legacyHarness.tick(0.1);
+  assert.ok(legacyHarness.puzzle.objectPositions.get('legacy-weight').x > 100,
+    'currents without group selectors retain legacy pushable behaviour');
+});
+
+test('current entity group members recover from invalid positions before drift is applied', () => {
+  const config = {
+    id: 'current-group-recovery-test',
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 80,
+      bounds: { minX: 50, maxX: 250, minY: 40, maxY: 180 },
+      recovery: { x: 90, y: 90 }
+    }],
+    entityGroups: [{ id: 'school-group', members: [
+      { type: 'school', id: 'school', recovery: { x: 90, y: 90 } }
+    ] }],
+    currents: [{ x: 0, y: 0, w: 300, h: 200, vx: 100, vy: 0, entityGroupIds: ['school-group'] }]
+  };
+  const h = makeHarness(config);
+  h.puzzle.schools[0].x = 260;
+  h.tick(0.1);
+  assert.ok(h.puzzle.schools[0].x >= 90 && h.puzzle.schools[0].x <= 100,
+    'out-of-bounds group member is restored before receiving current drift');
+});
+
+test('current entity group definitions reject duplicate group and member identities', () => {
+  const config = {
+    id: 'duplicate-current-group-test',
+    schools: [{ id: 'school', x: 100, y: 100, speed: 80,
+      bounds: { minX: 0, maxX: 200, minY: 0, maxY: 200 } }],
+    entityGroups: [{ id: 'same-group', members: [
+      { type: 'school', id: 'school' }, { type: 'school', id: 'school' }
+    ] }]
+  };
+  assert.throws(() => new PuzzleSystem().start(config), /Invalid current entity group definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...config,
+    entityGroups: [
+      { id: 'same-group', members: [{ type: 'school', id: 'school' }] },
+      { id: 'same-group', members: [{ type: 'school', id: 'school' }] }
+    ]
+  }), /Invalid current entity group definition/);
+});
