@@ -570,6 +570,8 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.waterSurfaces = new Map();
+    this.waterObjectVelocities = new Map();
   }
 
   start(config = null) {
@@ -581,6 +583,7 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.waterObjectVelocities = new Map();
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -647,6 +650,31 @@ export class PuzzleSystem {
     )) {
       throw new TypeError('Invalid current surfing definition');
     }
+    const waterFields = config?.waterFields ?? [];
+    const waterFieldIds = new Set();
+    if (!Array.isArray(waterFields) || waterFields.length > 8 || waterFields.some(field => {
+      const controller = field && deviceById.get(field.controllerDeviceId);
+      const invalid = !field || typeof field !== 'object' || !field.id || waterFieldIds.has(field.id) ||
+        !controller || !['toggle', 'activate', 'rotate', 'move'].includes(controller.type) ||
+        ![field.x, field.y, field.w, field.h].every(Number.isFinite) || field.w <= 0 || field.h <= 0 ||
+        !Array.isArray(field.surfaceLevels) || field.surfaceLevels.length < 2 || field.surfaceLevels.length > 3 ||
+        field.surfaceLevels.some(y => !Number.isFinite(y) || y < field.y || y > field.y + field.h) ||
+        !Number.isInteger(field.initialState ?? 0) || (field.initialState ?? 0) < 0 ||
+        (field.initialState ?? 0) >= field.surfaceLevels.length ||
+        !Number.isFinite(field.transitionSpeed ?? 55) || (field.transitionSpeed ?? 55) < 5 || (field.transitionSpeed ?? 55) > 160 ||
+        !Number.isFinite(field.buoyancy ?? 190) || (field.buoyancy ?? 190) < 0 || (field.buoyancy ?? 190) > 500 ||
+        !Number.isFinite(field.pressureX ?? 0) || Math.abs(field.pressureX ?? 0) > 180 ||
+        !Number.isFinite(field.pressureY ?? 0) || Math.abs(field.pressureY ?? 0) > 180 ||
+        (field.drag != null && (!Number.isFinite(field.drag) || field.drag < 0 || field.drag > 2)) ||
+        (field.objectIds != null && (!Array.isArray(field.objectIds) || new Set(field.objectIds).size !== field.objectIds.length ||
+          field.objectIds.some(id => !deviceById.get(id)?.pushable))) ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId));
+      if (!invalid) waterFieldIds.add(field.id);
+      return invalid;
+    })) throw new TypeError('Invalid dynamic water field definition');
+    this.waterFields = waterFields;
+    this.waterSurfaces = new Map(waterFields.map(field => [field.id, field.surfaceLevels[field.initialState ?? 0]]));
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
@@ -881,6 +909,7 @@ export class PuzzleSystem {
     this.#applyCurrents(dt, actors);
     this.#applyMagneticFields(dt, actors);
     this.#applyPressureObjectForces(dt);
+    this.#applyWaterFields(dt, actors);
     this.#updatePressurePlates(actors, dt);
     this.#refreshCompletion(true);
   }
@@ -1289,6 +1318,25 @@ export class PuzzleSystem {
       player.currentSurfMultiplier = 1;
     }
 
+    for (const field of this.waterFields ?? []) {
+      const surface = this.waterSurfaces.get(field.id) ?? field.surfaceLevels[0];
+      const active = this.#conditionMet(field.when);
+      ctx.save();
+      ctx.globalAlpha = active ? 0.18 : 0.08;
+      ctx.fillStyle = '#42bfe8';
+      ctx.fillRect(field.x, surface, field.w, field.y + field.h - surface);
+      ctx.globalAlpha = active ? 0.8 : 0.32;
+      ctx.strokeStyle = '#a4f0ff'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = field.x; x <= field.x + field.w; x += 24) {
+        const y = surface + Math.sin((x + this.elapsedMs * 0.045) * 0.035) * 3;
+        if (x === field.x) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#e0faff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(field.label ?? 'WATER LEVEL', field.x + field.w / 2, surface - 12);
+      ctx.restore();
+    }
     for (const current of this.config.currents ?? []) {
       if (!this.#conditionMet(current.when)) continue;
       for (const actor of actors) {
@@ -1371,6 +1419,54 @@ export class PuzzleSystem {
     }
   }
 
+  #applyWaterFields(dt, actors = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    if (step <= 0) return;
+    for (const field of this.waterFields ?? []) {
+      if (!this.#conditionMet(field.when)) continue;
+      const rawState = this.states.get(field.controllerDeviceId);
+      const stateIndex = typeof rawState === 'boolean' ? (rawState ? 1 : 0) :
+        Number.isInteger(rawState) ? Math.max(0, Math.min(field.surfaceLevels.length - 1, rawState)) : 0;
+      const targetSurface = field.surfaceLevels[stateIndex] ?? field.surfaceLevels[0];
+      const surface = this.waterSurfaces.get(field.id) ?? targetSurface;
+      const maxChange = (field.transitionSpeed ?? 55) * step;
+      const nextSurface = surface + Math.max(-maxChange, Math.min(maxChange, targetSurface - surface));
+      this.waterSurfaces.set(field.id, nextSurface);
+      const left = field.x, right = field.x + field.w, bottom = field.y + field.h;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player) continue;
+        const centerX = player.x + player.width / 2;
+        if (centerX < left || centerX > right || player.y + player.height < nextSurface || player.y > bottom) continue;
+        const submerged = Math.max(0, Math.min(1, (player.y + player.height - nextSurface) / player.height));
+        player.vx = Math.max(-300, Math.min(300, player.vx + (field.pressureX ?? 0) * submerged * step));
+        player.vy = Math.max(-260, Math.min(260, player.vy + ((field.pressureY ?? 0) - (field.buoyancy ?? 190)) * submerged * step));
+        const drag = Math.max(0, 1 - (field.drag ?? 0.22) * submerged * step);
+        player.vx *= drag;
+        player.vy *= drag;
+      }
+      for (const id of field.objectIds ?? []) {
+        const item = this.deviceById.get(id), position = this.objectPositions.get(id);
+        if (!item || !position || this.#unmetRequirement(item)) continue;
+        const height = item.h ?? 38, top = position.y - height / 2, objectBottom = position.y + height / 2;
+        if (position.x < left || position.x > right || top > bottom || objectBottom < nextSurface) continue;
+        const submerged = Math.max(0, Math.min(1, (objectBottom - nextSurface) / height));
+        const velocity = this.waterObjectVelocities.get(id) ?? { x: 0, y: 0 };
+        velocity.x = Math.max(-180, Math.min(180, velocity.x + (field.pressureX ?? 0) * submerged * step));
+        velocity.y = Math.max(-180, Math.min(180, velocity.y + ((field.pressureY ?? 0) - (field.buoyancy ?? 190)) * submerged * step));
+        const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
+        const nextX = position.x + velocity.x * step, nextY = position.y + velocity.y * step;
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, nextX));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, nextY));
+        const damping = Math.exp(-1.8 * step);
+        velocity.x *= damping; velocity.y *= damping;
+        if (position.x !== nextX || position.y !== nextY || Math.hypot(velocity.x, velocity.y) < 5) this.waterObjectVelocities.delete(id);
+        else this.waterObjectVelocities.set(id, velocity);
+        this.#syncObjectState(item);
+      }
+    }
+  }
+
   #updatePressurePlates(actors, dt) {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
@@ -1412,7 +1508,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), waterSurfaces: Object.fromEntries(this.waterSurfaces), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -1428,6 +1524,13 @@ export class PuzzleSystem {
         missing.some(id => !expected.get(id).external && !expected.get(id).optionalOnRestore)) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
+    const savedWater = snapshot.waterSurfaces ?? {};
+    const waterKeys = Object.keys(savedWater);
+    if (waterKeys.some(id => !(this.waterFields ?? []).some(field => field.id === id)) ||
+        (this.waterFields ?? []).some(field => {
+          const y = savedWater[field.id];
+          return y != null && (!Number.isFinite(y) || y < field.y || y > field.y + field.h);
+        })) throw new TypeError('Saved water surfaces do not match the active level');
     const phaseDefinitions = this.config.phases ?? [];
     const phaseKeys = Object.keys(snapshot.phases ?? {});
     if ((phaseDefinitions.length && (!snapshot.phases || typeof snapshot.phases !== 'object' || phaseKeys.length !== phaseDefinitions.length)) ||
@@ -1508,6 +1611,8 @@ export class PuzzleSystem {
       if (!saved) { companion.x = companion.recovery.x; companion.y = companion.recovery.y; companion.taskIndex = 0; companion.ownerIndex = 0; }
       companion.waitX = saved?.waitX ?? companion.x; companion.waitY = saved?.waitY ?? companion.y;
     }
+    this.waterSurfaces = new Map((this.waterFields ?? []).map(field => [field.id, snapshot.waterSurfaces?.[field.id] ?? field.surfaceLevels[field.initialState ?? 0]]));
+    this.waterObjectVelocities = new Map();
     this.sequenceProgress = snapshot.sequenceProgress;
     this.completed = snapshot.completed;
     // Boss exposure and station cooldown are encounter-local; saves never restore a free damage window.
