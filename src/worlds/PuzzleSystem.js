@@ -1499,7 +1499,7 @@ export class PuzzleSystem {
       ctx.globalAlpha = this.completed ? 0.92 : 0.35;
       ctx.strokeStyle = color; ctx.fillStyle = 'rgba(8,28,43,.86)'; ctx.lineWidth = 4;
       ctx.shadowColor = color; ctx.shadowBlur = ready || active ? 18 : 5;
-      ctx.beginPath(); ctx.arc(station.x, station.y, 27 + Math.sin(this.elapsedMs / 260) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(station.x, station.y, 27, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(station.x - 12, station.y); ctx.lineTo(station.x + 12, station.y);
       ctx.moveTo(station.x, station.y - 12); ctx.lineTo(station.x, station.y + 12); ctx.stroke();
       ctx.shadowBlur = 0; ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
