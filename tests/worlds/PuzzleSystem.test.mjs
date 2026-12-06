@@ -1223,3 +1223,39 @@ test('The Convergence finale combines four ordered fragments with two live beam 
   assert.equal(h.puzzles.states.get('convergence-heart'), true);
   assert.equal(h.puzzles.isComplete(), true);
 });
+
+
+test('surf-enabled currents provide independent flow vectors to both co-op players and clear when a player leaves', () => {
+  const h = harness({
+    id: 'coop-current-surf-test',
+    devices: [],
+    currents: [{ x: 0, y: 0, w: 180, h: 100, vx: 120, vy: -30, surfMultiplier: 1.28 }]
+  });
+  const partner = {
+    x: 80, y: 10, vx: 0, vy: 0, width: 30, height: 24,
+    currentFlowX: 0, currentFlowY: 0, currentSurfMultiplier: 1,
+    isSurfingCurrent: false
+  };
+  const partnerActor = {
+    index: 1,
+    player: partner,
+    input: { isDown: () => false }
+  };
+
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+
+  for (const player of [h.player, partner]) {
+    assert.equal(player.currentFlowX, 120);
+    assert.equal(player.currentFlowY, -30);
+    assert.equal(player.currentSurfMultiplier, 1.28);
+  }
+
+  partner.x = 240;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+
+  assert.equal(partner.currentFlowX, 0, 'leaving the current clears the partner flow vector');
+  assert.equal(partner.currentFlowY, 0);
+  assert.equal(partner.currentSurfMultiplier, 1, 'leaving the current clears the partner surf bonus');
+  assert.equal(h.player.currentFlowX, 120, 'the lead player remains inside the active current');
+  assert.equal(h.player.currentSurfMultiplier, 1.28);
+});
