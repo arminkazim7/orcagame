@@ -602,30 +602,30 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'east-mooring', value: true }],
         blockedHint: 'Moor the eastern floe before opening the final crossing current.'
       }),
-      device('refraction-mirror', 'rotate', 3000, 170, 'Align the optional refraction mirror', {
+      device('refraction-mirror', 'rotate', 3000, 300, 'Align the optional refraction mirror', {
         target: 1, optionalOnRestore: true
       }),
-      device('ice-cyan-receiver', 'receiver', 4400, 50, 'Optional cyan ice receiver', { external: true }),
-      device('ice-amber-receiver', 'receiver', 4400, 290, 'Optional amber ice receiver', { external: true })
+      device('ice-cyan-receiver', 'receiver', 4400, 210, 'Optional cyan ice receiver', { external: true }),
+      device('ice-amber-receiver', 'receiver', 4400, 390, 'Optional amber ice receiver', { external: true })
     ],
     lightNetwork: {
       maxBounces: 2,
       maxSegments: 16,
-      sources: [{ id: 'ice-side-lantern', x: 2600, y: 50, direction: { x: 400, y: 120 }, maxDistance: 1900 }],
+      sources: [{ id: 'ice-side-lantern', x: 2600, y: 210, direction: { x: 400, y: 90 }, maxDistance: 1900 }],
       mirrors: [{
-        deviceId: 'refraction-mirror', x: 3000, y: 170, radius: 26,
-        normals: beamNormals(1, { x: -0.145, y: 0.989 })
+        deviceId: 'refraction-mirror', x: 3000, y: 300, radius: 26,
+        normals: beamNormals(1, { x: -0.109, y: 0.994 })
       }],
       prisms: [{
-        id: 'ice-side-prism', x: 3400, y: 170, radius: 26,
+        id: 'ice-side-prism', x: 3400, y: 300, radius: 26,
         outputs: [
-          { angle: -0.12, color: '#62e7ff', intensity: 0.5 },
-          { angle: 0.12, color: '#ffb45e', intensity: 0.5 }
+          { angle: -0.09, color: '#62e7ff', intensity: 0.5 },
+          { angle: 0.09, color: '#ffb45e', intensity: 0.5 }
         ]
       }],
       receivers: [
-        { id: 'ice-cyan-receiver', x: 4400, y: 50, radius: 28, color: '#62e7ff' },
-        { id: 'ice-amber-receiver', x: 4400, y: 290, radius: 28, color: '#ffb45e' }
+        { id: 'ice-cyan-receiver', x: 4400, y: 210, radius: 28, color: '#62e7ff' },
+        { id: 'ice-amber-receiver', x: 4400, y: 390, radius: 28, color: '#ffb45e' }
       ]
     },
     currents: [
