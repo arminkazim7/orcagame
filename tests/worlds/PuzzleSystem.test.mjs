@@ -64,16 +64,20 @@ test('authored boss stations open a shared timed weakpoint window after puzzle c
   const partnerControls = { interact: true, isDown(action) { return this[action] === true; } };
   const partner = { x: 185, y: 0, width: 30, height: 24 };
   const partnerActor = { index: 1, player: partner, input: partnerControls };
-  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
-  assert.equal(h.puzzles.bossWindowMs, 1800);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  assert.equal(h.puzzles.bossWindowMs, 0, 'stations reject activation during attack telegraphs');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /finish its attack/.test(event.payload.message)));
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'recovery', remainingMs: 900 });
+  assert.equal(h.puzzles.bossWindowMs, 900, 'exposure is capped by the remaining safe recovery window');
   assert.equal(h.events.find(event => event.name === 'boss.stationActivated')?.payload.actorIndex, 1,
     'either co-op player may activate the shared station');
   assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1);
   assert.equal(h.events.filter(event => event.name === 'boss.weakpointExposed').length, 1);
   partnerControls.interact = false;
-  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  assert.equal(h.puzzles.bossWindowMs, 0, 'the weak point closes immediately when the boss leaves recovery');
   partnerControls.interact = true;
-  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'recovery', remainingMs: 900 });
   assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1,
     'the cooldown is shared and prevents a second player from retriggering the station');
   assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /recharging/.test(event.payload.message)));
