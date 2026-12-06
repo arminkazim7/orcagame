@@ -1337,37 +1337,6 @@ export class PuzzleSystem {
       player.currentSurfMultiplier = 1;
     }
 
-    for (const volume of this.waterVolumes ?? []) {
-      const surfaceY = this.waterSurfaceLevels.get(volume.id) ?? volume.surfaceY;
-      const active = this.#conditionMet(volume.when) && volume.activeSurfaceY != null;
-      const target = active ? volume.activeSurfaceY : volume.surfaceY;
-      const moving = Math.abs(target - surfaceY) > 0.5;
-      ctx.save();
-      ctx.globalAlpha = 0.13; ctx.fillStyle = '#42bfe8';
-      ctx.fillRect(volume.x, surfaceY, volume.w, volume.y + volume.h - surfaceY);
-      ctx.globalAlpha = 0.82; ctx.strokeStyle = '#8deaff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(volume.x, surfaceY); ctx.lineTo(volume.x + volume.w, surfaceY); ctx.stroke();
-      ctx.fillStyle = '#d9f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(moving ? (target < surfaceY ? 'WATER RISING' : 'WATER FALLING') : active ? 'HIGH WATER' : 'LOW WATER', volume.x + volume.w / 2, surfaceY - 10);
-      ctx.restore();
-    }
-    for (const field of this.pressureFields ?? []) {
-      const active = this.#conditionMet(field.when);
-      const magnitude = Math.hypot(field.vx, field.vy) || 1;
-      const ux = field.vx / magnitude, uy = field.vy / magnitude;
-      ctx.save(); ctx.globalAlpha = active ? 0.48 : 0.1;
-      ctx.fillStyle = 'rgba(255,190,112,.12)'; ctx.strokeStyle = '#ffd18a'; ctx.lineWidth = 2;
-      ctx.fillRect(field.x, field.y, field.w, field.h); ctx.strokeRect(field.x, field.y, field.w, field.h);
-      for (let x = field.x + 55; x < field.x + field.w - 24; x += 125) {
-        const y = field.y + field.h / 2, tipX = x + ux * 34, tipY = y + uy * 34;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tipX, tipY);
-        ctx.lineTo(tipX - ux * 10 - uy * 5, tipY - uy * 10 + ux * 5);
-        ctx.moveTo(tipX, tipY); ctx.lineTo(tipX - ux * 10 + uy * 5, tipY - uy * 10 - ux * 5); ctx.stroke();
-      }
-      ctx.fillStyle = '#fff0d6'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(active ? 'PRESSURE FLOW' : 'PRESSURE SEALED', field.x + field.w / 2, field.y - 8);
-      ctx.restore();
-    }
     for (const current of this.config.currents ?? []) {
       if (!this.#conditionMet(current.when)) continue;
       for (const actor of actors) {
@@ -1719,6 +1688,37 @@ export class PuzzleSystem {
       ctx.strokeStyle = aligned ? '#fff4a8' : '#9db7c7'; ctx.lineWidth = aligned ? 5 : 3;
       ctx.shadowColor = '#fff4a8'; ctx.shadowBlur = aligned ? 14 : 0;
       ctx.beginPath(); ctx.moveTo(beam.from.x, beam.from.y); ctx.lineTo(beam.to.x, beam.to.y); ctx.stroke(); ctx.restore();
+    }
+    for (const volume of this.waterVolumes ?? []) {
+      const surfaceY = this.waterSurfaceLevels.get(volume.id) ?? volume.surfaceY;
+      const active = this.#conditionMet(volume.when) && volume.activeSurfaceY != null;
+      const target = active ? volume.activeSurfaceY : volume.surfaceY;
+      const moving = Math.abs(target - surfaceY) > 0.5;
+      ctx.save();
+      ctx.globalAlpha = 0.13; ctx.fillStyle = '#42bfe8';
+      ctx.fillRect(volume.x, surfaceY, volume.w, volume.y + volume.h - surfaceY);
+      ctx.globalAlpha = 0.82; ctx.strokeStyle = '#8deaff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(volume.x, surfaceY); ctx.lineTo(volume.x + volume.w, surfaceY); ctx.stroke();
+      ctx.fillStyle = '#d9f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(moving ? (target < surfaceY ? 'WATER RISING' : 'WATER FALLING') : active ? 'HIGH WATER' : 'LOW WATER', volume.x + volume.w / 2, surfaceY - 10);
+      ctx.restore();
+    }
+    for (const field of this.pressureFields ?? []) {
+      const active = this.#conditionMet(field.when);
+      const magnitude = Math.hypot(field.vx, field.vy) || 1;
+      const ux = field.vx / magnitude, uy = field.vy / magnitude;
+      ctx.save(); ctx.globalAlpha = active ? 0.48 : 0.1;
+      ctx.fillStyle = 'rgba(255,190,112,.12)'; ctx.strokeStyle = '#ffd18a'; ctx.lineWidth = 2;
+      ctx.fillRect(field.x, field.y, field.w, field.h); ctx.strokeRect(field.x, field.y, field.w, field.h);
+      for (let x = field.x + 55; x < field.x + field.w - 24; x += 125) {
+        const y = field.y + field.h / 2, tipX = x + ux * 34, tipY = y + uy * 34;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tipX, tipY);
+        ctx.lineTo(tipX - ux * 10 - uy * 5, tipY - uy * 10 + ux * 5);
+        ctx.moveTo(tipX, tipY); ctx.lineTo(tipX - ux * 10 + uy * 5, tipY - uy * 10 - ux * 5); ctx.stroke();
+      }
+      ctx.fillStyle = '#fff0d6'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(active ? 'PRESSURE FLOW' : 'PRESSURE SEALED', field.x + field.w / 2, field.y - 8);
+      ctx.restore();
     }
     for (const current of this.config.currents ?? []) {
       const active = this.#conditionMet(current.when);
