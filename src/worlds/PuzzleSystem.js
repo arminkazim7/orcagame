@@ -1710,6 +1710,10 @@ export class PuzzleSystem {
       if (transmission < 0.16) continue;
       item.revealMs = Math.max(item.revealMs ?? 0, 4200 * transmission);
       revealed += 1;
+      this.events?.emit?.('puzzle.sonarTarget', {
+        puzzleId: this.config.id, x: target.x, y: target.y,
+        originX: origin.x, originY: origin.y, intensity: transmission, source: 'device'
+      });
     }
     let echoes = 0, relayed = 0;
     const surfaces = [...(this.echoSurfaces ?? [])].sort((a, b) =>
@@ -1743,6 +1747,10 @@ export class PuzzleSystem {
         const intensity = outbound * this.#echoAttenuation(relayPosition, target, null);
         if (intensity < 0.16) continue;
         receiver.revealMs = Math.max(receiver.revealMs ?? 0, 4200 * intensity);
+        this.events?.emit?.('puzzle.sonarTarget', {
+          puzzleId: this.config.id, x: target.x, y: target.y,
+          originX: relayPosition.x, originY: relayPosition.y, intensity, source: 'relay'
+        });
         this.echoTraces.push({
           x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y,
           signature: 'relay', intensity, remainingMs: 2200 * intensity
