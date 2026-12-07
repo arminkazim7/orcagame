@@ -107,6 +107,44 @@ The campaign introduces mechanics gradually and then combines them in later leve
 
 If a mechanism does not respond, look for a nearby clue, a missing prerequisite or a linked object that has not reached its marked cradle. Puzzle progress is designed to be readable from changes in the environment.
 
+### Bonus stages — The Seven Echoes
+
+Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians. Every trial adds a distinct fight rule, a readable telegraph and a phase-two escalation; the table below is the player-facing reference for all seven encounters.
+
+| Stage | Echo guardian | Trial rule and how to respond |
+|---:|---|---|
+| 1 | **Crown of Tides** — Coral Warden | **Flood/ebb cycle:** swim through the gap in the sweeping tidal wall while the shell is sealed; attack during the ebb when the shell opens. In phase two, pop chorus pearls to extend the opening. |
+| 2 | **Echo Titan** — Ruin Colossus | **Echo recall:** keep moving when it marks previous player positions for delayed cross-bursts and aimed shots. It is vulnerable only while ringing and standing still; phase two marks more positions further back in time. |
+| 3 | **Void Crown** — Abyss Emperor | **Void veil:** pulse sonar to reveal and stun the nearly invisible, teleporting hunter during its attack window. In phase two, sonar also exposes its firing decoy. |
+| 4 | **Thorn Sovereign** — Kelp Guardian | **Thorn regrowth:** sever seedpods before they bloom into thorn rings and heal the boss. Clear every pod to expose the guardian; phase two adds more, faster-growing pods that fire thorns. |
+| 5 | **Whiteout** — Ice Leviathan | **Mirror ward:** avoid firing into the rotating reflective ward; circle to strike the exposed flank. In phase two, the ward tracks the player, so keep changing position. |
+| 6 | **Pressure King** — Hadal Sovereign | **Pressure wake:** read the mine placements, then swim through the gaps between sequential vertical pressure columns. Attack during the exhaustion window after the sequence; phase two detonates from both ends inward. |
+| 7 | **Ragnarök** — Frost Jötunn | **Rune sequence:** shoot the three illuminated runes in their displayed order to expose the heart. A wrong shot or timeout triggers a counterattack and resets the sequence; phase two uses a longer, faster sequence. |
+
+### Gravity-well challenges
+
+Each Echo Trial has one dedicated rune anchor and one marked puzzle object. Interact with the anchor to cycle **○ dormant**, **+ attract**, and **− repel**. Match the stage's required polarity and complete its progression prerequisite before expecting the field to move its target. The field affects only its assigned puzzle object, not the player or enemies. Guide the object to its linked cradle and let it settle.
+
+| Bonus stage | Target and required polarity | Unlock condition |
+|---|---|---|
+| **Crown of Tides** | Attract (+) the tidal pearl into its cradle | Restore all three chorus pearls and turn the tidal vane |
+| **Echo Titan** | Repel (−) the eastern foundry weight into its cradle | Open the resonance bridge |
+| **Void Crown** | Attract (+) the orbit shard into the void cradle | Find all three void signatures and bind the void heart |
+| **Thorn Sovereign** | Repel (−) the thornheart seed into its cradle | Aim the thornheart fan |
+| **Whiteout** | Repel (−) the ice relic through the whiteout route | Reveal the hidden whiteout shard |
+| **Pressure King** | Repel (−) the deep pressure core into its cradle | Open both pressure valves |
+| **Ragnarök** | Attract (+) the last world-root anchor into its cradle | Open the last world-root current |
+
+**Tips:** A dormant anchor is off; cycle it until its displayed + or − matches the stage requirement. If the target does not move, complete the prerequisite and check the polarity. Pressure King's timed pressure pulse is a separate hazard, not a replacement for the gravity anchor.
+
+Each echo stage has an original synthesized music remix and a dedicated layered backdrop inspired by its matching realm. The echo fights attack more frequently as their health drops. Bonus completion is tracked separately from the main 21-level campaign, cleared echoes remain replayable, and bonus stages do not award duplicate campaign badges.
+
+### Ultimate finale — The Convergence
+
+Defeat **all seven** guardian echoes to unlock **The Convergence — Heart of All Realms**. Its route combines Nordic and hadal arenas with shifting realm fragments, cross-current hazards and a final arena at a luminous rift. The final boss, **The Primordial Convergence**, combines the silhouettes, colours and signature attacks of the seven original guardians and their empowered echoes. Its multi-phase cycle mixes arcing volleys, shard fans, telegraphed charges, thorn and pressure rings, repositioning and a crossfire finale.
+
+The finale also uses a gravity well: after the third realm fragment is restored, set the rune anchor to attract (+) and draw the final realm shard into its balance cradle before harmonizing the heart.
+
 ## Enemies and guardians
 
 The game features **15 regular enemy types**, **seven campaign guardians**, and **seven empowered guardian echoes** in the secret bonus campaign. Regular enemies patrol, pursue or attack using distinct movement patterns. A well-timed downward stomp defeats regular enemies; keep moving when ranged enemies begin an attack and watch for wind-ups before lunges, bursts and blink attacks.
@@ -157,44 +195,6 @@ Fish are introduced progressively from level 2 through level 19. See [Enemy Type
 | **Level badge** | Adds that level's badge to the profile collection |
 
 Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one replaces the other. Bubble Shell is independent and can be collected before or after either size upgrade without shrinking the Orca. When a shield absorbs a hit, only the protection is consumed; size and jump boosts remain until power-ups are explicitly cleared during recovery.
-
-## Bonus campaign
-
-Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians. Every trial adds a distinct fight rule, a readable telegraph and a phase-two escalation; the table below is the player-facing reference for all seven encounters.
-
-| Stage | Echo guardian | Trial rule and how to respond |
-|---:|---|---|
-| 1 | **Crown of Tides** — Coral Warden | **Flood/ebb cycle:** swim through the gap in the sweeping tidal wall while the shell is sealed; attack during the ebb when the shell opens. In phase two, pop chorus pearls to extend the opening. |
-| 2 | **Echo Titan** — Ruin Colossus | **Echo recall:** keep moving when it marks previous player positions for delayed cross-bursts and aimed shots. It is vulnerable only while ringing and standing still; phase two marks more positions further back in time. |
-| 3 | **Void Crown** — Abyss Emperor | **Void veil:** pulse sonar to reveal and stun the nearly invisible, teleporting hunter during its attack window. In phase two, sonar also exposes its firing decoy. |
-| 4 | **Thorn Sovereign** — Kelp Guardian | **Thorn regrowth:** sever seedpods before they bloom into thorn rings and heal the boss. Clear every pod to expose the guardian; phase two adds more, faster-growing pods that fire thorns. |
-| 5 | **Whiteout** — Ice Leviathan | **Mirror ward:** avoid firing into the rotating reflective ward; circle to strike the exposed flank. In phase two, the ward tracks the player, so keep changing position. |
-| 6 | **Pressure King** — Hadal Sovereign | **Pressure wake:** read the mine placements, then swim through the gaps between sequential vertical pressure columns. Attack during the exhaustion window after the sequence; phase two detonates from both ends inward. |
-| 7 | **Ragnarök** — Frost Jötunn | **Rune sequence:** shoot the three illuminated runes in their displayed order to expose the heart. A wrong shot or timeout triggers a counterattack and resets the sequence; phase two uses a longer, faster sequence. |
-
-### Gravity-well challenges
-
-Each Echo Trial has one dedicated rune anchor and one marked puzzle object. Interact with the anchor to cycle **○ dormant**, **+ attract**, and **− repel**. Match the stage's required polarity and complete its progression prerequisite before expecting the field to move its target. The field affects only its assigned puzzle object, not the player or enemies. Guide the object to its linked cradle and let it settle.
-
-| Bonus stage | Target and required polarity | Unlock condition |
-|---|---|---|
-| **Crown of Tides** | Attract (+) the tidal pearl into its cradle | Restore all three chorus pearls and turn the tidal vane |
-| **Echo Titan** | Repel (−) the eastern foundry weight into its cradle | Open the resonance bridge |
-| **Void Crown** | Attract (+) the orbit shard into the void cradle | Find all three void signatures and bind the void heart |
-| **Thorn Sovereign** | Repel (−) the thornheart seed into its cradle | Aim the thornheart fan |
-| **Whiteout** | Repel (−) the ice relic through the whiteout route | Reveal the hidden whiteout shard |
-| **Pressure King** | Repel (−) the deep pressure core into its cradle | Open both pressure valves |
-| **Ragnarök** | Attract (+) the last world-root anchor into its cradle | Open the last world-root current |
-
-**Tips:** A dormant anchor is off; cycle it until its displayed + or − matches the stage requirement. If the target does not move, complete the prerequisite and check the polarity. Pressure King's timed pressure pulse is a separate hazard, not a replacement for the gravity anchor.
-
-Each echo stage has an original synthesized music remix and a dedicated layered backdrop inspired by its matching realm. The echo fights attack more frequently as their health drops. Bonus completion is tracked separately from the main 21-level campaign, cleared echoes remain replayable, and bonus stages do not award duplicate campaign badges.
-
-### Ultimate finale — The Convergence
-
-Defeat **all seven** guardian echoes to unlock **The Convergence — Heart of All Realms**. Its route combines Nordic and hadal arenas with shifting realm fragments, cross-current hazards and a final arena at a luminous rift. The final boss, **The Primordial Convergence**, combines the silhouettes, colours and signature attacks of the seven original guardians and their empowered echoes. Its multi-phase cycle mixes arcing volleys, shard fans, telegraphed charges, thorn and pressure rings, repositioning and a crossfire finale.
-
-The finale also uses a gravity well: after the third realm fragment is restored, set the rune anchor to attract (+) and draw the final realm shard into its balance cradle before harmonizing the heart.
 
 ## Badges, profile and world map
 
