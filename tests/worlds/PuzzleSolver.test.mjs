@@ -228,6 +228,33 @@ test('solver emits the configured Orca Voice call for resonant listeners', () =>
   assert.deepEqual(result.actions, [{ type: 'call', deviceId: 'resonant-door', call: 'whistle' }]);
 });
 
+test('solver moves one core through sequential latching cradles', () => {
+  const config = {
+    id: 'solver-sequential-cradles',
+    devices: [
+      {
+        id: 'core', type: 'move', x: 100, y: 100, positions: 3, pushable: true,
+        stops: [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 300, y: 100 }],
+        bounds: { minX: 80, maxX: 320, minY: 70, maxY: 130 }
+      },
+      { id: 'west-cradle', type: 'plate', x: 200, y: 100, w: 80, h: 50, linkedObject: 'core', latch: true },
+      { id: 'east-cradle', type: 'plate', x: 300, y: 100, w: 80, h: 50, linkedObject: 'core', latch: true }
+    ],
+    required: [
+      { deviceId: 'core', value: 2 },
+      { deviceId: 'west-cradle', value: true },
+      { deviceId: 'east-cradle', value: true }
+    ]
+  };
+  const result = solvePuzzle(config, { maxPushFrames: 40 });
+  assert.equal(result.solved, true);
+  assert.deepEqual(result.actions, [
+    { type: 'push', deviceId: 'core', targetState: 1 },
+    { type: 'push', deviceId: 'core', targetState: 2 }
+  ]);
+  assert.equal(replayPuzzleSolution(config, result.actions, { maxPushFrames: 40 }).solved, true);
+});
+
 test('solver satisfies a player-occupied pressure plate and its hold timer', () => {
   const config = {
     id: 'solver-stand-plate',
