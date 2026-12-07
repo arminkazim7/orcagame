@@ -22,7 +22,7 @@ Include `src/ui/ui.css` in a bundled build or let `UIManager` install its styles
 - `showMainMenu()` — start, map, load, manual save, settings.
 - `showCharacterSetup({name, colour, difficulty, characterType})` — player profile, palette and mode selection with a preview of the selected playable character.
 - `showWorldMap()` — 21 level nodes on one connected route, seven boss markers, permanent Hard Gold / Easy-only / available / locked status, and Orcalord indicator.
-- `showJournal()` — locked silhouettes and discovered field notes grouped across all seven realms, with per-realm progress bars and pod-marking crests earned on complete discovery.
+- `showJournal()` — locked silhouettes and discovered field notes grouped across all seven realms, with per-realm progress bars and pod-marking crests earned on complete discovery. The Journal clarifies that realm labels are thematic groupings, not biological habitat claims.
 - `showSpeciesLogged({species})` — announces a newly discovered creature in the gameplay status region.
 - `updateHUD(data)` — player, world, level, difficulty, lives, score, next score-life progress, deaths, power-up and optional boss health.
 - `showVictory({level, animation, playerName})` — invokes `player.triggerVictoryAnimation()` on the live runtime player and displays the animation in a dedicated canvas preview.

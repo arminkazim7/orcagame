@@ -140,7 +140,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-04 Expedition Journal (scan to log species)
 
-**Status (2026-12-07).** In progress — the 22-entry catalogue covers all 15 regular enemy types and seven campaign guardians. The Atlas now shows per-realm discovery progress and awards a visual pod-marking crest when every entry in a realm is logged. Rewards are derived from the existing saved discovery IDs, so no save migration is needed. A final source/content audit and browser acceptance remain outstanding.
+**Status (2026-12-07).** In progress — the 22-entry catalogue covers all 15 regular enemy types and seven campaign guardians. The Atlas now shows per-realm discovery progress and awards a visual pod-marking crest when every entry in a realm is logged. Rewards are derived from the existing saved discovery IDs, so no save migration is needed. A source/content audit has corrected several species-specific references and made fantasy realm grouping explicit; browser acceptance remains outstanding.
 
 **Summary.** Sonar-scanning a creature logs it in the Expedition Atlas with a short, accurate fact. Completed pages unlock cosmetic rewards such as pod markings.
 
@@ -163,7 +163,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **First slice (PR #57).** Three Coral Coast entries, rising-edge sonar, nearest-target resolution, shared co-op discoveries, portable-save validation and the first Journal screen.
 
-**Catalogue expansion (this PR).** All 15 regular enemy types now map to one Journal entry; all seven campaign guardians can be scanned during their active encounter. The Journal groups all 22 entries across the seven realms and exposes source links for zoological notes. Next slice: audit every field note and source against its named species and realm, then complete solo/co-op/save-load browser acceptance. Per-realm progress and visual pod-marking crests are now implemented.
+**Catalogue expansion (this PR).** All 15 regular enemy types now map to one Journal entry; all seven campaign guardians can be scanned during their active encounter. The Journal groups all 22 entries across the seven realms and exposes source links for zoological notes. Content audit slice: verified and corrected species-specific notes and references for reef butterflyfish, gray snapper, clownfish, moray eel, swordfish, great barracuda and crab locomotion; dead NOAA crab URL replaced with a peer-reviewed eLife reference. The Journal now clarifies that fantasy realm labels are adventure groupings rather than natural-habitat claims. Remaining: review the other notes and complete solo/co-op/save-load browser acceptance. Per-realm progress and visual pod-marking crests are implemented.
 
 ---
 

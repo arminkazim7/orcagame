@@ -218,3 +218,21 @@ test('Expedition Journal shows per-realm progress and unlocks a pod marking on f
   assert.match(root.innerHTML, /POD MARKING UNLOCKED/);
   assert.match(root.innerHTML, /aria-valuenow="5"/);
 });
+
+
+test('Expedition Journal clarifies that adventure realms are not species habitat claims', () => {
+  const { root, runtime, ui } = fixture();
+  ui.showJournal();
+  assert.match(root.innerHTML, /Realm names are adventure groupings/);
+  assert.match(root.innerHTML, /real species may naturally live in different habitats/);
+  runtime.dispose();
+});
+
+
+test('Expedition Journal displays the audited Gray snapper record', () => {
+  const { root, runtime, ui } = fixture();
+  runtime.profile.journalSpecies = ['reef-snapper'];
+  ui.showJournal();
+  assert.match(root.innerHTML, /Gray snapper/);
+  runtime.dispose();
+});

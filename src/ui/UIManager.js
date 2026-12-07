@@ -176,7 +176,7 @@ export class UIManager {
         : `<div class="journal-reward locked"><span aria-hidden="true">◇</span><b>${esc(rewardName)}</b><small>DISCOVER ALL ${total} ENTRIES</small></div>`;
       return `<section class="journal-realm"><div class="journal-realm-heading"><h2>${esc(realm)}</h2><span>${found}/${total} · ${percent}%</span></div><div class="journal-realm-progress"><div class="journal-progress-track" role="progressbar" aria-label="${esc(realm)} journal completion" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${found}"><i style="width:${percent}%"></i></div>${reward}</div><div class="badge-grid">${cards}</div></section>`;
     }).join('');
-    return this.#shell('Expedition Journal', `<p class="orca-lead">Field notes · ${discovered.size}/${entries.length} discoveries recorded across seven realms. Complete a realm to earn its pod marking.</p>${sections}<div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`, 'FIELD NOTES · SEVEN REALMS');
+    return this.#shell('Expedition Journal', `<p class="orca-lead">Field notes · ${discovered.size}/${entries.length} discoveries recorded. Complete a realm to earn its pod marking. Realm names are adventure groupings; real species may naturally live in different habitats.</p>${sections}<div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`, 'FIELD NOTES · SEVEN REALMS');
   }
   showSpeciesLogged({ species } = {}) {
     const node = this.root.querySelector('[data-journal-notice]');

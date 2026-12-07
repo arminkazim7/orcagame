@@ -73,3 +73,12 @@ test('realm completion progress unlocks each pod marking only after every realm 
   assert.equal(complete[0].name, 'Coral Bloom');
   assert.ok(complete.slice(1).every(realm => !realm.complete));
 });
+
+
+test('all real-creature Journal entries have a named source and stable enemy mapping', () => {
+  const creatures = SPECIES_CATALOG.filter(entry => entry.kind === 'enemy');
+  assert.equal(creatures.length, 15);
+  assert.ok(creatures.every(entry => typeof entry.source === 'string' && entry.source.startsWith('https://')));
+  assert.ok(creatures.every(entry => typeof entry.sourceType === 'string' && entry.sourceType.length > 0));
+  assert.equal(SPECIES_CATALOG.find(entry => entry.id === 'reef-snapper').name, 'Gray snapper');
+});

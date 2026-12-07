@@ -198,7 +198,7 @@ Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one 
 
 ## Badges, profile and world map
 
-The Expedition Atlas includes a **Journal** for creatures discovered with pulse sonar. Scan any of the 15 regular enemy types throughout the campaign or one of the seven campaign guardians during its active encounter. The Journal groups 22 entries across all seven realms; unknown entries remain silhouettes until found. Each realm tracks its own completion, and logging every entry earns a distinct visual pod-marking crest. Discoveries and derived rewards are shared in local co-op and persist through portable saves.
+The Expedition Atlas includes a **Journal** for creatures discovered with pulse sonar. Scan any of the 15 regular enemy types throughout the campaign or one of the seven campaign guardians during its active encounter. The Journal groups 22 entries across all seven realms; unknown entries remain silhouettes until found. Each realm tracks its own completion, and logging every entry earns a distinct visual pod-marking crest. Realm names are adventure groupings, not claims about each species' natural habitat; several entries are deliberately drawn from very different real-world environments. Each real-creature entry links to a source; fictional guardians are labelled as in-game records. Discoveries and derived rewards are shared in local co-op and persist through portable saves.
 
 - Every level has a dedicated badge collectible along its route. Collect it to add that level's badge to the profile.
 - Use the in-game **Badges / Profile** control to view all 21 badges, including locked and uncollected ones.
