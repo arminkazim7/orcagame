@@ -89,12 +89,11 @@ Do not make one field responsible for both objects unless the authored allowlist
 
 Combine the mechanic vocabulary of the campaign in a final, readable test:
 - the existing rune sequence opens access to the World Root current;
-- a gravity-controlled root anchor is seated before the sanctum wheel can be aligned;
 - the existing sanctum gravity anchor pulls the final magnetic root weight into its linked cradle before the wheel can be aligned;
 - the guardian's separate rune-heart station remains the encounter vulnerability control; gravity does not interrupt boss attacks;
 - preserve the hidden aurora seal and actual traced light path to the sanctum prism.
 
-The guardian's current sonar weak-point window remains intact unless a separate boss-station/phase feature is designed and verified. Do not claim gravity interrupts boss attacks until that integration exists.
+The recovery-gated guardian station remains the encounter vulnerability control. Gravity does not interrupt boss attacks.
 
 ## Bonus campaign extension — The Seven Echoes
 
