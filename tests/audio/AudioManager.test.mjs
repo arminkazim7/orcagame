@@ -165,3 +165,34 @@ test('all boss bass lines stay in the bass register', async () => {
     } finally { await audio.dispose(); }
   }
 });
+
+test('adaptive Coral Coast motifs add solved-device notes and resolve once', async () => {
+  const audio = makeAudio();
+  await audio.unlockAudio();
+  assert.equal(audio.setLevelMotif(1, ['outer-bud', 'not-authored']), true);
+  assert.deepEqual([...audio.levelMotif.solved], ['outer-bud']);
+  audio.playMusic();
+  assert.ok(audio.context.nodes.some(node => node.frequency.value === 523.25),
+    'the first solved coral bud contributes its authored motif note');
+  audio.setLevelMotif(1, ['outer-bud', 'bubble-vent']);
+  assert.deepEqual([...audio.levelMotif.solved], ['outer-bud', 'bubble-vent']);
+  assert.equal(audio.completeLevelMotif(), true);
+  assert.equal(audio.levelMotif.completed, true);
+  const noteCount = audio.context.nodes.filter(node => node.frequency.value === 1046.5).length;
+  assert.ok(noteCount >= 1, 'puzzle completion schedules the authored cadence');
+  assert.equal(audio.completeLevelMotif(), false, 'completion cadence is one-shot');
+  assert.equal(audio.setLevelMotif(99, []), false, 'unsupported levels do not create a motif');
+  await audio.dispose();
+});
+
+test('adaptive motif progress is rebuilt after restore and completion waits for audio unlock', async () => {
+  const audio = makeAudio();
+  audio.setLevelMotif(2, ['blue-anemone']);
+  assert.equal(audio.completeLevelMotif(), false, 'locked audio defers the cadence');
+  assert.equal(audio.levelMotif.pendingCompletion, true);
+  await audio.unlockAudio();
+  assert.equal(audio.levelMotif.completed, true, 'unlock plays the pending completion cadence');
+  audio.setLevelMotif(3, ['tide-heart', 'root-heart']);
+  assert.deepEqual([...audio.levelMotif.solved], ['tide-heart', 'root-heart']);
+  await audio.dispose();
+});
