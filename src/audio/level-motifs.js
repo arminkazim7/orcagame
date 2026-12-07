@@ -24,7 +24,7 @@ export const LEVEL_MOTIFS = Object.freeze({
       Object.freeze({ deviceId: 'blue-anemone', frequency: 587.33 }),
       Object.freeze({ deviceId: 'crosscurrent-anemone', frequency: 698.46 }),
       Object.freeze({ deviceId: 'hollow-anemone', frequency: 880 }),
-      Object.freeze({ deviceId: 'garden-shell-weight', frequency: 698.46 }),
+      Object.freeze({ deviceId: 'garden-shell-weight', value: 2, frequency: 698.46 }),
       Object.freeze({ deviceId: 'shell-plate', frequency: 783.99 }),
       Object.freeze({ deviceId: 'garden-lantern', frequency: 1174.66 })
     ]),
