@@ -35,6 +35,17 @@ Use this checklist against the integrated game in `src/`. Keep browser-only item
 - [ ] Pause, visibility changes and focus loss cannot leave controls stuck
 - [ ] All three playable characters move and animate correctly
 
+## Puzzle mechanics
+- [ ] Gravity anchors clearly show dormant, attract and repel states without relying on colour alone
+- [ ] Levels 19–21 teach and use gated player gravity fields with bounded acceleration and safe solo traversal
+- [ ] Level 20's separate attract/repel anchors route each magnetic root weight into only its linked cradle
+- [ ] Level 21's gravity anchor seats the final root weight before the sanctum wheel can be aligned
+- [ ] Gravity-driven objects stop at solid platforms and land on one-way platforms; they remain within authored bounds
+- [ ] Overlapping player and object fields remain bounded and deterministic
+- [ ] Gravity fields work independently for both co-op players and recover cleanly after respawn, level transition and save/load
+- [ ] All seven Echo Trials and The Convergence retain their intended polarity/object-routing challenges
+- [ ] Gravity does not bypass the Frost Jötunn's recovery-gated guardian station or affect unrelated enemies/scenery
+
 ## Combat and encounters
 - [ ] All 15 regular enemy types spawn, move and attack as authored
 - [ ] Enemy contact damages the player; stomp/shoot defeat rules work
