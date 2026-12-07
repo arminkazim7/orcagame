@@ -140,7 +140,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-04 Expedition Journal (scan to log species)
 
-**Status (2026-12-07).** In progress — the first Coral Coast slice adds three creature entries, sonar discovery, shared profile tracking, portable-save support and the Atlas Journal screen. The complete 15-enemy/seven-guardian catalogue and browser acceptance remain outstanding.
+**Status (2026-12-07).** In progress — the catalogue now covers all 15 regular enemy types and seven campaign guardians across seven realms. Sonar discovery, shared profile tracking, portable-save validation and the grouped Atlas Journal are implemented. Completion rewards, fact/source review and browser acceptance remain outstanding.
 
 **Summary.** Sonar-scanning a creature logs it in the Expedition Atlas with a short, accurate fact. Completed pages unlock cosmetic rewards such as pod markings.
 
@@ -161,7 +161,9 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Acceptance.** All 15 enemy types and 7 guardians have entries; scanning works in solo and co-op; the Journal appears in the Atlas; facts reviewed.
 
-**First slice (implemented in this PR).** Three Coral Coast entries (`reef-crab`, `reef-fish`, `clownfish`); a rising-edge sonar event; nearest living, unlogged target resolution; shared co-op profile discoveries; portable-save validation and backward-compatible empty defaults; and an Expedition Atlas Journal with locked entries and discovered facts. Remaining work: catalogue all 15 enemy types and seven guardians, review all facts, add completion cosmetics and per-realm progress, and record browser acceptance.
+**First slice (PR #57).** Three Coral Coast entries, rising-edge sonar, nearest-target resolution, shared co-op discoveries, portable-save validation and the first Journal screen.
+
+**Catalogue expansion (this PR).** All 15 regular enemy types now map to one Journal entry; all seven campaign guardians can be scanned during their active encounter. The Journal groups all 22 entries across the seven realms and exposes source links for zoological notes. Remaining work: review each fact/source, add per-realm completion cosmetics and progress, and record browser acceptance.
 
 ---
 
