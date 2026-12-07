@@ -196,3 +196,23 @@ test('adaptive motif progress is rebuilt after restore and completion waits for 
   assert.deepEqual([...audio.levelMotif.solved], ['tide-heart', 'root-heart']);
   await audio.dispose();
 });
+
+test('adaptive motif completion waits through mute and pause without duplicating playback', async () => {
+  const audio = makeAudio();
+  await audio.unlockAudio();
+  audio.playMusic();
+  audio.setLevelMotif(1, ['outer-bud']);
+  audio.setMusicEnabled(false);
+  assert.equal(audio.completeLevelMotif(), false);
+  assert.equal(audio.levelMotif.pendingCompletion, true);
+  audio.setMusicEnabled(true);
+  assert.equal(audio.levelMotif.completed, true, 'unmuting resolves the pending cadence');
+
+  audio.setLevelMotif(2, ['blue-anemone']);
+  await audio.pauseAudio();
+  assert.equal(audio.completeLevelMotif(), false);
+  assert.equal(audio.levelMotif.pendingCompletion, true);
+  await audio.resumeAudio();
+  assert.equal(audio.levelMotif.completed, true, 'resuming resolves the pending cadence');
+  await audio.dispose();
+});
