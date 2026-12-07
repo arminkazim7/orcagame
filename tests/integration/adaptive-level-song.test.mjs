@@ -62,3 +62,45 @@ test('adaptive Coral Coast music follows puzzle events and reconstructs from res
     else globalThis.AudioContext = previousAudioContext;
   }
 });
+
+
+test('adaptive motif removes moved devices, ignores bonus levels and restores completion state', async () => {
+  const previousAudioContext = globalThis.AudioContext;
+  globalThis.AudioContext = FakeAudioContext;
+  const game = createGameRuntime();
+  try {
+    await game.unlockAudio();
+    game.events.emit('level.started', { level: 2 });
+    game.events.emit('puzzle.deviceChanged', {
+      puzzleId: 'anemone-gardens', deviceId: 'garden-shell-weight', state: 2
+    });
+    assert.deepEqual([...game.audio.levelMotif.solved], ['garden-shell-weight']);
+    game.events.emit('puzzle.deviceChanged', {
+      puzzleId: 'anemone-gardens', deviceId: 'garden-shell-weight', state: 1
+    });
+    assert.equal(game.audio.levelMotif.solved.size, 0,
+      'moving a required object away from its target removes its motif note');
+
+    const states = {
+      'blue-anemone': true,
+      'crosscurrent-anemone': true,
+      'hollow-anemone': true,
+      'garden-shell-weight': 2,
+      'shell-plate': true,
+      'garden-lantern': true
+    };
+    game.events.emit('puzzle.stateRestored', { level: 2, states, completed: true });
+    assert.equal(game.audio.levelMotif.solved.size, 6);
+    assert.equal(game.audio.levelMotif.completed, true);
+    assert.equal(game.audio.levelMotif.cadencePlayed, true,
+      'loading an already completed puzzle does not replay its cadence');
+
+    game.events.emit('level.started', { level: 3, bonus: true, bonusIndex: 1 });
+    assert.equal(game.audio.levelMotif, null,
+      'bonus stages do not inherit a regular Coral Coast motif');
+  } finally {
+    game.dispose();
+    if (previousAudioContext === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = previousAudioContext;
+  }
+});
