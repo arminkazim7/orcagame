@@ -81,7 +81,7 @@ Five distinct themes are defined: `boss-1`, `boss-2`, `boss-3`, `boss-4`, and `b
 
 ## Sound Radar and captions
 
-The Settings screen exposes independent **Sound Radar** and **Sonar captions** toggles. Sound Radar is enabled by default and controls positional sonar-return audio and off-screen edge indicators. Sonar captions are enabled by default and announce each revealed device with a concise direction and distance cue (for example, “Echo: right, close”) in an accessible live region. Captions remain available when Sound Radar is disabled or sound effects are muted. Both preferences are included in portable saves; older saves default both options to enabled.
+The Settings screen exposes independent **Sound Radar** and **Sonar captions** toggles. Sound Radar is enabled by default and controls positional sonar-return audio and off-screen edge indicators. Sonar captions are enabled by default and announce each revealed device with a concise direction and distance cue (for example, “Echo: right, close”) in an accessible live region. Captions remain available when Sound Radar is disabled or sound effects are muted. Both preferences are included in portable saves; older saves default both options to enabled. The integrated event path uses each `puzzle.sonarTarget` event's world-space origin to calculate stereo pan, clamps direction to the stereo field and staggers returns by horizontal offset. Sound Radar controls positional ticks and off-screen markers; captions are independently controlled and remain usable when effects are muted. The composition-root regression test is `tests/integration/sound-radar.test.mjs`.
 
 ## Browser constraints
 
