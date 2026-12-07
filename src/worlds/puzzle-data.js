@@ -56,6 +56,12 @@ export const PUZZLE_LEVELS = Object.freeze({
     sequence: ['blue-anemone', 'crosscurrent-anemone', 'hollow-anemone'],
     devices: [
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
+      device('garden-resonator', 'activate', 1420, 292, 'Whistle to wake the garden crystal', {
+        resonant: true, listensTo: ['whistle'], callRadius: 420, cooldownMs: 1200,
+        optionalOnRestore: true,
+        requiresDevices: [{ deviceId: 'blue-anemone', value: true }],
+        blockedHint: 'Wake the blue basin anemone before calling to the garden crystal.'
+      }),
       device('crosscurrent-anemone', 'activate', 2100, 255, 'Crosscurrent anemone'),
       device('hollow-anemone', 'activate', 3300, 390, 'Lantern hollow anemone'),
       device('garden-shell-weight', 'move', 2870, 430, 'Push the pearl shell onto the reef plate', {
