@@ -19,6 +19,8 @@ test('daily Tide Trials are deterministic for the UTC calendar date and expose a
     assert.equal(first[tier].shareCode, second[tier].shareCode);
     assert.deepEqual(first[tier].puzzle, second[tier].puzzle);
     assert.deepEqual(first[tier].solution, second[tier].solution);
+    assert.equal(first[tier].solution.verified, true);
+    assert.equal(first[tier].solution.replayed, true);
     assert.ok(first[tier].solution.length >= ({ easy: 2, medium: 3, hard: 3 })[tier]);
     assert.ok(first[tier].solution.length <= ({ easy: 5, medium: 7, hard: 9 })[tier]);
   }
@@ -38,6 +40,8 @@ test('share codes reproduce the same generated puzzle and solver plan', () => {
     assert.equal(restored.tier, tier);
     assert.deepEqual(restored.puzzle, daily[tier].puzzle);
     assert.deepEqual(restored.solution, daily[tier].solution);
+    assert.equal(restored.solution.verified, true);
+    assert.equal(restored.solution.replayed, true);
   }
 });
 
