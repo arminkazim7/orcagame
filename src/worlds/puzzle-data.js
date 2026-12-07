@@ -78,8 +78,12 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresSequence: true,
         requiresDevices: [{ deviceId: 'shell-plate', value: true }],
         blockedHint: 'Push the pearl shell onto its plate to open the lantern current.'
-      })
+      }),
+      device('garden-harmony-fallback', 'activate', 1680, 330, 'Use the solo harmony release', { optionalOnRestore: true }),
+      device('garden-harmony-cache', 'activate', 1900, 330, 'Open the harmony cache', { external: true, hidden: true, optionalOnRestore: true })
     ],
+    harmonyGates: [{ id: 'garden-whistle-pulse-duet', calls: ['whistle', 'pulse'], windowMs: 700,
+      soloFallbackDeviceId: 'garden-harmony-fallback', outputDeviceId: 'garden-harmony-cache' }],
     schools: [{
       id: 'glowfish-school', x: 430, y: 320, speed: 145,
       listensTo: ['whistle'], callRadius: 900, callDurationMs: 3200,
