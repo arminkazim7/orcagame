@@ -104,7 +104,7 @@ export class UIManager {
     const descriptions = {
       easy: 'A short switch-and-gate challenge.',
       medium: 'Activate the resonators in the right order.',
-      hard: 'Push one echo core through two persistent cradles.'
+      hard: 'Push one echo core through two persistent cradles, then wake the echo switch.'
     };
     const cards = TIDE_TRIAL_TIERS.map(tier => {
       const trial = this.dailyTideTrials[tier];
