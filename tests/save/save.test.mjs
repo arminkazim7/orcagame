@@ -148,6 +148,13 @@ test('Expedition Journal discoveries persist through portable save/load and vali
   assert.equal(dest.save.validateSave(duplicate).valid, false);
 });
 
+test('legacy Coral Coast species IDs remain valid after catalogue expansion', () => {
+  const h = makeHarness(); h.profile.journalSpecies = ['reef-fish'];
+  const save = h.save.createSave();
+  assert.deepEqual(save.player.journalSpecies, ['reef-fish']);
+  assert.equal(h.save.validateSave(save).valid, true);
+});
+
 test('older saves without journal data default to an empty Expedition Journal', () => {
   const h = makeHarness(); const data = h.save.createSave(); delete data.player.journalSpecies;
   h.profile.journalSpecies = ['reef-fish']; assert.equal(h.save.applySave(data).applied, true);
