@@ -51,7 +51,7 @@ Only objects explicitly marked `pushable: true` and `magnetic: true`, and listed
 - Respect each pushable object's authored movement bounds and existing stop/plate semantics.
 - Gravity-driven objects move in bounded substeps with axis-separated collision against solid platforms; one-way platforms stop downward crossings. Objects retain their authored movement bounds and linked-stop state.
 - Player acceleration is applied to each actor independently before the normal player physics/collision step. The player movement system resolves solid and one-way platform contact and retains level bounds.
-- Overlapping player fields are summed in stable authored order and share a strict total-acceleration cap; object fields use conservative bounded displacement.
+- Overlapping player fields are summed per actor and share a strict total-acceleration cap; overlapping object fields are summed per target and share a 16-unit per-tick displacement cap.
 - Inactive fields apply no force. Prerequisite changes take effect in the same simulation tick.
 
 ### Feedback and recovery
