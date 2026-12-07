@@ -70,22 +70,26 @@ test('Sound Radar audio and sonar captions remain independently configurable in 
     assert.equal(panners()[0].pan.value, 1, 'right-side target pans fully right at the range boundary');
     assert.equal(captions.length, 1, 'the same target is announced in captions');
 
+    target(100);
+    assert.equal(panners().length, 2, 'a target on the scan origin still produces one return');
+    assert.equal(panners()[1].pan.value, 0, 'a target directly ahead remains centred');
+
     game.state.settings.soundRadarEnabled = false;
     target(-400);
-    assert.equal(panners().length, 1, 'turning Sound Radar off suppresses positional audio');
+    assert.equal(panners().length, 2, 'turning Sound Radar off suppresses positional audio');
     assert.equal(captions.length, 2, 'captions remain available when Sound Radar is off');
 
     game.state.settings.soundRadarEnabled = true;
     game.state.settings.sonarCaptionsEnabled = false;
     target(-400);
-    assert.equal(panners().length, 2, 'turning captions off does not disable positional audio');
-    assert.equal(panners()[1].pan.value, -1, 'left-side target pans fully left at the range boundary');
+    assert.equal(panners().length, 3, 'turning captions off does not disable positional audio');
+    assert.equal(panners()[2].pan.value, -1, 'left-side target pans fully left at the range boundary');
     assert.equal(captions.length, 2, 'disabled captions do not announce targets');
 
     game.state.settings.sonarCaptionsEnabled = true;
     game.audio.setSoundEnabled(false);
     target(350);
-    assert.equal(panners().length, 2, 'muting sound effects suppresses sonar audio');
+    assert.equal(panners().length, 3, 'muting sound effects suppresses sonar audio');
     assert.equal(captions.length, 3, 'captions remain available when sound effects are muted');
   } finally {
     game.dispose();
