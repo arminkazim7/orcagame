@@ -59,9 +59,10 @@ export const SPECIES_CATALOG = Object.freeze([
     fact:'Guardian record: alternates radial attacks with summoned minions.' },
 
   // Arctic Ice Shelf
-  { id:'antarctic-icefish', name:'Antarctic icefish', realm:'Arctic Ice Shelf', kind:'enemy', sourceType:'frostWisp',
-    fact:'Some Antarctic icefishes have blood with little or no haemoglobin, an unusual adaptation to cold, oxygen-rich water.',
-    source:'https://ocean.si.edu/ecosystems/poles/arctic-and-antarctic' },
+  // Retain the original discovery ID so existing portable saves keep this entry.
+  { id:'antarctic-icefish', name:'Arctic cod', realm:'Arctic Ice Shelf', kind:'enemy', sourceType:'frostWisp',
+    fact:'Arctic cod are closely associated with sea ice, using the underside of ice as habitat and shelter.',
+    source:'https://www.fisheries.noaa.gov/resource/document/arctic-cod-boreogadus-saida-age-and-growth-research' },
   { id:'ice-leviathan', name:'Ice Leviathan', realm:'Arctic Ice Shelf', kind:'guardian', sourceBossId:'ice-leviathan',
     fact:'Guardian record: teleports around its arena and releases a radial barrage.' },
 
@@ -78,6 +79,34 @@ export const SPECIES_CATALOG = Object.freeze([
 ].map(entry => Object.freeze(entry)));
 
 export const SPECIES_IDS = new Set(SPECIES_CATALOG.map(species => species.id));
+
+/** Visual pod-marking crests awarded when every entry in a realm is discovered. */
+export const JOURNAL_REALM_REWARDS = Object.freeze([
+  Object.freeze({ realm:'Coral Coast', name:'Coral Bloom', mark:'✿' }),
+  Object.freeze({ realm:'Sunken Ruins', name:'Ruins Sigil', mark:'◇' }),
+  Object.freeze({ realm:'Deep Sea Trench', name:'Abyss Star', mark:'✧' }),
+  Object.freeze({ realm:'Kelp Forest', name:'Kelp Spiral', mark:'❧' }),
+  Object.freeze({ realm:'Arctic Ice Shelf', name:'Ice Flake', mark:'❄' }),
+  Object.freeze({ realm:'Hadal Depths', name:'Hadal Eye', mark:'◉' }),
+  Object.freeze({ realm:'Nordic Realms', name:'Runic Wave', mark:'ᚱ' })
+]);
+
+/** Progress and reward state are derived from the portable discovery IDs. */
+export function getJournalRealmProgress(discovered = []) {
+  const known = new Set(sanitizeSpeciesIds(discovered));
+  return JOURNAL_REALM_REWARDS.map(reward => {
+    const realmEntries = SPECIES_CATALOG.filter(entry => entry.realm === reward.realm);
+    const found = realmEntries.filter(entry => known.has(entry.id)).length;
+    const total = realmEntries.length;
+    return Object.freeze({
+      ...reward,
+      found,
+      total,
+      complete: total > 0 && found === total,
+      percent: total > 0 ? Math.round(found / total * 100) : 0
+    });
+  });
+}
 const SPECIES_BY_TYPE = new Map(SPECIES_CATALOG.filter(s => s.kind === 'enemy').map(species => [species.sourceType, species]));
 const SPECIES_BY_BOSS = new Map(SPECIES_CATALOG.filter(s => s.kind === 'guardian').map(species => [species.sourceBossId, species]));
 

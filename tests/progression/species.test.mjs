@@ -56,3 +56,20 @@ test('every regular enemy source type resolves to one distinct Journal entry', (
 test('species IDs are sanitized to unique catalog entries', () => {
   assert.deepEqual(sanitizeSpeciesIds(['reef-crab', 'unknown', 'reef-crab', 7, 'clownfish']), ['reef-crab', 'clownfish']);
 });
+
+
+test('realm completion progress unlocks each pod marking only after every realm entry is logged', async () => {
+  const { getJournalRealmProgress, SPECIES_CATALOG } = await import('../../src/progression/species.js');
+  const empty = getJournalRealmProgress([]);
+  assert.equal(empty.length, 7);
+  assert.ok(empty.every(realm => realm.found === 0 && realm.percent === 0 && !realm.complete));
+  const coralIds = SPECIES_CATALOG.filter(entry => entry.realm === 'Coral Coast').map(entry => entry.id);
+  const partial = getJournalRealmProgress(coralIds.slice(0, -1));
+  assert.equal(partial[0].complete, false);
+  assert.equal(partial[0].found, coralIds.length - 1);
+  const complete = getJournalRealmProgress([...coralIds, 'unknown-id', coralIds[0]]);
+  assert.equal(complete[0].complete, true);
+  assert.equal(complete[0].percent, 100);
+  assert.equal(complete[0].name, 'Coral Bloom');
+  assert.ok(complete.slice(1).every(realm => !realm.complete));
+});

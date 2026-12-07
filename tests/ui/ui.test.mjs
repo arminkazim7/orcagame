@@ -203,3 +203,18 @@ test('the main menu toggles two-player mode and lets player 2 be customised',()=
   assert.match(root.innerHTML,/Players: 1/);
   runtime.dispose();
 });
+
+
+test('Expedition Journal shows per-realm progress and unlocks a pod marking on full discovery', () => {
+  const { root, runtime, ui } = fixture();
+  runtime.profile.journalSpecies = ['reef-crab', 'reef-fish', 'reef-snapper'];
+  ui.showJournal();
+  assert.ok(root.innerHTML.includes('3/5 · 60%'));
+  assert.match(root.innerHTML, /DISCOVER ALL 5 ENTRIES/);
+  assert.match(root.innerHTML, /role="progressbar"/);
+  runtime.profile.journalSpecies = ['reef-crab', 'reef-fish', 'reef-snapper', 'clownfish', 'coral-warden'];
+  ui.showJournal();
+  assert.match(root.innerHTML, /Coral Bloom/);
+  assert.match(root.innerHTML, /POD MARKING UNLOCKED/);
+  assert.match(root.innerHTML, /aria-valuenow="5"/);
+});

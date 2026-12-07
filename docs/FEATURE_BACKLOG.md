@@ -48,7 +48,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 | F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) | Audio module, puzzle runtime |
 | F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | In progress — implementation merged in [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance remains | Audio module, UI |
-| F-04 | Expedition Journal (scan to log species) | P1 | S–M | In progress — first Coral Coast slice in [PR #57](https://github.com/testuserforme123777-byte/orcagame/pull/57); all-enemy/guardian catalogue remains | Sonar, Expedition Atlas, save |
+| F-04 | Expedition Journal (scan to log species) | P1 | S–M | In progress — [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and pod-marking crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59) | Sonar, Expedition Atlas, save |
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
 | F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
 | F-07 | Tide Trials (generated daily puzzles) | P3 | L | Proposed | Puzzle solver |
@@ -140,7 +140,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-04 Expedition Journal (scan to log species)
 
-**Status (2026-12-07).** In progress — the catalogue now covers all 15 regular enemy types and seven campaign guardians across seven realms. Sonar discovery, shared profile tracking, portable-save validation and the grouped Atlas Journal are implemented. Completion rewards, fact/source review and browser acceptance remain outstanding.
+**Status (2026-12-07).** In progress — the 22-entry catalogue covers all 15 regular enemy types and seven campaign guardians. The Atlas now shows per-realm discovery progress and awards a visual pod-marking crest when every entry in a realm is logged. Rewards are derived from the existing saved discovery IDs, so no save migration is needed. A final source/content audit and browser acceptance remain outstanding.
 
 **Summary.** Sonar-scanning a creature logs it in the Expedition Atlas with a short, accurate fact. Completed pages unlock cosmetic rewards such as pod markings.
 
@@ -163,7 +163,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **First slice (PR #57).** Three Coral Coast entries, rising-edge sonar, nearest-target resolution, shared co-op discoveries, portable-save validation and the first Journal screen.
 
-**Catalogue expansion (this PR).** All 15 regular enemy types now map to one Journal entry; all seven campaign guardians can be scanned during their active encounter. The Journal groups all 22 entries across the seven realms and exposes source links for zoological notes. Remaining work: review each fact/source, add per-realm completion cosmetics and progress, and record browser acceptance.
+**Catalogue expansion (this PR).** All 15 regular enemy types now map to one Journal entry; all seven campaign guardians can be scanned during their active encounter. The Journal groups all 22 entries across the seven realms and exposes source links for zoological notes. Next slice: audit every field note and source against its named species and realm, then complete solo/co-op/save-load browser acceptance. Per-realm progress and visual pod-marking crests are now implemented.
 
 ---
 
