@@ -218,7 +218,10 @@ function runtimeKey(puzzle) {
     return [id, rounded(Math.max(0, (emitter?.cooldownMs ?? 900) - (elapsed - last)))];
   });
   const callPlayerPosition = schools.some(school => school.callFollowMs > 0) || companions.length
-    ? [rounded(puzzle.__solverPlayer?.x ?? 0), rounded(puzzle.__solverPlayer?.y ?? 0)]
+    ? [
+      rounded(puzzle.__solverPlayer?.x ?? 0), rounded(puzzle.__solverPlayer?.y ?? 0),
+      rounded(puzzle.__solverPlayer?.vx ?? 0), rounded(puzzle.__solverPlayer?.vy ?? 0)
+    ]
     : null;
   return JSON.stringify({
     snapshot,
@@ -300,9 +303,25 @@ function createActionCandidates(puzzle, conditions, config, options) {
       }
     }
   }
-  const nextShootableExpiry = Math.min(...[...(puzzle.shootableTimers ?? new Map()).values()].filter(value => value > 0));
-  if (Number.isFinite(nextShootableExpiry)) {
-    candidates.push({ type: 'wait', durationMs: Math.max(1, Math.min(options.maxWaitMs, nextShootableExpiry)) });
+  const timedTransitions = [
+    ...(puzzle.shootableTimers ?? new Map()).values(),
+    ...(puzzle.callCooldowns ?? new Map()).values(),
+    ...(puzzle.callResponseCooldowns ?? new Map()).values(),
+    ...(puzzle.pressureWarnings ?? new Map()).values()
+  ].filter(value => Number.isFinite(value) && value > 0);
+  for (const [id, last] of puzzle.pressureCooldowns ?? []) {
+    const emitter = (puzzle.pressureEmitters ?? []).find(item => item.id === id);
+    const remaining = (emitter?.cooldownMs ?? 900) - ((puzzle.elapsedMs ?? 0) - last);
+    if (remaining > 0) timedTransitions.push(remaining);
+  }
+  const nextTimedTransition = Math.min(...timedTransitions);
+  if (Number.isFinite(nextTimedTransition)) {
+    candidates.push({ type: 'wait', durationMs: Math.max(1, Math.min(options.maxWaitMs, nextTimedTransition)) });
+  }
+  if ((puzzle.waterObjectVelocities?.size ?? 0) > 0 ||
+      (puzzle.pressureObjectVelocities?.size ?? 0) > 0 ||
+      (puzzle.iceFloeMotion?.size ?? 0) > 0) {
+    candidates.push({ type: 'wait', durationMs: 100 });
   }
 
   for (const phase of config.phases ?? []) {
@@ -359,10 +378,7 @@ function simulateAction(source, action, options) {
       if (puzzle.states.get(device.id) === action.targetState) break;
       const dx = target.x - position.x;
       const dy = target.y - position.y;
-      if (Math.hypot(dx, dy) <= (device.snapRadius ?? 34)) {
-        puzzle.states.set(device.id, action.targetState);
-        break;
-      }
+      if (Math.hypot(dx, dy) <= (device.snapRadius ?? 34)) break;
       if (Math.abs(dx) >= Math.abs(dy)) {
         const direction = Math.sign(dx);
         actor.player.x = position.x - direction * (objectWidth / 2 + actor.player.width - 4);
