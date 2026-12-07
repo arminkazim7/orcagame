@@ -219,7 +219,7 @@ export class AudioManager {
         this._tone(track.melody[i], this.nextStepTime, secondsPerBeat * 0.78, 'square', 0.12, this.musicGain);
         this._tone(track.bass[i], this.nextStepTime, secondsPerBeat * 0.9, 'triangle', 0.10, this.musicGain);
         if (motif && this.levelMotif) motif.notes.forEach((note, noteIndex) => {
-          const motifPhraseLength = Math.max(8, motif.notes.length);
+          const motifPhraseLength = motif.notes.length > 8 ? track.melody.length : 8;
           if (this.levelMotif.solved.has(note.deviceId) && this.stepIndex % motifPhraseLength === noteIndex) {
             this._tone(note.frequency, this.nextStepTime, secondsPerBeat * 0.42, 'sine', 0.045, this.musicGain);
           }
