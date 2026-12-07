@@ -1930,6 +1930,44 @@ test('authored gravity wells pull and repel players with bounded acceleration', 
     'gravity acceleration respects the player velocity limits');
 });
 
+test('overlapping gravity wells combine before a shared acceleration cap is applied', () => {
+  const h = harness({
+    id: 'stacked-gravity-test',
+    devices: [
+      { id: 'west-rune', type: 'polarity', x: 0, y: 100, initial: 2 },
+      { id: 'east-rune', type: 'polarity', x: 200, y: 100, initial: 1 }
+    ],
+    magneticFields: [
+      { id: 'west-well', controllerDeviceId: 'west-rune', x: 0, y: 100, radius: 500, strength: 500, affectsPlayers: true, objectIds: [] },
+      { id: 'east-well', controllerDeviceId: 'east-rune', x: 200, y: 100, radius: 500, strength: 500, affectsPlayers: true, objectIds: [] }
+    ]
+  });
+  h.player.x = 85; h.player.y = 88;
+  h.puzzles.update(0.05, [h.actor]);
+  assert.ok(h.player.vx > 12.9 && h.player.vx <= 13.000001, 'combined force is capped at 260 units/s²');
+});
+
+test('gravity-driven pushables stop at solid and one-way platforms', () => {
+  const make = (x, y, field, platforms) => {
+    const puzzles = new PuzzleSystem();
+    puzzles.start({
+      id: 'gravity-platform-collision-test',
+      devices: [
+        { id: 'rune', type: 'polarity', x: field.x, y: field.y, initial: 2 },
+        { id: 'relic', type: 'move', x, y, positions: 2, pushable: true, magnetic: true, w: 20, h: 20,
+          bounds: { minX: 20, maxX: 280, minY: 10, maxY: 180 }, stops: [{ x, y }, { x: 260, y: 160 }] }
+      ],
+      magneticFields: [{ id: 'gravity-relic', controllerDeviceId: 'rune', x: field.x, y: field.y, radius: 220, strength: 500, stopRadius: 12, objectIds: ['relic'] }]
+    });
+    puzzles.update(0.05, [], null, [], platforms);
+    return puzzles.objectPositions.get('relic');
+  };
+  const solid = make(160, 50, { x: 220, y: 50 }, [{ x: 100, y: 0, w: 50, h: 100 }]);
+  assert.equal(solid.x, 160, 'repulsion cannot push the relic through a solid wall');
+  const oneWay = make(100, 20, { x: 100, y: 0 }, [{ x: 0, y: 40, w: 200, h: 10, oneWay: true }]);
+  assert.equal(oneWay.y, 30, 'downward gravity motion lands on a one-way platform');
+});
+
 test('Nordic campaign levels author player-directed gravity behind their rune and route prerequisites', () => {
   for (const [level, controller, prerequisite] of [
     [19, 'fjord-gravity-anchor', 'tide-rune'],
@@ -1943,6 +1981,17 @@ test('Nordic campaign levels author player-directed gravity behind their rune an
     assert.deepEqual(field.objectIds, []);
     assert.equal(field.when.deviceId, prerequisite);
   }
+
+  const yggdrasil = PUZZLE_LEVELS[20];
+  assert.ok(yggdrasil.devices.some(item => item.id === 'yggdrasil-repel-anchor' && item.type === 'polarity'));
+  assert.ok(yggdrasil.magneticFields.some(field => field.objectIds.includes('west-root-weight') && field.controllerDeviceId === 'yggdrasil-gravity-anchor'));
+  assert.ok(yggdrasil.magneticFields.some(field => field.objectIds.includes('east-root-weight') && field.controllerDeviceId === 'yggdrasil-repel-anchor'));
+  assert.ok(yggdrasil.required.some(item => item.deviceId === 'yggdrasil-gravity-anchor' && item.value === 1));
+  assert.ok(yggdrasil.required.some(item => item.deviceId === 'yggdrasil-repel-anchor' && item.value === 2));
+
+  const ragnarok = PUZZLE_LEVELS[21];
+  assert.ok(ragnarok.magneticFields.some(field => field.objectIds.includes('root-anchor')));
+  assert.ok(ragnarok.required.some(item => item.deviceId === 'ragnarok-gravity-anchor' && item.value === 1));
 });
 
 
