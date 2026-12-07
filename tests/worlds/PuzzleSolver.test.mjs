@@ -144,6 +144,40 @@ test('solver searches mirror orientations until the required receiver actually l
   assert.equal(replayPuzzleSolution(config, result.actions).solved, true);
 });
 
+test('solver unlocks prerequisites for an optional mirror before searching its light path', () => {
+  const network = {
+    sources: [{ id: 'beam-source', x: 0, y: 0, direction: { x: 1, y: 0 }, maxDistance: 300 }],
+    mirrors: [{
+      deviceId: 'mirror', x: 100, y: 0, radius: 10,
+      normals: [
+        { x: 0, y: 1 },
+        { x: 1, y: 0 },
+        { x: Math.SQRT1_2, y: -Math.SQRT1_2 }
+      ]
+    }],
+    receivers: [{ id: 'receiver', x: 90, y: 80, radius: 12 }]
+  };
+  const config = {
+    id: 'solver-light-prerequisite',
+    devices: [
+      { id: 'power-switch', type: 'toggle', x: 40, y: 120 },
+      { id: 'mirror', type: 'rotate', x: 100, y: 0,
+        requiresDevices: [{ deviceId: 'power-switch', value: true }] },
+      { id: 'receiver', type: 'receiver', x: 90, y: 80, external: true }
+    ],
+    lightNetwork: network,
+    required: [{ deviceId: 'receiver', value: true }]
+  };
+
+  const result = solvePuzzle(config);
+  assert.equal(result.solved, true);
+  assert.deepEqual(result.actions, [
+    { type: 'interact', deviceId: 'power-switch' },
+    { type: 'interact', deviceId: 'mirror' },
+    { type: 'interact', deviceId: 'mirror' }
+  ]);
+});
+
 test('solver sonar-reveals a hidden device before interacting with it', () => {
   const config = {
     id: 'solver-hidden-device',
