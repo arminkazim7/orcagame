@@ -64,7 +64,7 @@ Event names are dotted identifiers. Producers emit plain payload objects, not a 
 - `level.started` identifies normal, bonus and final-stage starts so audio can select the appropriate track and reset any level-scoped transient motif.
 - `puzzle.deviceChanged` carries `puzzleId`, `deviceId` and the new `state`; adaptive music layers are added only for authored active-device states.
 - `puzzle.completed` is emitted once when all required devices are satisfied and may trigger a one-shot level-motif cadence.
-- `puzzle.stateRestored` is a composition-root restore notification carrying the active level and restored device-state map; consumers rebuild transient motif state without adding save fields.
+- `puzzle.stateRestored` is a composition-root restore notification carrying the active regular-campaign level (or `null` for bonus/final stages), restored device-state map and puzzle `completed` flag; consumers rebuild transient motif state without adding save fields.
 - Completion and unlock events must be idempotent where repeated frame/update paths could otherwise duplicate progression.
 
 ## Runtime construction
