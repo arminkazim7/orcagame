@@ -66,8 +66,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   };
 
   // Reset the motif before the audio listener starts the next track.
-  bus.on('level.started', ({ level, bonus = false, bonusIndex = null, finalStage = false } = {}) => {
-    motifLevel = finalStage ? null : bonus && Number.isInteger(bonusIndex) ? `echo-${bonusIndex}` :
+  bus.on('level.started', ({ level, bonus = false, bonusIndex = null, finalStage = false, tideTrial = false } = {}) => {
+    motifLevel = finalStage || tideTrial ? null : bonus && Number.isInteger(bonusIndex) ? `echo-${bonusIndex}` :
       Number.isInteger(level) ? level : null;
     solvedMotifDevices.clear();
     refreshMotif();
@@ -196,8 +196,9 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const startLevel = level => { input.releaseAll(); const result = world.startLevel(level); onStartLevel?.(level); return result; };
   const startBonusLevel=index=>{input.releaseAll();const result=world.startBonusLevel(index);onStartBonusLevel?.(index);return result;};
   const startFinalLevel=()=>{input.releaseAll();return world.startFinalLevel();};
+  const startTideTrial=trial=>{input.releaseAll();return world.startTideTrial(trial);};
   const returnToMenu = () => { world.stop(); onMainMenu?.(); };
-  ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
+  ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onStartTideTrial:startTideTrial, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
   const unbindUi = bindWorldEvents(bus, ui);
   bus.on('puzzle.sonarTarget', event => { if (state.settings.sonarCaptionsEnabled !== false) ui?.showSonarCaption?.(event, player); });
   bus.on('journal.speciesLogged', event => ui?.showSpeciesLogged?.(event));
@@ -290,7 +291,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   return {
     config: GAME_CONFIG, state, events: bus, player, profile: playerProfile, checkpoints, powerUps, lives, score, progression, saves, audio, ui, input, world,
     startLevel,
-    startBonusLevel, startFinalLevel,
+    startBonusLevel, startFinalLevel, startTideTrial,
     get playerCount() { return playerCount; }, get player2() { return coop?.player ?? null; }, setPlayerCount, input2,
     registerSystem(system) { if (!system || typeof system !== 'object') throw new TypeError('System must be an object'); systems.push(system); return () => { const i = systems.indexOf(system); if (i >= 0) systems.splice(i,1); }; },
     start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; stepper.reset(); raf = requestAnimationFrame(frame); return true; },
