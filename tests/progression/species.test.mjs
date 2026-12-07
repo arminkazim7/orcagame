@@ -2,11 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES_CATALOG, sanitizeSpeciesIds, resolveSpeciesScan } from '../../src/progression/species.js';
 
-test('species catalog contains stable, unique Coral Coast source mappings', () => {
-  assert.equal(SPECIES_CATALOG.length, 3);
+test('species catalogue covers all 15 enemy types and seven campaign guardians', () => {
+  const enemies = SPECIES_CATALOG.filter(item => item.kind === 'enemy');
+  const guardians = SPECIES_CATALOG.filter(item => item.kind === 'guardian');
+  assert.equal(enemies.length, 15);
+  assert.equal(guardians.length, 7);
+  assert.equal(SPECIES_CATALOG.length, 22);
   assert.equal(new Set(SPECIES_CATALOG.map(item => item.id)).size, SPECIES_CATALOG.length);
-  assert.deepEqual(SPECIES_CATALOG.map(item => item.sourceType), ['walker', 'flyer', 'clownfish']);
-  for (const item of SPECIES_CATALOG) assert.ok(item.name && item.realm === 'Coral Coast' && item.fact && item.source.startsWith('https://'));
+  assert.equal(new Set(enemies.map(item => item.sourceType)).size, 15);
+  assert.equal(new Set(guardians.map(item => item.sourceBossId)).size, 7);
+  for (const item of enemies) assert.ok(item.name && item.realm && item.fact && item.source?.startsWith('https://'));
+  for (const item of guardians) assert.ok(item.name && item.realm && item.fact && item.sourceBossId);
 });
 
 test('sonar scan selects the nearest living unlogged catalog creature in range', () => {
@@ -27,6 +33,24 @@ test('sonar scan rejects out-of-range, invalid and already logged targets', () =
   assert.equal(resolveSpeciesScan([{ type: 'walker', x: 0, y: 0, w: 10, h: 10 }], { x: 0, y: 0 }, 100, ['reef-crab']), null);
   assert.equal(resolveSpeciesScan([], { x: 0, y: 0 }, 100), null);
   assert.equal(resolveSpeciesScan([{ type: 'walker', x: 0, y: 0 }], { x: NaN, y: 0 }, 100), null);
+});
+
+test('species scan can discover a live guardian as well as regular enemies', () => {
+  const guardian = { id: 'coral-warden', x: 200, y: 0, w: 80, h: 90, health: 20, defeated: false };
+  const result = resolveSpeciesScan([], { x: 0, y: 0 }, 400, [], [guardian]);
+  assert.equal(result.species.id, 'coral-warden');
+  assert.equal(resolveSpeciesScan([], { x: 0, y: 0 }, 400, ['coral-warden'], [guardian]), null);
+  assert.equal(resolveSpeciesScan([], { x: 0, y: 0 }, 400, [], [{ ...guardian, health: 0 }]), null);
+  assert.equal(resolveSpeciesScan([], { x: 0, y: 0 }, 400, [], [{ ...guardian, defeated: true }]), null);
+});
+
+test('every regular enemy source type resolves to one distinct Journal entry', () => {
+  const enemyTypes = ['walker','flyer','shooter','razorfin','electricRay','undertowEel','bubbleMine','frostWisp','angelfish','clownfish','piranha','swordfish','lionfish','lanternfish','barracuda'];
+  for (const type of enemyTypes) {
+    const result = resolveSpeciesScan([{ type, x: 0, y: 0, w: 10, h: 10 }], { x: 0, y: 0 }, 100);
+    assert.ok(result, `missing scan mapping for ${type}`);
+    assert.equal(result.species.sourceType, type);
+  }
 });
 
 test('species IDs are sanitized to unique catalog entries', () => {

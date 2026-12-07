@@ -45,8 +45,10 @@ test('Expedition Atlas links to a Journal and the Journal shows locked and disco
   const { root, runtime, ui } = fixture(); ui.showWorldMap();
   assert.match(root.innerHTML, /data-action="journal"/);
   runtime.profile.journalSpecies = ['clownfish']; ui.showJournal();
-  assert.match(root.innerHTML, /1\/3 creatures logged/); assert.match(root.innerHTML, /Clownfish/);
+  assert.match(root.innerHTML, /1\/22 discoveries recorded across seven realms/); assert.match(root.innerHTML, /Clownfish/);
   assert.match(root.innerHTML, /Unknown creature/); assert.match(root.innerHTML, /protective mucus coating/);
+  assert.match(root.innerHTML, /Sunken Ruins/); assert.match(root.innerHTML, /Hadal Depths/);
+  assert.match(root.innerHTML, /Coral Warden/); assert.match(root.innerHTML, /Guardian/);
 });
 
 test('world map subtitle interpolates the live level and guardian totals',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.ok(root.innerHTML.includes('EXPEDITION ATLAS · 21 LEVELS · 7 GUARDIANS'));assert.ok(!root.innerHTML.includes('${totalLevels}')&&!root.innerHTML.includes('${totalBosses}'));});

@@ -82,8 +82,15 @@ export class WorldSystem {
   }
 
   #scanSpecies({ originX, originY, range = 680, playerIndex = 0 } = {}) {
-    if (!this.level || this.level.number < 1 || this.level.number > 3 || this.level.bonusIndex || this.level.finalStage) return false;
-    const result = resolveSpeciesScan(this.encounters.getEnemiesForCollision(), { x: originX, y: originY }, range, this.profile?.journalSpecies ?? []);
+    if (!this.level || this.level.bonusIndex || this.level.finalStage) return false;
+    const activeBoss = this.level.boss && this.bossEncounterStarted ? this.encounters.getBoss(this.level.boss.id) : null;
+    const result = resolveSpeciesScan(
+      this.encounters.getEnemiesForCollision(),
+      { x: originX, y: originY },
+      range,
+      this.profile?.journalSpecies ?? [],
+      activeBoss ? [activeBoss] : []
+    );
     if (!result) return false;
     if (this.profile) this.profile.journalSpecies = [...(this.profile.journalSpecies ?? []), result.species.id];
     this.events.emit('journal.speciesLogged', { id: result.species.id, species: result.species, x: result.x, y: result.y, distance: result.distance, playerIndex, level: this.level.number });

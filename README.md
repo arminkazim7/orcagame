@@ -198,7 +198,7 @@ Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one 
 
 ## Badges, profile and world map
 
-The Expedition Atlas includes a **Journal** for creatures discovered with pulse sonar. In the opening Coral Coast chapter, scan living creatures to log their field notes; unknown entries remain silhouettes until found. Journal discoveries are shared in local co-op and persist in portable saves.
+The Expedition Atlas includes a **Journal** for creatures discovered with pulse sonar. Scan any of the 15 regular enemy types throughout the campaign or one of the seven campaign guardians during its active encounter. The Journal groups 22 entries across all seven realms; unknown entries remain silhouettes until found. Discoveries are shared in local co-op and persist in portable saves.
 
 - Every level has a dedicated badge collectible along its route. Collect it to add that level's badge to the profile.
 - Use the in-game **Badges / Profile** control to view all 21 badges, including locked and uncollected ones.

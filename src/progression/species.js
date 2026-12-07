@@ -1,40 +1,107 @@
 /**
- * First authored Expedition Journal entries. Enemy type is the stable source key;
- * later slices can add fish, bosses and ambient creatures without changing the scanner.
+ * Data-driven Expedition Journal. Enemy type and boss ID are stable runtime keys;
+ * field notes are short paraphrases with an authoritative reference where applicable.
  */
 export const SPECIES_CATALOG = Object.freeze([
-  Object.freeze({ id: 'reef-crab', name: 'Reef crab', realm: 'Coral Coast', sourceType: 'walker',
-    fact: 'Many crabs walk sideways because their legs are jointed and oriented for a sideways gait.',
-    source: 'https://oceanservice.noaa.gov/facts/crab.html' }),
-  Object.freeze({ id: 'reef-fish', name: 'Reef fish', realm: 'Coral Coast', sourceType: 'flyer',
-    fact: 'Coral reefs provide food, shelter and nursery habitat for many fish species.',
-    source: 'https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html' }),
-  Object.freeze({ id: 'clownfish', name: 'Clownfish', realm: 'Coral Coast', sourceType: 'clownfish',
-    fact: 'Clownfish live among sea anemones; a protective mucus coating helps them avoid the anemone’s stinging cells.',
-    source: 'https://ocean.si.edu/ocean-life/fish/clownfish-and-sea-anemones' })
-]);
+  // Coral Coast
+  { id:'reef-crab', name:'Reef crab', realm:'Coral Coast', kind:'enemy', sourceType:'walker',
+    fact:'Many crabs walk sideways because the joints of their legs favour a sideways gait.',
+    source:'https://oceanservice.noaa.gov/facts/crab.html' },
+  { id:'reef-fish', name:'Reef butterflyfish', realm:'Coral Coast', kind:'enemy', sourceType:'flyer',
+    fact:'Butterflyfish are often seen near coral reefs, where their narrow bodies help them move among branching coral.',
+    source:'https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html' },
+  { id:'reef-snapper', name:'Reef snapper', realm:'Coral Coast', kind:'enemy', sourceType:'shooter',
+    fact:'Many reef fish shelter around coral structures and feed on smaller fish and invertebrates.',
+    source:'https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html' },
+  { id:'clownfish', name:'Clownfish', realm:'Coral Coast', kind:'enemy', sourceType:'clownfish',
+    fact:'Clownfish live among sea anemones; a protective mucus coating helps them avoid the anemone’s stinging cells.',
+    source:'https://ocean.si.edu/ocean-life/fish/clownfish-and-sea-anemones' },
+  { id:'coral-warden', name:'Coral Warden', realm:'Coral Coast', kind:'guardian', sourceBossId:'coral-warden',
+    fact:'Guardian record: lobs arcing fire volleys and increases the volley size when its second phase begins.' },
+
+  // Sunken Ruins
+  { id:'razorfin', name:'Razorfin', realm:'Sunken Ruins', kind:'enemy', sourceType:'razorfin',
+    fact:'Fast pelagic predators often have streamlined bodies that reduce drag as they swim.',
+    source:'https://repository.library.noaa.gov/view/noaa/40596/noaa_40596_DS1.pdf' },
+  { id:'queen-angelfish', name:'Queen angelfish', realm:'Sunken Ruins', kind:'enemy', sourceType:'angelfish',
+    fact:'Queen angelfish are associated with tropical western Atlantic reefs and feed mainly on sponges.',
+    source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/queen-angelfish/' },
+  { id:'piranha', name:'Red-bellied piranha', realm:'Sunken Ruins', kind:'enemy', sourceType:'piranha',
+    fact:'Red-bellied piranhas are South American freshwater fish; they are not reef or ocean animals.',
+    source:'https://wildlife.ca.gov/Conservation/Invasives/Species/Characidae' },
+  { id:'ruin-colossus', name:'Ruin Colossus', realm:'Sunken Ruins', kind:'guardian', sourceBossId:'ruin-colossus',
+    fact:'Guardian record: fires a spreading fan of ice shards and becomes more aggressive in phase two.' },
+
+  // Deep Sea Trench
+  { id:'electric-ray', name:'Electric ray', realm:'Deep Sea Trench', kind:'enemy', sourceType:'electricRay',
+    fact:'Electric rays can produce an electrical discharge using specialised organs derived from muscle tissue.',
+    source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/pacific-electric-ray/' },
+  { id:'moray-eel', name:'Moray eel', realm:'Deep Sea Trench', kind:'enemy', sourceType:'undertowEel',
+    fact:'Moray eels have long, flexible bodies that let them shelter and manoeuvre through reef crevices.',
+    source:'https://repository.library.noaa.gov/view/noaa/40596/noaa_40596_DS1.pdf' },
+  { id:'swordfish', name:'Swordfish', realm:'Deep Sea Trench', kind:'enemy', sourceType:'swordfish',
+    fact:'Swordfish are powerful open-ocean swimmers and use their long bill when hunting prey.',
+    source:'https://www.fisheries.noaa.gov/species/north-atlantic-swordfish/resources' },
+  { id:'abyss-emperor', name:'Abyss Emperor', realm:'Deep Sea Trench', kind:'guardian', sourceBossId:'abyss-emperor',
+    fact:'Guardian record: alternates aimed projectiles with a high-speed arena charge.' },
+
+  // Kelp Forest
+  { id:'pufferfish', name:'Pufferfish', realm:'Kelp Forest', kind:'enemy', sourceType:'bubbleMine',
+    fact:'Many pufferfish inflate by taking water into an expandable stomach when threatened.',
+    source:'https://ocean.si.edu/ocean-life/fish/pufferfishes-and-their-relatives' },
+  { id:'lionfish', name:'Lionfish', realm:'Kelp Forest', kind:'enemy', sourceType:'lionfish',
+    fact:'Lionfish use broad, fan-like fins to corner prey; their separated spines are venomous.',
+    source:'https://oceanservice.noaa.gov/facts/lionfish-facts.html' },
+  { id:'lanternfish', name:'Lanternfish', realm:'Kelp Forest', kind:'enemy', sourceType:'lanternfish',
+    fact:'Lanternfish have light-producing organs called photophores and are important participants in deep-ocean food webs.',
+    source:'https://ocean.si.edu/ocean-life/fish/lanternfish' },
+  { id:'kelp-guardian', name:'Kelp Guardian', realm:'Kelp Forest', kind:'guardian', sourceBossId:'kelp-guardian',
+    fact:'Guardian record: alternates radial attacks with summoned minions.' },
+
+  // Arctic Ice Shelf
+  { id:'antarctic-icefish', name:'Antarctic icefish', realm:'Arctic Ice Shelf', kind:'enemy', sourceType:'frostWisp',
+    fact:'Some Antarctic icefishes have blood with little or no haemoglobin, an unusual adaptation to cold, oxygen-rich water.',
+    source:'https://ocean.si.edu/ecosystems/poles/arctic-and-antarctic' },
+  { id:'ice-leviathan', name:'Ice Leviathan', realm:'Arctic Ice Shelf', kind:'guardian', sourceBossId:'ice-leviathan',
+    fact:'Guardian record: teleports around its arena and releases a radial barrage.' },
+
+  // Hadal Depths
+  { id:'hadal-sovereign', name:'Hadal Sovereign', realm:'Hadal Depths', kind:'guardian', sourceBossId:'hadal-sovereign',
+    fact:'Guardian record: interrupts its pressure attacks when the arena’s pressure countermeasure is triggered.' },
+
+  // Nordic Realms
+  { id:'great-barracuda', name:'Great barracuda', realm:'Nordic Realms', kind:'enemy', sourceType:'barracuda',
+    fact:'Barracudas have streamlined bodies suited to fast swimming and sudden bursts of speed.',
+    source:'https://repository.library.noaa.gov/view/noaa/40596/noaa_40596_DS1.pdf' },
+  { id:'frost-jotunn', name:'Frost Jötunn', realm:'Nordic Realms', kind:'guardian', sourceBossId:'frost-jotunn',
+    fact:'Guardian record: attacks with a fan of ice shards, with a denser pattern in its second phase.' }
+].map(entry => Object.freeze(entry)));
+
 export const SPECIES_IDS = new Set(SPECIES_CATALOG.map(species => species.id));
-const SPECIES_BY_TYPE = new Map(SPECIES_CATALOG.map(species => [species.sourceType, species]));
+const SPECIES_BY_TYPE = new Map(SPECIES_CATALOG.filter(s => s.kind === 'enemy').map(species => [species.sourceType, species]));
+const SPECIES_BY_BOSS = new Map(SPECIES_CATALOG.filter(s => s.kind === 'guardian').map(species => [species.sourceBossId, species]));
 
 export function sanitizeSpeciesIds(values) {
   if (!Array.isArray(values)) return [];
   return [...new Set(values.filter(id => typeof id === 'string' && SPECIES_IDS.has(id)))];
 }
 
-/** Return the nearest living, not-yet-logged catalog creature within sonar range. */
-export function resolveSpeciesScan(enemies, origin, range = 680, discovered = []) {
+/** Select the nearest living, not-yet-logged catalogue creature or active guardian. */
+export function resolveSpeciesScan(enemies, origin, range = 680, discovered = [], guardians = []) {
   if (!Array.isArray(enemies) || !origin || !Number.isFinite(origin.x) || !Number.isFinite(origin.y) ||
       !Number.isFinite(range) || range <= 0) return null;
   const known = new Set(sanitizeSpeciesIds(discovered));
   let nearest = null, nearestDistance = range;
-  for (const enemy of enemies) {
-    if (!enemy || enemy.dead || !Number.isFinite(enemy.x) || !Number.isFinite(enemy.y)) continue;
-    const species = SPECIES_BY_TYPE.get(enemy.type);
-    if (!species || known.has(species.id)) continue;
-    const x = enemy.x + (Number.isFinite(enemy.w) ? enemy.w / 2 : 0);
-    const y = enemy.y + (Number.isFinite(enemy.h) ? enemy.h / 2 : 0);
+  const consider = (target, species, guardian = false) => {
+    if (!target || !species || known.has(species.id) || target.dead || target.defeated ||
+        !Number.isFinite(target.x) || !Number.isFinite(target.y) ||
+        (guardian && Number.isFinite(target.health) && target.health <= 0)) return;
+    const x = target.x + (Number.isFinite(target.w) ? target.w / 2 : 0);
+    const y = target.y + (Number.isFinite(target.h) ? target.h / 2 : 0);
     const distance = Math.hypot(x - origin.x, y - origin.y);
     if (distance <= nearestDistance) { nearestDistance = distance; nearest = { species, x, y, distance }; }
-  }
+  };
+  for (const enemy of enemies) consider(enemy, SPECIES_BY_TYPE.get(enemy?.type));
+  for (const boss of guardians) consider(boss, SPECIES_BY_BOSS.get(boss?.id), true);
   return nearest;
 }

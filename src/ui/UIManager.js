@@ -159,12 +159,20 @@ export class UIManager {
   }
   showJournal() {
     const discovered = new Set(this.runtime.profile?.journalSpecies ?? []);
-    const entries = SPECIES_CATALOG.filter(species => species.realm === 'Coral Coast');
-    const cards = entries.map((species, index) => {
-      const logged = discovered.has(species.id);
-      return `<article class="badge-card ${logged ? 'earned' : 'locked'}"><div class="badge-art"><span aria-hidden="true">${logged ? ['◉','✦','≈'][index] : '◈'}</span><small>${logged ? 'LOGGED' : 'UNKNOWN'}</small></div><b>${logged ? esc(species.name) : 'Unknown creature'}</b><small>${esc(species.realm)}</small><p>${logged ? esc(species.fact) : 'Pulse sonar near a living creature to add its field note.'}</p><strong>${logged ? '✦ SPECIES LOGGED' : '◈ NOT YET DISCOVERED'}</strong></article>`;
+    const entries = SPECIES_CATALOG;
+    const realms = [...new Set(entries.map(species => species.realm))];
+    const sections = realms.map(realm => {
+      const cards = entries.filter(species => species.realm === realm).map((species, index) => {
+        const logged = discovered.has(species.id);
+        const mark = logged ? (species.kind === 'guardian' ? '♛' : ['◉','✦','≈','❖'][index % 4]) : '◈';
+        const source = logged && species.source
+          ? `<a class="journal-source" href="${esc(species.source)}" target="_blank" rel="noopener noreferrer">Field note source</a>`
+          : '';
+        return `<article class="badge-card journal-card ${logged ? 'earned' : 'locked'}"><div class="badge-art"><span aria-hidden="true">${mark}</span><small>${logged ? (species.kind === 'guardian' ? 'GUARDIAN' : 'LOGGED') : 'UNKNOWN'}</small></div><b>${logged ? esc(species.name) : 'Unknown creature'}</b><small>${esc(realm)} · ${species.kind === 'guardian' ? 'Guardian' : 'Creature'}</small><p>${logged ? esc(species.fact) : 'Pulse sonar near this creature or guardian during its encounter to record a field note.'}</p>${source}<strong>${logged ? '✦ FIELD NOTE RECORDED' : '◈ NOT YET DISCOVERED'}</strong></article>`;
+      }).join('');
+      return `<section class="journal-realm"><h2>${esc(realm)}</h2><div class="badge-grid">${cards}</div></section>`;
     }).join('');
-    return this.#shell('Expedition Journal', `<p class="orca-lead">Coral Coast field notes · ${discovered.size}/${entries.length} creatures logged</p><div class="badge-grid">${cards}</div><div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`, 'FIELD NOTES · CORAL COAST');
+    return this.#shell('Expedition Journal', `<p class="orca-lead">Field notes · ${discovered.size}/${entries.length} discoveries recorded across seven realms</p>${sections}<div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`, 'FIELD NOTES · SEVEN REALMS');
   }
   showSpeciesLogged({ species } = {}) {
     const node = this.root.querySelector('[data-journal-notice]');
