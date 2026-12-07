@@ -2543,34 +2543,29 @@ test('whistle school attraction respects its authored range and configuration bo
   }
 });
 
-test('Anemone Gardens glowfish school latches its optional ecosystem gate plate', () => {
+test('Anemone Gardens whistle-lured glowfish school latches its optional ecosystem gate plate', () => {
   const h = harness(PUZZLE_LEVELS[2]);
   const school = h.puzzles.schools.find(item => item.id === 'glowfish-school');
   assert.ok(school);
   assert.equal(PUZZLE_LEVELS[2].gates[0].when.deviceId, 'garden-ecosystem-plate');
   assert.equal(PUZZLE_LEVELS[2].devices.find(item => item.id === 'garden-ecosystem-plate').acceptCreatures, true);
 
-  for (const id of ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']) {
-    h.puzzles.states.set(id, true);
-  }
-  school.x = 3500;
-  school.y = 420;
-  h.player.x = 3500;
+  school.x = 4000;
+  school.y = 270;
+  h.player.x = 3650;
   h.player.y = 408;
   h.controls.callWhistle = true;
   h.tick();
   h.controls.callWhistle = false;
-  assert.ok(school.callFollowMs > 0, 'the authored school responds to a nearby whistle');
+
+  assert.ok(school.callFollowMs >= 7900, 'the authored school responds to a nearby whistle');
   assert.ok(h.events.some(event => event.name === 'puzzle.schoolCalled' &&
     event.payload.schoolId === 'glowfish-school'));
 
-  school.callFollowMs = 0;
-  school.callOwnerIndex = null;
-  h.player.x = 3200;
-  for (let frame = 0; frame < 120; frame += 1) h.tick();
+  for (let frame = 0; frame < 150; frame += 1) h.tick();
 
   assert.equal(h.puzzles.states.get('garden-ecosystem-plate'), true,
-    'the school reaches and latches the creature-only pressure plate');
+    'the school follows the caller onto and latches the creature-only pressure plate');
   assert.ok(h.events.some(event => event.name === 'puzzle.plateActivated' &&
     event.payload.plateId === 'garden-ecosystem-plate'));
   assert.deepEqual(PUZZLE_LEVELS[2].gates[0].when, {
