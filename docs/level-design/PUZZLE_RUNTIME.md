@@ -143,3 +143,14 @@ Polarity and object positions use the existing validated puzzle snapshot. Force 
 The initial Tide Trials slice is an offline/test-only solver. It searches device actions against the existing runtime rather than keeping a separate implementation of device rules. It advances sequence and prerequisite logic, hidden-device sonar reveals, Seedshot hits, Orca Voice listeners, pushable objects, momentary and latching pressure plates, phase windows and external light receivers. The solver searches live mirror orientations against the receiver tracer. Search is bounded by state, depth, push-frame and wait limits; a limit result must not be reported as proof of unsolvability.
 
 The solver permits abstract travel between devices, so it only proves that the authored mechanism state can be completed under its action model. It does not establish that the player can physically reach every device, avoid all hazards, satisfy enemy-only plate occupancy, or complete the puzzle in a browser. Use docs/level-design/PUZZLE_SOLVER.md for the supported action model, result semantics and next F-07 slices.
+
+
+## F-07 daily Tide Trials
+
+The Tide Trials main-menu screen generates three offline challenges from the UTC date. The daily seed is stable across timezones; Easy, Medium and Hard use deterministic template variants themed across the seven realms. Each generated configuration is a normal PuzzleSystem definition and is solved by the same bounded PuzzleSolver used for authored-catalogue regression coverage.
+
+The generator rejects candidates that fail layout validation or fall outside the tier's solver-action interval. The fixed arena validator checks dimensions, device IDs and bounds, device/platform and device/hazard intersections, unintended device overlaps, required/sequence references, safe spawn/exit positions and supporting platforms. The current templates author no hazards. Share codes encode a version, unsigned seed and tier and recreate the same challenge without a server.
+
+Tide Trials launch through the normal WorldSystem simulation in a separate arena. Completion does not award campaign progression or overwrite campaign saves. The pause menu omits Save Game while a daily arena is active. The UI offers daily tier cards, share-code entry and a completion screen that displays the code. See docs/level-design/TIDE_TRIALS_API.md for the generator API.
+
+Automated tests, build, CI and browser/co-op acceptance remain pending; implementation status must remain verification pending until those gates are recorded.

@@ -83,12 +83,12 @@ This slice is not a full playability or daily-puzzle fairness proof:
 
 The 29 authored puzzle definitions (21 campaign, seven Echo Trials and The Convergence) are included in the F-07 solver test file. The Node test suite is the gate for those catalogue checks; consult the GitHub Actions run for the exact commit before treating the test as passed.
 
-## Next F-07 slices
+## Daily Tide Trials generation
 
-1. Run and fix the solver against all 29 authored puzzles; add coverage for any missing runtime primitive.
-2. Strengthen solvability checks with movement/hazard constraints where the level data supports them.
-3. Add deterministic templates and UTC-date seeding.
-4. Compose candidate daily puzzles, reject unsolved/trivial results and expose three difficulty tiers.
-5. Add share codes and player-facing rules/how-generation-works documentation.
+The generated daily feature is implemented in src/worlds/TideTrials.js; see docs/level-design/TIDE_TRIALS_API.md for its public API. The main menu and pause menu expose three tiers, a compact playable arena and share-code entry. UTC date hashing is timezone-independent; each tier derives a deterministic stream from the shared date seed. The current templates use prerequisite switches, ordered resonators, pushable objects and persistent pressure plates across seven realm themes. Each candidate passes generated-layout validation and the real bounded solver before the UI offers it. Tier solution lengths are constrained to 2–5, 3–7 and 3–9 actions respectively. Share codes encode the format version, seed and tier and reconstruct the challenge offline.
+
+The current layout validator uses a fixed safe arena and rejects out-of-bounds devices, unintended device overlaps, device/platform or device/hazard intersections, unsafe spawn/exit positions and unsupported endpoints. The generator currently authors no hazards; the hazard rule is retained so future templates cannot silently introduce unsafe geometry.
+
+**Implementation status:** Runtime and regression coverage are present. Automated tests, syntax checks, build, GitHub Actions and browser/co-op acceptance remain pending. A solver proof is still a mechanism-state proof; the player must be able to reach and complete each challenge in the browser before F-07 can be marked Done.
 
 No server is required by the F-07 design.

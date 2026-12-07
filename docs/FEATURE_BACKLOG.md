@@ -50,7 +50,7 @@ Only unimplemented cross-cutting features belong in this table.
 |---|---|---|---|---|---|
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
 | F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
-| F-07 | Tide Trials (generated daily puzzles) | P3 | L | In progress | Authored puzzle solver (first slice); daily templates/generation still remain |
+
 
 ## Implemented features (verification pending)
 
@@ -62,13 +62,14 @@ These features have runtime implementations and regression coverage. They remain
 | F-02 | Adaptive level song | P1 | S–M | [all 21 campaign levels and seven Echo Trials #92](https://github.com/arminkazim7/orcagame/pull/92) | Automated verification and browser audio acceptance |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | [implementation #51–#53](https://github.com/testuserforme123777-byte/orcagame/pull/53) | Automated verification and Levels 7–9 browser/accessibility/co-op acceptance |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59) | Automated verification and browser/save-load/content acceptance |
+| F-07 | Tide Trials (generated daily puzzles) | P3 | L | Authored solver [#95](https://github.com/arminkazim7/orcagame/pull/95); deterministic UTC daily templates, three tiers, layout/solution validation, share codes and playable menu/runtime integration in this implementation | Automated test/check/build, authored-catalogue solver run and browser/co-op acceptance |
 
 ---
 ---
 
 ## Implemented feature details
 
-The detailed implementation notes below document the four entries in the implemented section above. Their status remains verification pending.
+The detailed implementation notes below document the five entries in the implemented section above. Their status remains verification pending.
 
 ### F-01 Orca Voice (call and response)
 
@@ -229,20 +230,24 @@ The detailed implementation notes below document the four entries in the impleme
 
 ### F-07 Tide Trials (generated daily puzzles)
 
-**Status (2026-12-07).** In progress — the first slice is a bounded authored-puzzle state solver in src/worlds/PuzzleSolver.js, with regression coverage intended to run against all 21 campaign puzzles, seven Echo Trials and The Convergence. The implementation and verification boundary are documented in docs/level-design/PUZZLE_SOLVER.md. This is not the daily generator and does not prove physical player traversal; GitHub Actions results for the current branch are still pending.
+**Status (2026-12-07).** Implemented (verification pending) — the authored-puzzle solver and catalogue regression test are in [PR #95](https://github.com/arminkazim7/orcagame/pull/95). The daily feature now includes deterministic UTC seeding, three solver-proven difficulty tiers, seven realm themes, generated-layout validation, bounded solution-length rejection, seed+tier share codes, a playable Tide Trials menu/arena and completion/share-code feedback. The owning API and generation rules are documented in docs/level-design/TIDE_TRIALS_API.md and docs/level-design/PUZZLE_SOLVER.md. Automated suites, build and browser acceptance remain outstanding.
 
-**Summary.** A generator composes small puzzles from existing primitives (devices, currents, phases, mirrors, plates) and proves each is solvable by simulation before offering it as a daily challenge.
+**Summary.** Tide Trials composes compact puzzles from existing PuzzleSystem primitives and proves each candidate solvable before presenting it as a daily challenge.
 
-**Prerequisite.** A puzzle solver that can search device actions against `PuzzleSystem` and report a solution and length.
+**Daily identity.** The UTC calendar date is hashed into a stable unsigned 32-bit seed. Each tier derives its own deterministic random stream from that seed. The generator does not depend on local timezone, a remote service or Math.random.
 
-**Design sketch.** Seed from the UTC date; templates per realm; difficulty tiers; reject unsolvable or trivial results; a share code is just the seed and tier. No server.
+**Templates and difficulty.** Three data-authored templates are composed from existing devices: Easy uses a prerequisite switch and lantern; Medium uses two ordered resonators and a sequence gate; Hard pushes one core through two persistent cradles, then activates a separate echo switch before opening the gate. Realm and bounded placement variants are selected deterministically across the seven campaign realms.
 
-**Tests.** Seeds are reproducible; every generated puzzle has a solver-found solution within a length bound; generated layouts pass the same layout rules as authored levels.
+**Solvability and layout safety.** Every candidate must pass validateTideTrialLayout and solvePuzzle. Easy accepts 2–5 solver actions, Medium 3–7 and Hard 3–9. Candidates outside the bounds, invalid layouts and unproven puzzles throw instead of being offered. The current generator uses a compact fixed arena with no hazards; validation rejects future hazard/device intersections and unsupported start/exit placements.
 
-**Acceptance.** Daily seed, three tiers, solver-verified output, a short "how generation works" doc.
+**Share codes.** Codes contain a format version, unsigned seed and tier. Re-entering a code reconstructs the same realm, template variant, puzzle, layout and solver plan offline. No server is required.
 
-**First slice.** Implement the bounded state solver and run it over the authored puzzles as a test tool. The initial implementation is committed on the F-07 branch; the catalogue test must pass in CI before this slice is considered verified. The next slices are geometric/hazard solvability, deterministic templates and UTC seeding, three difficulty tiers, rejection of unsolved/trivial results, and share codes.
+**Player access.** Tide Trials is available from the main menu. The screen offers all three daily tiers and a share-code entry field. Challenges launch in a separate arena and do not alter campaign progression or portable campaign saves. Completion displays the code for sharing.
 
+**Tests added.** Reproducible UTC seed and daily set; UTC boundary handling; all-tier solver plans and action bounds; share-code round trips; explicit-seed stability; unsafe geometry rejection; invalid date/tier/seed/code handling. The authored-catalogue test continues to cover 21 campaign puzzles, seven Echo Trials and The Convergence.
+
+**Verification still required.** Run the repository Node test suite, syntax checks and standalone build; inspect the exact GitHub Actions run; manually play all three tiers, including a shared code and co-op, and record browser acceptance. Do not mark F-07 Done until those checks pass.
+ 
 ---
 
 ## Per-world mechanic proposals

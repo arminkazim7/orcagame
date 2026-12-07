@@ -5,6 +5,7 @@ import { Orca } from '../player/index.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
 import { LEVEL_INTRODUCTIONS } from '../worlds/level-introductions.js';
 import { SPECIES_CATALOG, getJournalRealmProgress } from '../progression/species.js';
+import { TIDE_TRIAL_TIERS, generateDailyTideTrials, generateTideTrialFromShareCode } from '../worlds/TideTrials.js';
 
 export function formatSonarCaption(event = {}, player = {}) {
   const dx = Number(event.x) - Number(event.originX ?? player.x ?? 0);
@@ -43,10 +44,10 @@ const VICTORY_BY_LEVEL = ['tail slap','barrel roll','leap/splash','treasure ches
 const HUD_WORLD_GLYPHS=['✿','❧','❄','⌘','◉','✧','ᚱ'];
 
 export class UIManager {
-  constructor({ root, runtime, onStartLevel = null, onStartBonusLevel = null, onStartFinalLevel = null, onMainMenu = null, onInput = null } = {}) {
+  constructor({ root, runtime, onStartLevel = null, onStartBonusLevel = null, onStartFinalLevel = null, onStartTideTrial = null, onMainMenu = null, onInput = null } = {}) {
     if (!root || typeof root.replaceChildren !== 'function') throw new TypeError('UIManager requires a DOM root element');
     if (!runtime) throw new TypeError('UIManager requires the composed game runtime');
-    this.root = root; this.runtime = runtime; this.onStartLevel = onStartLevel; this.onStartBonusLevel=onStartBonusLevel; this.onStartFinalLevel=onStartFinalLevel; this.onMainMenu = onMainMenu; this.onInput = onInput;
+    this.root = root; this.runtime = runtime; this.onStartLevel = onStartLevel; this.onStartBonusLevel=onStartBonusLevel; this.onStartFinalLevel=onStartFinalLevel; this.onStartTideTrial=onStartTideTrial; this.onMainMenu = onMainMenu; this.onInput = onInput;
     this.input = { left:false, right:false, jump:false, shoot:false, callWhistle:false, callPulse:false, callContact:false, dropThrough:false }; this.showLevelIntroductions = runtime.state.settings?.showLevelIntroductions !== false; this.pendingLevel = null; this.characterType = runtime.player.characterType ?? 'orca';
     this._activePointers = new Map();
     this.screen = 'menu'; this._click = e => this.#handleClick(e); this._change = e => this.#handleChange(e); this._pointerDown = e => this.#handlePointer(e, true); this._pointerUp = e => this.#handlePointer(e, false);
@@ -90,7 +91,49 @@ export class UIManager {
   }
   showMainMenu() {
     const players = this.#isCoop() ? 'Players: 2 (co-op)' : 'Players: 1';
-    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button(players,'players')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div>${this.#coopPanel()}${this.#controlsHint()}`,'MAIN MENU');
+    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button('Tide Trials · Daily Puzzles','tide-trials')}${this.#button(players,'players')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div>${this.#coopPanel()}${this.#controlsHint()}`,'MAIN MENU');
+  }
+  showTideTrials() {
+    try { this.dailyTideTrials = generateDailyTideTrials(); }
+    catch (error) {
+      this.dailyTideTrials = null;
+      const body = '<p class=orca-lead>A safe, solver-proven daily challenge could not be composed.</p><p class=orca-hint>' + esc(error.message) + '</p><div class=orca-actions>' + this.#button('Try Again', 'tide-trials', 'primary') + this.#button('Main Menu', 'menu') + '</div>';
+      return this.#shell('Tide Trials Unavailable', body, 'DAILY GENERATION');
+    }
+    const date = this.dailyTideTrials.easy.date;
+    const descriptions = {
+      easy: 'A short switch-and-gate challenge.',
+      medium: 'Activate the resonators in the right order.',
+      hard: 'Push one echo core through two persistent cradles, then wake the echo switch.'
+    };
+    const cards = TIDE_TRIAL_TIERS.map(tier => {
+      const trial = this.dailyTideTrials[tier];
+      const label = tier.toUpperCase();
+      const button = this.#button('Dive · ' + label, 'tide-tier')
+        .replace('data-action="tide-tier"', 'data-action="tide-tier" data-tier="' + tier + '"');
+      return '<article class="tide-trial-card" style="--tide-accent:' + esc(trial.realm.accent) + '"><p class="atlas-kicker">' + label + ' · ' + esc(trial.realm.name) +
+        '</p><h2>' + esc(trial.title) + '</h2><p>' + descriptions[tier] +
+        '</p><p class="orca-hint">Proven route: ' + trial.solution.length +
+        ' actions</p><p class="tide-trial-code"><strong>SHARE CODE</strong> <code>' +
+        esc(trial.shareCode) + '</code></p>' + button + '</article>';
+    }).join('');
+    const body = '<p class="orca-lead">A fresh set of offline-generated puzzles every UTC day. Each challenge is checked by the puzzle runtime before it is offered.</p>' +
+      '<p class="atlas-kicker">DAILY SEED · ' + esc(date) + ' UTC</p>' +
+      '<div class="tide-trial-grid">' + cards + '</div>' +
+      '<form class="orca-form" data-form="tide-share"><label>Play a shared challenge<input name="shareCode" maxlength="24" autocomplete="off" placeholder="TT1-SEED-H" required></label>' +
+      '<p class="orca-hint" data-tide-share-message aria-live=polite>Enter a Tide Trials share code to recreate the same puzzle.</p>' +
+      '<div class="orca-actions">' + this.#button('Load Share Code', 'tide-share', 'primary') +
+      this.#button('Main Menu', 'menu') + '</div></form>' +
+      '<p class="orca-hint">The date is read in UTC. Easy, Medium and Hard use different puzzle templates; the share code stores the seed and tier, not a server link.</p>';
+    return this.#shell('Tide Trials', body, 'DAILY CHALLENGE · THREE DIFFICULTIES');
+  }
+  showTideTrialVictory({ tier = 'easy', shareCode = '', realm = '', playerName = this.runtime.player.name } = {}) {
+    const body = '<p class="orca-lead">' + esc(playerName) + ' solved the ' + esc(tier) +
+      ' Tide Trial in ' + esc(realm) + '.</p><p class="tide-trial-code"><strong>SHARE THIS CHALLENGE</strong><code>' +
+      esc(shareCode) + '</code></p><p class="orca-hint">Anyone with this code can recreate the same seed and difficulty offline.</p>' +
+      '<div class="orca-actions">' + this.#button('Another Daily Trial', 'tide-trials', 'primary') +
+      this.#button('Main Menu', 'menu') + '</div>';
+    return this.#shell('Tide Trial Complete', body, 'TIDE TRIALS · COMPLETE');
   }
   showCharacterSetup({ name = this.runtime.player.name, colour = this.runtime.player.color, difficulty = this.#state().difficulty, characterType = this.runtime.player.characterType ?? 'orca' } = {}) {
     const colors = GAME_CONFIG.playerColours.map(c => `<option value="${c}" ${c===colour?'selected':''}>${c[0].toUpperCase()+c.slice(1)}</option>`).join('');
@@ -232,7 +275,7 @@ export class UIManager {
     }).join('');
     return this.#shell('Player Profile & Badge Collection',`<p class="orca-lead">Collect the unique emblem hidden in every level. ${owned.size}/${GAME_CONFIG.progression.totalLevels} collected.</p><div class="badge-grid">${cards}</div><div class="orca-actions">${this.#button(returnToDive?'Return to Dive':'World Map',returnToDive?'profile-back':'map')}</div>`,'PERSONAL COLLECTION');
   }
-  showPauseMenu() { this.runtime.state.gameplay.paused=true; this.runtime.audio?.pauseAudio?.(); return this.#shell('Paused', `<p class="orca-lead">The current dive is suspended.</p><div class="orca-actions">${this.#button('Resume','resume','primary')}${this.#button('World Map','map')}${this.#button('Settings','settings')}${this.#button('Save Game','save')}${this.#button('Main Menu','menu')}</div>${this.#controlsHint()}`,'PAUSE'); }
+  showPauseMenu() { this.runtime.state.gameplay.paused=true; this.runtime.audio?.pauseAudio?.(); const tideTrial=this.runtime.world?.level?.tideTrial===true; return this.#shell('Paused', `<p class="orca-lead">The current dive is suspended.</p><div class="orca-actions">${this.#button('Resume','resume','primary')}${this.#button('World Map','map')}${this.#button('Settings','settings')}${tideTrial?'':this.#button('Save Game','save')}${this.#button('Main Menu','menu')}</div>${this.#controlsHint()}`,'PAUSE'); }
   showSettings() { const a=this.runtime.audio, settings=this.runtime.state.settings; return this.#shell('Settings', `<div class="orca-form"><label class="orca-toggle">Music <input type="checkbox" name="music" ${a?.musicEnabled!==false?'checked':''}></label><label class="orca-toggle">Sound effects <input type="checkbox" name="sound" ${a?.soundEnabled!==false?'checked':''}></label><label class="orca-toggle">Sound Radar <input type="checkbox" name="soundRadarEnabled" ${settings.soundRadarEnabled!==false?'checked':''}></label><label class="orca-toggle">Sonar captions <input type="checkbox" name="sonarCaptionsEnabled" ${settings.sonarCaptionsEnabled!==false?'checked':''}></label><label class="orca-toggle">Show level introductions <input type="checkbox" name="showLevelIntroductions" ${this.showLevelIntroductions?'checked':''}></label><p class="orca-hint">Sound Radar gives positional sonar audio and off-screen direction markers. Captions show a short direction and distance cue for each sonar return. Both can be used independently.</p><p class="orca-hint">When level introductions are disabled, levels start immediately without their story introduction.</p><div class="orca-actions">${this.#button('Back','back')}</div></div>`,'AUDIO & ACCESSIBILITY'); }
   showLevelIntroduction(level) {
     const number=Number(level), story=LEVEL_INTRODUCTIONS[number-1];
@@ -300,6 +343,9 @@ export class UIManager {
     if(a==='menu'){this.runtime.state.gameplay.paused=false;this.onMainMenu?.();this.showMainMenu();}
     else if(a==='back'){if(this.runtime.world?.level && this.runtime.state.gameplay.paused)this.showPauseMenu();else this.showMainMenu();}
     else if(a==='setup') this.showCharacterSetup();
+    else if(a==='tide-trials') this.showTideTrials();
+    else if(a==='tide-tier') { const trial=this.dailyTideTrials?.[b.dataset.tier]; if(trial)this.onStartTideTrial?.(trial); }
+    else if(a==='tide-share') { try { const code=this.root.querySelector('[name=shareCode]')?.value??''; const trial=generateTideTrialFromShareCode(code); this.onStartTideTrial?.(trial); } catch(error) { const message=this.root.querySelector('[data-tide-share-message]'); if(message)message.textContent='Share code rejected: '+error.message; } }
     else if(a==='players'){this.runtime.setPlayerCount?.(this.#isCoop()?1:2);this.showMainMenu();}
     else if(a==='map') this.showWorldMap();
     else if(a==='journal') this.showJournal();
