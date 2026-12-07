@@ -50,10 +50,11 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('player.call', ({ call, pan = 0, pitch = 1 } = {}) => audio.playCall(call, { pan, pitch }));
     bus.on('player.callHeard', () => audio.playCall('contact', { pitch: 0.92 }));
     bus.on('puzzle.callResponse', () => audio.playSound('callResponse'));
-    bus.on('puzzle.sonarTarget', ({ x, originX = player.x, intensity = 1 } = {}) => {
-      const viewportWidth = canvas?.clientWidth || canvas?.width || 1;
-      const pan = Math.max(-1, Math.min(1, (x - originX) / 680));
-      audio.playSonarPing({ pan, intensity, delay: Math.min(0.42, Math.abs(x - originX) / 680 * 0.12) });
+    bus.on('puzzle.sonarTarget', ({ x, originX = player.x, range = 680, intensity = 1 } = {}) => {
+      const safeRange = Number.isFinite(range) && range > 0 ? range : 680;
+      const offset = x - originX;
+      const pan = Math.max(-1, Math.min(1, offset / safeRange));
+      audio.playSonarPing({ pan, intensity, delay: Math.min(0.42, Math.abs(offset) / safeRange * 0.12) });
     });
     bus.on('puzzle.seedshotHit', () => audio.playSound('seedshotGrow'));
     bus.on('puzzle.seedshotExpired', () => audio.playSound('seedshotRetract'));
