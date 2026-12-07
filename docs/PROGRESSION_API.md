@@ -89,7 +89,7 @@ Boss unlock milestones are supplied as configuration, not hard-coded assumptions
 
 ## Expedition Journal
 
-The Journal catalogue in `src/progression/species.js` contains 15 regular enemy mappings and seven campaign guardian IDs across the seven realms. `sanitizeSpeciesIds(values)` keeps unique known catalogue IDs; `resolveSpeciesScan(enemies, origin, range, discovered, guardians)` selects the nearest living, unlogged creature or active guardian. The world listens for `player.sonarPulse` and emits `journal.speciesLogged` on discovery. Guardian scans are available during their active campaign encounter. The profile adapter exposes the shared `journalSpecies` ID list.
+The Journal catalogue in `src/progression/species.js` contains 15 regular enemy mappings and seven campaign guardian IDs across the seven realms. `sanitizeSpeciesIds(values)` keeps unique known catalogue IDs; `resolveSpeciesScan(enemies, origin, range, discovered, guardians)` selects the nearest living, unlogged creature or active guardian. The world listens for `player.sonarPulse` and emits `journal.speciesLogged` on discovery. Guardian scans are available during their active campaign encounter. The profile adapter exposes the shared `journalSpecies` ID list. `getJournalRealmProgress(discovered)` derives per-realm counts, percentages and completion from those IDs; each fully discovered realm earns its configured visual pod-marking crest. Because reward state is derived, it is retained by existing portable saves without additional schema fields.
 
 ## Event contract
 
