@@ -40,7 +40,7 @@ Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo
 | Low-pulse call | V | Numpad + |
 | Contact call | B | Numpad − |
 
-Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. The same interaction action is used for switches, rune anchors and other marked devices. Whistle emits an expanding double ring; low pulse emits a single, heavier ring; contact call emits a dotted ring. In co-op, a nearby partner answers a contact call, while nearby companions rally to follow the caller. In Level 2, after waking the blue anemone, whistle near the optional garden crystal to make it resonate. The on-screen touch controls include **WHISTLE**, **LOW PULSE** and **CONTACT CALL**.
+Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. The same interaction action is used for switches, rune anchors and other marked devices. Whistle emits an expanding double ring; low pulse emits a single, heavier ring and briefly nudges nearby small fish away without harming them; contact call emits a dotted ring. In co-op, a nearby partner answers a contact call, while nearby companions rally to follow the caller. In Level 2, after waking the blue anemone, whistle near the optional garden crystal to make it resonate. The on-screen touch controls include **WHISTLE**, **LOW PULSE** and **CONTACT CALL**.
 
 ### Two-player co-op
 
@@ -54,7 +54,7 @@ Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyb
 
 ### Orca Voice
 
-Use **C** for WHISTLE, **V** for LOW PULSE and **B** for CONTACT CALL (Player 2: Numpad *, + and −). Whistle attracts the glowfish school in Anemone Gardens for a short time; contact calls rally nearby companions and receive a partner response in co-op.
+Use **C** for WHISTLE, **V** for LOW PULSE and **B** for CONTACT CALL (Player 2: Numpad *, + and −). Whistle attracts the glowfish school in Anemone Gardens for a short time; low pulse briefly nudges nearby small fish away without damaging them; contact calls rally nearby companions and receive a partner response in co-op. Two-player harmony gates use two different calls inside a short timing window, with a separate optional fallback for solo play.
 
 ## Campaign and level guide
 
