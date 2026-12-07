@@ -53,7 +53,7 @@ test('generated layout validation rejects hazards, overlapping mechanisms and un
   const trial = generateTideTrial({ date: '2026-12-07', tier: 'easy' });
   const hazardLayout = {
     ...trial.layout,
-    hazards: [{ x: trial.puzzle.devices[0].x - 30, y: 160, w: 60, h: 60 }]
+    hazards: [{ x: trial.puzzle.devices[0].x - 30, y: 320, w: 60, h: 60 }]
   };
   assert.equal(validateTideTrialLayout(trial.puzzle, hazardLayout).valid, false);
 
