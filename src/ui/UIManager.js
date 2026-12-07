@@ -1,5 +1,6 @@
 import { CONTROL_HINTS } from '../input/controls.js';
 import { GAME_CONFIG } from '../game-config.js';
+import { getLevelMotif } from '../audio/level-motifs.js';
 import { Orca } from '../player/index.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
 import { LEVEL_INTRODUCTIONS } from '../worlds/level-introductions.js';
@@ -221,7 +222,7 @@ export class UIManager {
     const hud=document.createElement('aside'); hud.className='orca-hud'; hud.dataset.hud=''; hud.setAttribute('role','group'); hud.setAttribute('aria-label','Game status'); hud.innerHTML=html;
     this.root.querySelector('.orca-ui')?.prepend(hud); return hud;
   }
-  showGameplay({ level=1, world='' }={}) { const result=this.#shell('Dive in Progress', `<div class="orca-game-status" data-hud></div><div class="sonar-caption" data-sonar-caption role="status" aria-live="polite" hidden></div><div class="motif-progress" data-motif-progress role="status" aria-live="polite" hidden></div><div class="sonar-caption journal-notice" data-journal-notice role="status" aria-live="polite" hidden></div><div class="orca-actions">${this.#button('Badges / Profile','profile')}${this.#button('Pause','pause')}</div>`,'GAMEPLAY'); this.updateHUD({level,world}); this.mountMobileControls(); return result; }
+  showGameplay({ level=1, world='' }={}) { const result=this.#shell('Dive in Progress', `<div class="orca-game-status" data-hud></div><div class="sonar-caption" data-sonar-caption role="status" aria-live="polite" hidden></div><div class="sonar-caption motif-progress" data-motif-progress role="status" aria-live="polite" hidden></div><div class="sonar-caption journal-notice" data-journal-notice role="status" aria-live="polite" hidden></div><div class="orca-actions">${this.#button('Badges / Profile','profile')}${this.#button('Pause','pause')}</div>`,'GAMEPLAY'); this.updateHUD({level,world}); const motif=getLevelMotif(Number(level)), active=this.runtime.audio?.levelMotif; this.showMotifProgress({ solved: active?.level===Number(level)?active.solved.size:0, total: motif?.notes.length??0, completed: active?.level===Number(level)&&active.completed===true }); this.mountMobileControls(); return result; }
   showProfile({ returnToDive = true } = {}) {
     const owned=new Set(this.runtime.profile?.badges??[]), worlds=GAME_CONFIG.worlds;
     const names=['Coral Crest','Reef Pearl','Tide Emblem','Kelp Knot','Green Current','Forest Seal','Frost Shard','Glacier Star','Ice Crown','Ruins Glyph','Ancient Coin','Temple Sigil','Abyss Gem','Void Mark','Deep Guardian','Hadal Lantern','Midnight Pearl','Trench Crown','Rune Compass','Bifrost Shard','Yggdrasil Heart'];
