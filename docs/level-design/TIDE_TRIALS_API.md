@@ -29,11 +29,9 @@ import {
 
 const hard = generateTideTrial({ date: '2026-12-07', tier: 'hard' });
 const sameChallenge = generateTideTrialFromShareCode(hard.shareCode);
-// Launch it in the normal game world without changing campaign progression:
-game.startTideTrial(hard);
 ~~~
 
-A share code contains the format version, unsigned seed and tier (for example TT1-SEED-H). It is self-contained and works offline. A future format can use a new version prefix without changing the meaning of existing codes.
+A share code contains the format version, unsigned seed and tier (for example TT1-SEED-H). It is self-contained and works offline. A future format can use a new version prefix without changing the meaning of existing codes. The composed game runtime exposes startTideTrial(trial) to launch a generated result in the standalone arena without changing campaign progression or portable campaign saves.
 
 ## Returned challenge
 
