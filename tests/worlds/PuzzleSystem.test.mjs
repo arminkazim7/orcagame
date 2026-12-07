@@ -2208,7 +2208,7 @@ test('whistle calls emit per-player events and activate a nearby resonant listen
     'an already-awake crystal does not retrigger its response');
 });
 
-test('whistle listeners respect range, prerequisites and their authored cooldown', () => {
+test('whistle listeners respect range and prerequisites', () => {
   const h = harness({
     id: 'whistle-range-test',
     devices: [
@@ -2285,4 +2285,62 @@ test('malformed whistle listener definitions are rejected with their device ID',
     assert.throws(() => puzzles.start({ id: 'invalid-whistle-test', devices: [device] }),
       new RegExp(`Invalid call listener definition: ${device.id}`));
   }
+});
+
+
+test('resonant device cooldown prevents repeat responses after the player call cooldown expires', () => {
+  const h = harness({
+    id: 'whistle-device-cooldown-test',
+    devices: [{
+      id: 'garden-crystal', type: 'toggle', x: 20, y: 12, resonant: true,
+      listensTo: ['whistle'], callRadius: 100, cooldownMs: 900
+    }]
+  });
+  const call = () => {
+    h.controls.callWhistle = true;
+    h.tick();
+    h.controls.callWhistle = false;
+    h.tick();
+  };
+  const advance = frames => {
+    for (let frame = 0; frame < frames; frame += 1) h.tick();
+  };
+
+  call();
+  assert.equal(h.puzzles.states.get('garden-crystal'), true);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.callResponse').length, 1);
+
+  advance(36); // 600 ms: the player can call again, but the crystal is still cooling down.
+  call();
+  assert.equal(h.puzzles.states.get('garden-crystal'), true);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.callResponse').length, 1,
+    'the crystal ignores a repeat call during its authored 900ms response cooldown');
+
+  advance(24); // Another 400 ms takes the crystal past its 900ms cooldown.
+  call();
+  assert.equal(h.puzzles.states.get('garden-crystal'), false,
+    'a toggle listener can respond again once its device cooldown expires');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.callResponse').length, 2);
+});
+
+test('puzzle restore clears transient whistle edges, cooldowns and call waves', () => {
+  const config = {
+    id: 'whistle-restore-test',
+    devices: [{
+      id: 'garden-crystal', type: 'activate', x: 20, y: 12, resonant: true,
+      listensTo: ['whistle'], callRadius: 100
+    }]
+  };
+  const h = harness(config);
+  h.controls.callWhistle = true;
+  h.tick();
+  assert.equal(h.puzzles.callWaves.length, 1);
+  assert.equal(h.puzzles.callCooldowns.has(0), true);
+  const saved = h.puzzles.serialize();
+
+  h.puzzles.restore(saved);
+  assert.equal(h.puzzles.callWaves.length, 0);
+  assert.equal(h.puzzles.callCooldowns.size, 0);
+  assert.equal(h.puzzles.callResponseCooldowns.size, 0);
+  assert.equal(h.puzzles.callWhistleHeld.size, 0);
 });
