@@ -44,6 +44,16 @@ test('low-pulse input is independent in solo and two-player layouts', () => {
   assert.equal(codeForEvent({ key: '+' }), 'NumpadAdd');
 });
 
+test('contact-call input is independent in solo and two-player layouts', () => {
+  assert.deepEqual(resolveKey('KeyB', 1), [{ slot: 0, action: 'callContact' }]);
+  assert.deepEqual(resolveKey('KeyB', 2), [{ slot: 0, action: 'callContact' }]);
+  assert.deepEqual(resolveKey('NumpadSubtract', 2), [{ slot: 1, action: 'callContact' }]);
+  assert.deepEqual(resolveKey('NumpadSubtract', 1), []);
+  assert.equal(codeForEvent({ key: 'b' }), 'KeyB');
+  assert.equal(codeForEvent({ key: '-' }), 'NumpadSubtract');
+  assert.deepEqual(Object.keys(COOP_KEYS[0]).filter(key => key in COOP_KEYS[1]), []);
+});
+
 test('controllers are independent but release together when linked', () => {
   const second = createInputController();
   const first = createInputController({ linked: [second] });
