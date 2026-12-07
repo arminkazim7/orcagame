@@ -212,7 +212,7 @@ Choose **Tide Trials · Daily Puzzles** from the main menu for three new challen
 
 Every daily challenge is generated offline from the UTC date and a deterministic seed. Before it appears, the game checks that its layout is inside the safe playfield and asks the same puzzle runtime used by the campaign to find a solution within the tier's action limits. A challenge that cannot be proven solvable or is outside its difficulty bounds is rejected rather than shown.
 
-Each card displays a **share code**. Enter a code on the Tide Trials screen to recreate the same realm, layout, puzzle and solution on another installation. Codes contain only a format version, seed and difficulty tier; no account, server or internet connection is needed. The daily generator currently uses three small templates built from switches, sequence gates, pushable objects and persistent pressure plates.
+Each card displays a **share code**. Enter a code on the Tide Trials screen to recreate the same realm, layout, puzzle and solution on another installation. Codes contain only a format version, seed and difficulty tier; no account, server or internet connection is needed. Tide Trials run in a separate arena and do not change campaign progression or portable campaign saves. The daily generator currently uses three small templates built from switches, sequence gates, pushable objects and persistent pressure plates.
 
 ## Badges, profile and world map
 
