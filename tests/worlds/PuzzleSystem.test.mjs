@@ -1930,6 +1930,37 @@ test('authored gravity wells pull and repel players with bounded acceleration', 
     'gravity acceleration respects the player velocity limits');
 });
 
+test('gravity wells stay dormant behind prerequisites and affect co-op players independently', () => {
+  const h = harness({
+    id: 'gravity-coop-gate-test',
+    devices: [
+      { id: 'rune', type: 'polarity', x: 100, y: 100, initial: 0 },
+      { id: 'valve', type: 'toggle', x: 300, y: 100 }
+    ],
+    magneticFields: [{
+      id: 'gated-player-well', controllerDeviceId: 'rune', x: 100, y: 100,
+      radius: 200, strength: 180, affectsPlayers: true, objectIds: [],
+      when: { deviceId: 'valve', value: true }
+    }]
+  });
+  const partner = { x: 55, y: 90, vx: 0, vy: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { interact: false, isDown() { return false; } } };
+  h.player.x = 130; h.player.y = 90;
+
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.player.vx, 0, 'dormant fields apply no force');
+  assert.equal(partner.vx, 0);
+
+  h.puzzles.states.set('rune', 1);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.player.vx, 0, 'a closed prerequisite disables the field immediately');
+
+  h.puzzles.states.set('valve', true);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.ok(h.player.vx < 0, 'the first player is attracted from the right');
+  assert.ok(partner.vx > 0, 'the partner is independently attracted from the left');
+});
+
 test('overlapping gravity wells combine before a shared acceleration cap is applied', () => {
   const h = harness({
     id: 'stacked-gravity-test',
