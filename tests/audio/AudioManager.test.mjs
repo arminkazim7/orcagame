@@ -271,3 +271,24 @@ test('adaptive Echo notes are scheduled over their matching bonus music track', 
   assert.equal(audio.currentTrack, 'echo-1');
   await audio.dispose();
 });
+
+
+test('adaptive motifs schedule notes beyond the original eight-step phrase', async () => {
+  const [levelKey, motif] = Object.entries(LEVEL_MOTIFS).find(([, item]) => item.notes.length > 8) ?? [];
+  assert.ok(motif, 'at least one campaign puzzle has more than eight required devices');
+  const note = motif.notes[8];
+  const audio = makeAudio();
+  try {
+    await audio.unlockAudio();
+    audio.setLevelMotif(Number(levelKey), [note.deviceId]);
+    audio.playMusic();
+    for (let step = 0; step < 8; step += 1) {
+      audio.context.currentTime += 0.3;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    assert.ok(audio.context.nodes.some(node => node.frequency.value === note.frequency),
+      'the ninth required-device note is scheduled instead of being skipped');
+  } finally {
+    await audio.dispose();
+  }
+});
