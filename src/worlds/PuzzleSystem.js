@@ -2468,7 +2468,7 @@ export class PuzzleSystem {
         const left = nextX - halfWidth, right = nextX + halfWidth;
         const top = nextY - halfHeight, bottom = nextY + halfHeight;
         const oldBottom = position.y + halfHeight;
-        const blocked = solids.some(rect => {
+        const blocker = solids.find(rect => {
           const overlapsX = right > rect.x && left < rect.x + rect.w;
           if (!overlapsX) return false;
           if (rect.oneWay) {
@@ -2476,7 +2476,13 @@ export class PuzzleSystem {
           }
           return bottom > rect.y && top < rect.y + rect.h;
         });
-        if (blocked) break;
+        if (blocker) {
+          if (axis === 'y' && increment > 0 && oldBottom <= blocker.y) position.y = blocker.y - halfHeight;
+          else if (axis === 'y' && increment < 0 && position.y - halfHeight >= blocker.y + blocker.h) {
+            position.y = blocker.y + blocker.h + halfHeight;
+          }
+          break;
+        }
         position[axis] = next;
       }
     };
