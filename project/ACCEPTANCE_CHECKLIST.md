@@ -70,7 +70,7 @@ Use this checklist against the integrated game in `src/`. Keep browser-only item
 - [ ] Every checkpoint is reachable and restores the correct position
 - [ ] Recovery restores three lives, preserves score/progression and returns the player to a safe floor
 
-## UI, profile and audio
+## UI, profile and audio\n- [ ] Sound Radar pans each revealed sonar target toward its world-space direction in stereo; verify left, centre and right targets in Levels 7–9\n- [ ] Off-screen ECHO indicators point toward revealed hidden devices, remain inside the safe viewport and disappear when the target is visible or Sound Radar is disabled\n- [ ] Sonar captions announce direction and relative distance in the live region; captions work with Sound Radar off and sound effects muted\n- [ ] Disabling captions does not disable positional audio; disabling Sound Radar does not disable captions\n- [ ] Co-op sonar from either player uses that player's scan origin for audio and caption direction\n- [ ] Sound Radar remains understandable with colour-independent markers and in a captions-only configuration\n
 - [ ] Setup validates and applies player name, colour, character and difficulty
 - [ ] HUD shows the correct world, level, mode, lives, score, next-life progress and boss health
 - [ ] Profile shows all 21 badges and pauses/resumes gameplay safely
