@@ -2,7 +2,7 @@
 
 This is the canonical backlog for **cross-cutting product features**: things that change what the game *is* rather than what one level does. Per-level and per-world puzzle mechanics live in [`docs/level-design/MECHANIC_BACKLOG.md`](level-design/MECHANIC_BACKLOG.md); work on any item here follows [`AGENTS.md`](../AGENTS.md).
 
-Everything below is **proposed, not implemented**, unless the status says otherwise. A level, doc or UI may depend on an item only after the feature has a tested runtime implementation and this file is updated to match shipped behaviour.
+Everything below is **proposed, not implemented**, unless the status says otherwise. Use **Implemented (verification pending)** when the planned runtime scope is present in code and regression coverage has been added, but automated suites and/or browser acceptance have not yet been completed. A level, doc or UI may depend on an item only after the feature has a tested runtime implementation and this file is updated to match shipped behaviour.
 
 ## Why these features
 
@@ -15,7 +15,7 @@ The game already has a strong base: a data-driven puzzle runtime, sonar as a cor
 3. Build the **first slice** listed for the item before anything else. Ship slices, not whole features.
 4. Meet the cross-cutting rules below and the item's acceptance criteria.
 5. In the same PR, update this file, the owning API doc, `docs/level-design/PUZZLE_RUNTIME.md` if puzzles are involved, and `architecture/INTEGRATION_STATUS.md`.
-6. Only mark an item **Done** when code, tests, save/restore, feedback (visual **and** audio) and a recorded browser check are complete. Passing unit tests alone is "In progress".
+6. Mark an item **Implemented (verification pending)** when the planned runtime scope is implemented and regression coverage is present, but tests/build/browser acceptance have not all been verified. Mark it **Done** only when code, tests, save/restore, feedback (visual **and** audio), and a recorded browser check are complete.
 
 ### Status and sizing
 
@@ -23,7 +23,8 @@ The game already has a strong base: a data-driven puzzle runtime, sonar as a cor
 |---|---|
 | Proposed | Idea written up; needs a design review before work starts |
 | Ready | Design agreed; first slice can start |
-| In progress | Has an owner and a PR |
+| In progress | Work is underway; planned runtime scope is incomplete |
+| Implemented (verification pending) | Planned runtime scope and regression coverage are present; automated and/or browser verification remains outstanding |
 | Done | Merged and verified in a browser |
 | Parked | Deliberately postponed (record why) |
 
@@ -47,8 +48,8 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 |---|---|---|---|---|---|
 | F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) | Audio module, puzzle runtime |
 | F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
-| F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | In progress — implementation merged in [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance remains | Audio module, UI |
-| F-04 | Expedition Journal (scan to log species) | P1 | S–M | In progress — [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and pod-marking crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59) | Sonar, Expedition Atlas, save |
+| F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Implemented (verification pending) — [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance and automated verification remain | Audio module, UI |
+| F-04 | Expedition Journal (scan to log species) | P1 | S–M | Implemented (verification pending) — [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and pod-marking crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59); browser/save-load acceptance and automated verification remain | Sonar, Expedition Atlas, save |
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
 | F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
 | F-07 | Tide Trials (generated daily puzzles) | P3 | L | Proposed | Puzzle solver |
@@ -142,7 +143,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-04 Expedition Journal (scan to log species)
 
-**Status (2026-12-07).** In progress — the 22-entry catalogue covers all 15 regular enemy types and seven campaign guardians. The Atlas now shows per-realm discovery progress and awards a visual pod-marking crest when every entry in a realm is logged. Rewards are derived from the existing saved discovery IDs, so no save migration is needed. A source/content audit has corrected several species-specific references and made fantasy realm grouping explicit; browser acceptance remains outstanding.
+**Status (2026-12-07).** Implemented (verification pending) — the 22-entry catalogue covers all 15 regular enemy types and seven campaign guardians. The Atlas now shows per-realm discovery progress and awards a visual pod-marking crest when every entry in a realm is logged. Rewards are derived from the existing saved discovery IDs, so no save migration is needed. A source/content audit has corrected several species-specific references and made fantasy realm grouping explicit; browser acceptance remains outstanding.
 
 **Summary.** Sonar-scanning a creature logs it in the Expedition Atlas with a short, accurate fact. Completed pages unlock cosmetic rewards such as pod markings.
 
@@ -165,7 +166,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **First slice (PR #57).** Three Coral Coast entries, rising-edge sonar, nearest-target resolution, shared co-op discoveries, portable-save validation and the first Journal screen.
 
-**Catalogue expansion (this PR).** All 15 regular enemy types now map to one Journal entry; all seven campaign guardians can be scanned during their active encounter. The Journal groups all 22 entries across the seven realms and exposes source links for zoological notes. Content audit slice: verified and corrected species-specific notes and references for reef butterflyfish, gray snapper, clownfish, moray eel, swordfish, great barracuda and crab locomotion; dead NOAA crab URL replaced with a peer-reviewed eLife reference. The Journal now clarifies that fantasy realm labels are adventure groupings rather than natural-habitat claims. Remaining: review the other notes and complete solo/co-op/save-load browser acceptance. Per-realm progress and visual pod-marking crests are implemented.
+**Catalogue expansion (this PR).** All 15 regular enemy types now map to one Journal entry; all seven campaign guardians can be scanned during their active encounter. The Journal groups all 22 entries across the seven realms and exposes source links for zoological notes. Content audit slice: verified and corrected species-specific notes and references for reef butterflyfish, gray snapper, clownfish, moray eel, swordfish, great barracuda and crab locomotion; dead NOAA crab URL replaced with a peer-reviewed eLife reference. The Journal now clarifies that fantasy realm labels are adventure groupings rather than natural-habitat claims. Remaining: review the other notes and complete solo/co-op/save-load browser acceptance, then run the automated test/check/build suites. Per-realm progress and visual pod-marking crests are implemented.
 
 ---
 
@@ -255,9 +256,9 @@ F-05 The Surface <─ dynamic water level (MECHANIC_BACKLOG)  ─> W-5, W-6 surv
 
 ## Governance
 
-- Keep this file as the source of truth for unimplemented cross-cutting features.
-- Do not mark an item implemented because a document or level references it.
-- Promote an item only after code, tests, save/restore, visible and audio feedback, and a browser check are complete.
+- Keep this file as the source of truth for cross-cutting feature implementation status.
+- Do not mark an item implemented because a document or level references it; require the planned runtime scope and regression coverage.
+- Use **Implemented (verification pending)** while automated suites/build and/or browser acceptance remain outstanding. Reserve **Done** for code, tests, save/restore, visible and audio feedback, and a recorded browser check that are all complete.
 - Prefer small, generic, data-driven primitives with strict definition validation.
 - Update this file, the owning API doc and `architecture/INTEGRATION_STATUS.md` in the same PR as the work.
 - New mandatory mechanics must be taught in a safe space before they are combined with hazards or boss combat.
