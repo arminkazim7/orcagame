@@ -217,17 +217,20 @@ function runtimeKey(puzzle) {
     const emitter = (puzzle.pressureEmitters ?? []).find(item => item.id === id);
     return [id, rounded(Math.max(0, (emitter?.cooldownMs ?? 900) - (elapsed - last)))];
   });
-  const callPlayerPosition = schools.some(school => school.callFollowMs > 0) || companions.length
-    ? [
-      rounded(puzzle.__solverPlayer?.x ?? 0), rounded(puzzle.__solverPlayer?.y ?? 0),
-      rounded(puzzle.__solverPlayer?.vx ?? 0), rounded(puzzle.__solverPlayer?.vy ?? 0)
-    ]
-    : null;
+  const solverPlayer = puzzle.__solverPlayer;
+  const callPlayerPosition = solverPlayer ? [
+    rounded(solverPlayer.x ?? 0), rounded(solverPlayer.y ?? 0),
+    rounded(solverPlayer.vx ?? 0), rounded(solverPlayer.vy ?? 0)
+  ] : null;
+  const thermalExposure = sortedEntries(puzzle.thermalExposure).map(([id, value]) => [
+    id, rounded(value.elapsedMs ?? 0), value.warned === true
+  ]);
   return JSON.stringify({
     snapshot,
     schools,
     companions,
     callPlayerPosition,
+    thermalExposure,
     callCooldowns: sortedEntries(puzzle.callCooldowns).map(([id, value]) => [id, rounded(value)]),
     callResponseCooldowns: sortedEntries(puzzle.callResponseCooldowns).map(([id, value]) => [id, rounded(value)]),
     harmonyCallHistory: (puzzle.harmonyCallHistory ?? []).map(item => [
