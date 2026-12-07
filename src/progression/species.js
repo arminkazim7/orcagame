@@ -7,7 +7,7 @@ export const SPECIES_CATALOG = Object.freeze([
   { id:'reef-crab', name:'Reef crab', realm:'Coral Coast', kind:'enemy', sourceType:'walker',
     fact:'Many crabs walk sideways because the joints of their legs favour a sideways gait.',
     source:'https://oceanservice.noaa.gov/facts/crab.html' },
-  { id:'reef-butterflyfish', name:'Reef butterflyfish', realm:'Coral Coast', kind:'enemy', sourceType:'flyer',
+  { id:'reef-fish', name:'Reef butterflyfish', realm:'Coral Coast', kind:'enemy', sourceType:'flyer',
     fact:'Butterflyfish are often seen near coral reefs, where their narrow bodies help them move among branching coral.',
     source:'https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html' },
   { id:'reef-snapper', name:'Reef snapper', realm:'Coral Coast', kind:'enemy', sourceType:'shooter',
