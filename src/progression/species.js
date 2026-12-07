@@ -59,6 +59,7 @@ export const SPECIES_CATALOG = Object.freeze([
     fact:'Guardian record: alternates radial attacks with summoned minions.' },
 
   // Arctic Ice Shelf
+  // Retain the original discovery ID so existing portable saves keep this entry.
   { id:'antarctic-icefish', name:'Arctic cod', realm:'Arctic Ice Shelf', kind:'enemy', sourceType:'frostWisp',
     fact:'Arctic cod are closely associated with sea ice, using the underside of ice as habitat and shelter.',
     source:'https://www.fisheries.noaa.gov/resource/document/arctic-cod-boreogadus-saida-age-and-growth-research' },
