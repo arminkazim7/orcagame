@@ -50,7 +50,7 @@ Only unimplemented cross-cutting features belong in this table.
 |---|---|---|---|---|---|
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
 | F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
-| F-07 | Tide Trials (generated daily puzzles) | P3 | L | Proposed | Puzzle solver |
+| F-07 | Tide Trials (generated daily puzzles) | P3 | L | In progress | Authored puzzle solver (first slice); daily templates/generation still remain |
 
 ## Implemented features (verification pending)
 
@@ -229,6 +229,8 @@ The detailed implementation notes below document the four entries in the impleme
 
 ### F-07 Tide Trials (generated daily puzzles)
 
+**Status (2026-12-07).** In progress — the first slice is a bounded authored-puzzle state solver in src/worlds/PuzzleSolver.js, with regression coverage intended to run against all 21 campaign puzzles, seven Echo Trials and The Convergence. The implementation and verification boundary are documented in docs/level-design/PUZZLE_SOLVER.md. This is not the daily generator and does not prove physical player traversal; GitHub Actions results for the current branch are still pending.
+
 **Summary.** A generator composes small puzzles from existing primitives (devices, currents, phases, mirrors, plates) and proves each is solvable by simulation before offering it as a daily challenge.
 
 **Prerequisite.** A puzzle solver that can search device actions against `PuzzleSystem` and report a solution and length.
@@ -239,7 +241,7 @@ The detailed implementation notes below document the four entries in the impleme
 
 **Acceptance.** Daily seed, three tiers, solver-verified output, a short "how generation works" doc.
 
-**First slice.** The solver, run over the authored puzzles, as a test tool.
+**First slice.** Implement the bounded state solver and run it over the authored puzzles as a test tool. The initial implementation is committed on the F-07 branch; the catalogue test must pass in CI before this slice is considered verified. The next slices are geometric/hazard solvability, deterministic templates and UTC seeding, three difficulty tiers, rejection of unsolved/trivial results, and share codes.
 
 ---
 
