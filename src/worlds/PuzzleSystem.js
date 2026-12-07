@@ -970,7 +970,8 @@ export class PuzzleSystem {
           (plate.acceptEnemies != null && typeof plate.acceptEnemies !== 'boolean') ||
           (plate.acceptCreatures != null && typeof plate.acceptCreatures !== 'boolean') ||
           (plate.acceptedTags != null && (!Array.isArray(plate.acceptedTags) || plate.acceptedTags.some(tag => typeof tag !== 'string' || !tag))) ||
-          (plate.holdMs != null && (!Number.isFinite(plate.holdMs) || plate.holdMs < 0 || plate.holdMs > 10000))) {
+          (plate.holdMs != null && (!Number.isFinite(plate.holdMs) || plate.holdMs < 0 || plate.holdMs > 10000)) ||
+          (plate.latch != null && typeof plate.latch !== 'boolean')) {
         throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
       }
     }
@@ -2565,9 +2566,17 @@ export class PuzzleSystem {
       const qualifies = count >= requiredCount;
       const remainsActive = wasActive && count >= releaseCount;
       let elapsed = this.plateHoldTimes.get(plate.id) ?? 0;
-      if (wasActive) elapsed = remainsActive ? Math.max(elapsed, holdMs) : 0;
-      else elapsed = qualifies ? Math.min(holdMs, elapsed + dt * 1000) : 0;
-      const active = wasActive ? remainsActive : qualifies && elapsed >= holdMs;
+      if (plate.latch === true) {
+        if (wasActive) elapsed = Math.max(elapsed, holdMs);
+        else elapsed = qualifies ? Math.min(holdMs, elapsed + dt * 1000) : 0;
+      } else {
+        if (wasActive) elapsed = remainsActive ? Math.max(elapsed, holdMs) : 0;
+        else elapsed = qualifies ? Math.min(holdMs, elapsed + dt * 1000) : 0;
+      }
+      const active = plate.latch === true
+        ? wasActive || (qualifies && elapsed >= holdMs)
+        : wasActive ? remainsActive : qualifies && elapsed >= holdMs;
+      if (active && plate.latch === true) elapsed = Math.max(elapsed, holdMs);
       this.plateHoldTimes.set(plate.id, elapsed);
       this.plateOccupancy.set(plate.id, { count, required: requiredCount, elapsedMs: elapsed, holdMs });
       this.platePlayerOccupancy.set(plate.id, playerIndices);
