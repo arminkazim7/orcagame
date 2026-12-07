@@ -111,7 +111,7 @@ export class UIManager {
       const label = tier.toUpperCase();
       const button = this.#button('Dive · ' + label, 'tide-tier')
         .replace('data-action="tide-tier"', 'data-action="tide-tier" data-tier="' + tier + '"');
-      return '<article class="tide-trial-card"><p class="atlas-kicker">' + label + ' · ' + esc(trial.realm.name) +
+      return '<article class="tide-trial-card" style="--tide-accent:' + esc(trial.realm.accent) + '"><p class="atlas-kicker">' + label + ' · ' + esc(trial.realm.name) +
         '</p><h2>' + esc(trial.title) + '</h2><p>' + descriptions[tier] +
         '</p><p class="orca-hint">Proven route: ' + trial.solution.length +
         ' actions</p><p class="tide-trial-code"><strong>SHARE CODE</strong> <code>' +
