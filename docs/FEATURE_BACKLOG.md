@@ -102,7 +102,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 **Builds on.** The music scheduler in `AudioManager`; `puzzle.deviceChanged` and `puzzle.completed` events. Pairs naturally with F-01 (calls can echo the motif).
 
 **Design sketch.**
-- Data file `src/audio/level-motifs.js`: per level, a tempo and an ordered list of authored notes keyed by required device ID. The first slice covers Coral Coast levels 1–3.
+- Data file `src/audio/level-motifs.js`: per level, a tempo and an ordered list of authored notes keyed by required device ID. The initial slice covered Coral Coast levels 1–3; the current implementation extends to the full campaign and seven Echo Trials.
 - `AudioManager.setLevelMotif(level, solvedDeviceIds)` rebuilds bounded note layers; `completeLevelMotif()` schedules the completion cadence.
 - On load or restore, layers are rebuilt from the saved puzzle states (no extra save field).
 
@@ -110,7 +110,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Tests.** Layers follow device states; restore rebuilds layers; no duplicate schedulers after repeated events; bounded voice count; pause and resume keep layers consistent.
 
-**Acceptance.** All 21 levels and the seven echo remixes have authored motifs; completing a puzzle sounds finished; no audio glitches after pause, restore or level change. The 21 campaign motifs are now authored; the seven Echo remixes remain.
+**Acceptance.** All 21 levels and the seven echo remixes have authored motifs; completing a puzzle sounds finished; no audio glitches after pause, restore or level change. All 21 campaign motifs and seven Echo remixes are now authored; automated verification and browser acceptance remain.
 
 **Risks.** Voice budget on low-end devices; keep motifs short and the stem count small.
 
