@@ -59,7 +59,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-01 Orca Voice (call and response)
 
-**Status (2026-12-07).** In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) merged the first whistle slice; [PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) added low-pulse input; [PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) added contact-call partner response and companion rallying. This slice adds data-authored whistle attraction for the Anemone Gardens glowfish school, with a bounded follow window, a visible response cue and automatic route resumption. Harmony gates and browser acceptance remain outstanding.
+**Status (2026-12-07).** In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) merged the first whistle slice; [PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) added low-pulse input; [PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) added contact-call partner response and companion rallying; [PR #61](https://github.com/testuserforme123777-byte/orcagame/pull/61) added transient whistle attraction for the Anemone Gardens glowfish school. This slice adds timed, two-player harmony gates with a data-authored solo fallback and visual/audio response. Browser acceptance remains outstanding.
 
 **Summary.** The player can sing short calls. Devices, creatures and some enemies respond to them, and in co-op two players can harmonize.
 
@@ -76,7 +76,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 **Design sketch.**
 - New input actions `callPulse`, `callWhistle`, `callContact` per player (check `src/main.js` key tables so the keys do not clash; add a touch button; P2 needs its own keys).
 - Event `player.call { playerIndex, call, x, y }` on the bus.
-- Device and school fields, validated at `start()` like the other device options: devices use `listensTo: ['whistle']`, `callRadius` and `cooldownMs`; schools use `listensTo: ['whistle']`, `callRadius` and a bounded temporary-follow duration. Harmony gates use `requiresHarmony: { calls: ['whistle', 'pulse'], windowMs: 700 }`.
+- Device and school fields, validated at `start()` like the other device options: devices use `listensTo`, `callRadius` and `cooldownMs`; schools use `listensTo: ['whistle']`, `callRadius` and a bounded temporary-follow duration. Data-authored `harmonyGates` require two distinct players to make two distinct calls within `windowMs`; an authored solo fallback device opens the same optional output when only one player is active.
 - `AudioManager.playCall(callId, { pan, pitch })` synthesized from the existing oscillator helpers; a short response chime on a hit.
 - Visual: an expanding ring per call with a different shape per call (circle, double ring, dotted ring) and a short caption.
 

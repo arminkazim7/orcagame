@@ -613,6 +613,8 @@ export class PuzzleSystem {
     this.callCooldowns = new Map();
     this.callResponseCooldowns = new Map();
     this.callWaves = [];
+    this.harmonyCallHistory = [];
+    this.harmonyGates = [];
     this.nearby = null;
     this.elapsedMs = 0;
     this.shootableTimers = new Map();
@@ -660,6 +662,8 @@ export class PuzzleSystem {
     this.callCooldowns.clear();
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
+    this.harmonyCallHistory.length = 0;
+    this.harmonyGates = [];
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -999,6 +1003,27 @@ export class PuzzleSystem {
     })) throw new TypeError('Invalid cooperative puzzle role group');
     this.cooperativeGroups = cooperativeGroups.map(group => ({ ...group, roles: group.roles.map(role => ({ ...role })) }));
 
+    const harmonyGates = config?.harmonyGates ?? [];
+    const harmonyGateIds = new Set();
+    const harmonyOutputIds = new Set();
+    if (!Array.isArray(harmonyGates) || harmonyGates.length > 8 || harmonyGates.some(gate => {
+      const output = gate && deviceById.get(gate.outputDeviceId);
+      const fallback = gate?.soloFallbackDeviceId ? deviceById.get(gate.soloFallbackDeviceId) : null;
+      const calls = gate?.calls;
+      const invalid = !gate || typeof gate !== 'object' ||
+        typeof gate.id !== 'string' || !gate.id || harmonyGateIds.has(gate.id) ||
+        !Array.isArray(calls) || calls.length !== 2 || new Set(calls).size !== 2 ||
+        calls.some(call => !['whistle', 'pulse', 'contact'].includes(call)) ||
+        !Number.isFinite(gate.windowMs) || gate.windowMs < 200 || gate.windowMs > 2000 ||
+        !output || output.type !== 'activate' || output.external !== true ||
+        harmonyOutputIds.has(gate.outputDeviceId) ||
+        (gate.soloFallbackDeviceId != null && (!fallback || !['activate', 'toggle'].includes(fallback.type) || fallback.external === true)) ||
+        gate.outputDeviceId === gate.soloFallbackDeviceId;
+      if (!invalid) { harmonyGateIds.add(gate.id); harmonyOutputIds.add(gate.outputDeviceId); }
+      return invalid;
+    })) throw new TypeError('Invalid Orca Voice harmony gate definition');
+    this.harmonyGates = harmonyGates.map(gate => ({ ...gate, calls: [...gate.calls] }));
+
     const magneticFields = config?.magneticFields ?? [];
     const fieldIds = new Set();
     if (!Array.isArray(magneticFields) || magneticFields.some(field => {
@@ -1234,6 +1259,7 @@ export class PuzzleSystem {
       const next = Math.max(0, remaining - dt * 1000);
       if (next === 0) this.pressurePulseMs.delete(id); else this.pressurePulseMs.set(id, next);
     }
+    this.#updateHarmonyGates(actors);
     this.#updateSchools(dt, actors);
     this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
@@ -1283,6 +1309,9 @@ export class PuzzleSystem {
     this.events?.emit?.('player.call', {
       playerIndex: actorIndex, call, x: origin.x, y: origin.y
     });
+    this.harmonyCallHistory.push({ playerIndex: actorIndex, call, atMs: this.elapsedMs });
+    const longestWindow = this.harmonyGates.reduce((max, gate) => Math.max(max, gate.windowMs), 0);
+    this.harmonyCallHistory = this.harmonyCallHistory.filter(item => this.elapsedMs - item.atMs <= longestWindow);
 
     if (call === 'contact') {
       const rallyRadius = 900;
@@ -2470,6 +2499,39 @@ export class PuzzleSystem {
     }
   }
 
+  #updateHarmonyGates(actors) {
+    const activePlayers = actors.filter(actor => actor.player && actor.player.alive !== false &&
+      (!Number.isFinite(actor.fall) || actor.fall <= 0));
+    for (const gate of this.harmonyGates) {
+      if (this.states.get(gate.outputDeviceId) === true) continue;
+      let mode = null;
+      if (activePlayers.length >= 2) {
+        const [aCall, bCall] = gate.calls;
+        const a = this.harmonyCallHistory.filter(item => item.call === aCall);
+        const b = this.harmonyCallHistory.filter(item => item.call === bCall);
+        if (a.some(left => b.some(right => left.playerIndex !== right.playerIndex &&
+            Math.abs(left.atMs - right.atMs) <= gate.windowMs))) mode = 'harmony';
+      } else if (activePlayers.length === 1 && gate.soloFallbackDeviceId &&
+          this.states.get(gate.soloFallbackDeviceId) === true) mode = 'solo-fallback';
+      if (!mode) continue;
+      const output = this.deviceById.get(gate.outputDeviceId);
+      this.states.set(gate.outputDeviceId, true);
+      if (output) output.revealMs = Math.max(output.revealMs ?? 0, 1400);
+      if (this.callWaves.length >= 16) this.callWaves.shift();
+      const position = output ? this.#position(output) : { x: 0, y: 0 };
+      this.callWaves.push({ x: position.x, y: position.y, call: 'harmony-response',
+        playerIndex: -1, remainingMs: 900, durationMs: 900 });
+      this.events?.emit?.('puzzle.harmonyGateOpened', {
+        puzzleId: this.config.id, gateId: gate.id, outputDeviceId: gate.outputDeviceId,
+        mode, calls: mode === 'harmony' ? [...gate.calls] : []
+      });
+      this.events?.emit?.('puzzle.callResponse', {
+        puzzleId: this.config.id, gateId: gate.id, source: mode, x: position.x, y: position.y
+      });
+      this.#refreshCompletion(true);
+    }
+  }
+
   #updateCooperativeGroups(actors) {
     const activePlayers = actors.filter(actor => actor.player && actor.player.alive !== false &&
       (!Number.isFinite(actor.fall) || actor.fall <= 0));
@@ -2636,6 +2698,7 @@ export class PuzzleSystem {
     this.callCooldowns.clear();
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
+    this.harmonyCallHistory.length = 0;
     this.states = new Map(this.devices.map(item => [item.id,
       Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
     ]));
@@ -2704,8 +2767,9 @@ export class PuzzleSystem {
       const isPulse = wave.call === 'pulse';
       const isContact = wave.call === 'contact' || wave.call === 'contact-response';
       const isWhistleResponse = wave.call === 'whistle-response';
-      ctx.strokeStyle = isPulse ? '#ffd78a' : isContact ? '#b9f4cf' : isWhistleResponse ? '#a8ffd9' : '#c9f4ff';
-      ctx.shadowColor = isPulse ? '#ffc66e' : isContact || isWhistleResponse ? '#9dffc2' : '#a4eaff';
+      const isHarmonyResponse = wave.call === 'harmony-response';
+      ctx.strokeStyle = isPulse ? '#ffd78a' : isContact ? '#b9f4cf' : isWhistleResponse || isHarmonyResponse ? '#a8ffd9' : '#c9f4ff';
+      ctx.shadowColor = isPulse ? '#ffc66e' : isContact || isWhistleResponse || isHarmonyResponse ? '#9dffc2' : '#a4eaff';
       ctx.shadowBlur = 12;
       ctx.lineWidth = isPulse ? 4 : isContact ? 3 : 2.5;
       ctx.setLineDash(isPulse ? [] : isContact ? [2, 7] : [6, 5]);
@@ -2716,10 +2780,10 @@ export class PuzzleSystem {
       }
       ctx.setLineDash([]);
       ctx.shadowBlur = 0;
-      ctx.fillStyle = isPulse ? '#fff0cc' : isContact || isWhistleResponse ? '#e2ffed' : '#e7fbff';
+      ctx.fillStyle = isPulse ? '#fff0cc' : isContact || isWhistleResponse || isHarmonyResponse ? '#e2ffed' : '#e7fbff';
       ctx.font = 'bold 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      const caption = wave.call === 'contact-response' ? 'POD RESPONSE' : isWhistleResponse ? 'SCHOOL RESPONDS' : isContact ? 'CONTACT CALL' : isPulse ? 'LOW PULSE' : 'WHISTLE';
+      const caption = wave.call === 'contact-response' ? 'POD RESPONSE' : isHarmonyResponse ? 'HARMONY' : isWhistleResponse ? 'SCHOOL RESPONDS' : isContact ? 'CONTACT CALL' : isPulse ? 'LOW PULSE' : 'WHISTLE';
       ctx.fillText(caption, wave.x, wave.y - radius - 8);
       ctx.restore();
     }

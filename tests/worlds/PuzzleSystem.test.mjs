@@ -2358,6 +2358,56 @@ test('whistle school attraction respects its authored range and configuration bo
   }
 });
 
+test('Orca Voice harmony gate opens for two distinct players calling different notes inside its window', () => {
+  const h = harness({ id: 'harmony-gate-test',
+    devices: [{ id: 'fallback', type: 'activate', x: 80, y: 12 }, { id: 'cache', type: 'activate', x: 360, y: 12, external: true }],
+    harmonyGates: [{ id: 'duet', calls: ['whistle', 'pulse'], windowMs: 700, soloFallbackDeviceId: 'fallback', outputDeviceId: 'cache' }]
+  });
+  const partner = { index: 1, player: { x: 220, y: 0, width: 30, height: 24 },
+    input: { callPulse: true, isDown(action) { return this[action] === true; } } };
+  h.controls.callWhistle = true; h.puzzles.update(1 / 60, [h.actor, partner]);
+  assert.equal(h.puzzles.states.get('cache'), true);
+  assert.ok(h.events.some(event => event.name === 'puzzle.harmonyGateOpened' && event.payload.mode === 'harmony'));
+  assert.ok(h.puzzles.callWaves.some(wave => wave.call === 'harmony-response'));
+});
+
+test('harmony gate rejects same-player calls and calls outside its time window', () => {
+  const make = () => harness({ id: 'harmony-window-test',
+    devices: [{ id: 'cache', type: 'activate', x: 200, y: 12, external: true }],
+    harmonyGates: [{ id: 'duet', calls: ['whistle', 'pulse'], windowMs: 300, outputDeviceId: 'cache' }]
+  });
+  const h = make();
+  h.controls.callWhistle = true; h.puzzles.update(1 / 60, [h.actor]);
+  h.controls.callWhistle = false; h.controls.callPulse = true; h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), false);
+  const expired = make();
+  const partner = { index: 1, player: { x: 240, y: 0, width: 30, height: 24 }, input: { callPulse: false, isDown(action) { return this[action] === true; } } };
+  expired.controls.callWhistle = true; expired.puzzles.update(1 / 60, [expired.actor, partner]);
+  expired.controls.callWhistle = false;
+  for (let i = 0; i < 24; i += 1) expired.puzzles.update(1 / 60, [expired.actor, partner]);
+  partner.input.callPulse = true; expired.puzzles.update(1 / 60, [expired.actor, partner]);
+  assert.equal(expired.puzzles.states.get('cache'), false);
+});
+
+test('harmony gate uses its authored solo fallback when only one player is active', () => {
+  const h = harness({ id: 'harmony-solo-test',
+    devices: [{ id: 'fallback', type: 'activate', x: 80, y: 12 }, { id: 'cache', type: 'activate', x: 360, y: 12, external: true }],
+    harmonyGates: [{ id: 'duet', calls: ['whistle', 'pulse'], windowMs: 700, soloFallbackDeviceId: 'fallback', outputDeviceId: 'cache' }]
+  });
+  h.puzzles.states.set('fallback', true); h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), true);
+  assert.ok(h.events.some(event => event.name === 'puzzle.harmonyGateOpened' && event.payload.mode === 'solo-fallback'));
+});
+
+test('harmony gate definitions reject invalid call pairs, windows and device references', () => {
+  const base = { id: 'invalid-harmony-test', devices: [{ id: 'fallback', type: 'activate', x: 80, y: 12 }, { id: 'cache', type: 'activate', x: 360, y: 12, external: true }] };
+  for (const gate of [
+    { id: 'duet', calls: ['whistle', 'whistle'], windowMs: 700, outputDeviceId: 'cache' },
+    { id: 'duet', calls: ['whistle', 'pulse'], windowMs: 80, outputDeviceId: 'cache' },
+    { id: 'duet', calls: ['whistle', 'pulse'], windowMs: 700, outputDeviceId: 'missing' }
+  ]) assert.throws(() => new PuzzleSystem().start({ ...base, harmonyGates: [gate] }), /Invalid Orca Voice harmony gate definition/);
+});
+
 test('malformed whistle listener definitions are rejected with their device ID', () => {
   for (const device of [
     { id: 'bad-call-name', type: 'activate', x: 20, y: 12, listensTo: ['ultrasonic'] },
