@@ -555,3 +555,46 @@ test('invalid echo stage requests do not unlock the bonus campaign', () => {
     assert.equal(game.progression.bonusCampaignUnlocked, false);
   } finally { game.dispose(); }
 });
+
+
+test('Orca whistle activates the optional Anemone Gardens crystal and persists its state', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.startLevel(2);
+    game.world.encounters.clearEnemies();
+    const calls = [];
+    const responses = [];
+    game.events.on('player.call', event => calls.push(event));
+    game.events.on('puzzle.callResponse', event => responses.push(event));
+
+    const crystal = game.world.puzzles.devices.find(device => device.id === 'garden-resonator');
+    assert.ok(crystal);
+    game.player.x = crystal.x - game.player.width / 2;
+    game.player.y = crystal.y - game.player.height / 2;
+    game.player.vx = 0;
+    game.player.vy = 0;
+    game.input.setControl('callWhistle', true);
+    game.world.update(1 / 60, game.state, game.events, game.input);
+    game.input.setControl('callWhistle', false);
+    game.world.update(1 / 60, game.state, game.events, game.input);
+
+    assert.equal(game.world.puzzles.states.get('garden-resonator'), true);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(
+      { playerIndex: calls[0].playerIndex, call: calls[0].call },
+      { playerIndex: 0, call: 'whistle' }
+    );
+    assert.equal(responses.length, 1);
+    assert.equal(responses[0].deviceId, 'garden-resonator');
+
+    const snapshot = game.world.serializeState();
+    assert.equal(game.world.restore(snapshot), true);
+    assert.equal(game.world.puzzles.states.get('garden-resonator'), true,
+      'the optional crystal state survives a world save/restore');
+    assert.equal(game.world.puzzles.callWaves.length, 0,
+      'the visual call ring is transient and does not persist in a save');
+  } finally {
+    game.dispose();
+    game.world.encounters.clearEnemies();
+  }
+});
