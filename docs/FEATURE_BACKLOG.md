@@ -139,7 +139,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Integration coverage added.** `tests/integration/sound-radar.test.mjs` exercises the real `createGameRuntime()` event path with a deterministic Web Audio stub: left/right pan, one return per event, Sound Radar off while captions stay on, captions off while radar stays on, and captions while effects are muted. Existing tests cover panner clamping, edge-marker geometry, caption wording, settings UI and portable-save migration.
 
-**Remaining acceptance.** Record real-browser checks in Levels 7–9, including headphones/stereo direction, sound-effects-off, Sound Radar-off, captions-only, co-op sonar from both player positions, and a colour-independent visual check. Run the focused and full automated suites, `npm run check` and `npm run build` on the merged implementation. Keep F-03 In progress until these checks pass; merged code alone is not the Done criterion.
+**Remaining acceptance.** Record real-browser checks in Levels 7–9, including headphones/stereo direction, sound-effects-off, Sound Radar-off, captions-only, co-op sonar from both player positions, and a colour-independent visual check. Run the focused and full automated suites, `npm run check` and `npm run build` on the merged implementation. Keep F-03 Implemented (verification pending) until these checks pass; merged code alone is not the Done criterion.
 
 ---
 
