@@ -995,13 +995,14 @@ export const PUZZLE_LEVELS = Object.freeze({
     sequence: ['hidden-root-rune-a', 'hidden-root-rune-b'],
     devices: [
       device('west-root-weight', 'move', 850, 345, 'Seat the western root weight', {
-        positions: 2, target: 1, pushable: true, w: 52, h: 42,
+        positions: 2, target: 1, pushable: true, magnetic: true, w: 52, h: 42,
         bounds: { minX: 790, maxX: 1200, minY: 300, maxY: 420 },
         stops: [{ x: 850, y: 345 }, { x: 1200, y: 345 }]
       }),
       device('west-root-plate', 'plate', 1200, 345, 'Western root cradle', { w: 104, h: 50, linkedObject: 'west-root-weight' }),
       device('root-current-valve', 'toggle', 2200, 340, 'Open the World Tree current'),
-      device('yggdrasil-gravity-anchor', 'polarity', 2850, 330, 'Tune the World Tree gravity rune'),
+      device('yggdrasil-gravity-anchor', 'polarity', 1100, 220, 'Tune the western World Tree gravity rune'),
+      device('yggdrasil-repel-anchor', 'polarity', 3100, 220, 'Set the eastern root repel rune'),
       device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', {
         hidden: true, requiresDevices: [{ deviceId: 'root-current-valve', value: true }],
         blockedHint: 'Open the World Tree current before searching for its root runes.'
@@ -1011,7 +1012,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Activate the first hidden root rune before the second.'
       }),
       device('east-root-weight', 'move', 3300, 345, 'Seat the eastern root weight', {
-        positions: 2, target: 1, pushable: true, w: 52, h: 42,
+        positions: 2, target: 1, pushable: true, magnetic: true, w: 52, h: 42,
         requiresDevices: [{ deviceId: 'hidden-root-rune-b', value: true }],
         blockedHint: 'Restore both hidden root runes before moving the eastern root weight.',
         bounds: { minX: 3240, maxX: 3600, minY: 300, maxY: 420 },
@@ -1032,7 +1033,11 @@ export const PUZZLE_LEVELS = Object.freeze({
       mirrors: [{ deviceId: 'world-tree-mirror', x: 4150, y: 335, radius: 26, normals: beamNormals(2, { x: -0.043, y: 0.999 }) }],
       receivers: [{ id: 'world-root-prism', x: 4600, y: 335, radius: 28 }]
     },
-    magneticFields: [{ id: 'yggdrasil-player-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 2850, y: 330, radius: 520, strength: 155, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-current-valve', value: true } }],
+    magneticFields: [
+      { id: 'yggdrasil-player-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 1200, y: 345, radius: 520, strength: 155, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-current-valve', value: true } },
+      { id: 'yggdrasil-west-root-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 1200, y: 345, radius: 520, strength: 220, stopRadius: 28, when: { deviceId: 'root-current-valve', value: true }, objectIds: ['west-root-weight'] },
+      { id: 'yggdrasil-east-root-well', controllerDeviceId: 'yggdrasil-repel-anchor', x: 3150, y: 345, radius: 520, strength: 220, stopRadius: 28, when: { deviceId: 'hidden-root-rune-b', value: true }, objectIds: ['east-root-weight'] }
+    ],
     currents: [
       { x: 760, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } },
       { x: 3160, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } }
@@ -1041,6 +1046,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'west-root-weight', value: 1 },
       { deviceId: 'west-root-plate', value: true },
       { deviceId: 'root-current-valve', value: true },
+      { deviceId: 'yggdrasil-gravity-anchor', value: 1 },
+      { deviceId: 'yggdrasil-repel-anchor', value: 2 },
       { deviceId: 'hidden-root-rune-a', value: true },
       { deviceId: 'hidden-root-rune-b', value: true },
       { deviceId: 'east-root-weight', value: 1 },
@@ -1068,7 +1075,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Restore all three fjord runes before opening the World Root current.'
       }),
       device('root-anchor', 'move', 3000, 345, 'Seat the final root anchor', {
-        positions: 2, target: 1, pushable: true, w: 56, h: 46,
+        positions: 2, target: 1, pushable: true, magnetic: true, w: 56, h: 46,
         requiresDevices: [{ deviceId: 'root-valve', value: true }],
         blockedHint: 'Open the World Root current before moving the final root anchor.',
         bounds: { minX: 2940, maxX: 3400, minY: 295, maxY: 425 },
@@ -1113,12 +1120,16 @@ export const PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'sanctum-prism', x: 4650, y: 330, radius: 28 }]
     },
     currents: [{ x: 2940, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-valve', value: true } }],
-    magneticFields: [{ id: 'ragnarok-player-well', controllerDeviceId: 'ragnarok-gravity-anchor', x: 3150, y: 345, radius: 520, strength: 160, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-valve', value: true } }],
+    magneticFields: [
+      { id: 'ragnarok-player-well', controllerDeviceId: 'ragnarok-gravity-anchor', x: 3150, y: 345, radius: 520, strength: 160, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-valve', value: true } },
+      { id: 'ragnarok-root-well', controllerDeviceId: 'ragnarok-gravity-anchor', x: 3400, y: 345, radius: 520, strength: 220, stopRadius: 28, when: { deviceId: 'root-valve', value: true }, objectIds: ['root-anchor'] }
+    ],
     required: [
       { deviceId: 'fjord-rune-a', value: true },
       { deviceId: 'fjord-rune-b', value: true },
       { deviceId: 'fjord-rune-c', value: true },
       { deviceId: 'root-valve', value: true },
+      { deviceId: 'ragnarok-gravity-anchor', value: 1 },
       { deviceId: 'root-anchor', value: 1 },
       { deviceId: 'root-cradle', value: true },
       { deviceId: 'hidden-aurora-receiver', value: true },

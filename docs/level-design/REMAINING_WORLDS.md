@@ -192,16 +192,16 @@
 
 ## World 7 — Nordic Realms
 
-**World fantasy:** A mythic underwater interpretation of northern fjords: rune-carved stone, submerged bridges, world-tree roots, aurora ribbons and colossal halls. The player learns to interpret environmental symbols and combine established vocabulary.
+**World fantasy:** A mythic underwater interpretation of northern fjords: rune-carved stone, submerged bridges, world-tree roots, aurora ribbons and colossal halls. The player learns to interpret environmental symbols and combine established vocabulary with controlled local gravity.
 
 **World vocabulary:** rune sequences, root anchors, rune mirrors, pressure locks, currents and sonar-revealed inscriptions.
-**Combined mechanic set — existing mechanics plus proposed addition**
+**Combined mechanic set — existing mechanics plus Gravity Wells**
 
 - **Existing:** ordered rune sequences; movable root anchors/weights and linked cradles; rune mirrors and reflected light receivers; pressure locks; current lanes; sonar-revealed inscriptions and receivers; guardian weak-point windows.
-- **New addition — Gravity Wells (proposed, not implemented):** rune anchors create local fields that pull or repel the player and explicitly marked objects. The player can activate or reverse a well through a rune device. Field strength falls off with distance, and safe swim control remains available outside the centre.
-- **How they combine:** gravity repositions root weights, changes how the player approaches rune switches, and can bend eligible projectiles or alter a boss attack lane. The player combines gravity polarity with currents, mirror alignment and rune order; gravity must not silently move every object in the level.
-- **Level rollout:** Level 19 introduces one stationary pull well with a visible safe boundary; Level 20 combines two wells with root weights, current routing and the World Tree mirror; Level 21 chains polarity changes with rune seals and prism alignment, then uses a readable gravity interaction during the Frost Jötunn encounter.
-- **Required implementation changes:** add data-authored well radius, strength, polarity, falloff and eligible target categories; create a shared bounded force-field update for players, opted-in objects and projectiles; define collision/overlap and platform interaction; add clear field-boundary and polarity visuals; define boss hooks and save/restore policy; test stacking, cancellation, maximum speed, collision stability, co-op and performance.
+- **Implemented — Gravity Wells:** rune anchors cycle dormant, attract and repel. Gated player fields apply bounded radial acceleration; overlapping fields share a total force cap. Explicitly allowlisted magnetic pushables move in collision-aware substeps, respect solid and one-way platforms, and remain within authored bounds.
+- **How they combine:** gravity changes player approach routes in Levels 19–21 and adds precision routing to the root weights. It complements currents, mirror alignment and rune order without moving arbitrary scenery. The Frost Jötunn retains its separate recovery-gated guardian station; gravity does not interrupt boss attacks.
+- **Level rollout:** Level 19 introduces the player field after the tide rune; Level 20 requires an attract anchor for the western root weight and a separate repel anchor for the eastern root weight; Level 21 requires the attract anchor to seat the final root weight before the sanctum wheel is aligned.
+- **Runtime and acceptance:** force accumulation, object/platform collision, save/restore policy, and focused regression coverage are implemented. Full test/check/build execution and solo/co-op browser acceptance remain outstanding.
 
 
 ### Level 19 — Rune Fjords
@@ -226,13 +226,13 @@
 
 **Spatial composition:** Root Basin shows two dark branches; Fallen Branch and East Root Hall each contain a movable root weight with its own linked cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart displays the reconnecting roots and mirror beam.
 
-**Puzzle chain:** open the root-current valve → let each current carry its own root weight into its linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror until its reflected ray lights the root prism → both roots and the illuminated prism reconnect the trunk.
+**Puzzle chain:** open the root-current valve → set the western rune anchor to attract and the eastern anchor to repel → let the two gravity fields and current lanes route each weight into its own linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror until its reflected ray lights the root prism → both roots and the illuminated prism reconnect the trunk.
 
 **Optional secret:** A side root glows when the mirror is aimed at a secondary beam segment, revealing a collectible and environmental story beat.
 
 **Hazards and recovery:** The seed stone has safe authored stops and a return path. No object can be trapped behind a one-way gate; the mirror can be re-aimed.
 
-**Runtime fit:** Implemented with two bounded pushable weights, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair, a traced World Tree mirror and an external root-prism receiver. Natural free movement and general collision remain backlog items.
+**Runtime fit:** Implemented with two bounded magnetic pushable weights, two distinct required polarity anchors and collision-aware gravity wells, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair, a traced World Tree mirror and an external root-prism receiver. Natural free movement and general rigid-body collision remain out of scope.
 
 ### Level 21 — Ragnarok Sanctum
 **Role:** Final regular campaign level. Test the established puzzle vocabulary, then culminate in the Frost Jötunn encounter.
@@ -241,13 +241,13 @@
 
 **Spatial composition:** Sanctum Approach displays three empty seal sockets and a mural; Fjord Seal uses a rune sequence and current channel; Root Seal combines a movable anchor weight, linked cradle and mirror; Aurora Seal contains a sonar-revealed receiver and two prisms; Ragnarok Arena keeps the three seal emblems visible.
 
-**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve and let the anchor settle into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window during the encounter.
+**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve → set the sanctum gravity anchor to attract and draw the magnetic root anchor into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the recovery-gated rune-heart station during the encounter.
 
 **Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber. The optional sanctum duet cache asks player slot 0 to hold the dawn rune while slot 1 holds the dusk rune; when fewer than two players are active, a shared solo-release switch provides the same cache access without blocking campaign progression.
 
 **Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
 
-**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. The optional duet cache uses distinct player-role plates with a persistent solo fallback; its occupancy is transient and safely recalculated after reconnect or restore. A bespoke multi-phase Jötunn fight remains a backlog item.
+**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. The optional duet cache uses distinct player-role plates with a persistent solo fallback; its occupancy is transient and safely recalculated after reconnect or restore. Gravity fields provide gated player forces and collision-aware root-weight routing; the recovery-gated Jötunn station remains separate from gravity. A bespoke multi-phase Jötunn fight remains a backlog item.
 
 ## Campaign pacing and reuse
 
@@ -264,7 +264,7 @@
 2. **Completed:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
 3. **Completed in this pass:** implement Level 16 Pressure Stations with sonar discovery, three conditional current routes and relief-wheel alignment; use its individual 4,800px layout.
 4. **Completed in this pass:** add the reusable save-safe pulse-phase primitive and use it in Level 17 Black Smoker Fields.
-5. **Completed in this pass:** implement Level 18 Abyssal Engine and Levels 19–21 Nordic Realms using validated sonar, sequence, current, linked-object and beam primitives; Level 21 gates the Frost Jötunn with its timed sonar weak-point window.
+5. **Completed in this pass:** implement Level 18 Abyssal Engine and Levels 19–21 Nordic Realms using validated sonar, sequence, current, linked-object and beam primitives; Gravity Wells add gated player fields and collision-aware root-weight routing in Levels 19–21; Level 21 gates the Frost Jötunn with its recovery-gated rune-heart station.
 6. **Completed:** replace legacy repeated layout expansion with individual authored regions for all 21 regular campaign levels.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 

@@ -1930,6 +1930,95 @@ test('authored gravity wells pull and repel players with bounded acceleration', 
     'gravity acceleration respects the player velocity limits');
 });
 
+test('gravity wells stay dormant behind prerequisites and affect co-op players independently', () => {
+  const h = harness({
+    id: 'gravity-coop-gate-test',
+    devices: [
+      { id: 'rune', type: 'polarity', x: 100, y: 100, initial: 0 },
+      { id: 'valve', type: 'toggle', x: 300, y: 100 }
+    ],
+    magneticFields: [{
+      id: 'gated-player-well', controllerDeviceId: 'rune', x: 100, y: 100,
+      radius: 200, strength: 180, affectsPlayers: true, objectIds: [],
+      when: { deviceId: 'valve', value: true }
+    }]
+  });
+  const partner = { x: 55, y: 90, vx: 0, vy: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { interact: false, isDown() { return false; } } };
+  h.player.x = 130; h.player.y = 90;
+
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.player.vx, 0, 'dormant fields apply no force');
+  assert.equal(partner.vx, 0);
+
+  h.puzzles.states.set('rune', 1);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.player.vx, 0, 'a closed prerequisite disables the field immediately');
+
+  h.puzzles.states.set('valve', true);
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.ok(h.player.vx < 0, 'the first player is attracted from the right');
+  assert.ok(partner.vx > 0, 'the partner is independently attracted from the left');
+});
+
+test('overlapping gravity wells combine before a shared acceleration cap is applied', () => {
+  const h = harness({
+    id: 'stacked-gravity-test',
+    devices: [
+      { id: 'west-rune', type: 'polarity', x: 0, y: 100, initial: 2 },
+      { id: 'east-rune', type: 'polarity', x: 200, y: 100, initial: 1 }
+    ],
+    magneticFields: [
+      { id: 'west-well', controllerDeviceId: 'west-rune', x: 0, y: 100, radius: 500, strength: 500, affectsPlayers: true, objectIds: [] },
+      { id: 'east-well', controllerDeviceId: 'east-rune', x: 200, y: 100, radius: 500, strength: 500, affectsPlayers: true, objectIds: [] }
+    ]
+  });
+  h.player.x = 85; h.player.y = 88;
+  h.puzzles.update(0.05, [h.actor]);
+  assert.ok(h.player.vx > 12.9 && h.player.vx <= 13.000001, 'combined force is capped at 260 units/s²');
+});
+
+test('overlapping object wells share a bounded per-tick displacement', () => {
+  const puzzles = new PuzzleSystem();
+  puzzles.start({
+    id: 'stacked-object-gravity-test',
+    devices: [
+      { id: 'rune-a', type: 'polarity', x: 200, y: 100, initial: 2 },
+      { id: 'rune-b', type: 'polarity', x: 300, y: 100, initial: 2 },
+      { id: 'relic', type: 'move', x: 100, y: 100, positions: 2, pushable: true, magnetic: true, w: 20, h: 20,
+        bounds: { minX: 20, maxX: 400, minY: 20, maxY: 180 }, stops: [{ x: 100, y: 100 }, { x: 400, y: 100 }] }
+    ],
+    magneticFields: [
+      { id: 'well-a', controllerDeviceId: 'rune-a', x: 200, y: 100, radius: 500, strength: 500, objectIds: ['relic'] },
+      { id: 'well-b', controllerDeviceId: 'rune-b', x: 300, y: 100, radius: 500, strength: 500, objectIds: ['relic'] }
+    ]
+  });
+  puzzles.update(0.05, []);
+  const moved = 100 - puzzles.objectPositions.get('relic').x;
+  assert.ok(moved > 0 && moved <= 16.000001, 'combined object displacement is capped once per simulation tick');
+});
+
+test('gravity-driven pushables stop at solid and one-way platforms', () => {
+  const make = (x, y, field, platforms) => {
+    const puzzles = new PuzzleSystem();
+    puzzles.start({
+      id: 'gravity-platform-collision-test',
+      devices: [
+        { id: 'rune', type: 'polarity', x: field.x, y: field.y, initial: 2 },
+        { id: 'relic', type: 'move', x, y, positions: 2, pushable: true, magnetic: true, w: 20, h: 20,
+          bounds: { minX: 20, maxX: 280, minY: 10, maxY: 180 }, stops: [{ x, y }, { x: 260, y: 160 }] }
+      ],
+      magneticFields: [{ id: 'gravity-relic', controllerDeviceId: 'rune', x: field.x, y: field.y, radius: 220, strength: 500, stopRadius: 12, objectIds: ['relic'] }]
+    });
+    puzzles.update(0.05, [], null, [], platforms);
+    return puzzles.objectPositions.get('relic');
+  };
+  const solid = make(160, 50, { x: 220, y: 50 }, [{ x: 100, y: 0, w: 50, h: 100 }]);
+  assert.equal(solid.x, 160, 'repulsion cannot push the relic through a solid wall');
+  const oneWay = make(100, 20, { x: 100, y: 0 }, [{ x: 0, y: 40, w: 200, h: 10, oneWay: true }]);
+  assert.equal(oneWay.y, 30, 'downward gravity motion lands on a one-way platform');
+});
+
 test('Nordic campaign levels author player-directed gravity behind their rune and route prerequisites', () => {
   for (const [level, controller, prerequisite] of [
     [19, 'fjord-gravity-anchor', 'tide-rune'],
@@ -1943,8 +2032,54 @@ test('Nordic campaign levels author player-directed gravity behind their rune an
     assert.deepEqual(field.objectIds, []);
     assert.equal(field.when.deviceId, prerequisite);
   }
+
+  const yggdrasil = PUZZLE_LEVELS[20];
+  assert.ok(yggdrasil.devices.some(item => item.id === 'yggdrasil-repel-anchor' && item.type === 'polarity'));
+  assert.ok(yggdrasil.magneticFields.some(field => field.objectIds.includes('west-root-weight') && field.controllerDeviceId === 'yggdrasil-gravity-anchor'));
+  assert.ok(yggdrasil.magneticFields.some(field => field.objectIds.includes('east-root-weight') && field.controllerDeviceId === 'yggdrasil-repel-anchor'));
+  assert.ok(yggdrasil.required.some(item => item.deviceId === 'yggdrasil-gravity-anchor' && item.value === 1));
+  assert.ok(yggdrasil.required.some(item => item.deviceId === 'yggdrasil-repel-anchor' && item.value === 2));
+
+  const ragnarok = PUZZLE_LEVELS[21];
+  assert.ok(ragnarok.magneticFields.some(field => field.objectIds.includes('root-anchor')));
+  assert.ok(ragnarok.required.some(item => item.deviceId === 'ragnarok-gravity-anchor' && item.value === 1));
 });
 
+
+test('Nordic gravity wells route the authored root weights into their own cradles', () => {
+  const roots = harness(PUZZLE_LEVELS[20]);
+  roots.puzzles.states.set('root-current-valve', true);
+  roots.puzzles.states.set('hidden-root-rune-b', true);
+  roots.puzzles.states.set('yggdrasil-gravity-anchor', 1);
+  roots.puzzles.states.set('yggdrasil-repel-anchor', 2);
+  for (let frame = 0; frame < 240; frame += 1) {
+    roots.puzzles.update(0.05, [], null, [], []);
+    if (roots.puzzles.states.get('west-root-plate') && roots.puzzles.states.get('east-root-plate')) break;
+  }
+  assert.equal(roots.puzzles.states.get('west-root-weight'), 1);
+  assert.equal(roots.puzzles.states.get('west-root-plate'), true);
+  assert.equal(roots.puzzles.states.get('east-root-weight'), 1);
+  assert.equal(roots.puzzles.states.get('east-root-plate'), true);
+
+  const savedRoots = roots.puzzles.serialize();
+  const resumedRoots = new PuzzleSystem();
+  resumedRoots.start(PUZZLE_LEVELS[20]);
+  assert.equal(resumedRoots.restore(savedRoots), true);
+  assert.equal(resumedRoots.states.get('yggdrasil-gravity-anchor'), 1);
+  assert.equal(resumedRoots.states.get('yggdrasil-repel-anchor'), 2);
+  assert.deepEqual(resumedRoots.objectPositions.get('west-root-weight'), roots.puzzles.objectPositions.get('west-root-weight'));
+  assert.deepEqual(resumedRoots.objectPositions.get('east-root-weight'), roots.puzzles.objectPositions.get('east-root-weight'));
+
+  const sanctum = harness(PUZZLE_LEVELS[21]);
+  sanctum.puzzles.states.set('root-valve', true);
+  sanctum.puzzles.states.set('ragnarok-gravity-anchor', 1);
+  for (let frame = 0; frame < 240; frame += 1) {
+    sanctum.puzzles.update(0.05, [], null, [], []);
+    if (sanctum.puzzles.states.get('root-cradle')) break;
+  }
+  assert.equal(sanctum.puzzles.states.get('root-anchor'), 1);
+  assert.equal(sanctum.puzzles.states.get('root-cradle'), true);
+});
 
 test('thermal fields drive external devices with separate activation and release thresholds', () => {
   const events = [];

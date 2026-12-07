@@ -1266,7 +1266,7 @@ export class PuzzleSystem {
     this.#applyCurrents(dt, actors);
     this.#applyWaterVolumes(dt, actors);
     this.#applyPressureFields(dt, actors);
-    this.#applyMagneticFields(dt, actors);
+    this.#applyMagneticFields(dt, actors, collisionRects);
     this.#applyPressureObjectForces(dt);
     this.#applyWaterObjectForces(dt);
     this.#updateIceFloes(dt, actors, collisionRects);
@@ -2373,25 +2373,39 @@ export class PuzzleSystem {
     }
   }
 
-  #applyMagneticFields(dt, actors = []) {
+  #applyMagneticFields(dt, actors = [], collisionRects = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    if (step <= 0) return;
+
+    // Sum every active field before applying it. This makes overlapping wells
+    // independent of iteration order and gives them one shared acceleration cap.
+    const playerForces = new Map();
+    const objectDisplacements = new Map();
+    for (const actor of actors) {
+      if (actor.player && actor.player.alive !== false) playerForces.set(actor.player, { x: 0, y: 0 });
+    }
+
+    const solids = (collisionRects ?? []).filter(rect =>
+      rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) &&
+      rect.w > 0 && rect.h > 0
+    );
+
     for (const field of this.magneticFields ?? []) {
       if (!this.#conditionMet(field.when)) continue;
       const polarity = this.states.get(field.controllerDeviceId);
       if (polarity !== 1 && polarity !== 2) continue;
 
       if (field.affectsPlayers === true) {
-        for (const actor of actors) {
-          const player = actor.player;
-          if (!player) continue;
+        for (const [player, force] of playerForces) {
           const dx = field.x - (player.x + player.width / 2);
           const dy = field.y - (player.y + player.height / 2);
           const distanceToField = Math.hypot(dx, dy);
           if (distanceToField <= (field.stopRadius ?? 18) || distanceToField >= field.radius) continue;
           const falloff = 1 - distanceToField / field.radius;
           const direction = polarity === 1 ? 1 : -1;
-          const acceleration = field.strength * falloff * dt * direction;
-          player.vx = Math.max(-300, Math.min(300, player.vx + dx / distanceToField * acceleration));
-          player.vy = Math.max(-260, Math.min(260, player.vy + dy / distanceToField * acceleration));
+          const acceleration = field.strength * falloff * direction;
+          force.x += dx / distanceToField * acceleration;
+          force.y += dy / distanceToField * acceleration;
         }
       }
 
@@ -2401,28 +2415,95 @@ export class PuzzleSystem {
         const position = this.objectPositions.get(id);
         if (!position) continue;
 
-        const dx = position.x - field.x;
-        const dy = position.y - field.y;
+        const dx = field.x - position.x;
+        const dy = field.y - position.y;
         const distanceToField = Math.hypot(dx, dy);
         if (distanceToField <= 1 || distanceToField >= field.radius) continue;
 
         const falloff = 1 - distanceToField / field.radius;
-        const travel = field.strength * falloff * dt;
-        const direction = polarity === 1 ? -1 : 1;
+        const travel = Math.min(field.strength * falloff * step, 16);
+        const direction = polarity === 1 ? 1 : -1;
         const amount = polarity === 1
           ? Math.min(travel, Math.max(0, distanceToField - (field.stopRadius ?? 18)))
           : travel;
         if (amount <= 0) continue;
 
-        const bounds = item.bounds ?? {
-          minX: item.x - 280, maxX: item.x + 420,
-          minY: item.y - 100, maxY: item.y + 100
-        };
-        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + dx / distanceToField * amount * direction));
-        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + dy / distanceToField * amount * direction));
-        this.#syncObjectState(item);
+        const displacement = objectDisplacements.get(id) ?? { item, x: 0, y: 0 };
+        displacement.x += dx / distanceToField * amount * direction;
+        displacement.y += dy / distanceToField * amount * direction;
+        objectDisplacements.set(id, displacement);
       }
     }
+
+    // Object fields also combine before movement, with a strict per-tick
+    // displacement cap so overlapping wells cannot accelerate a relic without bound.
+    for (const [id, displacement] of objectDisplacements) {
+      const item = displacement.item;
+      const position = this.objectPositions.get(id);
+      if (!item || !position) continue;
+      const magnitude = Math.hypot(displacement.x, displacement.y);
+      const scale = magnitude > 16 ? 16 / magnitude : 1;
+      const bounds = item.bounds ?? {
+        minX: item.x - 280, maxX: item.x + 420,
+        minY: item.y - 100, maxY: item.y + 100
+      };
+      this.#moveMagneticObject(
+        item, position, displacement.x * scale, displacement.y * scale,
+        bounds, solids
+      );
+      this.#syncObjectState(item);
+    }
+
+    const maxAcceleration = 260;
+    for (const [player, force] of playerForces) {
+      const magnitude = Math.hypot(force.x, force.y);
+      const scale = magnitude > maxAcceleration ? maxAcceleration / magnitude : 1;
+      player.vx = Math.max(-300, Math.min(300, player.vx + force.x * scale * step));
+      player.vy = Math.max(-260, Math.min(260, player.vy + force.y * scale * step));
+    }
+  }
+
+  #moveMagneticObject(item, position, dx, dy, bounds, solids) {
+    const halfWidth = (item.w ?? 48) / 2;
+    const halfHeight = (item.h ?? 38) / 2;
+    const moveAxis = (axis, delta) => {
+      if (!delta) return;
+      const steps = Math.max(1, Math.ceil(Math.abs(delta) / 8));
+      const increment = delta / steps;
+      for (let index = 0; index < steps; index += 1) {
+        const previous = position[axis];
+        const next = previous + increment;
+        const nextX = axis === 'x' ? next : position.x;
+        const nextY = axis === 'y' ? next : position.y;
+        if (nextX < bounds.minX || nextX > bounds.maxX ||
+            nextY < bounds.minY || nextY > bounds.maxY) break;
+
+        const left = nextX - halfWidth, right = nextX + halfWidth;
+        const top = nextY - halfHeight, bottom = nextY + halfHeight;
+        const oldBottom = position.y + halfHeight;
+        const blocker = solids.find(rect => {
+          const overlapsX = right > rect.x && left < rect.x + rect.w;
+          if (!overlapsX) return false;
+          if (rect.oneWay) {
+            return axis === 'y' && increment > 0 && oldBottom <= rect.y && bottom >= rect.y;
+          }
+          return bottom > rect.y && top < rect.y + rect.h;
+        });
+        if (blocker) {
+          if (axis === 'y' && increment > 0 && oldBottom <= blocker.y) position.y = blocker.y - halfHeight;
+          else if (axis === 'y' && increment < 0 && position.y - halfHeight >= blocker.y + blocker.h) {
+            position.y = blocker.y + blocker.h + halfHeight;
+          }
+          break;
+        }
+        position[axis] = next;
+      }
+    };
+
+    // Resolve each axis separately and in small deterministic steps. One-way
+    // platforms only stop downward crossings; solid platforms block all sides.
+    moveAxis('x', dx);
+    moveAxis('y', dy);
   }
 
   #updatePressurePlates(actors, dt, sensorEnemies = []) {
@@ -2920,7 +3001,7 @@ export class PuzzleSystem {
       ctx.font = 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
-        !conditionActive || polarity === 0 ? 'MAGNETIC FIELD OFF' : polarity === 1 ? 'ATTRACT' : 'REPEL',
+        !conditionActive || polarity === 0 ? (field.affectsPlayers === true ? 'GRAVITY WELL OFF' : 'MAGNETIC FIELD OFF') : polarity === 1 ? 'ATTRACT' : 'REPEL',
         field.x, field.y - field.radius - 12
       );
       ctx.restore();

@@ -31,27 +31,27 @@ Use the existing Interact action on a data-authored rune anchor to cycle its pol
 
 The device's saved state is the polarity. The field itself is derived from that device state and its authored definition; transient velocity/force accumulators must not be persisted.
 
-### Data contract (proposed)
+### Data contract
 
-Each level may define a bounded list of gravity fields. A field should identify:
+Each level may define a bounded list of gravity fields. A field identifies:
 - stable `id` and `controllerDeviceId`
 - world-space centre (`x`, `y`) and influence `radius`
 - maximum `strength` and a documented radial falloff curve
 - optional activation prerequisites (`when`)
-- explicit `objectIds` allowlist for eligible pushable puzzle devices
-- player participation policy (enabled by default, with a way to opt out for a field)
-- safe force/velocity limits and optional inner dead-zone to avoid singular forces at the centre
+- explicit `objectIds` allowlist for eligible pushable puzzle devices (`pushable: true`, `magnetic: true`)
+- optional `affectsPlayers: true` participation; player fields use the same radial falloff and polarity but do not persist velocity
+- a bounded inner stop radius; player acceleration is combined across active fields and capped before being applied
 
-Only objects explicitly marked `gravityReactive: true` and listed by the field may be moved. A gravity field must never move arbitrary scenery, enemies or unrelated puzzle objects.
+Only objects explicitly marked `pushable: true` and `magnetic: true`, and listed by the field, may be moved. A gravity field must never move arbitrary scenery, enemies or unrelated puzzle objects.
 
 ### Force and collision rules
 
 - Apply forces in the shared puzzle/world simulation step, not through level-specific branches.
 - Use deterministic radial vectors and bounded falloff; clamp acceleration and resulting velocity.
 - Respect each pushable object's authored movement bounds and existing stop/plate semantics.
-- Do not tunnel through platforms. Reuse a collision-aware movement path if the runtime exposes one; otherwise keep gravity-driven object displacement conservative and document any remaining limitation.
-- Co-op players are evaluated independently. A field must not pull a player through solid geometry or outside the level's recovery bounds.
-- Opposing/overlapping fields need a deterministic combination rule and a strict total-force cap.
+- Gravity-driven objects move in bounded substeps with axis-separated collision against solid platforms; one-way platforms stop downward crossings. Objects retain their authored movement bounds and linked-stop state.
+- Player acceleration is applied to each actor independently before the normal player physics/collision step. The player movement system resolves solid and one-way platform contact and retains level bounds.
+- Overlapping player fields are summed per actor and share a strict total-acceleration cap; overlapping object fields are summed per target and share a 16-unit per-tick displacement cap.
 - Inactive fields apply no force. Prerequisite changes take effect in the same simulation tick.
 
 ### Feedback and recovery
@@ -60,7 +60,7 @@ Only objects explicitly marked `gravityReactive: true` and listed by the field m
 - Show a restrained field boundary or directional rune particles while active, with a clear centre marker.
 - Add a short contextual interaction hint for polarity changes and blocked prerequisites.
 - Respawn and level transitions clear transient field velocity. Device polarity and object positions follow the existing validated puzzle snapshot policy.
-- Avoid persistent player acceleration after leaving a field; damp field-derived velocity in a bounded, predictable way.
+- Avoid persistent player acceleration after leaving a field; the existing swim controls counter-steer and the normal water-drag step damps velocity when no direction is held.
 
 ## Level-by-level composition
 
@@ -76,10 +76,10 @@ The existing gate mirror and prism remain the final route gate. Any gravity devi
 
 ### Level 20 — Roots of Yggdrasil
 
-Use gravity as a precision object-routing mechanic that complements, rather than duplicates, the two current-driven root weights:
-- add two distinct rune anchors with separate influence zones;
-- use one to draw an explicitly gravity-reactive root seed/weight toward its linked cradle;
-- use the second with repel polarity to redirect a second marked relic along a bounded route;
+Use gravity as a precision object-routing mechanic that complements the two current-assisted root weights:
+- the existing World Tree anchor also pulls the western, explicitly magnetic root weight toward its linked cradle;
+- a second rune anchor uses repel polarity to redirect the eastern magnetic root weight along its bounded route;
+- both weights retain their exact one-to-one linked cradles and the currents remain a complementary assist;
 - retain one-to-one linked plates so the two objects cannot satisfy the wrong cradle;
 - keep the hidden rune sequence and World Tree mirror/prism as the capstone.
 
@@ -89,11 +89,11 @@ Do not make one field responsible for both objects unless the authored allowlist
 
 Combine the mechanic vocabulary of the campaign in a final, readable test:
 - the existing rune sequence opens access to the World Root current;
-- a gravity-controlled root anchor is seated before the sanctum wheel can be aligned;
-- a second field may create a safe traversal window or interrupt the Frost Jötunn's attack telegraph only if a dedicated boss hook is implemented and tested;
+- the existing sanctum gravity anchor pulls the final magnetic root weight into its linked cradle before the wheel can be aligned;
+- the guardian's separate rune-heart station remains the encounter vulnerability control; gravity does not interrupt boss attacks;
 - preserve the hidden aurora seal and actual traced light path to the sanctum prism.
 
-The guardian's current sonar weak-point window remains intact unless a separate boss-station/phase feature is designed and verified. Do not claim gravity interrupts boss attacks until that integration exists.
+The recovery-gated guardian station remains the encounter vulnerability control. Gravity does not interrupt boss attacks.
 
 ## Bonus campaign extension — The Seven Echoes
 
@@ -110,30 +110,30 @@ The gravity-well vocabulary continues into the secret bonus campaign so the Zone
 | 7 — Ragnarök | Draw the last world-root anchor into its cradle | Attract | Enabled by the final world-root valve |
 | Finale — The Convergence | Draw the final realm shard into balance | Attract | Opens after the third realm fragment |
 
-The current implementation reuses the established polarity-controller / magnetic-field runtime contract: a controller cycles dormant, attract and repel; each field has a bounded radius and strength, a single explicit allowlist of magnetic pushables, and any authored prerequisite. The bonus-stage puzzle requires the intended attract or repel state and the linked object/cradle state. Field motion is bounded by the object's authored movement limits. It does not alter global player gravity, move enemies, or interrupt guardian attacks.
+The runtime uses a shared polarity-controller / magnetic-field contract in the Nordic campaign and bonus stages. Controllers cycle dormant, attract and repel. Player fields apply bounded radial acceleration to each player independently; overlapping fields are combined under a total acceleration cap and normal player physics resolves platform contact. Object fields affect only explicitly allowlisted magnetic pushables, move in conservative collision-aware substeps, stop on solid geometry and downward one-way-platform crossings, and respect authored bounds and linked cradle state. Field prerequisites are evaluated every simulation tick. Polarity and object positions use the existing validated puzzle snapshot; player and object force accumulators are transient.
 
-This is an object-routing implementation of the gravity-well mechanic. Player-directed gravity, collision-aware movement of gravity-driven objects against arbitrary platform geometry, and boss interaction are not silently implied by these bonus-stage additions; they remain separate runtime work and acceptance gates.
+The Seven Echoes and The Convergence continue to use object-routing fields. Gravity does not affect enemies, companions or projectiles, and does not interrupt guardian attacks. Level 21's existing recovery-gated guardian station remains the encounter vulnerability control.
 
 ## Implementation sequence
 
 1. **Design and data audit:** confirm current Level 19–21 device IDs, platform geometry, light networks, save semantics and existing interaction limits. Keep this brief authoritative.
-2. **Runtime contract:** validate gravity field definitions and controller references; add deterministic field evaluation, allowlisted target handling, bounded force and transient-state reset.
-3. **Visual feedback:** render anchor polarity and active field cues in the existing puzzle renderer.
-4. **Level composition:** add the gravity tutorial and object routes to Levels 19–21, then extend the mechanic through all seven Echo Trials and the Convergence finale without breaking their bespoke required chains.
-5. **Persistence and recovery:** test controller/object snapshot round trips, legacy snapshots, level reset and respawn.
-6. **Verification:** add focused force/validation/co-op/collision tests and three-level integration coverage; run `npm test`, `npm run check`, and `npm run build` from `src/`. Browser playtesting remains a separate acceptance gate.
+2. **Runtime contract — implemented:** validate field definitions and controller references; combine bounded player forces; move allowlisted objects with deterministic platform-aware substeps; reset transient force state on restore.
+3. **Visual feedback — implemented:** render polarity glyph labels, active field boundaries and directional flow cues.
+4. **Level composition — implemented:** Levels 19–21 use gated player wells; Level 20 routes both root weights with distinct attract/repel anchors; Level 21 draws the final root anchor into its cradle. All seven Echo Trials and The Convergence retain their object-routing fields.
+5. **Persistence and recovery — implemented:** polarity and object positions use puzzle snapshots; velocities/force accumulators are transient.
+6. **Verification — pending:** run focused and full tests, `npm run check`, and `npm run build` from `src/`; then complete solo/co-op browser playthroughs of the Nordic levels and bonus stages.
 
 ## Acceptance criteria
 
 - Invalid, duplicate or dangling field definitions are rejected safely.
 - Dormant fields have no effect; attract and repel directions are correct at multiple positions.
 - Falloff is bounded and deterministic at the centre, edge and outside the radius.
-- Only allowlisted `gravityReactive` pushables move, and they remain within authored bounds.
-- Platforms remain solid; field forces cannot tunnel players or objects through collision geometry.
-- Overlapping fields obey a deterministic force cap.
+- Only allowlisted `pushable: true`, `magnetic: true` objects move, and they remain within authored bounds.
+- Solid platforms and downward one-way-platform crossings block gravity-driven objects; player collision remains owned by normal player physics.
+- Overlapping player fields combine deterministically under a total acceleration cap.
 - Co-op players receive independent, consistent forces.
 - Polarity and object positions restore correctly; transient velocities do not survive a restore.
-- Levels 19, 20 and 21 preserve their existing rune, linked-cradle, light-network and boss-unlock requirements.
+- Levels 19, 20 and 21 preserve their rune, linked-cradle, light-network and boss-unlock requirements; Level 20 requires both distinct root-field polarities and Level 21 requires the final attract anchor.
 - All seven Echo Trials and the Convergence finale contain a validated polarity anchor, bounded field, explicitly magnetic target and linked cradle; each stage requires its intended attract/repel state.
 - Automated tests, syntax checks and build pass; browser traversal and visual feedback are reviewed separately.
 
@@ -143,4 +143,4 @@ This is an object-routing implementation of the gravity-well mechanic. Player-di
 - General rigid-body simulation, stacking, mass simulation or arbitrary scenery physics.
 - Moving enemies or companions with gravity by default.
 - Dynamic water levels or a physical orbital simulation.
-- Boss telegraph interruption without a dedicated, tested encounter contract.
+- Boss telegraph interruption; the existing guardian station remains the separate, recovery-gated vulnerability mechanism.

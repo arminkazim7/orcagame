@@ -97,8 +97,8 @@ The main campaign has 21 individually authored levels. Each entry lists the requ
 | 17 | **Black Smoker Fields** | Reveal the smoker receiver, align two baffles and use the repeating surge/quiet cycle to settle the basalt core before activating the regulator. | Enter a safe pocket during the repeating long lull to find a trench record and collectible. |
 | 18 | **Abyssal Engine** | Restart the Intake, Echo and Vent rings in any order to open the arena and face the Hadal Sovereign. | Restore a fourth low-power ring to open an observation chamber. |
 | 19 | **Rune Fjords** | Read the shoreline relief, reveal the sky rune with sonar, activate the shore, tide and sky runes in order, then align the fjord gate wheel. | Find the incomplete rune pattern on a side wall to locate a hidden collectible. |
-| 20 | **Roots of Yggdrasil** | Route two root weights into their cradles, reveal and activate the Rune Hollow runes, then align the World Tree mirror to light the root prism. | Aim the mirror at a secondary beam segment to reveal a side-root collectible and story detail. |
-| 21 | **Ragnarok Sanctum** | Complete the three fjord runes, seat the World Root anchor, align the sanctum prism and activate the aurora seal to open the gate and face the Frost Jötunn. | Align a non-required beam to reveal a fourth seal fragment. In co-op, the optional duet cache uses dawn/dusk runes; solo play has a shared release switch. |
+| 20 | **Roots of Yggdrasil** | Set the western gravity rune to attract and the eastern rune to repel, route both root weights into their linked cradles, reveal and activate the Rune Hollow runes, then align the World Tree mirror to light the root prism. | Aim the mirror at a secondary beam segment to reveal a side-root collectible and story detail. |
+| 21 | **Ragnarok Sanctum** | Complete the three fjord runes, set the sanctum gravity anchor to attract and draw the World Root into its linked cradle, align the sanctum prism and activate the aurora seal to open the gate and face the Frost Jötunn. | Align a non-required beam to reveal a fourth seal fragment. In co-op, the optional duet cache uses dawn/dusk runes; solo play has a shared release switch. |
 
 ### Reading the puzzle language
 
@@ -108,7 +108,7 @@ The campaign introduces mechanics gradually and then combines them in later leve
 - **Objects and light:** move marked puzzle objects, use linked cradles, rotate mirrors and follow the beam to its receiver.
 - **Sonar and echoes:** pulse sonar to reveal hidden devices and geometry; compare echo responses and use marked relays.
 - **Sequences and environmental routing:** observe visual clues, activate runes or bells in order, and redirect currents or vent lanes.
-- **Gravity wells in the bonus campaign:** interact with a rune anchor to cycle its state: **○ dormant**, **+ attract**, or **− repel**. Select the polarity shown for the marked target. Bonus-stage fields affect only their assigned puzzle object and remain inactive until the stage's prerequisite is met.
+- **Gravity wells in Nordic Realms and the bonus campaign:** interact with a rune anchor to cycle its state: **○ dormant**, **+ attract**, or **− repel**. In Levels 19–21, gated fields pull or repel the orca and route only their marked root weights; in bonus stages, fields move only their assigned puzzle object. Select the polarity shown for the target. Fields remain inactive until their authored prerequisite is met, and solid platforms still block gravity-driven objects.
 
 If a mechanism does not respond, look for a nearby clue, a missing prerequisite or a linked object that has not reached its marked cradle. Puzzle progress is designed to be readable from changes in the environment.
 
