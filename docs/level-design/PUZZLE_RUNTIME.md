@@ -147,7 +147,7 @@ The solver permits abstract travel between devices, so it only proves that the a
 
 ## F-07 daily Tide Trials
 
-The Tide Trials menu generates three offline challenges from the UTC date. The daily seed is stable across timezones; Easy, Medium and Hard use deterministic template variants themed across the seven realms. Each generated configuration is a normal PuzzleSystem definition and is solved by the same bounded PuzzleSolver used for authored-catalogue regression coverage.
+The Tide Trials main-menu screen generates three offline challenges from the UTC date. The daily seed is stable across timezones; Easy, Medium and Hard use deterministic template variants themed across the seven realms. Each generated configuration is a normal PuzzleSystem definition and is solved by the same bounded PuzzleSolver used for authored-catalogue regression coverage.
 
 The generator rejects candidates that fail layout validation or fall outside the tier's solver-action interval. The fixed arena validator checks dimensions, device IDs and bounds, device/platform and device/hazard intersections, unintended device overlaps, required/sequence references, safe spawn/exit positions and supporting platforms. The current templates author no hazards. Share codes encode a version, unsigned seed and tier and recreate the same challenge without a server.
 
