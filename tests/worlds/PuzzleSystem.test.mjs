@@ -2342,9 +2342,11 @@ test('puzzle restore clears transient whistle edges, cooldowns and call waves', 
   const h = harness(config);
   h.controls.callWhistle = true;
   h.controls.callPulse = true;
+  h.controls.callContact = true;
   h.tick();
   assert.equal(h.puzzles.callWaves.length, 1);
   assert.equal(h.puzzles.callPulseHeld.size, 1);
+  assert.equal(h.puzzles.callContactHeld.size, 1);
   assert.equal(h.puzzles.callCooldowns.has(0), true);
   const saved = h.puzzles.serialize();
 
@@ -2354,6 +2356,7 @@ test('puzzle restore clears transient whistle edges, cooldowns and call waves', 
   assert.equal(h.puzzles.callResponseCooldowns.size, 0);
   assert.equal(h.puzzles.callWhistleHeld.size, 0);
   assert.equal(h.puzzles.callPulseHeld.size, 0);
+  assert.equal(h.puzzles.callContactHeld.size, 0);
 });
 
 
