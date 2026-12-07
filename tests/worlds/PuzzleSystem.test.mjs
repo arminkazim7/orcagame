@@ -2188,6 +2188,13 @@ test('whistle calls emit per-player events and activate a nearby resonant listen
   });
   h.player.x = 100;
   h.player.y = 0;
+  h.controls.interact = true;
+  h.tick();
+  h.controls.interact = false;
+  h.tick();
+  assert.equal(h.puzzles.states.get('garden-crystal'), false,
+    'a resonant listener cannot be activated with the ordinary interact action');
+
   h.controls.callWhistle = true;
   h.tick();
 
@@ -2195,7 +2202,8 @@ test('whistle calls emit per-player events and activate a nearby resonant listen
   assert.equal(h.puzzles.isComplete(), true);
   assert.equal(h.puzzles.callWaves.length, 1, 'a visible expanding call ring is created');
   assert.ok(h.events.some(event => event.name === 'player.call' &&
-    event.payload.call === 'whistle' && event.payload.playerIndex === 0));
+    event.payload.call === 'whistle' && event.payload.playerIndex === 0 &&
+    event.payload.x === h.player.x + h.player.width / 2));
   assert.ok(h.events.some(event => event.name === 'puzzle.callResponse' &&
     event.payload.deviceId === 'garden-crystal'));
   assert.ok(h.events.some(event => event.name === 'puzzle.deviceChanged' &&
