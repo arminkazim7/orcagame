@@ -129,15 +129,25 @@ export function validateTideTrialLayout(config, layout) {
       }
     }
   }
-  for (const entry of [['start', layout.start], ['exit', layout.exit]]) {
-    const label = entry[0], point = entry[1];
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y) ||
-        point.x < 24 || point.x > layout.width - 24 || point.y < 24 || point.y > layout.height - 24) {
-      errors.push(label + ' position is outside the playfield');
-    }
-    if (layout.hazards.some(hazard => overlaps({ x: point.x - 18, y: point.y - 16, w: 36, h: 32 }, hazard))) {
-      errors.push(label + ' position intersects a hazard');
-    }
+  const startRect = { x: layout.start.x, y: layout.start.y - 12, w: 56, h: 54 };
+  const exitRect = { x: layout.exit.x, y: layout.exit.y, w: layout.exit.w ?? 36, h: layout.exit.h ?? 52 };
+  if (![layout.start.x, layout.start.y].every(Number.isFinite) ||
+      startRect.x < 0 || startRect.y < 0 || startRect.x + startRect.w > layout.width ||
+      startRect.y + startRect.h > layout.height) {
+    errors.push('Start position is outside the playfield');
+  }
+  if (![exitRect.x, exitRect.y, exitRect.w, exitRect.h].every(Number.isFinite) ||
+      exitRect.w <= 0 || exitRect.h <= 0 || exitRect.x < 0 || exitRect.y < 0 ||
+      exitRect.x + exitRect.w > layout.width || exitRect.y + exitRect.h > layout.height) {
+    errors.push('Exit position is outside the playfield');
+  }
+  if (layout.hazards.some(hazard => overlaps(startRect, hazard))) errors.push('Start position intersects a hazard');
+  if (layout.hazards.some(hazard => overlaps(exitRect, hazard))) errors.push('Exit position intersects a hazard');
+  if (config.devices.some(device => overlaps(rectForDevice(device), startRect))) {
+    errors.push('A puzzle device overlaps the player start');
+  }
+  if (config.devices.some(device => overlaps(rectForDevice(device), exitRect))) {
+    errors.push('A puzzle device overlaps the exit');
   }
   if (Math.abs(layout.exit.x - layout.start.x) < 400) errors.push('Start and exit must be meaningfully separated');
   if (!layout.platforms.some(p => layout.start.x >= p.x && layout.start.x <= p.x + p.w && Math.abs(layout.start.y + 24 - p.y) <= 48)) {
