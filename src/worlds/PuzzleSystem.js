@@ -687,6 +687,10 @@ export class PuzzleSystem {
       )) || (!hasListener && (item.callRadius != null || item.cooldownMs != null));
     });
     if (invalidCallListener) throw new TypeError(`Invalid call listener definition: ${invalidCallListener.id}`);
+    const invalidLightBlocker = this.devices.find(item =>
+      item.blocksLight != null && (typeof item.blocksLight !== 'boolean' || (item.blocksLight && !item.pushable))
+    );
+    if (invalidLightBlocker) throw new TypeError(`Invalid light-blocking device: ${invalidLightBlocker.id}`);
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     const schoolDefinitions = config?.schools ?? [];
     const schoolIds = new Set();
@@ -1179,6 +1183,16 @@ export class PuzzleSystem {
     if (!this.config) return { solved: 0, total: 0 };
     const required = this.config.required ?? [];
     return { solved: required.filter(item => this.states.get(item.deviceId) === item.value).length, total: required.length };
+  }
+
+  /** World-space rectangles for pushable devices explicitly authored to cast light shadows. */
+  getLightOccluders() {
+    return this.devices.filter(item => item.pushable && item.blocksLight === true).flatMap(item => {
+      const position = this.objectPositions.get(item.id);
+      if (!position) return [];
+      const w = item.w ?? 48, h = item.h ?? 38;
+      return [{ id: item.id, x: position.x - w / 2, y: position.y - h / 2, w, h, blocksLight: true }];
+    });
   }
 
   update(dt, actors = [], bossState = null, sensorEnemies = [], collisionRects = []) {

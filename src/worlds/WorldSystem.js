@@ -62,6 +62,7 @@ export class WorldSystem {
     this.puzzleGrowthStates = new Map();
     this.puzzleGrowthPlatforms = new Map();
     this.lightMirrorStates = null;
+    this.lightBlockerSignature = null;
     this.#refreshSlotCaches();
     this.unsubscribers = [
       events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
@@ -322,6 +323,7 @@ export class WorldSystem {
     this.#syncPuzzleGates();
     this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
     this.lightMirrorStates = null;
+    this.lightBlockerSignature = null;
     this.collectibleState = new Set();
     this.completed = false;
     this.bossEncounterStarted = false;
@@ -427,7 +429,7 @@ export class WorldSystem {
     if (level.boss) this.encounters.updateBoss(dt, world);
 
     for (const slot of this.slots) {
-      this.#applyHazards(slot, level);
+      this.#applyHazards(slot, level, lightResult);
       this.#checkVoidFall(slot);
       this.#blockAtEnemies(slot.player);
       this.#collectItems(slot, level);
@@ -493,7 +495,10 @@ export class WorldSystem {
 
   #updateLightBeams() {
     const mirrors = this.lightBeams.network?.mirrors ?? [];
-    let changed = this.lightMirrorStates === null || this.lightMirrorStates.length !== mirrors.length;
+    const blockers = this.puzzles.getLightOccluders();
+    const blockerSignature = blockers.map(item => `${item.id}:${item.x}:${item.y}:${item.w}:${item.h}`).join('|');
+    let changed = this.lightMirrorStates === null || this.lightMirrorStates.length !== mirrors.length ||
+      blockerSignature !== this.lightBlockerSignature;
     if (!changed) {
       for (let index = 0; index < mirrors.length; index += 1) {
         if (this.lightMirrorStates[index] !== this.puzzles.states.get(mirrors[index].deviceId)) {
@@ -504,18 +509,27 @@ export class WorldSystem {
     }
     if (!changed) return this.lightBeams.result;
 
-    const result = this.lightBeams.update(this.puzzles.states);
+    const result = this.lightBeams.update(this.puzzles.states, blockers);
     this.lightMirrorStates = mirrors.map(mirror => this.puzzles.states.get(mirror.deviceId));
+    this.lightBlockerSignature = blockerSignature;
     return result;
   }
 
   // Authored hazards deal ordinary combat damage through the shared event bus.
-  #applyHazards(slot, level) {
+  #applyHazards(slot, level, lightResult = this.lightBeams.result) {
     const { player } = slot;
     for (const hazard of level.hazards ?? []) {
       if (player.invulnerabilityMs > 0 || !intersects(this.#playerBounds(player), hazard)) continue;
       if (player.takeDamage({ emitEvent: false, source: 'hazard' })) {
         this.events.emit('player.damaged', { amount: 1, source: 'hazard', hazardId: hazard.id, playerIndex: slot.index, applied: true });
+      }
+      break;
+    }
+    if (player.invulnerabilityMs > 0) return;
+    for (const contact of this.lightBeams.getHazardContacts(this.#playerBounds(player))) {
+      if (player.takeDamage({ emitEvent: false, source: 'sentinel-beam' })) {
+        this.events.emit('player.damaged', { amount: 1, source: 'sentinel-beam',
+          hazardId: contact.id, playerIndex: slot.index, applied: true });
       }
       break;
     }
