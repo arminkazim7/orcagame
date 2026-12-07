@@ -59,7 +59,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-01 Orca Voice (call and response)
 
-**Status (2026-12-07).** In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) implements the first whistle slice: C / Numpad * input, `player.call`, bounded visual call waves, synthesized whistle audio, validated resonant listeners and an optional Level 2 crystal response. Low pulse, contact call, school/companion attraction and harmony are not implemented yet.
+**Status (2026-12-07).** In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) implements the first whistle slice and the next low-pulse input slice: C / Numpad * whistle, V / Numpad + low pulse, `player.call`, shape-coded bounded call waves, synthesized call audio, validated resonant listeners and an optional Level 2 crystal response. Contact call, school/companion attraction and harmony are not implemented yet.
 
 **Summary.** The player can sing short calls. Devices, creatures and some enemies respond to them, and in co-op two players can harmonize.
 
