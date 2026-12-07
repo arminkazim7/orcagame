@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AudioManager, audioTrackIds, audioSoundIds } from '../../src/audio/AudioManager.js';
+import { BONUS_MOTIFS } from '../../src/audio/level-motifs.js';
+import { BONUS_PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
@@ -243,7 +245,14 @@ test('seven Echo adaptive motifs map to each bonus puzzle with bounded note and 
   for (const [indexKey, motif] of Object.entries(BONUS_MOTIFS)) {
     assert.match(motif.label, /^Echo [1-7] remix$/);
     assert.ok(motif.notes.length > 0 && motif.notes.length <= 16);
+    assert.equal(motif.notes.length, BONUS_PUZZLE_LEVELS[Number(indexKey)].required.length);
+    assert.equal(motif.puzzleId, BONUS_PUZZLE_LEVELS[Number(indexKey)].id);
     assert.ok(motif.completion.length > 0 && motif.completion.length <= 4);
+    for (const note of motif.notes) {
+      const target = BONUS_PUZZLE_LEVELS[Number(indexKey)].required.find(entry => entry.deviceId === note.deviceId);
+      assert.ok(target, `Echo ${indexKey} references a required device`);
+      assert.equal(note.value, target.value);
+    }
     for (const note of motif.notes) {
       assert.ok(typeof note.deviceId === 'string' && note.deviceId.length > 0);
       assert.ok(Number.isFinite(note.frequency) && note.frequency >= 300 && note.frequency <= 2200);
