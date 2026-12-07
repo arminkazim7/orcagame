@@ -149,27 +149,32 @@ export class AudioManager {
   }
 
   /** Rebuilds the active level's transient motif layers from authored puzzle state. */
-  setLevelMotif(level, solvedDeviceIds = []) {
+  setLevelMotif(level, solvedDeviceIds = [], { completed = false } = {}) {
     const definition = LEVEL_MOTIFS[level];
     if (!definition) { this.levelMotif = null; return false; }
     const allowed = new Set(definition.notes.map(note => note.deviceId));
     const solved = new Set((Array.isArray(solvedDeviceIds) ? solvedDeviceIds : [])
       .filter(id => allowed.has(id)));
-    this.levelMotif = { level, solved };
+    this.levelMotif = {
+      level, solved, completed: Boolean(completed),
+      cadencePlayed: Boolean(completed), pendingCompletion: false
+    };
     return true;
   }
 
   /** Resolve the active motif with a short authored cadence when its puzzle completes. */
   completeLevelMotif() {
-    const definition = LEVEL_MOTIFS[this.levelMotif?.level];
-    if (!definition || this.levelMotif.completed) return false;
+    const motifState = this.levelMotif;
+    const definition = LEVEL_MOTIFS[motifState?.level];
+    if (!definition || motifState.cadencePlayed) return false;
+    motifState.completed = true;
     this._ensureContext();
     if (!this.musicEnabled || this.paused || !this.context || this.context.state !== 'running') {
-      this.levelMotif.pendingCompletion = true;
+      motifState.pendingCompletion = true;
       return false;
     }
-    this.levelMotif.completed = true;
-    this.levelMotif.pendingCompletion = false;
+    motifState.pendingCompletion = false;
+    motifState.cadencePlayed = true;
     const beat = 60 / definition.bpm;
     const start = this.context.currentTime + 0.04;
     definition.completion.forEach((frequency, index) => {
@@ -202,17 +207,17 @@ export class AudioManager {
     this.currentTrack = trackId;
     this.stepIndex = 0;
     const track = TRACKS[trackId] || TRACKS.gameplay;
-    const secondsPerBeat = 60 / track.bpm;
     this.nextStepTime = this.context.currentTime + 0.04;
     const scheduleAhead = 0.12;
     const tick = () => {
       if (!this.context || this.paused || !this.musicEnabled || this.currentTrack !== trackId) return;
       while (this.nextStepTime < this.context.currentTime + scheduleAhead) {
         const i = this.stepIndex % track.melody.length;
+        const motif = trackId === 'gameplay' ? this.levelMotif && LEVEL_MOTIFS[this.levelMotif.level] : null;
+        const secondsPerBeat = 60 / (motif?.bpm ?? track.bpm);
         this._tone(track.melody[i], this.nextStepTime, secondsPerBeat * 0.78, 'square', 0.12, this.musicGain);
         this._tone(track.bass[i], this.nextStepTime, secondsPerBeat * 0.9, 'triangle', 0.10, this.musicGain);
-        const motif = this.levelMotif && LEVEL_MOTIFS[this.levelMotif.level];
-        if (motif) motif.notes.forEach((note, noteIndex) => {
+        if (motif && this.levelMotif) motif.notes.forEach((note, noteIndex) => {
           if (this.levelMotif.solved.has(note.deviceId) && i % 8 === noteIndex) {
             this._tone(note.frequency, this.nextStepTime, secondsPerBeat * 0.42, 'sine', 0.045, this.musicGain);
           }
