@@ -441,3 +441,17 @@ test('Hadal Depths levels author pressure bursts as distinct from their current 
   assert.equal(engine.pressureRelays?.length, 1);
   assert.equal(engine.pressureRelays[0].emitterId, engine.pressureEmitters[0].id);
 });
+
+
+test('Ragnarok Sanctum authors an optional co-op role secret with a solo fallback', () => {
+  const puzzle = createLevel(21).puzzle;
+  assert.equal(puzzle.cooperativeGroups.length, 1);
+  const group = puzzle.cooperativeGroups[0];
+  assert.deepEqual(group.roles.map(role => role.playerIndex), [0, 1]);
+  assert.ok(group.roles.every(role => puzzle.devices.some(device => device.id === role.plateId && device.type === 'plate')));
+  assert.ok(puzzle.devices.some(device => device.id === group.soloFallbackDeviceId && device.type === 'activate'));
+  assert.ok(puzzle.devices.some(device => device.id === group.outputDeviceId && device.external === true));
+  assert.equal(puzzle.required.some(item => item.deviceId === group.outputDeviceId), false,
+    'the optional role secret must not gate solo campaign completion');
+  assert.doesNotThrow(() => new PuzzleSystem().start(puzzle));
+});

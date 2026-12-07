@@ -1938,3 +1938,126 @@ test('thermal exposure clears when its authored field is switched off', () => {
   puzzle.update(1 / 60, [actor]);
   assert.equal(puzzle.thermalExposure.has('vent:0'), false);
 });
+
+
+test('cooperative puzzle roles require distinct player slots and release when a partner leaves', () => {
+  const config = {
+    id: 'cooperative-role-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'solo', type: 'activate', x: 125, y: 12 },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true, hidden: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      soloFallbackDeviceId: 'solo', outputDeviceId: 'cache'
+    }]
+  };
+  const h = harness(config);
+  h.player.x = 35;
+  const partner = { x: 185, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, fall: 0, input: { isDown: () => false } };
+
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'one player cannot occupy both distinct roles');
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'each player occupying their assigned plate activates the shared output');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeGroupActivated').length, 1);
+
+  partnerActor.fall = 500;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'a falling partner no longer occupies a role plate');
+  partnerActor.fall = 0;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'the role challenge reactivates when the partner recovers');
+
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'removing a co-op slot clears transient role occupancy');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeGroupReleased').length, 2);
+
+  partner.x = 185;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'rejoining restores the role challenge without stale occupancy');
+});
+
+test('cooperative role groups use a persistent solo fallback only when fewer players are active', () => {
+  const config = {
+    id: 'cooperative-solo-fallback-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, acceptPlayer: true },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, acceptPlayer: true },
+      { id: 'solo', type: 'activate', x: 125, y: 12 },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      soloFallbackDeviceId: 'solo', outputDeviceId: 'cache'
+    }]
+  };
+  const h = harness(config);
+  h.puzzles.states.set('solo', true);
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'solo fallback opens the optional shared output');
+  const saved = h.puzzles.serialize();
+
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  restored.restore(saved);
+  assert.equal(restored.states.get('cache'), false, 'role output is transient across restore');
+  restored.update(1 / 60, [h.actor]);
+  assert.equal(restored.states.get('cache'), true, 'the shared fallback switch persists and re-derives the output');
+
+  const partner = { x: 0, y: 0, width: 30, height: 24 };
+  restored.update(1 / 60, [h.actor, { index: 1, player: partner, input: { isDown: () => false } }]);
+  assert.equal(restored.states.get('cache'), false, 'two active players must perform the distinct role challenge');
+});
+
+test('cooperative role group definitions reject duplicate roles and invalid shared outputs', () => {
+  const base = {
+    id: 'invalid-cooperative-role-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, acceptPlayer: true },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, acceptPlayer: true },
+      { id: 'solo', type: 'activate', x: 125, y: 12 },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ]
+  };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base,
+    cooperativeGroups: [{ id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 0 }], outputDeviceId: 'cache' }]
+  }), /Invalid cooperative puzzle role group/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base,
+    cooperativeGroups: [{ id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'missing', playerIndex: 1 }], outputDeviceId: 'cache' }]
+  }), /Invalid cooperative puzzle role group/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base,
+    cooperativeGroups: [{ id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }], outputDeviceId: 'solo' }]
+  }), /Invalid cooperative puzzle role group/);
+});
+
+
+test('one player cannot satisfy two overlapping cooperative roles by occupying both plates', () => {
+  const h = harness({
+    id: 'cooperative-overlap-role-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'dusk', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      outputDeviceId: 'cache'
+    }]
+  });
+  h.player.x = 35;
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('dawn'), true);
+  assert.equal(h.puzzles.states.get('dusk'), true);
+  assert.equal(h.puzzles.states.get('cache'), false,
+    'the same slot occupying both role plates cannot impersonate the missing partner');
+});
