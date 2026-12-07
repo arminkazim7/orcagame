@@ -218,7 +218,7 @@
 
 /* Tide Trials daily challenge cards */
 .tide-trial-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
-.tide-trial-card{min-width:0;padding:16px;border:1px solid rgba(164,224,240,.3);border-radius:14px;background:rgba(5,35,58,.68)}
+.tide-trial-card{min-width:0;padding:16px;border:1px solid rgba(164,224,240,.3);border-top:3px solid var(--tide-accent,#9bd9e8);border-radius:14px;background:rgba(5,35,58,.68)}
 .tide-trial-card h2{margin:8px 0;font-size:1.15rem}
 .tide-trial-card p{line-height:1.45}
 .tide-trial-code{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;color:#d9f4ff}
