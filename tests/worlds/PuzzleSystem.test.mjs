@@ -2175,3 +2175,114 @@ test('one player cannot satisfy two overlapping cooperative roles by occupying b
   assert.equal(h.puzzles.states.get('cache'), false,
     'the same slot occupying both role plates cannot impersonate the missing partner');
 });
+
+
+test('whistle calls emit per-player events and activate a nearby resonant listener', () => {
+  const h = harness({
+    id: 'whistle-resonator-test',
+    devices: [{
+      id: 'garden-crystal', type: 'activate', x: 180, y: 12, resonant: true,
+      listensTo: ['whistle'], callRadius: 220, cooldownMs: 900
+    }],
+    required: [{ deviceId: 'garden-crystal', value: true }]
+  });
+  h.player.x = 100;
+  h.player.y = 0;
+  h.controls.callWhistle = true;
+  h.tick();
+
+  assert.equal(h.puzzles.states.get('garden-crystal'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.callWaves.length, 1, 'a visible expanding call ring is created');
+  assert.ok(h.events.some(event => event.name === 'player.call' &&
+    event.payload.call === 'whistle' && event.payload.playerIndex === 0));
+  assert.ok(h.events.some(event => event.name === 'puzzle.callResponse' &&
+    event.payload.deviceId === 'garden-crystal'));
+  assert.ok(h.events.some(event => event.name === 'puzzle.deviceChanged' &&
+    event.payload.source === 'call' && event.payload.deviceId === 'garden-crystal'));
+
+  for (let frame = 0; frame < 5; frame += 1) h.tick();
+  assert.equal(h.events.filter(event => event.name === 'player.call').length, 1,
+    'holding the call key does not repeat the call');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.callResponse').length, 1,
+    'an already-awake crystal does not retrigger its response');
+});
+
+test('whistle listeners respect range, prerequisites and their authored cooldown', () => {
+  const h = harness({
+    id: 'whistle-range-test',
+    devices: [
+      { id: 'blue-anemone', type: 'activate', x: 40, y: 12 },
+      {
+        id: 'garden-crystal', type: 'activate', x: 300, y: 12, resonant: true,
+        listensTo: ['whistle'], callRadius: 120, cooldownMs: 900,
+        requiresDevices: [{ deviceId: 'blue-anemone', value: true }],
+        blockedHint: 'Wake the blue anemone first.'
+      }
+    ],
+    required: [{ deviceId: 'blue-anemone', value: true }]
+  });
+  h.player.x = 0;
+  h.player.y = 0;
+  h.controls.callWhistle = true;
+  h.tick();
+  assert.equal(h.puzzles.states.get('garden-crystal'), false,
+    'a device outside call radius does not respond');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.callResponse').length, 0);
+
+  h.controls.callWhistle = false;
+  h.tick();
+  h.player.x = 280;
+  h.controls.callWhistle = true;
+  for (let frame = 0; frame < 40; frame += 1) {
+    h.tick();
+    h.controls.callWhistle = false;
+    h.tick();
+  }
+  assert.equal(h.puzzles.states.get('garden-crystal'), false,
+    'the crystal remains dormant while its prerequisite is unsolved');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' &&
+    event.payload.message === 'Wake the blue anemone first.'));
+});
+
+test('whistle cooldowns are independent for the two co-op players', () => {
+  const h = harness({
+    id: 'whistle-coop-test',
+    devices: [
+      { id: 'crystal-one', type: 'activate', x: 20, y: 12, resonant: true, listensTo: ['whistle'], callRadius: 100 },
+      { id: 'crystal-two', type: 'activate', x: 420, y: 12, resonant: true, listensTo: ['whistle'], callRadius: 100 }
+    ],
+    required: [
+      { deviceId: 'crystal-one', value: true },
+      { deviceId: 'crystal-two', value: true }
+    ]
+  });
+  const secondControls = { callWhistle: true, isDown(action) { return this[action] === true; } };
+  const secondPlayer = { x: 400, y: 0, width: 30, height: 24 };
+  const actors = [
+    h.actor,
+    { index: 1, player: secondPlayer, input: secondControls }
+  ];
+  h.controls.callWhistle = true;
+  h.puzzles.update(1 / 60, actors);
+
+  const calls = h.events.filter(event => event.name === 'player.call');
+  assert.deepEqual(calls.map(event => event.payload.playerIndex), [0, 1]);
+  assert.equal(h.puzzles.states.get('crystal-one'), true);
+  assert.equal(h.puzzles.states.get('crystal-two'), true);
+  assert.equal(h.puzzles.isComplete(), true);
+});
+
+test('malformed whistle listener definitions are rejected with their device ID', () => {
+  for (const device of [
+    { id: 'bad-call-name', type: 'activate', x: 20, y: 12, listensTo: ['ultrasonic'] },
+    { id: 'bad-call-range', type: 'activate', x: 20, y: 12, listensTo: ['whistle'], callRadius: 20 },
+    { id: 'bad-call-cooldown', type: 'activate', x: 20, y: 12, listensTo: ['whistle'], cooldownMs: 50 },
+    { id: 'bad-call-kind', type: 'move', x: 20, y: 12, listensTo: ['whistle'] },
+    { id: 'orphan-call-range', type: 'activate', x: 20, y: 12, callRadius: 300 }
+  ]) {
+    const puzzles = new PuzzleSystem();
+    assert.throws(() => puzzles.start({ id: 'invalid-whistle-test', devices: [device] }),
+      new RegExp(`Invalid call listener definition: ${device.id}`));
+  }
+});
