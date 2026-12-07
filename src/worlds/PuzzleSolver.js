@@ -304,10 +304,17 @@ function createActionCandidates(puzzle, conditions, config, options) {
     }
     if (device.pushable) {
       if (!Array.isArray(device.stops)) continue;
-      for (let targetState = 0; targetState < device.stops.length; targetState += 1) {
-        if (state !== targetState && (target !== state || target === targetState || state === -1)) {
-          candidates.push({ type: 'push', deviceId: device.id, targetState });
-        }
+      const targetStates = new Set();
+      if (conditions.has(device.id) && Number.isInteger(target)) targetStates.add(target);
+      for (const plate of devices) {
+        if (plate.type !== 'plate' || plate.latch !== true ||
+            conditions.get(plate.id) !== true || puzzle.states.get(plate.id) === true ||
+            !linkedObjects(plate).includes(device.id)) continue;
+        const stopIndex = device.stops.findIndex(stop => stopOverlapsPlate(device, stop, plate));
+        if (stopIndex >= 0) targetStates.add(stopIndex);
+      }
+      for (const targetState of targetStates) {
+        if (state !== targetState) candidates.push({ type: 'push', deviceId: device.id, targetState });
       }
       continue;
     }
@@ -328,8 +335,10 @@ function createActionCandidates(puzzle, conditions, config, options) {
     }
   }
   const requiredPushableOutstanding = puzzle.devices.some(device =>
-    device.pushable && conditions.has(device.id) &&
-    puzzle.states.get(device.id) !== conditions.get(device.id));
+    (device.pushable && conditions.has(device.id) &&
+      puzzle.states.get(device.id) !== conditions.get(device.id)) ||
+    (device.type === 'plate' && device.latch === true && conditions.get(device.id) === true &&
+      puzzle.states.get(device.id) !== true && linkedObjects(device).length > 0));
   if (requiredPushableOutstanding) candidates.push({ type: 'wait', durationMs: 100 });
 
   const timedTransitions = [
