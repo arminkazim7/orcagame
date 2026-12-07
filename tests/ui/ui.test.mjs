@@ -105,6 +105,12 @@ test('character setup includes orca raccoon and octopus with selected-character 
   assert.ok(root.innerHTML.includes('Quick paws and agile movement'));
 });
 
+test('gameplay screen provides an accessible journal discovery announcement region', () => {
+  const { root, ui } = fixture(); ui.showGameplay();
+  assert.match(root.innerHTML, /data-journal-notice role="status" aria-live="polite" hidden/);
+  assert.equal(ui.showSpeciesLogged({ species: { name: 'Reef crab' } }), true);
+});
+
 test('gameplay HUD has a profile badge collection button and profile page shows all 21 badges',()=>{const {root,runtime,ui}=fixture();ui.showGameplay({level:4,world:'Sunken Ruins'});assert.match(root.innerHTML,/data-action="profile"/);ui.showProfile();assert.equal((root.innerHTML.match(/class="badge-card/g)||[]).length,21);assert.match(root.innerHTML,/0\/21 collected|0\/21 collected/i);runtime.profile.badges.push(4);ui.showProfile();assert.match(root.innerHTML,/LEVEL 4 · Sunken Ruins/);assert.match(root.innerHTML,/COLLECTED/);});
 test('badge collection uses illustrated world-themed SVG medallions',()=>{const {root,ui}=fixture();ui.showProfile();assert.equal((root.innerHTML.match(/class="badge-emblem"/g)||[]).length,21);assert.match(root.innerHTML,/badge-ribbon/);assert.match(root.innerHTML,/Yggdrasil Heart/);});
 test('profile button opens collection and return resumes gameplay',()=>{const {root,runtime,ui}=fixture();ui.showGameplay({level:2,world:'Coral Cove'});root.listeners.click({target:{closest:()=>({dataset:{action:'profile'}})}});assert.equal(runtime.state.gameplay.paused,true);assert.match(root.innerHTML,/Player Profile/);root.listeners.click({target:{closest:()=>({dataset:{action:'profile-back'}})}});assert.equal(runtime.state.gameplay.paused,false);assert.match(root.innerHTML,/Badges \/ Profile/);});
