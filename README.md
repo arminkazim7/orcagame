@@ -208,7 +208,7 @@ Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one 
 
 ## Tide Trials
 
-Choose **Tide Trials · Daily Puzzles** from the main menu for three new challenges: **Easy**, **Medium** and **Hard**. The daily set changes at **00:00 UTC** and can be played in solo or local co-op. Each challenge uses familiar puzzle devices in a compact arena; harder tiers add ordered resonators or a pushable echo core that must visit two cradles.
+Choose **Tide Trials · Daily Puzzles** from the main menu for three new challenges: **Easy**, **Medium** and **Hard**. The daily set changes at **00:00 UTC** and can be played in solo or local co-op. Each challenge uses familiar puzzle devices in a compact arena; harder tiers add ordered resonators or a pushable echo core that must visit two cradles before the final switch.
 
 Every daily challenge is generated offline from the UTC date and a deterministic seed. Before it appears, the game checks that its layout is inside the safe playfield and asks the same puzzle runtime used by the campaign to find a solution within the tier's action limits. A challenge that cannot be proven solvable or is outside its difficulty bounds is rejected rather than shown.
 
