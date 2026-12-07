@@ -90,12 +90,12 @@ function getActor(puzzle) {
   };
 }
 
-function moveActorTo(puzzle, actor, position) {
-  actor.player.x = position.x - actor.player.width / 2;
-  actor.player.y = position.y - actor.player.height / 2;
-  actor.player.vx = 0;
-  actor.player.vy = 0;
-  actor.player.projectiles.items = [];
+function moveActorTo(puzzle, player, position) {
+  player.x = position.x - player.width / 2;
+  player.y = position.y - player.height / 2;
+  player.vx = 0;
+  player.vy = 0;
+  player.projectiles.items = [];
 }
 
 function syncLightReceivers(puzzle, lightBeams) {
