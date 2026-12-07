@@ -1982,6 +1982,85 @@ test('cooperative puzzle roles require distinct player slots and release when a 
   assert.equal(h.puzzles.states.get('cache'), true, 'rejoining restores the role challenge without stale occupancy');
 });
 
+test('cooperative role feedback reports each occupied role and clears it on death, fall or disconnect', () => {
+  const config = {
+    id: 'cooperative-role-feedback-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'solo', type: 'activate', x: 125, y: 12 },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      soloFallbackDeviceId: 'solo', outputDeviceId: 'cache'
+    }]
+  };
+  const h = harness(config);
+  h.player.x = 35;
+  const partner = { x: 185, y: 0, width: 30, height: 24, alive: true };
+  const partnerActor = { index: 1, player: partner, fall: 0, input: { isDown: () => false } };
+
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  let roleEvents = h.events.filter(event => event.name.startsWith('puzzle.cooperativeRole'));
+  assert.deepEqual(roleEvents.map(event => [event.name, event.payload.plateId, event.payload.playerIndex]), [
+    ['puzzle.cooperativeRoleOccupied', 'dawn', 0],
+    ['puzzle.cooperativeRoleOccupied', 'dusk', 1]
+  ]);
+  const activated = h.events.find(event => event.name === 'puzzle.cooperativeGroupActivated');
+  assert.deepEqual(activated.payload.occupiedRoles, ['dawn', 'dusk']);
+  assert.deepEqual(activated.payload.missingRoles, []);
+
+  partner.alive = false;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'a dead/disconnected partner cannot hold the shared output');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeRoleVacated').length, 1);
+
+  partner.alive = true;
+  partnerActor.fall = 100;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'a falling partner is not an active role occupant');
+
+  partnerActor.fall = 0;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'reviving/rejoining restores role occupancy without stale state');
+
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'removing the second actor releases the group');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeRoleVacated').length, 2);
+});
+
+test('cooperative role occupancy is transient across save restore and is re-derived from live players', () => {
+  const config = {
+    id: 'cooperative-role-restore-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, acceptPlayer: true, acceptPushable: false },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, acceptPlayer: true, acceptPushable: false },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      outputDeviceId: 'cache'
+    }]
+  };
+  const h = harness(config);
+  h.player.x = 35;
+  const partner = { x: 185, y: 0, width: 30, height: 24 };
+  const actors = [h.actor, { index: 1, player: partner, input: { isDown: () => false } }];
+  h.puzzles.update(1 / 60, actors);
+  assert.equal(h.puzzles.states.get('cache'), true);
+  const snapshot = h.puzzles.serialize();
+
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  restored.restore(snapshot);
+  assert.equal(restored.states.get('cache'), false);
+  assert.equal(restored.cooperativeRoleStates.size, 0);
+  restored.update(1 / 60, actors);
+  assert.equal(restored.states.get('cache'), true, 'the duet is re-derived only after both live actors occupy their roles');
+});
+
 test('cooperative role groups use a persistent solo fallback only when fewer players are active', () => {
   const config = {
     id: 'cooperative-solo-fallback-test',
