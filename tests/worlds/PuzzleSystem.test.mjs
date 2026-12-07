@@ -2357,6 +2357,37 @@ test('puzzle restore clears transient whistle edges, cooldowns and call waves', 
 });
 
 
+test('contact call rallies nearby companions and sends a co-op partner response', () => {
+  const h = harness({
+    id: 'contact-call-rally',
+    devices: [],
+    companions: [{
+      id: 'pod-companion', x: 90, y: 12, speed: 80, followDistance: 60,
+      bounds: { minX: 0, maxX: 800, minY: 0, maxY: 400 },
+      tasks: []
+    }]
+  });
+  const partnerControls = { callContact: false, isDown(action) { return this[action] === true; } };
+  const partner = { index: 1, player: { x: 260, y: 0, vx: 0, vy: 0, width: 30, height: 24 }, input: partnerControls };
+  h.controls.callContact = true;
+  h.puzzles.update(1 / 60, [h.actor, partner]);
+
+  const companion = h.puzzles.companions[0];
+  assert.equal(companion.mode, 'follow');
+  assert.equal(companion.ownerIndex, 0);
+  assert.equal(companion.taskIndex, 0);
+  assert.ok(h.events.some(event => event.name === 'puzzle.companionCommand' &&
+    event.payload.companionId === 'pod-companion' && event.payload.source === 'contact'));
+  assert.ok(h.events.some(event => event.name === 'player.call' && event.payload.call === 'contact'));
+  assert.ok(h.events.some(event => event.name === 'player.callHeard' &&
+    event.payload.fromPlayerIndex === 0 && event.payload.playerIndex === 1));
+  assert.ok(h.puzzles.callWaves.some(wave => wave.call === 'contact-response' && wave.playerIndex === 1));
+
+  h.puzzles.update(1 / 60, [h.actor, partner]);
+  assert.equal(h.events.filter(event => event.name === 'player.call' && event.payload.call === 'contact').length, 1,
+    'holding contact call does not repeat');
+});
+
 test('low-pulse calls activate only matching listeners with a distinct visible wave', () => {
   const h = harness({
     id: 'low-pulse-listener-test',
