@@ -31,7 +31,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Awaken the first coral bloom before opening the upper reef passage.'
       }),
       device('seedshot-bud', 'activate', 1100, 345, 'Seedshot coral bud', {
-        shootable: true, shootRadius: 32, temporaryMs: 14000, optionalOnRestore: true,
+        shootable: true, shootRadius: 32, temporaryMs: 14000, optionalOnRestore: true, latch: true, latch: true,
         requiresDevices: [{ deviceId: 'outer-bud', value: true }],
         blockedHint: 'Awaken the first coral bloom before firing a seedshot.'
       }),
