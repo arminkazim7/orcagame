@@ -197,3 +197,20 @@
 @media(max-width:600px){.orca-ui:has(.orca-hud) .orca-hud{right:112px}.orca-hud .hud-chip{padding:1px 4px}.orca-hud .hud-chip b{font-size:9px;max-width:60px}.orca-hud{grid-template-columns:none}}
 
 .sonar-caption{position:absolute;z-index:20;left:50%;top:4.5rem;transform:translateX(-50%);max-width:min(90%,34rem);padding:.55rem .9rem;border:1px solid rgba(220,248,255,.82);border-radius:999px;background:rgba(3,24,42,.94);color:#fff;font:700 .82rem/1.25 system-ui,sans-serif;letter-spacing:.035em;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.32);pointer-events:none}.sonar-caption[hidden]{display:none}
+
+
+/* Expedition Journal realm completion and earned pod markings */
+.journal-realm-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.journal-realm-heading>h2{flex:1}
+.journal-realm-heading>span{font-size:10px;font-weight:800;color:#b9e9ee;white-space:nowrap}
+.journal-realm-progress{display:flex;align-items:center;gap:14px;margin:9px 0 12px}
+.journal-progress-track{height:7px;flex:1;overflow:hidden;border:1px solid #43899a;border-radius:99px;background:#031c30}
+.journal-progress-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#57cfc3,#f1d58c);box-shadow:0 0 10px #72e8d688}
+.journal-reward{display:grid;grid-template-columns:30px auto;grid-template-rows:auto auto;align-items:center;column-gap:7px;min-width:132px;padding:5px 9px;border:1px solid #4d8492;border-radius:9px;background:#062b40}
+.journal-reward>span{grid-row:1/3;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:19px;color:#a8c6ce;background:#0d4056}
+.journal-reward>b{font-size:9px;color:#e5f4f4}
+.journal-reward>small{font-size:7px;letter-spacing:.08em;color:#91b8c2}
+.journal-reward.unlocked{border-color:#e3c47c;background:linear-gradient(135deg,#594a2a,#123d4c);box-shadow:0 0 12px #f1d58c22}
+.journal-reward.unlocked>span{color:#fff0bd;background:#826b35}
+.journal-reward.unlocked>small{color:#f1d58c}
+@media(max-width:520px){.journal-realm-progress{align-items:stretch;flex-direction:column;gap:7px}.journal-reward{width:max-content}}
