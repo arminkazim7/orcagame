@@ -153,6 +153,22 @@ function buildGoalConditions(config) {
   for (const requirement of config.required ?? []) {
     if (addCondition(conditions, requirement.deviceId, requirement.value)) pending.push(requirement.deviceId);
   }
+  const requiredLightReceiver = [...conditions].some(([id, value]) =>
+    value === true && devices.get(id)?.type === 'receiver' && devices.get(id)?.external === true);
+  if (requiredLightReceiver) {
+    for (const mirror of config.lightNetwork?.mirrors ?? []) {
+      const mirrorDevice = devices.get(mirror.deviceId);
+      if (!mirrorDevice) continue;
+      for (const requirement of mirrorDevice.requiresDevices ?? []) {
+        if (addCondition(conditions, requirement.deviceId, requirement.value)) pending.push(requirement.deviceId);
+      }
+      if (mirrorDevice.requiresSequence) {
+        for (const sequenceId of config.sequence ?? []) {
+          if (addCondition(conditions, sequenceId, true)) pending.push(sequenceId);
+        }
+      }
+    }
+  }
   const visit = new Set();
   while (pending.length) {
     const id = pending.shift();
