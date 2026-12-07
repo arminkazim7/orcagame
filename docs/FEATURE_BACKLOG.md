@@ -49,7 +49,7 @@ Only unimplemented cross-cutting features belong in this table.
 | ID | Feature | Priority | Effort | Status | Depends on |
 |---|---|---|---|---|---|
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
-| F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
+| F-06 | Ecosystem puzzles | P2 | M–L | In progress ([PR #98](https://github.com/arminkazim7/orcagame/pull/98)) | Creature cooperation, schools, F-01 |
 
 
 ## Implemented features (verification pending)
@@ -215,6 +215,8 @@ The detailed implementation notes below document the five entries in the impleme
 ---
 
 ### F-06 Ecosystem puzzles
+
+**Status (2026-12-07).** In progress — [first slice PR #98](https://github.com/arminkazim7/orcagame/pull/98) adds an optional Anemone Gardens route where a whistle-attracted glowfish school resumes its authored path to a creature-only latching pressure plate, opening a hidden grotto gate. The slice reuses existing school, whistle, plate and gate primitives; regression coverage is added but has not been run. Broader attractor/repeller and predator/prey behaviours remain future work.
 
 **Summary.** Creatures follow simple rules (follow a song, flee light, eat smaller fish), and puzzles emerge from those behaviours.
 
