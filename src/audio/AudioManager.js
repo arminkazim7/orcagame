@@ -56,7 +56,7 @@ const BOSS_TRACK_BY_ID = Object.freeze({
 
 const SOUND_IDS = new Set([
   'jump', 'shoot', 'enemyDefeat', 'powerUp', 'bonusLife', 'playerDamage',
-  'checkpoint', 'currentSurf', 'seedshotGrow', 'seedshotRetract',
+  'checkpoint', 'currentSurf', 'seedshotGrow', 'seedshotRetract', 'callResponse',
   'bossDamage', 'bossDefeat', 'levelComplete', 'victory'
 ]);
 
@@ -206,6 +206,36 @@ export class AudioManager {
     oscillator.stop(start + duration + 0.025);
   }
 
+  /** Play an original orca call. Pan is clamped and pitch is kept in a safe, audible range. */
+  playCall(callId, { pan = 0, pitch = 1 } = {}) {
+    if (!this.soundEnabled || this.paused || !['pulse', 'whistle', 'contact'].includes(callId)) return false;
+    this._ensureContext();
+    if (!this.context || this.context.state !== 'running') return false;
+    const now = this.context.currentTime;
+    const rate = clamp(Number(pitch) || 1, 0.75, 1.35);
+    const phrases = {
+      pulse: [[NOTE.C3, 0, .17, .15], [NOTE.G3, .11, .16, .11]],
+      whistle: [[NOTE.E5, 0, .12, .12], [NOTE.A5, .10, .15, .12], [NOTE.D6, .23, .12, .09]],
+      contact: [[NOTE.C4, 0, .12, .12], [NOTE.G4, .11, .12, .11], [NOTE.C5, .22, .17, .10]]
+    }[callId];
+    const panner = this.context.createStereoPanner?.() ?? null;
+    const destination = panner ?? this.sfxGain;
+    if (panner) {
+      panner.pan.setValueAtTime(clamp(Number(pan) || 0, -1, 1), now);
+      panner.connect(this.sfxGain);
+    }
+    let lastEnd = 0;
+    for (const [frequency, offset, duration, volume] of phrases) {
+      this._tone(frequency * rate, now + offset, duration, 'sine', volume, destination);
+      lastEnd = Math.max(lastEnd, offset + duration + 0.04);
+    }
+    if (panner) {
+      const cleanup = setTimeout(() => panner.disconnect(), Math.ceil(lastEnd * 1000));
+      cleanup?.unref?.();
+    }
+    return true;
+  }
+
   playSound(soundId) {
     if (!this.soundEnabled || this.paused || !SOUND_IDS.has(soundId)) return false;
     this._ensureContext();
@@ -224,6 +254,7 @@ export class AudioManager {
       currentSurf: [[NOTE.E5, 0, .055, 'sine', .12], [NOTE.G5, .06, .07, 'sine', .12]],
       seedshotGrow: [[NOTE.G4, 0, .06, 'sine', .10], [NOTE.C5, .06, .07, 'sine', .12], [NOTE.G5, .13, .09, 'sine', .10]],
       seedshotRetract: [[NOTE.G5, 0, .06, 'sine', .08], [NOTE.D5, .07, .09, 'sine', .08]],
+      callResponse: [[NOTE.C6, 0, .055, 'sine', .12], [NOTE.G5, .07, .08, 'sine', .10]],
       bossDamage: [[NOTE.C5, 0, .05, 'sawtooth'], [NOTE.G4, .05, .09, 'sawtooth']],
       bossDefeat: [[NOTE.G4, 0, .09], [NOTE.C5, .10, .09], [NOTE.E5, .20, .09], [NOTE.G5, .30, .24]],
       levelComplete: [[NOTE.C5, 0, .08], [NOTE.E5, .09, .08], [NOTE.G5, .18, .08], [NOTE.C6, .27, .24]],

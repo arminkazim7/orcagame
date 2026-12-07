@@ -462,3 +462,16 @@ test('Ragnarok Sanctum authors an optional co-op role secret with a solo fallbac
     'the optional role secret must not gate solo campaign completion');
   assert.doesNotThrow(() => new PuzzleSystem().start(puzzle));
 });
+
+
+test('Anemone Gardens authors an optional, validated whistle resonator', () => {
+  const puzzle = createLevel(2).puzzle;
+  const resonator = puzzle.devices.find(device => device.id === 'garden-resonator');
+  assert.equal(resonator?.type, 'activate');
+  assert.equal(resonator?.resonant, true);
+  assert.deepEqual(resonator?.listensTo, ['whistle']);
+  assert.equal(resonator?.optionalOnRestore, true);
+  assert.equal(puzzle.required.some(requirement => requirement.deviceId === resonator.id), false,
+    'the first voice lesson cannot block solo campaign completion');
+  assert.doesNotThrow(() => new PuzzleSystem().start(puzzle));
+});

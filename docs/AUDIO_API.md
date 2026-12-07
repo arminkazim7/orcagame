@@ -24,6 +24,8 @@ startButton.addEventListener('click', async () => {
 // Event bus wiring (adapt event names to the finalized Agent 0 contract).
 events.on('player.jump', () => audio.playSound('jump'));
 events.on('player.shoot', () => audio.playSound('shoot'));
+events.on('player.call', ({ call, pan, pitch }) => audio.playCall(call, { pan, pitch }));
+events.on('puzzle.callResponse', () => audio.playSound('callResponse'));
 events.on('enemy.defeated', () => audio.playSound('enemyDefeat'));
 events.on('powerup.collected', () => audio.playSound('powerUp'));
 events.on('bonusLife.collected', () => audio.playSound('bonusLife'));
@@ -57,6 +59,7 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 | `stopMusic()` | Stops the active music scheduler and clears pending music. |
 | `playBossMusic(bossId)` | Replaces normal music with one of five looping boss themes. IDs containing 1–5 map to `boss-1` … `boss-5`; unknown IDs fall back to boss 1. |
 | `playSound(soundId)` | Plays a named synthesized effect; returns `false` if disabled, locked, paused, or unknown. |
+| `playCall(callId, { pan?, pitch? })` | Synthesizes an original `pulse`, `whistle` or `contact` call. Pan is clamped to −1…1; pitch is clamped to 0.75…1.35. Returns `false` if sound is disabled, locked, paused or the call ID is unknown. |
 | `playVictoryFanfare()` | Plays a short original completion fanfare. |
 | `setMusicEnabled(enabled)` | Toggles music independently from effects. |
 | `setSoundEnabled(enabled)` | Toggles effects independently from music. |
@@ -67,7 +70,9 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 
 ### Sound IDs
 
-`jump`, `shoot`, `enemyDefeat`, `powerUp`, `bonusLife`, `playerDamage`, `checkpoint`, `bossDamage`, `bossDefeat`, `levelComplete`, `victory`.
+`jump`, `shoot`, `enemyDefeat`, `powerUp`, `bonusLife`, `playerDamage`, `checkpoint`, `currentSurf`, `seedshotGrow`, `seedshotRetract`, `callResponse`, `bossDamage`, `bossDefeat`, `levelComplete`, `victory`.
+
+The whistle prototype uses `playCall('whistle')`; the pulse and contact call synthesis primitives are present but their gameplay inputs and responses are not yet integrated.
 
 ### Boss music
 

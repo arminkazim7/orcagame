@@ -137,7 +137,7 @@ function drawMagneticRelic(ctx, active, time) {
   ctx.restore();
 }
 
-function drawResonantCrystal(ctx, active, time) {
+function drawResonantCrystal(ctx, active, time, listensToWhistle = false) {
   const glow = active ? '#d2b7ff' : '#83c8e8';
   ctx.save();
   ctx.shadowColor = glow;
@@ -169,6 +169,20 @@ function drawResonantCrystal(ctx, active, time) {
   ctx.beginPath();
   ctx.arc(Math.sin(time / 300) * 3, -2, 3, 0, Math.PI * 2);
   ctx.fill();
+  if (listensToWhistle) {
+    ctx.globalAlpha = 0.82;
+    ctx.strokeStyle = '#e8d8ff';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.arc(0, -2, 36 + Math.sin(time / 240) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f1e7ff';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('WHISTLE', 0, 49);
+  }
   ctx.restore();
 }
 
@@ -593,6 +607,10 @@ export class PuzzleSystem {
     this.phaseTimes = new Map();
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
+    this.callWhistleHeld = new Map();
+    this.callCooldowns = new Map();
+    this.callResponseCooldowns = new Map();
+    this.callWaves = [];
     this.nearby = null;
     this.elapsedMs = 0;
     this.shootableTimers = new Map();
@@ -634,6 +652,10 @@ export class PuzzleSystem {
     this.iceFloeMotion = new Map();
     this.thermalExposure = new Map();
     this.kelpContacts = new Set();
+    this.callWhistleHeld.clear();
+    this.callCooldowns.clear();
+    this.callResponseCooldowns.clear();
+    this.callWaves.length = 0;
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
@@ -644,6 +666,19 @@ export class PuzzleSystem {
     )) || this.devices.some(item => item.shootable !== true && item.temporaryMs != null)) {
       throw new TypeError('Invalid shootable puzzle device definition');
     }
+    const callIds = new Set(['pulse', 'whistle', 'contact']);
+    const invalidCallListener = this.devices.find(item => {
+      const listensTo = item.listensTo;
+      const hasListener = listensTo != null;
+      return (hasListener && (
+        !Array.isArray(listensTo) || listensTo.length === 0 || listensTo.length > 3 ||
+        new Set(listensTo).size !== listensTo.length || listensTo.some(call => !callIds.has(call)) ||
+        !['activate', 'toggle'].includes(item.type) || item.pushable || item.external ||
+        !Number.isFinite(item.callRadius ?? 420) || (item.callRadius ?? 420) < 80 || (item.callRadius ?? 420) > 1200 ||
+        !Number.isFinite(item.cooldownMs ?? 900) || (item.cooldownMs ?? 900) < 150 || (item.cooldownMs ?? 900) > 10000
+      )) || (!hasListener && (item.callRadius != null || item.cooldownMs != null));
+    });
+    if (invalidCallListener) throw new TypeError(`Invalid call listener definition: ${invalidCallListener.id}`);
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     const schoolDefinitions = config?.schools ?? [];
     const schoolIds = new Set();
@@ -1082,6 +1117,10 @@ export class PuzzleSystem {
 
     this.interactHeld.clear();
     this.sonarHeld.clear();
+    this.callWhistleHeld.clear();
+    this.callCooldowns.clear();
+    this.callResponseCooldowns.clear();
+    this.callWaves.length = 0;
     this.nearby = null;
     this.#refreshCompletion(false);
   }
@@ -1124,6 +1163,7 @@ export class PuzzleSystem {
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
     }
     this.elapsedMs += dt * 1000;
+    this.#updateCallFeedback(dt);
     this.#updateThermal(dt, actors);
     this.#updateKelpFields(dt, actors);
     this.echoTraces = this.echoTraces.map(trace => ({ ...trace, remainingMs: trace.remainingMs - dt * 1000 })).filter(trace => trace.remainingMs > 0);
@@ -1159,6 +1199,10 @@ export class PuzzleSystem {
       const sonarWasHeld = this.sonarHeld.get(index) ?? false;
       if (sonar && !sonarWasHeld) this.#pulseSonar(player);
       this.sonarHeld.set(index, sonar);
+      const whistle = Boolean(input.isDown?.('callWhistle') ?? input.callWhistle);
+      const whistleWasHeld = this.callWhistleHeld.get(index) ?? false;
+      if (whistle && !whistleWasHeld) this.#emitPlayerCall(player, 'whistle', index);
+      this.callWhistleHeld.set(index, whistle);
     }
     for (const [id, remaining] of this.pressureWarnings) {
       const next = remaining - dt * 1000;
@@ -1185,6 +1229,80 @@ export class PuzzleSystem {
     this.#updatePressurePlates(actors, dt, sensorEnemies);
     this.#updateCooperativeGroups(actors);
     this.#refreshCompletion(true);
+  }
+
+  #updateCallFeedback(dt) {
+    const elapsedMs = Math.max(0, dt) * 1000;
+    for (const [index, remainingMs] of this.callCooldowns) {
+      const next = remainingMs - elapsedMs;
+      if (next <= 0) this.callCooldowns.delete(index);
+      else this.callCooldowns.set(index, next);
+    }
+    for (const [id, remainingMs] of this.callResponseCooldowns) {
+      const next = remainingMs - elapsedMs;
+      if (next <= 0) this.callResponseCooldowns.delete(id);
+      else this.callResponseCooldowns.set(id, next);
+    }
+    for (let index = this.callWaves.length - 1; index >= 0; index -= 1) {
+      const wave = this.callWaves[index];
+      wave.remainingMs -= elapsedMs;
+      if (wave.remainingMs <= 0) this.callWaves.splice(index, 1);
+    }
+  }
+
+  #emitPlayerCall(player, call, actorIndex) {
+    if (this.callCooldowns.has(actorIndex)) return false;
+    this.callCooldowns.set(actorIndex, 560);
+    const origin = {
+      x: player.x + player.width / 2,
+      y: player.y + player.height / 2
+    };
+    if (this.callWaves.length >= 16) this.callWaves.shift();
+    this.callWaves.push({
+      x: origin.x, y: origin.y, call, playerIndex: actorIndex,
+      remainingMs: 720, durationMs: 720
+    });
+    this.events?.emit?.('player.call', {
+      playerIndex: actorIndex, call, x: origin.x, y: origin.y
+    });
+
+    let target = null;
+    let targetDistance = Infinity;
+    for (const item of this.devices) {
+      if (!item.listensTo?.includes(call) || !this.#visible(item) ||
+          this.callResponseCooldowns.has(item.id)) continue;
+      const position = this.#position(item);
+      const distanceToDevice = Math.hypot(position.x - origin.x, position.y - origin.y);
+      if (distanceToDevice > (item.callRadius ?? 420) || distanceToDevice >= targetDistance) continue;
+      target = item;
+      targetDistance = distanceToDevice;
+    }
+    if (!target) return true;
+    const unmetRequirement = this.#unmetRequirement(target);
+    if (unmetRequirement) {
+      this.events?.emit?.('puzzle.hint', {
+        puzzleId: this.config.id, deviceId: target.id,
+        requiredDeviceId: unmetRequirement.deviceId,
+        message: target.blockedHint ?? 'Restore the connected mechanism first.'
+      });
+      return true;
+    }
+    const previousState = this.states.get(target.id);
+    if (target.type === 'activate' && previousState === true) return true;
+    const nextState = target.type === 'toggle' ? !previousState : true;
+    this.states.set(target.id, nextState);
+    target.pulseMs = 1250;
+    this.callResponseCooldowns.set(target.id, target.cooldownMs ?? 900);
+    this.events?.emit?.('puzzle.deviceChanged', {
+      puzzleId: this.config.id, deviceId: target.id, state: nextState,
+      source: 'call', call, actorIndex
+    });
+    this.events?.emit?.('puzzle.callResponse', {
+      puzzleId: this.config.id, deviceId: target.id, call, actorIndex,
+      x: target.x, y: target.y
+    });
+    this.#refreshCompletion(true);
+    return true;
   }
 
   #updateShootableTimers(dt) {
@@ -1279,7 +1397,8 @@ export class PuzzleSystem {
   #nearest(player) {
     let best = null, bestDistance = Infinity;
     for (const item of this.devices) {
-      if (item.type === 'plate' || item.external || item.shootable === true || !this.#visible(item)) continue;
+      if (item.type === 'plate' || item.external || item.shootable === true ||
+          item.listensTo?.length || !this.#visible(item)) continue;
       const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item));
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
@@ -2415,6 +2534,10 @@ export class PuzzleSystem {
 
   restore(snapshot) {
     this.validateSnapshot(snapshot);
+    this.callWhistleHeld.clear();
+    this.callCooldowns.clear();
+    this.callResponseCooldowns.clear();
+    this.callWaves.length = 0;
     this.states = new Map(this.devices.map(item => [item.id,
       Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
     ]));
@@ -2472,6 +2595,29 @@ export class PuzzleSystem {
 
   render(ctx) {
     if (!this.config) return;
+    for (const wave of this.callWaves) {
+      const progress = 1 - wave.remainingMs / wave.durationMs;
+      const radius = 18 + progress * 230;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - progress);
+      ctx.strokeStyle = '#c9f4ff';
+      ctx.shadowColor = '#a4eaff';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      for (const scale of [1, 0.7]) {
+        ctx.beginPath();
+        ctx.arc(wave.x, wave.y, radius * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#e7fbff';
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('WHISTLE', wave.x, wave.y - radius - 8);
+      ctx.restore();
+    }
     if (this.bossStation) {
       const station = this.bossStation;
       const ready = this.bossStationReady && this.bossStationCooldownMs <= 0;
@@ -2762,8 +2908,8 @@ export class PuzzleSystem {
         drawMagneticCoil(ctx, state, this.elapsedMs);
       } else if (item.magnetic && item.type === 'move') {
         drawMagneticRelic(ctx, active, this.elapsedMs);
-      } else if (item.resonant && item.type === 'move') {
-        drawResonantCrystal(ctx, active, this.elapsedMs);
+      } else if (item.resonant) {
+        drawResonantCrystal(ctx, active, this.elapsedMs, item.listensTo?.includes('whistle') === true);
       } else if (livingReef && item.id === 'bubble-vent') {
         drawBubbleGeyser(ctx, active, this.elapsedMs);
       } else if (livingReef) {

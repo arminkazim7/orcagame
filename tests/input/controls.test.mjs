@@ -18,6 +18,19 @@ test('two players split the keyboard with no shared key', () => {
   for (const map of COOP_KEYS) for (const action of ['left', 'right', 'jump', 'down', 'shoot']) assert.ok(Object.values(map).includes(action), `each player can ${action}`);
 });
 
+test('whistle input is independent in solo and two-player layouts', () => {
+  assert.deepEqual(resolveKey('KeyC', 1), [{ slot: 0, action: 'callWhistle' }]);
+  assert.deepEqual(resolveKey('KeyC', 2), [{ slot: 0, action: 'callWhistle' }]);
+  assert.deepEqual(resolveKey('NumpadMultiply', 2), [{ slot: 1, action: 'callWhistle' }]);
+  assert.deepEqual(resolveKey('NumpadMultiply', 1), []);
+  const [p1, p2] = COOP_KEYS;
+  assert.ok(Object.values(p1).includes('callWhistle'));
+  assert.ok(Object.values(p2).includes('callWhistle'));
+  assert.deepEqual(Object.keys(p1).filter(key => key in p2), []);
+  assert.equal(codeForEvent({ key: 'c' }), 'KeyC');
+  assert.equal(codeForEvent({ key: '*' }), 'NumpadMultiply');
+});
+
 test('controllers are independent but release together when linked', () => {
   const second = createInputController();
   const first = createInputController({ linked: [second] });

@@ -1,6 +1,6 @@
 # Orca Adventure Integration Status
 
-**Contract:** 1.0.0 · **Build status:** Not release-ready · **Last reviewed:** 2026-12-04
+**Contract:** 1.0.0 · **Build status:** Not release-ready · **Last reviewed:** 2026-12-07
 
 This file describes the integrated application in `src/`. Specialist prompts in `agents/` and older `src/AGENT_*_HANDOFF.md` files are historical planning records; they do not override the current source tree or this status.
 
@@ -23,15 +23,15 @@ The canonical configuration is `src/game-config.js`:
 | Worlds / levels | `src/worlds/WorldSystem.js` manages 21 campaign levels, seven world themes, bonus echoes and the final Convergence stage. | Automated level/layout/runtime tests; visual level-by-level review remains outstanding. |
 | Enemies / bosses | Fifteen regular enemy types (including seven fish), seven campaign guardians, seven empowered echo encounters and the Primordial Convergence finale. | Automated encounter tests; verify collision, combat feel and every boss pattern in browser. |
 | Progression | Lives, score milestones, checkpoints, power-ups, difficulty records, campaign badges, boss progression, bonus unlocks and final-stage completion. | Automated unit/integration tests; verify progression end-to-end in browser. |
-| UI / map | Setup, character selection, Expedition Atlas, HUD, pause, profile/badges, victory, recovery, save/load and touch controls. | DOM tests; browser visual, keyboard, accessibility and device acceptance outstanding. |
-| Audio | Synthesized music/effects, guardian tracks, bonus-stage remixes and Convergence music are integrated with runtime events. | Automated audio tests; real-browser audio activation and playback remain unverified. |
+| UI / map | Setup, character selection, Expedition Atlas, HUD, pause, profile/badges, victory, recovery, save/load and touch controls, including a WHISTLE touch control. | DOM tests; browser visual, keyboard, accessibility and device acceptance outstanding. |
+| Audio | Synthesized music/effects, guardian tracks, bonus-stage remixes, Convergence music and an original Orca Voice call API are integrated with runtime events. The first whistle-to-crystal slice is in PR #47. | Automated audio tests; real-browser audio activation and call playback remain unverified. |
 | Save / load | Portable JSON save/load preserves profile, campaign progression, managers and validated active-world/encounter state. | Automated validation and round-trip tests; manual browser download/file-picker acceptance outstanding. |
 | Build / delivery | Standalone HTML build and GitHub Actions artifact workflow. | Verify the workflow run for the exact current `main` commit; artifact generation is not browser acceptance. |
 | QA | Repository-level Node tests, syntax checks and standalone build. Runtime frame-error recovery now has a focused regression test. | Run the full suite/build for this branch; performance profiling and browser acceptance are still outstanding. |
 
 ## Product feature roadmap
 
-`docs/FEATURE_BACKLOG.md` is the canonical backlog for proposed cross-cutting product features. Its entries remain proposed until their runtime implementation, tests, save/restore, accessible visual and audio feedback, documentation, and browser acceptance are complete. Per-level and per-world puzzle mechanics remain tracked separately in `docs/level-design/MECHANIC_BACKLOG.md`.
+`docs/FEATURE_BACKLOG.md` is the canonical backlog for cross-cutting product features. F-01 Orca Voice is In progress in [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47): the first whistle call, per-player event, resonant listener and optional Level 2 demo are implemented; pulse/contact calls, creature responses, harmony and browser acceptance remain outstanding. Features are not Done until their runtime implementation, tests, save/restore, accessible visual and audio feedback, documentation, and browser acceptance are complete. Per-level and per-world puzzle mechanics remain tracked separately in `docs/level-design/MECHANIC_BACKLOG.md`.
 
 ## Verification procedure
 
