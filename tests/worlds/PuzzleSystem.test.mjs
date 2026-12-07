@@ -1958,7 +1958,7 @@ test('cooperative puzzle roles require distinct player slots and release when a 
   const h = harness(config);
   h.player.x = 35;
   const partner = { x: 185, y: 0, width: 30, height: 24 };
-  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+  const partnerActor = { index: 1, player: partner, fall: 0, input: { isDown: () => false } };
 
   h.puzzles.update(1 / 60, [h.actor]);
   assert.equal(h.puzzles.states.get('cache'), false, 'one player cannot occupy both distinct roles');
@@ -1966,9 +1966,16 @@ test('cooperative puzzle roles require distinct player slots and release when a 
   assert.equal(h.puzzles.states.get('cache'), true, 'each player occupying their assigned plate activates the shared output');
   assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeGroupActivated').length, 1);
 
+  partnerActor.fall = 500;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'a falling partner no longer occupies a role plate');
+  partnerActor.fall = 0;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'the role challenge reactivates when the partner recovers');
+
   h.puzzles.update(1 / 60, [h.actor]);
   assert.equal(h.puzzles.states.get('cache'), false, 'removing a co-op slot clears transient role occupancy');
-  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeGroupReleased').length, 1);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeGroupReleased').length, 2);
 
   partner.x = 185;
   h.puzzles.update(1 / 60, [h.actor, partnerActor]);
