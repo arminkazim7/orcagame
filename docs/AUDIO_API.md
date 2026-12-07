@@ -56,7 +56,7 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 | Method | Behavior |
 |---|---|
 | `playMusic()` | Starts/restarts looping gameplay music. |
-| `setLevelMotif(level, solvedDeviceIds)` | Rebuilds the authored level motif layers from currently solved puzzle device IDs; unsupported levels clear the motif. |
+| `setLevelMotif(level, solvedDeviceIds, { completed? })` | Rebuilds the authored level motif layers from currently solved puzzle device IDs; `completed` restores a completed puzzle without replaying its cadence. Unsupported levels clear the motif. |
 | `completeLevelMotif()` | Schedules the motif's one-shot completion cadence. If audio is locked, paused or muted, the cadence waits until music can resume. |
 | `stopMusic()` | Stops the active music scheduler and clears pending music. |
 | `playBossMusic(bossId)` | Replaces normal music with one of five looping boss themes. IDs containing 1–5 map to `boss-1` … `boss-5`; unknown IDs fall back to boss 1. |
@@ -98,6 +98,6 @@ The shared event names are defined in `architecture/INTERFACES.md`. Bonus Life i
 
 `src/audio/level-motifs.js` defines the first adaptive-song slice for Coral Coast levels 1–3. Each required puzzle device maps to one authored synthesized note. The composition root listens to `puzzle.deviceChanged` and adds a note only when its device becomes active; the active notes repeat as bounded layers over the existing gameplay track. `puzzle.completed` schedules a short completion cadence.
 
-Motif progress is transient and derived from existing puzzle device states. On save restore, the composition root rebuilds the active notes from the restored `puzzle.states`; no portable-save schema change is needed. The gameplay HUD displays non-colour progress pips and a completion label, so the progression remains visible with music muted. Levels outside the first Coral Coast slice do not activate a motif.
+Motif progress is transient and derived from existing puzzle device states. On save restore, the composition root rebuilds the active notes from the restored `puzzle.states`; no portable-save schema change is needed. The restore notification also carries the puzzle's completion flag so a completed save restores its HUD state without replaying the completion cadence. The gameplay HUD displays non-colour progress pips and a completion label, so the progression remains visible with music muted. Levels outside the first Coral Coast slice do not activate a motif.
 
 Regression coverage: `tests/audio/AudioManager.test.mjs` and `tests/integration/adaptive-level-song.test.mjs`. Automated tests/build and browser audio acceptance must still be run before F-02 is marked Done.
