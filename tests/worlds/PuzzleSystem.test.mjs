@@ -1947,6 +1947,26 @@ test('overlapping gravity wells combine before a shared acceleration cap is appl
   assert.ok(h.player.vx > 12.9 && h.player.vx <= 13.000001, 'combined force is capped at 260 units/s²');
 });
 
+test('overlapping object wells share a bounded per-tick displacement', () => {
+  const puzzles = new PuzzleSystem();
+  puzzles.start({
+    id: 'stacked-object-gravity-test',
+    devices: [
+      { id: 'rune-a', type: 'polarity', x: 200, y: 100, initial: 2 },
+      { id: 'rune-b', type: 'polarity', x: 300, y: 100, initial: 2 },
+      { id: 'relic', type: 'move', x: 100, y: 100, positions: 2, pushable: true, magnetic: true, w: 20, h: 20,
+        bounds: { minX: 20, maxX: 400, minY: 20, maxY: 180 }, stops: [{ x: 100, y: 100 }, { x: 400, y: 100 }] }
+    ],
+    magneticFields: [
+      { id: 'well-a', controllerDeviceId: 'rune-a', x: 200, y: 100, radius: 500, strength: 500, objectIds: ['relic'] },
+      { id: 'well-b', controllerDeviceId: 'rune-b', x: 300, y: 100, radius: 500, strength: 500, objectIds: ['relic'] }
+    ]
+  });
+  puzzles.update(0.05, []);
+  const moved = 100 - puzzles.objectPositions.get('relic').x;
+  assert.ok(moved > 0 && moved <= 16.000001, 'combined object displacement is capped once per simulation tick');
+});
+
 test('gravity-driven pushables stop at solid and one-way platforms', () => {
   const make = (x, y, field, platforms) => {
     const puzzles = new PuzzleSystem();
