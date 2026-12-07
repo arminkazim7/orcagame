@@ -47,7 +47,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 | ID | Feature | Priority | Effort | Status | Depends on |
 |---|---|---|---|---|---|
 | F-01 | Orca Voice (call and response) | P1 | M | Implemented (verification pending) — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49), [small-fish response PR #66](https://github.com/testuserforme123777-byte/orcagame/pull/66); browser acceptance and full automated verification remain | Audio module, puzzle runtime |
-| F-02 | Adaptive level song | P1 | S–M | In progress — Coral Coast levels 1–3 slice implemented on `feature/f02-adaptive-level-song`; regression coverage and browser verification pending | Audio module, puzzle events (works best with F-01) |
+| F-02 | Adaptive level song | P1 | S–M | In progress — authored motifs now cover all 21 campaign levels on `feature/f02-adaptive-level-song`; seven Echo remixes and verification remain | Audio module, puzzle events (works best with F-01) |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Implemented (verification pending) — [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance and automated verification remain | Audio module, UI |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | Implemented (verification pending) — [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and pod-marking crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59); browser/save-load acceptance and automated verification remain | Sonar, Expedition Atlas, save |
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
@@ -95,7 +95,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-02 Adaptive level song
 
-**Status (2026-12-07).** In progress — the first Coral Coast slice authors adaptive motifs for levels 1–3. Solved required devices add persistent notes over the existing gameplay track; puzzle completion schedules a short cadence. Motif progress is reconstructed from puzzle device states after save restore (no new save field) and displayed as non-colour HUD pips. Regression tests cover audio scheduling, deferred completion while audio is locked, event wiring and restore reconstruction. The remaining campaign levels, echo remixes, full automated verification and browser audio acceptance are not yet complete.
+**Status (2026-12-07).** In progress — authored adaptive motifs now cover all 21 campaign levels. Coral Coast levels 1–3 retain hand-authored phrases; Levels 4–21 derive bounded note sequences from each puzzle's required-device order and realm scale. Solved required devices add notes over the existing gameplay track; puzzle completion schedules a short cadence. Motif progress is reconstructed from puzzle device states after save restore (no new save field) and displayed as non-colour HUD pips. Regression coverage checks all 21 motif definitions against required device targets, audio scheduling, deferred completion, event wiring and restore reconstruction. The seven Echo remixes, full automated verification and browser audio acceptance remain outstanding.
 
 **Summary.** Each level has a short motif. Every solved device adds a note or stem, and finishing the puzzle completes the motif. Echo stages get remixes.
 
@@ -110,7 +110,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Tests.** Layers follow device states; restore rebuilds layers; no duplicate schedulers after repeated events; bounded voice count; pause and resume keep layers consistent.
 
-**Acceptance.** All 21 levels and the seven echo remixes have authored motifs; completing a puzzle sounds finished; no audio glitches after pause, restore or level change. The Coral Coast first slice is not the full feature.
+**Acceptance.** All 21 levels and the seven echo remixes have authored motifs; completing a puzzle sounds finished; no audio glitches after pause, restore or level change. The 21 campaign motifs are now authored; the seven Echo remixes remain.
 
 **Risks.** Voice budget on low-end devices; keep motifs short and the stem count small.
 
