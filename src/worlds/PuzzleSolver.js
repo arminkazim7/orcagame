@@ -174,7 +174,7 @@ function buildGoalConditions(config) {
         const object = devices.get(objectId);
         if (!object?.pushable) continue;
         const matchingStop = (object.stops ?? []).findIndex(stop => stopOverlapsPlate(object, stop, device));
-        const target = matchingStop >= 0 ? matchingStop : (object.target ?? object.stops?.length - 1 ?? 1);
+        const target = matchingStop >= 0 ? matchingStop : (object.target ?? ((object.stops?.length ?? 2) - 1));
         if (addCondition(conditions, objectId, target)) pending.push(objectId);
       }
     }
@@ -291,7 +291,19 @@ function createActionCandidates(puzzle, conditions, config, options) {
   const needsCreatureWait = (config.devices ?? []).some(device =>
     device.type === 'plate' && device.acceptCreatures === true) ||
     (config.schools ?? []).some(school => school.lureDeviceId && conditions.has(school.lureDeviceId));
-  if (needsCreatureWait) candidates.push({ type: 'wait', durationMs: 1000 });
+  if (needsCreatureWait) {
+    candidates.push({ type: 'wait', durationMs: 1000 });
+    for (const school of puzzle.schools ?? []) {
+      if (!school.listensTo?.length) continue;
+      for (const call of school.listensTo) {
+        candidates.push({ type: 'call', targetType: 'school', targetId: school.id, call });
+      }
+    }
+  }
+  const nextShootableExpiry = Math.min(...[...(puzzle.shootableTimers ?? new Map()).values()].filter(value => value > 0));
+  if (Number.isFinite(nextShootableExpiry)) {
+    candidates.push({ type: 'wait', durationMs: Math.max(1, Math.min(options.maxWaitMs, nextShootableExpiry)) });
+  }
 
   for (const phase of config.phases ?? []) {
     const time = puzzle.phaseTimes.get(phase.id) ?? 0;
@@ -479,7 +491,7 @@ function buildRuntime(config, options) {
 }
 
 /**
- * Find a shortest bounded sequence of device actions that completes an authored
+ * Find a bounded sequence of device actions that completes an authored
  * puzzle in the real PuzzleSystem update loop. Player travel between controls is
  * abstracted: each action positions the solver actor at the selected mechanism.
  */
@@ -507,6 +519,7 @@ export function solvePuzzle(config, solverOptions = {}) {
   const bestDepth = new Map([[initialKey, 0]]);
   let expanded = 0;
   let deepest = 0;
+  let hitDepthLimit = false;
 
   while (frontier.size && expanded < options.maxStates) {
     const node = frontier.pop();
@@ -524,7 +537,7 @@ export function solvePuzzle(config, solverOptions = {}) {
         deepest
       };
     }
-    if (node.depth >= options.maxDepth) continue;
+    if (node.depth >= options.maxDepth) { hitDepthLimit = true; continue; }
     expanded += 1;
     deepest = Math.max(deepest, node.depth);
 
@@ -560,7 +573,7 @@ export function solvePuzzle(config, solverOptions = {}) {
     puzzleId: config.id,
     actions: [],
     length: null,
-    reason: limited ? 'search-limit' : 'no-solution',
+    reason: limited ? 'search-limit' : hitDepthLimit ? 'depth-limit' : 'no-solution',
     expanded,
     visited: bestDepth.size,
     deepest,
