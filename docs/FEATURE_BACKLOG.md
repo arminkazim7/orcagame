@@ -242,7 +242,7 @@ The detailed implementation notes below document the five entries in the impleme
 
 **Share codes.** Codes contain a format version, unsigned seed and tier. Re-entering a code reconstructs the same realm, template variant, puzzle, layout and solver plan offline. No server is required.
 
-**Player access.** Tide Trials is available from the main menu and pause menu. The screen offers all three daily tiers and a share-code entry field. Challenges launch in a separate arena and do not alter campaign progression or portable campaign saves. Completion displays the code for sharing.
+**Player access.** Tide Trials is available from the main menu. The screen offers all three daily tiers and a share-code entry field. Challenges launch in a separate arena and do not alter campaign progression or portable campaign saves. Completion displays the code for sharing.
 
 **Tests added.** Reproducible UTC seed and daily set; UTC boundary handling; all-tier solver plans and action bounds; share-code round trips; explicit-seed stability; unsafe geometry rejection; invalid date/tier/seed/code handling. The authored-catalogue test continues to cover 21 campaign puzzles, seven Echo Trials and The Convergence.
 
