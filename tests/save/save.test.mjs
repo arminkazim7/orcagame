@@ -92,6 +92,12 @@ test('invalid player position in gameplay state rolls back manager changes', () 
   assert.equal(result.applied, false); assert.deepEqual(h.state, before);
 });
 
+test('older saves default sonar preferences to enabled', () => {
+  const h = makeHarness(); const data = h.save.createSave(); delete data.settings;
+  h.settings.soundRadarEnabled = false; h.settings.sonarCaptionsEnabled = false;
+  const result = h.save.applySave(data); assert.equal(result.applied, true);
+  assert.deepEqual(h.settings, { soundRadarEnabled: true, sonarCaptionsEnabled: true });
+});
 test('settings must contain both boolean sonar preferences', () => {
   const h = makeHarness(); const data = h.save.createSave(); data.settings.sonarCaptionsEnabled = 'yes';
   assert.equal(h.save.validateSave(data).valid, false);
