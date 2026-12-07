@@ -89,11 +89,11 @@ Boss unlock milestones are supplied as configuration, not hard-coded assumptions
 
 ## Expedition Journal
 
-The first Journal slice is defined by `src/progression/species.js`. `sanitizeSpeciesIds(values)` keeps unique catalogue IDs, and `resolveSpeciesScan(enemies, origin, range, discovered)` selects the nearest living, unlogged catalogue creature. The world listens for `player.sonarPulse` and emits `journal.speciesLogged` when a new Coral Coast entry is found. The profile adapter exposes the shared `journalSpecies` ID list.
+The Journal catalogue in `src/progression/species.js` contains 15 regular enemy mappings and seven campaign guardian IDs across the seven realms. `sanitizeSpeciesIds(values)` keeps unique known catalogue IDs; `resolveSpeciesScan(enemies, origin, range, discovered, guardians)` selects the nearest living, unlogged creature or active guardian. The world listens for `player.sonarPulse` and emits `journal.speciesLogged` on discovery. Guardian scans are available during their active campaign encounter. The profile adapter exposes the shared `journalSpecies` ID list.
 
 ## Event contract
 
-The Journal emits `player.sonarPulse` for each rising-edge sonar activation and `journal.speciesLogged` once per newly discovered species. Progression and related managers emit dotted events including `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `life.gained`, `life.lost`, `life.scoreMilestone`, `score.changed`, `checkpoint.activated`, `player.recovered`, `difficulty.changed`, `level.goldEarned`, `boss.unlocked`, `boss.defeated`, `orcalord.unlocked`, `levels.unlockedAll`, `level.completed`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked` and `final-stage.completed`.
+The Journal emits `player.sonarPulse` for each rising-edge sonar activation and `journal.speciesLogged` once per newly discovered species or active campaign guardian. Progression and related managers emit dotted events including `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `life.gained`, `life.lost`, `life.scoreMilestone`, `score.changed`, `checkpoint.activated`, `player.recovered`, `difficulty.changed`, `level.goldEarned`, `boss.unlocked`, `boss.defeated`, `orcalord.unlocked`, `levels.unlockedAll`, `level.completed`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked` and `final-stage.completed`.
 
 ## Save integration
 
