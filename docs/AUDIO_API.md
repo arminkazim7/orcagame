@@ -59,7 +59,7 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 | `stopMusic()` | Stops the active music scheduler and clears pending music. |
 | `playBossMusic(bossId)` | Replaces normal music with one of five looping boss themes. IDs containing 1–5 map to `boss-1` … `boss-5`; unknown IDs fall back to boss 1. |
 | `playSound(soundId)` | Plays a named synthesized effect; returns `false` if disabled, locked, paused, or unknown. |
-| `playCall(callId, { pan?, pitch? })` | Synthesizes an original `pulse`, `whistle` or `contact` call. Pan is clamped to −1…1; pitch is clamped to 0.75…1.35. Returns `false` if sound is disabled, locked, paused or the call ID is unknown. |
+| `playCall(callId, { pan?, pitch? })` | Synthesizes an original `pulse`, `whistle` or `contact` call. Pan is clamped to −1…1; pitch is clamped to 0.75…1.35. Returns `false` if sound is disabled, locked, paused or the call ID is unknown. |\n| `playSonarPing({ pan?, intensity?, delay? })` | Plays one short, synthesized positional sonar return. Pan is clamped to −1…1, intensity to 0.12…1 and delay to 0…600ms. Returns `false` if sound is disabled, locked or paused. |
 | `playVictoryFanfare()` | Plays a short original completion fanfare. |
 | `setMusicEnabled(enabled)` | Toggles music independently from effects. |
 | `setSoundEnabled(enabled)` | Toggles effects independently from music. |
