@@ -60,7 +60,7 @@ Only objects explicitly marked `pushable: true` and `magnetic: true`, and listed
 - Show a restrained field boundary or directional rune particles while active, with a clear centre marker.
 - Add a short contextual interaction hint for polarity changes and blocked prerequisites.
 - Respawn and level transitions clear transient field velocity. Device polarity and object positions follow the existing validated puzzle snapshot policy.
-- Avoid persistent player acceleration after leaving a field; damp field-derived velocity in a bounded, predictable way.
+- Avoid persistent player acceleration after leaving a field; the existing swim controls counter-steer and the normal water-drag step damps velocity when no direction is held.
 
 ## Level-by-level composition
 
