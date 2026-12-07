@@ -76,8 +76,18 @@ export function validateTideTrialLayout(config, layout) {
     return { valid: false, errors: ['Puzzle must contain between 2 and 12 devices'] };
   }
   if (!layout || layout.width !== TIDE_TRIAL_LAYOUT.width || layout.height !== TIDE_TRIAL_LAYOUT.height ||
-      !Array.isArray(layout.platforms) || !Array.isArray(layout.hazards) || !layout.start || !layout.exit) {
+      !Array.isArray(layout.platforms) || !layout.platforms.length || layout.platforms.length > 32 ||
+      !Array.isArray(layout.hazards) || layout.hazards.length > 16 || !layout.start || !layout.exit) {
     return { valid: false, errors: ['Layout dimensions or geometry are invalid'] };
+  }
+  for (const [kind, rectangles] of [['platform', layout.platforms], ['hazard', layout.hazards]]) {
+    for (const rect of rectangles) {
+      if (!rect || ![rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) ||
+          rect.w <= 0 || rect.h <= 0 || rect.x < 0 || rect.y < 0 ||
+          rect.x + rect.w > layout.width || rect.y + rect.h > layout.height) {
+        errors.push('Invalid or out-of-bounds ' + kind + ' rectangle');
+      }
+    }
   }
   const ids = new Set();
   for (const device of config.devices) {
@@ -92,6 +102,20 @@ export function validateTideTrialLayout(config, layout) {
     const rect = rectForDevice(device);
     if (layout.hazards.some(hazard => overlaps(rect, hazard))) errors.push('Device ' + device.id + ' intersects a hazard');
     if (layout.platforms.some(platform => overlaps(rect, platform))) errors.push('Device ' + device.id + ' intersects solid platform geometry');
+  }
+  if (!Array.isArray(config.required) || config.required.length === 0 || config.required.length > 12 ||
+      config.required.some(item => !item || !ids.has(item.deviceId))) {
+    errors.push('Required objectives must reference known generated devices');
+  }
+  if (config.sequence != null && (!Array.isArray(config.sequence) || config.sequence.length > 12 ||
+      config.sequence.some(id => !ids.has(id)) || new Set(config.sequence).size !== config.sequence.length)) {
+    errors.push('Sequence must contain unique known device IDs');
+  }
+  for (const device of config.devices) {
+    if (device.type === 'plate') {
+      const linked = device.linkedObjects ?? (device.linkedObject ? [device.linkedObject] : []);
+      if (linked.some(id => !ids.has(id))) errors.push('Plate ' + device.id + ' links to an unknown object');
+    }
   }
   for (let i = 0; i < config.devices.length; i += 1) {
     for (let j = i + 1; j < config.devices.length; j += 1) {
@@ -176,6 +200,13 @@ function createLayout() {
 function createShareCode(seed, tier) {
   return 'TT1-' + (seed >>> 0).toString(36).toUpperCase() + '-' + TIER_CODES[tier];
 }
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
 function buildTrial(seed, tier, date = null, options = {}) {
   assertTier(tier);
   const random = createRandom(tierSeed(seed, tier));
@@ -200,7 +231,7 @@ function buildTrial(seed, tier, date = null, options = {}) {
   return Object.freeze({
     id: 'tide-' + (seed >>> 0).toString(36) + '-' + TIER_CODES[tier],
     title: puzzle.title, date, seed: seed >>> 0, tier, realm, templateId: puzzle.id, variant,
-    puzzle, layout,
+    puzzle: deepFreeze(puzzle), layout: deepFreeze(layout),
     solution: Object.freeze({
       actions: Object.freeze(solution.actions.map(action => Object.freeze({ ...action }))),
       length: solution.length
