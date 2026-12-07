@@ -5,6 +5,7 @@ import { CombatResolver } from './CombatResolver.js';
 import { EncounterSystem } from '../enemies/index.js';
 import { PuzzleSystem } from './PuzzleSystem.js';
 import { LightBeamSystem } from './LightBeamSystem.js';
+import { resolveSpeciesScan } from '../progression/species.js';
 
 const { gameplay: TUNING, physics: PHYSICS, progression: CAMPAIGN } = GAME_CONFIG;
 const overlaps = (a, x, y, w, h) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
@@ -62,6 +63,7 @@ export class WorldSystem {
     this.#refreshSlotCaches();
     this.unsubscribers = [
       events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
+      events.on('player.sonarPulse', event => this.#scanSpecies(event)),
       events.on('puzzle.pressureBurst', event => this.encounters.applyPressureBurst(event)),
       events.on('enemy.stomped', event => {
         const stomper = (this.slots[event?.playerIndex ?? 0] ?? this.slots[0]).player;
@@ -77,6 +79,15 @@ export class WorldSystem {
         }
       })
     ];
+  }
+
+  #scanSpecies({ originX, originY, range = 680, playerIndex = 0 } = {}) {
+    if (!this.level || this.level.number < 1 || this.level.number > 3 || this.level.bonusIndex || this.level.finalStage) return false;
+    const result = resolveSpeciesScan(this.encounters.getEnemiesForCollision(), { x: originX, y: originY }, range, this.profile?.journalSpecies ?? []);
+    if (!result) return false;
+    if (this.profile) this.profile.journalSpecies = [...(this.profile.journalSpecies ?? []), result.species.id];
+    this.events.emit('journal.speciesLogged', { id: result.species.id, species: result.species, x: result.x, y: result.y, distance: result.distance, playerIndex, level: this.level.number });
+    return true;
   }
 
   #createSlot(player, input, powerUps, index) {
