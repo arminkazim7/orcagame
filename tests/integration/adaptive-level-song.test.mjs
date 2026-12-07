@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
-import { LEVEL_MOTIFS } from '../../src/audio/level-motifs.js';
+import { LEVEL_MOTIFS, BONUS_MOTIFS, getMotifDefinition } from '../../src/audio/level-motifs.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
@@ -54,6 +54,16 @@ test('adaptive Coral Coast music follows puzzle events and reconstructs from res
     assert.equal(game.audio.levelMotif.solved.size, 0, 'movable devices do not add a note before reaching their target');
     game.events.emit('puzzle.deviceChanged', { puzzleId: 'anemone-gardens', deviceId: 'garden-shell-weight', state: 2 });
     assert.deepEqual([...game.audio.levelMotif.solved], ['garden-shell-weight'], 'the authored target value activates its note');
+    game.events.emit('puzzle.deviceChanged', { puzzleId: 'anemone-gardens', deviceId: 'garden-shell-weight', state: 1 });
+    assert.equal(game.audio.levelMotif.solved.size, 0, 'moving a required object away from its target removes its note');
+    game.events.emit('puzzle.stateRestored', {
+      level: 2,
+      states: { 'blue-anemone': true, 'crosscurrent-anemone': true, 'hollow-anemone': true,
+        'garden-shell-weight': 2, 'shell-plate': true, 'garden-lantern': true },
+      completed: true
+    });
+    assert.equal(game.audio.levelMotif.completed, true);
+    assert.equal(game.audio.levelMotif.cadencePlayed, true, 'restoring a completed puzzle does not replay the cadence');
 
     game.events.emit('level.started', { level: 4 });
     assert.equal(game.audio.levelMotif.level, 4, 'later campaign levels activate their authored motif');
@@ -72,22 +82,35 @@ test('adaptive Coral Coast music follows puzzle events and reconstructs from res
 });
 
 
-test('campaign motifs do not leak into Echo or Convergence stages', async () => {
+test('each Echo Trial plays its own adaptive remix and restores its puzzle progress', async () => {
   const previousAudioContext = globalThis.AudioContext;
   globalThis.AudioContext = FakeAudioContext;
   const game = createGameRuntime();
   try {
     await game.unlockAudio();
-    game.events.emit('level.started', { level: 3 });
-    assert.equal(game.audio.levelMotif.level, 3);
-    game.events.emit('level.started', { level: 3, bonus: true, bonusIndex: 1 });
-    assert.equal(game.audio.levelMotif, null, 'Echo stages do not reuse their campaign source-level motif');
-    game.events.emit('puzzle.stateRestored', {
-      level: 3, bonusIndex: 1, states: { 'echo-pearl-a': true }
-    });
-    assert.equal(game.audio.levelMotif, null, 'restoring an Echo save does not rebuild a campaign motif');
+    for (let index = 1; index <= 7; index += 1) {
+      const motif = BONUS_MOTIFS[index];
+      assert.ok(motif, `Echo ${index} has an authored motif`);
+      assert.equal(motif.notes.length, motif.requiredCount ?? motif.notes.length);
+      game.events.emit('level.started', { level: index * 3, bonus: true, bonusIndex: index });
+      assert.equal(game.audio.currentTrack, `echo-${index}`);
+      assert.equal(game.audio.levelMotif.level, `echo-${index}`);
+      assert.equal(getMotifDefinition(`echo-${index}`).puzzleId, motif.puzzleId);
+      const note = motif.notes[0];
+      game.events.emit('puzzle.deviceChanged', { puzzleId: motif.puzzleId, deviceId: note.deviceId, state: note.value });
+      assert.deepEqual([...game.audio.levelMotif.solved], [note.deviceId]);
+      assert.ok(game.audio.context.nodes.some(node => node.frequency.value === note.frequency),
+        `Echo ${index} schedules its adaptive note over the Echo music`);
+      game.events.emit('puzzle.completed', { puzzleId: motif.puzzleId });
+      assert.equal(game.audio.levelMotif.completed, true);
+      game.events.emit('puzzle.stateRestored', {
+        level: index * 3, bonusIndex: index, states: { [note.deviceId]: note.value }, completed: true
+      });
+      assert.equal(game.audio.levelMotif.completed, true);
+      assert.equal(game.audio.levelMotif.cadencePlayed, true);
+    }
     game.events.emit('level.started', { level: 21, finalStage: true });
-    assert.equal(game.audio.levelMotif, null, 'the Convergence finale does not reuse Level 21 motif');
+    assert.equal(game.audio.levelMotif, null, 'Convergence does not reuse the final Echo motif');
   } finally {
     game.dispose();
     if (previousAudioContext === undefined) delete globalThis.AudioContext;
