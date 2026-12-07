@@ -352,7 +352,7 @@ function stompEnemy(e, player) {
   state.events.emit('enemy.stomped', { enemyId: e.id, enemyType: e.type, ...(player?.index !== undefined ? { playerIndex: player.index } : {}) });
 }
 
-/** Apply damage to an enemy; handles defeat effects + event. Exposed per spec. */
+/** Apply a brief, non-damaging radial nudge to nearby small fish. */
 function applyCallPulse(event = {}) {
   if (!Number.isFinite(event.x) || !Number.isFinite(event.y)) return 0;
   const radius = 260;
@@ -381,6 +381,7 @@ function applyCallPulse(event = {}) {
   return nudged;
 }
 
+/** Apply a directional pressure burst to enemies and eligible boss telegraphs. */
 function applyPressureBurst(event = {}) {
   if (!Number.isFinite(event.x) || !Number.isFinite(event.y) ||
       !Number.isFinite(event.range) || !event.direction ||
