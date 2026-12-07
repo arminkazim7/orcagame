@@ -1,14 +1,14 @@
-import { solvePuzzle } from './PuzzleSolver.js';
+import { solvePuzzle, replayPuzzleSolution } from './PuzzleSolver.js';
 
 export const TIDE_TRIAL_TIERS = Object.freeze(['easy', 'medium', 'hard']);
 export const TIDE_TRIAL_REALMS = Object.freeze([
-  { id: 'coral-coast', name: 'Coral Coast', accent: '#ff9b83' },
-  { id: 'sunken-ruins', name: 'Sunken Ruins', accent: '#e9c27c' },
-  { id: 'deep-sea-trench', name: 'Deep Sea Trench', accent: '#b79aff' },
-  { id: 'kelp-forest', name: 'Kelp Forest', accent: '#8fdb9b' },
-  { id: 'arctic-ice-shelf', name: 'Arctic Ice Shelf', accent: '#a8e8f4' },
-  { id: 'hadal-depths', name: 'Hadal Depths', accent: '#66d9d0' },
-  { id: 'nordic-realms', name: 'Nordic Realms', accent: '#c7d7ff' }
+  Object.freeze({ id: 'coral-coast', name: 'Coral Coast', accent: '#ff9b83' }),
+  Object.freeze({ id: 'sunken-ruins', name: 'Sunken Ruins', accent: '#e9c27c' }),
+  Object.freeze({ id: 'deep-sea-trench', name: 'Deep Sea Trench', accent: '#b79aff' }),
+  Object.freeze({ id: 'kelp-forest', name: 'Kelp Forest', accent: '#8fdb9b' }),
+  Object.freeze({ id: 'arctic-ice-shelf', name: 'Arctic Ice Shelf', accent: '#a8e8f4' }),
+  Object.freeze({ id: 'hadal-depths', name: 'Hadal Depths', accent: '#66d9d0' }),
+  Object.freeze({ id: 'nordic-realms', name: 'Nordic Realms', accent: '#c7d7ff' })
 ]);
 export const TIDE_TRIAL_LAYOUT = Object.freeze({
   width: 960, height: 840,
@@ -220,23 +220,28 @@ function buildTrial(seed, tier, date = null, options = {}) {
   const layout = createLayout();
   const validation = validateTideTrialLayout(puzzle, layout);
   if (!validation.valid) throw new Error('Generated Tide Trial layout failed validation: ' + validation.errors.join('; '));
-  const solution = solvePuzzle(puzzle, {
+  const solverOptions = {
     collisionRects: layout.platforms,
     maxStates: options.maxStates ?? 5000,
     maxDepth: options.maxDepth ?? 16,
     maxPushFrames: options.maxPushFrames ?? 120,
     maxWaitMs: options.maxWaitMs ?? 8000
-  });
+  };
+  const solution = solvePuzzle(puzzle, solverOptions);
   const minLength = MIN_SOLUTION_LENGTH[tier], maxLength = MAX_SOLUTION_LENGTH[tier];
   if (!solution.solved || solution.length < minLength || solution.length > maxLength) {
     throw new Error('Generated ' + tier + ' Tide Trial did not meet its solution bounds (' +
       (solution.reason ?? solution.length ?? 'unknown') + ')');
   }
+  const replay = replayPuzzleSolution(puzzle, solution.actions, solverOptions);
+  if (!replay.solved) throw new Error('Generated ' + tier + ' Tide Trial failed independent solution replay');
   return Object.freeze({
     id: 'tide-' + (seed >>> 0).toString(36) + '-' + TIER_CODES[tier],
     title: puzzle.title, date, seed: seed >>> 0, tier, realm, templateId: puzzle.id, variant,
     puzzle: deepFreeze(puzzle), layout: deepFreeze(layout),
     solution: Object.freeze({
+      verified: solution.verified === true,
+      replayed: replay.solved === true,
       actions: Object.freeze(solution.actions.map(action => Object.freeze({ ...action }))),
       length: solution.length
     }),
