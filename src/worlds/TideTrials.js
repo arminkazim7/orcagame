@@ -122,7 +122,7 @@ export function validateTideTrialLayout(config, layout) {
 }
 
 function createPuzzleForTier(tier, realm, variant) {
-  const x = value => value + (variant ? 12 : 0);
+  const x = value => value + variant * 14;
   const puzzle = { realmId: realm.id, realmName: realm.name, devices: [], required: [] };
   if (tier === 'easy') {
     puzzle.id = 'tide-trial-current-switch'; puzzle.title = 'Wake the Tide Lantern';
@@ -180,7 +180,7 @@ function buildTrial(seed, tier, date = null, options = {}) {
   assertTier(tier);
   const random = createRandom(tierSeed(seed, tier));
   const realm = TIDE_TRIAL_REALMS[Math.floor(random() * TIDE_TRIAL_REALMS.length)];
-  const variant = Math.floor(random() * 2);
+  const variant = Math.floor(random() * 4);
   const puzzle = createPuzzleForTier(tier, realm, variant);
   const layout = createLayout();
   const validation = validateTideTrialLayout(puzzle, layout);
