@@ -924,6 +924,111 @@ function interactAt(h, x, y) {
   h.tick();
 }
 
+test('Seedshot grows a temporary coral shelf from swept projectile hits and restores its timer', () => {
+  const config = {
+    id: 'seedshot-growth-test',
+    devices: [
+      { id: 'anchor', type: 'activate', x: 60, y: 100 },
+      {
+        id: 'seed-bud', type: 'activate', x: 220, y: 100,
+        shootable: true, shootRadius: 26, temporaryMs: 1200, optionalOnRestore: true
+      }
+    ],
+    growths: [{
+      id: 'reef-shelf', x: 150, y: 120, w: 150, h: 18, oneWay: true,
+      when: { deviceId: 'seed-bud', value: true }
+    }],
+    required: [{ deviceId: 'anchor', value: true }]
+  };
+  const h = harness(config);
+  const projectile = {
+    prevX: 100, prevY: 100, x: 300, y: 100, radius: 4,
+    vx: 560, vy: 0, alive: true, consumed: false
+  };
+  h.player.projectiles = { items: [projectile] };
+
+  h.tick();
+  assert.equal(h.puzzles.states.get('seed-bud'), true, 'the swept shot activates the distant coral target');
+  assert.equal(projectile.consumed, true, 'a successful seedshot cannot continue through other targets');
+  assert.equal(projectile.alive, false);
+  assert.equal(h.puzzles.shootableTimers.get('seed-bud'), 1200);
+  assert.deepEqual(h.puzzles.growths[0], config.growths[0]);
+  assert.ok(h.events.some(event => event.name === 'puzzle.seedshotHit' && event.payload.deviceId === 'seed-bud'));
+
+  h.puzzles.update(0.3, [h.actor]);
+  const saved = h.puzzles.serialize();
+  assert.equal(saved.shootableTimers['seed-bud'], 900);
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.states.get('seed-bud'), true);
+  assert.equal(restored.shootableTimers.get('seed-bud'), 900);
+
+  restored.update(0.91, []);
+  assert.equal(restored.states.get('seed-bud'), false, 'the bud retracts after its growth timer expires');
+  assert.equal(restored.shootableTimers.has('seed-bud'), false);
+});
+
+test('Seedshot respects authored prerequisites and rejects malformed growth definitions and timers', () => {
+  const blocked = {
+    id: 'seedshot-prerequisite-test',
+    devices: [
+      { id: 'anchor', type: 'activate', x: 60, y: 100 },
+      {
+        id: 'seed-bud', type: 'activate', x: 220, y: 100,
+        shootable: true, temporaryMs: 1200, requiresDevices: [{ deviceId: 'anchor', value: true }],
+        blockedHint: 'Wake the anchor first.'
+      }
+    ],
+    required: [{ deviceId: 'anchor', value: true }]
+  };
+  const h = harness(blocked);
+  h.player.projectiles = { items: [{
+    prevX: 100, prevY: 100, x: 300, y: 100, radius: 4, alive: true, consumed: false
+  }] };
+  h.tick();
+  assert.equal(h.puzzles.states.get('seed-bud'), false);
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && event.payload.message === 'Wake the anchor first.'));
+
+  assert.throws(() => {
+    const invalid = new PuzzleSystem();
+    invalid.start({
+      id: 'invalid-seedshot-growth',
+      devices: [{ id: 'bud', type: 'activate', x: 10, y: 10 }],
+      growths: [{ id: 'shelf', x: 0, y: 20, w: 100, h: 18, when: { deviceId: 'bud', value: true } }]
+    });
+  }, /Invalid coral growth platform/);
+
+  const config = { ...blocked, id: 'seedshot-timer-validation' };
+  const valid = new PuzzleSystem();
+  valid.start(config);
+  const snapshot = valid.serialize();
+  assert.throws(() => valid.validateSnapshot({
+    ...snapshot, shootableTimers: { unknown: 400 }
+  }), /Saved Seedshot timers/);
+});
+
+test('legacy puzzle saves cannot leave a temporary Seedshot shelf permanently grown', () => {
+  const config = {
+    id: 'seedshot-legacy-save-test',
+    devices: [
+      { id: 'anchor', type: 'activate', x: 60, y: 100 },
+      { id: 'seed-bud', type: 'activate', x: 220, y: 100, shootable: true, temporaryMs: 1200, optionalOnRestore: true }
+    ],
+    required: [{ deviceId: 'anchor', value: true }]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.states.set('seed-bud', true);
+  const legacy = puzzles.serialize();
+  delete legacy.shootableTimers;
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(legacy), true);
+  assert.equal(restored.states.get('seed-bud'), false);
+  assert.equal(restored.shootableTimers.size, 0);
+});
+
 test('Living Reef opens a physically sealed upper grotto after awakening the bubble gate', () => {
   const level = createLevel(1);
   const h = harness(level.puzzle);
