@@ -2534,6 +2534,10 @@ export class PuzzleSystem {
 
   restore(snapshot) {
     this.validateSnapshot(snapshot);
+    this.callWhistleHeld.clear();
+    this.callCooldowns.clear();
+    this.callResponseCooldowns.clear();
+    this.callWaves.length = 0;
     this.states = new Map(this.devices.map(item => [item.id,
       Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
     ]));
