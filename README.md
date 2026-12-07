@@ -42,6 +42,10 @@ Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo
 
 Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. The same interaction action is used for switches, rune anchors and other marked devices. Whistle emits an expanding double ring; low pulse emits a single, heavier ring and briefly nudges nearby small fish away without harming them; contact call emits a dotted ring. In co-op, a nearby partner answers a contact call, while nearby companions rally to follow the caller. In Level 2, after waking the blue anemone, whistle near the optional garden crystal to make it resonate. The on-screen touch controls include **WHISTLE**, **LOW PULSE** and **CONTACT CALL**.
 
+### Adaptive music
+
+Every campaign level and Echo Trial builds a distinct musical phrase as required puzzle devices are solved. Each solved device adds its synthesized note to the current track; completing the puzzle resolves the phrase with a short cadence. The HUD shows non-colour progress pips, including when music is muted. Echo Trials use their own remixed motifs; the final Convergence keeps its separate finale music.
+
 ### Two-player co-op
 
 Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyboard. Player 2 has a separate character and colour; choose the colour using the player toggle.
