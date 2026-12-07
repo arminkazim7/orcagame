@@ -32,7 +32,7 @@ The canonical configuration is `src/game-config.js`:
 
 ## Product feature roadmap
 
-`docs/FEATURE_BACKLOG.md` is the canonical backlog for cross-cutting product features. F-01 Orca Voice is Implemented (verification pending); F-02 Adaptive Level Song is implemented (verification pending) in [PR #91](https://github.com/arminkazim7/orcagame/pull/91): authored motifs now cover all 21 campaign levels and seven Echo Trials, with solved-device note layers, completion cadences, Echo-track integration, restore reconstruction and non-colour HUD progress. Automated verification and browser acceptance remain outstanding. Features are not Done until their runtime implementation, tests, save/restore, accessible visual and audio feedback, documentation, and browser acceptance are complete. Per-level and per-world puzzle mechanics remain tracked separately in `docs/level-design/MECHANIC_BACKLOG.md`.
+`docs/FEATURE_BACKLOG.md` is the canonical backlog for cross-cutting product features. F-01 Orca Voice is Implemented (verification pending); F-02 Adaptive Level Song is implemented (verification pending) in [PR #92](https://github.com/arminkazim7/orcagame/pull/92): authored motifs now cover all 21 campaign levels and seven Echo Trials, with solved-device note layers, completion cadences, Echo-track integration, restore reconstruction and non-colour HUD progress. Automated verification and browser acceptance remain outstanding. Features are not Done until their runtime implementation, tests, save/restore, accessible visual and audio feedback, documentation, and browser acceptance are complete. Per-level and per-world puzzle mechanics remain tracked separately in `docs/level-design/MECHANIC_BACKLOG.md`.
 
 ## Verification procedure
 
