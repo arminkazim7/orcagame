@@ -294,7 +294,7 @@ export class WorldSystem {
       hazards: trial.layout.hazards.map(hazard => ({ ...hazard })),
       decorations: [], enemySpawnPoints: [], collectibles: [],
       start: { ...trial.layout.start }, exit: { ...trial.layout.exit },
-      puzzle: trial.puzzle, boss: null, background: world.palette, theme: world.palette,
+      puzzle: trial.puzzle, boss: null, background: world.palette, theme: WORLD_THEMES[world.id],
       tideTrial: true, tideTrialTier: trial.tier, tideTrialSeed: trial.seed,
       tideTrialShareCode: trial.shareCode, tideTrialDate: trial.date ?? null
     };
