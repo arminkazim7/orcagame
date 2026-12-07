@@ -243,11 +243,11 @@
 
 **Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve and let the anchor settle into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window during the encounter.
 
-**Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber.
+**Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber. The optional sanctum duet cache asks player slot 0 to hold the dawn rune while slot 1 holds the dusk rune; when fewer than two players are active, a shared solo-release switch provides the same cache access without blocking campaign progression.
 
 **Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
 
-**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. A bespoke multi-phase Jötunn fight or boss station transitions remain backlog items.
+**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. The optional duet cache uses distinct player-role plates with a persistent solo fallback; its occupancy is transient and safely recalculated after reconnect or restore. A bespoke multi-phase Jötunn fight remains a backlog item.
 
 ## Campaign pacing and reuse
 
