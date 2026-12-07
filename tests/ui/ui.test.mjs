@@ -10,7 +10,7 @@ class FakeRoot {
   addEventListener(n,fn){this.listeners[n]=fn;}
   removeEventListener(n){delete this.listeners[n];}
   replaceChildren(){this.innerHTML='';this.children=[];}
-  querySelector(){return null;}
+  querySelector(selector){return this.nodes?.[selector]??null;}
   insertAdjacentHTML(_where,html){this.innerHTML+=html;}
 }
 function fixture(){const root=new FakeRoot();const runtime=createGameRuntime({audioEnabled:false});const ui=new UIManager({root,runtime});return {root,runtime,ui};}
@@ -108,7 +108,9 @@ test('character setup includes orca raccoon and octopus with selected-character 
 test('gameplay screen provides an accessible journal discovery announcement region', () => {
   const { root, ui } = fixture(); ui.showGameplay();
   assert.match(root.innerHTML, /data-journal-notice role="status" aria-live="polite" hidden/);
+  const notice = { hidden: true, textContent: '' }; root.nodes = { '[data-journal-notice]': notice };
   assert.equal(ui.showSpeciesLogged({ species: { name: 'Reef crab' } }), true);
+  assert.equal(notice.hidden, false); assert.equal(notice.textContent, 'Species logged: Reef crab');
 });
 
 test('gameplay HUD has a profile badge collection button and profile page shows all 21 badges',()=>{const {root,runtime,ui}=fixture();ui.showGameplay({level:4,world:'Sunken Ruins'});assert.match(root.innerHTML,/data-action="profile"/);ui.showProfile();assert.equal((root.innerHTML.match(/class="badge-card/g)||[]).length,21);assert.match(root.innerHTML,/0\/21 collected|0\/21 collected/i);runtime.profile.badges.push(4);ui.showProfile();assert.match(root.innerHTML,/LEVEL 4 · Sunken Ruins/);assert.match(root.innerHTML,/COLLECTED/);});
