@@ -2380,6 +2380,7 @@ export class PuzzleSystem {
     // Sum every active field before applying it. This makes overlapping wells
     // independent of iteration order and gives them one shared acceleration cap.
     const playerForces = new Map();
+    const objectDisplacements = new Map();
     for (const actor of actors) {
       if (actor.player && actor.player.alive !== false) playerForces.set(actor.player, { x: 0, y: 0 });
     }
@@ -2427,18 +2428,30 @@ export class PuzzleSystem {
           : travel;
         if (amount <= 0) continue;
 
-        const bounds = item.bounds ?? {
-          minX: item.x - 280, maxX: item.x + 420,
-          minY: item.y - 100, maxY: item.y + 100
-        };
-        this.#moveMagneticObject(
-          item, position,
-          dx / distanceToField * amount * direction,
-          dy / distanceToField * amount * direction,
-          bounds, solids
-        );
-        this.#syncObjectState(item);
+        const displacement = objectDisplacements.get(id) ?? { item, x: 0, y: 0 };
+        displacement.x += dx / distanceToField * amount * direction;
+        displacement.y += dy / distanceToField * amount * direction;
+        objectDisplacements.set(id, displacement);
       }
+    }
+
+    // Object fields also combine before movement, with a strict per-tick
+    // displacement cap so overlapping wells cannot accelerate a relic without bound.
+    for (const [id, displacement] of objectDisplacements) {
+      const item = displacement.item;
+      const position = this.objectPositions.get(id);
+      if (!item || !position) continue;
+      const magnitude = Math.hypot(displacement.x, displacement.y);
+      const scale = magnitude > 16 ? 16 / magnitude : 1;
+      const bounds = item.bounds ?? {
+        minX: item.x - 280, maxX: item.x + 420,
+        minY: item.y - 100, maxY: item.y + 100
+      };
+      this.#moveMagneticObject(
+        item, position, displacement.x * scale, displacement.y * scale,
+        bounds, solids
+      );
+      this.#syncObjectState(item);
     }
 
     const maxAcceleration = 260;
