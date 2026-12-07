@@ -217,7 +217,7 @@
 
 **Hazards and recovery:** Wrong-order activation produces a distinct low chime and resets only the sequence. The clue remains visible and the player can retry immediately.
 
-**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate mirror and a traced ray that must light the fjord prism. Symbols remain environmental art; no separate rune-matching UI is required.
+**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate mirror and a traced ray that must light the fjord prism. The optional side passage now authors stone, crystal, soft-silt and absorbing basalt sonar surfaces; each material has a distinct bounded return, attenuation and non-colour trace cue. Symbols remain environmental art; no separate rune-matching UI is required.
 
 ### Level 20 — Roots of Yggdrasil
 **Role:** Combine spatial object placement with rune observation and interdependent chambers.

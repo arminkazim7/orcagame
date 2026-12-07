@@ -955,6 +955,13 @@ export const PUZZLE_LEVELS = Object.freeze({
     },
     currents: [{ x: 2600, y: 280, w: 700, h: 180, vx: 105, vy: 0, when: { deviceId: 'tide-rune', value: true } }],
     magneticFields: [{ id: 'fjord-player-well', controllerDeviceId: 'fjord-gravity-anchor', x: 2850, y: 330, radius: 500, strength: 150, affectsPlayers: true, objectIds: [], when: { deviceId: 'tide-rune', value: true } }],
+    // Optional sonar study route: material returns have distinct strength, timing and line/endpoint glyphs.
+    echoSurfaces: [
+      { id: 'fjord-stone-return', x: 980, y: 250, w: 86, h: 150, material: 'stone' },
+      { id: 'fjord-crystal-return', x: 1320, y: 240, w: 100, h: 160, material: 'crystal' },
+      { id: 'fjord-soft-silt-return', x: 1680, y: 255, w: 110, h: 145, material: 'soft' },
+      { id: 'fjord-basalt-sound-wall', x: 1960, y: 250, w: 72, h: 165, material: 'absorbing' }
+    ],
     required: [
       { deviceId: 'shore-rune', value: true },
       { deviceId: 'tide-rune', value: true },

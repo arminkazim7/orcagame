@@ -52,6 +52,14 @@ const validState = (device, value) => {
   return Number.isInteger(value) && value >= 0 && value < limit;
 };
 
+const ECHO_MATERIAL_PROFILES = Object.freeze({
+  stone: Object.freeze({ signature: 'sharp', reflectivity: 0.9, attenuation: 0.08, durationMs: 1050 }),
+  hollow: Object.freeze({ signature: 'ring', reflectivity: 1, attenuation: 0.04, durationMs: 1800 }),
+  absorbing: Object.freeze({ signature: 'damped', reflectivity: 0.52, attenuation: 0.92, durationMs: 850 }),
+  crystal: Object.freeze({ signature: 'faceted', reflectivity: 0.96, attenuation: 0.12, durationMs: 1550 }),
+  soft: Object.freeze({ signature: 'muffled', reflectivity: 0.48, attenuation: 0.38, durationMs: 900 })
+});
+
 function drawMagneticCoil(ctx, polarity, time) {
   const active = polarity === 1 || polarity === 2;
   const color = polarity === 1 ? '#77dfff' : polarity === 2 ? '#ffb36b' : '#9aafbd';
@@ -967,10 +975,14 @@ export class PuzzleSystem {
     if (!Array.isArray(acousticSurfaces) || acousticSurfaces.length > 64 || acousticSurfaces.some(surface => {
       const invalid = !surface || typeof surface !== 'object' ||
         !surface.id || surfaceIds.has(surface.id) ||
-        !['stone', 'hollow', 'absorbing'].includes(surface.material) ||
+        !Object.hasOwn(ECHO_MATERIAL_PROFILES, surface.material) ||
         !Number.isFinite(surface.x) || !Number.isFinite(surface.y) ||
         !Number.isFinite(surface.w) || surface.w <= 0 ||
-        !Number.isFinite(surface.h) || surface.h <= 0;
+        !Number.isFinite(surface.h) || surface.h <= 0 ||
+        (surface.reflectivity != null && (!Number.isFinite(surface.reflectivity) || surface.reflectivity < 0.1 || surface.reflectivity > 1)) ||
+        (surface.attenuation != null && (!Number.isFinite(surface.attenuation) || surface.attenuation < 0 || surface.attenuation > 0.95)) ||
+        (surface.echoDurationMs != null && (!Number.isFinite(surface.echoDurationMs) || surface.echoDurationMs < 250 || surface.echoDurationMs > 4000)) ||
+        (surface.blocksEcho != null && typeof surface.blocksEcho !== 'boolean');
       if (!invalid) surfaceIds.add(surface.id);
       return invalid;
     })) throw new TypeError('Invalid acoustic surface definition');
@@ -989,7 +1001,7 @@ export class PuzzleSystem {
       if (!invalid) relayIds.add(relay.id);
       return invalid;
     })) throw new TypeError('Invalid echo relay definition');
-    this.echoSurfaces = acousticSurfaces;
+    this.echoSurfaces = acousticSurfaces.map(surface => ({ ...surface }));
     this.echoRelays = echoRelays;
 
     this.interactHeld.clear();
@@ -1374,9 +1386,12 @@ export class PuzzleSystem {
     }
     const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
     for (const item of this.devices) {
-      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range ||
-          this.#echoBlocked(origin, this.#position(item), null)) continue;
-      item.revealMs = 4200;
+      const target = this.#position(item);
+      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, target) > range ||
+          this.#echoBlocked(origin, target, null)) continue;
+      const transmission = this.#echoAttenuation(origin, target, null);
+      if (transmission < 0.16) continue;
+      item.revealMs = Math.max(item.revealMs ?? 0, 4200 * transmission);
       revealed += 1;
     }
     let echoes = 0, relayed = 0;
@@ -1387,8 +1402,14 @@ export class PuzzleSystem {
       const target = { x: surface.x + surface.w / 2, y: surface.y + surface.h / 2 };
       if (Math.hypot(target.x - origin.x, target.y - origin.y) > range ||
           this.#echoBlocked(origin, target, surface.id)) continue;
-      const signature = surface.material === 'hollow' ? 'ring' : surface.material === 'absorbing' ? 'damped' : 'sharp';
-      this.echoTraces.push({ x1: origin.x, y1: origin.y, x2: target.x, y2: target.y, signature, remainingMs: surface.material === 'hollow' ? 1800 : 1050 });
+      const profile = ECHO_MATERIAL_PROFILES[surface.material];
+      const intensity = (surface.reflectivity ?? profile.reflectivity) * this.#echoAttenuation(origin, target, surface.id);
+      if (intensity < 0.08) continue;
+      const duration = (surface.echoDurationMs ?? profile.durationMs) * Math.max(0.35, intensity);
+      this.echoTraces.push({
+        x1: origin.x, y1: origin.y, x2: target.x, y2: target.y,
+        signature: profile.signature, intensity, remainingMs: duration
+      });
       echoes += 1;
     }
     for (const relay of this.echoRelays ?? []) {
@@ -1396,13 +1417,19 @@ export class PuzzleSystem {
       const relayPosition = this.#position(relayDevice);
       if (Math.hypot(relayPosition.x - origin.x, relayPosition.y - origin.y) > (relay.range ?? range) ||
           this.#echoBlocked(origin, relayPosition, null)) continue;
+      const outbound = this.#echoAttenuation(origin, relayPosition, null);
       for (const receiverId of relay.receiverIds) {
         const receiver = this.deviceById.get(receiverId);
         const target = this.#position(receiver);
         if (Math.hypot(target.x - relayPosition.x, target.y - relayPosition.y) > (relay.range ?? range) ||
             this.#echoBlocked(relayPosition, target, null)) continue;
-        receiver.revealMs = 4200;
-        this.echoTraces.push({ x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y, signature: 'relay', remainingMs: 2200 });
+        const intensity = outbound * this.#echoAttenuation(relayPosition, target, null);
+        if (intensity < 0.16) continue;
+        receiver.revealMs = Math.max(receiver.revealMs ?? 0, 4200 * intensity);
+        this.echoTraces.push({
+          x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y,
+          signature: 'relay', intensity, remainingMs: 2200 * intensity
+        });
         relayed += 1;
       }
     }
@@ -1411,21 +1438,23 @@ export class PuzzleSystem {
   }
 
   #echoBlocked(from, to, targetId = null) {
+    return (this.echoSurfaces ?? []).some(surface => {
+      if (surface.id === targetId) return false;
+      const blocksEcho = surface.blocksEcho ?? surface.material === 'absorbing';
+      return blocksEcho && segmentIntersectsRect(from, to, surface);
+    });
+  }
+
+  #echoAttenuation(from, to, targetId = null) {
+    let transmission = 1;
     for (const surface of this.echoSurfaces ?? []) {
-      if (surface.id === targetId || surface.blocksEcho === false) continue;
-      if (surface.material !== 'absorbing' && surface.blocksEcho !== true) continue;
-      const left = surface.x, right = surface.x + surface.w, top = surface.y, bottom = surface.y + surface.h;
-      const dx = to.x - from.x, dy = to.y - from.y;
-      let t0 = 0, t1 = 1, blocked = false;
-      for (const [p, q] of [[-dx, from.x - left], [dx, right - from.x], [-dy, from.y - top], [dy, bottom - from.y]]) {
-        if (p === 0) { if (q < 0) blocked = true; continue; }
-        const t = q / p;
-        if (p < 0) t0 = Math.max(t0, t);
-        else t1 = Math.min(t1, t);
-      }
-      if (!blocked && t0 <= t1 && t0 <= 1 && t1 >= 0) return true;
+      if (surface.id === targetId || !segmentIntersectsRect(from, to, surface)) continue;
+      const profile = ECHO_MATERIAL_PROFILES[surface.material];
+      const attenuation = surface.attenuation ?? profile.attenuation;
+      transmission *= 1 - attenuation;
+      if (transmission < 0.05) return 0;
     }
-    return false;
+    return Math.max(0, Math.min(1, transmission));
   }
 
   #updateSchools(dt, actors = []) {
@@ -2589,23 +2618,40 @@ export class PuzzleSystem {
       ctx.restore();
     }
     for (const trace of this.echoTraces) {
-      const alpha = Math.min(1, trace.remainingMs / 700);
+      const alpha = Math.min(1, trace.remainingMs / 700) * (trace.intensity ?? 1);
       const color = trace.signature === 'ring' ? '#c7a9ff' :
-        trace.signature === 'damped' ? '#91a2b1' :
+        trace.signature === 'damped' || trace.signature === 'muffled' ? '#91a2b1' :
+        trace.signature === 'faceted' ? '#ffe4a8' :
         trace.signature === 'relay' ? '#8df4d5' : '#a9efff';
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = trace.signature === 'relay' ? 4 : 2;
-      ctx.setLineDash(trace.signature === 'ring' ? [4, 6] : trace.signature === 'damped' ? [2, 7] : []);
+      ctx.lineWidth = trace.signature === 'relay' ? 4 : trace.signature === 'faceted' ? 3 : 2;
+      ctx.setLineDash(
+        trace.signature === 'ring' ? [4, 6] :
+        trace.signature === 'damped' || trace.signature === 'muffled' ? [2, 7] :
+        trace.signature === 'faceted' ? [7, 3, 1, 3] : []
+      );
       ctx.beginPath();
       ctx.moveTo(trace.x1, trace.y1);
       ctx.lineTo(trace.x2, trace.y2);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(trace.x2, trace.y2, trace.signature === 'ring' ? 13 : 5, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.setLineDash([]);
+      if (trace.signature === 'faceted') {
+        ctx.beginPath();
+        ctx.moveTo(trace.x2, trace.y2 - 9); ctx.lineTo(trace.x2 + 8, trace.y2);
+        ctx.lineTo(trace.x2, trace.y2 + 9); ctx.lineTo(trace.x2 - 8, trace.y2);
+        ctx.closePath(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(trace.x2 - 4, trace.y2); ctx.lineTo(trace.x2 + 4, trace.y2); ctx.stroke();
+      } else if (trace.signature === 'muffled') {
+        ctx.beginPath(); ctx.arc(trace.x2, trace.y2, 7, -Math.PI * 0.7, Math.PI * 0.7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(trace.x2, trace.y2, 12, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(trace.x2, trace.y2, trace.signature === 'ring' ? 13 : trace.signature === 'relay' ? 8 : 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
     if (this.nearbyCompanion) {

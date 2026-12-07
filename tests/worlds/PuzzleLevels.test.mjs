@@ -79,6 +79,15 @@ test('Level 14 authors three bounded rigid ice floes with matching basin buoyanc
   assert.equal(puzzle.iceFloeMotion.size, 3);
 });
 
+test('Rune Fjords authors optional sonar surfaces with distinct material profiles', () => {
+  const config = createLevel(19).puzzle;
+  assert.deepEqual(config.echoSurfaces.map(surface => surface.material), ['stone', 'crystal', 'soft', 'absorbing']);
+  assert.equal(config.required.some(item => item.deviceId.startsWith('fjord-') && item.deviceId.includes('return')), false,
+    'the optional material study does not add mandatory puzzle requirements');
+  const runtime = new PuzzleSystem();
+  assert.doesNotThrow(() => runtime.start(config));
+});
+
 test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle links', () => {
   const expected = new Map([
     [13, 'frozen-labyrinth'],
