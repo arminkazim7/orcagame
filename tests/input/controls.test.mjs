@@ -31,6 +31,19 @@ test('whistle input is independent in solo and two-player layouts', () => {
   assert.equal(codeForEvent({ key: '*' }), 'NumpadMultiply');
 });
 
+test('low-pulse input is independent in solo and two-player layouts', () => {
+  assert.deepEqual(resolveKey('KeyV', 1), [{ slot: 0, action: 'callPulse' }]);
+  assert.deepEqual(resolveKey('KeyV', 2), [{ slot: 0, action: 'callPulse' }]);
+  assert.deepEqual(resolveKey('NumpadAdd', 2), [{ slot: 1, action: 'callPulse' }]);
+  assert.deepEqual(resolveKey('NumpadAdd', 1), []);
+  const [p1, p2] = COOP_KEYS;
+  assert.ok(Object.values(p1).includes('callPulse'));
+  assert.ok(Object.values(p2).includes('callPulse'));
+  assert.deepEqual(Object.keys(p1).filter(key => key in p2), []);
+  assert.equal(codeForEvent({ key: 'v' }), 'KeyV');
+  assert.equal(codeForEvent({ key: '+' }), 'NumpadAdd');
+});
+
 test('controllers are independent but release together when linked', () => {
   const second = createInputController();
   const first = createInputController({ linked: [second] });

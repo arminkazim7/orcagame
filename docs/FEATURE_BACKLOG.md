@@ -45,7 +45,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 
 | ID | Feature | Priority | Effort | Status | Depends on |
 |---|---|---|---|---|---|
-| F-01 | Orca Voice (call and response) | P1 | M | In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) | Audio module, puzzle runtime |
+| F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) | Audio module, puzzle runtime |
 | F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Proposed | Audio module, UI |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | Proposed | Sonar, Expedition Atlas, save |
@@ -59,7 +59,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-01 Orca Voice (call and response)
 
-**Status (2026-12-07).** In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) implements the first whistle slice: C / Numpad * input, `player.call`, bounded visual call waves, synthesized whistle audio, validated resonant listeners and an optional Level 2 crystal response. Low pulse, contact call, school/companion attraction and harmony are not implemented yet.
+**Status (2026-12-07).** In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) merged the first whistle slice; [PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) adds the next low-pulse input slice: C / Numpad * whistle, V / Numpad + low pulse, `player.call`, shape-coded bounded call waves, synthesized call audio, validated resonant listeners and an optional Level 2 crystal response. Contact call, school/companion attraction and harmony are not implemented yet.
 
 **Summary.** The player can sing short calls. Devices, creatures and some enemies respond to them, and in co-op two players can harmonize.
 

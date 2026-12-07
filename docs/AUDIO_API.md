@@ -72,7 +72,7 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 
 `jump`, `shoot`, `enemyDefeat`, `powerUp`, `bonusLife`, `playerDamage`, `checkpoint`, `currentSurf`, `seedshotGrow`, `seedshotRetract`, `callResponse`, `bossDamage`, `bossDefeat`, `levelComplete`, `victory`.
 
-The whistle prototype uses `playCall('whistle')`; the pulse and contact call synthesis primitives are present but their gameplay inputs and responses are not yet integrated.
+Orca Voice currently integrates `playCall('whistle')` and `playCall('pulse')` with per-player controls and data-authored listeners. The `contact` synthesis primitive is present; its gameplay input and response are not yet integrated.
 
 ### Boss music
 

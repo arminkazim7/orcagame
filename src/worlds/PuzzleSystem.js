@@ -608,6 +608,7 @@ export class PuzzleSystem {
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
     this.callWhistleHeld = new Map();
+    this.callPulseHeld = new Map();
     this.callCooldowns = new Map();
     this.callResponseCooldowns = new Map();
     this.callWaves = [];
@@ -653,6 +654,7 @@ export class PuzzleSystem {
     this.thermalExposure = new Map();
     this.kelpContacts = new Set();
     this.callWhistleHeld.clear();
+    this.callPulseHeld.clear();
     this.callCooldowns.clear();
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
@@ -1118,6 +1120,7 @@ export class PuzzleSystem {
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.callWhistleHeld.clear();
+    this.callPulseHeld.clear();
     this.callCooldowns.clear();
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
@@ -1203,6 +1206,10 @@ export class PuzzleSystem {
       const whistleWasHeld = this.callWhistleHeld.get(index) ?? false;
       if (whistle && !whistleWasHeld) this.#emitPlayerCall(player, 'whistle', index);
       this.callWhistleHeld.set(index, whistle);
+      const pulse = Boolean(input.isDown?.('callPulse') ?? input.callPulse);
+      const pulseWasHeld = this.callPulseHeld.get(index) ?? false;
+      if (pulse && !pulseWasHeld) this.#emitPlayerCall(player, 'pulse', index);
+      this.callPulseHeld.set(index, pulse);
     }
     for (const [id, remaining] of this.pressureWarnings) {
       const next = remaining - dt * 1000;
@@ -2535,6 +2542,7 @@ export class PuzzleSystem {
   restore(snapshot) {
     this.validateSnapshot(snapshot);
     this.callWhistleHeld.clear();
+    this.callPulseHeld.clear();
     this.callCooldowns.clear();
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
@@ -2600,22 +2608,23 @@ export class PuzzleSystem {
       const radius = 18 + progress * 230;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - progress);
-      ctx.strokeStyle = '#c9f4ff';
-      ctx.shadowColor = '#a4eaff';
+      const isPulse = wave.call === 'pulse';
+      ctx.strokeStyle = isPulse ? '#ffd78a' : '#c9f4ff';
+      ctx.shadowColor = isPulse ? '#ffc66e' : '#a4eaff';
       ctx.shadowBlur = 12;
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([6, 5]);
-      for (const scale of [1, 0.7]) {
+      ctx.lineWidth = isPulse ? 4 : 2.5;
+      ctx.setLineDash(isPulse ? [] : [6, 5]);
+      for (const scale of (isPulse ? [1] : [1, 0.7])) {
         ctx.beginPath();
         ctx.arc(wave.x, wave.y, radius * scale, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.setLineDash([]);
       ctx.shadowBlur = 0;
-      ctx.fillStyle = '#e7fbff';
+      ctx.fillStyle = isPulse ? '#fff0cc' : '#e7fbff';
       ctx.font = 'bold 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('WHISTLE', wave.x, wave.y - radius - 8);
+      ctx.fillText(isPulse ? 'LOW PULSE' : 'WHISTLE', wave.x, wave.y - radius - 8);
       ctx.restore();
     }
     if (this.bossStation) {
