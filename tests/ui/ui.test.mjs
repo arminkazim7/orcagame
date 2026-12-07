@@ -41,6 +41,14 @@ test('all level briefings feature the wider playable cast alongside Koa',()=>{
 test('main menu exposes adventure, map, save/load and settings actions',()=>{const {root,ui}=fixture();ui.showMainMenu();for(const x of ['Start Adventure','World Map','Load Save','Save Game','Settings'])assert.ok(root.innerHTML.includes(x));});
 test('character setup renders name, palette, difficulty and orca preview canvas',()=>{const {root,ui}=fixture();ui.showCharacterSetup();for(const x of ['name="name"','name="colour"','name="difficulty"','data-preview'])assert.ok(root.innerHTML.includes(x));});
 test('world map renders all twenty-one level nodes and seven boss markers',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.equal((root.innerHTML.match(/class="map-node/g)||[]).length,21);assert.equal((root.innerHTML.match(/class="map-boss/g)||[]).length,7);});
+test('Expedition Atlas links to a Journal and the Journal shows locked and discovered field notes', () => {
+  const { root, runtime, ui } = fixture(); ui.showWorldMap();
+  assert.match(root.innerHTML, /data-action="journal"/);
+  runtime.profile.journalSpecies = ['clownfish']; ui.showJournal();
+  assert.match(root.innerHTML, /1\/3 creatures logged/); assert.match(root.innerHTML, /Clownfish/);
+  assert.match(root.innerHTML, /Unknown creature/); assert.match(root.innerHTML, /protective mucus coating/);
+});
+
 test('world map subtitle interpolates the live level and guardian totals',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.ok(root.innerHTML.includes('EXPEDITION ATLAS · 21 LEVELS · 7 GUARDIANS'));assert.ok(!root.innerHTML.includes('${totalLevels}')&&!root.innerHTML.includes('${totalBosses}'));});
 test('world map distinguishes Hard Gold, Easy-only, available and locked',()=>{const {root,runtime,ui}=fixture();runtime.progression.completeLevel({level:1,difficulty:'hard'});runtime.progression.completeLevel({level:2,difficulty:'easy'});ui.showWorldMap();assert.match(root.innerHTML,/map-node gold/);assert.match(root.innerHTML,/map-node green/);assert.match(root.innerHTML,/map-node available/);assert.match(root.innerHTML,/map-node locked/);});
 test('world map preserves Gold even when an Easy completion also exists',()=>{const {root,runtime,ui}=fixture();runtime.progression.completeLevel({level:1,difficulty:'hard'});runtime.progression.completeLevel({level:1,difficulty:'easy'});ui.showWorldMap();assert.match(root.innerHTML,/map-node gold/);});
