@@ -12,7 +12,7 @@ export const TIDE_TRIAL_REALMS = Object.freeze([
 ]);
 export const TIDE_TRIAL_LAYOUT = Object.freeze({
   width: 960, height: 840,
-  floor: Object.freeze({ x: 0, y: 480, w: 960, h: 360 }),
+  floor: Object.freeze({ id: 'tide-trial-floor', x: 0, y: 480, w: 960, h: 360, oneWay: false }),
   start: Object.freeze({ x: 72, y: 420 }),
   exit: Object.freeze({ x: 900, y: 412, w: 34, h: 52 })
 });
