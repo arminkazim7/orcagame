@@ -1995,6 +1995,32 @@ test('Nordic campaign levels author player-directed gravity behind their rune an
 });
 
 
+test('Nordic gravity wells route the authored root weights into their own cradles', () => {
+  const roots = harness(PUZZLE_LEVELS[20]);
+  roots.puzzles.states.set('root-current-valve', true);
+  roots.puzzles.states.set('hidden-root-rune-b', true);
+  roots.puzzles.states.set('yggdrasil-gravity-anchor', 1);
+  roots.puzzles.states.set('yggdrasil-repel-anchor', 2);
+  for (let frame = 0; frame < 240; frame += 1) {
+    roots.puzzles.update(0.05, [], null, [], []);
+    if (roots.puzzles.states.get('west-root-plate') && roots.puzzles.states.get('east-root-plate')) break;
+  }
+  assert.equal(roots.puzzles.states.get('west-root-weight'), 1);
+  assert.equal(roots.puzzles.states.get('west-root-plate'), true);
+  assert.equal(roots.puzzles.states.get('east-root-weight'), 1);
+  assert.equal(roots.puzzles.states.get('east-root-plate'), true);
+
+  const sanctum = harness(PUZZLE_LEVELS[21]);
+  sanctum.puzzles.states.set('root-valve', true);
+  sanctum.puzzles.states.set('ragnarok-gravity-anchor', 1);
+  for (let frame = 0; frame < 240; frame += 1) {
+    sanctum.puzzles.update(0.05, [], null, [], []);
+    if (sanctum.puzzles.states.get('root-cradle')) break;
+  }
+  assert.equal(sanctum.puzzles.states.get('root-anchor'), 1);
+  assert.equal(sanctum.puzzles.states.get('root-cradle'), true);
+});
+
 test('thermal fields drive external devices with separate activation and release thresholds', () => {
   const events = [];
   const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
