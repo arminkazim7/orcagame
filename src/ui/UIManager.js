@@ -1,5 +1,6 @@
 import { CONTROL_HINTS } from '../input/controls.js';
 import { GAME_CONFIG } from '../game-config.js';
+import { getLevelMotif } from '../audio/level-motifs.js';
 import { Orca } from '../player/index.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
 import { LEVEL_INTRODUCTIONS } from '../worlds/level-introductions.js';
@@ -221,7 +222,7 @@ export class UIManager {
     const hud=document.createElement('aside'); hud.className='orca-hud'; hud.dataset.hud=''; hud.setAttribute('role','group'); hud.setAttribute('aria-label','Game status'); hud.innerHTML=html;
     this.root.querySelector('.orca-ui')?.prepend(hud); return hud;
   }
-  showGameplay({ level=1, world='' }={}) { const result=this.#shell('Dive in Progress', `<div class="orca-game-status" data-hud></div><div class="sonar-caption" data-sonar-caption role="status" aria-live="polite" hidden></div><div class="sonar-caption journal-notice" data-journal-notice role="status" aria-live="polite" hidden></div><div class="orca-actions">${this.#button('Badges / Profile','profile')}${this.#button('Pause','pause')}</div>`,'GAMEPLAY'); this.updateHUD({level,world}); this.mountMobileControls(); return result; }
+  showGameplay({ level=1, world='' }={}) { const result=this.#shell('Dive in Progress', `<div class="orca-game-status" data-hud></div><div class="sonar-caption" data-sonar-caption role="status" aria-live="polite" hidden></div><div class="sonar-caption motif-progress" data-motif-progress role="status" aria-live="polite" hidden></div><div class="sonar-caption journal-notice" data-journal-notice role="status" aria-live="polite" hidden></div><div class="orca-actions">${this.#button('Badges / Profile','profile')}${this.#button('Pause','pause')}</div>`,'GAMEPLAY'); this.updateHUD({level,world}); const number=this.runtime.world?.level?.number??Number(level), motif=getLevelMotif(number), active=this.runtime.audio?.levelMotif, states=this.runtime.world?.puzzles?.states; const restored=motif?.notes.filter(note=>states?.get(note.deviceId)===(note.value??true)).length??0; this.showMotifProgress({ solved: active?.level===number?active.solved.size:restored, total: motif?.notes.length??0, completed: active?.level===number&&active.completed===true || this.runtime.world?.puzzles?.completed===true }); this.mountMobileControls(); return result; }
   showProfile({ returnToDive = true } = {}) {
     const owned=new Set(this.runtime.profile?.badges??[]), worlds=GAME_CONFIG.worlds;
     const names=['Coral Crest','Reef Pearl','Tide Emblem','Kelp Knot','Green Current','Forest Seal','Frost Shard','Glacier Star','Ice Crown','Ruins Glyph','Ancient Coin','Temple Sigil','Abyss Gem','Void Mark','Deep Guardian','Hadal Lantern','Midnight Pearl','Trench Crown','Rune Compass','Bifrost Shard','Yggdrasil Heart'];
@@ -251,6 +252,21 @@ export class UIManager {
   showFinalEnding({ playerName=this.runtime.player.name, convergence=false }={}) { this.runtime.player.triggerVictoryAnimation('grand victory leap',4); const root=this.#shell(convergence?'The Convergence Is Broken':'Guardian of the Abyss', `<p class="orca-lead">${esc(playerName)}, ${convergence?'you have defeated the Primordial Convergence—the combined might of every guardian. Every realm is finally at peace.':'all seven worlds are safe. Your journey becomes legend.'}</p><canvas class="orca-victory-preview" data-victory-preview width="320" height="160" aria-label="Grand victory leap"></canvas><div class="orca-actions">${this.#button('World Map','map')}${this.#button('Main Menu','menu')}</div>`,'THE FINAL ENDING'); this.#drawVictoryPreview(root.querySelector('[data-victory-preview]'),'grand victory leap',4); return root; }
   showRecoveryScreen({ difficulty=this.#state().difficulty }={}) { return this.#shell('Back to the Current', `<p class="orca-lead">Your orca has recovered. Your score and progress are preserved.</p><div class="orca-form"><label>Difficulty<select name="recoveryDifficulty"><option value="easy" ${difficulty==='easy'?'selected':''}>Easy</option><option value="hard" ${difficulty==='hard'?'selected':''}>Hard</option></select></label>${this.#button('Resume Dive','recover','primary')}${this.#button('World Map','map')}</div>`,'RECOVERY'); }
   showLoadSave() { return this.#shell('Load Save', `<div class="orca-form"><label>Choose JSON save<input type="file" accept="application/json,.json" data-save-file></label><p class="orca-hint" data-save-message>Choose a save file to validate and load it.</p>${this.#button('Back','menu')}</div>`,'PORTABLE SAVE'); }
+  showMotifProgress({ solved = 0, total = 0, completed = false } = {}) {
+    const element = this.root.querySelector('[data-motif-progress]');
+    if (!element) return false;
+    const count = Math.max(0, Math.min(Number.isInteger(total) ? total : 0,
+      Number.isInteger(solved) ? solved : 0));
+    element.textContent = completed
+      ? 'Coral motif complete'
+      : `Coral motif · ${'●'.repeat(count)}${'○'.repeat(Math.max(0, total - count))}`;
+    element.setAttribute?.('aria-label', completed
+      ? 'Coral Coast level motif complete'
+      : `Coral Coast level motif progress: ${count} of ${total} puzzle notes`);
+    element.hidden = total <= 0;
+    return true;
+  }
+
   showSonarCaption(event = {}, player = this.runtime.player) {
     const node = this.root.querySelector('[data-sonar-caption]');
     if (!node) return false;
