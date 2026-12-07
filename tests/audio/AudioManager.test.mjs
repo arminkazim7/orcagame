@@ -109,6 +109,23 @@ test('orca calls are synthesized, spatially panned and respect audio lock and mu
   await audio.dispose();
 });
 
+test('sonar returns produce short panned ticks and respect mute and audio lock', async () => {
+  const audio = makeAudio();
+  assert.equal(audio.playSonarPing({ pan: -1 }), false, 'sonar ticks are not queued before audio unlock');
+  await audio.unlockAudio();
+  assert.equal(audio.playSonarPing({ pan: 0.8, intensity: 0.7, delay: 0.08 }), true);
+  const panner = audio.context.nodes.find(node => node.pan?.events?.length);
+  assert.ok(panner, 'the sonar return uses a stereo panner');
+  assert.equal(panner.pan.value, 0.8);
+  assert.ok(audio.context.nodes.some(node => node.frequency?.value >= 920),
+    'the sonar tick is synthesized');
+  assert.equal(audio.playSonarPing({ pan: 8, intensity: 9, delay: 9 }), true,
+    'out-of-range pan, intensity and delay values are safely clamped');
+  audio.setSoundEnabled(false);
+  assert.equal(audio.playSonarPing(), false);
+  await audio.dispose();
+});
+
 test('all required effect identifiers are recognized', async () => {
   const audio = makeAudio(); await audio.unlockAudio();
   for (const id of audioSoundIds) assert.equal(audio.playSound(id), true, id);
