@@ -1027,6 +1027,15 @@ test('legacy puzzle saves cannot leave a temporary Seedshot shelf permanently gr
   assert.equal(restored.restore(legacy), true);
   assert.equal(restored.states.get('seed-bud'), false);
   assert.equal(restored.shootableTimers.size, 0);
+
+  const preSeedshot = puzzles.serialize();
+  delete preSeedshot.states['seed-bud'];
+  delete preSeedshot.shootableTimers;
+  const fromOlderSave = new PuzzleSystem();
+  fromOlderSave.start(config);
+  assert.equal(fromOlderSave.restore(preSeedshot), true,
+    'saves created before the optional Seedshot device existed remain loadable');
+  assert.equal(fromOlderSave.states.get('seed-bud'), false);
 });
 
 test('Living Reef opens a physically sealed upper grotto after awakening the bubble gate', () => {
