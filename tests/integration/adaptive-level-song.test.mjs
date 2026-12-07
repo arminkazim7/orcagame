@@ -104,3 +104,37 @@ test('adaptive motif removes moved devices, ignores bonus levels and restores co
     else globalThis.AudioContext = previousAudioContext;
   }
 });
+
+
+test('actual portable-save restore rebuilds numeric motif targets and completion state', async () => {
+  const previousAudioContext = globalThis.AudioContext;
+  globalThis.AudioContext = FakeAudioContext;
+  const game = createGameRuntime();
+  try {
+    await game.unlockAudio();
+    game.progression.unlockAllLevels();
+    game.startLevel(2);
+    const states = {
+      'blue-anemone': true,
+      'crosscurrent-anemone': true,
+      'hollow-anemone': true,
+      'garden-shell-weight': 2,
+      'shell-plate': true,
+      'garden-lantern': true
+    };
+    for (const [id, value] of Object.entries(states)) game.world.puzzles.states.set(id, value);
+    game.world.puzzles.completed = true;
+    const save = game.saves.createSave();
+    const result = await game.saves.loadSave(JSON.stringify(save));
+    assert.equal(result.loaded, true);
+    assert.equal(game.audio.levelMotif.level, 2);
+    assert.equal(game.audio.levelMotif.solved.size, 6);
+    assert.equal(game.audio.levelMotif.completed, true);
+    assert.equal(game.audio.levelMotif.cadencePlayed, true,
+      'restoring a completed puzzle does not replay the resolution cadence');
+  } finally {
+    game.dispose();
+    if (previousAudioContext === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = previousAudioContext;
+  }
+});
