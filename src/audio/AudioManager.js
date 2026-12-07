@@ -3,7 +3,7 @@
  * No external assets or dependencies. All music and effects are generated at runtime.
  */
 
-import { LEVEL_MOTIFS } from './level-motifs.js';
+import { getMotifDefinition } from './level-motifs.js';
 
 const NOTE = Object.freeze({
   B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00,
@@ -150,7 +150,7 @@ export class AudioManager {
 
   /** Rebuilds the active level's transient motif layers from authored puzzle state. */
   setLevelMotif(level, solvedDeviceIds = [], { completed = false } = {}) {
-    const definition = LEVEL_MOTIFS[level];
+    const definition = getMotifDefinition(level);
     if (!definition) { this.levelMotif = null; return false; }
     const allowed = new Set(definition.notes.map(note => note.deviceId));
     const solved = new Set((Array.isArray(solvedDeviceIds) ? solvedDeviceIds : [])
@@ -165,7 +165,7 @@ export class AudioManager {
   /** Resolve the active motif with a short authored cadence when its puzzle completes. */
   completeLevelMotif() {
     const motifState = this.levelMotif;
-    const definition = LEVEL_MOTIFS[motifState?.level];
+    const definition = getMotifDefinition(motifState?.level);
     if (!definition || motifState.cadencePlayed) return false;
     motifState.completed = true;
     this._ensureContext();
@@ -213,12 +213,14 @@ export class AudioManager {
       if (!this.context || this.paused || !this.musicEnabled || this.currentTrack !== trackId) return;
       while (this.nextStepTime < this.context.currentTime + scheduleAhead) {
         const i = this.stepIndex % track.melody.length;
-        const motif = trackId === 'gameplay' ? this.levelMotif && LEVEL_MOTIFS[this.levelMotif.level] : null;
+        const motifTrack = this.levelMotif ? (typeof this.levelMotif.level === 'string' ? this.levelMotif.level : 'gameplay') : null;
+        const motif = trackId === motifTrack ? getMotifDefinition(this.levelMotif?.level) : null;
         const secondsPerBeat = 60 / (motif?.bpm ?? track.bpm);
         this._tone(track.melody[i], this.nextStepTime, secondsPerBeat * 0.78, 'square', 0.12, this.musicGain);
         this._tone(track.bass[i], this.nextStepTime, secondsPerBeat * 0.9, 'triangle', 0.10, this.musicGain);
         if (motif && this.levelMotif) motif.notes.forEach((note, noteIndex) => {
-          if (this.levelMotif.solved.has(note.deviceId) && i % 8 === noteIndex) {
+          const motifPhraseLength = motif.notes.length > 8 ? track.melody.length : 8;
+          if (this.levelMotif.solved.has(note.deviceId) && this.stepIndex % motifPhraseLength === noteIndex) {
             this._tone(note.frequency, this.nextStepTime, secondsPerBeat * 0.42, 'sine', 0.045, this.musicGain);
           }
         });
