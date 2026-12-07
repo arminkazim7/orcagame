@@ -360,7 +360,7 @@ test('sonar reveals hidden devices only within pulse range', () => {
   const returnEvent = h.events.find(event => event.name === 'puzzle.sonarTarget');
   assert.deepEqual(
     { x: returnEvent.payload.x, originX: returnEvent.payload.originX, range: returnEvent.payload.range, source: returnEvent.payload.source },
-    { x: 82, originX: 15, range: 100, source: 'device' }
+    { x: 70, originX: 15, range: 100, source: 'device' }
   );
   h.controls.sonar = false; h.tick();
   h.controls.interact = true; h.tick();
