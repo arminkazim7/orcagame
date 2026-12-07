@@ -98,7 +98,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     schools: [{
       id: 'glowfish-school', x: 430, y: 320, speed: 145,
       listensTo: ['whistle'], callRadius: 900, callDurationMs: 8000,
-      followDistance: 50, followHeight: 0,
+      followDistance: 50, followHeight: 0, followSpeed: 230,
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
       routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
     }],
