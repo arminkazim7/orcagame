@@ -236,6 +236,28 @@ export class AudioManager {
     return true;
   }
 
+  /** Play a short positional tick for one sonar return. Pan is clamped to the stereo field. */
+  playSonarPing({ pan = 0, intensity = 1, delay = 0 } = {}) {
+    if (!this.soundEnabled || this.paused) return false;
+    this._ensureContext();
+    if (!this.context || this.context.state !== 'running') return false;
+    const offset = clamp(Number(delay) || 0, 0, 0.6);
+    const strength = clamp(Number(intensity) || 0, 0.12, 1);
+    const now = this.context.currentTime + offset;
+    const panner = this.context.createStereoPanner?.() ?? null;
+    const destination = panner ?? this.sfxGain;
+    if (panner) {
+      panner.pan.setValueAtTime(clamp(Number(pan) || 0, -1, 1), now);
+      panner.connect(this.sfxGain);
+    }
+    this._tone(920 + strength * 420, now, 0.045, 'sine', 0.035 + strength * 0.055, destination);
+    if (panner) {
+      const cleanup = setTimeout(() => panner.disconnect(), Math.ceil((offset + 0.12) * 1000));
+      cleanup?.unref?.();
+    }
+    return true;
+  }
+
   playSound(soundId) {
     if (!this.soundEnabled || this.paused || !SOUND_IDS.has(soundId)) return false;
     this._ensureContext();
