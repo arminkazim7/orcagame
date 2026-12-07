@@ -50,10 +50,13 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   let motifLevel = null;
   const solvedMotifDevices = new Set();
   const refreshMotif = () => {
-    if (!audio || !motifLevel) return;
     const motif = getLevelMotif(motifLevel);
-    if (!motif) return;
-    audio.setLevelMotif(motifLevel, [...solvedMotifDevices]);
+    if (!motif) {
+      audio?.setLevelMotif(motifLevel, []);
+      ui?.showMotifProgress?.({ total: 0 });
+      return;
+    }
+    audio?.setLevelMotif(motifLevel, [...solvedMotifDevices]);
     ui?.showMotifProgress?.({ level: motifLevel, solved: solvedMotifDevices.size, total: motif.notes.length, completed: false });
   };
   if (audio) {
@@ -77,35 +80,37 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('player.damaged', () => audio.playSound('playerDamage'));
     bus.on('checkpoint.activated', () => audio.playSound('checkpoint'));
     bus.on('level.started', ({level,bonus,bonusIndex,finalStage}) => {
-      motifLevel = Number.isInteger(level) ? level : null;
-      solvedMotifDevices.clear();
-      audio.setLevelMotif(motifLevel, []);
       audio.resumeAudio?.()?.catch?.(() => {});
       return finalStage ? audio.playConvergenceMusic() : bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic();
-    });
-    bus.on('puzzle.deviceChanged', ({deviceId, state: deviceState}) => {
-      if (deviceState !== true || !getLevelMotif(motifLevel)) return;
-      solvedMotifDevices.add(deviceId);
-      refreshMotif();
-    });
-    bus.on('puzzle.completed', () => {
-      if (!getLevelMotif(motifLevel)) return;
-      audio.completeLevelMotif();
-      const motif = getLevelMotif(motifLevel);
-      ui?.showMotifProgress?.({ level: motifLevel, solved: motif.notes.length, total: motif.notes.length, completed: true });
-    });
-    bus.on('puzzle.stateRestored', ({level, states = {}} = {}) => {
-      motifLevel = Number.isInteger(level) ? level : null;
-      solvedMotifDevices.clear();
-      const motif = getLevelMotif(motifLevel);
-      if (motif) for (const note of motif.notes) if (states[note.deviceId] === true) solvedMotifDevices.add(note.deviceId);
-      refreshMotif();
     });
     bus.on('boss.started', ({ bossId }) => audio.playBossMusic(bossId));
     bus.on('boss.damaged', () => audio.playSound('bossDamage'));
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
     bus.on('level.completed', () => { audio.playMusic(); audio.playSound('levelComplete'); audio.playVictoryFanfare(); });
   }
+  bus.on('level.started', ({ level } = {}) => {
+    motifLevel = Number.isInteger(level) ? level : null;
+    solvedMotifDevices.clear();
+    refreshMotif();
+  });
+  bus.on('puzzle.deviceChanged', ({ deviceId, state: deviceState } = {}) => {
+    if (deviceState !== true || !getLevelMotif(motifLevel)) return;
+    solvedMotifDevices.add(deviceId);
+    refreshMotif();
+  });
+  bus.on('puzzle.completed', () => {
+    const motif = getLevelMotif(motifLevel);
+    if (!motif) return;
+    audio?.completeLevelMotif?.();
+    ui?.showMotifProgress?.({ level: motifLevel, solved: motif.notes.length, total: motif.notes.length, completed: true });
+  });
+  bus.on('puzzle.stateRestored', ({ level, states = {} } = {}) => {
+    motifLevel = Number.isInteger(level) ? level : null;
+    solvedMotifDevices.clear();
+    const motif = getLevelMotif(motifLevel);
+    if (motif) for (const note of motif.notes) if (states[note.deviceId] === true) solvedMotifDevices.add(note.deviceId);
+    refreshMotif();
+  });
   const saves = new SaveManager({ player, progression, lives, score, powerUps, checkpoints, profile: playerProfile, settings: state.settings,
     totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, characterTypes: GAME_CONFIG.playableCharacters.map(c => c.id),
     getGameplayState: () => ({ elapsedSeconds: state.gameplay.elapsedSeconds, cameraX: state.gameplay.cameraX, paused: state.gameplay.paused, player: { x: player.x, y: player.y, vx: player.vx, vy: player.vy, grounded: player.grounded, facing: player.facing < 0 ? 'left' : 'right', animationState: player.animationState, characterType: player.characterType }, world: world?.serializeState?.() ?? null }),
