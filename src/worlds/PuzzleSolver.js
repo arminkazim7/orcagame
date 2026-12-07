@@ -230,7 +230,10 @@ function runtimeKey(puzzle) {
     return [id, rounded(Math.max(0, (emitter?.cooldownMs ?? 900) - (elapsed - last)))];
   });
   const solverPlayer = puzzle.__solverPlayer;
-  const callPlayerPosition = solverPlayer ? [
+  const actorPositionMatters = (puzzle.devices ?? []).some(device =>
+    device.type === 'plate' && device.acceptPlayer === true) ||
+    (puzzle.schools ?? []).length > 0 || (puzzle.companions ?? []).length > 0;
+  const callPlayerPosition = actorPositionMatters && solverPlayer ? [
     rounded(solverPlayer.x ?? 0), rounded(solverPlayer.y ?? 0),
     rounded(solverPlayer.vx ?? 0), rounded(solverPlayer.vy ?? 0)
   ] : null;
