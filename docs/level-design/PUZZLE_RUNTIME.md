@@ -13,7 +13,7 @@ This document describes the puzzle systems used by campaign levels 1–21 and th
 | Low-pulse call | V | Numpad + |
 | Contact call | B | Numpad − |
 
-Interactions, sonar pulses and all three Orca Voice calls trigger on a per-player key-down edge. Seedshot uses the existing projectile control; it does not add a separate button. Whistle uses C / Numpad *, low pulse uses V / Numpad +, and contact call uses B / Numpad −. All three calls are also available on the touch-control bar. In Anemone Gardens, whistle temporarily attracts the nearest in-range glowfish school to the caller; after the short call window, the school resumes its authored route. Contact call rallies nearby companions to follow the caller and produces a partner response in co-op.
+Interactions, sonar pulses and all three Orca Voice calls trigger on a per-player key-down edge. Seedshot uses the existing projectile control; it does not add a separate button. Whistle uses C / Numpad *, low pulse uses V / Numpad +, and contact call uses B / Numpad −. All three calls are also available on the touch-control bar. In Anemone Gardens, whistle temporarily attracts the nearest in-range glowfish school to the caller; after the short call window, the school resumes its authored route. Contact call rallies nearby companions to follow the caller and produces a partner response in co-op. Data-authored Orca Voice harmony gates require two distinct players to emit the configured two different calls within the gate's bounded window; an authored solo fallback device opens the same optional output when only one player is active.
 
 ## Runtime architecture
 
