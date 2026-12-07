@@ -98,6 +98,56 @@ test('player projectile damages and defeats an enemy, emitting events', () => {
   assert.equal(serializeEncounter().particles.length > 0, true, 'defeat spawns particle effect');
 });
 
+test('low-pulse calls briefly nudge nearby small fish without dealing damage', () => {
+  clearEnemies();
+  const nudged = [];
+  const off = events.on('enemy.callNudged', event => nudged.push(event));
+  const [fish] = spawnSingle({
+    level: 2, difficulty: 'easy',
+    platforms: [{ x: 0, y: 400, w: 600, h: 20 }],
+    rng: () => 0.92
+  });
+  assert.equal(fish.type, 'clownfish');
+  fish.x = 120; fish.y = 100;
+  const before = { x: fish.x, y: fish.y, hp: fish.hp };
+  events.emit('player.call', { call: 'pulse', playerIndex: 0, x: 100, y: 100 });
+  assert.equal(fish.pressureStunMs, 0.2);
+  assert.ok(fish.pressureVx > 0, 'fish is pushed away from the call origin');
+  assert.equal(fish.hp, before.hp, 'a call never damages or defeats the fish');
+  assert.equal(nudged.length, 1);
+  assert.equal(nudged[0].enemyId, fish.id);
+  assert.equal(nudged[0].playerIndex, 0);
+  updateEnemies(0.1, world({ player: fakePlayer({ x: 520, y: 300 }) }));
+  assert.ok(fish.x > before.x, 'the displacement is applied by the normal enemy update path');
+  assert.ok(fish.pressureStunMs > 0 && fish.pressureStunMs < 0.2);
+  off?.();
+  clearEnemies();
+});
+
+test('low-pulse calls ignore larger enemies and small fish outside the pulse radius', () => {
+  clearEnemies();
+  const [large] = spawnSingle({
+    level: 9, difficulty: 'easy',
+    platforms: [{ x: 0, y: 400, w: 600, h: 20 }],
+    rng: () => 0.44
+  });
+  assert.equal(large.type, 'swordfish');
+  large.x = 120; large.y = 100;
+  events.emit('player.call', { call: 'pulse', playerIndex: 0, x: 100, y: 100 });
+  assert.equal(large.pressureStunMs, undefined, 'larger hunting fish are not affected');
+
+  clearEnemies();
+  const [fish] = spawnSingle({
+    level: 2, difficulty: 'easy',
+    platforms: [{ x: 0, y: 400, w: 600, h: 20 }],
+    rng: () => 0.92
+  });
+  fish.x = 520; fish.y = 100;
+  events.emit('player.call', { call: 'pulse', playerIndex: 0, x: 100, y: 100 });
+  assert.equal(fish.pressureStunMs, undefined, 'the effect is range-limited');
+  clearEnemies();
+});
+
 test('contact damage emits player.damaged to progression', () => {
   clearEnemies();
   configure({ contactGrace: 0 });
