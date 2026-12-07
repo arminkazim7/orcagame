@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AudioManager, audioTrackIds, audioSoundIds } from '../../src/audio/AudioManager.js';
-import { LEVEL_MOTIFS } from '../../src/audio/level-motifs.js';
-import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
@@ -199,6 +197,25 @@ test('adaptive motif progress is rebuilt after restore and completion waits for 
   await audio.dispose();
 });
 
+test('adaptive motif completion waits through mute and pause without duplicating playback', async () => {
+  const audio = makeAudio();
+  await audio.unlockAudio();
+  audio.playMusic();
+  audio.setLevelMotif(1, ['outer-bud']);
+  audio.setMusicEnabled(false);
+  assert.equal(audio.completeLevelMotif(), false);
+  assert.equal(audio.levelMotif.pendingCompletion, true);
+  audio.setMusicEnabled(true);
+  assert.equal(audio.levelMotif.completed, true, 'unmuting resolves the pending cadence');
+
+  audio.setLevelMotif(2, ['blue-anemone']);
+  await audio.pauseAudio();
+  assert.equal(audio.completeLevelMotif(), false);
+  assert.equal(audio.levelMotif.pendingCompletion, true);
+  await audio.resumeAudio();
+  assert.equal(audio.levelMotif.completed, true, 'resuming resolves the pending cadence');
+  await audio.dispose();
+});
 
 test('all 21 campaign levels have bounded motifs matching their required puzzle targets', () => {
   assert.deepEqual(Object.keys(LEVEL_MOTIFS).map(Number).sort((a, b) => a - b),
