@@ -49,6 +49,13 @@ test('level victory invokes the actual player animation API',()=>{const {root,ru
 test('boss victory and final ending invoke player animations',()=>{const {root,runtime,ui}=fixture();const calls=[];runtime.player.triggerVictoryAnimation=n=>calls.push(n);ui.showBossVictory({level:4,bossId:'kelp-guardian'});assert.ok(root.innerHTML.includes('Kelp Guardian'),'boss id resolves to its display name');ui.showFinalEnding();assert.deepEqual(calls,['treasure chest spin','grand victory leap']);assert.ok(root.innerHTML.includes('data-victory-preview'));});
 test('recovery screen offers difficulty selection without owning recovery mechanics',()=>{const {root,ui}=fixture();ui.showRecoveryScreen();assert.ok(root.innerHTML.includes('recoveryDifficulty'));assert.ok(root.innerHTML.includes('Resume Dive'));});
 test('settings expose radar, captions, audio and level-introduction toggles enabled by default',()=>{const {root,ui}=fixture();ui.showSettings();for(const name of ['music','sound','soundRadarEnabled','sonarCaptionsEnabled','showLevelIntroductions'])assert.match(root.innerHTML,new RegExp(`name="${name}" checked`));assert.ok(root.innerHTML.includes('data-action="back"'));});
+test('settings changes update the live sonar preferences',()=>{
+  const {root,runtime,ui}=fixture(); ui.showSettings();
+  root.listeners.change({target:{name:'soundRadarEnabled',checked:false,matches:()=>false}});
+  root.listeners.change({target:{name:'sonarCaptionsEnabled',checked:false,matches:()=>false}});
+  assert.equal(runtime.state.settings.soundRadarEnabled,false);
+  assert.equal(runtime.state.settings.sonarCaptionsEnabled,false);
+});
 test('sonar captions describe horizontal, vertical and distance direction',()=>{
   assert.equal(formatSonarCaption({x:900,y:100,originX:100,originY:100,range:1000}), 'Echo: right, close');
   assert.equal(formatSonarCaption({x:0,y:900,originX:100,originY:100,range:1000}), 'Echo: below, left, far');
