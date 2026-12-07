@@ -88,8 +88,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
     bus.on('level.completed', () => { audio.playMusic(); audio.playSound('levelComplete'); audio.playVictoryFanfare(); });
   }
-  bus.on('level.started', ({ level } = {}) => {
-    motifLevel = Number.isInteger(level) ? level : null;
+  bus.on('level.started', ({ level, bonus = false, finalStage = false } = {}) => {
+    motifLevel = !bonus && !finalStage && Number.isInteger(level) ? level : null;
     solvedMotifDevices.clear();
     refreshMotif();
   });
@@ -106,8 +106,8 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     audio?.completeLevelMotif?.();
     ui?.showMotifProgress?.({ level: motifLevel, solved: motif.notes.length, total: motif.notes.length, completed: true });
   });
-  bus.on('puzzle.stateRestored', ({ level, states = {} } = {}) => {
-    motifLevel = Number.isInteger(level) ? level : null;
+  bus.on('puzzle.stateRestored', ({ level, bonusIndex = null, finalStage = false, states = {} } = {}) => {
+    motifLevel = !bonusIndex && !finalStage && Number.isInteger(level) ? level : null;
     solvedMotifDevices.clear();
     const motif = getLevelMotif(motifLevel);
     if (motif) for (const note of motif.notes) if (states[note.deviceId] === (note.value ?? true)) solvedMotifDevices.add(note.deviceId);
@@ -120,7 +120,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     setGameplayState: snapshot => {
       input.releaseAll();
       world.restore(snapshot.world ?? null);
-      bus.emit('puzzle.stateRestored', { level: world.level?.number ?? null, states: snapshot.world?.puzzle?.states ?? {} });
+      bus.emit('puzzle.stateRestored', { level: world.level?.number ?? null, bonusIndex: world.level?.bonusIndex ?? null, finalStage: world.level?.finalStage ?? false, states: snapshot.world?.puzzle?.states ?? {} });
       state.gameplay.elapsedSeconds = snapshot.elapsedSeconds ?? 0;
       state.gameplay.cameraX = snapshot.cameraX ?? 0;
       state.gameplay.paused = snapshot.paused ?? false;
