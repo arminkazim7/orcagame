@@ -9,8 +9,9 @@ class FakeParam {
   setTargetAtTime(value, time, constant) { this.value = value; this.events.push(['target', value, time, constant]); }
 }
 class FakeNode {
-  constructor() { this.gain = new FakeParam(); this.frequency = new FakeParam(); this.connections = []; this.type = ''; }
+  constructor() { this.gain = new FakeParam(); this.frequency = new FakeParam(); this.pan = new FakeParam(); this.connections = []; this.type = ''; }
   connect(node) { this.connections.push(node); }
+  disconnect() { this.disconnected = true; }
   start(time) { this.startedAt = time; }
   stop(time) { this.stoppedAt = time; }
 }
@@ -18,6 +19,7 @@ class FakeAudioContext {
   constructor() { this.state = 'suspended'; this.currentTime = 1; this.destination = {}; this.nodes = []; }
   createGain() { const n = new FakeNode(); this.nodes.push(n); return n; }
   createOscillator() { const n = new FakeNode(); this.nodes.push(n); return n; }
+  createStereoPanner() { const n = new FakeNode(); this.nodes.push(n); return n; }
   async resume() { this.state = 'running'; }
   async suspend() { this.state = 'suspended'; }
   async close() { this.state = 'closed'; }
@@ -87,6 +89,24 @@ test('music and sound settings are independent', async () => {
   assert.equal(audio.playSound('jump'), false);
   assert.equal(audio.playSound('currentSurf'), false, 'current surfing cue respects the sound mute setting');
   audio.setMusicEnabled(true); assert.equal(audio.currentTrack, 'gameplay'); await audio.dispose();
+});
+
+test('orca calls are synthesized, spatially panned and respect audio lock and mute', async () => {
+  const audio = makeAudio();
+  assert.equal(audio.playCall('whistle'), false, 'calls are not queued before audio unlock');
+  await audio.unlockAudio();
+  assert.equal(audio.playCall('whistle', { pan: -0.75, pitch: 1.1 }), true);
+  const panner = audio.context.nodes.find(node => node.pan?.events?.length);
+  assert.ok(panner, 'the call uses a stereo panner');
+  assert.equal(panner.pan.value, -0.75);
+  assert.ok(audio.context.nodes.some(node => node.frequency?.value > 0),
+    'the whistle is synthesized with oscillator tones');
+  assert.equal(audio.playCall('pulse'), true);
+  assert.equal(audio.playCall('contact'), true);
+  assert.equal(audio.playCall('unknown'), false);
+  audio.setSoundEnabled(false);
+  assert.equal(audio.playCall('whistle'), false, 'call audio respects the sound setting');
+  await audio.dispose();
 });
 
 test('all required effect identifiers are recognized', async () => {
