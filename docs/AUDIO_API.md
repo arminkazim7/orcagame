@@ -72,7 +72,7 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 
 `jump`, `shoot`, `enemyDefeat`, `powerUp`, `bonusLife`, `playerDamage`, `checkpoint`, `currentSurf`, `seedshotGrow`, `seedshotRetract`, `callResponse`, `bossDamage`, `bossDefeat`, `levelComplete`, `victory`.
 
-Orca Voice currently integrates `playCall('whistle')` and `playCall('pulse')` with per-player controls and data-authored listeners. The `contact` synthesis primitive is present; its gameplay input and response are not yet integrated.
+Orca Voice integrates `playCall('whistle')`, `playCall('pulse')` and `playCall('contact')`. Contact calls use B / Numpad − and the CONTACT CALL touch control. A contact call rallies companions within 900 world units to follow the caller and, in co-op, sends a synthesized response plus a dotted POD RESPONSE cue to a partner within range. The `player.callHeard` event is emitted only for the receiving partner; it does not recursively trigger another call.
 
 ### Boss music
 

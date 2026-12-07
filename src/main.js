@@ -48,6 +48,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('player.currentSurfStarted', () => audio.playSound('currentSurf'));
     bus.on('player.shoot', () => audio.playSound('shoot'));
     bus.on('player.call', ({ call, pan = 0, pitch = 1 } = {}) => audio.playCall(call, { pan, pitch }));
+    bus.on('player.callHeard', () => audio.playCall('contact', { pitch: 0.92 }));
     bus.on('puzzle.callResponse', () => audio.playSound('callResponse'));
     bus.on('puzzle.seedshotHit', () => audio.playSound('seedshotGrow'));
     bus.on('puzzle.seedshotExpired', () => audio.playSound('seedshotRetract'));
