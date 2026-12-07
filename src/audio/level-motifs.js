@@ -103,7 +103,7 @@ function composeEchoMotif(index, puzzle) {
   const notes = required.slice(0, 16).map((target, step) => ({
     deviceId: target.deviceId,
     value: target.value,
-    frequency: Number((scale[(step + rotation) % scale.length] * (step >= scale.length ? 0.5 : 1)).toFixed(2))
+    frequency: Number((scale[(step + rotation) % scale.length] * (step >= scale.length ? 1.5 : 1)).toFixed(2))
   }));
   return freezeMotif({
     puzzleId: puzzle.id,
