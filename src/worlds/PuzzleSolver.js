@@ -178,14 +178,6 @@ function buildGoalConditions(config) {
         if (addCondition(conditions, objectId, target)) pending.push(objectId);
       }
     }
-    if (device.external && device.type === 'receiver') {
-      for (const mirror of config.lightNetwork?.mirrors ?? []) {
-        const mirrorDevice = devices.get(mirror.deviceId);
-        if (!mirrorDevice) continue;
-        const target = mirrorDevice.target ?? 1;
-        if (addCondition(conditions, mirror.deviceId, target)) pending.push(mirror.deviceId);
-      }
-    }
     for (const group of config.cooperativeGroups ?? []) {
       if (group.outputDeviceId !== id || !group.soloFallbackDeviceId) continue;
       if (addCondition(conditions, group.soloFallbackDeviceId, true)) pending.push(group.soloFallbackDeviceId);
@@ -261,8 +253,14 @@ function heuristic(puzzle, conditions) {
 function createActionCandidates(puzzle, conditions, config, options) {
   const candidates = [];
   const devices = puzzle.devices;
+  const deviceById = puzzle.deviceById;
+  const requiredLightReceiver = [...conditions].some(([id, value]) =>
+    value === true && deviceById.get(id)?.type === 'receiver' && deviceById.get(id)?.external === true);
+  const supportMirrors = requiredLightReceiver
+    ? new Set((config.lightNetwork?.mirrors ?? []).map(mirror => mirror.deviceId))
+    : new Set();
   for (const device of devices) {
-    if (!conditions.has(device.id)) continue;
+    if (!conditions.has(device.id) && !supportMirrors.has(device.id)) continue;
     const state = puzzle.states.get(device.id);
     const target = conditions.get(device.id);
     if (device.type === 'plate') {
@@ -290,7 +288,7 @@ function createActionCandidates(puzzle, conditions, config, options) {
       }
       continue;
     }
-    if (!INTERACTABLE_TYPES.has(device.type) || state === target) continue;
+    if (!INTERACTABLE_TYPES.has(device.type) || (conditions.has(device.id) && state === target)) continue;
     candidates.push({ type: 'interact', deviceId: device.id });
   }
 
