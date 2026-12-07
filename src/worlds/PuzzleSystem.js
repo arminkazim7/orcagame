@@ -12,6 +12,16 @@ const segmentIntersectsRect = (from, to, rect) => {
   return true;
 };
 
+function segmentPointDistanceSquared(point, from, to) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const lengthSquared = dx * dx + dy * dy;
+  const t = lengthSquared > 0
+    ? Math.max(0, Math.min(1, ((point.x - from.x) * dx + (point.y - from.y) * dy) / lengthSquared))
+    : 0;
+  const x = from.x + dx * t, y = from.y + dy * t;
+  return (point.x - x) ** 2 + (point.y - y) ** 2;
+}
+
 const companionWaypoint = (companion, target) => {
   const obstacles = (companion.obstacles ?? []).map(rect => ({
     x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30
@@ -168,13 +178,27 @@ function drawCoralBloom(ctx, item, active, time) {
     'shell-organism': ['#f4c77c', '#fff0bd'],
     'nursery-bud': ['#8ee8c5', '#d8fff0'],
     'reef-anemone': ['#d3a8ff', '#f4e3ff'],
-    'gate-bud': ['#ff9b8a', '#ffe0b0']
+    'gate-bud': ['#ff9b8a', '#ffe0b0'],
+    'seedshot-bud': ['#82e8bf', '#e3fff3']
   }[item.id] ?? ['#f3bf83', '#fff0bd'];
   const [main, highlight] = palette;
   const sway = Math.sin(time / 570 + item.x * 0.01) * 2.2;
   const open = active ? 1 : 0.48;
 
   ctx.save();
+  if (item.shootable) {
+    const targetPulse = 1 + Math.sin(time / 190) * 0.08;
+    ctx.save();
+    ctx.globalAlpha = active ? 0.5 : 0.86;
+    ctx.strokeStyle = active ? '#d9fff0' : '#9dffd8';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(0, -13, 34 * targetPulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
   ctx.shadowColor = main;
   ctx.shadowBlur = active ? 20 : 8;
 
@@ -571,6 +595,8 @@ export class PuzzleSystem {
     this.sonarHeld = new Map();
     this.nearby = null;
     this.elapsedMs = 0;
+    this.shootableTimers = new Map();
+    this.growths = [];
     this.echoTraces = [];
     this.pressureEmitters = [];
     this.pressureRelays = [];
@@ -595,6 +621,8 @@ export class PuzzleSystem {
   start(config = null) {
     this.config = config;
     this.elapsedMs = 0;
+    this.shootableTimers = new Map();
+    this.growths = [];
     this.echoTraces = [];
     this.pressureEmitters = [];
     this.pressureCooldowns = new Map();
@@ -609,6 +637,13 @@ export class PuzzleSystem {
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
+    if (this.devices.some(item => item.shootable === true && (
+      item.type !== 'activate' || item.pushable || item.external ||
+      !Number.isFinite(item.shootRadius ?? 28) || (item.shootRadius ?? 28) < 12 || (item.shootRadius ?? 28) > 80 ||
+      (item.temporaryMs != null && (!Number.isFinite(item.temporaryMs) || item.temporaryMs < 500 || item.temporaryMs > 30000))
+    )) || this.devices.some(item => item.shootable !== true && item.temporaryMs != null)) {
+      throw new TypeError('Invalid shootable puzzle device definition');
+    }
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
     const schoolDefinitions = config?.schools ?? [];
     const schoolIds = new Set();
@@ -741,6 +776,18 @@ export class PuzzleSystem {
       throw new TypeError('Invalid current field definition');
     }
     const deviceById = this.deviceById;
+    const growths = config?.growths ?? [];
+    const growthIds = new Set();
+    if (!Array.isArray(growths) || growths.length > 12 || growths.some(growth => {
+      const controller = growth && deviceById.get(growth.when?.deviceId);
+      const invalid = !growth || typeof growth !== 'object' || typeof growth.id !== 'string' || !growth.id || growthIds.has(growth.id) ||
+        ![growth.x, growth.y, growth.w, growth.h].every(Number.isFinite) || growth.w <= 0 || growth.w > 700 || growth.h < 8 || growth.h > 80 ||
+        !controller?.shootable || growth.when?.value !== true ||
+        (growth.oneWay != null && typeof growth.oneWay !== 'boolean');
+      if (!invalid) growthIds.add(growth.id);
+      return invalid;
+    })) throw new TypeError('Invalid coral growth platform definition');
+    this.growths = growths.map(growth => ({ ...growth }));
     const waterVolumes = config?.waterVolumes ?? [];
     const waterIds = new Set();
     if (!Array.isArray(waterVolumes) || waterVolumes.length > 8 || waterVolumes.some(volume => {
@@ -1084,6 +1131,8 @@ export class PuzzleSystem {
       item.revealMs = Math.max(0, item.revealMs - dt * 1000);
       item.pulseMs = Math.max(0, (item.pulseMs ?? 0) - dt * 1000);
     }
+    this.#updateShootableTimers(dt);
+    this.#hitShootableDevices(actors);
     this.nearby = null;
     this.nearbyCompanion = null;
     for (const actor of actors) {
@@ -1138,6 +1187,81 @@ export class PuzzleSystem {
     this.#refreshCompletion(true);
   }
 
+  #updateShootableTimers(dt) {
+    const elapsedMs = Math.max(0, dt) * 1000;
+    for (const [id, remainingMs] of this.shootableTimers) {
+      const next = remainingMs - elapsedMs;
+      if (next > 0) {
+        this.shootableTimers.set(id, next);
+        continue;
+      }
+      this.shootableTimers.delete(id);
+      const device = this.deviceById.get(id);
+      if (!device || this.states.get(id) !== true) continue;
+      this.states.set(id, false);
+      device.pulseMs = 900;
+      this.events?.emit?.('puzzle.deviceChanged', {
+        puzzleId: this.config.id, deviceId: id, state: false, source: 'seedshot-expired'
+      });
+      this.events?.emit?.('puzzle.seedshotExpired', { puzzleId: this.config.id, deviceId: id });
+      this.#refreshCompletion(true);
+    }
+  }
+
+  #hitShootableDevices(actors) {
+    if (this.completed) return;
+    for (const actor of actors) {
+      const projectiles = actor.player?.projectiles?.items ?? [];
+      for (const projectile of projectiles) {
+        if (!projectile || projectile.alive === false || projectile.consumed ||
+            !Number.isFinite(projectile.x) || !Number.isFinite(projectile.y)) continue;
+        const from = {
+          x: Number.isFinite(projectile.prevX) ? projectile.prevX : projectile.x,
+          y: Number.isFinite(projectile.prevY) ? projectile.prevY : projectile.y
+        };
+        const to = { x: projectile.x, y: projectile.y };
+        let target = null;
+        let nearestDistance = Infinity;
+        for (const item of this.devices) {
+          if (item.shootable !== true || this.states.get(item.id) === true || !this.#visible(item)) continue;
+          const position = this.#position(item);
+          const radius = (item.shootRadius ?? 28) + (projectile.radius ?? 0);
+          const distanceSquared = segmentPointDistanceSquared(position, from, to);
+          if (distanceSquared <= radius * radius && distanceSquared < nearestDistance) {
+            target = item;
+            nearestDistance = distanceSquared;
+          }
+        }
+        if (!target) continue;
+        projectile.consumed = true;
+        projectile.alive = false;
+        const unmetRequirement = this.#unmetRequirement(target);
+        if (unmetRequirement) {
+          this.events?.emit?.('puzzle.hint', {
+            puzzleId: this.config.id,
+            deviceId: target.id,
+            requiredDeviceId: unmetRequirement.deviceId,
+            message: target.blockedHint ?? 'Restore the connected mechanism first.'
+          });
+          continue;
+        }
+        this.states.set(target.id, true);
+        target.pulseMs = 1250;
+        if (target.temporaryMs != null) this.shootableTimers.set(target.id, target.temporaryMs);
+        this.events?.emit?.('puzzle.deviceChanged', {
+          puzzleId: this.config.id, deviceId: target.id, state: true,
+          source: 'seedshot', actorIndex: actor.index ?? 0
+        });
+        this.events?.emit?.('puzzle.seedshotHit', {
+          puzzleId: this.config.id, deviceId: target.id, actorIndex: actor.index ?? 0,
+          x: target.x, y: target.y, temporaryMs: target.temporaryMs ?? null
+        });
+        this.#triggerPressureEmitters(target.id, actors);
+        this.#refreshCompletion(true);
+      }
+    }
+  }
+
   #position(item) { return this.objectPositions.get(item.id) ?? item.stops?.[this.states.get(item.id)] ?? { x: item.x, y: item.y }; }
   #visible(item) { return !item.hidden || item.revealMs > 0 || this.states.get(item.id) === true; }
 
@@ -1155,7 +1279,7 @@ export class PuzzleSystem {
   #nearest(player) {
     let best = null, bestDistance = Infinity;
     for (const item of this.devices) {
-      if (item.type === 'plate' || item.external || !this.#visible(item)) continue;
+      if (item.type === 'plate' || item.external || item.shootable === true || !this.#visible(item)) continue;
       const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item));
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
@@ -2164,7 +2288,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -2180,6 +2304,20 @@ export class PuzzleSystem {
         missing.some(id => !expected.get(id).external && !expected.get(id).optionalOnRestore)) {
       throw new TypeError('Saved puzzle devices do not match the active level');
     }
+    const shootableTimers = snapshot.shootableTimers ?? {};
+    const shootableTimerKeys = Object.keys(shootableTimers);
+    const temporaryShootables = this.devices.filter(item => item.shootable === true && item.temporaryMs != null);
+    if (snapshot.shootableTimers != null && (
+      typeof snapshot.shootableTimers !== 'object' || Array.isArray(snapshot.shootableTimers) ||
+      shootableTimerKeys.some(id => {
+        const device = temporaryShootables.find(item => item.id === id);
+        const remaining = shootableTimers[id];
+        return !device || snapshot.states[id] !== true || !Number.isFinite(remaining) ||
+          remaining <= 0 || remaining > device.temporaryMs;
+      }) ||
+      temporaryShootables.some(device => snapshot.states[device.id] === true &&
+        !Object.hasOwn(shootableTimers, device.id))
+    )) throw new TypeError('Saved Seedshot timers do not match the active puzzle');
     const waterDefinitions = this.waterVolumes ?? [];
     const waterLevels = snapshot.waterLevels ?? {};
     const waterLevelKeys = Object.keys(waterLevels);
@@ -2280,6 +2418,13 @@ export class PuzzleSystem {
     this.states = new Map(this.devices.map(item => [item.id,
       Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
     ]));
+    this.shootableTimers = new Map();
+    for (const device of this.devices) {
+      if (device.shootable !== true || device.temporaryMs == null || this.states.get(device.id) !== true) continue;
+      const remainingMs = snapshot.shootableTimers?.[device.id] ?? 0;
+      if (remainingMs > 0) this.shootableTimers.set(device.id, remainingMs);
+      else this.states.set(device.id, false);
+    }
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [
       item.id, snapshot.objects?.[item.id] ? { ...snapshot.objects[item.id] } : { x: item.x, y: item.y }
     ]));

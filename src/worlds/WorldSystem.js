@@ -56,6 +56,8 @@ export class WorldSystem {
     this.puzzleGateLevel = null;
     this.puzzleGateStates = new Map();
     this.puzzleGatePlatforms = new Map();
+    this.puzzleGrowthStates = new Map();
+    this.puzzleGrowthPlatforms = new Map();
     this.lightMirrorStates = null;
     this.#refreshSlotCaches();
     this.unsubscribers = [
@@ -154,6 +156,8 @@ export class WorldSystem {
       this.puzzleGateLevel = this.level;
       this.puzzleGateStates.clear();
       this.puzzleGatePlatforms.clear();
+      this.puzzleGrowthStates.clear();
+      this.puzzleGrowthPlatforms.clear();
       for (const gate of gates) {
         this.puzzleGatePlatforms.set(gate.id, {
           id: `puzzle-gate-${gate.id}`, puzzleGateId: gate.id,
@@ -172,6 +176,25 @@ export class WorldSystem {
       if (open && index >= 0) platforms.splice(index, 1);
       else if (!open && index < 0) platforms.push(platform);
       this.puzzleGateStates.set(gate.id, open);
+    }
+
+    for (const growth of this.puzzles.growths ?? []) {
+      let platform = this.puzzleGrowthPlatforms.get(growth.id);
+      if (!platform) {
+        platform = {
+          id: `puzzle-growth-${growth.id}`,
+          puzzleGrowthId: growth.id,
+          x: growth.x, y: growth.y, w: growth.w, h: growth.h,
+          oneWay: growth.oneWay !== false
+        };
+        this.puzzleGrowthPlatforms.set(growth.id, platform);
+      }
+      const active = this.puzzles.states.get(growth.when.deviceId) === growth.when.value;
+      if (this.puzzleGrowthStates.get(growth.id) === active) continue;
+      const index = platforms.indexOf(platform);
+      if (active && index < 0) platforms.push(platform);
+      else if (!active && index >= 0) platforms.splice(index, 1);
+      this.puzzleGrowthStates.set(growth.id, active);
     }
 
     for (const field of this.puzzles.kelpFields ?? []) {

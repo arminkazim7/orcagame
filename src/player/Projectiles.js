@@ -15,7 +15,8 @@ export class Projectiles {
     const x = orca.facing > 0 ? orca.x + orca.width + 2 : orca.x - 10;
     const y = orca.y + orca.height * 0.48;
     const createProjectile = (verticalVelocity = 0, verticalOffset = 0) => ({
-      x, y: y + verticalOffset, vx: this.speed * orca.facing, vy: verticalVelocity,
+      x, y: y + verticalOffset, prevX: x, prevY: y + verticalOffset,
+      vx: this.speed * orca.facing, vy: verticalVelocity, kind: 'seedshot',
       radius: this.radius * Math.max(1, scale * 0.8), damage: 1, alive: true
     });
     if (orca.doubleShot) {
@@ -33,6 +34,8 @@ export class Projectiles {
     const dt = Math.min(Math.max(deltaTime, 0), 1 / 30);
     this.elapsed += dt * 1000;
     for (const p of this.items) {
+      p.prevX = p.x;
+      p.prevY = p.y;
       p.x += p.vx * dt;
       p.y += (p.vy ?? 0) * dt;
       if (bounds && (p.x < bounds.left || p.x > bounds.right)) p.alive = false;
@@ -49,8 +52,16 @@ export class Projectiles {
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#d9fbff';
       ctx.beginPath();
-      ctx.arc(x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.ellipse(x, p.y, p.radius * 1.35, p.radius * 0.82, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#8ce8c8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - p.radius * 0.8, p.y);
+      ctx.quadraticCurveTo(x - p.radius * 2.2, p.y - p.radius * 1.2, x - p.radius * 2.5, p.y - p.radius * 0.35);
+      ctx.moveTo(x - p.radius * 0.8, p.y);
+      ctx.quadraticCurveTo(x - p.radius * 2.2, p.y + p.radius * 1.2, x - p.radius * 2.5, p.y + p.radius * 0.35);
+      ctx.stroke();
       ctx.restore();
     }
   }

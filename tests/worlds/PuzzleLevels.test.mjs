@@ -343,6 +343,13 @@ test('the first three puzzle routes use varied vertical positions rather than on
   assert.equal(firstLevel.gates.length, 1, 'the bubble mechanism opens a physically sealed upper grotto');
   assert.deepEqual(firstLevel.gates[0].when, { deviceId: 'bubble-vent', value: true });
   assert.ok(firstLevel.devices.some(item => item.id === 'bubble-vent'), 'the first level teaches a mechanism that changes the route');
+  const seedshot = firstLevel.devices.find(item => item.id === 'seedshot-bud');
+  assert.equal(seedshot?.shootable, true, 'the optional coral target is triggered by projectiles');
+  assert.equal(seedshot?.temporaryMs, 14000);
+  assert.equal(firstLevel.required.some(item => item.deviceId === 'seedshot-bud'), false,
+    'Seedshot remains an optional side route, not a campaign gate');
+  assert.deepEqual(firstLevel.growths[0].when, { deviceId: 'seedshot-bud', value: true });
+  assert.equal(firstLevel.growths[0].oneWay, true, 'the grown shelf is a temporary landable route');
   for (const current of firstLevel.currents) {
     assert.ok(firstLevel.devices.some(item => item.id === current.when.deviceId), 'each current is linked to a real switch');
   }

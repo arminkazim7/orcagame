@@ -13,6 +13,12 @@ These mechanics have substantial runtime and focused test coverage, but remain i
 - Verify surf state clears correctly on current exit, level transition, pause/recovery and save restore.
 - Update the mechanic backlog only after recording the actual results.
 
+### Seedshot prototype (Level 1 — optional route)
+- Run the focused Seedshot runtime and Living Reef integration tests, followed by the full test/check/build sequence.
+- Verify hit radius and swept collision with ordinary and double-shot projectiles; confirm prerequisite feedback is clear.
+- Play solo and co-op in a browser. Check the target ring, shelf readability, one-way collision and the 14-second retraction window.
+- Verify that active timers survive save/restore, old saves cannot preserve a permanent temporary shelf, and the optional shelf never blocks the required objective.
+
 ### 2. Magnetic field control (Levels 4–6)
 - Run focused magnetic-field tests and the full test/check/build sequence.
 - Verify off/attract/repel controls, prerequisite shutdown, linked cradles and recovery in browser.
