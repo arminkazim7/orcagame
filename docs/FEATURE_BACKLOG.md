@@ -2,7 +2,7 @@
 
 This is the canonical backlog for **cross-cutting product features**: things that change what the game *is* rather than what one level does. Per-level and per-world puzzle mechanics live in [`docs/level-design/MECHANIC_BACKLOG.md`](level-design/MECHANIC_BACKLOG.md); work on any item here follows [`AGENTS.md`](../AGENTS.md).
 
-The active roadmap contains proposed work; implemented work is grouped separately below. Use **Implemented (verification pending)** when the planned runtime scope is present in code and regression coverage has been added, but automated suites and/or browser acceptance have not yet been completed. Use **Implemented (verification pending)** when the planned runtime scope is present in code and regression coverage has been added, but automated suites and/or browser acceptance have not yet been completed. A level, doc or UI may depend on an item only after the feature has a tested runtime implementation and this file is updated to match shipped behaviour.
+The active roadmap contains proposed work; implemented work is grouped separately below. Use **Implemented (verification pending)** when the planned runtime scope is present in code and regression coverage has been added, but automated suites and/or browser acceptance have not yet been completed. A level, doc or UI may depend on an item only after the feature has a tested runtime implementation and this file is updated to match shipped behaviour.
 
 ## Why these features
 
