@@ -96,8 +96,8 @@ The shared event names are defined in `architecture/INTERFACES.md`. Bonus Life i
 
 ## Adaptive level song (F-02)
 
-`src/audio/level-motifs.js` defines the first adaptive-song slice for Coral Coast levels 1–3. Each required puzzle device maps to one authored synthesized note. The composition root listens to `puzzle.deviceChanged` and adds a note only when its device becomes active; the active notes repeat as bounded layers over the existing gameplay track. `puzzle.completed` schedules a short completion cadence.
+`src/audio/level-motifs.js` defines adaptive motifs for all 21 campaign levels. Coral Coast levels 1–3 use hand-authored phrases; later levels derive bounded note sequences from each puzzle's authored required-device order and the scale assigned to its realm. Each required puzzle device maps to one synthesized note. The composition root listens to `puzzle.deviceChanged` and adds a note only when its device becomes active; the active notes repeat as bounded layers over the existing gameplay track. `puzzle.completed` schedules a short completion cadence.
 
-Motif progress is transient and derived from existing puzzle device states. On save restore, the composition root rebuilds the active notes from the restored `puzzle.states`; no portable-save schema change is needed. The gameplay HUD displays non-colour progress pips and a completion label, so the progression remains visible with music muted. Levels outside the first Coral Coast slice do not activate a motif.
+Motif progress is transient and derived from existing puzzle device states. On save restore, the composition root rebuilds the active notes from the restored `puzzle.states`; no portable-save schema change is needed. The gameplay HUD displays non-colour progress pips and a completion label, so the progression remains visible with music muted. All 21 main-campaign levels activate a motif; the seven Echo remixes remain a follow-up slice.
 
 Regression coverage: `tests/audio/AudioManager.test.mjs` and `tests/integration/adaptive-level-song.test.mjs`. Automated tests/build and browser audio acceptance must still be run before F-02 is marked Done.
