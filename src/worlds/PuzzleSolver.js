@@ -49,7 +49,11 @@ function clonePuzzleSystem(source) {
   // then copy its public runtime state while preserving shared Map references.
   const copy = new PuzzleSystem();
   const seen = new WeakMap();
-  for (const key of Object.keys(source)) copy[key] = cloneRuntimeValue(source[key], seen);
+  for (const key of Object.keys(source)) {
+    // Puzzle definitions are read-only inputs; sharing them avoids cloning the
+    // large authored catalogue for every expanded search state.
+    copy[key] = key === 'config' ? source[key] : cloneRuntimeValue(source[key], seen);
+  }
   copy.events = null;
   return copy;
 }
@@ -320,6 +324,11 @@ function createActionCandidates(puzzle, conditions, config, options) {
       }
     }
   }
+  const requiredPushableOutstanding = puzzle.devices.some(device =>
+    device.pushable && conditions.has(device.id) &&
+    puzzle.states.get(device.id) !== conditions.get(device.id));
+  if (requiredPushableOutstanding) candidates.push({ type: 'wait', durationMs: 100 });
+
   const timedTransitions = [
     ...(puzzle.shootableTimers ?? new Map()).values(),
     ...(puzzle.callCooldowns ?? new Map()).values(),
