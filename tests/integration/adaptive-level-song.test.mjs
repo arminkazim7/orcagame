@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
+import { LEVEL_MOTIFS } from '../../src/audio/level-motifs.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
@@ -55,7 +56,14 @@ test('adaptive Coral Coast music follows puzzle events and reconstructs from res
     assert.deepEqual([...game.audio.levelMotif.solved], ['garden-shell-weight'], 'the authored target value activates its note');
 
     game.events.emit('level.started', { level: 4 });
-    assert.equal(game.audio.levelMotif, null, 'non-Coral levels clear the Coral motif');
+    assert.equal(game.audio.levelMotif.level, 4, 'later campaign levels activate their authored motif');
+    const laterNote = LEVEL_MOTIFS[4].notes[0];
+    game.events.emit('puzzle.deviceChanged', {
+      puzzleId: LEVEL_MOTIFS[4].puzzleId,
+      deviceId: laterNote.deviceId,
+      state: laterNote.value
+    });
+    assert.deepEqual([...game.audio.levelMotif.solved], [laterNote.deviceId]);
   } finally {
     game.dispose();
     if (previousAudioContext === undefined) delete globalThis.AudioContext;
