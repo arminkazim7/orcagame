@@ -1,0 +1,468 @@
+# Verification Plan: backlog items awaiting verification
+
+This plan covers every item currently marked **Implemented (verification pending)** in [`FEATURE_BACKLOG.md`](FEATURE_BACKLOG.md) (F-01 to F-04) and [`level-design/MECHANIC_BACKLOG.md`](level-design/MECHANIC_BACKLOG.md) (19 mechanics). An item moves to **Done** only when its section below passes completely, the automated gate (Part 0) is green on the same commit, and the results are recorded (Part 4).
+
+Passing automated tests alone is not acceptance (see `AGENTS.md` and `project/ACCEPTANCE_CHECKLIST.md`). Code that is merged but unverified stays at "Implemented (verification pending)".
+
+## How to use this plan
+
+1. Do **Part 0** once per commit you are verifying. Record the commit SHA.
+2. Do **Part 1** (browser setup) once per browser session.
+3. Verify items in any order. For each, run its *Automated* step, then every *Browser* step, then the *Edge cases*.
+4. A step passes only if the **Expected** result is observed. If anything differs, stop that item, file an issue with the reproduction (level, keys, what you saw, SHA), and leave the status unchanged.
+5. Record results in Part 4 and update both backlogs and `architecture/INTEGRATION_STATUS.md` in the same PR.
+
+Keys used below: Player 1 = A/D move, W or Space up, S down, **F** shoot, **Q** sonar, **E** interact, **C** whistle, **V** low pulse, **B** contact call. Player 2 = arrows, **Enter** shoot, **Numpad .** sonar, **Numpad 0** interact, **Numpad \*** whistle, **Numpad +** low pulse, **Numpad −** contact call.
+
+## Part 0. Automated gate (once per commit)
+
+From the repository root. Node 20 or newer.
+
+| Step | Command | Expected |
+|---|---|---|
+| 0.1 | `git log -1 --format=%H` | Record the SHA you are verifying |
+| 0.2 | `cd src && npm test` | All tests pass, exit code 0 |
+| 0.3 | `npm run check` | Syntax check passes |
+| 0.4 | `npm install --no-audit --no-fund && npm run build` | `dist/orca-adventure.html` is written |
+| 0.5 | Open the GitHub Actions run for the same SHA | **Node tests** workflow is green. If no run exists for the merged head (the Gravity wells entry says none was reported), push an empty commit or re-run the workflow, and wait for green |
+
+To run one test file: `node --experimental-default-type=module --test tests/worlds/CurrentSurfing.test.mjs` (from the repo root). To find tests for a feature: `grep -rln "<keyword>" tests/`.
+
+If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is green.
+
+## Part 1. Browser setup (once per session)
+
+1. From the repo root: `python3 -m http.server 8000` (Windows: `py -m http.server 8000`). Open `http://localhost:8000/demo/orca-adventure.html`.
+2. Use a current desktop Chrome or Firefox. Open DevTools, Console tab. **Expected:** no red errors on load. Keep the console open throughout; any uncaught error during a step is a failure.
+3. Note the OS, browser and version, and whether you used headphones or speakers.
+4. Reaching late levels: unlock them by normal progression through the Expedition Atlas world map, or with a portable save file. I did not verify whether a debug level-select exists; check with `grep -rniE "debug|levelSelect|warp" src/main.js src/ui` before building your own saves.
+5. For two-player steps choose **Players: 2 (co-op)** on the main menu.
+6. For colour-independence checks use Chrome DevTools, Rendering tab, **Emulate vision deficiencies**, and test *Achromatopsia* and *Deuteranopia*.
+
+---
+
+## Part 2. Feature backlog items
+
+### F-01 Orca Voice (whistle, low pulse, contact call, harmony gates)
+
+**Where:** Level 2 (whistle, glowfish, optional garden crystal); any level with small fish (clownfish, angelfish, flyer or lanternfish; fish are introduced progressively from Level 2); Levels 10 to 12 (companions); co-op for partner response and harmony gates.
+
+**Automated.** Run `tests/input/controls.test.mjs`, `tests/input/PuzzleControls.test.mjs`, `tests/worlds/PuzzleSystem.test.mjs`, `tests/audio/AudioManager.test.mjs`, `tests/integration/coop.test.mjs`. Then `grep -rln "whistle\|harmony\|lowPulse" tests/` and run every file it lists. **Expected:** all pass.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Solo, any level, press **C** | An expanding **double dashed ring** appears at the orca, with a synthesized whistle sound |
+| 2 | Press **V** | A single **solid heavier ring**, distinct low sound |
+| 3 | Press **B** | A **dotted ring**, distinct contact sound |
+| 4 | Hold each key down | Each call fires once per key press (key-down edge), not repeatedly while held; spamming is limited by a cooldown |
+| 5 | Level 2: wake the blue anemone, then whistle near the optional garden crystal | The crystal resonates (visual and audio response) |
+| 6 | Level 2: stand in range of the glowfish school and whistle | The school swims toward you for a short time, then **resumes its authored route** |
+| 7 | Whistle out of range of the school | Nothing moves |
+| 8 | Near clownfish, angelfish, flyers or lanternfish, press **V** | They are pushed away without taking damage; a larger enemy or a boss in range is **not** affected |
+| 9 | Levels 10 to 12: near a companion, press **B** | The companion rallies to follow you |
+| 10 | Co-op: Player 1 presses **B** near Player 2 | Player 2 shows a partner response cue |
+| 11 | Find harmony gates: `grep -n harmonyGates src/worlds/puzzle-data.js`. Co-op: Player 1 whistles and Player 2 low-pulses within the gate's window | The gate opens |
+| 12 | Same gate: both players make the **same** call, or the second call arrives after the window | The gate does **not** open |
+| 13 | Solo on a level with a harmony gate | The authored solo fallback device opens the same optional output |
+| 14 | Touch controls (browser device emulation): tap **WHISTLE**, **LOW PULSE**, **CONTACT CALL** | Same rings and sounds as the keys |
+
+**Edge cases.** Mute sound effects: rings still appear (visual equivalent present). Pause during a call ring, resume: no stuck ring. Save and reload mid-level: the call cooldowns and the temporary school attraction are reset (they are transient); the crystal's activated state persists.
+
+**Accessibility.** Under Achromatopsia emulation, the three rings are still distinguishable by shape (double dashed, single solid, dotted).
+
+**Evidence.** A short screen recording of steps 1 to 3, 6, 8, 11 and 12; console log clean.
+
+**Pass → ** set F-01 to **Done** in the Summary and update its **Status** paragraph.
+
+---
+
+### F-02 Adaptive level song (campaign motifs and Echo remixes)
+
+**Where:** all 21 levels and the seven Echo Trials. Minimum sample: Levels 1, 7, 12, 19, 21 and all seven Echoes.
+
+**Automated.** Run `tests/integration/adaptive-level-song.test.mjs` and `tests/audio/AudioManager.test.mjs`. **Expected:** pass (the PR describes validation of all 28 motif definitions, Echo scheduling, completion cadence, Convergence isolation and restore).
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Start Level 1 with music on. Solve one required device | One synthesized note is added over the gameplay track; the HUD shows a progress **pip** for it |
+| 2 | Solve each remaining required device | One more note and pip each time; notes stay in tune and audible (not a very low or very high register) |
+| 3 | Complete the puzzle | A short **cadence** resolves the phrase; all pips shown as complete |
+| 4 | Mute music, solve a device in another level | No sound, but the pips still advance |
+| 5 | Mid-puzzle, save and reload | Notes and pips are rebuilt to match solved devices; no cadence plays |
+| 6 | Reload a save where the puzzle was already complete | Pips show complete; the cadence is **not** replayed |
+| 7 | Levels with movable devices (weights, crystals): move the object into its target stop, then out, then in | Notes and pips follow the device's target state each time |
+| 8 | Pause for 10 seconds, resume | Music continues without a stuck note, doubled scheduler or glitch |
+| 9 | Change levels (via the exit and the map) | No notes from the previous level carry over |
+| 10 | Play Levels 7, 12, 19 and 21 | Each has an audibly **different** phrase, in a scale suited to its realm |
+| 11 | Enter each of the seven Echo Trials | Each has its own **remixed** motif, mapped to its bonus puzzle's devices |
+| 12 | Reach The Convergence | It keeps its **separate finale music** with no motif pips |
+
+**Edge cases.** Rapidly toggling a toggle device 20 times: no audio crackle, no runaway voices. Two players solving devices in the same moment (co-op): no doubled or missing note.
+
+**Accessibility.** Pips use shape or number, not colour alone (check under Achromatopsia).
+
+**Evidence.** Recording of steps 1 to 3 and 5 to 6; notes on audio quality.
+
+**Pass →** F-02 **Done**.
+
+---
+
+### F-03 Sound radar (spatial sonar, edge indicators, captions)
+
+**Where:** Levels 7 to 9 (hidden devices and relays). Headphones for the stereo checks.
+
+**Automated.** Run `tests/integration/sound-radar.test.mjs`, `tests/worlds/SonarEdgeIndicator.test.mjs`, `tests/audio/AudioManager.test.mjs`, `tests/ui/ui.test.mjs`, then `grep -rln "soundRadar\|sonarCaptions" tests/` and run those. **Expected:** pass.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 7, stand left of a hidden device, press **Q** | A short tick plays in the **left ear** for that device; a visual marker appears at the device |
+| 2 | Stand right of it and press **Q** | The tick is in the **right ear** |
+| 3 | Press **Q** with several hidden devices in range | One distinguishable tick per device, slightly spaced, not one merged sound |
+| 4 | Press **Q** with a device off-screen | An **edge indicator** appears at the screen border pointing toward it, clamped inside the screen |
+| 5 | Open Settings. Find **Sound Radar** and **Sonar captions** | Both toggles exist and are on by default |
+| 6 | Captions on: press **Q** | A short caption gives **direction and distance** of the return |
+| 7 | **Sound Radar off**, captions on | No panned ticks; captions still appear; visuals unchanged |
+| 8 | Sound Radar on, **captions off** | Ticks play; no captions |
+| 9 | **Sound effects muted**, captions on | No audio; captions still appear |
+| 10 | Close the page and reopen, or save and reload | Both settings persist |
+| 11 | Load a save made **before** this feature (an older save file, or the migration case in the `tests/save/` tests) | Both settings default to **on**, game loads normally |
+| 12 | Co-op: Player 1 on the left and Player 2 on the right of the same hidden device, each press sonar | Each pulse produces its own return from that player's position, once per event, with no duplicates |
+| 13 | Repeat steps 1 to 4 on Levels 8 and 9 | Same behaviour, including relayed receiver returns |
+
+**Accessibility.** Achromatopsia and Deuteranopia emulation: markers and edge indicators are still identifiable by shape or text. Sound off: puzzles can still be solved from visuals and captions alone.
+
+**Doc inconsistency to resolve before sign-off.** The F-03 section says "Keep F-03 In progress until these checks pass" while the Summary table says "Implemented (verification pending)". Make them agree.
+
+**Evidence.** Recording with headphones audio for steps 1 to 4 and 7 to 9; screenshot of the settings screen.
+
+**Pass →** F-03 **Done**.
+
+---
+
+### F-04 Expedition Journal (scan to log species)
+
+**Where:** Expedition Atlas, Journal tab; scanning in any level; guardian scans during active boss encounters.
+
+**Automated.** Run `tests/progression/species.test.mjs`, `tests/ui/ui.test.mjs`, then `grep -rln "journal\|species" tests/save tests/integration` and run those. **Expected:** pass.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Open Atlas, then Journal on a new profile | 22 entries grouped across 7 realms; all unknown ones shown as **silhouettes** with no facts |
+| 2 | In Level 1 or 2, press **Q** near a regular enemy | That creature is logged with a discovery notice; it is the **nearest** one in range if several are close |
+| 3 | Pulse near the same creature again | It is **not** logged twice and no duplicate notice appears |
+| 4 | Pulse with no creature in range | Nothing is logged |
+| 5 | Reopen the Journal | The entry is unlocked: name, short fact, and a source link |
+| 6 | Click or open the source link of a real-creature entry | It opens a real reference matching the fact |
+| 7 | Open a fictional guardian's entry | It is labelled as an **in-game record**, not a real species |
+| 8 | During a guardian encounter, pulse sonar near the boss | The guardian entry is logged. Before the encounter is active, it is not |
+| 9 | Scan all entries of one realm | That realm shows full completion and a **pod-marking crest** is awarded visually |
+| 10 | Save, reload (or export and import the portable save) | Discoveries and crests persist |
+| 11 | Load a save that predates the Journal | Journal starts empty; no error |
+| 12 | Co-op: Player 2 scans a creature | The discovery is shared with Player 1's Journal |
+| 13 | Find all 15 enemy types and 7 guardians over a playthrough | Every one of the 22 entries can be unlocked |
+
+**Content audit (required).** For each of the 22 entries, compare the fact text with its source and record **accurate / needs change**. The PR says species notes for butterflyfish, gray snapper, clownfish, moray eel, swordfish, great barracuda and crab locomotion were audited; the **remaining entries** must be audited. Reject any claim the source does not support. Realm labels should read as adventure groupings, not natural-habitat claims.
+
+**Evidence.** Screenshots of the locked and unlocked Journal, the crest, and the filled audit table.
+
+**Pass →** F-04 **Done**.
+
+---
+
+## Part 3. Mechanic backlog items
+
+Template for each: **Automated** → **Browser** → **Edge cases**. Expected outcomes are in the table cells. Where a step says "authored", the exact device is described in `docs/level-design/PUZZLE_RUNTIME.md` and the README level table.
+
+### M-01 Seedshot (Level 1 optional shortcut)
+
+**Automated:** `tests/worlds/PuzzleSystem.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 1: find the marked living bud near the thorn gap. Shoot it (**F**) from a distance | A visible target ring is on the bud; a hit wakes it and a **temporary one-way reef shelf** grows over the gap, with growth audio |
+| 2 | Swim onto the shelf and over the gap | The shelf is climbable from below and supports you from above (one-way) |
+| 3 | Wait until the timer expires | The shelf **retracts** with its retraction cue; the shortcut closes |
+| 4 | Stand on the shelf when it retracts | You fall safely; no trap, no damage, no stuck state |
+| 5 | Shoot at the bud from a very close distance and at maximum range, and while moving fast | The hit registers every time (swept hit, no pass-through) |
+| 6 | Shoot a non-marked object | No response |
+| 7 | If the bud has a prerequisite, shoot before meeting it | A contextual hint appears and nothing grows |
+| 8 | Co-op: Player 2 shoots with **Enter** | Works the same |
+
+**Edge cases.** Save while the shelf is active, reload: the shelf's timer persists (or, for a legacy save, the bud restores dormant; **no permanent shelf**). Shot cannot be required to complete Level 1.
+
+### M-02 Current surfing (Levels 1 to 3)
+
+**Automated:** `tests/worlds/CurrentSurfing.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Enter a marked surf current swimming **with** the flow | A speed bonus is felt; animated wake feedback appears; a one-shot synthesized cue plays on entry |
+| 2 | Swim **against** the flow | You slow down (counter-steering works) |
+| 3 | First time on a surf field | Contextual HUD coaching text appears, and does not keep repeating |
+| 4 | Leave the current | Speed returns to normal; no lingering boost |
+| 5 | Co-op: both players in the same current going different directions | Each player's flow is independent |
+| 6 | Change level, or save and reload while surfing | No stuck boost or stale flow vector |
+
+### M-03 Magnetic field control (Levels 4 to 6)
+
+**Automated:** `tests/worlds/MagneticFields.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Interact (**E**) with a coil repeatedly | It cycles **off, attract, repel**, with clear visuals for each |
+| 2 | Level 4: set attract with the marked iron relic in range | The relic moves toward the coil and seats in its linked cradle; the first mirror unlocks |
+| 3 | Level 5: set repel after opening the west valve | The relic is pushed into its cradle; the sluice unlocks |
+| 4 | Level 6: attract the core into the west cradle, then use the repeller to carry it east | The east cradle unlocks the observatory mirror |
+| 5 | Stand near other pushable objects while the field is on | Only objects marked magnetic move |
+| 6 | Move the relic near its bounds | It stays inside its authored area |
+| 7 | Load a save made before magnetic fields existed | Loads without error; completed saves stay completed, unfinished stay unfinished |
+
+### M-04 Advanced echo navigation and M-18 Sonar material signatures (Levels 7 to 9, optional Level 19 route)
+
+**Automated:** `tests/worlds/EchoNavigation.test.mjs`, `tests/worlds/SonarEdgeIndicator.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 7: press **Q** facing stone, hollow, absorbing, crystal and soft surfaces | Each returns a distinct trace with a different **line pattern and endpoint glyph** (not colour alone) |
+| 2 | Pulse across an absorbing wall | The pulse is damped and normally blocked |
+| 3 | Move the resonant crystal into the relay socket and pulse | The relay carries the echo around the dead zone and reveals the linked receivers |
+| 4 | Reposition the crystal | The relayed reveals change accordingly |
+| 5 | Pulse 30 times quickly | No frame drop and no unbounded trace growth (traces expire) |
+| 6 | Co-op: both players pulse in the same frame, each on a different side | Each pulse reveals from that player's position |
+| 7 | Level 19: follow the optional material-study route | Material cues work and the route is optional |
+| 8 | Load a pre-feature save for Levels 7 to 9 | Loads without error |
+
+### M-05 Creature cooperation (Levels 10 to 12)
+
+**Automated:** `tests/worlds/CreatureCooperation.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Interact with the companion | Mode cycles **follow, wait, assist**, each with a visible cue |
+| 2 | Follow: swim around | It follows its owner within authored bounds |
+| 3 | Put an obstacle between you and it | It routes around authored obstacles without clipping through |
+| 4 | Assist mode with prerequisites met | It performs the next authored activate task |
+| 5 | Assist mode with prerequisites **not** met | It does not activate the device |
+| 6 | Separate from it beyond its limit | It returns safely to its recovery point |
+| 7 | Complete the level **without ever using the companion** | Possible (solo-solvable) |
+| 8 | Co-op: the other player commands it | Ownership rules are respected (command owner) |
+| 9 | Save and reload | Mode, position and task index persist; old saves start in follow mode |
+
+### M-06 Light refraction (Levels 13 to 15, optional Level 14 route)
+
+**Automated:** `tests/worlds/LightBeamSystem.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 13: light the prism from the shore mirror | The beam splits into cyan and amber branches |
+| 2 | Aim each branch at the wrong colour receiver | It does **not** activate |
+| 3 | Aim each at its matching receiver | It activates; the cyan receiver shows three parallel bars, amber shows a diamond and dot (readable without colour) |
+| 4 | Level 14 optional route: align the authored mirror | A cyan/amber split reaches its two receivers |
+| 5 | Place a platform or object in a beam path | The beam is **occluded** |
+| 6 | Check receivers can be activated from the intended interaction range | No awkward or unreachable positions |
+
+### M-07 Pressure manipulation (Levels 16 to 18)
+
+**Automated:** `tests/worlds/PressureManipulation.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Activate an emitter controller | A **PRESSURE WARNING** cone appears first, then the burst fires |
+| 2 | Stand inside the cone | You receive a bounded impulse; outside the cone, nothing |
+| 3 | Fire into an authored relay | The relay redirects a scaled impulse along its own direction |
+| 4 | Fire again immediately | The cooldown prevents a retrigger |
+| 5 | Objects in the cone | Only `pressureReactive` objects move, damped and inside their bounds |
+| 6 | Ordinary enemy in the cone | Briefly stunned and knocked back |
+| 7 | Level 18 Hadal Sovereign: burst from inside the cone **during its charge telegraph** | The charge is cancelled; a recovery of about 1 to 2 seconds follows |
+| 8 | Burst outside the cone, or after the dash has launched | The charge is **not** cancelled |
+| 9 | Save and reload mid-warning | Warning, cooldown and object velocity are cleared; controller state persists |
+
+### M-08 Gravity wells (Levels 19 to 21, seven Echo Trials, The Convergence)
+
+**Automated:** `tests/worlds/MagneticFields.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`, and `grep -rln "gravity\|affectsPlayers" tests/`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 19 to 21: interact with a rune anchor | It cycles **○ dormant, + attract, − repel** |
+| 2 | Levels 19 to 21: set attract or repel | The orca is pulled or pushed with distance falloff; acceleration is capped and never throws you out of bounds |
+| 3 | Level 20: set the west rune to attract and the east to repel | The two root weights each move into **their own** cradle |
+| 4 | Level 21: set the anchor to attract | The World Root is drawn into its cradle |
+| 5 | Before the field's prerequisite is met | The field does **not** move anything |
+| 6 | Push a weight against a solid platform and a one-way platform | Solid blocks it in every direction; one-way blocks only downward crossing |
+| 7 | Echo Trials (all seven, use the README polarity table) | Each moves **only** its assigned object, with the stated polarity; the player and enemies are unaffected |
+| 8 | Convergence: restore the third fragment, then attract | The final realm shard is drawn into the balance cradle |
+| 9 | Co-op in Level 19 to 21 | Each player is affected independently |
+| 10 | Save and reload | Polarity and object positions persist; force and velocity are not restored |
+
+### M-09 Boss station and phase controller (Levels 12, 15, 18, 21)
+
+**Automated:** `tests/enemies/enemies.test.js`, `tests/enemies/BonusBossIntegration.test.mjs`, and `grep -rln "bossStation\|stationActivated" tests/`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Before solving the room puzzle | The station is not available |
+| 2 | Solve the puzzle, boss not yet spawned | Still unavailable |
+| 3 | After the boss spawns, during a boss **attack or telegraph** | The station refuses activation |
+| 4 | During the boss's **recovery** state | Activation works; the weak-point window opens (a short, visible vulnerability) |
+| 5 | Let the boss leave recovery while the window is open | The window **closes at once** (no hits during a telegraph or dash) |
+| 6 | Activate again immediately | The shared cooldown blocks it; the station shows a recharging state |
+| 7 | Co-op: either player activates | One activation, shared window and cooldown |
+| 8 | Reduce the boss to half health | A phase change occurs; its second phase begins |
+| 9 | Save and reload during the window | The window and cooldown are **closed**; no free damage window |
+
+### M-10 Dynamic light tracing and occlusion (Levels 4, 6, 13, 15, 18, 19, 20, 21)
+
+**Automated:** `tests/worlds/LightBeamSystem.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | In each listed level, rotate the mirrors | The drawn beam actually follows the reflected path |
+| 2 | Aim so a platform lies in the path | The beam stops at the platform |
+| 3 | Set the mirror to the wrong angle | The receiver does **not** activate |
+| 4 | Set it correctly | The receiver activates and the objective progresses |
+| 5 | Open a saved level in progress | The beam and receivers are recomputed correctly after load |
+| 6 | Watch the frame rate in the busiest beam level | No visible slowdown |
+
+### M-11 Dynamic water level and sustained pressure fields (Levels 14, 16, 18)
+
+**Automated:** `tests/worlds/PressureManipulation.test.mjs`, `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "waterVolume\|pressureField" tests/`).
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 14: open a crossing valve | The basin waterline rises smoothly; labels such as WATER RISING and HIGH WATER appear |
+| 2 | Close it | The waterline falls (WATER FALLING, LOW WATER) |
+| 3 | Swim inside the water volume | Buoyancy and drag are felt; outside, normal movement |
+| 4 | Level 16: the pressure core floats in its basin; other objects do not | Only allowlisted objects are buoyant |
+| 5 | Level 16 and 18: open the controlling valve | A sustained directional pressure field accelerates you inside its rectangle, with arrows and PRESSURE FLOW text |
+| 6 | Close the valve | Acceleration **stops immediately**; PRESSURE SEALED shows |
+| 7 | Save and reload with the waterline raised | The waterline persists; buoyancy and velocity start fresh |
+| 8 | Look for unrelated objects reacting | None |
+
+### M-12 Steerable creature guidance (Level 11 optional lure)
+
+**Automated:** `tests/worlds/CreatureCooperation.test.mjs`, `tests/worlds/PuzzleSystem.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Activate the optional glowfish lure | The school is attracted once (one-shot) |
+| 2 | Place an obstacle on the straight path | The school routes around it |
+| 3 | Put the school in a current | It is bounded-steered, never swept away permanently |
+| 4 | Scatter it beyond its limits | It returns to its safe basin |
+| 5 | Save and reload | School positions and lure progress persist |
+| 6 | Finish Level 11 without the lure | Possible |
+
+### M-13 Currents that affect creatures and authored entity groups
+
+**Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "entityGroup" tests/`).
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 11: stand a grouped school or companion in the authored current | It drifts with the flow, capped by speed and per-member mass or drag |
+| 2 | Move it into an exclusion zone | It receives no drift there |
+| 3 | Put a grouped member outside its bounds | It returns to its recovery point first |
+| 4 | Use a current without group selectors | Behaves exactly as before; only pushables selected by a group are affected when groups are listed |
+
+### M-14 Thermal and temperature fields (Levels 15 and 17)
+
+**Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "thermal" tests/`).
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Level 15: enter the cold pocket | A labelled cold volume with a signed temperature; the aurora frost relay responds |
+| 2 | Level 17: with the hot plume active (SURGE) | The smoker relay activates; in the cooling flow there is an alternate safe route |
+| 3 | Move a relay's temperature across its thresholds back and forth | It switches at the activate threshold and releases at the lower release threshold (no flicker) |
+| 4 | Stay in a field beyond its safe window | A warning appears for that co-op slot only; no damage |
+| 5 | Leave the field | Exposure recovers and a recovery event fires |
+| 6 | Turn a field off, then save and reload | Exposure resets; relay state persists |
+
+### M-15 Advanced pressure sensor semantics
+
+**Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "releaseCount\|acceptEnemies\|acceptCreatures" tests/`).
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | On a plate with `acceptPlayer`, step on and off | Activates and releases; events fire once per transition |
+| 2 | Plate with `requiredCount` 2 and `releaseCount` 1 | Activates at 2, stays latched at 1, releases at 0 |
+| 3 | Plate with `holdMs` | Activates only after continuous dwell; leaving resets it |
+| 4 | Plate with `acceptEnemies`: let a live enemy stand on it, then defeat it | Counts while alive; ignored when defeated |
+| 5 | Plate with `acceptCreatures`: glowfish or companion | Counts as an occupant |
+| 6 | Plate with `acceptPushable` object filters | Only the linked or tagged objects count |
+| 7 | Save and reload | Plate state (including hold) persists |
+
+### M-16 Kelp growth and entanglement (Level 10)
+
+**Automated:** `tests/worlds/PuzzleSystem.test.mjs`, `tests/worlds/PuzzleLevels.test.mjs`.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Satisfy the root-bud sequence and kelp fan | The grown root gate **retracts**; reverse the condition and it **grows back** |
+| 2 | Stand where a gate would grow | It does not become solid on top of you; it waits until you leave |
+| 3 | Swim into the second kelp tangle | You slow smoothly (no hard snare); one enter and one leave event |
+| 4 | Change the current | Frond sway and growth rate respond to it |
+| 5 | Save and reload mid-growth | Growth stage persists; contact and flow state reset |
+
+### M-17 Ice floe rigid-body model (Level 14)
+
+**Automated:** `tests/worlds/PuzzleSystem.test.mjs` (`grep -rln "floe" tests/`).
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Push a floe, or let a current carry it | It moves and rotates, with damped velocity |
+| 2 | Open its basin valve | Buoyancy and drag affect it |
+| 3 | Drive floes into platforms and into each other | They collide and settle; none pass through |
+| 4 | Try to lose a floe off the map | Bounds and recovery stops bring it back |
+| 5 | Save and reload | Position and orientation persist; velocity resets to zero |
+| 6 | Finish the crossing | Each floe reaches its own mooring |
+
+### M-19 Cooperative puzzle roles (Level 21 optional duet cache)
+
+**Automated:** `tests/worlds/PuzzleSystem.test.mjs`, `tests/integration/coop.test.mjs` (`grep -rln "cooperativeGroup" tests/`).
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Co-op: Player 1 on the dawn plate, Player 2 on the dusk plate | The group output activates |
+| 2 | Both players on the **same** plate | It does **not** activate |
+| 3 | One player leaves | It releases, with the release event |
+| 4 | Solo play: use the shared release switch | It opens the same cache; the switch state saves |
+| 5 | Remove or disconnect Player 2, then rejoin | Occupancy is recalculated; no stuck state |
+| 6 | Save and reload | Role occupancy is cleared; the fallback switch persists |
+| 7 | Complete Level 21 without the cache | Possible (optional) |
+
+---
+
+## Part 4. Recording results
+
+Copy one block per verification session. Keep the evidence (video, screenshots, logs) in the PR or an issue and link it.
+
+```
+Verification session
+Commit SHA:        <sha>
+Date / tester:     <date> / <name>
+OS / browser:      <os> / <browser version>
+Audio:             headphones | speakers
+Part 0 gate:       npm test [pass|fail]  check [pass|fail]  build [pass|fail]  Actions run: <link>
+
+Item   Automated   Browser   Edge   Evidence link   Result (pass | fail | blocked)   Notes
+F-01   ...
+F-02   ...
+```
+
+### Promotion rules
+
+- **All steps pass** and the gate is green for the same SHA: change the item's status to **Done** in its backlog, update the Status paragraph with the date and the evidence link, and tick the matching lines in `project/ACCEPTANCE_CHECKLIST.md` and `architecture/INTEGRATION_STATUS.md`.
+- **Any step fails:** keep **Implemented (verification pending)**, open an issue with the exact reproduction, and link it from the backlog entry.
+- **Blocked** (for example a level is unreachable): record why. A blocked step is not a pass.
+
+### Known documentation issues to fix alongside verification
+
+1. `FEATURE_BACKLOG.md` links F-01, F-03 and F-04 to pull requests under `github.com/testuserforme123777-byte/orcagame`, while F-02 links to `github.com/arminkazim7/orcagame`. Confirm the numbered PRs exist in the intended repository and make the links consistent.
+2. The F-03 section text and the Summary table disagree on status (see F-03 above).
+3. The Gravity wells entry says no Actions run was reported for the merged head. Step 0.5 must produce a green run for the verified SHA.
