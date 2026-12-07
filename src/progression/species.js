@@ -35,7 +35,7 @@ export const SPECIES_CATALOG = Object.freeze([
   // Deep Sea Trench
   { id:'electric-ray', name:'Electric ray', realm:'Deep Sea Trench', kind:'enemy', sourceType:'electricRay',
     fact:'Electric rays can produce an electrical discharge using specialised organs derived from muscle tissue.',
-    source:'https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/pacific-electric-ray' },
+    source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/pacific-electric-ray/' },
   { id:'moray-eel', name:'Moray eel', realm:'Deep Sea Trench', kind:'enemy', sourceType:'undertowEel',
     fact:'Moray eels have long, flexible bodies that let them shelter and manoeuvre through reef crevices.',
     source:'https://repository.library.noaa.gov/view/noaa/40596/noaa_40596_DS1.pdf' },
