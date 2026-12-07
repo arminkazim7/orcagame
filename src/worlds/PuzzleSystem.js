@@ -698,6 +698,11 @@ export class PuzzleSystem {
         (school.followPlayerAfterDevice != null && !this.deviceById.has(school.followPlayerAfterDevice)) ||
         (school.lureDeviceId != null && (!this.deviceById.has(school.lureDeviceId) ||
           !['activate', 'toggle'].includes(this.deviceById.get(school.lureDeviceId).type))) ||
+        (school.listensTo != null && (!Array.isArray(school.listensTo) || school.listensTo.length !== 1 ||
+          school.listensTo[0] !== 'whistle' || !school.route?.length)) ||
+        ((school.callRadius != null || school.callDurationMs != null) && !school.listensTo?.includes('whistle')) ||
+        !Number.isFinite(school.callRadius ?? 900) || (school.callRadius ?? 900) < 100 || (school.callRadius ?? 900) > 1800 ||
+        !Number.isFinite(school.callDurationMs ?? 3200) || (school.callDurationMs ?? 3200) < 500 || (school.callDurationMs ?? 3200) > 8000 ||
         !Number.isFinite(school.lureRadius ?? 900) || (school.lureRadius ?? 900) < 100 || (school.lureRadius ?? 900) > 1800 ||
         !Number.isFinite(school.lureArrivalRadius ?? 36) || (school.lureArrivalRadius ?? 36) < 12 || (school.lureArrivalRadius ?? 36) > 100 ||
         !Number.isFinite(school.currentInfluence ?? 0) || (school.currentInfluence ?? 0) < 0 || (school.currentInfluence ?? 0) > 0.75 ||
@@ -716,7 +721,7 @@ export class PuzzleSystem {
       return invalid;
     })) throw new TypeError('Invalid glowfish school definition');
     this.schools = schoolDefinitions.map(school => ({
-      ...school, lureSatisfied: false,
+      ...school, lureSatisfied: false, callFollowMs: 0, callOwnerIndex: null, followingCall: false,
       recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y }
     }));
     const companionIds = new Set();
@@ -1310,6 +1315,35 @@ export class PuzzleSystem {
       return true;
     }
 
+    if (call === 'whistle') {
+      let schoolTarget = null;
+      let schoolDistance = Infinity;
+      for (const school of this.schools) {
+        if (!school.listensTo?.includes('whistle')) continue;
+        const schoolDistanceFromCall = Math.hypot(school.x - origin.x, school.y - origin.y);
+        if (schoolDistanceFromCall > (school.callRadius ?? 900) || schoolDistanceFromCall >= schoolDistance) continue;
+        schoolTarget = school;
+        schoolDistance = schoolDistanceFromCall;
+      }
+      if (schoolTarget) {
+        schoolTarget.callOwnerIndex = actorIndex;
+        schoolTarget.callFollowMs = schoolTarget.callDurationMs ?? 3200;
+        schoolTarget.followingCall = true;
+        if (this.callWaves.length >= 16) this.callWaves.shift();
+        this.callWaves.push({
+          x: schoolTarget.x, y: schoolTarget.y, call: 'whistle-response', playerIndex: actorIndex,
+          remainingMs: 620, durationMs: 620
+        });
+        this.events?.emit?.('puzzle.schoolCalled', {
+          puzzleId: this.config.id, schoolId: schoolTarget.id, playerIndex: actorIndex,
+          durationMs: schoolTarget.callFollowMs, distance: schoolDistance
+        });
+        this.events?.emit?.('puzzle.callResponse', {
+          puzzleId: this.config.id, schoolId: schoolTarget.id, call, actorIndex, source: 'school'
+        });
+      }
+    }
+
     let target = null;
     let targetDistance = Infinity;
     for (const item of this.devices) {
@@ -1792,11 +1826,18 @@ export class PuzzleSystem {
         school.lureSatisfied = false;
         this.events?.emit?.('puzzle.schoolRecovered', { puzzleId: this.config.id, schoolId: school.id });
       }
-      const followPlayer = school.followPlayerAfterDevice &&
+      school.callFollowMs = Math.max(0, (school.callFollowMs ?? 0) - stepTime * 1000);
+      const callActor = school.callFollowMs > 0
+        ? actors.find(actor => actor.index === school.callOwnerIndex && actor.player)
+        : null;
+      if (school.callFollowMs > 0 && !callActor) school.callFollowMs = 0;
+      if (school.callFollowMs <= 0) school.callOwnerIndex = null;
+      const callFollowing = Boolean(callActor && school.callFollowMs > 0);
+      const followPlayer = !callFollowing && school.followPlayerAfterDevice &&
         this.states.get(school.followPlayerAfterDevice) === true;
       let target = null;
-      if (followPlayer) {
-        const player = actors.find(actor => actor.player)?.player;
+      if (callFollowing || followPlayer) {
+        const player = (callFollowing ? callActor : actors.find(actor => actor.player))?.player;
         if (!player) continue;
         const facing = player.facing ?? (player.vx < 0 ? -1 : 1);
         target = {
@@ -1804,7 +1845,9 @@ export class PuzzleSystem {
           y: player.y + player.height / 2 + (school.followHeight ?? -12)
         };
         school.following = true;
+        school.followingCall = callFollowing;
       } else if (school.route?.length) {
+        school.followingCall = false;
         let routeIndex = this.sequenceProgress;
         if (school.routeDevices?.length) {
           const nextDeviceIndex = school.routeDevices.findIndex(deviceId => {
@@ -1820,6 +1863,7 @@ export class PuzzleSystem {
         school.following = false;
       } else {
         school.following = false;
+        school.followingCall = false;
         continue;
       }
 
@@ -1847,7 +1891,7 @@ export class PuzzleSystem {
       target = companionWaypoint(school, target);
       const dx = target.x - school.x, dy = target.y - school.y, length = Math.hypot(dx, dy);
       if (length < 1) continue;
-      const speed = followPlayer ? (school.followSpeed ?? school.speed ?? 210) : (school.speed ?? 115);
+      const speed = (callFollowing || followPlayer) ? (school.followSpeed ?? school.speed ?? 210) : (school.speed ?? 115);
       let vx = dx / length * speed, vy = dy / length * speed;
       if (!followingLure && (school.currentInfluence ?? 0) > 0) {
         let currentX = 0, currentY = 0;
@@ -2630,6 +2674,9 @@ export class PuzzleSystem {
       school.x = saved?.x ?? school.recovery.x;
       school.y = saved?.y ?? school.recovery.y;
       school.lureSatisfied = saved?.lureSatisfied ?? false;
+      school.callFollowMs = 0;
+      school.callOwnerIndex = null;
+      school.followingCall = false;
     }
     for (const companion of this.companions) {
       const saved = snapshot.companions?.[companion.id];
@@ -2656,8 +2703,9 @@ export class PuzzleSystem {
       ctx.globalAlpha = Math.max(0, 1 - progress);
       const isPulse = wave.call === 'pulse';
       const isContact = wave.call === 'contact' || wave.call === 'contact-response';
-      ctx.strokeStyle = isPulse ? '#ffd78a' : isContact ? '#b9f4cf' : '#c9f4ff';
-      ctx.shadowColor = isPulse ? '#ffc66e' : isContact ? '#9dffc2' : '#a4eaff';
+      const isWhistleResponse = wave.call === 'whistle-response';
+      ctx.strokeStyle = isPulse ? '#ffd78a' : isContact ? '#b9f4cf' : isWhistleResponse ? '#a8ffd9' : '#c9f4ff';
+      ctx.shadowColor = isPulse ? '#ffc66e' : isContact || isWhistleResponse ? '#9dffc2' : '#a4eaff';
       ctx.shadowBlur = 12;
       ctx.lineWidth = isPulse ? 4 : isContact ? 3 : 2.5;
       ctx.setLineDash(isPulse ? [] : isContact ? [2, 7] : [6, 5]);
@@ -2668,10 +2716,10 @@ export class PuzzleSystem {
       }
       ctx.setLineDash([]);
       ctx.shadowBlur = 0;
-      ctx.fillStyle = isPulse ? '#fff0cc' : isContact ? '#e2ffed' : '#e7fbff';
+      ctx.fillStyle = isPulse ? '#fff0cc' : isContact || isWhistleResponse ? '#e2ffed' : '#e7fbff';
       ctx.font = 'bold 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      const caption = wave.call === 'contact-response' ? 'POD RESPONSE' : isContact ? 'CONTACT CALL' : isPulse ? 'LOW PULSE' : 'WHISTLE';
+      const caption = wave.call === 'contact-response' ? 'POD RESPONSE' : isWhistleResponse ? 'SCHOOL RESPONDS' : isContact ? 'CONTACT CALL' : isPulse ? 'LOW PULSE' : 'WHISTLE';
       ctx.fillText(caption, wave.x, wave.y - radius - 8);
       ctx.restore();
     }
