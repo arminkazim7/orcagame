@@ -53,6 +53,8 @@ Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyb
 
 ## Campaign and level guide
 
+This section is the single player-facing reference for the complete campaign: all 21 regular levels, all seven Echo Trials, their puzzle objectives, optional discoveries, guardian rules and the final Convergence. The separate files under `docs/level-design/` remain implementation/design notes rather than alternate player guides.
+
 The main campaign contains **21 levels across seven worlds**, with three levels in each realm. Every level has its own authored route, puzzle objective and optional discoveries. Each world ends with its guardian encounter.
 
 | World | Realm | What to expect |
@@ -65,31 +67,33 @@ The main campaign contains **21 levels across seven worlds**, with three levels 
 | 6 | Hadal Depths | Black-smoker chimneys, pressure valves, vent rhythms and deep-sea machinery |
 | 7 | Nordic Realms | Rune sequences, root anchors, linked cradles and the World Tree |
 
-### Level-by-level overview
+### Level-by-level guide
 
-| Level | Name | Main objective |
-|---:|---|---|
-| 1 | **The Living Reef** | Awaken three coral growths to open the reef gate |
-| 2 | **Anemone Gardens** | Guide a glowfish school through garden basins to light the central lantern |
-| 3 | **Heart of the Reef** | Restore the Tide, Glow and Root Hearts before facing the Coral Warden |
-| 4 | **Forgotten Entrance** | Align guardian statues and mirrors to focus light on the temple seal |
-| 5 | **Flooded Archives** | Route water through sluices and guide a marked relic and stone weight into their cradles |
-| 6 | **Colossus Sanctuary** | Transfer the magnetic core, restore the sanctuary systems and awaken the Ruin Colossus |
-| 7 | **Echo Caverns** | Use sonar and a resonant crystal relay to activate three echo beacons |
-| 8 | **Vent Labyrinth** | Map hidden channels and redirect three vent streams to stabilise the rift gate |
-| 9 | **Rift Below** | Stabilise the Echo, Current and Light Anchors before confronting the Abyss Emperor |
-| 10 | **Tangled Forest** | Open three root gates by activating switches and redirecting a current |
-| 11 | **Spore Gardens** | Activate the garden's spore bells in the correct sequence |
-| 12 | **Kelp Cathedral** | Restore the Tide, Spore and Anchor Pillars before facing the Kelp Guardian |
-| 13 | **Frozen Labyrinth** | Align ice mirrors to guide light to the shore, frost and aurora prisms |
-| 14 | **Drifting Ice Fields** | Bring three marked floes into their matching moorings |
-| 15 | **Aurora Vault** | Activate the beacon sequence and focus the aurora beam to open the vault |
-| 16 | **Pressure Stations** | Bring three pressure stations online using valves, currents and a sonar-revealed receiver |
-| 17 | **Black Smoker Fields** | Route repeating vent pulses through deflectors and settle the basalt core |
-| 18 | **Abyssal Engine** | Restart the Intake, Echo and Vent rings before facing the Hadal Sovereign |
-| 19 | **Rune Fjords** | Read the shoreline clue, activate three runes in order and align the fjord gate |
-| 20 | **Roots of Yggdrasil** | Seat two root weights, reveal the hidden runes and align the World Tree mirror |
-| 21 | **Ragnarok Sanctum** | Restore the three sanctum seals and challenge the Frost Jötunn |
+The main campaign has 21 individually authored levels. Each entry lists the required route and one optional discovery; optional discoveries never block campaign completion.
+
+| Level | Name | Main objective and puzzle route | Optional discovery |
+|---:|---|---|---|
+| 1 | **The Living Reef** | Awaken three coral growths. Follow the glowing filaments through the shell nursery and anemone channel to open the reef gate. | A bubble trail leads to a hidden shell-bed collectible. Seedshot can grow a temporary shelf over the thorn gap. |
+| 2 | **Anemone Gardens** | Guide a glowfish school through three basins by activating anemones, redirecting currents and opening coral petals until the central lantern lights. | Follow the glowfish that leaves the school to a secluded collectible nook. |
+| 3 | **Heart of the Reef** | Restore the Tide, Glow and Root Hearts in any order to open the central chamber and face the Coral Warden. | Restore a hidden fourth heart fragment to open a collectible alcove. |
+| 4 | **Forgotten Entrance** | Use magnetic attraction to seat an iron relic, then move a column and align guardian statues and mirrors to focus three beams on the entrance seal. | Read the glyph in the shadow of a misaligned statue to find a concealed wall niche. |
+| 5 | **Flooded Archives** | Route water through three sluices, repel an iron relic into its cradle, and guide a stone weight through the channels to power the archive lift. | Divert the waterwheel current to reach a dry archive alcove and collectible. |
+| 6 | **Colossus Sanctuary** | Balance the sanctuary weight, transfer the magnetic core between two cradles, align the observatory beam and open both pressure valves to awaken the Ruin Colossus. | Find the fourth pressure plate to reveal a treasure vault. |
+| 7 | **Echo Caverns** | Compare sonar returns, move a resonant crystal into its relay socket and route echoes to activate three beacons. | Decode a hidden echo pattern that points to a collectible alcove. |
+| 8 | **Vent Labyrinth** | Map hidden channels with sonar and redirect three thermal vents through baffles and a crystal regulator to stabilise the rift gate. | Follow an unused vent branch to a warm cavern collectible. |
+| 9 | **Rift Below** | Use a resonant relay to reveal the Current Anchor, then stabilise the Echo, Current and Light Anchors to expose the Abyss Emperor. | Combine sonar with a distant light beacon to reveal a trench-record alcove. |
+| 10 | **Tangled Forest** | Open three root gates by activating seedling switches and rotating a kelp fan to route the current through the forest. | Follow a faint spore trail against the main current to a collectible behind a root curtain. |
+| 11 | **Spore Gardens** | Activate the three spore bells in amber, teal, violet order, then route the current through the crosswind bowl to wake the central bloom. | A harmless wrong-order sequence reveals a spore constellation pointing to a collectible. |
+| 12 | **Kelp Cathedral** | Restore the Tide, Spore and Anchor Pillars in any order to open the cathedral heart and face the Kelp Guardian. | Restore a fourth unlit root vein to reach a collectible alcove and mural. |
+| 13 | **Frozen Labyrinth** | Align ice mirrors, reveal a hidden receiver with sonar and light the shore, frost and aurora prisms to open the seal. | Aim a reflector at a secondary receiver to illuminate a collectible alcove. |
+| 14 | **Drifting Ice Fields** | Open three crossing-current valves and guide each marked floe into its matching mooring to stabilise the crossing. | Divert a current temporarily to expose a quiet ice cave. |
+| 15 | **Aurora Vault** | Activate the beacons in pulse order, align the prism wheel and reveal the powered archive receiver to open the vault and face the Ice Leviathan. | Complete a fourth beam route to reveal an aurora mural and collectible. |
+| 16 | **Pressure Stations** | Open the North Chimney and Lower Lock valves, align the deflector and activate a sonar-revealed receiver to bring three pressure stations online. | Redirect a side current to reveal a warm sponge grotto. |
+| 17 | **Black Smoker Fields** | Reveal the smoker receiver, align two baffles and use the repeating surge/quiet cycle to settle the basalt core before activating the regulator. | Enter a safe pocket during the repeating long lull to find a trench record and collectible. |
+| 18 | **Abyssal Engine** | Restart the Intake, Echo and Vent rings in any order to open the arena and face the Hadal Sovereign. | Restore a fourth low-power ring to open an observation chamber. |
+| 19 | **Rune Fjords** | Read the shoreline relief, reveal the sky rune with sonar, activate the shore, tide and sky runes in order, then align the fjord gate wheel. | Find the incomplete rune pattern on a side wall to locate a hidden collectible. |
+| 20 | **Roots of Yggdrasil** | Route two root weights into their cradles, reveal and activate the Rune Hollow runes, then align the World Tree mirror to light the root prism. | Aim the mirror at a secondary beam segment to reveal a side-root collectible and story detail. |
+| 21 | **Ragnarok Sanctum** | Complete the three fjord runes, seat the World Root anchor, align the sanctum prism and activate the aurora seal to open the gate and face the Frost Jötunn. | Align a non-required beam to reveal a fourth seal fragment. In co-op, the optional duet cache uses dawn/dusk runes; solo play has a shared release switch. |
 
 ### Reading the puzzle language
 
@@ -156,17 +160,17 @@ Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one 
 
 ## Bonus campaign
 
-Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians, with its own name, visual treatment, increased durability and a more demanding attack pattern.
+Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians. Every trial adds a distinct fight rule, a readable telegraph and a phase-two escalation; the table below is the player-facing reference for all seven encounters.
 
-| Stage | Echo guardian | Signature attack |
+| Stage | Echo guardian | Trial rule and how to respond |
 |---:|---|---|
-| 1 | **Crown of Tides** — Coral Warden | Sweeping seven-shot tidal fan |
-| 2 | **Echo Titan** — Ruin Colossus | Dense nine-shot rune barrage |
-| 3 | **Void Crown** — Abyss Emperor | Sixteen-projectile void pulse ring |
-| 4 | **Thorn Sovereign** — Kelp Guardian | Thorn ring backed by Razorfin support |
-| 5 | **Whiteout** — Ice Leviathan | Wide eleven-shot ice storm |
-| 6 | **Pressure King** — Hadal Sovereign | Twenty-shot pressure wave |
-| 7 | **Ragnarök** — Frost Jötunn | Heavy thirteen-shot frost volley |
+| 1 | **Crown of Tides** — Coral Warden | **Flood/ebb cycle:** swim through the gap in the sweeping tidal wall while the shell is sealed; attack during the ebb when the shell opens. In phase two, pop chorus pearls to extend the opening. |
+| 2 | **Echo Titan** — Ruin Colossus | **Echo recall:** keep moving when it marks previous player positions for delayed cross-bursts and aimed shots. It is vulnerable only while ringing and standing still; phase two marks more positions further back in time. |
+| 3 | **Void Crown** — Abyss Emperor | **Void veil:** pulse sonar to reveal and stun the nearly invisible, teleporting hunter during its attack window. In phase two, sonar also exposes its firing decoy. |
+| 4 | **Thorn Sovereign** — Kelp Guardian | **Thorn regrowth:** sever seedpods before they bloom into thorn rings and heal the boss. Clear every pod to expose the guardian; phase two adds more, faster-growing pods that fire thorns. |
+| 5 | **Whiteout** — Ice Leviathan | **Mirror ward:** avoid firing into the rotating reflective ward; circle to strike the exposed flank. In phase two, the ward tracks the player, so keep changing position. |
+| 6 | **Pressure King** — Hadal Sovereign | **Pressure wake:** read the mine placements, then swim through the gaps between sequential vertical pressure columns. Attack during the exhaustion window after the sequence; phase two detonates from both ends inward. |
+| 7 | **Ragnarök** — Frost Jötunn | **Rune sequence:** shoot the three illuminated runes in their displayed order to expose the heart. A wrong shot or timeout triggers a counterattack and resets the sequence; phase two uses a longer, faster sequence. |
 
 ### Gravity-well challenges
 

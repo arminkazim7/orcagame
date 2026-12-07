@@ -47,7 +47,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 |---|---|---|---|---|---|
 | F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) | Audio module, puzzle runtime |
 | F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
-| F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | In progress — panned returns, edge indicators, optional captions and persisted settings | Audio module, UI |
+| F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | In progress — implementation merged in [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance remains | Audio module, UI |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | Proposed | Sonar, Expedition Atlas, save |
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
 | F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
@@ -132,9 +132,9 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Acceptance.** All sonar-revealed devices are locatable by sound alone and by sight alone; settings are in the UI; docs updated.
 
-**Implemented slices.** Panned sonar ticks and edge-clamped indicators for revealed off-screen devices; optional direction/distance captions; independent Sound Radar and Sonar captions settings persisted in portable saves (older saves default both on).
+**Implementation merged.** [PR #51](https://github.com/testuserforme123777-byte/orcagame/pull/51) added panned sonar ticks; [PR #52](https://github.com/testuserforme123777-byte/orcagame/pull/52) added edge-clamped indicators; [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53) added optional direction/distance captions, independent Sound Radar and Sonar captions settings, and portable-save persistence (older saves default both on).
 
-**Remaining acceptance.** Run the automated suite/build and record real-browser checks in Levels 7–9, including sound-off, radar-off and captions-only configurations. Keep F-03 In progress until those checks pass.
+**Remaining acceptance.** Record real-browser checks in Levels 7–9, including sound-off, radar-off and captions-only configurations, and confirm the automated suite/build on the merged implementation. Keep F-03 In progress until these checks pass; merged code alone is not the Done criterion.
 
 ---
 
