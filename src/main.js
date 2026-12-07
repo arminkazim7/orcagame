@@ -54,7 +54,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       const safeRange = Number.isFinite(range) && range > 0 ? range : 680;
       const offset = x - originX;
       const pan = Math.max(-1, Math.min(1, offset / safeRange));
-      audio.playSonarPing({ pan, intensity, delay: Math.min(0.42, Math.abs(offset) / safeRange * 0.12) });
+      if (state.settings.soundRadarEnabled !== false) audio.playSonarPing({ pan, intensity, delay: Math.min(0.42, Math.abs(offset) / safeRange * 0.12) });
     });
     bus.on('puzzle.seedshotHit', () => audio.playSound('seedshotGrow'));
     bus.on('puzzle.seedshotExpired', () => audio.playSound('seedshotRetract'));
@@ -72,7 +72,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
     bus.on('level.completed', () => { audio.playMusic(); audio.playSound('levelComplete'); audio.playVictoryFanfare(); });
   }
-  const saves = new SaveManager({ player, progression, lives, score, powerUps, checkpoints, profile: playerProfile,
+  const saves = new SaveManager({ player, progression, lives, score, powerUps, checkpoints, profile: playerProfile, settings: state.settings,
     totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, characterTypes: GAME_CONFIG.playableCharacters.map(c => c.id),
     getGameplayState: () => ({ elapsedSeconds: state.gameplay.elapsedSeconds, cameraX: state.gameplay.cameraX, paused: state.gameplay.paused, player: { x: player.x, y: player.y, vx: player.vx, vy: player.vy, grounded: player.grounded, facing: player.facing < 0 ? 'left' : 'right', animationState: player.animationState, characterType: player.characterType }, world: world?.serializeState?.() ?? null }),
     validateGameplayState: snapshot => world?.validateSnapshot?.(snapshot),
@@ -138,6 +138,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const returnToMenu = () => { world.stop(); onMainMenu?.(); };
   ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
   const unbindUi = bindWorldEvents(bus, ui);
+  bus.on('puzzle.sonarTarget', event => { if (state.settings.sonarCaptionsEnabled !== false) ui?.showSonarCaption?.(event, player); });
   ui?.showMainMenu();
     const keyTarget = typeof document !== 'undefined' ? document : (typeof window !== 'undefined' ? window : null);
   const blurTarget = typeof window !== 'undefined' ? window : keyTarget;

@@ -46,9 +46,9 @@ function migrateProgressionBossIds(progression) {
 /** Portable, manually transferable JSON save service. Browser APIs are used only by download/picker methods. */
 export class SaveManager {
   constructor({ player = null, progression = null, lives = null, score = null, powerUps = null, checkpoints = null,
-    profile = {}, getGameplayState = null, setGameplayState = null, validateGameplayState = null, totalLevels = null, limits = {}, bonusStages = DEFAULT_BONUS_STAGES, characterTypes = DEFAULT_CHARACTER_TYPES } = {}) {
+    profile = {}, settings = null, getGameplayState = null, setGameplayState = null, validateGameplayState = null, totalLevels = null, limits = {}, bonusStages = DEFAULT_BONUS_STAGES, characterTypes = DEFAULT_CHARACTER_TYPES } = {}) {
     this.player = player; this.progression = progression; this.lives = lives; this.score = score;
-    this.powerUps = powerUps; this.checkpoints = checkpoints; this.profile = profile;
+    this.powerUps = powerUps; this.checkpoints = checkpoints; this.profile = profile; this.settings = settings;
     this.getGameplayState = getGameplayState; this.setGameplayState = setGameplayState; this.validateGameplayState = validateGameplayState;
     this.totalLevels = totalLevels ?? progression?.totalLevels ?? DEFAULT_TOTAL_LEVELS;
     this.bonusStages = bonusStages;
@@ -69,6 +69,7 @@ export class SaveManager {
     delete gameplayState.paused; // Pause is transient runtime state, never portable save data.
     const save = {
       version: SAVE_VERSION, savedAt: new Date().toISOString(),
+      settings: { soundRadarEnabled: this.settings?.soundRadarEnabled !== false, sonarCaptionsEnabled: this.settings?.sonarCaptionsEnabled !== false },
       player: { name: profile.name, colour: profile.colour, characterType: profile.characterType, badges: [...profile.badges] },
       difficulty: progression.difficulty ?? 'easy', cheatUnlocked: Boolean(progression.cheatUnlocked ?? this.profile?.cheatUnlocked ?? false),
       progression: {
@@ -104,6 +105,7 @@ export class SaveManager {
       if (input.player.badges !== undefined && (!Array.isArray(input.player.badges) || input.player.badges.length > this.totalLevels || !input.player.badges.every(n => isInt(n,1,this.totalLevels)) || new Set(input.player.badges).size !== input.player.badges.length)) fail('player.badges must contain unique level numbers within the campaign');
     }
     if (!['easy', 'hard'].includes(input.difficulty)) fail('difficulty must be easy or hard');
+    if (input.settings !== undefined && (!isObject(input.settings) || typeof input.settings.soundRadarEnabled !== 'boolean' || typeof input.settings.sonarCaptionsEnabled !== 'boolean')) fail('settings must contain boolean soundRadarEnabled and sonarCaptionsEnabled values');
     if (typeof input.cheatUnlocked !== 'boolean') fail('cheatUnlocked must be boolean');
     const p = input.progression;
     if (!isObject(p)) fail('progression is required');
@@ -241,6 +243,7 @@ export class SaveManager {
       this.checkpoints?.deserialize?.(input.checkpoint);
       (this.powerUps?.restore ?? this.powerUps?.deserialize)?.call(this.powerUps, { active: input.activePowerUp, protectionHits: input.powerUpProtectionHits });
       if (input.gameplayState.player && this.player) restorePlayer(this.player, input.gameplayState.player, this.characterTypes);
+      if (this.settings) Object.assign(this.settings, { soundRadarEnabled: input.settings?.soundRadarEnabled !== false, sonarCaptionsEnabled: input.settings?.sonarCaptionsEnabled !== false });
       if (this.profile) { this.profile.name = input.player.name; this.profile.colour = input.player.colour; this.profile.characterType = input.player.characterType ?? 'orca'; this.profile.badges = [...(input.player.badges ?? [])]; this.profile.cheatUnlocked = input.cheatUnlocked; }
       this.setGameplayState?.(clone(input.gameplayState));
       return { applied: true, version: input.version };
@@ -296,7 +299,7 @@ export class SaveManager {
   }
 
   #captureRollback() {
-    return { progression: this.progression?.serialize?.(), lives: this.lives?.serialize?.(), score: this.score?.serialize?.(), powerUps: this.powerUps?.serialize?.(), checkpoints: this.checkpoints?.serialize?.(), profile: this.profile ? clone(this.profile) : null, player: capturePlayer(this.player), gameplayState: this.getGameplayState?.() ?? null };
+    return { progression: this.progression?.serialize?.(), lives: this.lives?.serialize?.(), score: this.score?.serialize?.(), powerUps: this.powerUps?.serialize?.(), checkpoints: this.checkpoints?.serialize?.(), profile: this.profile ? clone(this.profile) : null, settings: this.settings ? clone(this.settings) : null, player: capturePlayer(this.player), gameplayState: this.getGameplayState?.() ?? null };
   }
   #restoreRollback(s) {
     try {
@@ -306,6 +309,7 @@ export class SaveManager {
       if (s.checkpoints !== undefined) this.checkpoints?.deserialize?.(s.checkpoints);
       if (s.powerUps) (this.powerUps?.restore ?? this.powerUps?.deserialize)?.call(this.powerUps, s.powerUps);
       if (s.profile && this.profile) Object.assign(this.profile, s.profile);
+      if (s.settings && this.settings) Object.assign(this.settings, s.settings);
       if (s.player && this.player) restorePlayer(this.player, s.player, this.characterTypes);
       if (s.gameplayState !== null) this.setGameplayState?.(s.gameplayState);
       return true;

@@ -60,7 +60,7 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 | `playBossMusic(bossId)` | Replaces normal music with one of five looping boss themes. IDs containing 1–5 map to `boss-1` … `boss-5`; unknown IDs fall back to boss 1. |
 | `playSound(soundId)` | Plays a named synthesized effect; returns `false` if disabled, locked, paused, or unknown. |
 | `playCall(callId, { pan?, pitch? })` | Synthesizes an original `pulse`, `whistle` or `contact` call. Pan is clamped to −1…1; pitch is clamped to 0.75…1.35. Returns `false` if sound is disabled, locked, paused or the call ID is unknown. 
-| `playSonarPing({ pan?, intensity?, delay? })` | Plays one short, synthesized positional sonar return. Pan is clamped to −1…1, intensity to 0.12…1 and delay to 0…600ms. Returns `false` if sound is disabled, locked or paused. |
+| `playSonarPing({ pan?, intensity?, delay? })` | Plays one short, synthesized positional sonar return when Sound Radar is enabled. Pan is clamped to −1…1, intensity to 0.12…1 and delay to 0…600ms. Returns `false` if sound is disabled, locked or paused. |
 | `playVictoryFanfare()` | Plays a short original completion fanfare. |
 | `setMusicEnabled(enabled)` | Toggles music independently from effects. |
 | `setSoundEnabled(enabled)` | Toggles effects independently from music. |
@@ -78,6 +78,10 @@ Orca Voice integrates `playCall('whistle')`, `playCall('pulse')` and `playCall('
 ### Boss music
 
 Five distinct themes are defined: `boss-1`, `boss-2`, `boss-3`, `boss-4`, and `boss-5`. Calling `playBossMusic` stops the previous scheduler before starting the new theme. A boss theme loops until `stopMusic`, another track request, or audio pause. On boss defeat, the integration layer should stop the boss theme and play the boss-defeat/fanfare sequence, then call `playMusic()` when regular gameplay resumes.
+
+## Sound Radar and captions
+
+The Settings screen exposes independent **Sound Radar** and **Sonar captions** toggles. Sound Radar is enabled by default and controls positional sonar-return audio and off-screen edge indicators. Sonar captions are enabled by default and announce each revealed device with a concise direction and distance cue (for example, “Echo: right, close”) in an accessible live region. Captions remain available when Sound Radar is disabled or sound effects are muted. Both preferences are included in portable saves; older saves default both options to enabled.
 
 ## Browser constraints
 

@@ -15,8 +15,9 @@ function makeHarness() {
   const score = manager('score');
   const powerUps = manager('powerUps');
   const checkpoints = manager('checkpoints');
-  const save = new SaveManager({ profile, player, progression, lives, score, powerUps, checkpoints, totalLevels: 5 });
-  return { save, state, profile, player };
+  const settings = { soundRadarEnabled: true, sonarCaptionsEnabled: true };
+  const save = new SaveManager({ profile, player, progression, lives, score, powerUps, checkpoints, settings, totalLevels: 5 });
+  return { save, state, profile, player, settings };
 }
 
 test('createSave captures complete portable state and validates', () => {
@@ -24,17 +25,17 @@ test('createSave captures complete portable state and validates', () => {
   assert.equal(data.version, SAVE_VERSION); assert.equal(data.player.name, 'Nori');
   assert.equal(data.difficulty, 'hard'); assert.equal(data.score, 12500);
   assert.equal(data.activePowerUp, 'golden-krill'); assert.equal(data.checkpoint.id, 'cp-2'); assert.deepEqual(data.levelStart, { x: 80, y: 300 });
-  assert.equal(data.nextBonusLifeThreshold, 20000); assert.deepEqual(h.save.validateSave(data), { valid: true, errors: [] });
+  assert.equal(data.nextBonusLifeThreshold, 20000); assert.deepEqual(data.settings, { soundRadarEnabled: true, sonarCaptionsEnabled: true }); assert.deepEqual(h.save.validateSave(data), { valid: true, errors: [] });
 });
 
 test('round-trip JSON load restores managers, profile, player and gameplay state', async () => {
   const source = makeHarness(); const data = source.save.createSave(); const json = JSON.stringify(data);
   const target = makeHarness(); target.profile.name = 'Changed'; target.player.x = 0;
-  target.state.lives.lives = 1; target.state.score.score = 0;
+  target.state.lives.lives = 1; target.state.score.score = 0; target.settings.soundRadarEnabled = false; target.settings.sonarCaptionsEnabled = false;
   const result = await target.save.loadSave(json);
   assert.equal(result.loaded, true); assert.equal(target.profile.name, 'Nori');
   assert.equal(target.player.x, 120); assert.equal(target.state.lives.lives, 4);
-  assert.equal(target.state.score.score, 12500); assert.equal(target.state.powerUps.active, 'golden-krill');
+  assert.equal(target.state.score.score, 12500); assert.equal(target.state.powerUps.active, 'golden-krill'); assert.deepEqual(target.settings, { soundRadarEnabled: true, sonarCaptionsEnabled: true });
 });
 
 test('loadSave accepts File-like objects', async () => {
@@ -91,6 +92,22 @@ test('invalid player position in gameplay state rolls back manager changes', () 
   assert.equal(result.applied, false); assert.deepEqual(h.state, before);
 });
 
+test('older saves default sonar preferences to enabled', () => {
+  const h = makeHarness(); const data = h.save.createSave(); delete data.settings;
+  h.settings.soundRadarEnabled = false; h.settings.sonarCaptionsEnabled = false;
+  const result = h.save.applySave(data); assert.equal(result.applied, true);
+  assert.deepEqual(h.settings, { soundRadarEnabled: true, sonarCaptionsEnabled: true });
+});
+test('settings must contain both boolean sonar preferences', () => {
+  const h = makeHarness(); const data = h.save.createSave(); data.settings.sonarCaptionsEnabled = 'yes';
+  assert.equal(h.save.validateSave(data).valid, false);
+});
+test('rollback restores sonar preferences after a failed apply', () => {
+  const h = makeHarness(); const data = h.save.createSave(); data.settings.soundRadarEnabled = false;
+  h.save.setGameplayState = () => { throw new Error('restore failed'); };
+  const result = h.save.applySave(data); assert.equal(result.applied, false);
+  assert.deepEqual(h.settings, { soundRadarEnabled: true, sonarCaptionsEnabled: true });
+});
 test('getSaveVersion returns current schema version', () => {
   assert.equal(makeHarness().save.getSaveVersion(), 3);
 });
