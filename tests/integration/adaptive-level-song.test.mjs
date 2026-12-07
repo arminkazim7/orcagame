@@ -48,6 +48,12 @@ test('adaptive Coral Coast music follows puzzle events and reconstructs from res
     game.events.emit('puzzle.completed', { puzzleId: 'living-reef' });
     assert.equal(game.audio.levelMotif.completed, true);
 
+    game.events.emit('level.started', { level: 2 });
+    game.events.emit('puzzle.deviceChanged', { puzzleId: 'anemone-gardens', deviceId: 'garden-shell-weight', state: true });
+    assert.equal(game.audio.levelMotif.solved.size, 0, 'movable devices do not add a note before reaching their target');
+    game.events.emit('puzzle.deviceChanged', { puzzleId: 'anemone-gardens', deviceId: 'garden-shell-weight', state: 2 });
+    assert.deepEqual([...game.audio.levelMotif.solved], ['garden-shell-weight'], 'the authored target value activates its note');
+
     game.events.emit('level.started', { level: 4 });
     assert.equal(game.audio.levelMotif, null, 'non-Coral levels clear the Coral motif');
   } finally {
