@@ -859,6 +859,7 @@ export class PuzzleSystem {
 
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
+    this.platePlayerOccupancy = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
@@ -878,6 +879,29 @@ export class PuzzleSystem {
         throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
       }
     }
+
+    const cooperativeGroups = config?.cooperativeGroups ?? [];
+    const cooperativeGroupIds = new Set();
+    if (!Array.isArray(cooperativeGroups) || cooperativeGroups.length > 8 || cooperativeGroups.some(group => {
+      const roles = group?.roles;
+      const rolePlateIds = roles?.map(role => role?.plateId) ?? [];
+      const roleSlots = roles?.map(role => role?.playerIndex) ?? [];
+      const output = group && deviceById.get(group.outputDeviceId);
+      const fallback = group?.soloFallbackDeviceId ? deviceById.get(group.soloFallbackDeviceId) : null;
+      const invalid = !group || typeof group !== 'object' ||
+        !group.id || cooperativeGroupIds.has(group.id) ||
+        !Array.isArray(roles) || roles.length < 2 || roles.length > 4 ||
+        new Set(rolePlateIds).size !== roles.length || new Set(roleSlots).size !== roles.length ||
+        roles.some(role => !role || !Number.isInteger(role.playerIndex) || role.playerIndex < 0 || role.playerIndex > 3 ||
+          !deviceById.get(role.plateId) || deviceById.get(role.plateId).type !== 'plate' ||
+          deviceById.get(role.plateId).acceptPlayer === false) ||
+        !output || output.type !== 'activate' || output.external !== true ||
+        (group.soloFallbackDeviceId != null && (!fallback || !['activate', 'toggle'].includes(fallback.type) || fallback.external === true)) ||
+        group.outputDeviceId === group.soloFallbackDeviceId;
+      if (!invalid) cooperativeGroupIds.add(group.id);
+      return invalid;
+    })) throw new TypeError('Invalid cooperative puzzle role group');
+    this.cooperativeGroups = cooperativeGroups.map(group => ({ ...group, roles: group.roles.map(role => ({ ...role })) }));
 
     const magneticFields = config?.magneticFields ?? [];
     const fieldIds = new Set();
@@ -1105,6 +1129,7 @@ export class PuzzleSystem {
     this.#applyWaterObjectForces(dt);
     this.#updateIceFloes(dt, actors, collisionRects);
     this.#updatePressurePlates(actors, dt, sensorEnemies);
+    this.#updateCooperativeGroups(actors);
     this.#refreshCompletion(true);
   }
 
@@ -2033,6 +2058,7 @@ export class PuzzleSystem {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : null);
       const acceptedTags = plate.acceptedTags ? new Set(plate.acceptedTags) : null;
       const occupants = [];
+      const playerIndices = [];
       if (plate.acceptPushable !== false) {
         for (const item of this.devices.filter(device => device.pushable)) {
           if (linkedIds && !linkedIds.includes(item.id)) continue;
@@ -2045,7 +2071,10 @@ export class PuzzleSystem {
       if (plate.acceptPlayer) {
         actors.forEach(({ player, index = 0 }) => {
           if (player && player.x < left + width && player.x + player.width > left &&
-              player.y < top + height && player.y + player.height > top) occupants.push(`player:${index}`);
+              player.y < top + height && player.y + player.height > top) {
+            occupants.push(`player:${index}`);
+            playerIndices.push(index);
+          }
         });
       }
       if (plate.acceptEnemies) {
@@ -2086,12 +2115,37 @@ export class PuzzleSystem {
       const active = wasActive ? remainsActive : qualifies && elapsed >= holdMs;
       this.plateHoldTimes.set(plate.id, elapsed);
       this.plateOccupancy.set(plate.id, { count, required: requiredCount, elapsedMs: elapsed, holdMs });
+      this.platePlayerOccupancy.set(plate.id, playerIndices);
       this.states.set(plate.id, active);
       if (active !== wasActive) {
         this.events?.emit?.(active ? 'puzzle.plateActivated' : 'puzzle.plateReleased', {
           puzzleId: this.config.id, plateId: plate.id, count, requiredCount, releaseCount
         });
       }
+    }
+  }
+
+  #updateCooperativeGroups(actors) {
+    const activePlayers = actors.filter(actor => actor.player && actor.player.alive !== false);
+    for (const group of this.cooperativeGroups) {
+      const soloMode = activePlayers.length < group.roles.length;
+      const rolesSatisfied = group.roles.every(role =>
+        this.states.get(role.plateId) === true &&
+        (this.platePlayerOccupancy.get(role.plateId) ?? []).includes(role.playerIndex));
+      const soloSatisfied = soloMode && Boolean(group.soloFallbackDeviceId) &&
+        this.states.get(group.soloFallbackDeviceId) === true;
+      const active = soloMode ? soloSatisfied : rolesSatisfied;
+      const output = this.deviceById.get(group.outputDeviceId);
+      const wasActive = this.states.get(group.outputDeviceId) === true;
+      this.states.set(group.outputDeviceId, active);
+      if (active !== wasActive) {
+        this.events?.emit?.(active ? 'puzzle.cooperativeGroupActivated' : 'puzzle.cooperativeGroupReleased', {
+          puzzleId: this.config.id, groupId: group.id, outputDeviceId: group.outputDeviceId,
+          mode: soloMode ? 'solo-fallback' : 'cooperative',
+          rolePlateIds: group.roles.map(role => role.plateId)
+        });
+      }
+      if (output) output.revealMs = active ? Math.max(output.revealMs ?? 0, 1200) : 0;
     }
   }
 
@@ -2240,6 +2294,9 @@ export class PuzzleSystem {
     this.pressurePulseMs.clear();
     this.pressureObjectVelocities.clear();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
+    this.platePlayerOccupancy.clear();
+    this.plateOccupancy.clear();
+    for (const group of this.cooperativeGroups) this.states.set(group.outputDeviceId, false);
     for (const school of this.schools) {
       const saved = snapshot.schools?.find(item => item.id === school.id);
       school.x = saved?.x ?? school.recovery.x;
