@@ -122,7 +122,7 @@ export function validateTideTrialLayout(config, layout) {
 }
 
 function createPuzzleForTier(tier, realm, variant) {
-  const x = value => variant % 2 ? TIDE_TRIAL_LAYOUT.width - value : value;
+  const x = value => value + (variant ? 12 : 0);
   const puzzle = { realmId: realm.id, realmName: realm.name, devices: [], required: [] };
   if (tier === 'easy') {
     puzzle.id = 'tide-trial-current-switch'; puzzle.title = 'Wake the Tide Lantern';
