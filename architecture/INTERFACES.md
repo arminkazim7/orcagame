@@ -75,6 +75,7 @@ Public entry point:
 
 ```js
 import { createGameRuntime } from './src/main.js';
+import { generateTideTrial } from './src/worlds/TideTrials.js';
 
 const game = createGameRuntime({
   canvas,                 // optional Canvas element
@@ -83,14 +84,14 @@ const game = createGameRuntime({
   audioEnabled: true,
   onStartLevel,
   onStartBonusLevel,
-  onStartTideTrial,
   onMainMenu,
   onInput,
   onRuntimeError // optional callback for an unrecoverable frame exception
 });
 
 game.startLevel(1);
-// Optional daily challenge: game.startTideTrial(generateTideTrial({ tier: 'hard' }));
+// Optional daily challenge:
+game.startTideTrial(generateTideTrial({ tier: 'hard' }));
 game.start();
 game.dispose();
 ```
