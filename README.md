@@ -51,6 +51,11 @@ Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyb
 - Enemies and bosses target the nearest player. Either player can reach the exit to finish a level, after its boss has been defeated where applicable.
 - Co-op is a session setting. Saves store the main player's progress; loading a save places Player 2 beside Player 1. On-screen touch buttons control Player 1.
 
+
+### Orca Voice
+
+Use **C** for WHISTLE, **V** for LOW PULSE and **B** for CONTACT CALL (Player 2: Numpad *, + and −). Whistle attracts the glowfish school in Anemone Gardens for a short time; contact calls rally nearby companions and receive a partner response in co-op.
+
 ## Campaign and level guide
 
 This section is the single player-facing reference for the complete campaign: all 21 regular levels, all seven Echo Trials, their puzzle objectives, optional discoveries, guardian rules and the final Convergence. The separate files under `docs/level-design/` remain implementation/design notes rather than alternate player guides.

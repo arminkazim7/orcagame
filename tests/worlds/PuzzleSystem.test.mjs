@@ -2295,6 +2295,69 @@ test('whistle cooldowns are independent for the two co-op players', () => {
   assert.equal(h.puzzles.isComplete(), true);
 });
 
+test('whistle temporarily attracts the nearest authored glowfish school to its caller', () => {
+  const h = harness({
+    id: 'whistle-school-test',
+    devices: [],
+    schools: [{
+      id: 'school', x: 320, y: 100, speed: 90, followSpeed: 150,
+      listensTo: ['whistle'], callRadius: 360, callDurationMs: 1200,
+      route: [{ x: 700, y: 100 }]
+    }]
+  });
+  h.player.x = 100;
+  h.player.y = 88;
+  const school = h.puzzles.schools[0];
+  const startX = school.x;
+
+  h.controls.callWhistle = true;
+  h.tick();
+  h.controls.callWhistle = false;
+  assert.ok(school.callFollowMs > 0);
+  assert.equal(school.callOwnerIndex, 0);
+  assert.ok(h.events.some(event => event.name === 'puzzle.schoolCalled' &&
+    event.payload.schoolId === 'school' && event.payload.playerIndex === 0));
+  assert.ok(h.events.some(event => event.name === 'puzzle.callResponse' &&
+    event.payload.schoolId === 'school' && event.payload.source === 'school'));
+
+  for (let frame = 0; frame < 12; frame += 1) h.tick();
+  assert.ok(school.x < startX, 'the school turns away from its route and swims toward the caller');
+
+  for (let frame = 0; frame < 80; frame += 1) h.tick();
+  assert.equal(school.callFollowMs, 0, 'the call attraction expires without persistent save state');
+  assert.equal(school.callOwnerIndex, null);
+  const resumedX = school.x;
+  for (let frame = 0; frame < 12; frame += 1) h.tick();
+  assert.ok(school.x > resumedX, 'the school resumes its authored route after the call expires');
+});
+
+test('whistle school attraction respects its authored range and configuration bounds', () => {
+  const h = harness({
+    id: 'whistle-school-range-test',
+    devices: [],
+    schools: [{
+      id: 'school', x: 900, y: 100, speed: 80, listensTo: ['whistle'],
+      callRadius: 160, route: [{ x: 1200, y: 100 }]
+    }]
+  });
+  h.player.x = 0;
+  h.player.y = 88;
+  h.controls.callWhistle = true;
+  h.tick();
+  assert.equal(h.puzzles.schools[0].callFollowMs, 0);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.schoolCalled').length, 0);
+
+  const invalid = [
+    { ...h.puzzles.schools[0], listensTo: ['pulse'] },
+    { ...h.puzzles.schools[0], callRadius: 20 },
+    { ...h.puzzles.schools[0], callDurationMs: 9000 }
+  ];
+  for (const school of invalid) {
+    assert.throws(() => new PuzzleSystem().start({ id: 'invalid-school-call', devices: [], schools: [school] }),
+      /Invalid glowfish school definition/);
+  }
+});
+
 test('malformed whistle listener definitions are rejected with their device ID', () => {
   for (const device of [
     { id: 'bad-call-name', type: 'activate', x: 20, y: 12, listensTo: ['ultrasonic'] },
