@@ -29,6 +29,8 @@ import {
 
 const hard = generateTideTrial({ date: '2026-12-07', tier: 'hard' });
 const sameChallenge = generateTideTrialFromShareCode(hard.shareCode);
+// Launch it in the normal game world without changing campaign progression:
+game.startTideTrial(hard);
 ~~~
 
 A share code contains the format version, unsigned seed and tier (for example TT1-SEED-H). It is self-contained and works offline. A future format can use a new version prefix without changing the meaning of existing codes.
@@ -39,7 +41,7 @@ Each result contains:
 - seed, date, tier, realm, templateId and variant.
 - puzzle: a normal data-authored PuzzleSystem configuration.
 - layout: bounded platform, hazard, start and exit geometry.
-- solution.actions and solution.length: a plan found by solvePuzzle through the real runtime.
+- solution.actions and solution.length: a plan found by solvePuzzle through the real runtime; verified and replayed are true only after a fresh PuzzleSystem instance independently completes it.
 - shareCode: the seed+tier reproduction code.
 
 ## Validation and fairness bounds
