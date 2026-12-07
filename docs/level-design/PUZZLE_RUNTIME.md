@@ -59,6 +59,10 @@ Current `exclusionZones` are rectangles in which grouped entities receive no dri
 
 Levels 10–12 can author one companion each. Interact near the creature to cycle follow → wait → assist. Assist moves only toward the next authored activate-device task, checks that device's prerequisites and sequence gate, and emits the same device-changed event as player interaction. The companion follows its owning player, stays inside authored bounds, routes around authored obstacle rectangles, and returns to its recovery point if separation exceeds its configured limit. Companion mode, position, task index and owner are saved; older snapshots without companion data initialize at the authored spawn in follow mode. Companion assistance is optional: the existing required puzzle chain remains player-solvable. Glowfish schools can also author a one-shot activated lure, obstacle-aware route navigation, bounded current steering and a safe recovery basin. Lure progress and school positions are saved; older snapshots initialize schools at their authored spawn. School movement is capped and bounded so a lure or current cannot scatter a school permanently.
 
+## Cooperative puzzle roles
+
+A level may author up to eight `cooperativeGroups`, each with two to four distinct role plates assigned to distinct player slot indices. The group output activates only while every assigned player is physically occupying their own role plate; two players on one plate cannot satisfy two roles. If fewer active player slots than roles are available (including when a partner disconnects or is unavailable), the group instead requires its authored `soloFallbackDeviceId` switch. The output is an external activate device and emits `puzzle.cooperativeGroupActivated` or `puzzle.cooperativeGroupReleased` with the selected mode. Role occupancy is live/transient and cleared on restore or slot removal; the fallback switch is ordinary puzzle state and is saved, so solo progress remains shared and persistent. Groups are optional unless their output is explicitly included in `required`; Level 21's duet cache is not part of the campaign completion chain.
+
 ## Implemented level mechanics
 
 | Level | Runtime behaviour |
@@ -83,7 +87,7 @@ Levels 10–12 can author one companion each. Interact near the creature to cycl
 | 18 — Abyssal Engine | The pressure coil fires an upward burst into an overhead relay, raises the bounded intake waterline and opens a sustained lift field; a second gated crossflow field assists the engine route, while sonar, currents and traced mirror paths still gate restart. |
 | 19 — Rune Fjords | A sonar-revealed sky rune completes an ordered three-rune sequence; the fjord gate must reflect its source into the fjord prism. |
 | 20 — Roots of Yggdrasil | Two independently linked root weights are carried by separate current lanes to their own cradles; hidden runes and a traced World Tree mirror light the root prism. |
-| 21 — Ragnarok Sanctum | A three-rune sequence, a current-driven root anchor and a sonar-revealed aurora seal lead to a traced sanctum-wheel reflection that lights the final prism and opens the Frost Jötunn arena. |
+| 21 — Ragnarok Sanctum | A three-rune sequence, a current-driven root anchor and a sonar-revealed aurora seal lead to a traced sanctum-wheel reflection that lights the final prism and opens the Frost Jötunn arena; an optional two-role duet cache has a persistent solo-switch fallback. |
 
 ## Current implementation boundaries
 
