@@ -21,7 +21,8 @@
 
 - **Existing:** responsive coral buds and gates; shell organisms; anemone switches; glowing-fish schools; simple, conditionally activated current volumes; persistent puzzle-device states. The runtime already applies basic current forces to players and configured pushable puzzle objects.
 - **New addition — Current Surfing (implementation in progress):** an orca inside a surf-enabled current can catch its direction and gain a controllable speed bonus while swimming with the flow. Swimming across or against the flow remains possible, so a current guides rather than takes control away from the player. Flow lanes should carry readable visual streams and lead to shortcuts, higher routes or optional secrets.
-- **How they combine:** coral and anemone interactions open or redirect current lanes; the player rides the resulting flow to reach the next living mechanism. Glowfish routes may visually echo the flow, but creature movement must not be assumed to receive current forces until that support is implemented.
+- **New addition — Seedshot (prototype in progress):** the existing projectile becomes a living seed pod. A marked coral target can be awakened at range; a linked growth definition then adds a temporary, one-way reef shelf. This is an optional route-making tool, not a required switch or a movement boost. The first slice is authored in Level 1; expansion into later Coral Coast levels should wait for acceptance testing.
+- **How they combine:** coral and anemone interactions open or redirect current lanes; Seedshot creates short-lived safe perches or shortcuts over hazards; the player rides resulting flow to reach the next living mechanism. Glowfish routes may visually echo the flow, but creature movement must not be assumed to receive current forces until that support is implemented.
 - **Level rollout:** Level 1 teaches one gentle, wide current after the first coral bloom; Level 2 asks the player to choose and ride between anemone-controlled channels while guiding the school; Level 3 combines alternate current routes with the Tide Heart and a safe, telegraphed Coral Warden vulnerability opportunity.
 - **Required implementation changes:** extend current definitions with opt-in surfing parameters; expose the active current vector to each player; let OrcaPhysics apply a direction-aligned swim-speed bonus while preserving counter-steering; clear flow state immediately on leaving a field or changing levels; add current-stream rendering feedback and deterministic tests for entry, exit, aligned/opposed input, overlapping fields and co-op. Keep basic non-surf currents backward-compatible.
 
@@ -39,7 +40,7 @@
 
 **Puzzle chain:** observe the dormant buds and their matching luminous filaments → activate the easy bud in the Outer Lagoon → follow the illuminated filament into the Shell Nursery and trigger the shell organism → use the opened passage to reach the second bud → activate the anemone in the Reef Channels to unfold the final coral barrier → activate the third bud → return to the now-open Reef Gate.
 
-**Optional secret:** A tucked-away shell bed contains a badge/bonus collectible, revealed by noticing a small trail of bubbles.
+**Optional secret:** A tucked-away shell bed contains a badge/bonus collectible, revealed by noticing a small trail of bubbles. After the first bloom is awake, a marked Seedshot bud on the far side of the first thorn gap can be hit from a distance; it grows a temporary shelf above the thorns. The shelf can be re-grown after it retracts and is not required for the reef gate.
 
 **Hazards/enemies:** Minimal. One slow patrol creature in a side pocket after the player has learned the interaction. Avoid placing damage hazards next to the first puzzle clue.
 
