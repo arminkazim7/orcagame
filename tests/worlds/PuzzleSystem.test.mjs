@@ -2352,3 +2352,30 @@ test('puzzle restore clears transient whistle edges, cooldowns and call waves', 
   assert.equal(h.puzzles.callResponseCooldowns.size, 0);
   assert.equal(h.puzzles.callWhistleHeld.size, 0);
 });
+
+
+test('low-pulse calls activate only matching listeners with a distinct visible wave', () => {
+  const h = harness({
+    id: 'low-pulse-listener-test',
+    devices: [{
+      id: 'heavy-relay', type: 'activate', x: 120, y: 12, resonant: true,
+      listensTo: ['pulse'], callRadius: 180, cooldownMs: 900
+    }]
+  });
+  h.player.x = 90;
+  h.player.y = 0;
+  h.controls.callPulse = true;
+  h.tick();
+
+  assert.equal(h.puzzles.states.get('heavy-relay'), true);
+  assert.equal(h.puzzles.callWaves.length, 1);
+  assert.equal(h.puzzles.callWaves[0].call, 'pulse');
+  assert.ok(h.events.some(event => event.name === 'player.call' &&
+    event.payload.call === 'pulse' && event.payload.playerIndex === 0));
+  assert.ok(h.events.some(event => event.name === 'puzzle.callResponse' &&
+    event.payload.deviceId === 'heavy-relay' && event.payload.call === 'pulse'));
+
+  for (let frame = 0; frame < 5; frame += 1) h.tick();
+  assert.equal(h.events.filter(event => event.name === 'player.call').length, 1,
+    'holding low pulse does not repeat the call');
+});
