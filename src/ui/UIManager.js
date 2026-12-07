@@ -3,7 +3,7 @@ import { GAME_CONFIG } from '../game-config.js';
 import { Orca } from '../player/index.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
 import { LEVEL_INTRODUCTIONS } from '../worlds/level-introductions.js';
-import { SPECIES_CATALOG } from '../progression/species.js';
+import { SPECIES_CATALOG, getJournalRealmProgress } from '../progression/species.js';
 
 export function formatSonarCaption(event = {}, player = {}) {
   const dx = Number(event.x) - Number(event.originX ?? player.x ?? 0);
@@ -160,8 +160,9 @@ export class UIManager {
   showJournal() {
     const discovered = new Set(this.runtime.profile?.journalSpecies ?? []);
     const entries = SPECIES_CATALOG;
-    const realms = [...new Set(entries.map(species => species.realm))];
-    const sections = realms.map(realm => {
+    const progress = getJournalRealmProgress([...discovered]);
+    const sections = progress.map(realmProgress => {
+      const { realm, found, total, complete, percent, name: rewardName, mark: rewardMark } = realmProgress;
       const cards = entries.filter(species => species.realm === realm).map((species, index) => {
         const logged = discovered.has(species.id);
         const mark = logged ? (species.kind === 'guardian' ? '♛' : ['◉','✦','≈','❖'][index % 4]) : '◈';
@@ -170,9 +171,12 @@ export class UIManager {
           : '';
         return `<article class="badge-card journal-card ${logged ? 'earned' : 'locked'}"><div class="badge-art"><span aria-hidden="true">${mark}</span><small>${logged ? (species.kind === 'guardian' ? 'GUARDIAN' : 'LOGGED') : 'UNKNOWN'}</small></div><b>${logged ? esc(species.name) : 'Unknown creature'}</b><small>${esc(realm)} · ${species.kind === 'guardian' ? 'Guardian' : 'Creature'}</small><p>${logged ? esc(species.fact) : 'Pulse sonar near this creature or guardian during its encounter to record a field note.'}</p>${source}<strong>${logged ? '✦ FIELD NOTE RECORDED' : '◈ NOT YET DISCOVERED'}</strong></article>`;
       }).join('');
-      return `<section class="journal-realm"><h2>${esc(realm)}</h2><div class="badge-grid">${cards}</div></section>`;
+      const reward = complete
+        ? `<div class="journal-reward unlocked" aria-label="Pod marking unlocked: ${esc(rewardName)}"><span aria-hidden="true">${rewardMark}</span><b>${esc(rewardName)}</b><small>POD MARKING UNLOCKED</small></div>`
+        : `<div class="journal-reward locked"><span aria-hidden="true">◇</span><b>${esc(rewardName)}</b><small>DISCOVER ALL ${total} ENTRIES</small></div>`;
+      return `<section class="journal-realm"><div class="journal-realm-heading"><h2>${esc(realm)}</h2><span>${found}/${total} · ${percent}%</span></div><div class="journal-realm-progress"><div class="journal-progress-track" role="progressbar" aria-label="${esc(realm)} journal completion" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${found}"><i style="width:${percent}%"></i></div>${reward}</div><div class="badge-grid">${cards}</div></section>`;
     }).join('');
-    return this.#shell('Expedition Journal', `<p class="orca-lead">Field notes · ${discovered.size}/${entries.length} discoveries recorded across seven realms</p>${sections}<div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`, 'FIELD NOTES · SEVEN REALMS');
+    return this.#shell('Expedition Journal', `<p class="orca-lead">Field notes · ${discovered.size}/${entries.length} discoveries recorded across seven realms. Complete a realm to earn its pod marking.</p>${sections}<div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`, 'FIELD NOTES · SEVEN REALMS');
   }
   showSpeciesLogged({ species } = {}) {
     const node = this.root.querySelector('[data-journal-notice]');
