@@ -77,7 +77,7 @@
 **World fantasy:** A cold, open shelf of ice caverns, drifting floes, blue crevasses and aurora-lit ruins. The player learns to read reflection and the slow movement of large ice masses. Keep the visual language crisp and high-contrast.
 
 **World vocabulary:** mirror ice, ice gates, floe weights, reflected light, thermal vents and aurora prisms.
-**Combined mechanic set — existing mechanics plus Gravity Wells**
+**Combined mechanic set — existing mechanics plus proposed addition**
 
 - **Existing:** rotatable ice mirrors and reflected light networks; occluded beam paths and external receivers; ice gates; movable floe weights and linked moorings; thermal vents; sonar-revealed receivers; aurora prisms.
 - **New addition — Light Refraction (proposed, not implemented):** introduce rotatable or placeable ice prisms that split a beam into authored colour components or refract it toward a new direction. Receivers may require a particular colour and direction. Existing mirrors continue to reflect a beam; prisms add splitting/refraction rather than replacing mirrors.
@@ -195,7 +195,7 @@
 **World fantasy:** A mythic underwater interpretation of northern fjords: rune-carved stone, submerged bridges, world-tree roots, aurora ribbons and colossal halls. The player learns to interpret environmental symbols and combine established vocabulary with controlled local gravity.
 
 **World vocabulary:** rune sequences, root anchors, rune mirrors, pressure locks, currents and sonar-revealed inscriptions.
-**Combined mechanic set — existing mechanics plus proposed addition**
+**Combined mechanic set — existing mechanics plus Gravity Wells**
 
 - **Existing:** ordered rune sequences; movable root anchors/weights and linked cradles; rune mirrors and reflected light receivers; pressure locks; current lanes; sonar-revealed inscriptions and receivers; guardian weak-point windows.
 - **Implemented — Gravity Wells:** rune anchors cycle dormant, attract and repel. Gated player fields apply bounded radial acceleration; overlapping fields share a total force cap. Explicitly allowlisted magnetic pushables move in collision-aware substeps, respect solid and one-way platforms, and remain within authored bounds.
