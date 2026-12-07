@@ -235,3 +235,30 @@ test('all 21 campaign levels have bounded motifs matching their required puzzle 
     assert.ok(motif.completion.length > 0 && motif.completion.length <= 4);
   }
 });
+
+
+test('seven Echo adaptive motifs map to each bonus puzzle with bounded note and cadence data', () => {
+  assert.deepEqual(Object.keys(BONUS_MOTIFS).map(Number).sort((a, b) => a - b),
+    Array.from({ length: 7 }, (_, index) => index + 1));
+  for (const [indexKey, motif] of Object.entries(BONUS_MOTIFS)) {
+    assert.match(motif.label, /^Echo [1-7] remix$/);
+    assert.ok(motif.notes.length > 0 && motif.notes.length <= 16);
+    assert.ok(motif.completion.length > 0 && motif.completion.length <= 4);
+    for (const note of motif.notes) {
+      assert.ok(typeof note.deviceId === 'string' && note.deviceId.length > 0);
+      assert.ok(Number.isFinite(note.frequency) && note.frequency >= 300 && note.frequency <= 2200);
+    }
+  }
+});
+
+test('adaptive Echo notes are scheduled over their matching bonus music track', async () => {
+  const audio = makeAudio();
+  await audio.unlockAudio();
+  audio.setLevelMotif('echo-1', [BONUS_MOTIFS[1].notes[0].deviceId]);
+  audio.playBonusMusic(1);
+  const note = BONUS_MOTIFS[1].notes[0];
+  assert.ok(audio.context.nodes.some(node => node.frequency.value === note.frequency),
+    'the solved Echo device contributes its motif note');
+  assert.equal(audio.currentTrack, 'echo-1');
+  await audio.dispose();
+});
