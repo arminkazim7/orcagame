@@ -96,6 +96,7 @@ export class AudioManager {
       this.pendingTrack = null;
       this._startTrack(track);
     }
+    if (this.levelMotif?.pendingCompletion) this.completeLevelMotif();
     return this.context.state === 'running';
   }
 
@@ -162,9 +163,13 @@ export class AudioManager {
   completeLevelMotif() {
     const definition = LEVEL_MOTIFS[this.levelMotif?.level];
     if (!definition || this.levelMotif.completed || !this.musicEnabled || this.paused) return false;
-    this.levelMotif.completed = true;
     this._ensureContext();
-    if (!this.context || this.context.state !== 'running') return false;
+    if (!this.musicEnabled || this.paused || !this.context || this.context.state !== 'running') {
+      this.levelMotif.pendingCompletion = true;
+      return false;
+    }
+    this.levelMotif.completed = true;
+    this.levelMotif.pendingCompletion = false;
     const beat = 60 / definition.bpm;
     const start = this.context.currentTime + 0.04;
     definition.completion.forEach((frequency, index) => {
@@ -343,6 +348,7 @@ export class AudioManager {
       this.pendingTrack = null;
     } else if (!this.paused && this.currentTrack) {
       this._requestTrack(this.currentTrack);
+      if (this.levelMotif?.pendingCompletion) this.completeLevelMotif();
     }
   }
 
@@ -367,6 +373,7 @@ export class AudioManager {
     }
     if (this.context.state === 'suspended') await this.context.resume();
     if (this.musicEnabled && this.currentTrack) this._startTrack(this.currentTrack);
+    if (this.levelMotif?.pendingCompletion) this.completeLevelMotif();
     return this.context.state === 'running';
   }
 
