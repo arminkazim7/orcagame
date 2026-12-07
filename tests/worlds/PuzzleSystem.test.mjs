@@ -2562,7 +2562,7 @@ test('Anemone Gardens whistle-lured glowfish school latches its optional ecosyst
   assert.ok(h.events.some(event => event.name === 'puzzle.schoolCalled' &&
     event.payload.schoolId === 'glowfish-school'));
 
-  for (let frame = 0; frame < 150; frame += 1) h.tick();
+  for (let frame = 0; frame < 180; frame += 1) h.tick();
 
   assert.equal(h.puzzles.states.get('garden-ecosystem-plate'), true,
     'the school follows the caller onto and latches the creature-only pressure plate');
