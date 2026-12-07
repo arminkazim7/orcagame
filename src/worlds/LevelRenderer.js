@@ -1,5 +1,71 @@
 import { GAME_CONFIG } from '../game-config.js';
 
+/**
+ * Return an edge-clamped screen position and heading for a world-space sonar target.
+ * Targets already inside the safe viewport return null.
+ */
+export function getSonarEdgeIndicator(target, cameraX, cameraY, width, height, margin = 34) {
+  const x = target.x - cameraX, y = target.y - cameraY;
+  if (x >= margin && x <= width - margin && y >= margin && y <= height - margin) return null;
+  const dx = x - width / 2, dy = y - height / 2;
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return null;
+  const scaleX = Math.abs(dx) < 0.001 ? Infinity : (width / 2 - margin) / Math.abs(dx);
+  const scaleY = Math.abs(dy) < 0.001 ? Infinity : (height / 2 - margin) / Math.abs(dy);
+  const scale = Math.min(scaleX, scaleY);
+  return {
+    x: width / 2 + dx * scale,
+    y: height / 2 + dy * scale,
+    angle: Math.atan2(dy, dx),
+    distance: Math.hypot(dx, dy)
+  };
+}
+
+function drawSonarEdgeIndicators(world, ctx) {
+  const width = GAME_CONFIG.canvas.width, height = GAME_CONFIG.canvas.height;
+  const targets = (world.puzzles?.devices ?? [])
+    .filter(device => device.hidden && device.revealMs > 0)
+    .map(device => ({
+      device,
+      distance: Math.hypot(device.x - world.player.x, device.y - world.player.y)
+    }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 6);
+  for (const { device } of targets) {
+    const marker = getSonarEdgeIndicator(device, world.cameraX, world.cameraY, width, height);
+    if (!marker) continue;
+    const screenX = Math.max(34, Math.min(width - 34, marker.x));
+    const screenY = Math.max(34, Math.min(height - 34, marker.y));
+    ctx.save();
+    ctx.translate(screenX, screenY);
+    ctx.rotate(marker.angle + Math.PI / 2);
+    ctx.fillStyle = 'rgba(3,24,42,.92)';
+    ctx.strokeStyle = '#e8fbff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(-7, 7);
+    ctx.lineTo(0, 3);
+    ctx.lineTo(7, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(3,24,42,.9)';
+    ctx.fillRect(screenX - 20, screenY + 18, 40, 13);
+    ctx.fillStyle = '#fff';
+    ctx.fillText('ECHO', screenX, screenY + 20);
+    ctx.restore();
+  }
+}
+
 /** Canvas y where the puzzle panel starts, just under the DOM HUD. */
 const PUZZLE_PANEL_TOP = 42;
 
@@ -369,6 +435,8 @@ export class LevelRenderer {
       }
       ctx.restore();
     }
+    // Directional arrows remain visible after a revealed target leaves the camera view.
+    drawSonarEdgeIndicators(world, ctx);
   }
 
   #drawDecoration(ctx, item, theme) {
