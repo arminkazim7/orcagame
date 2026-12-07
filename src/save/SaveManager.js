@@ -2,9 +2,9 @@ export const SAVE_VERSION = 3;
 export const DEFAULT_TOTAL_LEVELS = 21;
 export const DEFAULT_BONUS_STAGES = 7;
 export const DEFAULT_CHARACTER_TYPES = Object.freeze(['orca', 'raccoon', 'octopus', 'fox']);
-export import { SPECIES_IDS, sanitizeSpeciesIds } from '../progression/species.js';
+import { SPECIES_IDS, sanitizeSpeciesIds } from '../progression/species.js';
 
-const DEFAULT_SAVE_LIMITS = Object.freeze({ maxLives: 99, maxScore: 2_000_000_000, maxDeathCount: 2_000_000_000, maxLevels: 1000, maxGameplayBytes: 1_000_000 });
+export const DEFAULT_SAVE_LIMITS = Object.freeze({ maxLives: 99, maxScore: 2_000_000_000, maxDeathCount: 2_000_000_000, maxLevels: 1000, maxGameplayBytes: 1_000_000 });
 const POWER_UP_IDS = new Set(['sea-berry', 'golden-krill', 'bubble-shell', 'double-shot']);
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isInt = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(v) && v >= min && v <= max;
@@ -65,7 +65,7 @@ export class SaveManager {
     const scoreState = this.score?.serialize?.() ?? { score: 0, nextThreshold: 10000, awardedThresholds: [], threshold: 10000 };
     const powerState = this.powerUps?.serialize?.() ?? { active: null, protectionHits: 0 };
     const checkpoint = this.checkpoints?.serialize?.() ?? null;
-    const profile = { name: this.profile?.name ?? 'Player', colour: this.profile?.colour ?? '#168AAD', characterType: this.profile?.characterType ?? 'orca', badges: [...(this.profile?.badges ?? [])], journalSpecies: sanitizeSpeciesIds(this.profile?.journalSpecies), ...(overrides.profile ?? {}) };
+    const profile = { name: this.profile?.name ?? 'Player', colour: this.profile?.colour ?? '#168AAD', characterType: this.profile?.characterType ?? this.player?.characterType ?? 'orca', badges: [...(this.profile?.badges ?? [])], journalSpecies: sanitizeSpeciesIds(this.profile?.journalSpecies), ...(overrides.profile ?? {}) };
     const customGameplay = overrides.gameplayState ?? this.getGameplayState?.() ?? {};
     const gameplayState = { ...clone(customGameplay), player: customGameplay?.player ?? capturePlayer(this.player) };
     delete gameplayState.paused; // Pause is transient runtime state, never portable save data.
