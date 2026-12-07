@@ -57,7 +57,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       return;
     }
     audio?.setLevelMotif(motifLevel, [...solvedMotifDevices]);
-    ui?.showMotifProgress?.({ level: motifLevel, solved: solvedMotifDevices.size, total: motif.notes.length, completed: false });
+    ui?.showMotifProgress?.({ label: motif.label ?? `Level ${motifLevel} motif`, solved: solvedMotifDevices.size, total: motif.notes.length, completed: false });
   };
   if (audio) {
     bus.on('player.jump', () => audio.playSound('jump'));
