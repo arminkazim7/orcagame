@@ -53,7 +53,7 @@ Download requires a browser DOM, `Blob` and `URL`. Parsing, validation, migratio
 The portable JSON includes:
 
 - `version` and `savedAt`
-- Player name, hex colour, character type and owned campaign badge IDs
+- Player name, hex colour, character type, owned campaign badge IDs and bounded `journalSpecies` catalogue IDs (older saves default to an empty list)
 - Top-level difficulty and cheat-unlock flag
 - Progression: configured level count, current/unlocked/completed levels, Easy/Hard records, permanent Gold levels, boss unlock/defeat records, Orcalord unlock, bonus-campaign unlock, completed echo stages and final-stage completion
 - Score, lives, death count and recovery level-start coordinates
@@ -68,7 +68,7 @@ Pause state is transient and removed from portable saves. Loaded games resume un
 
 - Version 1 and 2 saves are migrated to version 3, including legacy guardian IDs and encounter snapshots.
 - Unknown or future versions are rejected.
-- Player names, colour, character type, badge IDs, progression consistency, boss records, score/life/death bounds, power-up state, score milestones, checkpoint state, world snapshot, encounter entity counts/fields and gameplay snapshot size are validated.
+- Player names, colour, character type, badge IDs, known unique Journal species IDs, progression consistency, boss records, score/life/death bounds, power-up state, score milestones, checkpoint state, world snapshot, encounter entity counts/fields and gameplay snapshot size are validated.
 - Validation completes before any live manager is mutated.
 - A failed application attempts to restore the previously captured manager/profile/gameplay state.
 - Runtime-only state (including pause) is not serialized. Do not silently add unvalidated fields to the save DTO.
