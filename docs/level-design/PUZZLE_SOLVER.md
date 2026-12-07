@@ -54,7 +54,7 @@ replayPuzzleSolution(config, actions, options) replays a returned plan in a fres
 | stand | Positions the test actor on an accepting pressure plate for its authored hold duration. |
 | wait | Advances the deterministic runtime in bounded sub-steps for phase, creature or temporary-device progression. |
 
-Device prerequisites, sequence order, plate occupancy, magnetic/pressure/current updates and external light receivers are evaluated by the existing runtime. The solver does not maintain a second copy of the puzzle rules.
+Device prerequisites, sequence order, momentary/latching plate occupancy, magnetic/pressure/current updates and external light receivers are evaluated by the existing runtime. When one linked object must visit several required cradles in sequence, a plate authored with `latch: true` records each visit and the solver plans the intermediate stop states. The solver does not maintain a second copy of the puzzle rules.
 
 ## Search bounds and determinism
 
