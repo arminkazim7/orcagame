@@ -236,7 +236,7 @@ The detailed implementation notes below document the five entries in the impleme
 
 **Daily identity.** The UTC calendar date is hashed into a stable unsigned 32-bit seed. Each tier derives its own deterministic random stream from that seed. The generator does not depend on local timezone, a remote service or Math.random.
 
-**Templates and difficulty.** Three data-authored templates are composed from existing devices: Easy uses a prerequisite switch and lantern; Medium uses two ordered resonators and a sequence gate; Hard pushes one core through two persistent cradles before opening the echo gate. Realm and bounded placement variants are selected deterministically across the seven campaign realms.
+**Templates and difficulty.** Three data-authored templates are composed from existing devices: Easy uses a prerequisite switch and lantern; Medium uses two ordered resonators and a sequence gate; Hard pushes one core through two persistent cradles, then activates a separate echo switch before opening the gate. Realm and bounded placement variants are selected deterministically across the seven campaign realms.
 
 **Solvability and layout safety.** Every candidate must pass validateTideTrialLayout and solvePuzzle. Easy accepts 2–5 solver actions, Medium 3–7 and Hard 3–9. Candidates outside the bounds, invalid layouts and unproven puzzles throw instead of being offered. The current generator uses a compact fixed arena with no hazards; validation rejects future hazard/device intersections and unsupported start/exit placements.
 
