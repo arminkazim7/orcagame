@@ -860,6 +860,7 @@ export class PuzzleSystem {
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
     this.platePlayerOccupancy = new Map();
+    this.cooperativeRoleStates = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
@@ -2133,11 +2134,27 @@ export class PuzzleSystem {
   #updateCooperativeGroups(actors) {
     const activePlayers = actors.filter(actor => actor.player && actor.player.alive !== false &&
       (!Number.isFinite(actor.fall) || actor.fall <= 0));
+    const activePlayerIndices = new Set(activePlayers.map(actor => actor.index ?? 0));
     for (const group of this.cooperativeGroups) {
-      const soloMode = activePlayers.length < group.roles.length;
-      const rolesSatisfied = group.roles.every(role =>
-        this.states.get(role.plateId) === true &&
-        (this.platePlayerOccupancy.get(role.plateId) ?? []).includes(role.playerIndex));
+      const soloMode = activePlayerIndices.size < group.roles.length;
+      const occupiedRoles = [];
+      const missingRoles = [];
+      group.roles.forEach((role, roleIndex) => {
+        const occupied = activePlayerIndices.has(role.playerIndex) &&
+          this.states.get(role.plateId) === true &&
+          (this.platePlayerOccupancy.get(role.plateId) ?? []).includes(role.playerIndex);
+        const key = `${group.id}:${role.playerIndex}`;
+        const wasOccupied = this.cooperativeRoleStates.get(key) === true;
+        this.cooperativeRoleStates.set(key, occupied);
+        (occupied ? occupiedRoles : missingRoles).push(role.plateId);
+        if (occupied !== wasOccupied) {
+          this.events?.emit?.(occupied ? 'puzzle.cooperativeRoleOccupied' : 'puzzle.cooperativeRoleVacated', {
+            puzzleId: this.config.id, groupId: group.id, plateId: role.plateId,
+            playerIndex: role.playerIndex, roleIndex, activePlayerCount: activePlayerIndices.size
+          });
+        }
+      });
+      const rolesSatisfied = missingRoles.length === 0;
       const soloSatisfied = soloMode && Boolean(group.soloFallbackDeviceId) &&
         this.states.get(group.soloFallbackDeviceId) === true;
       const active = soloMode ? soloSatisfied : rolesSatisfied;
@@ -2148,7 +2165,9 @@ export class PuzzleSystem {
         this.events?.emit?.(active ? 'puzzle.cooperativeGroupActivated' : 'puzzle.cooperativeGroupReleased', {
           puzzleId: this.config.id, groupId: group.id, outputDeviceId: group.outputDeviceId,
           mode: soloMode ? 'solo-fallback' : 'cooperative',
-          rolePlateIds: group.roles.map(role => role.plateId)
+          activePlayerCount: activePlayerIndices.size,
+          rolePlateIds: group.roles.map(role => role.plateId),
+          occupiedRoles, missingRoles
         });
       }
       if (output) output.revealMs = active ? Math.max(output.revealMs ?? 0, 1200) : 0;
@@ -2302,6 +2321,7 @@ export class PuzzleSystem {
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
     this.platePlayerOccupancy.clear();
     this.plateOccupancy.clear();
+    this.cooperativeRoleStates.clear();
     for (const group of this.cooperativeGroups) this.states.set(group.outputDeviceId, false);
     for (const school of this.schools) {
       const saved = snapshot.schools?.find(item => item.id === school.id);
