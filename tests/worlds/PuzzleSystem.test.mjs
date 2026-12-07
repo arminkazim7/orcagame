@@ -2038,3 +2038,26 @@ test('cooperative role group definitions reject duplicate roles and invalid shar
     cooperativeGroups: [{ id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }], outputDeviceId: 'solo' }]
   }), /Invalid cooperative puzzle role group/);
 });
+
+
+test('one player cannot satisfy two overlapping cooperative roles by occupying both plates', () => {
+  const h = harness({
+    id: 'cooperative-overlap-role-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'dusk', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      outputDeviceId: 'cache'
+    }]
+  });
+  h.player.x = 35;
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('dawn'), true);
+  assert.equal(h.puzzles.states.get('dusk'), true);
+  assert.equal(h.puzzles.states.get('cache'), false,
+    'the same slot occupying both role plates cannot impersonate the missing partner');
+});
