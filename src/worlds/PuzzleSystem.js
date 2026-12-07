@@ -882,6 +882,7 @@ export class PuzzleSystem {
 
     const cooperativeGroups = config?.cooperativeGroups ?? [];
     const cooperativeGroupIds = new Set();
+    const cooperativeOutputIds = new Set();
     if (!Array.isArray(cooperativeGroups) || cooperativeGroups.length > 8 || cooperativeGroups.some(group => {
       const roles = group?.roles;
       const rolePlateIds = Array.isArray(roles) ? roles.map(role => role?.plateId) : [];
@@ -890,15 +891,19 @@ export class PuzzleSystem {
       const fallback = group?.soloFallbackDeviceId ? deviceById.get(group.soloFallbackDeviceId) : null;
       const invalid = !group || typeof group !== 'object' ||
         !group.id || cooperativeGroupIds.has(group.id) ||
-        !Array.isArray(roles) || roles.length < 2 || roles.length > 4 ||
+        !Array.isArray(roles) || roles.length !== 2 ||
         new Set(rolePlateIds).size !== roles.length || new Set(roleSlots).size !== roles.length ||
-        roles.some(role => !role || !Number.isInteger(role.playerIndex) || role.playerIndex < 0 || role.playerIndex > 3 ||
+        roles.some(role => !role || !Number.isInteger(role.playerIndex) || role.playerIndex < 0 || role.playerIndex > 1 ||
           !deviceById.get(role.plateId) || deviceById.get(role.plateId).type !== 'plate' ||
           deviceById.get(role.plateId).acceptPlayer === false) ||
         !output || output.type !== 'activate' || output.external !== true ||
+        cooperativeOutputIds.has(group.outputDeviceId) ||
         (group.soloFallbackDeviceId != null && (!fallback || !['activate', 'toggle'].includes(fallback.type) || fallback.external === true)) ||
         group.outputDeviceId === group.soloFallbackDeviceId;
-      if (!invalid) cooperativeGroupIds.add(group.id);
+      if (!invalid) {
+        cooperativeGroupIds.add(group.id);
+        cooperativeOutputIds.add(group.outputDeviceId);
+      }
       return invalid;
     })) throw new TypeError('Invalid cooperative puzzle role group');
     this.cooperativeGroups = cooperativeGroups.map(group => ({ ...group, roles: group.roles.map(role => ({ ...role })) }));
