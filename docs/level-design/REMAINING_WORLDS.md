@@ -226,13 +226,13 @@
 
 **Spatial composition:** Root Basin shows two dark branches; Fallen Branch and East Root Hall each contain a movable root weight with its own linked cradle; the central valve opens two separated current lanes; Rune Hollow contains two sonar-revealed ordered runes; World-Tree Heart displays the reconnecting roots and mirror beam.
 
-**Puzzle chain:** open the root-current valve → let each current carry its own root weight into its linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror until its reflected ray lights the root prism → both roots and the illuminated prism reconnect the trunk.
+**Puzzle chain:** open the root-current valve → set the western rune anchor to attract and the eastern anchor to repel → let the two gravity fields and current lanes route each weight into its own linked cradle → sonar-reveal and activate the two Rune Hollow runes in order → align the World Tree mirror until its reflected ray lights the root prism → both roots and the illuminated prism reconnect the trunk.
 
 **Optional secret:** A side root glows when the mirror is aimed at a secondary beam segment, revealing a collectible and environmental story beat.
 
 **Hazards and recovery:** The seed stone has safe authored stops and a return path. No object can be trapped behind a one-way gate; the mirror can be re-aimed.
 
-**Runtime fit:** Implemented with two bounded pushable weights, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair, a traced World Tree mirror and an external root-prism receiver. Natural free movement and general collision remain backlog items.
+**Runtime fit:** Implemented with two bounded magnetic pushable weights, two distinct required polarity anchors and collision-aware gravity wells, two exact linked-object plates, two conditional current lanes, a sonar-revealed ordered rune pair, a traced World Tree mirror and an external root-prism receiver. Natural free movement and general rigid-body collision remain out of scope.
 
 ### Level 21 — Ragnarok Sanctum
 **Role:** Final regular campaign level. Test the established puzzle vocabulary, then culminate in the Frost Jötunn encounter.
@@ -241,7 +241,7 @@
 
 **Spatial composition:** Sanctum Approach displays three empty seal sockets and a mural; Fjord Seal uses a rune sequence and current channel; Root Seal combines a movable anchor weight, linked cradle and mirror; Aurora Seal contains a sonar-revealed receiver and two prisms; Ragnarok Arena keeps the three seal emblems visible.
 
-**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve and let the anchor settle into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window during the encounter.
+**Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve → set the sanctum gravity anchor to attract and draw the magnetic root anchor into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the recovery-gated rune-heart station during the encounter.
 
 **Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber. The optional sanctum duet cache asks player slot 0 to hold the dawn rune while slot 1 holds the dusk rune; when fewer than two players are active, a shared solo-release switch provides the same cache access without blocking campaign progression.
 
