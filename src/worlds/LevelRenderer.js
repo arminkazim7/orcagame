@@ -242,7 +242,7 @@ export class LevelRenderer {
       const puzzleHint = getBonusObjectiveHint(world.puzzles) ?? (world.puzzles.config.id === 'living-reef'
         ? !world.puzzles.states.get('outer-bud') ? 'E: AWAKEN THE FIRST BLOOM  ·  GLOWFISH WILL JOIN YOU'
           : !world.puzzles.states.get('bubble-vent') ? (!world.puzzles.states.get('seedshot-bud')
-            ? 'OPTIONAL: X / F TO SEEDSHOT THE GLOWING BUD AND GROW A SAFE REEF SHELF'
+            ? 'OPTIONAL: SHOOT THE GLOWING BUD TO GROW A TEMPORARY REEF SHELF'
             : 'SEEDSHOT SHELF IS OPEN — CROSS THE THORN GAP BEFORE IT RETRACTS')
             : !world.puzzles.states.get('shell-organism') ? 'OPEN THE SHELL NURSERY  ·  FOLLOW THE REEF CURRENT'
               : !world.puzzles.states.get('nursery-bud') ? 'AWAKEN THE NURSERY BLOOM'
