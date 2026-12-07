@@ -1066,8 +1066,27 @@ export const PUZZLE_LEVELS = Object.freeze({
         target: 2, requiresDevices: [{ deviceId: 'root-cradle', value: true }],
         blockedHint: 'Seat the final root anchor in its cradle before aligning the Ragnarok wheel.'
       }),
-      device('sanctum-prism', 'receiver', 4650, 330, 'Sanctum prism', { external: true })
+      device('sanctum-prism', 'receiver', 4650, 330, 'Sanctum prism', { external: true }),
+      device('sanctum-dawn-role', 'plate', 3750, 330, 'Hold the dawn rune', {
+        w: 110, h: 54, acceptPlayer: true, acceptPushable: false
+      }),
+      device('sanctum-dusk-role', 'plate', 4000, 330, 'Hold the dusk rune', {
+        w: 110, h: 54, acceptPlayer: true, acceptPushable: false
+      }),
+      device('sanctum-solo-switch', 'activate', 3875, 245, 'Use the solo sanctum release'),
+      device('sanctum-duet-cache', 'activate', 4160, 245, 'Sanctum duet cache', {
+        external: true, hidden: true
+      })
     ],
+    cooperativeGroups: [{
+      id: 'sanctum-duet-secret',
+      roles: [
+        { plateId: 'sanctum-dawn-role', playerIndex: 0 },
+        { plateId: 'sanctum-dusk-role', playerIndex: 1 }
+      ],
+      soloFallbackDeviceId: 'sanctum-solo-switch',
+      outputDeviceId: 'sanctum-duet-cache'
+    }],
     lightNetwork: {
       sources: [{ id: 'sanctum-lantern', x: 2500, y: 205, direction: { x: 1750, y: 125 }, maxDistance: 2300 }],
       mirrors: [{ deviceId: 'sanctum-wheel', x: 4250, y: 330, radius: 26, normals: beamNormals(2, { x: -0.036, y: 0.999 }) }],
