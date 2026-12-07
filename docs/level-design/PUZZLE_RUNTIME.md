@@ -17,7 +17,7 @@ Interactions, sonar pulses and all three Orca Voice calls trigger on a per-playe
 
 ## Ecosystem puzzle slice: Anemone Gardens
 
-Anemone Gardens includes an optional glowfish grotto route. After the school completes its authored garden route, its final waypoint leads to a creature-only pressure plate. A nearby whistle temporarily attracts the school to the caller; when that short call window ends, the school resumes its data-authored route. The plate latches after the school occupies it, opening the upper grotto gate without requiring a second player or changing campaign completion requirements. The hidden cache beyond the gate is optional and can be found with sonar.
+Anemone Gardens includes an optional glowfish grotto route. Once the school is within whistle range, stand beside the creature-only pressure plate and whistle. The school follows the caller for its authored eight-second call window; if it reaches the plate and occupies it for 500 ms, the plate latches and opens the upper grotto gate. The school then resumes its data-authored route. The hidden cache beyond the gate is optional and can be found with sonar.
 
 This first F-06 slice reuses the existing school, whistle, route, pressure-plate and gate primitives. It adds no persistent creature state: school position and call-follow time reset with the level, while the latched plate uses the existing puzzle snapshot rules. Broader predator/prey interactions and additional attractor/repeller behaviours remain future F-06 work.
 
