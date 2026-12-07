@@ -8,14 +8,14 @@ export const SPECIES_CATALOG = Object.freeze([
     fact:'Many crabs walk sideways because the joints of their legs favour a sideways gait.',
     source:'https://oceanservice.noaa.gov/facts/crab.html' },
   { id:'reef-fish', name:'Reef butterflyfish', realm:'Coral Coast', kind:'enemy', sourceType:'flyer',
-    fact:'Butterflyfish are often seen near coral reefs, where their narrow bodies help them move among branching coral.',
-    source:'https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html' },
-  { id:'reef-snapper', name:'Reef snapper', realm:'Coral Coast', kind:'enemy', sourceType:'shooter',
-    fact:'Many reef fish shelter around coral structures and feed on smaller fish and invertebrates.',
-    source:'https://oceanservice.noaa.gov/education/tutorial_corals/coral01_intro.html' },
+    fact:'Reef butterflyfish have compressed bodies that help them manoeuvre around reefs and poke into crevices for invertebrates.',
+    source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/reef-butterflyfish/' },
+  { id:'reef-snapper', name:'Gray snapper', realm:'Coral Coast', kind:'enemy', sourceType:'shooter',
+    fact:'Gray snappers are opportunistic predators; adults feed on small fish, shrimp, crabs and other invertebrates.',
+    source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/gray-snapper/' },
   { id:'clownfish', name:'Clownfish', realm:'Coral Coast', kind:'enemy', sourceType:'clownfish',
     fact:'Clownfish live among sea anemones; a protective mucus coating helps them avoid the anemone’s stinging cells.',
-    source:'https://ocean.si.edu/ocean-life/fish/clownfish-and-sea-anemones' },
+    source:'https://ocean.si.edu/ocean-life/fish/clownfish-their-host-anemone' },
   { id:'coral-warden', name:'Coral Warden', realm:'Coral Coast', kind:'guardian', sourceBossId:'coral-warden',
     fact:'Guardian record: lobs arcing fire volleys and increases the volley size when its second phase begins.' },
 
@@ -37,11 +37,11 @@ export const SPECIES_CATALOG = Object.freeze([
     fact:'Electric rays can produce an electrical discharge using specialised organs derived from muscle tissue.',
     source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/pacific-electric-ray/' },
   { id:'moray-eel', name:'Moray eel', realm:'Deep Sea Trench', kind:'enemy', sourceType:'undertowEel',
-    fact:'Moray eels have long, flexible bodies that let them shelter and manoeuvre through reef crevices.',
-    source:'https://repository.library.noaa.gov/view/noaa/40596/noaa_40596_DS1.pdf' },
+    fact:'Moray eels are secretive fish that shelter in caves and crevices, often waiting with only their heads exposed.',
+    source:'https://ocean.si.edu/ocean-life/fish/eel-embedded' },
   { id:'swordfish', name:'Swordfish', realm:'Deep Sea Trench', kind:'enemy', sourceType:'swordfish',
     fact:'Swordfish are powerful open-ocean swimmers and use their long bill when hunting prey.',
-    source:'https://www.fisheries.noaa.gov/species/north-atlantic-swordfish/resources' },
+    source:'https://www.fisheries.noaa.gov/species/north-atlantic-swordfish' },
   { id:'abyss-emperor', name:'Abyss Emperor', realm:'Deep Sea Trench', kind:'guardian', sourceBossId:'abyss-emperor',
     fact:'Guardian record: alternates aimed projectiles with a high-speed arena charge.' },
 
@@ -61,7 +61,7 @@ export const SPECIES_CATALOG = Object.freeze([
   // Arctic Ice Shelf
   // Retain the original discovery ID so existing portable saves keep this entry.
   { id:'antarctic-icefish', name:'Arctic cod', realm:'Arctic Ice Shelf', kind:'enemy', sourceType:'frostWisp',
-    fact:'Arctic cod are closely associated with sea ice, using the underside of ice as habitat and shelter.',
+    fact:'Arctic cod are abundant pelagic fish of Arctic and sub-Arctic marine ecosystems; they are also associated with sea ice.',
     source:'https://www.fisheries.noaa.gov/resource/document/arctic-cod-boreogadus-saida-age-and-growth-research' },
   { id:'ice-leviathan', name:'Ice Leviathan', realm:'Arctic Ice Shelf', kind:'guardian', sourceBossId:'ice-leviathan',
     fact:'Guardian record: teleports around its arena and releases a radial barrage.' },
@@ -72,8 +72,8 @@ export const SPECIES_CATALOG = Object.freeze([
 
   // Nordic Realms
   { id:'great-barracuda', name:'Great barracuda', realm:'Nordic Realms', kind:'enemy', sourceType:'barracuda',
-    fact:'Barracudas have streamlined bodies suited to fast swimming and sudden bursts of speed.',
-    source:'https://repository.library.noaa.gov/view/noaa/40596/noaa_40596_DS1.pdf' },
+    fact:'Great barracuda inhabit tropical and subtropical seas, commonly around coral reefs, seagrass beds and mangroves.',
+    source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/great-barracuda/' },
   { id:'frost-jotunn', name:'Frost Jötunn', realm:'Nordic Realms', kind:'guardian', sourceBossId:'frost-jotunn',
     fact:'Guardian record: attacks with a fan of ice shards, with a denser pattern in its second phase.' }
 ].map(entry => Object.freeze(entry)));
