@@ -258,11 +258,11 @@ export class UIManager {
     const count = Math.max(0, Math.min(Number.isInteger(total) ? total : 0,
       Number.isInteger(solved) ? solved : 0));
     element.textContent = completed
-      ? 'Coral motif complete'
-      : `Coral motif · ${'●'.repeat(count)}${'○'.repeat(Math.max(0, total - count))}`;
+      ? 'Level motif complete'
+      : `Level motif · ${'●'.repeat(count)}${'○'.repeat(Math.max(0, total - count))}`;
     element.setAttribute?.('aria-label', completed
-      ? 'Coral Coast level motif complete'
-      : `Coral Coast level motif progress: ${count} of ${total} puzzle notes`);
+      ? 'Level motif complete'
+      : `Level motif progress: ${count} of ${total} puzzle notes`);
     element.hidden = total <= 0;
     return true;
   }
