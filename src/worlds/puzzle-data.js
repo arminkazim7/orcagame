@@ -31,7 +31,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Awaken the first coral bloom before opening the upper reef passage.'
       }),
       device('seedshot-bud', 'activate', 1100, 345, 'Seedshot coral bud', {
-        shootable: true, shootRadius: 32, temporaryMs: 14000, optionalOnRestore: true, latch: true, latch: true,
+        shootable: true, shootRadius: 32, temporaryMs: 14000, optionalOnRestore: true,
         requiresDevices: [{ deviceId: 'outer-bud', value: true }],
         blockedHint: 'Awaken the first coral bloom before firing a seedshot.'
       }),
@@ -261,10 +261,10 @@ export const PUZZLE_LEVELS = Object.freeze({
         stops: [{ x: 2200, y: 350 }, { x: 1800, y: 350 }, { x: 2350, y: 350 }]
       }),
       device('colossus-core-cradle-west', 'plate', 1800, 350, 'Western magnetic cradle', {
-        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
+        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       }),
       device('colossus-core-cradle-east', 'plate', 2350, 350, 'Eastern magnetic cradle', {
-        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
+        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       })
     ],
     magneticFields: [
