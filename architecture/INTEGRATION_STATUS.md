@@ -31,7 +31,7 @@ The canonical configuration is `src/game-config.js`:
 
 ## Product feature roadmap
 
-`docs/FEATURE_BACKLOG.md` is the canonical backlog for cross-cutting product features. F-01 Orca Voice is In progress in [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47): the first whistle call, per-player event, resonant listener and optional Level 2 demo are implemented; pulse/contact calls, creature responses, harmony and browser acceptance remain outstanding. Features are not Done until their runtime implementation, tests, save/restore, accessible visual and audio feedback, documentation, and browser acceptance are complete. Per-level and per-world puzzle mechanics remain tracked separately in `docs/level-design/MECHANIC_BACKLOG.md`.
+`docs/FEATURE_BACKLOG.md` is the canonical backlog for cross-cutting product features. F-01 Orca Voice remains In progress across merged whistle, low-pulse and contact-call slices ([PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49)): per-player calls, validated resonant listeners, companion rallying and co-op partner response cues are integrated; whistle school attraction, harmony gates and browser acceptance remain outstanding. Features are not Done until their runtime implementation, tests, save/restore, accessible visual and audio feedback, documentation, and browser acceptance are complete. Per-level and per-world puzzle mechanics remain tracked separately in `docs/level-design/MECHANIC_BACKLOG.md`.
 
 ## Verification procedure
 
