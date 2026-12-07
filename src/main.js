@@ -93,14 +93,16 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     solvedMotifDevices.clear();
     refreshMotif();
   });
-  bus.on('puzzle.deviceChanged', ({ deviceId, state: deviceState } = {}) => {
-    if (deviceState !== true || !getLevelMotif(motifLevel)) return;
+  bus.on('puzzle.deviceChanged', ({ puzzleId, deviceId, state: deviceState } = {}) => {
+    const motif = getLevelMotif(motifLevel);
+    const note = motif?.notes.find(item => item.deviceId === deviceId);
+    if (!motif || puzzleId !== motif.puzzleId || !note || deviceState !== (note.value ?? true)) return;
     solvedMotifDevices.add(deviceId);
     refreshMotif();
   });
-  bus.on('puzzle.completed', () => {
+  bus.on('puzzle.completed', ({ puzzleId } = {}) => {
     const motif = getLevelMotif(motifLevel);
-    if (!motif) return;
+    if (!motif || puzzleId !== motif.puzzleId) return;
     audio?.completeLevelMotif?.();
     ui?.showMotifProgress?.({ level: motifLevel, solved: motif.notes.length, total: motif.notes.length, completed: true });
   });
@@ -108,7 +110,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     motifLevel = Number.isInteger(level) ? level : null;
     solvedMotifDevices.clear();
     const motif = getLevelMotif(motifLevel);
-    if (motif) for (const note of motif.notes) if (states[note.deviceId] === true) solvedMotifDevices.add(note.deviceId);
+    if (motif) for (const note of motif.notes) if (states[note.deviceId] === (note.value ?? true)) solvedMotifDevices.add(note.deviceId);
     refreshMotif();
   });
   const saves = new SaveManager({ player, progression, lives, score, powerUps, checkpoints, profile: playerProfile, settings: state.settings,
