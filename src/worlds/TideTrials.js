@@ -200,12 +200,18 @@ function createPuzzleForTier(tier, realm, variant) {
         w: 100, h: 62, linkedObject: 'echo-core', latch: true },
       { id: 'east-cradle', type: 'plate', x: x(680), y: 350, label: 'Second echo cradle',
         w: 100, h: 62, linkedObject: 'echo-core', latch: true },
+      { id: 'echo-switch', type: 'toggle', x: x(790), y: 350, label: 'Wake the echo switch' },
       { id: 'echo-gate', type: 'activate', x: x(840), y: 350, label: 'Echo gate',
-        requiresDevices: [{ deviceId: 'west-cradle', value: true }, { deviceId: 'east-cradle', value: true }] }
+        requiresDevices: [
+          { deviceId: 'west-cradle', value: true },
+          { deviceId: 'east-cradle', value: true },
+          { deviceId: 'echo-switch', value: true }
+        ] }
     ];
     puzzle.required = [
       { deviceId: 'echo-core', value: 2 }, { deviceId: 'west-cradle', value: true },
-      { deviceId: 'east-cradle', value: true }, { deviceId: 'echo-gate', value: true }
+      { deviceId: 'east-cradle', value: true }, { deviceId: 'echo-switch', value: true },
+      { deviceId: 'echo-gate', value: true }
     ];
   }
   return puzzle;
