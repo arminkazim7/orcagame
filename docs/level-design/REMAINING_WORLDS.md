@@ -114,7 +114,7 @@
 
 **Hazards and recovery:** Use slow, predictable current changes and broad swim lanes. Floes need authored bounds and recovery stops; do not require free-form rigid-body stacking.
 
-**Runtime fit:** Implemented as three independent step-position objects, three exact `linkedObject` pressure plates and three separately gated current lanes. The runtime already supports object identity, bounds, authored stops and save/restore; natural ice drift, collision and momentum remain backlog items.
+**Runtime fit:** Implemented as three independent, data-authored ice floes with bounded linear/angular motion, current and player impulses, basin buoyancy/drag, platform and floe collision, recovery bounds and persisted orientation. Three exact `linkedObject` moorings and separately gated current lanes preserve the original objective; rotational art uses conservative axis-aligned collision bounds.
 
 ### Level 15 — Aurora Vault
 **Role:** Combine reflection, sonar discovery and multi-step environmental state as the world capstone.

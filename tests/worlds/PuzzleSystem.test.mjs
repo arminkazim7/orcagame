@@ -603,6 +603,82 @@ test('pressure plate definitions reject invalid release thresholds and actor fil
   }), /Invalid pressure plate/);
 });
 
+test('ice floes drift, rotate under player push, collide with platforms and persist orientation', () => {
+  const config = {
+    id: 'ice-floe-physics-test',
+    devices: [{ id: 'floe', type: 'move', x: 60, y: 80, positions: 2, pushable: true, w: 58, h: 48,
+      bounds: { minX: 30, maxX: 170, minY: 40, maxY: 140 }, stops: [{ x: 60, y: 80 }, { x: 160, y: 80 }] }],
+    iceFloes: [{ id: 'floe', mass: 1, gravity: 0, buoyancy: 120, drag: 0.2, angularDrag: 0.1,
+      pushForce: 1.5, currentResponse: 1, maxSpeed: 160, recovery: { x: 60, y: 80 } }],
+    currents: [{ x: 0, y: 0, w: 130, h: 130, vx: 80, vy: 0 }],
+    waterVolumes: [{ id: 'basin', x: 0, y: 0, w: 180, h: 140, surfaceY: 40, buoyancy: 120,
+      drag: 0.2, objectIds: ['floe'] }]
+  };
+  const puzzles = new PuzzleSystem(); puzzles.start(config);
+  const player = { x: 55, y: 65, width: 30, height: 24, vx: 120, vy: 0 };
+  puzzles.update(1 / 30, [{ index: 0, player }], null, [], []);
+  const motion = puzzles.iceFloeMotion.get('floe');
+  assert.ok(motion.vx > 0, 'current and player contact accelerate the floe');
+  assert.ok(motion.vy < 0, 'the submerged floe receives upward buoyancy');
+  assert.ok(Math.abs(motion.angle) > 0, 'off-centre player contact adds angular velocity');
+  assert.ok(puzzles.objectPositions.get('floe').x > 60, 'the floe moves continuously rather than snapping between stops');
+  assert.equal(puzzles.states.get('floe'), 0, 'a floe between moorings retains a valid puzzle state');
+  const saved = puzzles.serialize();
+  assert.ok(saved.iceFloeAngles.floe >= 0 && saved.iceFloeAngles.floe < Math.PI * 2);
+  const restored = new PuzzleSystem(); restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.iceFloeMotion.get('floe').angle, saved.iceFloeAngles.floe);
+  assert.equal(restored.iceFloeMotion.get('floe').vx, 0, 'linear velocity is transient on restore');
+  assert.equal(restored.iceFloeMotion.get('floe').angularVelocity, 0, 'angular velocity is transient on restore');
+  const legacy = { ...saved }; delete legacy.iceFloeAngles;
+  assert.equal(restored.restore(legacy), true, 'older saves default floe orientation to zero');
+});
+
+test('ice floes resolve platform contact, stay inside bounds and recover from invalid drift', () => {
+  const config = {
+    id: 'ice-floe-collision-test',
+    devices: [{ id: 'floe', type: 'move', x: 80, y: 60, pushable: true, w: 58, h: 48,
+      bounds: { minX: 30, maxX: 150, minY: 40, maxY: 100 }, stops: [{ x: 80, y: 60 }] }],
+    iceFloes: [{ id: 'floe', gravity: 0, drag: 0, angularDrag: 0, recovery: { x: 80, y: 60 } }]
+  };
+  const puzzles = new PuzzleSystem(); puzzles.start(config);
+  const motion = puzzles.iceFloeMotion.get('floe'); motion.vx = 120; motion.vy = 80;
+  puzzles.update(0.05, [], null, [], [{ x: 110, y: 30, w: 30, h: 100 }]);
+  assert.ok(puzzles.objectPositions.get('floe').x <= 81, 'solid platform blocks horizontal drift');
+  assert.ok(puzzles.objectPositions.get('floe').y >= 40 && puzzles.objectPositions.get('floe').y <= 100);
+  puzzles.objectPositions.get('floe').x = 220; motion.vx = 100;
+  puzzles.update(0.05, [], null, [], []);
+  assert.equal(puzzles.objectPositions.get('floe').x, 80, 'out-of-bounds floes recover to their authored safe position');
+  assert.equal(motion.vx, 0);
+});
+
+test('ice floes separate from one another instead of occupying the same space', () => {
+  const config = {
+    id: 'ice-floe-pair-collision',
+    devices: [
+      { id: 'a', type: 'move', x: 70, y: 70, pushable: true, w: 58, h: 48, bounds: { minX: 20, maxX: 160, minY: 20, maxY: 160 }, stops: [{ x: 70, y: 70 }] },
+      { id: 'b', type: 'move', x: 70, y: 70, pushable: true, w: 58, h: 48, bounds: { minX: 20, maxX: 160, minY: 20, maxY: 160 }, stops: [{ x: 70, y: 70 }] }
+    ],
+    iceFloes: [{ id: 'a', gravity: 0, drag: 0 }, { id: 'b', gravity: 0, drag: 0 }]
+  };
+  const puzzles = new PuzzleSystem(); puzzles.start(config);
+  puzzles.update(1 / 60, [], null, [], []);
+  const a = puzzles.objectPositions.get('a'), b = puzzles.objectPositions.get('b');
+  assert.ok(Math.abs(a.y - b.y) >= 48, 'overlapping floes are separated along their shallowest overlap axis');
+});
+
+test('ice floe definitions and saved orientation reject unknown, duplicate or unbounded data', () => {
+  const base = { id: 'ice-floe-validation', devices: [{ id: 'floe', type: 'move', x: 50, y: 50, pushable: true,
+    bounds: { minX: 0, maxX: 100, minY: 0, maxY: 100 } }] };
+  assert.throws(() => new PuzzleSystem().start({ ...base, iceFloes: [{ id: 'missing' }] }), /Invalid ice floe definition/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, iceFloes: [{ id: 'floe' }, { id: 'floe' }] }), /Invalid ice floe definition/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, iceFloes: [{ id: 'floe', mass: 0 }] }), /Invalid ice floe definition/);
+  const config = { ...base, iceFloes: [{ id: 'floe' }] };
+  const puzzle = new PuzzleSystem(); puzzle.start(config); const snapshot = puzzle.serialize();
+  assert.throws(() => puzzle.validateSnapshot({ ...snapshot, iceFloeAngles: { floe: Math.PI * 2 } }), /Saved ice floe angles/);
+  assert.throws(() => puzzle.validateSnapshot({ ...snapshot, iceFloeAngles: { unknown: 0 } }), /Saved ice floe angles/);
+});
+
 test('dynamic water levels apply bounded buoyancy and persist their surface on save restore', () => {
   const config = {
     id: 'water-volume-test',

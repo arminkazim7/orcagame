@@ -324,7 +324,7 @@ export class WorldSystem {
     for (let index = 0; index < this.slots.length; index += 1) this.puzzleActors[index].input = this.slots[index].input;
     const activeBoss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
     const bossCombatState = activeBoss ? this.encounters.getBossCombatState(level.boss.id) : null;
-    this.puzzles.update(dt, this.puzzleActors, bossCombatState, this.encounters.getEnemiesForCollision());
+    this.puzzles.update(dt, this.puzzleActors, bossCombatState, this.encounters.getEnemiesForCollision(), level.platforms);
     this.#syncPuzzleGates();
     const lightResult = this.#updateLightBeams();
     for (const receiver of lightResult.receivers) this.puzzles.setExternalState(receiver.id, receiver.active);
