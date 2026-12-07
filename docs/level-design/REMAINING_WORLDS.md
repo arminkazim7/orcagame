@@ -77,7 +77,7 @@
 **World fantasy:** A cold, open shelf of ice caverns, drifting floes, blue crevasses and aurora-lit ruins. The player learns to read reflection and the slow movement of large ice masses. Keep the visual language crisp and high-contrast.
 
 **World vocabulary:** mirror ice, ice gates, floe weights, reflected light, thermal vents and aurora prisms.
-**Combined mechanic set — existing mechanics plus proposed addition**
+**Combined mechanic set — existing mechanics plus Gravity Wells**
 
 - **Existing:** rotatable ice mirrors and reflected light networks; occluded beam paths and external receivers; ice gates; movable floe weights and linked moorings; thermal vents; sonar-revealed receivers; aurora prisms.
 - **New addition — Light Refraction (proposed, not implemented):** introduce rotatable or placeable ice prisms that split a beam into authored colour components or refract it toward a new direction. Receivers may require a particular colour and direction. Existing mirrors continue to reflect a beam; prisms add splitting/refraction rather than replacing mirrors.
@@ -192,16 +192,16 @@
 
 ## World 7 — Nordic Realms
 
-**World fantasy:** A mythic underwater interpretation of northern fjords: rune-carved stone, submerged bridges, world-tree roots, aurora ribbons and colossal halls. The player learns to interpret environmental symbols and combine established vocabulary.
+**World fantasy:** A mythic underwater interpretation of northern fjords: rune-carved stone, submerged bridges, world-tree roots, aurora ribbons and colossal halls. The player learns to interpret environmental symbols and combine established vocabulary with controlled local gravity.
 
 **World vocabulary:** rune sequences, root anchors, rune mirrors, pressure locks, currents and sonar-revealed inscriptions.
 **Combined mechanic set — existing mechanics plus proposed addition**
 
 - **Existing:** ordered rune sequences; movable root anchors/weights and linked cradles; rune mirrors and reflected light receivers; pressure locks; current lanes; sonar-revealed inscriptions and receivers; guardian weak-point windows.
-- **New addition — Gravity Wells (proposed, not implemented):** rune anchors create local fields that pull or repel the player and explicitly marked objects. The player can activate or reverse a well through a rune device. Field strength falls off with distance, and safe swim control remains available outside the centre.
-- **How they combine:** gravity repositions root weights, changes how the player approaches rune switches, and can bend eligible projectiles or alter a boss attack lane. The player combines gravity polarity with currents, mirror alignment and rune order; gravity must not silently move every object in the level.
-- **Level rollout:** Level 19 introduces one stationary pull well with a visible safe boundary; Level 20 combines two wells with root weights, current routing and the World Tree mirror; Level 21 chains polarity changes with rune seals and prism alignment, then uses a readable gravity interaction during the Frost Jötunn encounter.
-- **Required implementation changes:** add data-authored well radius, strength, polarity, falloff and eligible target categories; create a shared bounded force-field update for players, opted-in objects and projectiles; define collision/overlap and platform interaction; add clear field-boundary and polarity visuals; define boss hooks and save/restore policy; test stacking, cancellation, maximum speed, collision stability, co-op and performance.
+- **Implemented — Gravity Wells:** rune anchors cycle dormant, attract and repel. Gated player fields apply bounded radial acceleration; overlapping fields share a total force cap. Explicitly allowlisted magnetic pushables move in collision-aware substeps, respect solid and one-way platforms, and remain within authored bounds.
+- **How they combine:** gravity changes player approach routes in Levels 19–21 and adds precision routing to the root weights. It complements currents, mirror alignment and rune order without moving arbitrary scenery. The Frost Jötunn retains its separate recovery-gated guardian station; gravity does not interrupt boss attacks.
+- **Level rollout:** Level 19 introduces the player field after the tide rune; Level 20 requires an attract anchor for the western root weight and a separate repel anchor for the eastern root weight; Level 21 requires the attract anchor to seat the final root weight before the sanctum wheel is aligned.
+- **Runtime and acceptance:** force accumulation, object/platform collision, save/restore policy, and focused regression coverage are implemented. Full test/check/build execution and solo/co-op browser acceptance remain outstanding.
 
 
 ### Level 19 — Rune Fjords
@@ -247,7 +247,7 @@
 
 **Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
 
-**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. The optional duet cache uses distinct player-role plates with a persistent solo fallback; its occupancy is transient and safely recalculated after reconnect or restore. A bespoke multi-phase Jötunn fight remains a backlog item.
+**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. The optional duet cache uses distinct player-role plates with a persistent solo fallback; its occupancy is transient and safely recalculated after reconnect or restore. Gravity fields provide gated player forces and collision-aware root-weight routing; the recovery-gated Jötunn station remains separate from gravity. A bespoke multi-phase Jötunn fight remains a backlog item.
 
 ## Campaign pacing and reuse
 
