@@ -149,7 +149,14 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('forecourt-prism', 'receiver', 1450, 340, 'Forecourt prism', { external: true }),
       device('gallery-prism', 'receiver', 2870, 340, 'Gallery prism', { external: true }),
-      device('guardian-prism', 'receiver', 4320, 340, 'Guardian prism', { external: true })
+      device('guardian-prism', 'receiver', 4320, 340, 'Guardian prism', { external: true }),
+      device('sentinel-shield', 'move', 3000, 320, 'Slide the iron shield across the statue beam', {
+        positions: 2, target: 1, pushable: true, blocksLight: true, optionalOnRestore: true,
+        w: 64, h: 48, bounds: { minX: 2980, maxX: 3210, minY: 300, maxY: 340 },
+        stops: [{ x: 3000, y: 320 }, { x: 3200, y: 320 }]
+      }),
+      device('sentinel-deflector', 'rotate', 3650, 280, 'Aim the sentry deflector at its sensor', { target: 1, optionalOnRestore: true }),
+      device('sentinel-sensor', 'receiver', 3650, 430, 'Sentry sensor', { external: true, optionalOnRestore: true })
     ],
     magneticFields: [{
       id: 'forecourt-relic-field', controllerDeviceId: 'forecourt-magnet',
@@ -161,17 +168,25 @@ export const PUZZLE_LEVELS = Object.freeze({
       sources: [
         { id: 'forecourt-lantern', x: 180, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
         { id: 'gallery-lantern', x: 1600, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
-        { id: 'court-lantern', x: 3050, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 }
+        { id: 'court-lantern', x: 3050, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
+        { id: 'statue-eye-beam', x: 3000, y: 150, direction: { x: 0, y: 1 }, maxDistance: 380,
+          harmful: true, hazardWidth: 18, color: '#ff625d' },
+        { id: 'sentinel-lamp', x: 3100, y: 280, direction: { x: 1, y: 0 }, maxDistance: 900 }
       ],
       mirrors: [
         { deviceId: 'forecourt-mirror', x: 760, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }] },
         { deviceId: 'gallery-mirror', x: 2180, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }, { x: -0.089, y: 0.996 }] },
+        { deviceId: 'sentinel-deflector', x: 3650, y: 280, radius: 26, normals: [
+          { x: 1, y: 0 }, { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+          { x: 0, y: 1 }, { x: Math.SQRT1_2, y: Math.SQRT1_2 }
+        ] },
         { deviceId: 'court-mirror', x: 3630, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: -0.707 }] }
       ],
       receivers: [
         { id: 'forecourt-prism', x: 1450, y: 340, radius: 28 },
         { id: 'gallery-prism', x: 2870, y: 340, radius: 28 },
-        { id: 'guardian-prism', x: 4320, y: 340, radius: 28 }
+        { id: 'guardian-prism', x: 4320, y: 340, radius: 28 },
+        { id: 'sentinel-sensor', x: 3650, y: 430, radius: 28 }
       ]
     },
     required: [
