@@ -112,6 +112,38 @@ test('solver follows light-beam receiver state while searching mirror orientatio
   assert.equal(replayPuzzleSolution(config, result.actions).solved, true);
 });
 
+test('solver searches mirror orientations until the required receiver actually lights', () => {
+  const network = {
+    sources: [{ id: 'beam-source', x: 0, y: 0, direction: { x: 1, y: 0 }, maxDistance: 300 }],
+    mirrors: [{
+      deviceId: 'mirror', x: 100, y: 0, radius: 10,
+      normals: [
+        { x: 0, y: 1 },
+        { x: 1, y: 0 },
+        { x: Math.SQRT1_2, y: -Math.SQRT1_2 }
+      ]
+    }],
+    receivers: [{ id: 'receiver', x: 90, y: 80, radius: 12 }]
+  };
+  const config = {
+    id: 'solver-orientation-search',
+    devices: [
+      { id: 'mirror', type: 'rotate', x: 100, y: 0 },
+      { id: 'receiver', type: 'receiver', x: 90, y: 80, external: true }
+    ],
+    lightNetwork: network,
+    required: [{ deviceId: 'receiver', value: true }]
+  };
+
+  const result = solvePuzzle(config);
+  assert.equal(result.solved, true);
+  assert.deepEqual(result.actions, [
+    { type: 'interact', deviceId: 'mirror' },
+    { type: 'interact', deviceId: 'mirror' }
+  ]);
+  assert.equal(replayPuzzleSolution(config, result.actions).solved, true);
+});
+
 test('solver sonar-reveals a hidden device before interacting with it', () => {
   const config = {
     id: 'solver-hidden-device',
