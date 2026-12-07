@@ -48,6 +48,46 @@ test('Kelp Forest levels use individual authored layouts and data-driven puzzles
 });
 
 
+test('Kelp Forest kelp fields use valid device conditions and safe gate geometry', () => {
+  const level = createLevel(10);
+  const fields = level.puzzle.kelpFields;
+  assert.equal(fields.length, 2);
+  for (const field of fields) {
+    assert.ok(Number.isFinite(field.x) && Number.isFinite(field.y));
+    assert.ok(field.w > 0 && field.h > 0);
+    if (field.when?.deviceId) assert.ok(level.puzzle.devices.some(device => device.id === field.when.deviceId));
+    if (field.gate) {
+      assert.ok(field.gate.w > 0 && field.gate.h > 0);
+      assert.ok(field.gate.x >= field.x && field.gate.x + field.gate.w <= field.x + field.w);
+      assert.ok(field.gate.y >= field.y && field.gate.y + field.gate.h <= field.y + field.h);
+    }
+  }
+});
+
+test('Level 14 authors three bounded rigid ice floes with matching basin buoyancy', () => {
+  const config = createLevel(14).puzzle;
+  assert.equal(config.iceFloes.length, 3);
+  for (const floe of config.iceFloes) {
+    const device = config.devices.find(item => item.id === floe.id);
+    assert.ok(device?.pushable);
+    assert.ok(floe.mass >= 0.5 && floe.mass <= 5);
+    const basin = config.waterVolumes.find(volume => volume.objectIds?.includes(floe.id));
+    assert.ok(basin, `${floe.id} has an explicit buoyancy basin`);
+    assert.ok(device.bounds.minX <= floe.recovery.x && device.bounds.maxX >= floe.recovery.x);
+  }
+  const puzzle = new PuzzleSystem(); puzzle.start(config);
+  assert.equal(puzzle.iceFloeMotion.size, 3);
+});
+
+test('Rune Fjords authors optional sonar surfaces with distinct material profiles', () => {
+  const config = createLevel(19).puzzle;
+  assert.deepEqual(config.echoSurfaces.map(surface => surface.material), ['stone', 'crystal', 'soft', 'absorbing']);
+  assert.equal(config.required.some(item => item.deviceId.startsWith('fjord-') && item.deviceId.includes('return')), false,
+    'the optional material study does not add mandatory puzzle requirements');
+  const runtime = new PuzzleSystem();
+  assert.doesNotThrow(() => runtime.start(config));
+});
+
 test('Arctic Ice Shelf levels use distinct authored layouts and valid puzzle links', () => {
   const expected = new Map([
     [13, 'frozen-labyrinth'],
@@ -400,4 +440,18 @@ test('Hadal Depths levels author pressure bursts as distinct from their current 
   const engine = createLevel(18).puzzle;
   assert.equal(engine.pressureRelays?.length, 1);
   assert.equal(engine.pressureRelays[0].emitterId, engine.pressureEmitters[0].id);
+});
+
+
+test('Ragnarok Sanctum authors an optional co-op role secret with a solo fallback', () => {
+  const puzzle = createLevel(21).puzzle;
+  assert.equal(puzzle.cooperativeGroups.length, 1);
+  const group = puzzle.cooperativeGroups[0];
+  assert.deepEqual(group.roles.map(role => role.playerIndex), [0, 1]);
+  assert.ok(group.roles.every(role => puzzle.devices.some(device => device.id === role.plateId && device.type === 'plate')));
+  assert.ok(puzzle.devices.some(device => device.id === group.soloFallbackDeviceId && device.type === 'activate'));
+  assert.ok(puzzle.devices.some(device => device.id === group.outputDeviceId && device.external === true));
+  assert.equal(puzzle.required.some(item => item.deviceId === group.outputDeviceId), false,
+    'the optional role secret must not gate solo campaign completion');
+  assert.doesNotThrow(() => new PuzzleSystem().start(puzzle));
 });

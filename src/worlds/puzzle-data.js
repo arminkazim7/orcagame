@@ -366,6 +366,19 @@ export const PUZZLE_LEVELS = Object.freeze({
     id: 'tangled-forest', title: 'Open the Three Root Gates',
     sequence: ['seedling-bud', 'side-root-switch'],
     companions: [{ id: 'kelp-sprite', x: 420, y: 250, speed: 190, followDistance: 96, commandRadius: 118, recoverDistance: 1450, bounds: { minX: 280, maxX: 4550, minY: 190, maxY: 470 }, recovery: { x: 420, y: 250 }, tasks: [{ deviceId: 'heart-root-gate', range: 48 }] }],
+    kelpFields: [
+      {
+        id: 'fan-root-gate', x: 1600, y: 190, w: 110, h: 270,
+        initialGrowth: 1, growthRate: 0.85, entangleStrength: 0.45, flowResponse: 0.8,
+        when: { deviceId: 'kelp-fan', value: 0 },
+        gate: { x: 1640, y: 190, w: 28, h: 270 }, gateThreshold: 0.94
+      },
+      {
+        id: 'side-root-tangle', x: 2500, y: 245, w: 190, h: 205,
+        growthRate: 0.65, entangleStrength: 0.7, flowResponse: 0.9,
+        when: { deviceId: 'side-root-switch', value: true }
+      }
+    ],
     devices: [
       device('seedling-bud', 'activate', 540, 340, 'Wake the seedling bud'),
       device('kelp-fan', 'rotate', 1370, 330, 'Turn the kelp fan', {
@@ -408,6 +421,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'crosswind-fan', value: 1 }],
         blockedHint: 'Align the crosswind fan to carry the glowfish to the violet bell.'
       }),
+      device('glowfish-lure', 'activate', 1180, 250, 'Call the glowfish with the garden lure'),
       device('mooncap-frond', 'toggle', 3650, 340, 'Fold back the mooncap frond', {
         requiresDevices: [
           { deviceId: 'violet-spore-bell', value: true },
@@ -436,10 +450,30 @@ export const PUZZLE_LEVELS = Object.freeze({
       routeDevices: [
         'amber-spore-bell', 'teal-spore-bell', 'crosswind-fan',
         'violet-spore-bell', 'mooncap-frond', 'central-bloom'
+      ],
+      lureDeviceId: 'glowfish-lure',
+      lureRadius: 1050,
+      lureArrivalRadius: 42,
+      currentInfluence: 0,
+      bounds: { minX: 240, maxX: 4580, minY: 180, maxY: 470 },
+      recovery: { x: 330, y: 270 },
+      obstacles: [{ x: 1390, y: 275, w: 115, h: 115 }]
+    }],
+    entityGroups: [{
+      id: 'spore-garden-living-school',
+      members: [
+        { type: 'school', id: 'spore-glowfish', mass: 1.6, drag: 0.5 },
+        { type: 'companion', id: 'spore-sprite', mass: 2.2, drag: 1.1 }
       ]
     }],
     currents: [
-      { x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0, when: { deviceId: 'crosswind-fan', value: 1 } }
+      {
+        x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0,
+        entityGroupIds: ['spore-garden-living-school'],
+        exclusionZones: [{ x: 2180, y: 300, w: 95, h: 90 }],
+        entityMaxSpeed: 145,
+        when: { deviceId: 'crosswind-fan', value: 1 }
+      }
     ],
     required: [
       { deviceId: 'amber-spore-bell', value: true },
@@ -505,7 +539,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'root-seed-stone', value: 1 },
       { deviceId: 'root-cradle', value: true }
     ],
-    bossWeakness: { label: 'Kelp Guardian heart', windowMs: 2200 }
+    bossWeakness: { label: 'Kelp Guardian heart', windowMs: 2200 },
+    bossStation: { id: 'kelp-guardian-station', bossId: 'kelp-guardian', x: 4200, y: 335, radius: 132, windowMs: 2200, cooldownMs: 3400, label: 'ROOT HEART STATION', safeStates: ['recovery'], minSafeMs: 500 }
   },
   13: {
     id: 'frozen-labyrinth', title: 'Align the Iceflow Mirrors', sonarRange: 900,
@@ -628,6 +663,16 @@ export const PUZZLE_LEVELS = Object.freeze({
         { id: 'ice-amber-receiver', x: 4400, y: 390, radius: 28, color: '#ffb45e' }
       ]
     },
+    iceFloes: [
+      { id: 'west-floe', mass: 1.25, gravity: 82, buoyancy: 150, drag: 1.7, angularDrag: 2.8, pushForce: 1.2, currentResponse: 0.62, maxSpeed: 138, maxAngularSpeed: 1.5, recovery: { x: 900, y: 345 } },
+      { id: 'middle-floe', mass: 1.35, gravity: 82, buoyancy: 150, drag: 1.8, angularDrag: 2.9, pushForce: 1.1, currentResponse: 0.58, maxSpeed: 132, maxAngularSpeed: 1.4, recovery: { x: 2200, y: 345 } },
+      { id: 'east-floe', mass: 1.45, gravity: 82, buoyancy: 150, drag: 1.9, angularDrag: 3, pushForce: 1.05, currentResponse: 0.55, maxSpeed: 126, maxAngularSpeed: 1.35, recovery: { x: 3500, y: 345 } }
+    ],
+    waterVolumes: [
+      { id: 'west-ice-basin', x: 840, y: 260, w: 780, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['west-floe'], when: { deviceId: 'west-current-valve', value: true } },
+      { id: 'middle-ice-basin', x: 2140, y: 260, w: 680, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['middle-floe'], when: { deviceId: 'middle-current-valve', value: true } },
+      { id: 'east-ice-basin', x: 3440, y: 260, w: 1160, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['east-floe'], when: { deviceId: 'east-current-valve', value: true } }
+    ],
     currents: [
       { x: 1280, y: 285, w: 340, h: 175, vx: 90, vy: 0, when: { deviceId: 'west-current-valve', value: true } },
       { x: 2580, y: 285, w: 240, h: 175, vx: 90, vy: 0, when: { deviceId: 'middle-current-valve', value: true } },
@@ -669,6 +714,12 @@ export const PUZZLE_LEVELS = Object.freeze({
       })
     ],
     pressureEmitters: [{ id: 'north-station-burst', deviceId: 'north-station-valve', x: 700, y: 340, direction: { x: 1, y: 0 }, range: 760, halfAngle: 0.48, strength: 300, cooldownMs: 1200, objectIds: ['north-pressure-core'] }],
+    waterVolumes: [
+      { id: 'north-station-basin', x: 920, y: 280, w: 520, h: 180, surfaceY: 395, activeSurfaceY: 350, transitionSpeed: 75, buoyancy: 48, drag: 2.2, objectIds: ['north-pressure-core'], when: { deviceId: 'north-station-valve', value: true } }
+    ],
+    pressureFields: [
+      { id: 'sponge-gallery-pressure', x: 1900, y: 280, w: 820, h: 180, vx: 92, vy: -12, strength: 1, when: { deviceId: 'hidden-sponge-receiver', value: true } }
+    ],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 120, vy: 0, when: { deviceId: 'north-deflector', value: 2 } },
       { x: 1900, y: 280, w: 820, h: 180, vx: 105, vy: 0, when: { deviceId: 'hidden-sponge-receiver', value: true } },
@@ -708,7 +759,16 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Restore all three aurora beacons before turning the prism wheel.'
       }),
       device('aurora-prism', 'receiver', 4600, 250, 'Cyan aurora prism', { external: true }),
-      device('aurora-ice-prism', 'receiver', 4600, 410, 'Amber aurora prism', { external: true })
+      device('aurora-ice-prism', 'receiver', 4600, 410, 'Amber aurora prism', { external: true }),
+      device('vault-frost-relay', 'activate', 3000, 335, 'Vault frost relay', { external: true })
+    ],
+    thermalFields: [
+      { id: 'vault-frost-pocket', x: 2760, y: 250, w: 520, h: 205, temperature: -42,
+        label: 'AURORA FROST', maxExposureMs: 9000, recoveryMs: 5000,
+        when: { deviceId: 'vault-beacon', value: true } }
+    ],
+    thermalControls: [
+      { deviceId: 'vault-frost-relay', mode: 'cold', activateAt: -30, releaseAt: -20 }
     ],
     lightNetwork: {
       sources: [{ id: 'vault-lantern', x: 3400, y: 205, direction: { x: 650, y: 125 }, maxDistance: 1500 }],
@@ -731,7 +791,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'aurora-prism', value: true },
       { deviceId: 'aurora-ice-prism', value: true }
     ],
-    bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 }
+    bossWeakness: { label: 'Ice Leviathan heart', windowMs: 1900 },
+    bossStation: { id: 'ice-leviathan-station', bossId: 'ice-leviathan', x: 4480, y: 330, radius: 132, windowMs: 1900, cooldownMs: 3200, label: 'AURORA CORE STATION', safeStates: ['recovery'], minSafeMs: 500 }
   },
   17: {
     id: 'black-smoker-fields', title: 'Stabilize the Three Smoker Vents', sonarRange: 850,
@@ -765,7 +826,19 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('smoker-regulator', 'activate', 4250, 330, 'Stabilize the smoker regulator', {
         requiresDevices: [{ deviceId: 'east-basalt-baffle', value: 3 }],
         blockedHint: 'Align the eastern basalt baffle before stabilizing the regulator.'
-      })
+      }),
+      device('smoker-thermal-relay', 'activate', 2650, 335, 'Smoker thermal relay', { external: true })
+    ],
+    thermalFields: [
+      { id: 'smoker-hot-plume', x: 2380, y: 270, w: 520, h: 185, temperature: 58,
+        label: 'HOT SMOKER PLUME', maxExposureMs: 7000, recoveryMs: 4500,
+        when: { phaseId: 'smoker-pulse', active: true } },
+      { id: 'smoker-cooling-current', x: 2940, y: 270, w: 430, h: 185, temperature: -34,
+        label: 'COOLING FLOW', maxExposureMs: 11000, recoveryMs: 5000,
+        when: { deviceId: 'smoker-burst-valve', value: true } }
+    ],
+    thermalControls: [
+      { deviceId: 'smoker-thermal-relay', mode: 'heat', activateAt: 45, releaseAt: 30 }
     ],
     pressureEmitters: [{ id: 'smoker-core-burst', deviceId: 'smoker-burst-valve', x: 2180, y: 345, direction: { x: 1, y: 0 }, range: 720, halfAngle: 0.42, strength: 320, cooldownMs: 1800, affectsPlayers: true, objectIds: ['smoker-core'] }],
     currents: [
@@ -829,6 +902,13 @@ export const PUZZLE_LEVELS = Object.freeze({
     },
     pressureEmitters: [{ id: 'engine-pressure-coil', deviceId: 'pressure-coil', x: 3000, y: 340, direction: { x: 0, y: -1 }, range: 760, halfAngle: 0.52, strength: 190, cooldownMs: 1400 }],
     pressureRelays: [{ id: 'engine-crossflow-relay', emitterId: 'engine-pressure-coil', x: 3000, y: 280, direction: { x: 1, y: 0 }, range: 620, halfAngle: 0.8, strengthMultiplier: 0.82 }],
+    waterVolumes: [
+      { id: 'engine-intake-water', x: 2200, y: 250, w: 850, h: 220, surfaceY: 440, activeSurfaceY: 315, transitionSpeed: 110, buoyancy: 165, drag: 1.9, when: { deviceId: 'pressure-coil', value: true } }
+    ],
+    pressureFields: [
+      { id: 'engine-lift-pressure', x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -125, strength: 1, when: { deviceId: 'pressure-coil', value: true } },
+      { id: 'engine-crossflow-pressure', x: 3200, y: 280, w: 850, h: 180, vx: 100, vy: 0, strength: 0.9, when: { deviceId: 'light-coil', value: 3 } }
+    ],
     currents: [
       { x: 820, y: 280, w: 820, h: 180, vx: 115, vy: 0, when: { deviceId: 'intake-deflector', value: 2 } },
       { x: 2200, y: 280, w: 850, h: 180, vx: 0, vy: -115, when: { deviceId: 'pressure-coil', value: true } },
@@ -844,7 +924,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'engine-prism', value: true },
       { deviceId: 'engine-heart', value: true }
     ],
-    bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 }
+    bossWeakness: { label: 'Hadal Sovereign core', windowMs: 1700 },
+    bossStation: { id: 'hadal-sovereign-station', bossId: 'hadal-sovereign', x: 4480, y: 335, radius: 132, windowMs: 1700, cooldownMs: 3000, label: 'PRESSURE CORE STATION', safeStates: ['recovery'], minSafeMs: 500 }
   },
   19: {
     id: 'rune-fjords', title: 'Restore the Three Fjord Runes', sonarRange: 900,
@@ -855,6 +936,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'shore-rune', value: true }],
         blockedHint: 'Restore the shore rune before activating the tide rune.'
       }),
+      device('fjord-gravity-anchor', 'polarity', 2850, 330, 'Tune the fjord gravity rune'),
       device('sky-rune', 'activate', 3650, 335, 'Hidden sky rune', {
         hidden: true, requiresDevices: [{ deviceId: 'tide-rune', value: true }],
         blockedHint: 'Restore the tide rune before activating the hidden sky rune.'
@@ -872,6 +954,14 @@ export const PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'fjord-prism', x: 4650, y: 330, radius: 28 }]
     },
     currents: [{ x: 2600, y: 280, w: 700, h: 180, vx: 105, vy: 0, when: { deviceId: 'tide-rune', value: true } }],
+    magneticFields: [{ id: 'fjord-player-well', controllerDeviceId: 'fjord-gravity-anchor', x: 2850, y: 330, radius: 500, strength: 150, affectsPlayers: true, objectIds: [], when: { deviceId: 'tide-rune', value: true } }],
+    // Optional sonar study route: material returns have distinct strength, timing and line/endpoint glyphs.
+    echoSurfaces: [
+      { id: 'fjord-stone-return', x: 980, y: 250, w: 86, h: 150, material: 'stone' },
+      { id: 'fjord-crystal-return', x: 1320, y: 240, w: 100, h: 160, material: 'crystal' },
+      { id: 'fjord-soft-silt-return', x: 1680, y: 255, w: 110, h: 145, material: 'soft' },
+      { id: 'fjord-basalt-sound-wall', x: 1960, y: 250, w: 72, h: 165, material: 'absorbing' }
+    ],
     required: [
       { deviceId: 'shore-rune', value: true },
       { deviceId: 'tide-rune', value: true },
@@ -891,6 +981,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('west-root-plate', 'plate', 1200, 345, 'Western root cradle', { w: 104, h: 50, linkedObject: 'west-root-weight' }),
       device('root-current-valve', 'toggle', 2200, 340, 'Open the World Tree current'),
+      device('yggdrasil-gravity-anchor', 'polarity', 2850, 330, 'Tune the World Tree gravity rune'),
       device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', {
         hidden: true, requiresDevices: [{ deviceId: 'root-current-valve', value: true }],
         blockedHint: 'Open the World Tree current before searching for its root runes.'
@@ -921,6 +1012,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       mirrors: [{ deviceId: 'world-tree-mirror', x: 4150, y: 335, radius: 26, normals: beamNormals(2, { x: -0.043, y: 0.999 }) }],
       receivers: [{ id: 'world-root-prism', x: 4600, y: 335, radius: 28 }]
     },
+    magneticFields: [{ id: 'yggdrasil-player-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 2850, y: 330, radius: 520, strength: 155, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-current-valve', value: true } }],
     currents: [
       { x: 760, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } },
       { x: 3160, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-current-valve', value: true } }
@@ -950,6 +1042,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         hidden: true, requiresDevices: [{ deviceId: 'fjord-rune-b', value: true }],
         blockedHint: 'Activate the second fjord rune before the hidden sky rune.'
       }),
+      device('ragnarok-gravity-anchor', 'polarity', 2750, 330, 'Tune the sanctum gravity rune'),
       device('root-valve', 'toggle', 2850, 340, 'Open the World Root current', {
         requiresSequence: true, requiresDevices: [{ deviceId: 'fjord-rune-c', value: true }],
         blockedHint: 'Restore all three fjord runes before opening the World Root current.'
@@ -973,14 +1066,34 @@ export const PUZZLE_LEVELS = Object.freeze({
         target: 2, requiresDevices: [{ deviceId: 'root-cradle', value: true }],
         blockedHint: 'Seat the final root anchor in its cradle before aligning the Ragnarok wheel.'
       }),
-      device('sanctum-prism', 'receiver', 4650, 330, 'Sanctum prism', { external: true })
+      device('sanctum-prism', 'receiver', 4650, 330, 'Sanctum prism', { external: true }),
+      device('sanctum-dawn-role', 'plate', 3750, 330, 'Hold the dawn rune', {
+        w: 110, h: 54, acceptPlayer: true, acceptPushable: false
+      }),
+      device('sanctum-dusk-role', 'plate', 4000, 330, 'Hold the dusk rune', {
+        w: 110, h: 54, acceptPlayer: true, acceptPushable: false
+      }),
+      device('sanctum-solo-switch', 'activate', 3875, 245, 'Use the solo sanctum release'),
+      device('sanctum-duet-cache', 'activate', 4160, 245, 'Sanctum duet cache', {
+        external: true, hidden: true
+      })
     ],
+    cooperativeGroups: [{
+      id: 'sanctum-duet-secret',
+      roles: [
+        { plateId: 'sanctum-dawn-role', playerIndex: 0 },
+        { plateId: 'sanctum-dusk-role', playerIndex: 1 }
+      ],
+      soloFallbackDeviceId: 'sanctum-solo-switch',
+      outputDeviceId: 'sanctum-duet-cache'
+    }],
     lightNetwork: {
       sources: [{ id: 'sanctum-lantern', x: 2500, y: 205, direction: { x: 1750, y: 125 }, maxDistance: 2300 }],
       mirrors: [{ deviceId: 'sanctum-wheel', x: 4250, y: 330, radius: 26, normals: beamNormals(2, { x: -0.036, y: 0.999 }) }],
       receivers: [{ id: 'sanctum-prism', x: 4650, y: 330, radius: 28 }]
     },
     currents: [{ x: 2940, y: 280, w: 500, h: 180, vx: 105, vy: 0, when: { deviceId: 'root-valve', value: true } }],
+    magneticFields: [{ id: 'ragnarok-player-well', controllerDeviceId: 'ragnarok-gravity-anchor', x: 3150, y: 345, radius: 520, strength: 160, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-valve', value: true } }],
     required: [
       { deviceId: 'fjord-rune-a', value: true },
       { deviceId: 'fjord-rune-b', value: true },
@@ -992,7 +1105,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       { deviceId: 'sanctum-wheel', value: 2 },
       { deviceId: 'sanctum-prism', value: true }
     ],
-    bossWeakness: { label: 'Frost Jotunn rune heart', windowMs: 1600 }
+    bossWeakness: { label: 'Frost Jotunn rune heart', windowMs: 1600 },
+    bossStation: { id: 'frost-jotunn-station', bossId: 'frost-jotunn', x: 4580, y: 330, radius: 132, windowMs: 1600, cooldownMs: 2900, label: 'RUNE HEART STATION', safeStates: ['recovery'], minSafeMs: 500 }
   }
 
 });

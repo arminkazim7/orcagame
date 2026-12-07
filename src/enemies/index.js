@@ -378,6 +378,27 @@ function applyPressureBurst(event = {}) {
     });
     interrupted += 1;
   }
+  const boss = state.activeBossId != null ? state.bosses.get(state.activeBossId) : null;
+  if (boss && !boss.defeated && boss.def.pressureInterruptible &&
+      boss.dashState?.phase === 'telegraph') {
+    const dx = boss.x + boss.w / 2 - event.x;
+    const dy = boss.y + boss.h / 2 - event.y;
+    const distance = Math.hypot(dx, dy);
+    const inRange = distance <= event.range;
+    const inCone = distance <= 1 ||
+      (dx * event.direction.x + dy * event.direction.y) / distance >= Math.cos(halfAngle);
+    if (inRange && inCone) {
+      // Cancel the charge and force a readable recovery pause before another attack.
+      const recoveryMs = Math.max(900, Math.min(1800, event.bossRecoveryMs ?? 1250));
+      boss.dashState = null;
+      boss.vx = 0;
+      boss.attackTimer = Math.max(boss.attackTimer, recoveryMs / 1000);
+      state.events.emit('boss.pressureInterrupted', {
+        bossId: boss.id, emitterId: event.emitterId ?? null,
+        relayId: event.relayId ?? null, recoveryMs
+      });
+    }
+  }
   return interrupted;
 }
 
@@ -435,14 +456,46 @@ function resolveBoss(target) {
   return null;
 }
 
+function describeBossCombatState(boss) {
+  if (!boss) return null;
+  let combatState = 'windup';
+  if (boss.defeated) combatState = 'defeated';
+  else if (boss.dashState?.phase === 'telegraph') combatState = 'telegraph';
+  else if (boss.dashState?.phase === 'dashing') combatState = 'dashing';
+  else {
+    const interval = boss.def.attackInterval * (boss.phase === 2 ? 0.65 : 1);
+    if (boss.attackTimer > interval * 0.55) combatState = 'recovery';
+  }
+  return {
+    bossId: boss.id, world: boss.world, state: combatState,
+    remainingMs: combatState === 'recovery' ? Math.max(0, boss.attackTimer * 1000) : 0,
+    phase: boss.phase ?? 1
+  };
+}
+
+function emitBossCombatState(boss) {
+  const snapshot = describeBossCombatState(boss);
+  if (!snapshot || boss.combatState === snapshot.state) return;
+  const previousState = boss.combatState ?? null;
+  boss.combatState = snapshot.state;
+  state.events.emit('boss.combatStateChanged', { ...snapshot, previousState });
+}
+
 /** Apply damage to a boss. Accepts a boss object, a world number, or nothing (active boss). */
 function damageBoss(target, amount, meta = {}) {
   const boss = resolveBoss(target);
   if (!boss || boss.defeated) return false;
   boss.health = Math.max(0, boss.health - amount);
   boss.hitFlash = 0.12;
+  const previousPhase = boss.phase ?? 1;
   if (boss.health <= boss.maxHealth / 2) boss.phase = 2;
-  state.events.emit('boss.damaged', { bossId: boss.id, world: boss.world, health: boss.health, maxHealth: boss.maxHealth, ...meta });
+  if (boss.phase !== previousPhase) {
+    state.events.emit('boss.phaseChanged', {
+      bossId: boss.id, world: boss.world, previousPhase,
+      phase: boss.phase, health: boss.health, maxHealth: boss.maxHealth
+    });
+  }
+  state.events.emit('boss.damaged', { bossId: boss.id, world: boss.world, health: boss.health, maxHealth: boss.maxHealth, phase: boss.phase ?? 1, ...meta });
 
   if (boss.health <= 0) {
     boss.defeated = true;
@@ -470,6 +523,7 @@ function updateBoss(dt, world) {
   boss.hitFlash = Math.max(0, boss.hitFlash - dt);
 
   if (boss.defeated) {
+    emitBossCombatState(boss);
     // Defeat animation: shake, sink and fade out; then emit the final event.
     boss.defeatTimer -= dt;
     boss.y += 30 * dt;
@@ -531,6 +585,7 @@ function updateBoss(dt, world) {
       }
     }
   }
+  emitBossCombatState(boss);
 }
 
 /** True once the boss for the given world (or the active boss) has 0 HP. */
@@ -1309,10 +1364,15 @@ function restoreEncounter(snapshot) {
   return true;
 }
 
+/** Current authored-combat window for a boss; recovery is the only safe station state. */
+function getBossCombatState(target = state.activeBossId) {
+  return describeBossCombatState(resolveBoss(target));
+}
+
 /** Read-only enemy list used by world collision resolution. */
 function getEnemiesForCollision() { return state.enemies; }
 
 
-    Object.assign(this, { configure, spawnEnemies, updateEnemies, applyPressureBurst, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
+    Object.assign(this, { configure, spawnEnemies, updateEnemies, applyPressureBurst, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, getBossCombatState, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
   }
 }

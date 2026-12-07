@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 import { LightBeamSystem } from '../../src/worlds/LightBeamSystem.js';
 import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
+import { EncounterSystem, BOSS_DEFS } from '../../src/enemies/index.js';
 import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 
 function harness(config) {
@@ -22,6 +23,104 @@ function harness(config) {
   return { puzzles, events, controls, player, actor, lightBeams, tick };
 }
 
+test('kelp fields grow and retract from puzzle conditions while responding to active water flow', () => {
+  const config = {
+    id: 'kelp-growth-test',
+    devices: [{ id: 'fan', type: 'rotate', x: 300, y: 300 }],
+    currents: [{ x: 0, y: 0, w: 120, h: 100, vx: 200, vy: 0, when: { deviceId: 'fan', value: 1 } }],
+    kelpFields: [{
+      id: 'root-gate', x: 0, y: 0, w: 120, h: 100, growthRate: 1,
+      initialGrowth: 0, flowResponse: 1, entangleStrength: 0.5,
+      when: { deviceId: 'fan', value: 1 },
+      gate: { x: 48, y: 0, w: 24, h: 100 }, gateThreshold: 0.9
+    }]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  const field = puzzles.kelpFields[0];
+  assert.equal(field.growth, 0);
+  puzzles.states.set('fan', 1);
+  puzzles.update(0.1, []);
+  assert.ok(field.growth > 0.1, 'flow accelerates bounded growth');
+  assert.ok(field.flowX > 0, 'the field records the active current direction');
+  for (let i = 0; i < 12; i += 1) puzzles.update(0.1, []);
+  assert.equal(field.growth, 1, 'growth is clamped at its full stage');
+  puzzles.states.set('fan', 0);
+  puzzles.update(0.1, []);
+  assert.ok(field.growth < 1, 'the kelp retracts when its controlling fan changes state');
+  assert.equal(field.flowX, 0, 'inactive current no longer bends the kelp');
+});
+
+test('kelp entanglement gently damps motion without immobilizing players and emits contact transitions once', () => {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzles.start({
+    id: 'kelp-contact-test',
+    kelpFields: [{ id: 'tangle', x: 0, y: 0, w: 100, h: 80, initialGrowth: 1, entangleStrength: 0.8 }]
+  });
+  const player = { x: 10, y: 10, width: 24, height: 20, vx: 140, vy: -60 };
+  const actor = { index: 0, player };
+  puzzles.update(0.1, [actor]);
+  assert.ok(player.vx > 0 && player.vx < 140);
+  assert.ok(player.vy < 0 && player.vy > -60);
+  assert.equal(events.filter(event => event.name === 'puzzle.kelpEntangled').length, 1);
+  puzzles.update(0.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.kelpEntangled').length, 1, 'continuous contact does not spam events');
+  player.x = 140;
+  puzzles.update(0.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.kelpFreed').length, 1);
+});
+
+test('kelp growth survives save restore, accepts legacy snapshots, and rejects invalid growth data', () => {
+  const config = {
+    id: 'kelp-save-test',
+    devices: [{ id: 'fan', type: 'toggle', x: 300, y: 300 }],
+    kelpFields: [{ id: 'vine', x: 0, y: 0, w: 100, h: 80, initialGrowth: 0.25, when: { deviceId: 'fan', value: true } }]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.states.set('fan', true);
+  puzzles.update(0.2, []);
+  const snapshot = puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(snapshot), true);
+  assert.equal(restored.kelpFields[0].growth, snapshot.kelpGrowth.vine);
+
+  const legacy = { ...snapshot };
+  delete legacy.kelpGrowth;
+  assert.equal(restored.restore(legacy), true);
+  assert.equal(restored.kelpFields[0].growth, 0.25, 'legacy snapshots use the authored initial growth stage');
+  assert.throws(() => restored.validateSnapshot({ ...snapshot, kelpGrowth: { vine: 1.2 } }), /Saved kelp growth/);
+  assert.throws(() => restored.validateSnapshot({ ...snapshot, kelpGrowth: { unknown: 0.5 } }), /Saved kelp growth/);
+});
+
+test('kelp field definitions reject invalid bounds, conditions, growth rates and gates', () => {
+  const base = { id: 'kelp-validation', devices: [{ id: 'fan', type: 'toggle', x: 0, y: 0 }] };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 0, h: 20 }]
+  }), /Invalid kelp field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, growthRate: 9 }]
+  }), /Invalid kelp field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, when: { deviceId: 'missing' } }]
+  }), /Invalid kelp field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, kelpFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, gate: { x: 0, y: 0, w: 0, h: 20 } }]
+  }), /Invalid kelp field definition/);
+});
+
+test('Level 10 authors a retractable kelp gate and a current-responsive entanglement patch', () => {
+  const puzzles = new PuzzleSystem();
+  puzzles.start(PUZZLE_LEVELS[10]);
+  assert.equal(puzzles.kelpFields.length, 2);
+  assert.equal(puzzles.kelpFields[0].growth, 1);
+  assert.equal(puzzles.kelpFields[0].gate.w, 28);
+  assert.equal(puzzles.kelpFields[0].when.deviceId, 'kelp-fan');
+  assert.equal(puzzles.kelpFields[1].when.deviceId, 'side-root-switch');
+});
+
 test('activating a nearby device completes a puzzle-gated objective', () => {
   const h = harness({
     id: 'reef-test',
@@ -34,6 +133,121 @@ test('activating a nearby device completes a puzzle-gated objective', () => {
   assert.equal(h.puzzles.isComplete(), true);
   assert.equal(h.puzzles.getProgress().solved, 1);
   assert.ok(h.events.some(event => event.name === 'puzzle.completed'));
+});
+
+test('authored boss stations open a shared timed weakpoint window after puzzle completion', () => {
+  const config = {
+    id: 'boss-station-test',
+    devices: [{ id: 'seal', type: 'activate', x: 45, y: 12, label: 'Seal' }],
+    required: [{ deviceId: 'seal', value: true }],
+    bossWeakness: { label: 'Guardian core', windowMs: 1800 },
+    bossStation: { id: 'guardian-console', x: 200, y: 12, radius: 90, windowMs: 1800, cooldownMs: 3000 }
+  };
+  const h = harness(config);
+  h.tick();
+  h.controls.interact = true;
+  h.tick();
+  assert.equal(h.puzzles.isComplete(), true);
+  assert.equal(h.puzzles.bossWindowMs, 0, 'solving the room alone does not expose the boss');
+
+  h.controls.interact = false;
+  h.tick();
+  h.controls.interact = true;
+  h.tick();
+  assert.equal(h.puzzles.bossWindowMs, 0, 'the station cannot be activated outside its safe interaction radius');
+
+  h.controls.interact = false;
+  h.tick();
+  h.player.x = 185;
+  const partnerControls = { interact: true, isDown(action) { return this[action] === true; } };
+  const partner = { x: 185, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: partnerControls };
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  assert.equal(h.puzzles.bossWindowMs, 0, 'stations reject activation during attack telegraphs');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /finish its attack/.test(event.payload.message)));
+  partnerControls.interact = false;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  partnerControls.interact = true;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'recovery', remainingMs: 900 });
+  assert.equal(h.puzzles.bossWindowMs, 900, 'exposure is capped by the remaining safe recovery window');
+  assert.equal(h.events.find(event => event.name === 'boss.stationActivated')?.payload.actorIndex, 1,
+    'either co-op player may activate the shared station');
+  assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1);
+  assert.equal(h.events.filter(event => event.name === 'boss.weakpointExposed').length, 1);
+  partnerControls.interact = false;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'telegraph', remainingMs: 0 });
+  assert.equal(h.puzzles.bossWindowMs, 0, 'the weak point closes immediately when the boss leaves recovery');
+  partnerControls.interact = true;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor], { state: 'recovery', remainingMs: 900 });
+  assert.equal(h.events.filter(event => event.name === 'boss.stationActivated').length, 1,
+    'the cooldown is shared and prevents a second player from retriggering the station');
+  assert.ok(h.events.some(event => event.name === 'puzzle.hint' && /recharging/.test(event.payload.message)));
+
+  const saved = h.puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.bossWindowMs, 0, 'save restore never grants a free boss damage window');
+  assert.equal(restored.bossStationCooldownMs, 0, 'the station cooldown is encounter-local');
+});
+
+test('boss station definitions are bounded and all four campaign guardian rooms author one', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-boss-station', devices: [],
+    bossStation: { x: 0, y: 0, radius: 500 }
+  }), /Invalid boss station/);
+  const guardians = new Map([[12, 'kelp-guardian'], [15, 'ice-leviathan'], [18, 'hadal-sovereign'], [21, 'frost-jotunn']]);
+  for (const [level, bossId] of guardians) {
+    assert.ok(PUZZLE_LEVELS[level]?.bossStation, `level ${level} authors a guardian station`);
+    assert.equal(PUZZLE_LEVELS[level].bossStation.bossId, bossId, `level ${level} binds its station to the matching guardian`);
+    assert.deepEqual(PUZZLE_LEVELS[level].bossStation.safeStates, ['recovery']);
+  }
+});
+
+test('boss phase changes emit a hook and persist the phase across encounter saves', () => {
+  const events = [];
+  const listeners = new Map();
+  const bus = {
+    on(name, callback) {
+      if (!listeners.has(name)) listeners.set(name, []);
+      listeners.get(name).push(callback);
+    },
+    emit(name, payload) {
+      events.push({ name, payload });
+      for (const callback of listeners.get(name) ?? []) callback(payload);
+    }
+  };
+  const encounters = new EncounterSystem(bus);
+  const bossId = Object.keys(BOSS_DEFS)[0];
+  const boss = encounters.spawnBoss({ bossId, arena: { x: 0, y: 0, w: 800, h: 600 } });
+  assert.equal(encounters.getBossCombatState(bossId).state, 'recovery');
+  const combatWorld = {
+    player: { x: 80, y: 80, w: 30, h: 24 }, players: [],
+    platforms: [], bounds: { w: 800, h: 600 }, playerProjectiles: [], bossVulnerable: true
+  };
+  encounters.updateBoss(1 / 60, combatWorld);
+  boss.dashState = { phase: 'telegraph', timer: 0.5 };
+  encounters.updateBoss(1 / 60, combatWorld);
+  assert.equal(encounters.getBossCombatState(bossId).state, 'telegraph');
+  boss.dashState = null;
+  boss.attackTimer = 1.5;
+  encounters.updateBoss(1 / 60, combatWorld);
+  assert.equal(encounters.getBossCombatState(bossId).state, 'recovery');
+  assert.ok(events.some(event => event.name === 'boss.combatStateChanged' && event.payload.state === 'telegraph'));
+  assert.ok(events.some(event => event.name === 'boss.combatStateChanged' && event.payload.state === 'recovery'));
+  encounters.damageBoss(boss, boss.maxHealth / 2);
+  const transition = events.find(event => event.name === 'boss.phaseChanged');
+  assert.deepEqual(
+    { previousPhase: transition?.payload.previousPhase, phase: transition?.payload.phase },
+    { previousPhase: 1, phase: 2 }
+  );
+
+  const snapshot = encounters.serializeEncounter();
+  assert.equal(snapshot.bosses[0].phase, 2);
+  const restored = new EncounterSystem(bus);
+  assert.equal(restored.restoreEncounter(snapshot), true);
+  assert.equal(restored.getBoss(bossId).phase, 2);
+  assert.equal(restored.getBoss(bossId).health, boss.health);
 });
 
 test('external puzzle receivers are non-interactable and gate completion from traced state', () => {
@@ -148,6 +362,60 @@ test('sonar reveals hidden devices only within pulse range', () => {
   assert.equal(h.puzzles.isComplete(), true);
 });
 
+
+test('sonar material profiles produce distinct non-colour signatures and bounded echo traces', () => {
+  const cases = [
+    ['stone', 'sharp'],
+    ['hollow', 'ring'],
+    ['absorbing', 'damped'],
+    ['crystal', 'faceted'],
+    ['soft', 'muffled']
+  ];
+  for (const [material, signature] of cases) {
+    const h = harness({
+      id: `sonar-${material}-test`, sonarRange: 180, devices: [],
+      echoSurfaces: [{ id: 'surface', x: 60, y: 0, w: 20, h: 24, material }]
+    });
+    h.controls.sonar = true; h.tick();
+    const trace = h.puzzles.echoTraces.find(item => item.signature === signature);
+    assert.ok(trace, `${material} should emit its ${signature} signature`);
+    assert.ok(trace.intensity > 0 && trace.intensity <= 1);
+    assert.ok(trace.remainingMs > 0 && trace.remainingMs <= 4000);
+  }
+});
+
+test('partial acoustic attenuation shortens hidden reveals while absorbing walls occlude sonar', () => {
+  const attenuated = harness({
+    id: 'sonar-attenuation-test', sonarRange: 180,
+    devices: [{ id: 'hidden', type: 'activate', x: 100, y: 12, hidden: true }],
+    echoSurfaces: [{ id: 'soft-bank', x: 42, y: 0, w: 14, h: 24, material: 'soft' }]
+  });
+  attenuated.controls.sonar = true; attenuated.tick();
+  const revealMs = attenuated.puzzles.devices.find(item => item.id === 'hidden').revealMs;
+  assert.ok(revealMs > 0 && revealMs < 4200, 'a soft material attenuates but does not block the hidden-device reveal');
+
+  const blocked = harness({
+    id: 'sonar-occlusion-test', sonarRange: 180,
+    devices: [{ id: 'hidden', type: 'activate', x: 100, y: 12, hidden: true }],
+    echoSurfaces: [{ id: 'basalt-wall', x: 42, y: 0, w: 14, h: 24, material: 'absorbing' }]
+  });
+  blocked.controls.sonar = true; blocked.tick();
+  assert.equal(blocked.puzzles.devices.find(item => item.id === 'hidden').revealMs, 0,
+    'an absorbing wall fully occludes the hidden device');
+});
+
+test('acoustic surface definitions reject invalid profiles and unbounded response overrides', () => {
+  for (const surface of [
+    { id: 'unknown', x: 0, y: 0, w: 10, h: 10, material: 'unknown' },
+    { id: 'reflectivity', x: 0, y: 0, w: 10, h: 10, material: 'stone', reflectivity: 1.1 },
+    { id: 'attenuation', x: 0, y: 0, w: 10, h: 10, material: 'stone', attenuation: 0.96 },
+    { id: 'duration', x: 0, y: 0, w: 10, h: 10, material: 'stone', echoDurationMs: 4001 },
+    { id: 'blocking', x: 0, y: 0, w: 10, h: 10, material: 'soft', blocksEcho: 'yes' }
+  ]) {
+    assert.throws(() => new PuzzleSystem().start({ id: 'invalid-acoustic-surface', devices: [], echoSurfaces: [surface] }),
+      /Invalid acoustic surface/);
+  }
+});
 
 test('pushable weights respond to player movement and update their target state', () => {
   const h = harness({
@@ -304,6 +572,254 @@ test('pressure plate definitions reject unknown linked objects and invalid thres
     id: 'invalid-links',
     devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, linkedObjects: 'not-an-array' }]
   }), /Invalid pressure plate/);
+});
+
+test('pressure plate hysteresis keeps an activated plate latched until occupancy falls below releaseCount', () => {
+  const h = harness({
+    id: 'plate-hysteresis-test',
+    devices: [{
+      id: 'team-plate', type: 'plate', x: 100, y: 12, w: 110, h: 48,
+      acceptPlayer: true, acceptPushable: false, requiredCount: 2, releaseCount: 1
+    }],
+    required: [{ deviceId: 'team-plate', value: true }]
+  });
+  h.player.x = 82; h.player.y = 0;
+  const partner = { x: 92, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, input: { isDown: () => false } };
+
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('team-plate'), true);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.plateActivated').length, 1);
+
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('team-plate'), true, 'one remaining occupant is above the release threshold');
+  assert.equal(h.puzzles.plateOccupancy.get('team-plate').count, 1);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.plateReleased').length, 0);
+
+  h.puzzles.update(1 / 60, []);
+  assert.equal(h.puzzles.states.get('team-plate'), false, 'the plate releases below releaseCount');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.plateReleased').length, 1);
+});
+
+test('pressure plates can sense live enemies without counting defeated enemies', () => {
+  const h = harness({
+    id: 'enemy-pressure-sensor-test',
+    devices: [{
+      id: 'enemy-plate', type: 'plate', x: 100, y: 12, w: 100, h: 48,
+      acceptPushable: false, acceptEnemies: true
+    }],
+    required: [{ deviceId: 'enemy-plate', value: true }]
+  });
+  const enemies = [
+    { id: 7, type: 'walker', x: 90, y: 0, w: 24, h: 24, dead: false },
+    { id: 8, type: 'flyer', x: 90, y: 0, w: 24, h: 24, dead: true }
+  ];
+  h.puzzles.update(1 / 60, [h.actor], null, enemies);
+  assert.equal(h.puzzles.plateOccupancy.get('enemy-plate').count, 1);
+  assert.equal(h.puzzles.states.get('enemy-plate'), true);
+
+  enemies[0].x = 240;
+  h.puzzles.update(1 / 60, [h.actor], null, enemies);
+  assert.equal(h.puzzles.states.get('enemy-plate'), false);
+});
+
+test('pressure plates can sense authored glowfish and companion creatures', () => {
+  const h = harness({
+    id: 'creature-pressure-sensor-test',
+    devices: [{
+      id: 'creature-plate', type: 'plate', x: 100, y: 12, w: 110, h: 54,
+      acceptPushable: false, acceptCreatures: true, requiredCount: 2
+    }],
+    schools: [{ id: 'glowfish-school', x: 100, y: 12, speed: 40 }],
+    companions: [{
+      id: 'reef-turtle', x: 100, y: 12, speed: 40,
+      bounds: { minX: 0, maxX: 200, minY: 0, maxY: 100 }, tasks: []
+    }],
+    required: [{ deviceId: 'creature-plate', value: true }]
+  });
+  h.puzzles.update(1 / 60, []);
+  assert.equal(h.puzzles.plateOccupancy.get('creature-plate').count, 2);
+  assert.equal(h.puzzles.states.get('creature-plate'), true);
+});
+
+test('pressure plate definitions reject invalid release thresholds and actor filters', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-release-count',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, requiredCount: 2, releaseCount: 3 }]
+  }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-enemy-filter',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, acceptEnemies: 'yes' }]
+  }), /Invalid pressure plate/);
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-creature-filter',
+    devices: [{ id: 'plate', type: 'plate', x: 0, y: 0, acceptCreatures: 1 }]
+  }), /Invalid pressure plate/);
+});
+
+test('ice floes drift, rotate under player push, collide with platforms and persist orientation', () => {
+  const config = {
+    id: 'ice-floe-physics-test',
+    devices: [{ id: 'floe', type: 'move', x: 60, y: 80, positions: 2, pushable: true, w: 58, h: 48,
+      bounds: { minX: 30, maxX: 170, minY: 40, maxY: 140 }, stops: [{ x: 60, y: 80 }, { x: 160, y: 80 }] }],
+    iceFloes: [{ id: 'floe', mass: 1, gravity: 0, buoyancy: 120, drag: 0.2, angularDrag: 0.1,
+      pushForce: 1.5, currentResponse: 1, maxSpeed: 160, recovery: { x: 60, y: 80 } }],
+    currents: [{ x: 0, y: 0, w: 130, h: 130, vx: 80, vy: 0 }],
+    waterVolumes: [{ id: 'basin', x: 0, y: 0, w: 180, h: 140, surfaceY: 40, buoyancy: 120,
+      drag: 0.2, objectIds: ['floe'] }]
+  };
+  const puzzles = new PuzzleSystem(); puzzles.start(config);
+  const player = { x: 55, y: 65, width: 30, height: 24, vx: 120, vy: 0 };
+  puzzles.update(1 / 30, [{ index: 0, player }], null, [], []);
+  const motion = puzzles.iceFloeMotion.get('floe');
+  assert.ok(motion.vx > 0, 'current and player contact accelerate the floe');
+  assert.ok(motion.vy < 0, 'the submerged floe receives upward buoyancy');
+  assert.ok(Math.abs(motion.angle) > 0, 'off-centre player contact adds angular velocity');
+  assert.ok(puzzles.objectPositions.get('floe').x > 60, 'the floe moves continuously rather than snapping between stops');
+  assert.equal(puzzles.states.get('floe'), 0, 'a floe between moorings retains a valid puzzle state');
+  const saved = puzzles.serialize();
+  assert.ok(saved.iceFloeAngles.floe >= 0 && saved.iceFloeAngles.floe < Math.PI * 2);
+  const restored = new PuzzleSystem(); restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.iceFloeMotion.get('floe').angle, saved.iceFloeAngles.floe);
+  assert.equal(restored.iceFloeMotion.get('floe').vx, 0, 'linear velocity is transient on restore');
+  assert.equal(restored.iceFloeMotion.get('floe').angularVelocity, 0, 'angular velocity is transient on restore');
+  const legacy = { ...saved }; delete legacy.iceFloeAngles;
+  assert.equal(restored.restore(legacy), true, 'older saves default floe orientation to zero');
+});
+
+test('ice floes resolve platform contact, stay inside bounds and recover from invalid drift', () => {
+  const config = {
+    id: 'ice-floe-collision-test',
+    devices: [{ id: 'floe', type: 'move', x: 80, y: 60, pushable: true, w: 58, h: 48,
+      bounds: { minX: 30, maxX: 150, minY: 40, maxY: 100 }, stops: [{ x: 80, y: 60 }] }],
+    iceFloes: [{ id: 'floe', gravity: 0, drag: 0, angularDrag: 0, recovery: { x: 80, y: 60 } }]
+  };
+  const puzzles = new PuzzleSystem(); puzzles.start(config);
+  const motion = puzzles.iceFloeMotion.get('floe'); motion.vx = 120; motion.vy = 80;
+  puzzles.update(0.05, [], null, [], [{ x: 110, y: 30, w: 30, h: 100 }]);
+  assert.ok(puzzles.objectPositions.get('floe').x <= 81, 'solid platform blocks horizontal drift');
+  assert.ok(puzzles.objectPositions.get('floe').y >= 40 && puzzles.objectPositions.get('floe').y <= 100);
+  puzzles.objectPositions.get('floe').x = 220; motion.vx = 100;
+  puzzles.update(0.05, [], null, [], []);
+  assert.equal(puzzles.objectPositions.get('floe').x, 80, 'out-of-bounds floes recover to their authored safe position');
+  assert.equal(motion.vx, 0);
+});
+
+test('ice floes separate from one another instead of occupying the same space', () => {
+  const config = {
+    id: 'ice-floe-pair-collision',
+    devices: [
+      { id: 'a', type: 'move', x: 70, y: 70, pushable: true, w: 58, h: 48, bounds: { minX: 20, maxX: 160, minY: 20, maxY: 160 }, stops: [{ x: 70, y: 70 }] },
+      { id: 'b', type: 'move', x: 70, y: 70, pushable: true, w: 58, h: 48, bounds: { minX: 20, maxX: 160, minY: 20, maxY: 160 }, stops: [{ x: 70, y: 70 }] }
+    ],
+    iceFloes: [{ id: 'a', gravity: 0, drag: 0 }, { id: 'b', gravity: 0, drag: 0 }]
+  };
+  const puzzles = new PuzzleSystem(); puzzles.start(config);
+  puzzles.update(1 / 60, [], null, [], []);
+  const a = puzzles.objectPositions.get('a'), b = puzzles.objectPositions.get('b');
+  assert.ok(Math.abs(a.y - b.y) >= 48, 'overlapping floes are separated along their shallowest overlap axis');
+});
+
+test('ice floe definitions and saved orientation reject unknown, duplicate or unbounded data', () => {
+  const base = { id: 'ice-floe-validation', devices: [{ id: 'floe', type: 'move', x: 50, y: 50, pushable: true,
+    bounds: { minX: 0, maxX: 100, minY: 0, maxY: 100 } }] };
+  assert.throws(() => new PuzzleSystem().start({ ...base, iceFloes: [{ id: 'missing' }] }), /Invalid ice floe definition/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, iceFloes: [{ id: 'floe' }, { id: 'floe' }] }), /Invalid ice floe definition/);
+  assert.throws(() => new PuzzleSystem().start({ ...base, iceFloes: [{ id: 'floe', mass: 0 }] }), /Invalid ice floe definition/);
+  const config = { ...base, iceFloes: [{ id: 'floe' }] };
+  const puzzle = new PuzzleSystem(); puzzle.start(config); const snapshot = puzzle.serialize();
+  assert.throws(() => puzzle.validateSnapshot({ ...snapshot, iceFloeAngles: { floe: Math.PI * 2 } }), /Saved ice floe angles/);
+  assert.throws(() => puzzle.validateSnapshot({ ...snapshot, iceFloeAngles: { unknown: 0 } }), /Saved ice floe angles/);
+});
+
+test('dynamic water levels apply bounded buoyancy and persist their surface on save restore', () => {
+  const config = {
+    id: 'water-volume-test',
+    devices: [
+      { id: 'valve', type: 'toggle', x: 900, y: 900 },
+      { id: 'float', type: 'move', x: 110, y: 80, pushable: true, w: 20, h: 20,
+        bounds: { minX: 0, maxX: 180, minY: 0, maxY: 180 }, stops: [{ x: 110, y: 80 }, { x: 110, y: 100 }] }
+    ],
+    waterVolumes: [{
+      id: 'basin', x: 0, y: 0, w: 200, h: 200, surfaceY: 150, activeSurfaceY: 50,
+      transitionSpeed: 500, buoyancy: 150, drag: 1.2, objectIds: ['float'],
+      when: { deviceId: 'valve', value: true }
+    }]
+  };
+  const h = harness(config);
+  h.player.x = 40; h.player.y = 70;
+  h.puzzles.states.set('valve', true);
+  const initialObjectY = h.puzzles.objectPositions.get('float').y;
+  for (let index = 0; index < 8; index += 1) h.puzzles.update(0.05, [h.actor]);
+  assert.equal(h.puzzles.waterSurfaceLevels.get('basin'), 50, 'the authored valve raises the water surface to its bounded target');
+  assert.ok(h.player.vy < 0, 'submerged players receive upward buoyancy');
+  assert.ok(h.puzzles.objectPositions.get('float').y < initialObjectY, 'allowlisted pushables receive buoyancy too');
+
+  const saved = h.puzzles.serialize();
+  assert.equal(saved.waterLevels.basin, 50);
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.waterSurfaceLevels.get('basin'), 50, 'the current water level survives save/restore');
+  assert.equal(restored.objectPositions.get('float').y, saved.objects.float.y);
+});
+
+test('water volume definitions and saved water levels reject out-of-bounds values', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-water', devices: [],
+    waterVolumes: [{ id: 'bad', x: 0, y: 0, w: 100, h: 100, surfaceY: 120 }]
+  }), /Invalid water volume/);
+  const h = harness({
+    id: 'water-snapshot-test', devices: [],
+    waterVolumes: [{ id: 'basin', x: 0, y: 0, w: 100, h: 100, surfaceY: 60 }]
+  });
+  const saved = h.puzzles.serialize();
+  saved.waterLevels.basin = 120;
+  assert.throws(() => h.puzzles.validateSnapshot(saved), /Saved water levels/);
+});
+
+test('continuous pressure fields move players and only allowlisted pressure-reactive objects', () => {
+  assert.throws(() => new PuzzleSystem().start({
+    id: 'invalid-pressure-field', devices: [],
+    pressureFields: [{ id: 'bad-field', x: 0, y: 0, w: 100, h: 100, vx: 80, vy: 0, objectIds: ['missing'] }]
+  }), /Invalid pressure field/);
+  const config = {
+    id: 'pressure-field-test',
+    devices: [
+      { id: 'valve', type: 'toggle', x: 900, y: 900 },
+      { id: 'core', type: 'move', x: 45, y: 12, pushable: true, pressureReactive: true, w: 20, h: 20,
+        bounds: { minX: 0, maxX: 180, minY: 0, maxY: 80 }, stops: [{ x: 45, y: 12 }, { x: 150, y: 12 }] },
+      { id: 'ordinary', type: 'move', x: 45, y: 12, pushable: true, w: 20, h: 20,
+        bounds: { minX: 0, maxX: 180, minY: 0, maxY: 80 }, stops: [{ x: 45, y: 12 }, { x: 150, y: 12 }] }
+    ],
+    pressureFields: [{
+      id: 'gallery-flow', x: 0, y: 0, w: 120, h: 100, vx: 120, vy: -30,
+      objectIds: ['core'], when: { deviceId: 'valve', value: true }
+    }]
+  };
+  const h = harness(config);
+  h.puzzles.states.set('valve', true);
+  const coreBefore = h.puzzles.objectPositions.get('core').x;
+  const ordinaryBefore = h.puzzles.objectPositions.get('ordinary').x;
+  h.puzzles.update(0.05, [h.actor]);
+  assert.ok(h.player.vx > 0 && h.player.vy < 0, 'the bounded pressure vector accelerates players');
+  assert.ok(h.puzzles.objectPositions.get('core').x > coreBefore, 'allowlisted pressure-reactive objects are carried');
+  assert.equal(h.puzzles.objectPositions.get('ordinary').x, ordinaryBefore, 'other pushables are excluded');
+
+  const velocity = h.player.vx;
+  h.puzzles.states.set('valve', false);
+  h.puzzles.update(0.05, [h.actor]);
+  assert.equal(h.player.vx, velocity, 'a sealed field stops adding force immediately');
+});
+
+test('campaign water and pressure field definitions are present only in the authored target rooms', () => {
+  for (const level of [14, 16, 18]) {
+    assert.ok(PUZZLE_LEVELS[level].waterVolumes?.length, `level ${level} authors a bounded water volume`);
+    assert.ok(PUZZLE_LEVELS[level].waterVolumes.every(volume => Number.isFinite(volume.surfaceY) && Number.isFinite(volume.activeSurfaceY)));
+    if (level === 14) assert.equal(PUZZLE_LEVELS[level].pressureFields?.length ?? 0, 0, 'level 14 uses water level and current routing without a pressure jet');
+    else assert.ok(PUZZLE_LEVELS[level].pressureFields?.length, `level ${level} authors sustained pressure fields`);
+  }
 });
 
 test('active current volumes influence swimming physics', () => {
@@ -1258,4 +1774,290 @@ test('surf-enabled currents provide independent flow vectors to both co-op playe
   assert.equal(partner.currentSurfMultiplier, 1, 'leaving the current clears the partner surf bonus');
   assert.equal(h.player.currentFlowX, 120, 'the lead player remains inside the active current');
   assert.equal(h.player.currentSurfMultiplier, 1.28);
+});
+
+
+test('authored gravity wells pull and repel players with bounded acceleration', () => {
+  const make = initial => harness({
+    id: 'player-gravity-test',
+    devices: [{ id: 'rune-anchor', type: 'polarity', x: 100, y: 100, initial }],
+    magneticFields: [{
+      id: 'player-well', controllerDeviceId: 'rune-anchor',
+      x: 100, y: 100, radius: 200, strength: 180,
+      affectsPlayers: true, objectIds: []
+    }]
+  });
+  const attracted = make(1);
+  attracted.player.x = 130; attracted.player.y = 90;
+  attracted.tick();
+  assert.ok(attracted.player.vx < 0, 'attraction accelerates the player toward the rune');
+  assert.ok(attracted.player.vy < 0, 'attraction also acts vertically');
+
+  const repelled = make(2);
+  repelled.player.x = 130; repelled.player.y = 90;
+  repelled.tick();
+  assert.ok(repelled.player.vx > 0, 'repulsion accelerates the player away from the rune');
+  assert.ok(repelled.player.vy > 0, 'repulsion acts vertically as well');
+  assert.ok(Math.abs(repelled.player.vx) <= 300 && Math.abs(repelled.player.vy) <= 260,
+    'gravity acceleration respects the player velocity limits');
+});
+
+test('Nordic campaign levels author player-directed gravity behind their rune and route prerequisites', () => {
+  for (const [level, controller, prerequisite] of [
+    [19, 'fjord-gravity-anchor', 'tide-rune'],
+    [20, 'yggdrasil-gravity-anchor', 'root-current-valve'],
+    [21, 'ragnarok-gravity-anchor', 'root-valve']
+  ]) {
+    const config = PUZZLE_LEVELS[level];
+    assert.ok(config.devices.some(item => item.id === controller && item.type === 'polarity'));
+    const field = config.magneticFields?.find(item => item.affectsPlayers === true && item.controllerDeviceId === controller);
+    assert.ok(field, `level ${level} includes a player-directed gravity well`);
+    assert.deepEqual(field.objectIds, []);
+    assert.equal(field.when.deviceId, prerequisite);
+  }
+});
+
+
+test('thermal fields drive external devices with separate activation and release thresholds', () => {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  const config = {
+    id: 'thermal-hysteresis-test',
+    devices: [{ id: 'frost-relay', type: 'activate', x: 100, y: 100, label: 'Frost relay', external: true }],
+    thermalFields: [{ id: 'frost', x: 0, y: 0, w: 200, h: 200, temperature: -45 }],
+    thermalControls: [{ deviceId: 'frost-relay', mode: 'cold', activateAt: -35, releaseAt: -24 }]
+  };
+  puzzles.start(config);
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('frost-relay'), true);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalThreshold').length, 1);
+  config.thermalFields[0].temperature = -30;
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('frost-relay'), true, 'hysteresis holds state above the release threshold');
+  config.thermalFields[0].temperature = -18;
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('frost-relay'), false);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalThreshold').length, 2);
+});
+
+test('thermal exposure warns after its safe window and clears after leaving and recovering', () => {
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  const config = {
+    id: 'thermal-exposure-test',
+    devices: [],
+    thermalFields: [{ id: 'hot-vent', x: 0, y: 0, w: 120, h: 100, temperature: 60,
+      maxExposureMs: 3000, recoveryMs: 3000 }]
+  };
+  puzzles.start(config);
+  const player = { x: 10, y: 10, width: 20, height: 20 };
+  const actor = { index: 0, player };
+  puzzles.update(3.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalExposure').length, 1);
+  player.x = 200;
+  puzzles.update(3.1, [actor]);
+  assert.equal(events.filter(event => event.name === 'puzzle.thermalRecovered').length, 1);
+});
+
+test('thermal fields and threshold controls reject unsafe or inconsistent definitions', () => {
+  const base = { id: 'invalid-thermal', devices: [] };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, thermalFields: [{ id: 'bad', x: 0, y: 0, w: -1, h: 20, temperature: 20 }]
+  }), /Invalid thermal field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, thermalFields: [{ id: 'bad', x: 0, y: 0, w: 20, h: 20, temperature: 101 }]
+  }), /Invalid thermal field definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, devices: [{ id: 'manual', type: 'activate', x: 0, y: 0 }],
+    thermalControls: [{ deviceId: 'manual', mode: 'heat', activateAt: 40, releaseAt: 30 }]
+  }), /Invalid thermal control definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, devices: [{ id: 'relay', type: 'activate', x: 0, y: 0, external: true }],
+    thermalControls: [{ deviceId: 'relay', mode: 'heat', activateAt: 30, releaseAt: 40 }]
+  }), /Invalid thermal control definition/);
+});
+
+test('thermal threshold outputs persist as device state while exposure timers remain transient', () => {
+  const config = {
+    id: 'thermal-save-test',
+    devices: [{ id: 'heat-relay', type: 'activate', x: 50, y: 50, external: true }],
+    thermalFields: [{ id: 'vent', x: 0, y: 0, w: 100, h: 100, temperature: 55, maxExposureMs: 5000 }],
+    thermalControls: [{ deviceId: 'heat-relay', mode: 'heat', activateAt: 40, releaseAt: 28 }]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.update(1 / 60, []);
+  const snapshot = puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(snapshot), true);
+  assert.equal(restored.states.get('heat-relay'), true);
+  assert.equal(restored.thermalExposure.size, 0, 'transient player exposure does not survive a save');
+});
+
+test('Levels 15 and 17 author bounded thermal routes and hysteretic device outputs', () => {
+  for (const level of [15, 17]) {
+    const config = PUZZLE_LEVELS[level];
+    assert.ok(config.thermalFields?.length, `level ${level} authors thermal fields`);
+    assert.ok(config.thermalControls?.length, `level ${level} authors a thermal threshold output`);
+    const puzzle = new PuzzleSystem();
+    puzzle.start(config);
+    assert.ok(puzzle.thermalFields.length <= 8);
+  }
+});
+
+
+test('Level 17 smoker relay follows the hot plume and releases outside the pulse phase', () => {
+  const puzzle = new PuzzleSystem();
+  puzzle.start(PUZZLE_LEVELS[17]);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), false);
+  puzzle.phaseTimes.set('smoker-pulse', 0);
+  puzzle.update(1 / 60, []);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), true,
+    'the relay activates above its heat threshold inside the hot plume');
+  puzzle.phaseTimes.set('smoker-pulse', 2200);
+  puzzle.update(1 / 60, []);
+  assert.equal(puzzle.states.get('smoker-thermal-relay'), false,
+    'the relay releases when the plume is inactive');
+});
+
+test('thermal exposure clears when its authored field is switched off', () => {
+  const puzzle = new PuzzleSystem();
+  const config = {
+    id: 'thermal-field-shutdown',
+    devices: [{ id: 'vent-switch', type: 'toggle', x: 0, y: 0 }],
+    thermalFields: [{ id: 'vent', x: 0, y: 0, w: 100, h: 100, temperature: 60,
+      maxExposureMs: 3000, when: { deviceId: 'vent-switch', value: true } }]
+  };
+  puzzle.start(config);
+  puzzle.states.set('vent-switch', true);
+  const actor = { index: 0, player: { x: 10, y: 10, width: 20, height: 20 } };
+  puzzle.update(1, [actor]);
+  assert.equal(puzzle.thermalExposure.has('vent:0'), true);
+  puzzle.states.set('vent-switch', false);
+  puzzle.update(1 / 60, [actor]);
+  assert.equal(puzzle.thermalExposure.has('vent:0'), false);
+});
+
+
+test('cooperative puzzle roles require distinct player slots and release when a partner leaves', () => {
+  const config = {
+    id: 'cooperative-role-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'solo', type: 'activate', x: 125, y: 12 },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true, hidden: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      soloFallbackDeviceId: 'solo', outputDeviceId: 'cache'
+    }]
+  };
+  const h = harness(config);
+  h.player.x = 35;
+  const partner = { x: 185, y: 0, width: 30, height: 24 };
+  const partnerActor = { index: 1, player: partner, fall: 0, input: { isDown: () => false } };
+
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'one player cannot occupy both distinct roles');
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'each player occupying their assigned plate activates the shared output');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeGroupActivated').length, 1);
+
+  partnerActor.fall = 500;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'a falling partner no longer occupies a role plate');
+  partnerActor.fall = 0;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'the role challenge reactivates when the partner recovers');
+
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), false, 'removing a co-op slot clears transient role occupancy');
+  assert.equal(h.events.filter(event => event.name === 'puzzle.cooperativeGroupReleased').length, 2);
+
+  partner.x = 185;
+  h.puzzles.update(1 / 60, [h.actor, partnerActor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'rejoining restores the role challenge without stale occupancy');
+});
+
+test('cooperative role groups use a persistent solo fallback only when fewer players are active', () => {
+  const config = {
+    id: 'cooperative-solo-fallback-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, acceptPlayer: true },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, acceptPlayer: true },
+      { id: 'solo', type: 'activate', x: 125, y: 12 },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      soloFallbackDeviceId: 'solo', outputDeviceId: 'cache'
+    }]
+  };
+  const h = harness(config);
+  h.puzzles.states.set('solo', true);
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('cache'), true, 'solo fallback opens the optional shared output');
+  const saved = h.puzzles.serialize();
+
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  restored.restore(saved);
+  assert.equal(restored.states.get('cache'), false, 'role output is transient across restore');
+  restored.update(1 / 60, [h.actor]);
+  assert.equal(restored.states.get('cache'), true, 'the shared fallback switch persists and re-derives the output');
+
+  const partner = { x: 0, y: 0, width: 30, height: 24 };
+  restored.update(1 / 60, [h.actor, { index: 1, player: partner, input: { isDown: () => false } }]);
+  assert.equal(restored.states.get('cache'), false, 'two active players must perform the distinct role challenge');
+});
+
+test('cooperative role group definitions reject duplicate roles and invalid shared outputs', () => {
+  const base = {
+    id: 'invalid-cooperative-role-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, acceptPlayer: true },
+      { id: 'dusk', type: 'plate', x: 200, y: 12, acceptPlayer: true },
+      { id: 'solo', type: 'activate', x: 125, y: 12 },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ]
+  };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base,
+    cooperativeGroups: [{ id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 0 }], outputDeviceId: 'cache' }]
+  }), /Invalid cooperative puzzle role group/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base,
+    cooperativeGroups: [{ id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'missing', playerIndex: 1 }], outputDeviceId: 'cache' }]
+  }), /Invalid cooperative puzzle role group/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base,
+    cooperativeGroups: [{ id: 'duet', roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }], outputDeviceId: 'solo' }]
+  }), /Invalid cooperative puzzle role group/);
+});
+
+
+test('one player cannot satisfy two overlapping cooperative roles by occupying both plates', () => {
+  const h = harness({
+    id: 'cooperative-overlap-role-test',
+    devices: [
+      { id: 'dawn', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'dusk', type: 'plate', x: 50, y: 12, w: 90, h: 48, acceptPlayer: true, acceptPushable: false },
+      { id: 'cache', type: 'activate', x: 300, y: 12, external: true }
+    ],
+    cooperativeGroups: [{
+      id: 'duet',
+      roles: [{ plateId: 'dawn', playerIndex: 0 }, { plateId: 'dusk', playerIndex: 1 }],
+      outputDeviceId: 'cache'
+    }]
+  });
+  h.player.x = 35;
+  h.puzzles.update(1 / 60, [h.actor]);
+  assert.equal(h.puzzles.states.get('dawn'), true);
+  assert.equal(h.puzzles.states.get('dusk'), true);
+  assert.equal(h.puzzles.states.get('cache'), false,
+    'the same slot occupying both role plates cannot impersonate the missing partner');
 });

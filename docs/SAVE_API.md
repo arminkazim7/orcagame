@@ -60,7 +60,7 @@ The portable JSON includes:
 - Active power-up and protection-hit count (including Double Shot firing mode; Double Shot remains active after its shield is consumed)
 - Active checkpoint
 - Next bonus-life threshold and already-awarded thresholds
-- Gameplay snapshot: active world/encounter state and player position/physics/animation fields
+- Gameplay snapshot: active world/encounter state and player position/physics/animation fields. Puzzle snapshots retain movable-object positions and authored ice-floe orientation; floe linear and angular velocities are transient and reset on load.
 
 Pause state is transient and removed from portable saves. Loaded games resume unpaused. Active-world state is serialized by `WorldSystem.serializeState()`, validated through the supplied `validateGameplayState` callback, and restored through the side-effect-free `WorldSystem.restore()` path. Encounter data uses an explicit allow-listed DTO rather than copying arbitrary runtime objects.
 

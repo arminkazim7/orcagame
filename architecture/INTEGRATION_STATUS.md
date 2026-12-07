@@ -29,6 +29,10 @@ The canonical configuration is `src/game-config.js`:
 | Build / delivery | Standalone HTML build and GitHub Actions artifact workflow. | Verify the workflow run for the exact current `main` commit; artifact generation is not browser acceptance. |
 | QA | Repository-level Node tests, syntax checks and standalone build. Runtime frame-error recovery now has a focused regression test. | Run the full suite/build for this branch; performance profiling and browser acceptance are still outstanding. |
 
+## Product feature roadmap
+
+`docs/FEATURE_BACKLOG.md` is the canonical backlog for proposed cross-cutting product features. Its entries remain proposed until their runtime implementation, tests, save/restore, accessible visual and audio feedback, documentation, and browser acceptance are complete. Per-level and per-world puzzle mechanics remain tracked separately in `docs/level-design/MECHANIC_BACKLOG.md`.
+
 ## Verification procedure
 
 Run from `src/`:

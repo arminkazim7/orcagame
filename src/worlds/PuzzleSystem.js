@@ -52,6 +52,14 @@ const validState = (device, value) => {
   return Number.isInteger(value) && value >= 0 && value < limit;
 };
 
+const ECHO_MATERIAL_PROFILES = Object.freeze({
+  stone: Object.freeze({ signature: 'sharp', reflectivity: 0.9, attenuation: 0.08, durationMs: 1050 }),
+  hollow: Object.freeze({ signature: 'ring', reflectivity: 1, attenuation: 0.04, durationMs: 1800 }),
+  absorbing: Object.freeze({ signature: 'damped', reflectivity: 0.52, attenuation: 0.92, durationMs: 850 }),
+  crystal: Object.freeze({ signature: 'faceted', reflectivity: 0.96, attenuation: 0.12, durationMs: 1550 }),
+  soft: Object.freeze({ signature: 'muffled', reflectivity: 0.48, attenuation: 0.38, durationMs: 900 })
+});
+
 function drawMagneticCoil(ctx, polarity, time) {
   const active = polarity === 1 || polarity === 2;
   const color = polarity === 1 ? '#77dfff' : polarity === 2 ? '#ffb36b' : '#9aafbd';
@@ -555,6 +563,9 @@ export class PuzzleSystem {
     this.sequenceProgress = 0;
     this.completed = false;
     this.bossWindowMs = 0;
+    this.bossStationCooldownMs = 0;
+    this.bossStation = null;
+    this.bossStationReady = false;
     this.phaseTimes = new Map();
     this.interactHeld = new Map();
     this.sonarHeld = new Map();
@@ -567,6 +578,18 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.waterObjectVelocities = new Map();
+    this.waterSurfaceLevels = new Map();
+    this.waterVolumes = [];
+    this.pressureFields = [];
+    this.thermalFields = [];
+    this.thermalControls = [];
+    this.thermalExposure = new Map();
+    this.kelpFields = [];
+    this.kelpContacts = new Set();
+    this.iceFloes = [];
+    this.iceFloeById = new Map();
+    this.iceFloeMotion = new Map();
   }
 
   start(config = null) {
@@ -578,11 +601,50 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.waterObjectVelocities = new Map();
+    this.waterSurfaceLevels = new Map();
+    this.iceFloeMotion = new Map();
+    this.thermalExposure = new Map();
+    this.kelpContacts = new Set();
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
     this.objectPositions = new Map(this.devices.filter(item => item.pushable).map(item => [item.id, { x: item.x, y: item.y }]));
-    this.schools = (config?.schools ?? []).map(school => ({ ...school }));
+    const schoolDefinitions = config?.schools ?? [];
+    const schoolIds = new Set();
+    if (!Array.isArray(schoolDefinitions) || schoolDefinitions.length > 4 || schoolDefinitions.some(school => {
+      const invalid = !school || typeof school !== 'object' || typeof school.id !== 'string' || !school.id ||
+        schoolIds.has(school.id) || !Number.isFinite(school.x) || !Number.isFinite(school.y) ||
+        !Number.isFinite(school.speed) || school.speed <= 0 || school.speed > 260 ||
+        (school.route != null && (!Array.isArray(school.route) || school.route.length > 16 ||
+          school.route.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)))) ||
+        (school.routeDevices != null && (!Array.isArray(school.routeDevices) ||
+          school.routeDevices.length > (school.route?.length ?? 0) ||
+          school.routeDevices.some(id => !this.deviceById.has(id)))) ||
+        (school.followPlayerAfterDevice != null && !this.deviceById.has(school.followPlayerAfterDevice)) ||
+        (school.lureDeviceId != null && (!this.deviceById.has(school.lureDeviceId) ||
+          !['activate', 'toggle'].includes(this.deviceById.get(school.lureDeviceId).type))) ||
+        !Number.isFinite(school.lureRadius ?? 900) || (school.lureRadius ?? 900) < 100 || (school.lureRadius ?? 900) > 1800 ||
+        !Number.isFinite(school.lureArrivalRadius ?? 36) || (school.lureArrivalRadius ?? 36) < 12 || (school.lureArrivalRadius ?? 36) > 100 ||
+        !Number.isFinite(school.currentInfluence ?? 0) || (school.currentInfluence ?? 0) < 0 || (school.currentInfluence ?? 0) > 0.75 ||
+        ((school.lureDeviceId != null || (school.currentInfluence ?? 0) > 0) && !school.bounds) ||
+        (school.obstacles != null && (!Array.isArray(school.obstacles) || school.obstacles.length > 16 ||
+          school.obstacles.some(rect => !rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.y) ||
+            !Number.isFinite(rect.w) || rect.w <= 0 || !Number.isFinite(rect.h) || rect.h <= 0))) ||
+        (school.bounds != null && (!['minX','maxX','minY','maxY'].every(key => Number.isFinite(school.bounds[key])) ||
+          school.bounds.minX > school.bounds.maxX || school.bounds.minY > school.bounds.maxY ||
+          school.x < school.bounds.minX || school.x > school.bounds.maxX ||
+          school.y < school.bounds.minY || school.y > school.bounds.maxY)) ||
+        (school.recovery != null && (!Number.isFinite(school.recovery.x) || !Number.isFinite(school.recovery.y) ||
+          (school.bounds && (school.recovery.x < school.bounds.minX || school.recovery.x > school.bounds.maxX ||
+            school.recovery.y < school.bounds.minY || school.recovery.y > school.bounds.maxY))));
+      if (!invalid) schoolIds.add(school.id);
+      return invalid;
+    })) throw new TypeError('Invalid glowfish school definition');
+    this.schools = schoolDefinitions.map(school => ({
+      ...school, lureSatisfied: false,
+      recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y }
+    }));
     const companionIds = new Set();
     const companionDefinitions = config?.companions ?? [];
     if (!Array.isArray(companionDefinitions) || companionDefinitions.length > 4 || companionDefinitions.some(companion => {
@@ -612,26 +674,193 @@ export class PuzzleSystem {
       return invalid;
     })) throw new TypeError('Invalid companion definition');
     this.companions = companionDefinitions.map(companion => ({ ...companion, mode: 'follow', taskIndex: 0, x: companion.x, y: companion.y, recovery: { x: companion.recovery?.x ?? companion.x, y: companion.recovery?.y ?? companion.y } }));
+    const entityGroups = config?.entityGroups ?? [];
+    const entityGroupIds = new Set();
+    if (!Array.isArray(entityGroups) || entityGroups.length > 8 || entityGroups.some(group => {
+      const invalid = !group || typeof group !== 'object' || typeof group.id !== 'string' || !group.id ||
+        entityGroupIds.has(group.id) || !Array.isArray(group.members) || !group.members.length || group.members.length > 16 ||
+        new Set(group.members.map(member => `${member?.type}:${member?.id}`)).size !== group.members.length ||
+        group.members.some(member => {
+          if (!member || !['school', 'companion', 'object'].includes(member.type) || typeof member.id !== 'string' ||
+              !Number.isFinite(member.mass ?? 1) || (member.mass ?? 1) < 0.25 || (member.mass ?? 1) > 4 ||
+              !Number.isFinite(member.drag ?? 0) || (member.drag ?? 0) < 0 || (member.drag ?? 0) > 3) return true;
+          const entity = member.type === 'school' ? this.schools.find(item => item.id === member.id)
+            : member.type === 'companion' ? this.companions.find(item => item.id === member.id)
+              : this.deviceById.get(member.id);
+          if (!entity || (member.type === 'object' && (!entity.pushable || !entity.bounds))) return true;
+          const bounds = entity.bounds;
+          if (!bounds || !['minX', 'maxX', 'minY', 'maxY'].every(key => Number.isFinite(bounds[key])) ||
+              bounds.minX > bounds.maxX || bounds.minY > bounds.maxY) return true;
+          return member.recovery != null && (!Number.isFinite(member.recovery.x) || !Number.isFinite(member.recovery.y) ||
+            member.recovery.x < bounds.minX || member.recovery.x > bounds.maxX ||
+            member.recovery.y < bounds.minY || member.recovery.y > bounds.maxY);
+        });
+      if (!invalid) entityGroupIds.add(group.id);
+      return invalid;
+    })) throw new TypeError('Invalid current entity group definition');
+    this.entityGroups = entityGroups;
+    this.entityGroupById = new Map(entityGroups.map(group => [group.id, group]));
     this.nearbyCompanion = null;
     this.sequenceProgress = 0;
     this.completed = !config;
     this.bossWindowMs = 0;
+    this.bossStationCooldownMs = 0;
+    const bossStation = config?.bossStation;
+    if (bossStation != null && (!bossStation || typeof bossStation !== 'object' ||
+        !Number.isFinite(bossStation.x) || !Number.isFinite(bossStation.y) ||
+        !Number.isFinite(bossStation.radius ?? 112) || (bossStation.radius ?? 112) < 48 || (bossStation.radius ?? 112) > 220 ||
+        !Number.isFinite(bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) ||
+        (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) < 500 || (bossStation.windowMs ?? config?.bossWeakness?.windowMs ?? 1800) > 5000 ||
+        !Number.isFinite(bossStation.cooldownMs ?? 2600) || (bossStation.cooldownMs ?? 2600) < 1000 || (bossStation.cooldownMs ?? 2600) > 12000 ||
+        typeof (bossStation.label ?? 'Guardian station') !== 'string' ||
+        (bossStation.bossId != null && (typeof bossStation.bossId !== 'string' || !bossStation.bossId)) ||
+        (bossStation.safeStates != null && (!Array.isArray(bossStation.safeStates) || !bossStation.safeStates.length || bossStation.safeStates.some(value => !['recovery'].includes(value)))) ||
+        !Number.isFinite(bossStation.minSafeMs ?? 500) || (bossStation.minSafeMs ?? 500) < 250 || (bossStation.minSafeMs ?? 500) > 1500)) {
+      throw new TypeError('Invalid boss station definition');
+    }
+    this.bossStation = bossStation ?? null;
+    this.bossStationReady = false;
     const phases = config?.phases ?? [];
     if (new Set(phases.map(phase => phase.id)).size !== phases.length || phases.some(phase => !phase.id || !Number.isFinite(phase.periodMs) || phase.periodMs <= 0 || !Number.isFinite(phase.activeMs) || phase.activeMs < 0 || phase.activeMs > phase.periodMs || (phase.offsetMs != null && !Number.isFinite(phase.offsetMs)))) {
       throw new TypeError('Invalid puzzle phase definition');
     }
     const currents = config?.currents ?? [];
     if (!Array.isArray(currents) || currents.some(current =>
-      current.surfMultiplier != null &&
-      (!Number.isFinite(current.surfMultiplier) || current.surfMultiplier < 1 ||
-        current.surfMultiplier > 1.4 || Math.hypot(current.vx ?? 0, current.vy ?? 0) <= 0)
+      !current || ![current.x, current.y, current.w, current.h, current.vx ?? 0, current.vy ?? 0].every(Number.isFinite) ||
+      current.w <= 0 || current.h <= 0 || Math.hypot(current.vx ?? 0, current.vy ?? 0) > 320 ||
+      (current.surfMultiplier != null &&
+        (!Number.isFinite(current.surfMultiplier) || current.surfMultiplier < 1 ||
+          current.surfMultiplier > 1.4 || Math.hypot(current.vx ?? 0, current.vy ?? 0) <= 0)) ||
+      (current.entityGroupIds != null && (!Array.isArray(current.entityGroupIds) ||
+        new Set(current.entityGroupIds).size !== current.entityGroupIds.length ||
+        current.entityGroupIds.some(id => !this.entityGroupById.has(id)))) ||
+      (current.exclusionZones != null && (!Array.isArray(current.exclusionZones) || current.exclusionZones.length > 16 ||
+        current.exclusionZones.some(rect => !rect || ![rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) || rect.w <= 0 || rect.h <= 0))) ||
+      (current.entityMaxSpeed != null && (!Number.isFinite(current.entityMaxSpeed) || current.entityMaxSpeed < 10 || current.entityMaxSpeed > 260))
     )) {
-      throw new TypeError('Invalid current surfing definition');
+      throw new TypeError('Invalid current field definition');
     }
+    const deviceById = this.deviceById;
+    const waterVolumes = config?.waterVolumes ?? [];
+    const waterIds = new Set();
+    if (!Array.isArray(waterVolumes) || waterVolumes.length > 8 || waterVolumes.some(volume => {
+      const invalid = !volume || typeof volume !== 'object' || !volume.id || waterIds.has(volume.id) ||
+        ![volume.x, volume.y, volume.w, volume.h, volume.surfaceY].every(Number.isFinite) ||
+        volume.w <= 0 || volume.h <= 0 ||
+        volume.surfaceY < volume.y || volume.surfaceY > volume.y + volume.h ||
+        (volume.activeSurfaceY != null && (!Number.isFinite(volume.activeSurfaceY) || volume.activeSurfaceY < volume.y || volume.activeSurfaceY > volume.y + volume.h)) ||
+        (volume.transitionSpeed != null && (!Number.isFinite(volume.transitionSpeed) || volume.transitionSpeed <= 0 || volume.transitionSpeed > 500)) ||
+        (volume.buoyancy != null && (!Number.isFinite(volume.buoyancy) || volume.buoyancy < 0 || volume.buoyancy > 600)) ||
+        (volume.drag != null && (!Number.isFinite(volume.drag) || volume.drag < 0 || volume.drag > 5)) ||
+        (volume.objectIds != null && (!Array.isArray(volume.objectIds) || new Set(volume.objectIds).size !== volume.objectIds.length || volume.objectIds.some(id => !deviceById.get(id)?.pushable))) ||
+        (volume.when?.deviceId && !deviceById.has(volume.when.deviceId)) ||
+        (volume.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === volume.when.phaseId));
+      if (!invalid) waterIds.add(volume.id);
+      return invalid;
+    })) throw new TypeError('Invalid water volume definition');
+    this.waterVolumes = waterVolumes;
+    this.waterSurfaceLevels = new Map(waterVolumes.map(volume => [volume.id, volume.surfaceY]));
+
+    const iceFloeDefinitions = config?.iceFloes ?? [];
+    const iceFloeIds = new Set();
+    if (!Array.isArray(iceFloeDefinitions) || iceFloeDefinitions.length > 8 || iceFloeDefinitions.some(floe => {
+      const device = floe && this.deviceById.get(floe.id);
+      const invalid = !floe || typeof floe !== 'object' || typeof floe.id !== 'string' || !floe.id ||
+        iceFloeIds.has(floe.id) || !device || device.type !== 'move' || !device.pushable ||
+        !device.bounds || !Number.isFinite(floe.mass ?? 1) || (floe.mass ?? 1) < 0.5 || (floe.mass ?? 1) > 5 ||
+        !Number.isFinite(floe.gravity ?? 90) || (floe.gravity ?? 90) < 0 || (floe.gravity ?? 90) > 300 ||
+        !Number.isFinite(floe.buoyancy ?? 145) || (floe.buoyancy ?? 145) < 0 || (floe.buoyancy ?? 145) > 400 ||
+        !Number.isFinite(floe.drag ?? 1.8) || (floe.drag ?? 1.8) < 0 || (floe.drag ?? 1.8) > 6 ||
+        !Number.isFinite(floe.angularDrag ?? 2.4) || (floe.angularDrag ?? 2.4) < 0 || (floe.angularDrag ?? 2.4) > 8 ||
+        !Number.isFinite(floe.pushForce ?? 1.15) || (floe.pushForce ?? 1.15) < 0 || (floe.pushForce ?? 1.15) > 4 ||
+        !Number.isFinite(floe.currentResponse ?? 0.55) || (floe.currentResponse ?? 0.55) < 0 || (floe.currentResponse ?? 0.55) > 2 ||
+        !Number.isFinite(floe.maxSpeed ?? 150) || (floe.maxSpeed ?? 150) < 10 || (floe.maxSpeed ?? 150) > 260 ||
+        !Number.isFinite(floe.maxAngularSpeed ?? 1.8) || (floe.maxAngularSpeed ?? 1.8) < 0.1 || (floe.maxAngularSpeed ?? 1.8) > 4 ||
+        (floe.recovery != null && (!Number.isFinite(floe.recovery.x) || !Number.isFinite(floe.recovery.y) ||
+          floe.recovery.x < device.bounds.minX || floe.recovery.x > device.bounds.maxX ||
+          floe.recovery.y < device.bounds.minY || floe.recovery.y > device.bounds.maxY));
+      if (!invalid) iceFloeIds.add(floe.id);
+      return invalid;
+    })) throw new TypeError('Invalid ice floe definition');
+    this.iceFloes = iceFloeDefinitions.map(floe => ({ ...floe }));
+    this.iceFloeById = new Map(this.iceFloes.map(floe => [floe.id, floe]));
+    this.iceFloeMotion = new Map(this.iceFloes.map(floe => [floe.id, {
+      vx: 0, vy: 0, angularVelocity: 0, angle: 0
+    }]));
+
+    const kelpFields = config?.kelpFields ?? [];
+    const kelpIds = new Set();
+    if (!Array.isArray(kelpFields) || kelpFields.length > 8 || kelpFields.some(field => {
+      const gate = field?.gate;
+      const invalid = !field || typeof field !== 'object' || typeof field.id !== 'string' || !field.id || kelpIds.has(field.id) ||
+        ![field.x, field.y, field.w, field.h].every(Number.isFinite) || field.w <= 0 || field.h <= 0 ||
+        !Number.isFinite(field.growthRate ?? 0.7) || (field.growthRate ?? 0.7) < 0.05 || (field.growthRate ?? 0.7) > 2 ||
+        !Number.isFinite(field.initialGrowth ?? 0) || (field.initialGrowth ?? 0) < 0 || (field.initialGrowth ?? 0) > 1 ||
+        !Number.isFinite(field.entangleStrength ?? 0.55) || (field.entangleStrength ?? 0.55) < 0 || (field.entangleStrength ?? 0.55) > 1.5 ||
+        !Number.isFinite(field.flowResponse ?? 0.65) || (field.flowResponse ?? 0.65) < 0 || (field.flowResponse ?? 0.65) > 1 ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId)) ||
+        (field.gate != null && (!gate || ![gate.x, gate.y, gate.w, gate.h].every(Number.isFinite) || gate.w <= 0 || gate.h <= 0 ||
+          !Number.isFinite(field.gateThreshold ?? 0.92) || (field.gateThreshold ?? 0.92) < 0.5 || (field.gateThreshold ?? 0.92) > 1));
+      if (!invalid) kelpIds.add(field.id);
+      return invalid;
+    })) throw new TypeError('Invalid kelp field definition');
+    this.kelpFields = kelpFields.map(field => ({
+      ...field, growth: field.initialGrowth ?? 0, flowX: 0, flowY: 0
+    }));
+
+    const pressureFields = config?.pressureFields ?? [];
+    const pressureFieldIds = new Set();
+    if (!Array.isArray(pressureFields) || pressureFields.length > 8 || pressureFields.some(field => {
+      const invalid = !field || typeof field !== 'object' || !field.id || pressureFieldIds.has(field.id) ||
+        ![field.x, field.y, field.w, field.h, field.vx, field.vy].every(Number.isFinite) ||
+        field.w <= 0 || field.h <= 0 || Math.hypot(field.vx, field.vy) > 320 ||
+        (field.strength != null && (!Number.isFinite(field.strength) || field.strength < 0 || field.strength > 2)) ||
+        (field.affectsPlayers != null && typeof field.affectsPlayers !== 'boolean') ||
+        (field.objectIds != null && (!Array.isArray(field.objectIds) || new Set(field.objectIds).size !== field.objectIds.length || field.objectIds.some(id => {
+          const object = deviceById.get(id);
+          return !object?.pushable || object.pressureReactive !== true;
+        }))) ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId));
+      if (!invalid) pressureFieldIds.add(field.id);
+      return invalid;
+    })) throw new TypeError('Invalid pressure field definition');
+    this.pressureFields = pressureFields;
+    const thermalFields = config?.thermalFields ?? [];
+    const thermalIds = new Set();
+    if (!Array.isArray(thermalFields) || thermalFields.length > 8 || thermalFields.some(field => {
+      const invalid = !field || typeof field !== 'object' || typeof field.id !== 'string' || !field.id ||
+        thermalIds.has(field.id) || ![field.x, field.y, field.w, field.h, field.temperature].every(Number.isFinite) ||
+        field.w <= 0 || field.h <= 0 || field.temperature < -100 || field.temperature > 100 ||
+        (field.maxExposureMs != null && (!Number.isFinite(field.maxExposureMs) || field.maxExposureMs < 3000 || field.maxExposureMs > 30000)) ||
+        (field.recoveryMs != null && (!Number.isFinite(field.recoveryMs) || field.recoveryMs < 500 || field.recoveryMs > 15000)) ||
+        (field.label != null && (typeof field.label !== 'string' || field.label.length > 48)) ||
+        (field.when?.deviceId && !deviceById.has(field.when.deviceId)) ||
+        (field.when?.phaseId && !(config?.phases ?? []).some(phase => phase.id === field.when.phaseId));
+      if (!invalid) thermalIds.add(field.id);
+      return invalid;
+    })) throw new TypeError('Invalid thermal field definition');
+    this.thermalFields = thermalFields;
+    const thermalControls = config?.thermalControls ?? [];
+    const thermalControlIds = new Set();
+    if (!Array.isArray(thermalControls) || thermalControls.length > 16 || thermalControls.some(control => {
+      const device = control && deviceById.get(control.deviceId);
+      const invalid = !control || typeof control !== 'object' || !device || !device.external ||
+        !['activate', 'toggle'].includes(device.type) || thermalControlIds.has(control.deviceId) ||
+        !['heat', 'cold'].includes(control.mode) ||
+        !Number.isFinite(control.activateAt) || !Number.isFinite(control.releaseAt) ||
+        (control.mode === 'heat' ? control.releaseAt > control.activateAt : control.releaseAt < control.activateAt) ||
+        Math.abs(control.activateAt) > 100 || Math.abs(control.releaseAt) > 100;
+      if (!invalid) thermalControlIds.add(control.deviceId);
+      return invalid;
+    })) throw new TypeError('Invalid thermal control definition');
+    this.thermalControls = thermalControls;
+
     this.phaseTimes = new Map(phases.map(phase => [phase.id, ((phase.offsetMs ?? 0) % phase.periodMs + phase.periodMs) % phase.periodMs]));
     this.plateOccupancy = new Map();
+    this.platePlayerOccupancy = new Map();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(item => [item.id, 0]));
-    const deviceById = this.deviceById;
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : []);
       if ((plate.linkedObject && plate.linkedObjects) ||
@@ -639,13 +868,45 @@ export class PuzzleSystem {
           new Set(linkedIds).size !== linkedIds.length ||
           linkedIds.some(id => !deviceById.get(id)?.pushable) ||
           (plate.requiredCount != null && (!Number.isInteger(plate.requiredCount) || plate.requiredCount < 1 || plate.requiredCount > 8)) ||
+          (plate.releaseCount != null && (!Number.isInteger(plate.releaseCount) || plate.releaseCount < 1 ||
+            plate.releaseCount > (plate.requiredCount ?? 1))) ||
           (plate.acceptPlayer != null && typeof plate.acceptPlayer !== 'boolean') ||
           (plate.acceptPushable != null && typeof plate.acceptPushable !== 'boolean') ||
+          (plate.acceptEnemies != null && typeof plate.acceptEnemies !== 'boolean') ||
+          (plate.acceptCreatures != null && typeof plate.acceptCreatures !== 'boolean') ||
           (plate.acceptedTags != null && (!Array.isArray(plate.acceptedTags) || plate.acceptedTags.some(tag => typeof tag !== 'string' || !tag))) ||
           (plate.holdMs != null && (!Number.isFinite(plate.holdMs) || plate.holdMs < 0 || plate.holdMs > 10000))) {
         throw new TypeError(`Invalid pressure plate definition: ${plate.id}`);
       }
     }
+
+    const cooperativeGroups = config?.cooperativeGroups ?? [];
+    const cooperativeGroupIds = new Set();
+    const cooperativeOutputIds = new Set();
+    if (!Array.isArray(cooperativeGroups) || cooperativeGroups.length > 8 || cooperativeGroups.some(group => {
+      const roles = group?.roles;
+      const rolePlateIds = Array.isArray(roles) ? roles.map(role => role?.plateId) : [];
+      const roleSlots = Array.isArray(roles) ? roles.map(role => role?.playerIndex) : [];
+      const output = group && deviceById.get(group.outputDeviceId);
+      const fallback = group?.soloFallbackDeviceId ? deviceById.get(group.soloFallbackDeviceId) : null;
+      const invalid = !group || typeof group !== 'object' ||
+        !group.id || cooperativeGroupIds.has(group.id) ||
+        !Array.isArray(roles) || roles.length !== 2 ||
+        new Set(rolePlateIds).size !== roles.length || new Set(roleSlots).size !== roles.length ||
+        roles.some(role => !role || !Number.isInteger(role.playerIndex) || role.playerIndex < 0 || role.playerIndex > 1 ||
+          !deviceById.get(role.plateId) || deviceById.get(role.plateId).type !== 'plate' ||
+          deviceById.get(role.plateId).acceptPlayer === false) ||
+        !output || output.type !== 'activate' || output.external !== true ||
+        cooperativeOutputIds.has(group.outputDeviceId) ||
+        (group.soloFallbackDeviceId != null && (!fallback || !['activate', 'toggle'].includes(fallback.type) || fallback.external === true)) ||
+        group.outputDeviceId === group.soloFallbackDeviceId;
+      if (!invalid) {
+        cooperativeGroupIds.add(group.id);
+        cooperativeOutputIds.add(group.outputDeviceId);
+      }
+      return invalid;
+    })) throw new TypeError('Invalid cooperative puzzle role group');
+    this.cooperativeGroups = cooperativeGroups.map(group => ({ ...group, roles: group.roles.map(role => ({ ...role })) }));
 
     const magneticFields = config?.magneticFields ?? [];
     const fieldIds = new Set();
@@ -658,7 +919,8 @@ export class PuzzleSystem {
         !Number.isFinite(field.x) || !Number.isFinite(field.y) ||
         !Number.isFinite(field.radius) || field.radius <= 0 || field.radius > 2000 ||
         !Number.isFinite(field.strength) || field.strength <= 0 || field.strength > 500 ||
-        !Array.isArray(objectIds) || objectIds.length === 0 ||
+        !Array.isArray(objectIds) || (!objectIds.length && field.affectsPlayers !== true) ||
+        (field.affectsPlayers != null && typeof field.affectsPlayers !== 'boolean') ||
         new Set(objectIds).size !== objectIds.length ||
         objectIds.some(id => {
           const object = deviceById.get(id);
@@ -742,10 +1004,14 @@ export class PuzzleSystem {
     if (!Array.isArray(acousticSurfaces) || acousticSurfaces.length > 64 || acousticSurfaces.some(surface => {
       const invalid = !surface || typeof surface !== 'object' ||
         !surface.id || surfaceIds.has(surface.id) ||
-        !['stone', 'hollow', 'absorbing'].includes(surface.material) ||
+        !Object.hasOwn(ECHO_MATERIAL_PROFILES, surface.material) ||
         !Number.isFinite(surface.x) || !Number.isFinite(surface.y) ||
         !Number.isFinite(surface.w) || surface.w <= 0 ||
-        !Number.isFinite(surface.h) || surface.h <= 0;
+        !Number.isFinite(surface.h) || surface.h <= 0 ||
+        (surface.reflectivity != null && (!Number.isFinite(surface.reflectivity) || surface.reflectivity < 0.1 || surface.reflectivity > 1)) ||
+        (surface.attenuation != null && (!Number.isFinite(surface.attenuation) || surface.attenuation < 0 || surface.attenuation > 0.95)) ||
+        (surface.echoDurationMs != null && (!Number.isFinite(surface.echoDurationMs) || surface.echoDurationMs < 250 || surface.echoDurationMs > 4000)) ||
+        (surface.blocksEcho != null && typeof surface.blocksEcho !== 'boolean');
       if (!invalid) surfaceIds.add(surface.id);
       return invalid;
     })) throw new TypeError('Invalid acoustic surface definition');
@@ -764,7 +1030,7 @@ export class PuzzleSystem {
       if (!invalid) relayIds.add(relay.id);
       return invalid;
     })) throw new TypeError('Invalid echo relay definition');
-    this.echoSurfaces = acousticSurfaces;
+    this.echoSurfaces = acousticSurfaces.map(surface => ({ ...surface }));
     this.echoRelays = echoRelays;
 
     this.interactHeld.clear();
@@ -793,14 +1059,26 @@ export class PuzzleSystem {
     return { solved: required.filter(item => this.states.get(item.deviceId) === item.value).length, total: required.length };
   }
 
-  update(dt, actors = []) {
+  update(dt, actors = [], bossState = null, sensorEnemies = [], collisionRects = []) {
     if (!this.config) return;
     this.bossWindowMs = Math.max(0, this.bossWindowMs - dt * 1000);
+    this.bossStationCooldownMs = Math.max(0, this.bossStationCooldownMs - dt * 1000);
+    const stationSafeStates = this.bossStation?.safeStates ?? ['recovery'];
+    const minSafeMs = this.bossStation?.minSafeMs ?? 500;
+    this.bossStationReady = Boolean(this.completed && this.bossStation && bossState &&
+      stationSafeStates.includes(bossState.state) && bossState.remainingMs >= minSafeMs);
+    if (this.bossWindowMs > 0 && this.bossStation &&
+        (!bossState || !stationSafeStates.includes(bossState.state))) {
+      this.bossWindowMs = 0;
+      this.events?.emit?.('boss.weakpointClosed', { puzzleId: this.config.id, reason: 'combat-state-changed' });
+    }
     for (const phase of this.config.phases ?? []) {
       const elapsed = this.phaseTimes.get(phase.id) ?? 0;
       this.phaseTimes.set(phase.id, (elapsed + dt * 1000) % phase.periodMs);
     }
     this.elapsedMs += dt * 1000;
+    this.#updateThermal(dt, actors);
+    this.#updateKelpFields(dt, actors);
     this.echoTraces = this.echoTraces.map(trace => ({ ...trace, remainingMs: trace.remainingMs - dt * 1000 })).filter(trace => trace.remainingMs > 0);
     for (const item of this.devices) {
       item.revealMs = Math.max(0, item.revealMs - dt * 1000);
@@ -811,9 +1089,10 @@ export class PuzzleSystem {
     for (const actor of actors) {
       const player = actor.player, input = actor.input, index = actor.index ?? 0;
       if (!player || !input) continue;
-      const companion = this.#nearestCompanion(player);
+      const stationCandidate = this.completed && this.bossStation ? this.#bossStationCandidate(player) : null;
+      const companion = stationCandidate ? null : this.#nearestCompanion(player);
       if (companion) this.nearbyCompanion = companion;
-      const candidate = companion ? null : this.#nearest(player);
+      const candidate = stationCandidate ?? (companion ? null : this.#nearest(player));
       if (candidate) {
         const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(candidate));
         const currentD = this.nearby ? distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(this.nearby)) : Infinity;
@@ -821,9 +1100,10 @@ export class PuzzleSystem {
       }
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
       const wasHeld = this.interactHeld.get(index) ?? false;
-      if (!this.completed && held && !wasHeld) {
-        if (companion) this.#commandCompanion(companion, index);
-        else this.#interact(player, actors);
+      if (held && !wasHeld) {
+        if (stationCandidate) this.#activateBossStation(player, index, bossState);
+        else if (companion) this.#commandCompanion(companion, index);
+        else if (!this.completed) this.#interact(player, actors);
       }
       this.interactHeld.set(index, held);
       const sonar = Boolean(input.isDown?.('sonar') ?? input.sonar);
@@ -847,9 +1127,14 @@ export class PuzzleSystem {
     this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
-    this.#applyMagneticFields(dt);
+    this.#applyWaterVolumes(dt, actors);
+    this.#applyPressureFields(dt, actors);
+    this.#applyMagneticFields(dt, actors);
     this.#applyPressureObjectForces(dt);
-    this.#updatePressurePlates(actors, dt);
+    this.#applyWaterObjectForces(dt);
+    this.#updateIceFloes(dt, actors, collisionRects);
+    this.#updatePressurePlates(actors, dt, sensorEnemies);
+    this.#updateCooperativeGroups(actors);
     this.#refreshCompletion(true);
   }
 
@@ -875,6 +1160,49 @@ export class PuzzleSystem {
       if (d <= (this.config.interactionRadius ?? 112) && d < bestDistance) { best = item; bestDistance = d; }
     }
     return best;
+  }
+
+  #bossStationCandidate(player) {
+    const station = this.bossStation;
+    if (!station) return null;
+    const candidate = { id: 'boss-station', x: station.x, y: station.y, label: station.label ?? 'Guardian station' };
+    return distance({ x: player.x, y: player.y, w: player.width, h: player.height }, candidate) <= (station.radius ?? 112) ? candidate : null;
+  }
+
+  #activateBossStation(player, actorIndex, bossState) {
+    const candidate = this.#bossStationCandidate(player);
+    if (!candidate) return false;
+    const station = this.bossStation;
+    const safeStates = station.safeStates ?? ['recovery'];
+    const minSafeMs = station.minSafeMs ?? 500;
+    if (!bossState || (station.bossId && bossState.bossId !== station.bossId) ||
+        !safeStates.includes(bossState.state) || bossState.remainingMs < minSafeMs) {
+      this.events?.emit?.('puzzle.hint', {
+        puzzleId: this.config.id, deviceId: candidate.id,
+        message: 'Wait for the guardian to finish its attack and recover.'
+      });
+      return false;
+    }
+    if (this.bossStationCooldownMs > 0) {
+      this.events?.emit?.('puzzle.hint', {
+        puzzleId: this.config.id, deviceId: candidate.id,
+        message: 'The guardian station is recharging.'
+      });
+      return false;
+    }
+    this.bossWindowMs = Math.min(
+      station.windowMs ?? this.config.bossWeakness?.windowMs ?? 1800,
+      bossState.remainingMs
+    );
+    this.bossStationCooldownMs = station.cooldownMs ?? Math.max(2600, this.bossWindowMs);
+    const payload = {
+      puzzleId: this.config.id, stationId: station.id ?? 'guardian-station',
+      actorIndex, windowMs: this.bossWindowMs,
+      label: this.config.bossWeakness?.label ?? station.label ?? 'Guardian core exposed'
+    };
+    this.events?.emit?.('boss.stationActivated', payload);
+    this.events?.emit?.('boss.weakpointExposed', payload);
+    return true;
   }
 
   #nearestCompanion(player) {
@@ -956,7 +1284,7 @@ export class PuzzleSystem {
       return;
     }
     if (item.pushable) {
-      this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, deviceId: item.id, message: 'Swim into the stone to push it.' });
+      this.events?.emit?.('puzzle.hint', { puzzleId: this.config.id, deviceId: item.id, message: this.iceFloeById.has(item.id) ? 'Swim into the ice floe to push it.' : 'Swim into the stone to push it.' });
       return;
     }
     if (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0)) {
@@ -1039,6 +1367,13 @@ export class PuzzleSystem {
     for (const id of source.objectIds ?? []) {
       const item = this.deviceById.get(id), position = this.objectPositions.get(id);
       if (!item || !position || this.#unmetRequirement(item) || !this.#insidePressureCone(source, position)) continue;
+      const floeMotion = this.iceFloeMotion.get(id);
+      if (floeMotion) {
+        floeMotion.vx = Math.max(-260, Math.min(260, floeMotion.vx + source.direction.x * strength));
+        floeMotion.vy = Math.max(-220, Math.min(220, floeMotion.vy + source.direction.y * strength));
+        affectedObjects += 1;
+        continue;
+      }
       const velocity = this.pressureObjectVelocities.get(id) ?? { x: 0, y: 0 };
       velocity.x = Math.max(-360, Math.min(360, velocity.x + source.direction.x * strength));
       velocity.y = Math.max(-300, Math.min(300, velocity.y + source.direction.y * strength));
@@ -1074,16 +1409,19 @@ export class PuzzleSystem {
     const range = this.config.sonarRange ?? 680;
     let revealed = 0;
     let bossWindowOpened = false;
-    if (this.completed && this.config.bossWeakness) {
+    if (this.completed && this.config.bossWeakness && !this.bossStation) {
       this.bossWindowMs = this.config.bossWeakness.windowMs ?? 1800;
       bossWindowOpened = true;
       this.events?.emit?.('boss.weakpointExposed', { puzzleId: this.config.id, windowMs: this.bossWindowMs, label: this.config.bossWeakness.label ?? 'Weak point exposed' });
     }
     const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
     for (const item of this.devices) {
-      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(item)) > range ||
-          this.#echoBlocked(origin, this.#position(item), null)) continue;
-      item.revealMs = 4200;
+      const target = this.#position(item);
+      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, target) > range ||
+          this.#echoBlocked(origin, target, null)) continue;
+      const transmission = this.#echoAttenuation(origin, target, null);
+      if (transmission < 0.16) continue;
+      item.revealMs = Math.max(item.revealMs ?? 0, 4200 * transmission);
       revealed += 1;
     }
     let echoes = 0, relayed = 0;
@@ -1094,8 +1432,14 @@ export class PuzzleSystem {
       const target = { x: surface.x + surface.w / 2, y: surface.y + surface.h / 2 };
       if (Math.hypot(target.x - origin.x, target.y - origin.y) > range ||
           this.#echoBlocked(origin, target, surface.id)) continue;
-      const signature = surface.material === 'hollow' ? 'ring' : surface.material === 'absorbing' ? 'damped' : 'sharp';
-      this.echoTraces.push({ x1: origin.x, y1: origin.y, x2: target.x, y2: target.y, signature, remainingMs: surface.material === 'hollow' ? 1800 : 1050 });
+      const profile = ECHO_MATERIAL_PROFILES[surface.material];
+      const intensity = (surface.reflectivity ?? profile.reflectivity) * this.#echoAttenuation(origin, target, surface.id);
+      if (intensity < 0.08) continue;
+      const duration = (surface.echoDurationMs ?? profile.durationMs) * Math.max(0.35, intensity);
+      this.echoTraces.push({
+        x1: origin.x, y1: origin.y, x2: target.x, y2: target.y,
+        signature: profile.signature, intensity, remainingMs: duration
+      });
       echoes += 1;
     }
     for (const relay of this.echoRelays ?? []) {
@@ -1103,13 +1447,19 @@ export class PuzzleSystem {
       const relayPosition = this.#position(relayDevice);
       if (Math.hypot(relayPosition.x - origin.x, relayPosition.y - origin.y) > (relay.range ?? range) ||
           this.#echoBlocked(origin, relayPosition, null)) continue;
+      const outbound = this.#echoAttenuation(origin, relayPosition, null);
       for (const receiverId of relay.receiverIds) {
         const receiver = this.deviceById.get(receiverId);
         const target = this.#position(receiver);
         if (Math.hypot(target.x - relayPosition.x, target.y - relayPosition.y) > (relay.range ?? range) ||
             this.#echoBlocked(relayPosition, target, null)) continue;
-        receiver.revealMs = 4200;
-        this.echoTraces.push({ x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y, signature: 'relay', remainingMs: 2200 });
+        const intensity = outbound * this.#echoAttenuation(relayPosition, target, null);
+        if (intensity < 0.16) continue;
+        receiver.revealMs = Math.max(receiver.revealMs ?? 0, 4200 * intensity);
+        this.echoTraces.push({
+          x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y,
+          signature: 'relay', intensity, remainingMs: 2200 * intensity
+        });
         relayed += 1;
       }
     }
@@ -1118,25 +1468,34 @@ export class PuzzleSystem {
   }
 
   #echoBlocked(from, to, targetId = null) {
+    return (this.echoSurfaces ?? []).some(surface => {
+      if (surface.id === targetId) return false;
+      const blocksEcho = surface.blocksEcho ?? surface.material === 'absorbing';
+      return blocksEcho && segmentIntersectsRect(from, to, surface);
+    });
+  }
+
+  #echoAttenuation(from, to, targetId = null) {
+    let transmission = 1;
     for (const surface of this.echoSurfaces ?? []) {
-      if (surface.id === targetId || surface.blocksEcho === false) continue;
-      if (surface.material !== 'absorbing' && surface.blocksEcho !== true) continue;
-      const left = surface.x, right = surface.x + surface.w, top = surface.y, bottom = surface.y + surface.h;
-      const dx = to.x - from.x, dy = to.y - from.y;
-      let t0 = 0, t1 = 1, blocked = false;
-      for (const [p, q] of [[-dx, from.x - left], [dx, right - from.x], [-dy, from.y - top], [dy, bottom - from.y]]) {
-        if (p === 0) { if (q < 0) blocked = true; continue; }
-        const t = q / p;
-        if (p < 0) t0 = Math.max(t0, t);
-        else t1 = Math.min(t1, t);
-      }
-      if (!blocked && t0 <= t1 && t0 <= 1 && t1 >= 0) return true;
+      if (surface.id === targetId || !segmentIntersectsRect(from, to, surface)) continue;
+      const profile = ECHO_MATERIAL_PROFILES[surface.material];
+      const attenuation = surface.attenuation ?? profile.attenuation;
+      transmission *= 1 - attenuation;
+      if (transmission < 0.05) return 0;
     }
-    return false;
+    return Math.max(0, Math.min(1, transmission));
   }
 
   #updateSchools(dt, actors = []) {
+    const stepTime = Math.max(0, Math.min(dt, 0.1));
     for (const school of this.schools) {
+      if (school.bounds && (school.x < school.bounds.minX || school.x > school.bounds.maxX ||
+          school.y < school.bounds.minY || school.y > school.bounds.maxY)) {
+        school.x = school.recovery.x; school.y = school.recovery.y;
+        school.lureSatisfied = false;
+        this.events?.emit?.('puzzle.schoolRecovered', { puzzleId: this.config.id, schoolId: school.id });
+      }
       const followPlayer = school.followPlayerAfterDevice &&
         this.states.get(school.followPlayerAfterDevice) === true;
       let target = null;
@@ -1153,7 +1512,7 @@ export class PuzzleSystem {
         let routeIndex = this.sequenceProgress;
         if (school.routeDevices?.length) {
           const nextDeviceIndex = school.routeDevices.findIndex(deviceId => {
-            const device = this.devices.find(item => item.id === deviceId);
+            const device = this.deviceById.get(deviceId);
             const expected = device && (device.type === 'rotate' || device.type === 'move')
               ? (device.target ?? 1)
               : true;
@@ -1167,15 +1526,58 @@ export class PuzzleSystem {
         school.following = false;
         continue;
       }
+
+      let followingLure = false;
+      if (school.lureDeviceId && !school.lureSatisfied && this.states.get(school.lureDeviceId) === true) {
+        const lure = this.deviceById.get(school.lureDeviceId);
+        const lureTarget = this.#position(lure);
+        if (Math.hypot(lureTarget.x - school.x, lureTarget.y - school.y) <= (school.lureRadius ?? 900)) {
+          if (Math.hypot(lureTarget.x - school.x, lureTarget.y - school.y) <= (school.lureArrivalRadius ?? 36)) {
+            school.lureSatisfied = true;
+            this.events?.emit?.('puzzle.schoolLured', { puzzleId: this.config.id, schoolId: school.id, deviceId: lure.id });
+          } else {
+            target = lureTarget;
+            followingLure = true;
+          }
+        }
+      }
+
+      if (school.bounds) {
+        target = {
+          x: Math.max(school.bounds.minX, Math.min(school.bounds.maxX, target.x)),
+          y: Math.max(school.bounds.minY, Math.min(school.bounds.maxY, target.y))
+        };
+      }
+      target = companionWaypoint(school, target);
       const dx = target.x - school.x, dy = target.y - school.y, length = Math.hypot(dx, dy);
-      const step = (followPlayer ? (school.followSpeed ?? school.speed ?? 210) : (school.speed ?? 115)) * dt;
-      if (length <= step || length < 1) { school.x = target.x; school.y = target.y; }
-      else { school.x += dx / length * step; school.y += dy / length * step; }
+      if (length < 1) continue;
+      const speed = followPlayer ? (school.followSpeed ?? school.speed ?? 210) : (school.speed ?? 115);
+      let vx = dx / length * speed, vy = dy / length * speed;
+      if (!followingLure && (school.currentInfluence ?? 0) > 0) {
+        let currentX = 0, currentY = 0;
+        for (const current of this.config.currents ?? []) {
+          if (!this.#conditionMet(current.when) || school.x < current.x || school.x > current.x + current.w ||
+              school.y < current.y || school.y > current.y + current.h) continue;
+          currentX += current.vx * school.currentInfluence;
+          currentY += current.vy * school.currentInfluence;
+        }
+        const proposed = { x: school.x + (vx + currentX) * stepTime, y: school.y + (vy + currentY) * stepTime };
+        const paddedObstacles = (school.obstacles ?? []).map(rect => ({ x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30 }));
+        const blocked = paddedObstacles.some(rect => segmentIntersectsRect(school, proposed, rect));
+        if (!blocked) { vx += currentX; vy += currentY; }
+      }
+      const maxSpeed = speed * 1.35;
+      const velocityLength = Math.hypot(vx, vy);
+      if (velocityLength > maxSpeed) { vx = vx / velocityLength * maxSpeed; vy = vy / velocityLength * maxSpeed; }
+      const nextX = school.x + vx * stepTime, nextY = school.y + vy * stepTime;
+      school.x = school.bounds ? Math.max(school.bounds.minX, Math.min(school.bounds.maxX, nextX)) : nextX;
+      school.y = school.bounds ? Math.max(school.bounds.minY, Math.min(school.bounds.maxY, nextY)) : nextY;
     }
   }
 
   #moveObjects(dt, actors) {
     for (const item of this.devices.filter(device => device.pushable)) {
+      if (this.iceFloeById.has(item.id)) continue;
       const position = this.objectPositions.get(item.id);
       const width = item.w ?? 48, height = item.h ?? 38;
       for (const actor of actors) {
@@ -1200,7 +1602,9 @@ export class PuzzleSystem {
       const d = Math.hypot(position.x - stop.x, position.y - stop.y);
       if (d <= best) { best = d; nearest = index; }
     });
-    this.states.set(item.id, nearest);
+    if (nearest >= 0) this.states.set(item.id, nearest);
+    else if (this.iceFloeById.has(item.id)) this.states.set(item.id, 0);
+    else this.states.set(item.id, nearest);
   }
 
   #applyCurrents(dt, actors) {
@@ -1230,25 +1634,397 @@ export class PuzzleSystem {
           player.currentSurfMultiplier = Math.max(player.currentSurfMultiplier, current.surfMultiplier);
         }
       }
+      const groupedMembers = current.entityGroupIds?.length
+        ? current.entityGroupIds.flatMap(id => this.entityGroupById.get(id)?.members ?? [])
+        : [];
       for (const item of this.devices.filter(device => device.pushable)) {
-        if (this.#unmetRequirement(item)) continue;
+        if (this.#unmetRequirement(item) || current.entityGroupIds?.length) continue;
         const position = this.objectPositions.get(item.id), width = item.w ?? 48, height = item.h ?? 38;
         const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
           position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
         if (!overlaps) continue;
+        const floeMotion = this.iceFloeMotion.get(item.id);
+        if (floeMotion) {
+          const floe = this.iceFloeById.get(item.id);
+          floeMotion.vx += (current.vx ?? 0) * (floe.currentResponse ?? 0.55) * Math.max(0, Math.min(dt, 0.05));
+          floeMotion.vy += (current.vy ?? 0) * (floe.currentResponse ?? 0.55) * Math.max(0, Math.min(dt, 0.05));
+          continue;
+        }
         const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
         position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x + (current.vx ?? 0) * dt));
         position.y = Math.max(bounds.minY, Math.min(bounds.maxY, position.y + (current.vy ?? 0) * dt));
         this.#syncObjectState(item);
       }
+      for (const member of groupedMembers) {
+        const entity = member.type === 'school' ? this.schools.find(item => item.id === member.id)
+          : member.type === 'companion' ? this.companions.find(item => item.id === member.id)
+            : this.deviceById.get(member.id);
+        if (!entity) continue;
+        const position = member.type === 'object' ? this.objectPositions.get(member.id) : entity;
+        if (!position) continue;
+        const width = member.type === 'object' ? (entity.w ?? 48) : 0;
+        const height = member.type === 'object' ? (entity.h ?? 38) : 0;
+        const overlaps = position.x + width / 2 > current.x && position.x - width / 2 < current.x + current.w &&
+          position.y + height / 2 > current.y && position.y - height / 2 < current.y + current.h;
+        if (!overlaps) continue;
+        const excluded = (current.exclusionZones ?? []).some(rect =>
+          position.x >= rect.x && position.x <= rect.x + rect.w &&
+          position.y >= rect.y && position.y <= rect.y + rect.h);
+        if (excluded) continue;
+        const bounds = entity.bounds;
+        const recovery = member.recovery ?? entity.recovery ?? { x: entity.x, y: entity.y };
+        if (position.x < bounds.minX || position.x > bounds.maxX || position.y < bounds.minY || position.y > bounds.maxY) {
+          position.x = recovery.x; position.y = recovery.y;
+          if (member.type === 'object') this.#syncObjectState(entity);
+          continue;
+        }
+        const mass = member.mass ?? 1, drag = member.drag ?? 0;
+        const damping = 1 / (mass * (1 + drag));
+        const vx = (current.vx ?? 0) * damping, vy = (current.vy ?? 0) * damping;
+        const speed = Math.hypot(vx, vy), maxSpeed = current.entityMaxSpeed ?? 180;
+        const scale = speed > maxSpeed ? maxSpeed / speed : 1;
+        const proposed = { x: position.x + vx * scale * dt, y: position.y + vy * scale * dt };
+        const blocked = (entity.obstacles ?? []).some(rect => segmentIntersectsRect(position, proposed, {
+          x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30
+        }));
+        if (blocked) continue;
+        position.x = Math.max(bounds.minX, Math.min(bounds.maxX, proposed.x));
+        position.y = Math.max(bounds.minY, Math.min(bounds.maxY, proposed.y));
+        if (member.type === 'object') this.#syncObjectState(entity);
+      }
     }
   }
 
-  #applyMagneticFields(dt) {
+  #updateKelpFields(dt, actors = []) {
+    const step = Math.max(0, Math.min(dt, 0.1));
+    const activeContacts = new Set();
+    for (const field of this.kelpFields) {
+      const centreX = field.x + field.w / 2, centreY = field.y + field.h / 2;
+      let flowX = 0, flowY = 0;
+      for (const current of this.config.currents ?? []) {
+        if (!this.#conditionMet(current.when) || centreX < current.x || centreX > current.x + current.w ||
+            centreY < current.y || centreY > current.y + current.h) continue;
+        flowX += current.vx ?? 0; flowY += current.vy ?? 0;
+      }
+      for (const pressure of this.pressureFields ?? []) {
+        if (!this.#conditionMet(pressure.when) || centreX < pressure.x || centreX > pressure.x + pressure.w ||
+            centreY < pressure.y || centreY > pressure.y + pressure.h) continue;
+        flowX += pressure.vx ?? 0; flowY += pressure.vy ?? 0;
+      }
+      const flowMagnitude = Math.hypot(flowX, flowY);
+      if (flowMagnitude > 320) { flowX *= 320 / flowMagnitude; flowY *= 320 / flowMagnitude; }
+      field.flowX = flowX * (field.flowResponse ?? 0.65);
+      field.flowY = flowY * (field.flowResponse ?? 0.65);
+      const target = this.#conditionMet(field.when) ? 1 : 0;
+      const flowBoost = Math.min(0.35, flowMagnitude / 320 * 0.35 * (field.flowResponse ?? 0.65));
+      const rate = (field.growthRate ?? 0.7) * (1 + flowBoost);
+      field.growth = target > field.growth
+        ? Math.min(target, field.growth + rate * step)
+        : Math.max(target, field.growth - rate * step);
+
+      if (field.growth <= 0.05 || (field.entangleStrength ?? 0) <= 0) continue;
+      const grownHeight = field.h * (0.28 + field.growth * 0.72);
+      const grownTop = field.y + field.h - grownHeight;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player || player.x >= field.x + field.w || player.x + player.width <= field.x ||
+            player.y >= field.y + field.h || player.y + player.height <= grownTop) continue;
+        const key = `${field.id}:${actor.index ?? 0}`;
+        activeContacts.add(key);
+        const damping = Math.exp(-(field.entangleStrength ?? 0.55) * field.growth * step);
+        player.vx *= damping;
+        player.vy *= damping;
+        if (!this.kelpContacts.has(key)) this.events?.emit?.('puzzle.kelpEntangled', {
+          puzzleId: this.config.id, fieldId: field.id, playerIndex: actor.index ?? 0, growth: field.growth
+        });
+      }
+    }
+    for (const key of this.kelpContacts) {
+      if (activeContacts.has(key)) continue;
+      const separator = key.lastIndexOf(':');
+      this.events?.emit?.('puzzle.kelpFreed', {
+        puzzleId: this.config.id, fieldId: key.slice(0, separator), playerIndex: Number(key.slice(separator + 1))
+      });
+    }
+    this.kelpContacts = activeContacts;
+  }
+
+  #temperatureAt(x, y) {
+    let temperature = 0;
+    for (const field of this.thermalFields) {
+      if (!this.#conditionMet(field.when) || x < field.x || x > field.x + field.w ||
+          y < field.y || y > field.y + field.h) continue;
+      temperature += field.temperature;
+    }
+    return Math.max(-100, Math.min(100, temperature));
+  }
+
+  #updateThermal(dt, actors = []) {
+    for (const control of this.thermalControls) {
+      const device = this.deviceById.get(control.deviceId);
+      const position = this.#position(device);
+      const temperature = this.#temperatureAt(position.x, position.y);
+      const wasActive = this.states.get(device.id) === true;
+      const active = control.mode === 'heat'
+        ? (wasActive ? temperature >= control.releaseAt : temperature >= control.activateAt)
+        : (wasActive ? temperature <= control.releaseAt : temperature <= control.activateAt);
+      if (active !== wasActive) {
+        this.states.set(device.id, active);
+        this.events?.emit?.('puzzle.thermalThreshold', {
+          puzzleId: this.config.id, deviceId: device.id, active, temperature, mode: control.mode
+        });
+        this.#refreshCompletion(true);
+      }
+    }
+
+    for (const field of this.thermalFields) {
+      if (!this.#conditionMet(field.when)) {
+        for (const key of this.thermalExposure.keys()) if (key.startsWith(`${field.id}:`)) this.thermalExposure.delete(key);
+        continue;
+      }
+      if (field.maxExposureMs == null) continue;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player) continue;
+        const overlaps = player.x < field.x + field.w && player.x + player.width > field.x &&
+          player.y < field.y + field.h && player.y + player.height > field.y;
+        const key = `${field.id}:${actor.index ?? 0}`;
+        const prior = this.thermalExposure.get(key) ?? { elapsedMs: 0, warned: false };
+        if (overlaps) {
+          prior.elapsedMs = Math.min(field.maxExposureMs, prior.elapsedMs + dt * 1000);
+          if (!prior.warned && prior.elapsedMs >= field.maxExposureMs) {
+            prior.warned = true;
+            const warning = {
+              puzzleId: this.config.id, fieldId: field.id, actorIndex: actor.index ?? 0,
+              temperature: field.temperature, message: 'Thermal exposure limit reached — leave the field to recover.'
+            };
+            this.events?.emit?.('puzzle.thermalExposure', warning);
+            this.events?.emit?.('puzzle.hint', warning);
+          }
+          this.thermalExposure.set(key, prior);
+        } else if (prior.elapsedMs > 0) {
+          const recoveryRate = (field.maxExposureMs / (field.recoveryMs ?? 4000)) * dt * 1000;
+          prior.elapsedMs = Math.max(0, prior.elapsedMs - recoveryRate);
+          if (prior.elapsedMs === 0) {
+            if (prior.warned) {
+              const recovery = { puzzleId: this.config.id, fieldId: field.id, actorIndex: actor.index ?? 0,
+                message: 'Thermal exposure recovered.' };
+              this.events?.emit?.('puzzle.thermalRecovered', recovery);
+              this.events?.emit?.('puzzle.hint', recovery);
+            }
+            this.thermalExposure.delete(key);
+          } else this.thermalExposure.set(key, prior);
+        }
+      }
+    }
+  }
+
+  #applyWaterVolumes(dt, actors = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    for (const volume of this.waterVolumes ?? []) {
+      const target = this.#conditionMet(volume.when) && volume.activeSurfaceY != null
+        ? volume.activeSurfaceY : volume.surfaceY;
+      const current = this.waterSurfaceLevels.get(volume.id) ?? volume.surfaceY;
+      const next = current + Math.sign(target - current) * Math.min(Math.abs(target - current), (volume.transitionSpeed ?? 120) * step);
+      this.waterSurfaceLevels.set(volume.id, next);
+      const buoyancy = volume.buoyancy ?? 150;
+      const drag = volume.drag ?? 1.4;
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player || player.x + player.width <= volume.x || player.x >= volume.x + volume.w ||
+            player.y + player.height <= next || player.y >= volume.y + volume.h) continue;
+        const submerged = Math.max(0, Math.min(1, (player.y + player.height - Math.max(player.y, next)) / player.height));
+        if (submerged <= 0) continue;
+        player.vy = Math.max(-260, Math.min(260, player.vy - buoyancy * submerged * step));
+        const damping = Math.exp(-drag * submerged * step);
+        player.vx *= damping;
+        player.vy *= damping;
+      }
+      for (const id of volume.objectIds ?? []) {
+        const item = this.deviceById.get(id), position = this.objectPositions.get(id);
+        if (!item || !position) continue;
+        const width = item.w ?? 48, height = item.h ?? 38;
+        if (position.x + width / 2 <= volume.x || position.x - width / 2 >= volume.x + volume.w ||
+            position.y + height / 2 <= next || position.y - height / 2 >= volume.y + volume.h) continue;
+        const submerged = Math.max(0, Math.min(1, (position.y + height / 2 - Math.max(position.y - height / 2, next)) / height));
+        if (submerged <= 0) continue;
+        const floeMotion = this.iceFloeMotion.get(id);
+        if (floeMotion) {
+          const floe = this.iceFloeById.get(id);
+          floeMotion.vy -= (volume.buoyancy ?? floe.buoyancy ?? 145) * submerged * step;
+          const damping = Math.exp(-(volume.drag ?? floe.drag ?? 1.8) * submerged * step);
+          floeMotion.vx *= damping;
+          floeMotion.vy *= damping;
+          continue;
+        }
+        const velocity = this.waterObjectVelocities.get(id) ?? { x: 0, y: 0 };
+        velocity.y = Math.max(-180, Math.min(180, velocity.y - buoyancy * submerged * step));
+        const damping = Math.exp(-drag * submerged * step);
+        velocity.x *= damping; velocity.y *= damping;
+        this.waterObjectVelocities.set(id, velocity);
+      }
+    }
+  }
+
+  #applyWaterObjectForces(dt) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    for (const [id, velocity] of this.waterObjectVelocities) {
+      const item = this.deviceById.get(id), position = this.objectPositions.get(id);
+      if (this.iceFloeById.has(id)) { this.waterObjectVelocities.delete(id); continue; }
+      if (!item || !position) { this.waterObjectVelocities.delete(id); continue; }
+      const bounds = item.bounds ?? { minX: item.x - 280, maxX: item.x + 420, minY: item.y - 100, maxY: item.y + 100 };
+      const nextX = position.x + velocity.x * step, nextY = position.y + velocity.y * step;
+      position.x = Math.max(bounds.minX, Math.min(bounds.maxX, nextX));
+      position.y = Math.max(bounds.minY, Math.min(bounds.maxY, nextY));
+      velocity.x *= Math.exp(-1.1 * step);
+      velocity.y *= Math.exp(-1.1 * step);
+      if (Math.hypot(velocity.x, velocity.y) < 6 || position.x !== nextX || position.y !== nextY) this.waterObjectVelocities.delete(id);
+      else this.waterObjectVelocities.set(id, velocity);
+      this.#syncObjectState(item);
+    }
+  }
+
+  #updateIceFloes(dt, actors = [], collisionRects = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    if (step <= 0) return;
+    const solids = (collisionRects ?? []).filter(rect =>
+      rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
+    );
+    for (const floe of this.iceFloes) {
+      const item = this.deviceById.get(floe.id), position = this.objectPositions.get(floe.id);
+      const motion = this.iceFloeMotion.get(floe.id);
+      if (!item || !position || !motion) continue;
+      const width = item.w ?? 58, height = item.h ?? 48, bounds = item.bounds;
+      if (position.x < bounds.minX - width || position.x > bounds.maxX + width ||
+          position.y < bounds.minY - height || position.y > bounds.maxY + height) {
+        const recovery = floe.recovery ?? { x: item.x, y: item.y };
+        position.x = recovery.x; position.y = recovery.y;
+        motion.vx = 0; motion.vy = 0; motion.angularVelocity = 0;
+      }
+      for (const actor of actors) {
+        const player = actor.player;
+        if (!player || this.#unmetRequirement(item)) continue;
+        const overlaps = player.x < position.x + width / 2 && player.x + player.width > position.x - width / 2 &&
+          player.y < position.y + height / 2 && player.y + player.height > position.y - height / 2;
+        if (!overlaps) continue;
+        const mass = floe.mass ?? 1, push = floe.pushForce ?? 1.15;
+        motion.vx += Math.max(-240, Math.min(240, player.vx * push / mass)) * step;
+        motion.vy += Math.max(-180, Math.min(180, player.vy * push / mass)) * step;
+        const contactOffset = (player.x + player.width / 2 - position.x) / Math.max(1, width / 2);
+        motion.angularVelocity += Math.max(-1.5, Math.min(1.5, contactOffset * player.vx * push / (mass * 150))) * step;
+      }
+      motion.vy += (floe.gravity ?? 90) * step;
+      const speed = Math.hypot(motion.vx, motion.vy), maxSpeed = floe.maxSpeed ?? 150;
+      if (speed > maxSpeed) { motion.vx *= maxSpeed / speed; motion.vy *= maxSpeed / speed; }
+      motion.angularVelocity = Math.max(-(floe.maxAngularSpeed ?? 1.8), Math.min(floe.maxAngularSpeed ?? 1.8, motion.angularVelocity));
+      motion.vx *= Math.exp(-(floe.drag ?? 1.8) * step);
+      motion.vy *= Math.exp(-(floe.drag ?? 1.8) * step);
+      motion.angularVelocity *= Math.exp(-(floe.angularDrag ?? 2.4) * step);
+
+      const previousX = position.x, previousY = position.y;
+      const nextX = Math.max(bounds.minX, Math.min(bounds.maxX, previousX + motion.vx * step));
+      const nextY = Math.max(bounds.minY, Math.min(bounds.maxY, previousY + motion.vy * step));
+      let resolvedX = nextX;
+      for (const rect of solids) {
+        if (rect.oneWay) continue;
+        const overlap = resolvedX + width / 2 > rect.x && resolvedX - width / 2 < rect.x + rect.w &&
+          previousY + height / 2 > rect.y && previousY - height / 2 < rect.y + rect.h;
+        if (overlap) { resolvedX = previousX; motion.vx *= -0.12; break; }
+      }
+      let resolvedY = nextY;
+      for (const rect of solids) {
+        if (resolvedX + width / 2 <= rect.x || resolvedX - width / 2 >= rect.x + rect.w) continue;
+        const oldBottom = previousY + height / 2, nextBottom = resolvedY + height / 2;
+        const oldTop = previousY - height / 2;
+        if (rect.oneWay) {
+          if (motion.vy > 0 && oldBottom <= rect.y && nextBottom >= rect.y) { resolvedY = rect.y - height / 2; motion.vy = 0; }
+          continue;
+        }
+        if (resolvedY + height / 2 > rect.y && resolvedY - height / 2 < rect.y + rect.h) {
+          if (motion.vy >= 0 && oldBottom <= rect.y + 8) resolvedY = rect.y - height / 2;
+          else if (motion.vy < 0 && oldTop >= rect.y + rect.h - 8) resolvedY = rect.y + rect.h + height / 2;
+          else resolvedY = previousY;
+          motion.vy = 0;
+        }
+      }
+      position.x = resolvedX; position.y = resolvedY;
+      motion.angle = ((motion.angle + motion.angularVelocity * step) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      if (position.x !== nextX) motion.vx = 0;
+      if (position.y !== nextY) motion.vy = 0;
+      this.#syncObjectState(item);
+    }
+    for (let i = 0; i < this.iceFloes.length; i += 1) {
+      const a = this.iceFloes[i], itemA = this.deviceById.get(a.id), posA = this.objectPositions.get(a.id);
+      for (let j = i + 1; j < this.iceFloes.length; j += 1) {
+        const b = this.iceFloes[j], itemB = this.deviceById.get(b.id), posB = this.objectPositions.get(b.id);
+        if (!itemA || !itemB || !posA || !posB) continue;
+        const overlapX = (itemA.w ?? 58) / 2 + (itemB.w ?? 58) / 2 - Math.abs(posB.x - posA.x);
+        const overlapY = (itemA.h ?? 48) / 2 + (itemB.h ?? 48) / 2 - Math.abs(posB.y - posA.y);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        const ma = this.iceFloeMotion.get(a.id), mb = this.iceFloeMotion.get(b.id);
+        if (overlapX < overlapY) {
+          const sign = posB.x >= posA.x ? 1 : -1, correction = overlapX / 2;
+          posA.x -= sign * correction; posB.x += sign * correction;
+          if (ma) ma.vx = 0; if (mb) mb.vx = 0;
+        } else {
+          const sign = posB.y >= posA.y ? 1 : -1, correction = overlapY / 2;
+          posA.y -= sign * correction; posB.y += sign * correction;
+          if (ma) ma.vy = 0; if (mb) mb.vy = 0;
+        }
+        this.#syncObjectState(itemA); this.#syncObjectState(itemB);
+      }
+    }
+  }
+
+  #applyPressureFields(dt, actors = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    for (const field of this.pressureFields ?? []) {
+      if (!this.#conditionMet(field.when)) continue;
+      const strength = field.strength ?? 1;
+      if (field.affectsPlayers !== false) {
+        for (const actor of actors) {
+          const player = actor.player;
+          if (!player || player.x + player.width <= field.x || player.x >= field.x + field.w ||
+              player.y + player.height <= field.y || player.y >= field.y + field.h) continue;
+          player.vx = Math.max(-300, Math.min(300, player.vx + field.vx * strength * step));
+          player.vy = Math.max(-260, Math.min(260, player.vy + field.vy * strength * step));
+        }
+      }
+      for (const id of field.objectIds ?? []) {
+        const item = this.deviceById.get(id), position = this.objectPositions.get(id);
+        if (!item || !position || position.x + (item.w ?? 48) / 2 <= field.x ||
+            position.x - (item.w ?? 48) / 2 >= field.x + field.w ||
+            position.y + (item.h ?? 38) / 2 <= field.y ||
+            position.y - (item.h ?? 38) / 2 >= field.y + field.h) continue;
+        const velocity = this.pressureObjectVelocities.get(id) ?? { x: 0, y: 0 };
+        velocity.x = Math.max(-220, Math.min(220, velocity.x + field.vx * strength * step));
+        velocity.y = Math.max(-220, Math.min(220, velocity.y + field.vy * strength * step));
+        this.pressureObjectVelocities.set(id, velocity);
+      }
+    }
+  }
+
+  #applyMagneticFields(dt, actors = []) {
     for (const field of this.magneticFields ?? []) {
       if (!this.#conditionMet(field.when)) continue;
       const polarity = this.states.get(field.controllerDeviceId);
       if (polarity !== 1 && polarity !== 2) continue;
+
+      if (field.affectsPlayers === true) {
+        for (const actor of actors) {
+          const player = actor.player;
+          if (!player) continue;
+          const dx = field.x - (player.x + player.width / 2);
+          const dy = field.y - (player.y + player.height / 2);
+          const distanceToField = Math.hypot(dx, dy);
+          if (distanceToField <= (field.stopRadius ?? 18) || distanceToField >= field.radius) continue;
+          const falloff = 1 - distanceToField / field.radius;
+          const direction = polarity === 1 ? 1 : -1;
+          const acceleration = field.strength * falloff * dt * direction;
+          player.vx = Math.max(-300, Math.min(300, player.vx + dx / distanceToField * acceleration));
+          player.vy = Math.max(-260, Math.min(260, player.vy + dy / distanceToField * acceleration));
+        }
+      }
 
       for (const id of field.objectIds) {
         const item = this.deviceById.get(id);
@@ -1280,13 +2056,14 @@ export class PuzzleSystem {
     }
   }
 
-  #updatePressurePlates(actors, dt) {
+  #updatePressurePlates(actors, dt, sensorEnemies = []) {
     for (const plate of this.devices.filter(item => item.type === 'plate')) {
       const platePosition = this.#position(plate), width = plate.w ?? 84, height = plate.h ?? 28;
       const left = platePosition.x - width / 2, top = platePosition.y - height / 2;
       const linkedIds = plate.linkedObjects ?? (plate.linkedObject ? [plate.linkedObject] : null);
       const acceptedTags = plate.acceptedTags ? new Set(plate.acceptedTags) : null;
       const occupants = [];
+      const playerIndices = [];
       if (plate.acceptPushable !== false) {
         for (const item of this.devices.filter(device => device.pushable)) {
           if (linkedIds && !linkedIds.includes(item.id)) continue;
@@ -1297,18 +2074,84 @@ export class PuzzleSystem {
         }
       }
       if (plate.acceptPlayer) {
-        actors.forEach(({ player, index = 0 }) => {
-          if (player && player.x < left + width && player.x + player.width > left &&
-              player.y < top + height && player.y + player.height > top) occupants.push(`player:${index}`);
+        actors.forEach(({ player, index = 0, fall }) => {
+          if (player && player.alive !== false && (!Number.isFinite(fall) || fall <= 0) && player.x < left + width && player.x + player.width > left &&
+              player.y < top + height && player.y + player.height > top) {
+            occupants.push(`player:${index}`);
+            playerIndices.push(index);
+          }
         });
       }
+      if (plate.acceptEnemies) {
+        for (const enemy of sensorEnemies) {
+          if (!enemy || enemy.dead || !Number.isFinite(enemy.x) || !Number.isFinite(enemy.y)) continue;
+          const enemyWidth = enemy.w ?? 30, enemyHeight = enemy.h ?? 24;
+          if (enemy.x < left + width && enemy.x + enemyWidth > left &&
+              enemy.y < top + height && enemy.y + enemyHeight > top) occupants.push(`enemy:${enemy.id}`);
+        }
+      }
+      if (plate.acceptCreatures) {
+        for (const creature of this.schools) {
+          const creatureWidth = creature.w ?? 40, creatureHeight = creature.h ?? 28;
+          if (creature.x - creatureWidth / 2 < left + width && creature.x + creatureWidth / 2 > left &&
+              creature.y - creatureHeight / 2 < top + height && creature.y + creatureHeight / 2 > top) {
+            occupants.push(`creature:school:${creature.id}`);
+          }
+        }
+        for (const creature of this.companions) {
+          const creatureWidth = creature.w ?? 34, creatureHeight = creature.h ?? 28;
+          if (creature.x - creatureWidth / 2 < left + width && creature.x + creatureWidth / 2 > left &&
+              creature.y - creatureHeight / 2 < top + height && creature.y + creatureHeight / 2 > top) {
+            occupants.push(`creature:companion:${creature.id}`);
+          }
+        }
+      }
+
       const requiredCount = plate.requiredCount ?? 1;
-      const occupied = occupants.length >= requiredCount;
+      const releaseCount = plate.releaseCount ?? requiredCount;
       const holdMs = plate.holdMs ?? 0;
-      const elapsed = occupied ? Math.min(holdMs, (this.plateHoldTimes.get(plate.id) ?? 0) + dt * 1000) : 0;
+      const wasActive = this.states.get(plate.id) === true;
+      const count = occupants.length;
+      const qualifies = count >= requiredCount;
+      const remainsActive = wasActive && count >= releaseCount;
+      let elapsed = this.plateHoldTimes.get(plate.id) ?? 0;
+      if (wasActive) elapsed = remainsActive ? Math.max(elapsed, holdMs) : 0;
+      else elapsed = qualifies ? Math.min(holdMs, elapsed + dt * 1000) : 0;
+      const active = wasActive ? remainsActive : qualifies && elapsed >= holdMs;
       this.plateHoldTimes.set(plate.id, elapsed);
-      this.plateOccupancy.set(plate.id, { count: occupants.length, required: requiredCount, elapsedMs: elapsed, holdMs });
-      this.states.set(plate.id, occupied && elapsed >= holdMs);
+      this.plateOccupancy.set(plate.id, { count, required: requiredCount, elapsedMs: elapsed, holdMs });
+      this.platePlayerOccupancy.set(plate.id, playerIndices);
+      this.states.set(plate.id, active);
+      if (active !== wasActive) {
+        this.events?.emit?.(active ? 'puzzle.plateActivated' : 'puzzle.plateReleased', {
+          puzzleId: this.config.id, plateId: plate.id, count, requiredCount, releaseCount
+        });
+      }
+    }
+  }
+
+  #updateCooperativeGroups(actors) {
+    const activePlayers = actors.filter(actor => actor.player && actor.player.alive !== false &&
+      (!Number.isFinite(actor.fall) || actor.fall <= 0));
+    for (const group of this.cooperativeGroups) {
+      const soloMode = activePlayers.length < group.roles.length;
+      const rolesSatisfied = group.roles.every(role =>
+        this.states.get(role.plateId) === true &&
+        (this.platePlayerOccupancy.get(role.plateId) ?? []).includes(role.playerIndex));
+      const soloSatisfied = soloMode && Boolean(group.soloFallbackDeviceId) &&
+        this.states.get(group.soloFallbackDeviceId) === true;
+      const active = soloMode ? soloSatisfied : rolesSatisfied;
+      const output = this.deviceById.get(group.outputDeviceId);
+      const wasActive = this.states.get(group.outputDeviceId) === true;
+      this.states.set(group.outputDeviceId, active);
+      if (active !== wasActive) {
+        this.events?.emit?.(active ? 'puzzle.cooperativeGroupActivated' : 'puzzle.cooperativeGroupReleased', {
+          puzzleId: this.config.id, groupId: group.id, outputDeviceId: group.outputDeviceId,
+          mode: soloMode ? 'solo-fallback' : 'cooperative',
+          rolePlateIds: group.roles.map(role => role.plateId)
+        });
+      }
+      if (output) output.revealMs = active ? Math.max(output.revealMs ?? 0, 1200) : 0;
     }
   }
 
@@ -1321,7 +2164,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -1336,6 +2179,33 @@ export class PuzzleSystem {
     if (keys.some(id => !expected.has(id) || !validState(expected.get(id), snapshot.states[id])) ||
         missing.some(id => !expected.get(id).external && !expected.get(id).optionalOnRestore)) {
       throw new TypeError('Saved puzzle devices do not match the active level');
+    }
+    const waterDefinitions = this.waterVolumes ?? [];
+    const waterLevels = snapshot.waterLevels ?? {};
+    const waterLevelKeys = Object.keys(waterLevels);
+    if ((snapshot.waterLevels != null && (typeof snapshot.waterLevels !== 'object' || Array.isArray(snapshot.waterLevels))) ||
+        waterLevelKeys.some(id => !waterDefinitions.some(volume => volume.id === id)) ||
+        waterDefinitions.some(volume => {
+          if (snapshot.waterLevels != null && !Object.hasOwn(waterLevels, volume.id)) return true;
+          const level = waterLevels[volume.id];
+          return level == null ? false : !Number.isFinite(level) || level < volume.y || level > volume.y + volume.h;
+        })) throw new TypeError('Saved water levels do not match the active puzzle');
+    const floeDefinitions = this.iceFloes ?? [];
+    const floeAngles = snapshot.iceFloeAngles ?? {};
+    const floeAngleKeys = Object.keys(floeAngles);
+    if ((snapshot.iceFloeAngles != null && (typeof snapshot.iceFloeAngles !== 'object' || Array.isArray(snapshot.iceFloeAngles) ||
+        floeAngleKeys.length !== floeDefinitions.length || floeAngleKeys.some(id => !floeDefinitions.some(floe => floe.id === id)))) ||
+        (snapshot.iceFloeAngles != null && floeDefinitions.some(floe =>
+          !Number.isFinite(floeAngles[floe.id]) || floeAngles[floe.id] < 0 || floeAngles[floe.id] >= Math.PI * 2))) {
+      throw new TypeError('Saved ice floe angles do not match the active puzzle');
+    }
+    const kelpDefinitions = this.kelpFields ?? [];
+    const kelpGrowth = snapshot.kelpGrowth ?? {};
+    const kelpGrowthKeys = Object.keys(kelpGrowth);
+    if ((snapshot.kelpGrowth != null && (typeof snapshot.kelpGrowth !== 'object' || Array.isArray(snapshot.kelpGrowth) ||
+        kelpGrowthKeys.length !== kelpDefinitions.length || kelpGrowthKeys.some(id => !kelpDefinitions.some(field => field.id === id)))) ||
+        (snapshot.kelpGrowth != null && kelpDefinitions.some(field => !Number.isFinite(kelpGrowth[field.id]) || kelpGrowth[field.id] < 0 || kelpGrowth[field.id] > 1))) {
+      throw new TypeError('Saved kelp growth does not match the active puzzle');
     }
     const phaseDefinitions = this.config.phases ?? [];
     const phaseKeys = Object.keys(snapshot.phases ?? {});
@@ -1371,6 +2241,15 @@ export class PuzzleSystem {
     )) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
     }
+    const schoolData = snapshot.schools ?? [];
+    if (!Array.isArray(schoolData) || schoolData.length > this.schools.length ||
+        schoolData.some(saved => !saved || !this.schools.some(school => school.id === saved.id) ||
+          !Number.isFinite(saved.x) || !Number.isFinite(saved.y) || typeof saved.lureSatisfied !== 'boolean') ||
+        this.schools.some(school => {
+          const saved = schoolData.find(item => item.id === school.id);
+          return saved && school.bounds && (saved.x < school.bounds.minX || saved.x > school.bounds.maxX ||
+            saved.y < school.bounds.minY || saved.y > school.bounds.maxY);
+        })) throw new TypeError('Saved glowfish school states do not match the active level');
     const companionData = snapshot.companions ?? {};
     if (typeof companionData !== 'object' || Array.isArray(companionData) || Object.keys(companionData).some(id => !this.companions.some(companion => companion.id === id)) || this.companions.some(companion => {
       const saved = companionData[companion.id];
@@ -1405,11 +2284,31 @@ export class PuzzleSystem {
       item.id, snapshot.objects?.[item.id] ? { ...snapshot.objects[item.id] } : { x: item.x, y: item.y }
     ]));
     this.phaseTimes = new Map((this.config.phases ?? []).map(phase => [phase.id, snapshot.phases?.[phase.id] ?? phase.offsetMs ?? 0]));
+    this.waterSurfaceLevels = new Map(this.waterVolumes.map(volume => [volume.id, snapshot.waterLevels?.[volume.id] ?? volume.surfaceY]));
+    this.iceFloeMotion = new Map(this.iceFloes.map(floe => [floe.id, {
+      vx: 0, vy: 0, angularVelocity: 0, angle: snapshot.iceFloeAngles?.[floe.id] ?? 0
+    }]));
+    for (const field of this.kelpFields) {
+      field.growth = snapshot.kelpGrowth?.[field.id] ?? field.initialGrowth ?? 0;
+      field.flowX = 0; field.flowY = 0;
+    }
+    this.kelpContacts.clear();
+    this.thermalExposure.clear();
+    this.waterObjectVelocities.clear();
     this.pressureCooldowns.clear();
     this.pressureWarnings.clear();
     this.pressurePulseMs.clear();
     this.pressureObjectVelocities.clear();
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
+    this.platePlayerOccupancy.clear();
+    this.plateOccupancy.clear();
+    for (const group of this.cooperativeGroups) this.states.set(group.outputDeviceId, false);
+    for (const school of this.schools) {
+      const saved = snapshot.schools?.find(item => item.id === school.id);
+      school.x = saved?.x ?? school.recovery.x;
+      school.y = saved?.y ?? school.recovery.y;
+      school.lureSatisfied = saved?.lureSatisfied ?? false;
+    }
     for (const companion of this.companions) {
       const saved = snapshot.companions?.[companion.id];
       companion.x = saved?.x ?? companion.x; companion.y = saved?.y ?? companion.y;
@@ -1419,17 +2318,91 @@ export class PuzzleSystem {
     }
     this.sequenceProgress = snapshot.sequenceProgress;
     this.completed = snapshot.completed;
+    // Boss exposure and station cooldown are encounter-local; saves never restore a free damage window.
+    this.bossWindowMs = 0;
+    this.bossStationCooldownMs = 0;
+    this.bossStationReady = false;
     return true;
   }
 
   render(ctx) {
     if (!this.config) return;
+    if (this.bossStation) {
+      const station = this.bossStation;
+      const ready = this.bossStationReady && this.bossStationCooldownMs <= 0;
+      const active = this.bossWindowMs > 0;
+      const color = active ? '#fff0a8' : ready ? '#8df4d5' : '#9aafbd';
+      ctx.save();
+      ctx.globalAlpha = this.completed ? 0.92 : 0.35;
+      ctx.strokeStyle = color; ctx.fillStyle = 'rgba(8,28,43,.86)'; ctx.lineWidth = 4;
+      ctx.shadowColor = color; ctx.shadowBlur = ready || active ? 18 : 5;
+      ctx.beginPath(); ctx.arc(station.x, station.y, 27, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(station.x - 12, station.y); ctx.lineTo(station.x + 12, station.y);
+      ctx.moveTo(station.x, station.y - 12); ctx.lineTo(station.x, station.y + 12); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(station.label ?? 'GUARDIAN STATION', station.x, station.y - 43);
+      if (this.bossStationCooldownMs > 0) {
+        ctx.globalAlpha = 0.65; ctx.fillStyle = '#172638'; ctx.fillRect(station.x - 22, station.y + 35, 44, 4);
+        ctx.fillStyle = color; ctx.fillRect(station.x - 22, station.y + 35, 44 * (1 - this.bossStationCooldownMs / (station.cooldownMs ?? 2600)), 4);
+      }
+      ctx.shadowBlur = 0; ctx.fillStyle = color; ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(active ? 'CORE EXPOSED' : this.bossStationCooldownMs > 0 ? 'RECHARGING' : ready ? 'READY · INTERACT' : 'WAIT FOR RECOVERY', station.x, station.y + 54);
+      ctx.restore();
+    }
     for (const beam of this.config.beams ?? []) {
       const aligned = this.states.get(beam.deviceId) === beam.target;
       ctx.save(); ctx.globalAlpha = aligned ? 0.95 : 0.22;
       ctx.strokeStyle = aligned ? '#fff4a8' : '#9db7c7'; ctx.lineWidth = aligned ? 5 : 3;
       ctx.shadowColor = '#fff4a8'; ctx.shadowBlur = aligned ? 14 : 0;
       ctx.beginPath(); ctx.moveTo(beam.from.x, beam.from.y); ctx.lineTo(beam.to.x, beam.to.y); ctx.stroke(); ctx.restore();
+    }
+    for (const volume of this.waterVolumes ?? []) {
+      const surfaceY = this.waterSurfaceLevels.get(volume.id) ?? volume.surfaceY;
+      const active = this.#conditionMet(volume.when) && volume.activeSurfaceY != null;
+      const target = active ? volume.activeSurfaceY : volume.surfaceY;
+      const moving = Math.abs(target - surfaceY) > 0.5;
+      ctx.save();
+      ctx.globalAlpha = 0.13; ctx.fillStyle = '#42bfe8';
+      ctx.fillRect(volume.x, surfaceY, volume.w, volume.y + volume.h - surfaceY);
+      ctx.globalAlpha = 0.82; ctx.strokeStyle = '#8deaff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(volume.x, surfaceY); ctx.lineTo(volume.x + volume.w, surfaceY); ctx.stroke();
+      ctx.fillStyle = '#d9f8ff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(moving ? (target < surfaceY ? 'WATER RISING' : 'WATER FALLING') : active ? 'HIGH WATER' : 'LOW WATER', volume.x + volume.w / 2, surfaceY - 10);
+      ctx.restore();
+    }
+    for (const field of this.thermalFields ?? []) {
+      const active = this.#conditionMet(field.when);
+      const hot = field.temperature >= 0;
+      const color = hot ? '#ffb36b' : '#8ddfff';
+      ctx.save();
+      ctx.globalAlpha = active ? 0.16 : 0.045;
+      ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.fillRect(field.x, field.y, field.w, field.h);
+      ctx.globalAlpha = active ? 0.72 : 0.18;
+      ctx.setLineDash([9, 7]); ctx.strokeRect(field.x, field.y, field.w, field.h); ctx.setLineDash([]);
+      ctx.globalAlpha = active ? 0.95 : 0.45;
+      ctx.fillStyle = hot ? '#ffe0bd' : '#d8f5ff';
+      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`${field.label ?? (hot ? 'THERMAL VENT' : 'FROST FIELD')} · ${field.temperature > 0 ? '+' : ''}${field.temperature}°`,
+        field.x + field.w / 2, field.y - 9);
+      ctx.restore();
+    }
+    for (const field of this.pressureFields ?? []) {
+      const active = this.#conditionMet(field.when);
+      const magnitude = Math.hypot(field.vx, field.vy) || 1;
+      const ux = field.vx / magnitude, uy = field.vy / magnitude;
+      ctx.save(); ctx.globalAlpha = active ? 0.48 : 0.1;
+      ctx.fillStyle = 'rgba(255,190,112,.12)'; ctx.strokeStyle = '#ffd18a'; ctx.lineWidth = 2;
+      ctx.fillRect(field.x, field.y, field.w, field.h); ctx.strokeRect(field.x, field.y, field.w, field.h);
+      for (let x = field.x + 55; x < field.x + field.w - 24; x += 125) {
+        const y = field.y + field.h / 2, tipX = x + ux * 34, tipY = y + uy * 34;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tipX, tipY);
+        ctx.lineTo(tipX - ux * 10 - uy * 5, tipY - uy * 10 + ux * 5);
+        ctx.moveTo(tipX, tipY); ctx.lineTo(tipX - ux * 10 + uy * 5, tipY - uy * 10 - ux * 5); ctx.stroke();
+      }
+      ctx.fillStyle = '#fff0d6'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(active ? 'PRESSURE FLOW' : 'PRESSURE SEALED', field.x + field.w / 2, field.y - 8);
+      ctx.restore();
     }
     for (const current of this.config.currents ?? []) {
       const active = this.#conditionMet(current.when);
@@ -1532,6 +2505,34 @@ export class PuzzleSystem {
       ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-25, -8); ctx.lineTo(-25, 8); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#163d38'; ctx.beginPath(); ctx.arc(8, -3, 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
+    for (const field of this.kelpFields) {
+      if (field.growth <= 0.01) continue;
+      const growth = field.growth;
+      const flowMagnitude = Math.hypot(field.flowX ?? 0, field.flowY ?? 0);
+      const lean = Math.max(-0.45, Math.min(0.45,
+        (field.flowX ?? 0) / Math.max(1, flowMagnitude) * Math.min(1, flowMagnitude / 220) * 0.45));
+      ctx.save();
+      ctx.globalAlpha = 0.35 + growth * 0.6;
+      ctx.strokeStyle = '#65cba7'; ctx.fillStyle = '#9be8bd'; ctx.lineWidth = 5;
+      const blades = Math.max(3, Math.min(9, Math.floor(field.w / 24)));
+      for (let index = 0; index < blades; index += 1) {
+        const baseX = field.x + (index + 0.5) * field.w / blades;
+        const baseY = field.y + field.h;
+        const height = field.h * (0.28 + growth * 0.72) * (0.72 + (index % 3) * 0.12);
+        const tipX = baseX + lean * height;
+        const tipY = baseY - height;
+        ctx.beginPath(); ctx.moveTo(baseX, baseY);
+        ctx.quadraticCurveTo(baseX - lean * height * 0.3, baseY - height * 0.58, tipX, tipY);
+        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(tipX, tipY + 9, 5, 11, lean, 0, Math.PI * 2); ctx.fill();
+      }
+      if (field.gate && growth >= (field.gateThreshold ?? 0.92)) {
+        ctx.globalAlpha = 0.75;
+        ctx.strokeStyle = '#b7f1c8'; ctx.lineWidth = 4; ctx.setLineDash([7, 5]);
+        ctx.strokeRect(field.gate.x, field.gate.y, field.gate.w, field.gate.h);
+      }
+      ctx.restore();
+    }
     for (const school of this.schools) {
       ctx.save(); ctx.translate(school.x, school.y); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
       for (let i = 0; i < 5; i++) {
@@ -1597,7 +2598,22 @@ export class PuzzleSystem {
         ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(this.elapsedMs / 180) * 3, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      if (item.type === 'polarity') {
+      if (this.iceFloeById.has(item.id)) {
+        ctx.save();
+        const motion = this.iceFloeMotion.get(item.id);
+        ctx.rotate(motion?.angle ?? 0);
+        const halfW = (item.w ?? 58) / 2, halfH = (item.h ?? 48) / 2;
+        ctx.shadowColor = '#a8edff'; ctx.shadowBlur = active ? 16 : 9;
+        ctx.fillStyle = '#9eddf0'; ctx.strokeStyle = '#e5fbff'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-halfW * 0.78, -halfH); ctx.lineTo(halfW * 0.55, -halfH);
+        ctx.lineTo(halfW, -halfH * 0.18); ctx.lineTo(halfW * 0.72, halfH);
+        ctx.lineTo(-halfW * 0.72, halfH); ctx.lineTo(-halfW, halfH * 0.12);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-halfW * 0.52, -halfH * 0.45); ctx.lineTo(halfW * 0.36, halfH * 0.42); ctx.stroke();
+        ctx.restore();
+      } else if (item.type === 'polarity') {
         drawMagneticCoil(ctx, state, this.elapsedMs);
       } else if (item.magnetic && item.type === 'move') {
         drawMagneticRelic(ctx, active, this.elapsedMs);
@@ -1665,23 +2681,40 @@ export class PuzzleSystem {
       ctx.restore();
     }
     for (const trace of this.echoTraces) {
-      const alpha = Math.min(1, trace.remainingMs / 700);
+      const alpha = Math.min(1, trace.remainingMs / 700) * (trace.intensity ?? 1);
       const color = trace.signature === 'ring' ? '#c7a9ff' :
-        trace.signature === 'damped' ? '#91a2b1' :
+        trace.signature === 'damped' || trace.signature === 'muffled' ? '#91a2b1' :
+        trace.signature === 'faceted' ? '#ffe4a8' :
         trace.signature === 'relay' ? '#8df4d5' : '#a9efff';
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = trace.signature === 'relay' ? 4 : 2;
-      ctx.setLineDash(trace.signature === 'ring' ? [4, 6] : trace.signature === 'damped' ? [2, 7] : []);
+      ctx.lineWidth = trace.signature === 'relay' ? 4 : trace.signature === 'faceted' ? 3 : 2;
+      ctx.setLineDash(
+        trace.signature === 'ring' ? [4, 6] :
+        trace.signature === 'damped' || trace.signature === 'muffled' ? [2, 7] :
+        trace.signature === 'faceted' ? [7, 3, 1, 3] : []
+      );
       ctx.beginPath();
       ctx.moveTo(trace.x1, trace.y1);
       ctx.lineTo(trace.x2, trace.y2);
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(trace.x2, trace.y2, trace.signature === 'ring' ? 13 : 5, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.setLineDash([]);
+      if (trace.signature === 'faceted') {
+        ctx.beginPath();
+        ctx.moveTo(trace.x2, trace.y2 - 9); ctx.lineTo(trace.x2 + 8, trace.y2);
+        ctx.lineTo(trace.x2, trace.y2 + 9); ctx.lineTo(trace.x2 - 8, trace.y2);
+        ctx.closePath(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(trace.x2 - 4, trace.y2); ctx.lineTo(trace.x2 + 4, trace.y2); ctx.stroke();
+      } else if (trace.signature === 'muffled') {
+        ctx.beginPath(); ctx.arc(trace.x2, trace.y2, 7, -Math.PI * 0.7, Math.PI * 0.7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(trace.x2, trace.y2, 12, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(trace.x2, trace.y2, trace.signature === 'ring' ? 13 : trace.signature === 'relay' ? 8 : 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
     if (this.nearbyCompanion) {

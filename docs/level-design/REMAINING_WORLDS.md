@@ -17,13 +17,14 @@
 **World fantasy:** A living maze of towering kelp, root arches, drifting spores and hidden clearings. The player learns to read growth patterns and redirect gentle water movement. Move from sunlit green-gold shallows to deep emerald cathedral spaces.
 
 **World vocabulary:** kelp gates, spore pods, root anchors, seed clusters, gentle currents and sonar-readable growth patterns.
-**Combined mechanic set — existing mechanics plus proposed addition**
+**Combined mechanic set — shipped systems plus optional P3 expansion**
 
-- **Existing:** kelp gates and root arches; spore pods and ordered spore-bell sequences; root anchors and movable seed stones; gentle, valve/fan-controlled currents; sonar-readable growth patterns; scripted glowfish routes and linked root cradles.
-- **New addition — Creature Cooperation (proposed, not implemented):** befriend selected wildlife and issue simple commands: follow, wait/hold position, and interact. Each companion species has one legible role, such as a small fish reaching a narrow switch, a turtle helping move a seed stone, or a fast creature briefly distracting a patrol. Puzzle schools remain distinct from commandable companions.
-- **How they combine:** companions help reach root switches and operate spore mechanisms while the player redirects currents, opens kelp gates and positions seed stones. Companions should never be required for ordinary movement or be vulnerable to permanent loss.
-- **Level rollout:** Level 10 introduces one friendly creature and a safe follow/hold interaction; Level 11 combines a companion command with the ordered spore bells and current routing; Level 12 uses two complementary creature roles in an optional root route and a fair Kelp Guardian station opportunity.
-- **Required implementation changes:** add a companion entity/state machine, small command vocabulary, species capability data, follow/hold/interact behaviours, simple obstacle avoidance and safe recovery; add interaction prompts, animation/audio feedback and co-op ownership rules; define persistence for befriended companions and last-safe positions; test command interruption, path recovery, enemy separation, save/restore and solo fallback.
+- **Existing:** root arches and static environmental gates; spore pods and ordered spore-bell sequences; root anchors and movable seed stones; gentle, valve/fan-controlled currents; sonar-readable growth patterns; scripted glowfish routes and linked root cradles.
+- **Implemented — Creature Cooperation:** selected companions support follow, wait and assist commands, authored task allowlists, co-op ownership, bounded obstacle-aware navigation, safe recovery and save/restore. Companion assistance is optional and the required campaign route remains solo-solvable.
+- **P3 addition — Kelp Growth and Entanglement (in progress):** bounded condition-driven growth/retraction, soft player slowdown rather than a hard snare, current-responsive frond sway/growth and a dynamic root gate that waits for clear player/spawn space before becoming solid. The Level 10 advanced remix authors a retractable gate and a second current-fed tangle; this is a local plant-field system, not full vegetation or rigid-body physics.
+- **How they combine:** companions can assist with root switches and spore mechanisms while players redirect currents, retract grown kelp gates and swim through soft tangles. Neither companion assistance nor kelp contact may create an unavoidable solo/co-op lock.
+- **Level rollout:** Level 10 introduces the companion controls and optional kelp remix; Level 11 combines companion commands with ordered spore bells and current routing; Level 12 uses optional creature assistance in a root route and the Kelp Guardian station encounter.
+- **Remaining acceptance:** execute focused/full test, check and build suites for the new kelp fields, then verify growth readability, gate timing, movement slowdown and two-player safety in a browser playthrough.
 
 
 ### Level 10 — Tangled Forest
@@ -37,9 +38,9 @@
 
 **Optional secret:** Follow a faint spore trail against the main current to a collectible behind a root curtain.
 
-**Hazards and recovery:** One slow patrol enemy in the outer clearing. The current guides but never traps the player. Switches persist and the fan can be re-aimed.
+**Hazards and recovery:** One slow patrol enemy in the outer clearing. The current guides but never traps the player. Kelp tangles apply a capped slowdown rather than immobilizing the player; a grown root gate becomes solid only after the gate area is clear and retracts before it can trap an occupant. Switches persist and the fan can be re-aimed.
 
-**Runtime fit:** Implementable with activate/rotate devices, conditional current zones and persistent requirements. Actual kelp growth animation and physical gate movement are presentation work; collision must not depend on unimplemented plant growth.
+**Runtime fit:** Activate/rotate devices, conditional currents and persistent requirements are implemented. The optional kelp remix uses the generic `kelpFields` runtime with saved growth stages, current-responsive fronds, soft entanglement and collision-safe dynamic gates. Browser/co-op acceptance and tuning remain outstanding.
 
 ### Level 11 — Spore Gardens
 **Role:** Combine ordered interactions with route-reading and a deliberate exploration loop.
@@ -69,7 +70,7 @@
 
 **Hazards and recovery:** Keep branches mostly enemy-free. The seed stone has a return route and authored stops. Boss attacks need clear telegraphs and safe swim lanes.
 
-**Runtime fit:** Implementable with currents, sequences, step-position weights and a generic bossWeakness definition. Full plant growth, root entanglement physics and boss station phases are backlog items.
+**Runtime fit:** The optional Level 10 remix now uses condition-driven kelp growth/retraction, a collision-safe root gate and a current-responsive soft-entanglement patch. Growth stages are saved and validated; plant contact never hard-locks player movement. Boss station interaction is implemented separately; broader boss attack-phase tuning remains an acceptance task.
 
 ## World 5 — Arctic Ice Shelf
 
@@ -113,7 +114,7 @@
 
 **Hazards and recovery:** Use slow, predictable current changes and broad swim lanes. Floes need authored bounds and recovery stops; do not require free-form rigid-body stacking.
 
-**Runtime fit:** Implemented as three independent step-position objects, three exact `linkedObject` pressure plates and three separately gated current lanes. The runtime already supports object identity, bounds, authored stops and save/restore; natural ice drift, collision and momentum remain backlog items.
+**Runtime fit:** Implemented as three independent, data-authored ice floes with bounded linear/angular motion, current and player impulses, basin buoyancy/drag, platform and floe collision, recovery bounds and persisted orientation. Three exact `linkedObject` moorings and separately gated current lanes preserve the original objective; rotational art uses conservative axis-aligned collision bounds.
 
 ### Level 15 — Aurora Vault
 **Role:** Combine reflection, sonar discovery and multi-step environmental state as the world capstone.
@@ -216,7 +217,7 @@
 
 **Hazards and recovery:** Wrong-order activation produces a distinct low chime and resets only the sequence. The clue remains visible and the player can retry immediately.
 
-**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate mirror and a traced ray that must light the fjord prism. Symbols remain environmental art; no separate rune-matching UI is required.
+**Runtime fit:** Implemented with an ordered three-rune sequence, a sonar-revealed final rune, a rotatable gate mirror and a traced ray that must light the fjord prism. The optional side passage now authors stone, crystal, soft-silt and absorbing basalt sonar surfaces; each material has a distinct bounded return, attenuation and non-colour trace cue. Symbols remain environmental art; no separate rune-matching UI is required.
 
 ### Level 20 — Roots of Yggdrasil
 **Role:** Combine spatial object placement with rune observation and interdependent chambers.
@@ -242,11 +243,11 @@
 
 **Puzzle chain:** sonar-reveal and complete the three fjord runes in order → open the World Root valve and let the anchor settle into its linked cradle → align the sanctum wheel until its reflected ray lights the sanctum prism → sonar-reveal and activate the aurora seal → the three emblems light, the gate opens and the Frost Jötunn awakens → use the established sonar weak-point window during the encounter.
 
-**Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber.
+**Optional secret:** A fourth seal fragment hidden behind a non-required beam alignment unlocks a collectible chamber. The optional sanctum duet cache asks player slot 0 to hold the dawn rune while slot 1 holds the dusk rune; when fewer than two players are active, a shared solo-release switch provides the same cache access without blocking campaign progression.
 
 **Hazards and recovery:** Combine familiar hazards but introduce no new mandatory mechanic. Give the player a safe read of each branch before mixing them. Each seal persists independently and boss retry skips completed branches.
 
-**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. A bespoke multi-phase Jötunn fight or boss station transitions remain backlog items.
+**Runtime fit:** Implemented with an ordered rune sequence, a bounded pushable root anchor and linked cradle, two sonar-revealed devices, a traced sanctum wheel and external prism receiver, and the timed sonar weak-point window. The optional duet cache uses distinct player-role plates with a persistent solo fallback; its occupancy is transient and safely recalculated after reconnect or restore. A bespoke multi-phase Jötunn fight remains a backlog item.
 
 ## Campaign pacing and reuse
 
