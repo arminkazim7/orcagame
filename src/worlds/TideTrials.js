@@ -164,8 +164,8 @@ function createPuzzleForTier(tier, realm, variant) {
     puzzle.id = 'tide-trial-resonance-sequence'; puzzle.title = 'Answer the Resonance';
     puzzle.sequence = ['low-resonator', 'high-resonator'];
     puzzle.devices = [
-      { id: 'low-resonator', type: 'toggle', x: x(230), y: 350, label: 'Low resonator' },
-      { id: 'high-resonator', type: 'toggle', x: x(480), y: 350, label: 'High resonator' },
+      { id: 'low-resonator', type: 'activate', x: x(230), y: 350, label: 'Low resonator' },
+      { id: 'high-resonator', type: 'activate', x: x(480), y: 350, label: 'High resonator' },
       { id: 'tide-gate', type: 'activate', x: x(730), y: 350, label: 'Tide gate', requiresSequence: true }
     ];
     puzzle.required = [
