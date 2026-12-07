@@ -62,13 +62,14 @@ These features have runtime implementations and regression coverage. They remain
 | F-02 | Adaptive level song | P1 | S–M | [all 21 campaign levels and seven Echo Trials #92](https://github.com/arminkazim7/orcagame/pull/92) | Automated verification and browser audio acceptance |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | [implementation #51–#53](https://github.com/testuserforme123777-byte/orcagame/pull/53) | Automated verification and Levels 7–9 browser/accessibility/co-op acceptance |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59) | Automated verification and browser/save-load/content acceptance |
+| F-07 | Tide Trials (generated daily puzzles) | P3 | L | Authored solver [#95](https://github.com/arminkazim7/orcagame/pull/95); deterministic UTC daily templates, three tiers, layout/solution validation, share codes and playable menu/runtime integration in this implementation | Automated test/check/build, authored-catalogue solver run and browser/co-op acceptance |
 
 ---
 ---
 
 ## Implemented feature details
 
-The detailed implementation notes below document the four entries in the implemented section above. Their status remains verification pending.
+The detailed implementation notes below document the five entries in the implemented section above. Their status remains verification pending.
 
 ### F-01 Orca Voice (call and response)
 
