@@ -363,6 +363,60 @@ test('sonar reveals hidden devices only within pulse range', () => {
 });
 
 
+test('sonar material profiles produce distinct non-colour signatures and bounded echo traces', () => {
+  const cases = [
+    ['stone', 'sharp'],
+    ['hollow', 'ring'],
+    ['absorbing', 'damped'],
+    ['crystal', 'faceted'],
+    ['soft', 'muffled']
+  ];
+  for (const [material, signature] of cases) {
+    const h = harness({
+      id: `sonar-${material}-test`, sonarRange: 180, devices: [],
+      echoSurfaces: [{ id: 'surface', x: 60, y: 0, w: 20, h: 24, material }]
+    });
+    h.controls.sonar = true; h.tick();
+    const trace = h.puzzles.echoTraces.find(item => item.signature === signature);
+    assert.ok(trace, `${material} should emit its ${signature} signature`);
+    assert.ok(trace.intensity > 0 && trace.intensity <= 1);
+    assert.ok(trace.remainingMs > 0 && trace.remainingMs <= 4000);
+  }
+});
+
+test('partial acoustic attenuation shortens hidden reveals while absorbing walls occlude sonar', () => {
+  const attenuated = harness({
+    id: 'sonar-attenuation-test', sonarRange: 180,
+    devices: [{ id: 'hidden', type: 'activate', x: 100, y: 12, hidden: true }],
+    echoSurfaces: [{ id: 'soft-bank', x: 42, y: 0, w: 14, h: 24, material: 'soft' }]
+  });
+  attenuated.controls.sonar = true; attenuated.tick();
+  const revealMs = attenuated.puzzles.devices.find(item => item.id === 'hidden').revealMs;
+  assert.ok(revealMs > 0 && revealMs < 4200, 'a soft material attenuates but does not block the hidden-device reveal');
+
+  const blocked = harness({
+    id: 'sonar-occlusion-test', sonarRange: 180,
+    devices: [{ id: 'hidden', type: 'activate', x: 100, y: 12, hidden: true }],
+    echoSurfaces: [{ id: 'basalt-wall', x: 42, y: 0, w: 14, h: 24, material: 'absorbing' }]
+  });
+  blocked.controls.sonar = true; blocked.tick();
+  assert.equal(blocked.puzzles.devices.find(item => item.id === 'hidden').revealMs, 0,
+    'an absorbing wall fully occludes the hidden device');
+});
+
+test('acoustic surface definitions reject invalid profiles and unbounded response overrides', () => {
+  for (const surface of [
+    { id: 'unknown', x: 0, y: 0, w: 10, h: 10, material: 'unknown' },
+    { id: 'reflectivity', x: 0, y: 0, w: 10, h: 10, material: 'stone', reflectivity: 1.1 },
+    { id: 'attenuation', x: 0, y: 0, w: 10, h: 10, material: 'stone', attenuation: 0.96 },
+    { id: 'duration', x: 0, y: 0, w: 10, h: 10, material: 'stone', echoDurationMs: 4001 },
+    { id: 'blocking', x: 0, y: 0, w: 10, h: 10, material: 'soft', blocksEcho: 'yes' }
+  ]) {
+    assert.throws(() => new PuzzleSystem().start({ id: 'invalid-acoustic-surface', devices: [], echoSurfaces: [surface] }),
+      /Invalid acoustic surface/);
+  }
+});
+
 test('pushable weights respond to player movement and update their target state', () => {
   const h = harness({
     id: 'push-test',
