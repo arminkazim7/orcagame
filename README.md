@@ -108,7 +108,7 @@ The campaign introduces mechanics gradually and then combines them in later leve
 - **Objects and light:** move marked puzzle objects, use linked cradles, rotate mirrors and follow the beam to its receiver.
 - **Sonar and echoes:** pulse sonar to reveal hidden devices and geometry; compare echo responses and use marked relays.
 - **Sequences and environmental routing:** observe visual clues, activate runes or bells in order, and redirect currents or vent lanes.
-- **Gravity wells in the bonus campaign:** interact with a rune anchor to cycle its state: **○ dormant**, **+ attract**, or **− repel**. Select the polarity shown for the marked target. Bonus-stage fields affect only their assigned puzzle object and remain inactive until the stage's prerequisite is met.
+- **Gravity wells in Nordic Realms and the bonus campaign:** interact with a rune anchor to cycle its state: **○ dormant**, **+ attract**, or **− repel**. In Levels 19–21, gated fields pull or repel the orca and route only their marked root weights; in bonus stages, fields move only their assigned puzzle object. Select the polarity shown for the target. Fields remain inactive until their authored prerequisite is met, and solid platforms still block gravity-driven objects.
 
 If a mechanism does not respond, look for a nearby clue, a missing prerequisite or a linked object that has not reached its marked cradle. Puzzle progress is designed to be readable from changes in the environment.
 
