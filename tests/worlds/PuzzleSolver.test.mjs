@@ -8,7 +8,7 @@ import {
 } from '../../src/worlds/puzzle-data.js';
 import { createLevel, createBonusLevel, createFinalLevel } from '../../src/worlds/levels.js';
 
-test('solver finds and replays a shortest dependency-ordered device plan', () => {
+test('solver finds and replays a dependency-ordered device plan', () => {
   const config = {
     id: 'solver-linear-dependencies',
     devices: [
@@ -135,6 +135,56 @@ test('solver distinguishes a genuinely unreachable objective from a search-limit
   const result = solvePuzzle(config, { maxStates: 20 });
   assert.equal(result.solved, false);
   assert.equal(result.reason, 'no-solution');
+});
+
+test('solver activates Seedshot devices with a simulated projectile hit', () => {
+  const config = {
+    id: 'solver-seedshot',
+    devices: [{ id: 'shootable-bud', type: 'activate', x: 120, y: 80, shootable: true, temporaryMs: 1200 }],
+    required: [{ deviceId: 'shootable-bud', value: true }]
+  };
+  const result = solvePuzzle(config);
+  assert.equal(result.solved, true);
+  assert.deepEqual(result.actions, [{ type: 'seedshot', deviceId: 'shootable-bud' }]);
+});
+
+test('solver emits the configured Orca Voice call for resonant listeners', () => {
+  const config = {
+    id: 'solver-whistle-listener',
+    devices: [{
+      id: 'resonant-door', type: 'activate', x: 160, y: 90,
+      listensTo: ['whistle'], callRadius: 180, cooldownMs: 900
+    }],
+    required: [{ deviceId: 'resonant-door', value: true }]
+  };
+  const result = solvePuzzle(config);
+  assert.equal(result.solved, true);
+  assert.deepEqual(result.actions, [{ type: 'call', deviceId: 'resonant-door', call: 'whistle' }]);
+});
+
+test('solver satisfies a player-occupied pressure plate and its hold timer', () => {
+  const config = {
+    id: 'solver-stand-plate',
+    devices: [{
+      id: 'pressure-plate', type: 'plate', x: 140, y: 100, w: 80, h: 48,
+      acceptPlayer: true, acceptPushable: false, holdMs: 250
+    }],
+    required: [{ deviceId: 'pressure-plate', value: true }]
+  };
+  const result = solvePuzzle(config);
+  assert.equal(result.solved, true);
+  assert.deepEqual(result.actions, [{ type: 'stand', deviceId: 'pressure-plate' }]);
+});
+
+test('solver reports a search limit separately from an unsolvable puzzle', () => {
+  const config = {
+    id: 'solver-search-limit',
+    devices: [{ id: 'switch', type: 'toggle', x: 100, y: 100 }],
+    required: [{ deviceId: 'switch', value: true }]
+  };
+  const result = solvePuzzle(config, { maxStates: 1 });
+  assert.equal(result.solved, false);
+  assert.equal(result.reason, 'search-limit');
 });
 
 test('solver proves the authored campaign, Echo Trials and Convergence puzzle states', t => {
