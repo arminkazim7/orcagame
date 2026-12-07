@@ -227,3 +227,12 @@ test('Expedition Journal clarifies that adventure realms are not species habitat
   assert.match(root.innerHTML, /real species may naturally live in different habitats/);
   runtime.dispose();
 });
+
+
+test('Expedition Journal displays the audited Gray snapper record', () => {
+  const { root, runtime, ui } = fixture();
+  runtime.profile.journalSpecies = ['reef-snapper'];
+  ui.showJournal();
+  assert.match(root.innerHTML, /Gray snapper/);
+  runtime.dispose();
+});
