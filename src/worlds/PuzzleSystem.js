@@ -655,7 +655,6 @@ export class PuzzleSystem {
     this.kelpContacts = new Set();
     this.callWhistleHeld.clear();
     this.callPulseHeld.clear();
-    this.callPulseHeld.clear();
     this.callCooldowns.clear();
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
