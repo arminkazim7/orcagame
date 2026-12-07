@@ -100,7 +100,7 @@ export class WorldSystem {
     this.puzzleActors.length = 0;
     this.combatPlayers.length = 0;
     for (const slot of this.slots) {
-      this.puzzleActors.push({ index: slot.index, player: slot.player, input: slot.input });
+      this.puzzleActors.push({ index: slot.index, player: slot.player, input: slot.input, get fall() { return slot.fall; } });
       this.combatPlayers.push(slot.combatant);
     }
   }
