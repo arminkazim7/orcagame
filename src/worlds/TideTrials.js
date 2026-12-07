@@ -116,11 +116,17 @@ export function validateTideTrialLayout(config, layout) {
     errors.push('Sequence must contain unique known device IDs');
   }
   for (const device of config.devices) {
+    if (device.requiresDevices != null && (!Array.isArray(device.requiresDevices) ||
+        device.requiresDevices.length > 12 ||
+        device.requiresDevices.some(requirement => !requirement || !ids.has(requirement.deviceId)))) {
+      errors.push('Device ' + device.id + ' has an invalid prerequisite reference');
+    }
     if (device.type === 'plate') {
       const linked = device.linkedObjects ?? (device.linkedObject ? [device.linkedObject] : []);
       if (!Array.isArray(linked) || linked.some(id => !ids.has(id))) errors.push('Plate ' + device.id + ' links to an unknown object');
     }
   }
+  if (errors.length) return { valid: false, errors };
   for (let i = 0; i < config.devices.length; i += 1) {
     for (let j = i + 1; j < config.devices.length; j += 1) {
       const a = config.devices[i], b = config.devices[j];
