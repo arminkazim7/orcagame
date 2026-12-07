@@ -2,7 +2,9 @@
 
 This is the canonical backlog for mechanics proposed by the remaining-world design pass and future campaign expansion. This file tracks both proposed mechanics and implementation status. **Implemented (verification pending)** means the runtime slice and focused regression coverage exist, but full-suite/build and browser acceptance are not yet recorded. Reserve **Done** for verified, accepted mechanics. A level may depend on an item only after the mechanic has a tested runtime implementation and its design brief is updated to match shipped behaviour.
 
-## Prioritised roadmap
+## Implemented mechanics (verification pending)
+
+Every row in this section has a runtime implementation and focused regression coverage. Full automated test/check/build execution and/or browser acceptance remain outstanding, so none is marked Done.
 
 | Priority | Mechanic | Player-facing value | First candidate use | Dependencies and acceptance criteria |
 |---|---|---|---|---|
@@ -25,6 +27,19 @@ This is the canonical backlog for mechanics proposed by the remaining-world desi
 | Implemented (verification pending) | Ice floe rigid-body / buoyancy model | Lets floating ice drift, collide, rotate and settle naturally | Optional advanced Level 14 | Implemented three opt-in floes with bounded linear/angular motion, player/current impulses, water-volume buoyancy and drag, solid-platform and floe-to-floe collision, authored recovery bounds, orientation snapshots and transient velocity reset. Pending focused/full test, check and build execution plus browser/co-op tuning; rotated artwork currently uses axis-aligned collision bounds |
 | Implemented (verification pending) | Sonar material / echo signatures | Gives different materials and spaces distinct sonar responses for richer navigation puzzles | Optional Trench/Nordic secrets | Implemented five bounded material profiles (stone, hollow, absorbing, crystal, soft), cumulative path attenuation, absorption/occlusion, strength-scaled hidden-device and relay reveals, and non-colour line/endpoint cues. Level 19 authors an optional Nordic material study route. Regression coverage added for profile identity, attenuation, occlusion, validation and authored data. Pending focused/full test, check and build execution plus browser/co-op readability and reveal-timing acceptance |
 | Implemented (verification pending) | Cooperative puzzle roles | Makes two-player play meaningfully collaborative without making solo progression impossible | Optional Level 21 sanctum duet cache | Implemented distinct player-slot role plates, shared output state/events, solo fallback when fewer active slots are available, persistent fallback switch state and transient occupancy reset/recalculation on restore or partner removal/rejoin. Level 21 authors an optional dawn/dusk duet cache outside required completion. Dedicated regression and level-authoring tests added. Pending focused/full test, check and build execution plus browser/co-op reconnect/revive acceptance |
+
+## Proposed mechanic roadmap
+
+These per-world mechanics were present in the feature design appendix but were not yet represented as active rows in this mechanic backlog. They are now tracked here so future work has a clear owner, first slice and acceptance target. Seedshot (W-1) is already implemented above and is not duplicated.
+
+| ID | Mechanic | Player-facing value | First candidate use | Dependencies and acceptance criteria |
+|---|---|---|---|---|
+| W-2 | Sentinel beams | Statue eyes cast harmful beams; pushable relics block light and mirrors redirect beams onto sentry sensors | Optional Sunken Ruins route | Extends dynamic light tracing/occlusion. Add authored beam hazards, shadow blocking and sensor routing; ensure clear telegraphs, safe recovery and solo/co-op fairness. |
+| W-3 | Bioluminescence | Lantern-radius light, glowfish and glow-spore shots reveal dark routes while unlit hazards remain faintly legible | Optional Deep Sea Trench secret | Distinct from sonar/echo navigation. Add bounded light sources and visibility rules with non-colour cues; test overlapping light, occlusion, performance and accessibility. |
+| W-4 | Anchor and slingshot | Hold a kelp stalk to resist a surge, then release to be flung with the flow | Optional Kelp Forest route | Distinct from creature cooperation. Add data-authored anchor points, bounded attachment/launch forces and recovery; test current interaction, collision, co-op independence and save/restore policy. |
+| W-5 | Breath / survival zones | Air meter under ice with breathing holes and a generous warning/grace period | Arctic Ice Shelf | Cross-links to F-05 The Surface. Design a reusable per-player survival-zone primitive; test air refill/drain, co-op independence, safe recovery and save migration before mandatory use. |
+| W-6 | Crush depth and pressure domes | Deep bands become hazardous unless the player is inside powered protective domes | Hadal Depths | Share the survival-zone primitive with W-5 and avoid duplicating pressure-field logic. Test dome boundaries, transitions, warning/grace, co-op and recovery. |
+| W-7 | Norn's Shade | Record a short movement/interaction trace; a shade replays it and can hold plates | Optional Nordic Realms secret | Complements but is not implemented by cooperative role plates. Define bounded deterministic recording/playback, actor allowlisting, plate semantics and solo-safe reset; test replay limits, save/restore and co-op interactions. |
 
 ## Additional expansion concepts
 
