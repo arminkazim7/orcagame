@@ -15,6 +15,12 @@ This document describes the puzzle systems used by campaign levels 1–21 and th
 
 Interactions, sonar pulses and all three Orca Voice calls trigger on a per-player key-down edge. Seedshot uses the existing projectile control; it does not add a separate button. Whistle uses C / Numpad *, low pulse uses V / Numpad +, and contact call uses B / Numpad −. All three calls are also available on the touch-control bar. In Anemone Gardens, whistle temporarily attracts the nearest in-range glowfish school to the caller; after the short call window, the school resumes its authored route. Low pulse briefly displaces nearby flyer, clownfish, angelfish and lanternfish enemies away from the caller without damage; larger enemies and bosses are unaffected. Contact call rallies nearby companions to follow the caller and produces a partner response in co-op. Data-authored Orca Voice harmony gates require two distinct players to emit the configured two different calls within the gate's bounded window; an authored solo fallback device opens the same optional output when only one player is active.
 
+## Ecosystem puzzle slice: Anemone Gardens
+
+Anemone Gardens includes an optional glowfish grotto route. After the school completes its authored garden route, its final waypoint leads to a creature-only pressure plate. A nearby whistle temporarily attracts the school to the caller; when that short call window ends, the school resumes its data-authored route. The plate latches after the school occupies it, opening the upper grotto gate without requiring a second player or changing campaign completion requirements. The hidden cache beyond the gate is optional and can be found with sonar.
+
+This first F-06 slice reuses the existing school, whistle, route, pressure-plate and gate primitives. It adds no persistent creature state: school position and call-follow time reset with the level, while the latched plate uses the existing puzzle snapshot rules. Broader predator/prey interactions and additional attractor/repeller behaviours remain future F-06 work.
+
 ## Runtime architecture
 
 - `src/worlds/puzzle-data.js` defines per-level devices, required states, sequences, currents, light paths and scripted creature routes.
