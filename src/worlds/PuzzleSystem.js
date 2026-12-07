@@ -609,6 +609,7 @@ export class PuzzleSystem {
     this.sonarHeld = new Map();
     this.callWhistleHeld = new Map();
     this.callPulseHeld = new Map();
+    this.callContactHeld = new Map();
     this.callCooldowns = new Map();
     this.callResponseCooldowns = new Map();
     this.callWaves = [];
@@ -655,6 +656,7 @@ export class PuzzleSystem {
     this.kelpContacts = new Set();
     this.callWhistleHeld.clear();
     this.callPulseHeld.clear();
+    this.callContactHeld.clear();
     this.callCooldowns.clear();
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
@@ -1204,12 +1206,16 @@ export class PuzzleSystem {
       this.sonarHeld.set(index, sonar);
       const whistle = Boolean(input.isDown?.('callWhistle') ?? input.callWhistle);
       const whistleWasHeld = this.callWhistleHeld.get(index) ?? false;
-      if (whistle && !whistleWasHeld) this.#emitPlayerCall(player, 'whistle', index);
+      if (whistle && !whistleWasHeld) this.#emitPlayerCall(player, 'whistle', index, actors);
       this.callWhistleHeld.set(index, whistle);
       const pulse = Boolean(input.isDown?.('callPulse') ?? input.callPulse);
       const pulseWasHeld = this.callPulseHeld.get(index) ?? false;
-      if (pulse && !pulseWasHeld) this.#emitPlayerCall(player, 'pulse', index);
+      if (pulse && !pulseWasHeld) this.#emitPlayerCall(player, 'pulse', index, actors);
       this.callPulseHeld.set(index, pulse);
+      const contact = Boolean(input.isDown?.('callContact') ?? input.callContact);
+      const contactWasHeld = this.callContactHeld.get(index) ?? false;
+      if (contact && !contactWasHeld) this.#emitPlayerCall(player, 'contact', index, actors);
+      this.callContactHeld.set(index, contact);
     }
     for (const [id, remaining] of this.pressureWarnings) {
       const next = remaining - dt * 1000;
@@ -1257,7 +1263,7 @@ export class PuzzleSystem {
     }
   }
 
-  #emitPlayerCall(player, call, actorIndex) {
+  #emitPlayerCall(player, call, actorIndex, actors = []) {
     if (this.callCooldowns.has(actorIndex)) return false;
     this.callCooldowns.set(actorIndex, 560);
     const origin = {
@@ -1272,6 +1278,37 @@ export class PuzzleSystem {
     this.events?.emit?.('player.call', {
       playerIndex: actorIndex, call, x: origin.x, y: origin.y
     });
+
+    if (call === 'contact') {
+      const rallyRadius = 900;
+      let rallied = 0;
+      for (const companion of this.companions) {
+        if (Math.hypot(companion.x - origin.x, companion.y - origin.y) > rallyRadius) continue;
+        companion.mode = 'follow';
+        companion.ownerIndex = actorIndex;
+        companion.taskIndex = 0;
+        rallied += 1;
+        this.events?.emit?.('puzzle.companionCommand', {
+          puzzleId: this.config.id, companionId: companion.id, mode: 'follow', actorIndex, source: 'contact'
+        });
+      }
+      const partner = actors.find(actor => actor?.player && actor.index !== actorIndex);
+      if (partner) {
+        const partnerX = partner.player.x + partner.player.width / 2;
+        const partnerY = partner.player.y + partner.player.height / 2;
+        const distanceToPartner = Math.hypot(partnerX - origin.x, partnerY - origin.y);
+        if (distanceToPartner <= rallyRadius) {
+          if (this.callWaves.length >= 16) this.callWaves.shift();
+          this.callWaves.push({ x: partnerX, y: partnerY, call: 'contact-response', playerIndex: partner.index, remainingMs: 620, durationMs: 620 });
+          this.events?.emit?.('player.callHeard', {
+            puzzleId: this.config.id, fromPlayerIndex: actorIndex, playerIndex: partner.index,
+            x: partnerX, y: partnerY, distance: distanceToPartner
+          });
+        }
+      }
+      this.events?.emit?.('player.contactRally', { puzzleId: this.config.id, playerIndex: actorIndex, x: origin.x, y: origin.y, companions: rallied });
+      return true;
+    }
 
     let target = null;
     let targetDistance = Infinity;
@@ -2609,22 +2646,24 @@ export class PuzzleSystem {
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - progress);
       const isPulse = wave.call === 'pulse';
-      ctx.strokeStyle = isPulse ? '#ffd78a' : '#c9f4ff';
-      ctx.shadowColor = isPulse ? '#ffc66e' : '#a4eaff';
+      const isContact = wave.call === 'contact' || wave.call === 'contact-response';
+      ctx.strokeStyle = isPulse ? '#ffd78a' : isContact ? '#b9f4cf' : '#c9f4ff';
+      ctx.shadowColor = isPulse ? '#ffc66e' : isContact ? '#9dffc2' : '#a4eaff';
       ctx.shadowBlur = 12;
-      ctx.lineWidth = isPulse ? 4 : 2.5;
-      ctx.setLineDash(isPulse ? [] : [6, 5]);
-      for (const scale of (isPulse ? [1] : [1, 0.7])) {
+      ctx.lineWidth = isPulse ? 4 : isContact ? 3 : 2.5;
+      ctx.setLineDash(isPulse ? [] : isContact ? [2, 7] : [6, 5]);
+      for (const scale of (isPulse || isContact ? [1] : [1, 0.7])) {
         ctx.beginPath();
         ctx.arc(wave.x, wave.y, radius * scale, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.setLineDash([]);
       ctx.shadowBlur = 0;
-      ctx.fillStyle = isPulse ? '#fff0cc' : '#e7fbff';
+      ctx.fillStyle = isPulse ? '#fff0cc' : isContact ? '#e2ffed' : '#e7fbff';
       ctx.font = 'bold 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(isPulse ? 'LOW PULSE' : 'WHISTLE', wave.x, wave.y - radius - 8);
+      const caption = wave.call === 'contact-response' ? 'POD RESPONSE' : isContact ? 'CONTACT CALL' : isPulse ? 'LOW PULSE' : 'WHISTLE';
+      ctx.fillText(caption, wave.x, wave.y - radius - 8);
       ctx.restore();
     }
     if (this.bossStation) {
