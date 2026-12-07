@@ -37,8 +37,9 @@ Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo
 | Swim down | S | ↓ |
 | Shoot | F | Enter |
 | Whistle call | C | Numpad * |
+| Low-pulse call | V | Numpad + |
 
-Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. The same interaction action is used for switches, rune anchors and other marked devices. A whistle emits an expanding double ring; in Level 2, after waking the blue anemone, whistle near the optional garden crystal to make it resonate. The on-screen touch controls include **WHISTLE**.
+Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. The same interaction action is used for switches, rune anchors and other marked devices. Whistle emits an expanding double ring; low pulse emits a single, heavier ring. In Level 2, after waking the blue anemone, whistle near the optional garden crystal to make it resonate. The on-screen touch controls include **WHISTLE** and **LOW PULSE**.
 
 ### Two-player co-op
 
