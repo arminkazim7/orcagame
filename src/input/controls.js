@@ -1,23 +1,23 @@
 /** Player controls: the shared controller object and the keyboard layouts for one or two players. */
-export const CONTROL_NAMES = ['left', 'right', 'jump', 'down', 'shoot', 'interact', 'sonar', 'callWhistle', 'dropThrough'];
-export const CONTROL_ALIASES = { ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 'left', ArrowRight: 'right', KeyD: 'right', d: 'right', D: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', w: 'jump', W: 'jump', ArrowDown: 'down', KeyS: 'down', s: 'down', S: 'down', KeyX: 'shoot', KeyF: 'shoot', x: 'shoot', X: 'shoot', f: 'shoot', F: 'shoot', KeyE: 'interact', e: 'interact', E: 'interact', KeyQ: 'sonar', q: 'sonar', Q: 'sonar', KeyC: 'callWhistle', c: 'callWhistle', C: 'callWhistle', NumpadMultiply: 'callWhistle', Numpad0: 'interact', NumpadDecimal: 'sonar' };
+export const CONTROL_NAMES = ['left', 'right', 'jump', 'down', 'shoot', 'interact', 'sonar', 'callWhistle', 'callPulse', 'dropThrough'];
+export const CONTROL_ALIASES = { ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 'left', ArrowRight: 'right', KeyD: 'right', d: 'right', D: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', w: 'jump', W: 'jump', ArrowDown: 'down', KeyS: 'down', s: 'down', S: 'down', KeyX: 'shoot', KeyF: 'shoot', x: 'shoot', X: 'shoot', f: 'shoot', F: 'shoot', KeyE: 'interact', e: 'interact', E: 'interact', KeyQ: 'sonar', q: 'sonar', Q: 'sonar', KeyC: 'callWhistle', c: 'callWhistle', C: 'callWhistle', NumpadMultiply: 'callWhistle', KeyV: 'callPulse', v: 'callPulse', V: 'callPulse', NumpadAdd: 'callPulse', Numpad0: 'interact', NumpadDecimal: 'sonar' };
 
 /** One player: arrows and WASD both work. */
-export const SOLO_KEYS = Object.freeze({ ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down', KeyX: 'shoot', KeyF: 'shoot', KeyE: 'interact', KeyQ: 'sonar', KeyC: 'callWhistle' });
+export const SOLO_KEYS = Object.freeze({ ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down', KeyX: 'shoot', KeyF: 'shoot', KeyE: 'interact', KeyQ: 'sonar', KeyC: 'callWhistle', KeyV: 'callPulse' });
 /** Two players share the keyboard: player 1 on the left hand, player 2 on the arrows. */
 export const COOP_KEYS = Object.freeze([
-  Object.freeze({ KeyA: 'left', KeyD: 'right', KeyW: 'jump', Space: 'jump', KeyS: 'down', KeyF: 'shoot', KeyX: 'shoot', KeyE: 'interact', KeyQ: 'sonar', KeyC: 'callWhistle' }),
-  Object.freeze({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', Enter: 'shoot', NumpadEnter: 'shoot', Slash: 'shoot', Numpad0: 'interact', NumpadDecimal: 'sonar', NumpadMultiply: 'callWhistle' })
+  Object.freeze({ KeyA: 'left', KeyD: 'right', KeyW: 'jump', Space: 'jump', KeyS: 'down', KeyF: 'shoot', KeyX: 'shoot', KeyE: 'interact', KeyQ: 'sonar', KeyC: 'callWhistle', KeyV: 'callPulse' }),
+  Object.freeze({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', Enter: 'shoot', NumpadEnter: 'shoot', Slash: 'shoot', Numpad0: 'interact', NumpadDecimal: 'sonar', NumpadMultiply: 'callWhistle', NumpadAdd: 'callPulse' })
 ]);
 /** Keys the game must stop the browser from acting on (scrolling, quick-find, activating buttons). */
-export const PREVENT_DEFAULT_CODES = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'NumpadEnter', 'Slash', 'Numpad0', 'NumpadDecimal', 'KeyC', 'NumpadMultiply']);
+export const PREVENT_DEFAULT_CODES = new Set(['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'NumpadEnter', 'Slash', 'Numpad0', 'NumpadDecimal', 'KeyC', 'NumpadMultiply', 'NumpadAdd']);
 /** Printed key names, for menus and hints. */
 export const CONTROL_HINTS = Object.freeze({
-  solo: 'Arrows / A-D · Space / W: swim up · S: swim down · X: shoot · E: interact · Q: sonar · C: whistle',
-  players: ['Player 1: A / D move · W or Space: swim up · S: down · F: shoot · E: interact · Q: sonar · C: whistle', 'Player 2: ← / → move · ↑: swim up · ↓: down · Enter: shoot · Num 0: interact · Num .: sonar · Num *: whistle']
+  solo: 'Arrows / A-D · Space / W: swim up · S: swim down · X: shoot · E: interact · Q: sonar · C: whistle · V: low pulse',
+  players: ['Player 1: A / D move · W or Space: swim up · S: down · F: shoot · E: interact · Q: sonar · C: whistle · V: low pulse', 'Player 2: ← / → move · ↑: swim up · ↓: down · Enter: shoot · Num 0: interact · Num .: sonar · Num *: whistle · Num +: low pulse']
 });
 
-const KEY_FALLBACK = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ' ': 'Space', Enter: 'Enter', '/': 'Slash', a: 'KeyA', A: 'KeyA', d: 'KeyD', D: 'KeyD', w: 'KeyW', W: 'KeyW', s: 'KeyS', S: 'KeyS', x: 'KeyX', X: 'KeyX', f: 'KeyF', F: 'KeyF', e: 'KeyE', E: 'KeyE', q: 'KeyQ', Q: 'KeyQ', c: 'KeyC', C: 'KeyC', '*': 'NumpadMultiply' };
+const KEY_FALLBACK = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ' ': 'Space', Enter: 'Enter', '/': 'Slash', a: 'KeyA', A: 'KeyA', d: 'KeyD', D: 'KeyD', w: 'KeyW', W: 'KeyW', s: 'KeyS', S: 'KeyS', x: 'KeyX', X: 'KeyX', f: 'KeyF', F: 'KeyF', e: 'KeyE', E: 'KeyE', q: 'KeyQ', Q: 'KeyQ', c: 'KeyC', C: 'KeyC', v: 'KeyV', V: 'KeyV', '*': 'NumpadMultiply', '+': 'NumpadAdd' };
 /** Physical key code for an event, with a fallback for synthetic events that only carry `key`. */
 export const codeForEvent = event => event.code || (KEY_FALLBACK[event.key] ?? '');
 
