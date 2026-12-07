@@ -70,3 +70,27 @@ test('adaptive Coral Coast music follows puzzle events and reconstructs from res
     else globalThis.AudioContext = previousAudioContext;
   }
 });
+
+
+test('campaign motifs do not leak into Echo or Convergence stages', async () => {
+  const previousAudioContext = globalThis.AudioContext;
+  globalThis.AudioContext = FakeAudioContext;
+  const game = createGameRuntime();
+  try {
+    await game.unlockAudio();
+    game.events.emit('level.started', { level: 3 });
+    assert.equal(game.audio.levelMotif.level, 3);
+    game.events.emit('level.started', { level: 3, bonus: true, bonusIndex: 1 });
+    assert.equal(game.audio.levelMotif, null, 'Echo stages do not reuse their campaign source-level motif');
+    game.events.emit('puzzle.stateRestored', {
+      level: 3, bonusIndex: 1, states: { 'echo-pearl-a': true }
+    });
+    assert.equal(game.audio.levelMotif, null, 'restoring an Echo save does not rebuild a campaign motif');
+    game.events.emit('level.started', { level: 21, finalStage: true });
+    assert.equal(game.audio.levelMotif, null, 'the Convergence finale does not reuse Level 21 motif');
+  } finally {
+    game.dispose();
+    if (previousAudioContext === undefined) delete globalThis.AudioContext;
+    else globalThis.AudioContext = previousAudioContext;
+  }
+});
