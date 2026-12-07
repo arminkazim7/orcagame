@@ -884,8 +884,8 @@ export class PuzzleSystem {
     const cooperativeGroupIds = new Set();
     if (!Array.isArray(cooperativeGroups) || cooperativeGroups.length > 8 || cooperativeGroups.some(group => {
       const roles = group?.roles;
-      const rolePlateIds = roles?.map(role => role?.plateId) ?? [];
-      const roleSlots = roles?.map(role => role?.playerIndex) ?? [];
+      const rolePlateIds = Array.isArray(roles) ? roles.map(role => role?.plateId) : [];
+      const roleSlots = Array.isArray(roles) ? roles.map(role => role?.playerIndex) : [];
       const output = group && deviceById.get(group.outputDeviceId);
       const fallback = group?.soloFallbackDeviceId ? deviceById.get(group.soloFallbackDeviceId) : null;
       const invalid = !group || typeof group !== 'object' ||
@@ -2069,8 +2069,8 @@ export class PuzzleSystem {
         }
       }
       if (plate.acceptPlayer) {
-        actors.forEach(({ player, index = 0 }) => {
-          if (player && player.x < left + width && player.x + player.width > left &&
+        actors.forEach(({ player, index = 0, fall }) => {
+          if (player && player.alive !== false && (!Number.isFinite(fall) || fall <= 0) && player.x < left + width && player.x + player.width > left &&
               player.y < top + height && player.y + player.height > top) {
             occupants.push(`player:${index}`);
             playerIndices.push(index);
@@ -2126,7 +2126,8 @@ export class PuzzleSystem {
   }
 
   #updateCooperativeGroups(actors) {
-    const activePlayers = actors.filter(actor => actor.player && actor.player.alive !== false);
+    const activePlayers = actors.filter(actor => actor.player && actor.player.alive !== false &&
+      (!Number.isFinite(actor.fall) || actor.fall <= 0));
     for (const group of this.cooperativeGroups) {
       const soloMode = activePlayers.length < group.roles.length;
       const rolesSatisfied = group.roles.every(role =>
