@@ -352,7 +352,36 @@ function stompEnemy(e, player) {
   state.events.emit('enemy.stomped', { enemyId: e.id, enemyType: e.type, ...(player?.index !== undefined ? { playerIndex: player.index } : {}) });
 }
 
-/** Apply damage to an enemy; handles defeat effects + event. Exposed per spec. */
+/** Apply a brief, non-damaging radial nudge to nearby small fish. */
+function applyCallPulse(event = {}) {
+  if (!Number.isFinite(event.x) || !Number.isFinite(event.y)) return 0;
+  const radius = 260;
+  const reactiveTypes = new Set(['flyer', 'clownfish', 'angelfish', 'lanternfish']);
+  let nudged = 0;
+  for (const enemy of state.enemies) {
+    if (enemy.dead || !reactiveTypes.has(enemy.type) || (enemy.pressureStunMs ?? 0) > 0) continue;
+    const dx = enemy.x + enemy.w / 2 - event.x;
+    const dy = enemy.y + enemy.h / 2 - event.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > radius) continue;
+    const directionX = distance > 1 ? dx / distance : (enemy.id % 2 === 0 ? 1 : -1);
+    const directionY = distance > 1 ? dy / distance : 0;
+    // A brief, non-damaging displacement gives the low pulse a readable effect
+    // without interrupting larger threats or overriding a stronger pressure burst.
+    enemy.pressureStunMs = 0.2;
+    enemy.pressureVx = Math.max(-180, Math.min(180, directionX * 180));
+    enemy.pressureVy = Math.max(-90, Math.min(70, directionY * 90 - 24));
+    state.events.emit('enemy.callNudged', {
+      enemyId: enemy.id, enemyType: enemy.type,
+      playerIndex: Number.isInteger(event.playerIndex) ? event.playerIndex : null,
+      durationMs: 200
+    });
+    nudged += 1;
+  }
+  return nudged;
+}
+
+/** Apply a directional pressure burst to enemies and eligible boss telegraphs. */
 function applyPressureBurst(event = {}) {
   if (!Number.isFinite(event.x) || !Number.isFinite(event.y) ||
       !Number.isFinite(event.range) || !event.direction ||
@@ -1373,6 +1402,10 @@ function getBossCombatState(target = state.activeBossId) {
 function getEnemiesForCollision() { return state.enemies; }
 
 
-    Object.assign(this, { configure, spawnEnemies, updateEnemies, applyPressureBurst, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, getBossCombatState, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
+    bus.on('player.call', event => {
+      if (event?.call === 'pulse') applyCallPulse(event);
+    });
+
+    Object.assign(this, { configure, spawnEnemies, updateEnemies, applyPressureBurst, applyCallPulse, damageEnemy, spawnBoss, damageBoss, updateBoss, isBossDefeated, getBoss, getBossCombatState, renderEnemies, clearEnemies, serializeEncounter, validateEncounterSnapshot, restoreEncounter, getEnemiesForCollision });
   }
 }

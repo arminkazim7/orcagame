@@ -46,7 +46,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 
 | ID | Feature | Priority | Effort | Status | Depends on |
 |---|---|---|---|---|---|
-| F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) | Audio module, puzzle runtime |
+| F-01 | Orca Voice (call and response) | P1 | M | Implemented (verification pending) — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49), [small-fish response PR #66](https://github.com/testuserforme123777-byte/orcagame/pull/66); browser acceptance and full automated verification remain | Audio module, puzzle runtime |
 | F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Implemented (verification pending) — [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance and automated verification remain | Audio module, UI |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | Implemented (verification pending) — [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and pod-marking crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59); browser/save-load acceptance and automated verification remain | Sonar, Expedition Atlas, save |
@@ -60,7 +60,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-01 Orca Voice (call and response)
 
-**Status (2026-12-07).** In progress — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) merged the first whistle slice; [PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) added low-pulse input; [PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) added contact-call partner response and companion rallying; [PR #61](https://github.com/testuserforme123777-byte/orcagame/pull/61) added transient whistle attraction for the Anemone Gardens glowfish school. This slice adds timed, two-player harmony gates with a data-authored solo fallback and visual/audio response. Browser acceptance remains outstanding.
+**Status (2026-12-07).** Implemented (verification pending) — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) added whistle and resonant listeners; [PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) added low-pulse input; [PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) added contact-call partner response and companion rallying; [PR #61](https://github.com/testuserforme123777-byte/orcagame/pull/61) added transient whistle attraction for the Anemone Gardens glowfish school. The integrated runtime also has timed two-player harmony gates with authored solo fallbacks. [PR #66](https://github.com/testuserforme123777-byte/orcagame/pull/66) adds the missing non-damaging low-pulse response for nearby small fish. Automated verification and browser acceptance remain outstanding.
 
 **Summary.** The player can sing short calls. Devices, creatures and some enemies respond to them, and in co-op two players can harmonize.
 
@@ -89,7 +89,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Risks and questions.** Key layout on one keyboard for two players; avoid making calls a second sonar; tune cooldowns so calls cannot be spammed through a puzzle.
 
-**First slice.** Implemented in PR #47: `player.call` event, whistle input for solo/Player 1 and Player 2, one resonant device type, optional Anemone Gardens test room, visual/audio feedback and focused tests. Low-pulse and contact-call slices are in PRs #48 and #49. This PR adds the remaining planned whistle school-response behaviour; co-op harmony gates and browser acceptance are still pending.
+**Implementation.** All three calls are wired for solo and co-op keyboard/touch input with distinct shape-coded call rings and synthesized audio. Whistle activates validated resonant listeners and temporarily attracts the nearest authored glowfish school; low pulse now briefly nudges nearby small fish without damage; contact call rallies companions and produces a one-way partner response. Data-authored harmony gates require two distinct players to make two different calls within the configured window, with an optional authored solo fallback. Regression coverage exists for input mapping, listeners, school attraction, partner response, harmony timing/fallback and low-pulse enemy filtering. Remaining: run automated suites/check/build and complete browser acceptance for all call responses and co-op behavior.
 
 ---
 
