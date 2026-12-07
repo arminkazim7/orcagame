@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AudioManager, audioTrackIds, audioSoundIds } from '../../src/audio/AudioManager.js';
+import { LEVEL_MOTIFS, BONUS_MOTIFS } from '../../src/audio/level-motifs.js';
+import { PUZZLE_LEVELS, BONUS_PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
@@ -215,4 +217,78 @@ test('adaptive motif completion waits through mute and pause without duplicating
   await audio.resumeAudio();
   assert.equal(audio.levelMotif.completed, true, 'resuming resolves the pending cadence');
   await audio.dispose();
+});
+
+test('all 21 campaign levels have bounded motifs matching their required puzzle targets', () => {
+  assert.deepEqual(Object.keys(LEVEL_MOTIFS).map(Number).sort((a, b) => a - b),
+    Array.from({ length: 21 }, (_, index) => index + 1));
+  for (const [levelKey, motif] of Object.entries(LEVEL_MOTIFS)) {
+    const level = Number(levelKey);
+    const puzzle = PUZZLE_LEVELS[level];
+    assert.equal(motif.puzzleId, puzzle.id, `level ${level} puzzle binding`);
+    assert.ok(motif.notes.length > 0 && motif.notes.length <= 16, `level ${level} note bound`);
+    assert.equal(motif.notes.length, puzzle.required.length, `level ${level} required-device coverage`);
+    for (const note of motif.notes) {
+      const target = puzzle.required.find(entry => entry.deviceId === note.deviceId);
+      assert.ok(target, `level ${level} note references required device ${note.deviceId}`);
+      assert.equal(note.value, target.value, `level ${level} note target for ${note.deviceId}`);
+      assert.ok(Number.isFinite(note.frequency) && note.frequency >= 300 && note.frequency <= 2200);
+    }
+    assert.ok(motif.completion.length > 0 && motif.completion.length <= 4);
+  }
+});
+
+
+test('seven Echo adaptive motifs map to each bonus puzzle with bounded note and cadence data', () => {
+  assert.deepEqual(Object.keys(BONUS_MOTIFS).map(Number).sort((a, b) => a - b),
+    Array.from({ length: 7 }, (_, index) => index + 1));
+  for (const [indexKey, motif] of Object.entries(BONUS_MOTIFS)) {
+    assert.match(motif.label, /^Echo [1-7] remix$/);
+    assert.ok(motif.notes.length > 0 && motif.notes.length <= 16);
+    assert.equal(motif.notes.length, BONUS_PUZZLE_LEVELS[Number(indexKey)].required.length);
+    assert.equal(motif.puzzleId, BONUS_PUZZLE_LEVELS[Number(indexKey)].id);
+    assert.ok(motif.completion.length > 0 && motif.completion.length <= 4);
+    for (const note of motif.notes) {
+      const target = BONUS_PUZZLE_LEVELS[Number(indexKey)].required.find(entry => entry.deviceId === note.deviceId);
+      assert.ok(target, `Echo ${indexKey} references a required device`);
+      assert.equal(note.value, target.value);
+    }
+    for (const note of motif.notes) {
+      assert.ok(typeof note.deviceId === 'string' && note.deviceId.length > 0);
+      assert.ok(Number.isFinite(note.frequency) && note.frequency >= 300 && note.frequency <= 2200);
+    }
+  }
+});
+
+test('adaptive Echo notes are scheduled over their matching bonus music track', async () => {
+  const audio = makeAudio();
+  await audio.unlockAudio();
+  audio.setLevelMotif('echo-1', [BONUS_MOTIFS[1].notes[0].deviceId]);
+  audio.playBonusMusic(1);
+  const note = BONUS_MOTIFS[1].notes[0];
+  assert.ok(audio.context.nodes.some(node => node.frequency.value === note.frequency),
+    'the solved Echo device contributes its motif note');
+  assert.equal(audio.currentTrack, 'echo-1');
+  await audio.dispose();
+});
+
+
+test('adaptive motifs schedule notes beyond the original eight-step phrase', async () => {
+  const [levelKey, motif] = Object.entries(LEVEL_MOTIFS).find(([, item]) => item.notes.length > 8) ?? [];
+  assert.ok(motif, 'at least one campaign puzzle has more than eight required devices');
+  const note = motif.notes[8];
+  const audio = makeAudio();
+  try {
+    await audio.unlockAudio();
+    audio.setLevelMotif(Number(levelKey), [note.deviceId]);
+    audio.playMusic();
+    for (let step = 0; step < 8; step += 1) {
+      audio.context.currentTime += 0.3;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    assert.ok(audio.context.nodes.some(node => node.frequency.value === note.frequency),
+      'the ninth required-device note is scheduled instead of being skipped');
+  } finally {
+    await audio.dispose();
+  }
 });
