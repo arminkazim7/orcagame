@@ -137,6 +137,23 @@ test('downloadSave keeps the object URL alive until after the browser handles th
   }
 });
 
+test('Expedition Journal discoveries persist through portable save/load and validate known IDs', async () => {
+  const src = makeHarness(); src.profile.journalSpecies = ['reef-crab', 'clownfish'];
+  const save = src.save.createSave(); assert.deepEqual(save.player.journalSpecies, ['reef-crab', 'clownfish']);
+  const dest = makeHarness(); assert.equal((await dest.save.loadSave(JSON.stringify(save))).loaded, true);
+  assert.deepEqual(dest.profile.journalSpecies, ['reef-crab', 'clownfish']);
+  const invalid = dest.save.createSave(); invalid.player.journalSpecies = ['unknown-creature'];
+  assert.equal(dest.save.validateSave(invalid).valid, false);
+  const duplicate = dest.save.createSave(); duplicate.player.journalSpecies = ['reef-crab', 'reef-crab'];
+  assert.equal(dest.save.validateSave(duplicate).valid, false);
+});
+
+test('older saves without journal data default to an empty Expedition Journal', () => {
+  const h = makeHarness(); const data = h.save.createSave(); delete data.player.journalSpecies;
+  h.profile.journalSpecies = ['reef-fish']; assert.equal(h.save.applySave(data).applied, true);
+  assert.deepEqual(h.profile.journalSpecies, []);
+});
+
 test('badge collection persists through portable save/load and validates',async()=>{const src=makeHarness();src.profile.badges=[2,3,5];const save=src.save.createSave();assert.deepEqual(save.player.badges,[2,3,5]);const dest=makeHarness();const result=await dest.save.loadSave(JSON.stringify(save));assert.equal(result.loaded,true);assert.deepEqual(dest.profile.badges,[2,3,5]);const invalid=dest.save.createSave();invalid.player.badges=[1,1];assert.equal(dest.save.validateSave(invalid).valid,false);});
 
 
