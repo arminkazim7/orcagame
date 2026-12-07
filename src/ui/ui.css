@@ -190,3 +190,5 @@
 .orca-ui:has(.orca-hud) .orca-panel .orca-actions{position:absolute;z-index:2;top:6px;right:6px;gap:4px;margin:0}
 .orca-ui:has(.orca-hud) .orca-panel .orca-btn{padding:3px 9px;font-size:11px;border-width:1px;box-shadow:none;background:#07536dd0}
 @media(max-width:600px){.orca-ui:has(.orca-hud) .orca-hud{right:112px}.orca-hud .hud-chip{padding:1px 4px}.orca-hud .hud-chip b{font-size:9px;max-width:60px}.orca-hud{grid-template-columns:none}}
+
+.sonar-caption{position:absolute;z-index:20;left:50%;top:4.5rem;transform:translateX(-50%);max-width:min(90%,34rem);padding:.55rem .9rem;border:1px solid rgba(220,248,255,.82);border-radius:999px;background:rgba(3,24,42,.94);color:#fff;font:700 .82rem/1.25 system-ui,sans-serif;letter-spacing:.035em;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.32);pointer-events:none}.sonar-caption[hidden]{display:none}
