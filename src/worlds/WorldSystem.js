@@ -277,9 +277,14 @@ export class WorldSystem {
 
   startLevel(number) { return this.#startLevelData(createLevel(number),false); }
   startTideTrial(trial) {
+    const tierCode = ({ easy: 'E', medium: 'M', hard: 'H' })[trial?.tier];
     if (!trial || !trial.puzzle || !trial.layout || !Number.isInteger(trial.seed) ||
-        !['easy', 'medium', 'hard'].includes(trial.tier) || typeof trial.shareCode !== 'string') {
-      throw new TypeError('A generated Tide Trial challenge is required');
+        trial.seed < 0 || trial.seed > 0xffffffff || !tierCode ||
+        trial.puzzle.realmId !== trial.realm?.id ||
+        trial.solution?.verified !== true || trial.solution?.replayed !== true ||
+        !Array.isArray(trial.solution.actions) || trial.solution.length !== trial.solution.actions.length ||
+        trial.shareCode !== 'TT1-' + trial.seed.toString(36).toUpperCase() + '-' + tierCode) {
+      throw new TypeError('A solver-verified generated Tide Trial challenge is required');
     }
     const validation = validateTideTrialLayout(trial.puzzle, trial.layout);
     if (!validation.valid) throw new Error('Tide Trial layout rejected: ' + validation.errors.join('; '));
