@@ -94,7 +94,12 @@ export class UIManager {
     return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button('Tide Trials · Daily Puzzles','tide-trials')}${this.#button(players,'players')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div>${this.#coopPanel()}${this.#controlsHint()}`,'MAIN MENU');
   }
   showTideTrials() {
-    this.dailyTideTrials = generateDailyTideTrials();
+    try { this.dailyTideTrials = generateDailyTideTrials(); }
+    catch (error) {
+      this.dailyTideTrials = null;
+      const body = '<p class=orca-lead>A safe, solver-proven daily challenge could not be composed.</p><p class=orca-hint>' + esc(error.message) + '</p><div class=orca-actions>' + this.#button('Try Again', 'tide-trials', 'primary') + this.#button('Main Menu', 'menu') + '</div>';
+      return this.#shell('Tide Trials Unavailable', body, 'DAILY GENERATION');
+    }
     const date = this.dailyTideTrials.easy.date;
     const descriptions = {
       easy: 'A short switch-and-gate challenge.',
@@ -116,7 +121,7 @@ export class UIManager {
       '<p class="atlas-kicker">DAILY SEED · ' + esc(date) + ' UTC</p>' +
       '<div class="tide-trial-grid">' + cards + '</div>' +
       '<form class="orca-form" data-form="tide-share"><label>Play a shared challenge<input name="shareCode" maxlength="24" autocomplete="off" placeholder="TT1-SEED-H" required></label>' +
-      '<p class="orca-hint" data-tide-share-message>Enter a Tide Trials share code to recreate the same puzzle.</p>' +
+      '<p class="orca-hint" data-tide-share-message aria-live=polite>Enter a Tide Trials share code to recreate the same puzzle.</p>' +
       '<div class="orca-actions">' + this.#button('Load Share Code', 'tide-share', 'primary') +
       this.#button('Main Menu', 'menu') + '</div></form>' +
       '<p class="orca-hint">The date is read in UTC. Easy, Medium and Hard use different puzzle templates; the share code stores the seed and tier, not a server link.</p>';
