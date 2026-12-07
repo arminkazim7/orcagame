@@ -226,9 +226,18 @@ export class UIManager {
   showSonarCaption(event = {}, player = this.runtime.player) {
     const node = this.root.querySelector('[data-sonar-caption]');
     if (!node) return false;
-    node.textContent = formatSonarCaption(event, player); node.hidden = false;
-    if (this._sonarCaptionTimer !== undefined) clearTimeout(this._sonarCaptionTimer);
-    this._sonarCaptionTimer = setTimeout(() => { node.hidden = true; this._sonarCaptionTimer = undefined; }, 1800);
+    this._sonarCaptionQueue ??= [];
+    this._sonarCaptionQueue.push(formatSonarCaption(event, player));
+    if (this._sonarCaptionQueue.length > 6) this._sonarCaptionQueue.shift();
+    if (this._sonarCaptionActive) return true;
+    this._sonarCaptionActive = true;
+    const showNext = () => {
+      const caption = this._sonarCaptionQueue.shift();
+      if (!caption) { node.hidden = true; this._sonarCaptionActive = false; this._sonarCaptionTimer = undefined; return; }
+      node.textContent = caption; node.hidden = false;
+      this._sonarCaptionTimer = setTimeout(showNext, 1200);
+    };
+    showNext();
     return true;
   }
   showMobileControls() { return `<nav class="orca-mobile-controls" aria-label="Touch controls">${[['left','◀'],['right','▶'],['jump','SWIM UP'],['down','SWIM DOWN'],['shoot','SHOOT'],['callWhistle','WHISTLE'],['callPulse','LOW PULSE'],['callContact','CONTACT CALL']].map(([k,l])=>`<button type="button" data-control="${k}">${l}</button>`).join('')}</nav>`; }
