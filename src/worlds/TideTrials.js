@@ -11,10 +11,10 @@ export const TIDE_TRIAL_REALMS = Object.freeze([
   { id: 'nordic-realms', name: 'Nordic Realms', accent: '#c7d7ff' }
 ]);
 export const TIDE_TRIAL_LAYOUT = Object.freeze({
-  width: 960, height: 360,
-  floor: Object.freeze({ x: 0, y: 280, w: 960, h: 80 }),
-  start: Object.freeze({ x: 72, y: 222 }),
-  exit: Object.freeze({ x: 900, y: 214, w: 34, h: 52 })
+  width: 960, height: 840,
+  floor: Object.freeze({ x: 0, y: 480, w: 960, h: 360 }),
+  start: Object.freeze({ x: 72, y: 420 }),
+  exit: Object.freeze({ x: 900, y: 412, w: 34, h: 52 })
 });
 const TIER_CODES = Object.freeze({ easy: 'E', medium: 'M', hard: 'H' });
 const CODE_TIERS = Object.freeze({ E: 'easy', M: 'medium', H: 'hard' });
@@ -96,7 +96,7 @@ export function validateTideTrialLayout(config, layout) {
     }
     ids.add(device.id);
     if (!Number.isFinite(device.x) || !Number.isFinite(device.y) ||
-        device.x < 54 || device.x > layout.width - 54 || device.y < 48 || device.y > 248) {
+        device.x < 54 || device.x > layout.width - 54 || device.y < 48 || device.y > layout.height - 120) {
       errors.push('Device ' + device.id + ' is outside the safe playfield');
     }
     const rect = rectForDevice(device);
@@ -151,7 +151,7 @@ function createPuzzleForTier(tier, realm, variant) {
   if (tier === 'easy') {
     puzzle.id = 'tide-trial-current-switch'; puzzle.title = 'Wake the Tide Lantern';
     puzzle.devices = [
-      { id: 'current-switch', type: 'toggle', x: x(310), y: 190, label: 'Current switch' },
+      { id: 'current-switch', type: 'toggle', x: x(310), y: 350, label: 'Current switch' },
       { id: 'tide-lantern', type: 'activate', x: x(650), y: 190, label: 'Tide lantern',
         requiresDevices: [{ deviceId: 'current-switch', value: true }] }
     ];
