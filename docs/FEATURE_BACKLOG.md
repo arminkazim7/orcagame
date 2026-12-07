@@ -47,7 +47,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 | ID | Feature | Priority | Effort | Status | Depends on |
 |---|---|---|---|---|---|
 | F-01 | Orca Voice (call and response) | P1 | M | Implemented (verification pending) — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49), [small-fish response PR #66](https://github.com/testuserforme123777-byte/orcagame/pull/66); browser acceptance and full automated verification remain | Audio module, puzzle runtime |
-| F-02 | Adaptive level song | P1 | S–M | In progress — Coral Coast levels 1–3 slice merged in [PR #87](https://github.com/arminkazim7/orcagame/pull/87); regression coverage and browser verification pending | Audio module, puzzle events (works best with F-01) |
+| F-02 | Adaptive level song | P1 | S–M | Implemented (verification pending) — all 21 campaign levels and seven Echo Trials authored in [PR #91](https://github.com/arminkazim7/orcagame/pull/91); automated verification and browser acceptance remain | Audio module, puzzle events (works best with F-01) |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Implemented (verification pending) — [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance and automated verification remain | Audio module, UI |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | Implemented (verification pending) — [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and pod-marking crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59); browser/save-load acceptance and automated verification remain | Sonar, Expedition Atlas, save |
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
@@ -95,14 +95,14 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-02 Adaptive level song
 
-**Status (2026-12-07).** In progress — [PR #87](https://github.com/arminkazim7/orcagame/pull/87) merged the first Coral Coast slice, with adaptive motifs for levels 1–3. Solved required devices add persistent notes over the existing gameplay track; puzzle completion schedules a short cadence. Motif progress is reconstructed from puzzle device states after save restore (no new save field) and displayed as non-colour HUD pips. Regression tests cover audio scheduling, deferred completion while audio is locked, event wiring and restore reconstruction. The remaining campaign levels, echo remixes, full automated verification and browser audio acceptance are not yet complete.
+**Status (2026-12-07).** Implemented (verification pending) — authored adaptive motifs now cover all 21 campaign levels and all seven Echo Trials. Coral Coast levels 1–3 retain hand-authored phrases; Levels 4–21 derive bounded note sequences from each puzzle's required-device order and realm scale; each Echo has its own realm-scale remix mapped to its bonus puzzle's required devices. Solved required devices add notes over the existing gameplay or Echo track; puzzle completion schedules a short cadence. Motif progress and completion are reconstructed from restored puzzle states (no new save field), without replaying an earned cadence, and displayed as non-colour HUD pips. Regression coverage validates all 28 motif definitions, Echo-track scheduling, movable-device target entry/exit, completion cadence, Convergence isolation and restore reconstruction. Automated suites/check/build and browser audio acceptance remain outstanding.
 
 **Summary.** Each level has a short motif. Every solved device adds a note or stem, and finishing the puzzle completes the motif. Echo stages get remixes.
 
 **Builds on.** The music scheduler in `AudioManager`; `puzzle.deviceChanged` and `puzzle.completed` events. Pairs naturally with F-01 (calls can echo the motif).
 
 **Design sketch.**
-- Data file `src/audio/level-motifs.js`: per level, a tempo and an ordered list of authored notes keyed by required device ID. The first slice covers Coral Coast levels 1–3.
+- Data file `src/audio/level-motifs.js`: per level, a tempo and an ordered list of authored notes keyed by required device ID. The initial slice covered Coral Coast levels 1–3; the current implementation extends to the full campaign and seven Echo Trials.
 - `AudioManager.setLevelMotif(level, solvedDeviceIds)` rebuilds bounded note layers; `completeLevelMotif()` schedules the completion cadence.
 - On load or restore, layers are rebuilt from the saved puzzle states (no extra save field).
 
@@ -110,7 +110,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Tests.** Layers follow device states; restore rebuilds layers; no duplicate schedulers after repeated events; bounded voice count; pause and resume keep layers consistent.
 
-**Acceptance.** All 21 levels and the seven echo remixes have authored motifs; completing a puzzle sounds finished; no audio glitches after pause, restore or level change. The Coral Coast first slice is not the full feature.
+**Acceptance.** All 21 levels and the seven echo remixes have authored motifs; completing a puzzle sounds finished; no audio glitches after pause, restore or level change. All 21 campaign motifs and seven Echo remixes are now authored; automated verification and browser acceptance remain.
 
 **Risks.** Voice budget on low-end devices; keep motifs short and the stem count small.
 
