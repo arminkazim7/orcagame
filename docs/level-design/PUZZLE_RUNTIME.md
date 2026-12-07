@@ -8,7 +8,7 @@ This document describes the puzzle systems used by campaign levels 1–21 and th
 |---|---|---|
 | Interact with a nearby device | E | Numpad 0 |
 | Sonar pulse | Q | Numpad . |
-| Seedshot (fire a living seed pod) | X / F | X / F |
+| Seedshot (fire a living seed pod) | X / F | Enter |
 
 Interactions trigger once per key press. Hold/release is tracked separately per player. Seedshot uses the existing projectile control; it does not add a separate button.
 
