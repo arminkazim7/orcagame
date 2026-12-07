@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UIManager } from '../../src/ui/UIManager.js';
+import { UIManager, formatSonarCaption } from '../../src/ui/UIManager.js';
 import { createGameRuntime } from '../../src/main.js';
 import { GAME_CONFIG } from '../../src/game-config.js';
 import { LEVEL_INTRODUCTIONS } from '../../src/worlds/level-introductions.js';
@@ -48,9 +48,15 @@ test('HUD includes all required player and progression fields',()=>{const {root,
 test('level victory invokes the actual player animation API',()=>{const {root,runtime,ui}=fixture();let called=null;runtime.player.triggerVictoryAnimation=n=>(called=n,n);ui.showVictory({level:3,playerName:'Mako'});assert.equal(called,'leap/splash');assert.ok(root.innerHTML.includes('data-victory-preview'));assert.ok(!root.innerHTML.includes('Animation running'));});
 test('boss victory and final ending invoke player animations',()=>{const {root,runtime,ui}=fixture();const calls=[];runtime.player.triggerVictoryAnimation=n=>calls.push(n);ui.showBossVictory({level:4,bossId:'kelp-guardian'});assert.ok(root.innerHTML.includes('Kelp Guardian'),'boss id resolves to its display name');ui.showFinalEnding();assert.deepEqual(calls,['treasure chest spin','grand victory leap']);assert.ok(root.innerHTML.includes('data-victory-preview'));});
 test('recovery screen offers difficulty selection without owning recovery mechanics',()=>{const {root,ui}=fixture();ui.showRecoveryScreen();assert.ok(root.innerHTML.includes('recoveryDifficulty'));assert.ok(root.innerHTML.includes('Resume Dive'));});
-test('settings expose audio and level-introduction toggles with introductions enabled by default',()=>{const {root,ui}=fixture();ui.showSettings();assert.ok(root.innerHTML.includes('name="music"'));assert.ok(root.innerHTML.includes('name="sound"'));assert.match(root.innerHTML,/name="showLevelIntroductions" checked/);assert.ok(root.innerHTML.includes('data-action="back"'));});
+test('settings expose radar, captions, audio and level-introduction toggles enabled by default',()=>{const {root,ui}=fixture();ui.showSettings();for(const name of ['music','sound','soundRadarEnabled','sonarCaptionsEnabled','showLevelIntroductions'])assert.match(root.innerHTML,new RegExp(`name="${name}" checked`));assert.ok(root.innerHTML.includes('data-action="back"'));});
+test('sonar captions describe horizontal, vertical and distance direction',()=>{
+  assert.equal(formatSonarCaption({x:900,y:100,originX:100,originY:100,range:1000}), 'Echo: right, close');
+  assert.equal(formatSonarCaption({x:0,y:900,originX:100,originY:100,range:1000}), 'Echo: below, left, far');
+  assert.equal(formatSonarCaption({x:110,y:100,originX:100,originY:100,range:1000}), 'Echo: ahead, close');
+});
 test('mobile controls expose horizontal movement, swim up/down and shooting',()=>{const {root,ui}=fixture();ui.showMainMenu();ui.mountMobileControls();for(const key of ['left','right','jump','down','shoot'])assert.ok(root.innerHTML.includes(`data-control="${key}"`));assert.ok(root.innerHTML.includes('SWIM UP'));assert.ok(root.innerHTML.includes('SWIM DOWN'));});
 test('UI disposal unregisters event listeners',()=>{const {root,ui}=fixture();ui.dispose();assert.deepEqual(root.listeners,{});});
+test('gameplay view reserves an accessible live region for sonar captions',()=>{const {root,ui}=fixture();ui.showGameplay();assert.match(root.innerHTML,/data-sonar-caption role="status" aria-live="polite" hidden/);});
 test('pause menu pauses the shared runtime state and audio scheduler',()=>{const {runtime,ui}=fixture();ui.showPauseMenu();assert.equal(runtime.state.gameplay.paused,true);});
 test('UI is attachable from the Agent 0 composition root',()=>{const root=new FakeRoot();const runtime=createGameRuntime({uiRoot:root,audioEnabled:false});assert.ok(runtime.ui instanceof UIManager);runtime.ui.showMainMenu();assert.ok(root.innerHTML.includes('Orca Adventure'));runtime.dispose();});
 
