@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AudioManager, audioTrackIds, audioSoundIds } from '../../src/audio/AudioManager.js';
-import { BONUS_MOTIFS } from '../../src/audio/level-motifs.js';
-import { BONUS_PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
+import { LEVEL_MOTIFS, BONUS_MOTIFS } from '../../src/audio/level-motifs.js';
+import { PUZZLE_LEVELS, BONUS_PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
