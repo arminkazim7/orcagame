@@ -3,6 +3,8 @@
  * No external assets or dependencies. All music and effects are generated at runtime.
  */
 
+import { LEVEL_MOTIFS } from './level-motifs.js';
+
 const NOTE = Object.freeze({
   B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00,
   C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
@@ -81,6 +83,7 @@ export class AudioManager {
     this.paused = false;
     this.pendingTrack = null;
     this.disposed = false;
+    this.levelMotif = null;
   }
 
   /** Call from a user gesture (e.g. Start button) to satisfy browser autoplay policy. */
@@ -129,6 +132,7 @@ export class AudioManager {
   }
 
   stopMusic() {
+    this.levelMotif = null;
     this.currentTrack = null;
     this.currentBossId = null;
     this.pendingTrack = null;
@@ -141,6 +145,32 @@ export class AudioManager {
     this.currentTrack = trackId;
     if (!this.musicEnabled || this.paused) return;
     this._requestTrack(trackId);
+  }
+
+  /** Rebuilds the active level's transient motif layers from authored puzzle state. */
+  setLevelMotif(level, solvedDeviceIds = []) {
+    const definition = LEVEL_MOTIFS[level];
+    if (!definition) { this.levelMotif = null; return false; }
+    const allowed = new Set(definition.notes.map(note => note.deviceId));
+    const solved = new Set((Array.isArray(solvedDeviceIds) ? solvedDeviceIds : [])
+      .filter(id => allowed.has(id)));
+    this.levelMotif = { level, solved };
+    return true;
+  }
+
+  /** Resolve the active motif with a short authored cadence when its puzzle completes. */
+  completeLevelMotif() {
+    const definition = LEVEL_MOTIFS[this.levelMotif?.level];
+    if (!definition || this.levelMotif.completed || !this.musicEnabled || this.paused) return false;
+    this.levelMotif.completed = true;
+    this._ensureContext();
+    if (!this.context || this.context.state !== 'running') return false;
+    const beat = 60 / definition.bpm;
+    const start = this.context.currentTime + 0.04;
+    definition.completion.forEach((frequency, index) => {
+      this._tone(frequency, start + index * beat * 0.42, beat * 0.38, 'sine', 0.075, this.musicGain);
+    });
+    return true;
   }
 
   _bossTrackId(bossId) {
@@ -176,6 +206,12 @@ export class AudioManager {
         const i = this.stepIndex % track.melody.length;
         this._tone(track.melody[i], this.nextStepTime, secondsPerBeat * 0.78, 'square', 0.12, this.musicGain);
         this._tone(track.bass[i], this.nextStepTime, secondsPerBeat * 0.9, 'triangle', 0.10, this.musicGain);
+        const motif = this.levelMotif && LEVEL_MOTIFS[this.levelMotif.level];
+        if (motif) motif.notes.forEach((note, noteIndex) => {
+          if (this.levelMotif.solved.has(note.deviceId) && i % 8 === noteIndex) {
+            this._tone(note.frequency, this.nextStepTime, secondsPerBeat * 0.42, 'sine', 0.045, this.musicGain);
+          }
+        });
         this.nextStepTime += secondsPerBeat * 0.5;
         this.stepIndex += 1;
       }
