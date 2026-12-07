@@ -56,7 +56,7 @@ audio.setSoundEnabled(gameState.settings.soundEnabled);
 | Method | Behavior |
 |---|---|
 | `playMusic()` | Starts/restarts looping gameplay music. |
-| `setLevelMotif(level, solvedDeviceIds)` | Rebuilds the authored level motif layers from currently solved puzzle device IDs; unsupported levels clear the motif. |
+| `setLevelMotif(levelOrEchoId, solvedDeviceIds, { completed? })` | Rebuilds a campaign or Echo motif from solved puzzle device IDs; Echo IDs use `echo-1` through `echo-7`. Restoring `completed: true` restores the resolved HUD state without replaying the cadence. Unsupported IDs clear the motif. |
 | `completeLevelMotif()` | Schedules the motif's one-shot completion cadence. If audio is locked, paused or muted, the cadence waits until music can resume. |
 | `stopMusic()` | Stops the active music scheduler and clears pending music. |
 | `playBossMusic(bossId)` | Replaces normal music with one of five looping boss themes. IDs containing 1–5 map to `boss-1` … `boss-5`; unknown IDs fall back to boss 1. |
@@ -98,6 +98,6 @@ The shared event names are defined in `architecture/INTERFACES.md`. Bonus Life i
 
 `src/audio/level-motifs.js` defines adaptive motifs for all 21 campaign levels. Coral Coast levels 1–3 use hand-authored phrases; later levels derive bounded note sequences from each puzzle's authored required-device order and the scale assigned to its realm. Each required puzzle device maps to one synthesized note. The composition root listens to `puzzle.deviceChanged` and adds a note only when its device becomes active; the active notes repeat as bounded layers over the existing gameplay track. `puzzle.completed` schedules a short completion cadence.
 
-Motif progress is transient and derived from existing puzzle device states. On save restore, the composition root rebuilds the active notes from the restored `puzzle.states`; no portable-save schema change is needed. The gameplay HUD displays non-colour progress pips and a completion label, so the progression remains visible with music muted. All 21 main-campaign levels activate a motif; the seven Echo remixes remain a follow-up slice.
+Motif progress is transient and derived from existing puzzle device states. On save restore, the composition root rebuilds the active campaign or Echo notes from the restored `puzzle.states`; completed-puzzle state is restored without replaying its cadence. No portable-save schema change is needed. The gameplay HUD displays non-colour progress pips and a completion label, so the progression remains visible with music muted. All 21 main-campaign levels and all seven Echo Trials have distinct data-authored motifs. Echo notes are derived from each bonus puzzle's required-device order and a realm-specific remix scale, and are layered over that Echo's existing bonus music track. The final Convergence remains separate.
 
 Regression coverage: `tests/audio/AudioManager.test.mjs` and `tests/integration/adaptive-level-song.test.mjs`. Automated tests/build and browser audio acceptance must still be run before F-02 is marked Done.
