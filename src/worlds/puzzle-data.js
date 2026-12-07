@@ -1001,7 +1001,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('west-root-plate', 'plate', 1200, 345, 'Western root cradle', { w: 104, h: 50, linkedObject: 'west-root-weight' }),
       device('root-current-valve', 'toggle', 2200, 340, 'Open the World Tree current'),
-      device('yggdrasil-gravity-anchor', 'polarity', 2850, 330, 'Tune the World Tree gravity rune'),
+      device('yggdrasil-gravity-anchor', 'polarity', 1100, 220, 'Tune the western World Tree gravity rune'),
       device('yggdrasil-repel-anchor', 'polarity', 3100, 220, 'Set the eastern root repel rune'),
       device('hidden-root-rune-a', 'activate', 2300, 330, 'First hidden root rune', {
         hidden: true, requiresDevices: [{ deviceId: 'root-current-valve', value: true }],
@@ -1034,7 +1034,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       receivers: [{ id: 'world-root-prism', x: 4600, y: 335, radius: 28 }]
     },
     magneticFields: [
-      { id: 'yggdrasil-player-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 2850, y: 330, radius: 520, strength: 155, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-current-valve', value: true } },
+      { id: 'yggdrasil-player-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 1200, y: 345, radius: 520, strength: 155, affectsPlayers: true, objectIds: [], when: { deviceId: 'root-current-valve', value: true } },
       { id: 'yggdrasil-west-root-well', controllerDeviceId: 'yggdrasil-gravity-anchor', x: 1200, y: 345, radius: 520, strength: 220, stopRadius: 28, when: { deviceId: 'root-current-valve', value: true }, objectIds: ['west-root-weight'] },
       { id: 'yggdrasil-east-root-well', controllerDeviceId: 'yggdrasil-repel-anchor', x: 3150, y: 345, radius: 520, strength: 220, stopRadius: 28, when: { deviceId: 'hidden-root-rune-b', value: true }, objectIds: ['east-root-weight'] }
     ],
