@@ -10,6 +10,7 @@ A browser-based underwater platform adventure built with HTML5 Canvas and JavaSc
 - [Enemies and guardians](#enemies-and-guardians)
 - [Collectibles and power-ups](#collectibles-and-power-ups)
 - [Bonus campaign](#bonus-campaign)
+- [Tide Trials](#tide-trials)
 - [Badges, profile and world map](#badges-profile-and-world-map)
 
 ## Start playing
@@ -204,6 +205,14 @@ Fish are introduced progressively from level 2 through level 19. See [Enemy Type
 | **Level badge** | Adds that level's badge to the profile collection |
 
 Sea Berry and Golden Krill are mutually exclusive size upgrades: collecting one replaces the other. Bubble Shell is independent and can be collected before or after either size upgrade without shrinking the Orca. When a shield absorbs a hit, only the protection is consumed; size and jump boosts remain until power-ups are explicitly cleared during recovery.
+
+## Tide Trials
+
+Choose **Tide Trials · Daily Puzzles** from the main menu for three new challenges: **Easy**, **Medium** and **Hard**. The daily set changes at **00:00 UTC** and can be played in solo or local co-op. Each challenge uses familiar puzzle devices in a compact arena; harder tiers add ordered resonators or a pushable echo core that must visit two cradles.
+
+Every daily challenge is generated offline from the UTC date and a deterministic seed. Before it appears, the game checks that its layout is inside the safe playfield and asks the same puzzle runtime used by the campaign to find a solution within the tier's action limits. A challenge that cannot be proven solvable or is outside its difficulty bounds is rejected rather than shown.
+
+Each card displays a **share code**. Enter a code on the Tide Trials screen to recreate the same realm, layout, puzzle and solution on another installation. Codes contain only a format version, seed and difficulty tier; no account, server or internet connection is needed. The daily generator currently uses three small templates built from switches, sequence gates, pushable objects and persistent pressure plates.
 
 ## Badges, profile and world map
 
