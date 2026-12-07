@@ -175,7 +175,7 @@ function createPuzzleForTier(tier, realm, variant) {
       { id: 'echo-core', type: 'move', x: x(220), y: 190, label: 'Echo core',
         positions: 3, pushable: true,
         stops: [{ x: x(220), y: 190 }, { x: x(450), y: 190 }, { x: x(680), y: 190 }],
-        bounds: { minX: 120, maxX: 840, minY: 150, maxY: 230 } },
+        bounds: { minX: 120, maxX: 840, minY: 310, maxY: 390 } },
       { id: 'west-cradle', type: 'plate', x: x(450), y: 190, label: 'First echo cradle',
         w: 100, h: 62, linkedObject: 'echo-core', latch: true },
       { id: 'east-cradle', type: 'plate', x: x(680), y: 190, label: 'Second echo cradle',
