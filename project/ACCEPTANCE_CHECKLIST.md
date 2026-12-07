@@ -71,6 +71,13 @@ Use this checklist against the integrated game in `src/`. Keep browser-only item
 - [ ] Recovery restores three lives, preserves score/progression and returns the player to a safe floor
 
 ## UI, profile and audio
+- [ ] Orca Voice: whistle, low pulse and contact call each produce distinct audible calls and shape-coded visual rings
+- [ ] Low pulse briefly nudges nearby flyer, clownfish, angelfish and lanternfish without damage; larger enemies and bosses remain unaffected
+- [ ] Whistle activates only in-range, prerequisite-satisfied resonant devices and temporarily attracts the authored glowfish school before it resumes its route
+- [ ] Contact call rallies nearby companions and produces one partner response in co-op without recursively echoing
+- [ ] Harmony gates open only when two distinct players make the two authored different calls inside the configured timing window
+- [ ] Harmony gates use the authored solo fallback when only one player is active
+- [ ] All three calls work on the separate Player 1 / Player 2 keyboard mappings and touch controls
 - [ ] Sound Radar pans each revealed sonar target toward its world-space direction in stereo; verify left, centre and right targets in Levels 7–9
 - [ ] Off-screen ECHO indicators point toward revealed hidden devices, remain inside the safe viewport and disappear when the target is visible or Sound Radar is disabled
 - [ ] Sonar captions announce direction and relative distance in the live region; captions work with Sound Radar off and sound effects muted
