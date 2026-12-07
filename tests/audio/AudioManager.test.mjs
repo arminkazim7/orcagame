@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AudioManager, audioTrackIds, audioSoundIds } from '../../src/audio/AudioManager.js';
+import { LEVEL_MOTIFS } from '../../src/audio/level-motifs.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
@@ -195,4 +197,24 @@ test('adaptive motif progress is rebuilt after restore and completion waits for 
   audio.setLevelMotif(3, ['tide-heart', 'root-heart']);
   assert.deepEqual([...audio.levelMotif.solved], ['tide-heart', 'root-heart']);
   await audio.dispose();
+});
+
+
+test('all 21 campaign levels have bounded motifs matching their required puzzle targets', () => {
+  assert.deepEqual(Object.keys(LEVEL_MOTIFS).map(Number).sort((a, b) => a - b),
+    Array.from({ length: 21 }, (_, index) => index + 1));
+  for (const [levelKey, motif] of Object.entries(LEVEL_MOTIFS)) {
+    const level = Number(levelKey);
+    const puzzle = PUZZLE_LEVELS[level];
+    assert.equal(motif.puzzleId, puzzle.id, `level ${level} puzzle binding`);
+    assert.ok(motif.notes.length > 0 && motif.notes.length <= 16, `level ${level} note bound`);
+    assert.equal(motif.notes.length, puzzle.required.length, `level ${level} required-device coverage`);
+    for (const note of motif.notes) {
+      const target = puzzle.required.find(entry => entry.deviceId === note.deviceId);
+      assert.ok(target, `level ${level} note references required device ${note.deviceId}`);
+      assert.equal(note.value, target.value, `level ${level} note target for ${note.deviceId}`);
+      assert.ok(Number.isFinite(note.frequency) && note.frequency >= 300 && note.frequency <= 2200);
+    }
+    assert.ok(motif.completion.length > 0 && motif.completion.length <= 4);
+  }
 });
