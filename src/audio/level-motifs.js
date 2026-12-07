@@ -3,7 +3,7 @@
  * The first Coral Coast motifs are hand-authored; later motifs use each
  * puzzle's required-device order and its realm's musical scale.
  */
-import { PUZZLE_LEVELS } from '../worlds/puzzle-data.js';
+import { PUZZLE_LEVELS, BONUS_PUZZLE_LEVELS } from '../worlds/puzzle-data.js';
 
 const freezeMotif = motif => Object.freeze({
   ...motif,
@@ -84,4 +84,50 @@ export const LEVEL_MOTIFS = Object.freeze(Object.fromEntries(
 
 export function getLevelMotif(level) {
   return LEVEL_MOTIFS[level] ?? null;
+}
+
+const ECHO_SCALES = Object.freeze([
+  [587.33, 698.46, 783.99, 987.77, 1174.66, 1396.91],
+  [523.25, 622.25, 739.99, 880, 1046.5, 1244.51],
+  [440, 554.37, 659.25, 830.61, 987.77, 1174.66],
+  [493.88, 587.33, 739.99, 880, 1046.5, 1318.51],
+  [523.25, 659.25, 783.99, 932.33, 1108.73, 1318.51],
+  [466.16, 587.33, 698.46, 830.61, 987.77, 1174.66],
+  [440, 523.25, 659.25, 783.99, 932.33, 1108.73]
+]);
+
+function composeEchoMotif(index, puzzle) {
+  const scale = ECHO_SCALES[index - 1];
+  const required = Array.isArray(puzzle.required) ? puzzle.required : [];
+  const rotation = (index * 2) % scale.length;
+  const notes = required.slice(0, 16).map((target, step) => ({
+    deviceId: target.deviceId,
+    value: target.value,
+    frequency: Number((scale[(step + rotation) % scale.length] * (step >= scale.length ? 0.5 : 1)).toFixed(2))
+  }));
+  return freezeMotif({
+    puzzleId: puzzle.id,
+    label: `Echo ${index} remix`,
+    bpm: 116 + index * 3,
+    notes,
+    completion: notes.slice(0, 4).reverse().map(note => note.frequency)
+  });
+}
+
+export const BONUS_MOTIFS = Object.freeze(Object.fromEntries(
+  Object.entries(BONUS_PUZZLE_LEVELS).map(([key, puzzle]) => {
+    const index = Number(key);
+    return [index, composeEchoMotif(index, puzzle)];
+  })
+));
+
+export function getBonusMotif(index) {
+  return BONUS_MOTIFS[index] ?? null;
+}
+
+export function getMotifDefinition(motifId) {
+  if (typeof motifId === 'string' && /^echo-[1-7]$/.test(motifId)) {
+    return getBonusMotif(Number(motifId.slice(5)));
+  }
+  return getLevelMotif(motifId);
 }
