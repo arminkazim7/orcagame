@@ -214,3 +214,13 @@
 .journal-reward.unlocked>span{color:#fff0bd;background:#826b35}
 .journal-reward.unlocked>small{color:#f1d58c}
 @media(max-width:520px){.journal-realm-progress{align-items:stretch;flex-direction:column;gap:7px}.journal-reward{width:max-content}}
+
+
+/* Tide Trials daily challenge cards */
+.tide-trial-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.tide-trial-card{min-width:0;padding:16px;border:1px solid rgba(164,224,240,.3);border-radius:14px;background:rgba(5,35,58,.68)}
+.tide-trial-card h2{margin:8px 0;font-size:1.15rem}
+.tide-trial-card p{line-height:1.45}
+.tide-trial-code{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;color:#d9f4ff}
+.tide-trial-code code{padding:5px 8px;border-radius:6px;background:rgba(1,12,28,.65);letter-spacing:.08em}
+@media(max-width:760px){.tide-trial-grid{grid-template-columns:1fr}}
