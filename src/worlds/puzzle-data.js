@@ -97,9 +97,10 @@ export const PUZZLE_LEVELS = Object.freeze({
       soloFallbackDeviceId: 'garden-harmony-fallback', outputDeviceId: 'garden-harmony-cache' }],
     schools: [{
       id: 'glowfish-school', x: 430, y: 320, speed: 145,
-      listensTo: ['whistle'], callRadius: 900, callDurationMs: 3200,
-      route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }, { x: 3650, y: 420 }],
-      routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern', 'garden-ecosystem-plate']
+      listensTo: ['whistle'], callRadius: 900, callDurationMs: 8000,
+      followDistance: 50, followHeight: 0,
+      route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
+      routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
     }],
     currents: [{ x: 3140, y: 330, w: 330, h: 140, vx: 170, vy: -90, surfMultiplier: 1.24, when: { deviceId: 'shell-plate', value: true } }],
     required: [
