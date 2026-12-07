@@ -2030,6 +2030,15 @@ test('Nordic gravity wells route the authored root weights into their own cradle
   assert.equal(roots.puzzles.states.get('east-root-weight'), 1);
   assert.equal(roots.puzzles.states.get('east-root-plate'), true);
 
+  const savedRoots = roots.puzzles.serialize();
+  const resumedRoots = new PuzzleSystem();
+  resumedRoots.start(PUZZLE_LEVELS[20]);
+  assert.equal(resumedRoots.restore(savedRoots), true);
+  assert.equal(resumedRoots.states.get('yggdrasil-gravity-anchor'), 1);
+  assert.equal(resumedRoots.states.get('yggdrasil-repel-anchor'), 2);
+  assert.deepEqual(resumedRoots.objectPositions.get('west-root-weight'), roots.puzzles.objectPositions.get('west-root-weight'));
+  assert.deepEqual(resumedRoots.objectPositions.get('east-root-weight'), roots.puzzles.objectPositions.get('east-root-weight'));
+
   const sanctum = harness(PUZZLE_LEVELS[21]);
   sanctum.puzzles.states.set('root-valve', true);
   sanctum.puzzles.states.set('ragnarok-gravity-anchor', 1);
