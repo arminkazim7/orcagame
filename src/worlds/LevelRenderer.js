@@ -141,6 +141,35 @@ export class LevelRenderer {
     ctx.save();
     ctx.translate(-world.cameraX, -world.cameraY);
     for (const platform of level.platforms) {
+      if (platform.puzzleGrowthId) {
+        ctx.save();
+        ctx.shadowColor = '#7ce9bd';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#286f66';
+        ctx.strokeStyle = '#baffdf';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(platform.x, platform.y + platform.h);
+        ctx.lineTo(platform.x + 8, platform.y + 5);
+        for (let x = platform.x + 8; x < platform.x + platform.w - 8; x += 34) {
+          ctx.quadraticCurveTo(x + 13, platform.y - 7, Math.min(platform.x + platform.w - 8, x + 34), platform.y + 5);
+        }
+        ctx.lineTo(platform.x + platform.w, platform.y + platform.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#8ff1c7';
+        ctx.lineWidth = 2;
+        for (let x = platform.x + 18; x < platform.x + platform.w - 10; x += 38) {
+          ctx.beginPath();
+          ctx.moveTo(x, platform.y + 4);
+          ctx.quadraticCurveTo(x + 5, platform.y - 5, x + 12, platform.y - 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
       if (platform.puzzleGateId) {
         ctx.fillStyle = '#263d4c';
         ctx.fillRect(platform.x, platform.y, platform.w, platform.h);
@@ -212,7 +241,9 @@ export class LevelRenderer {
       ctx.fillStyle = '#d8eaf5'; ctx.font = '10px system-ui, sans-serif';
       const puzzleHint = getBonusObjectiveHint(world.puzzles) ?? (world.puzzles.config.id === 'living-reef'
         ? !world.puzzles.states.get('outer-bud') ? 'E: AWAKEN THE FIRST BLOOM  ·  GLOWFISH WILL JOIN YOU'
-          : !world.puzzles.states.get('bubble-vent') ? 'E: WAKE THE BUBBLE SEAL  ·  OPEN THE UPPER REEF PASSAGE'
+          : !world.puzzles.states.get('bubble-vent') ? (!world.puzzles.states.get('seedshot-bud')
+            ? 'OPTIONAL: X / F TO SEEDSHOT THE GLOWING BUD AND GROW A SAFE REEF SHELF'
+            : 'SEEDSHOT SHELF IS OPEN — CROSS THE THORN GAP BEFORE IT RETRACTS')
             : !world.puzzles.states.get('shell-organism') ? 'OPEN THE SHELL NURSERY  ·  FOLLOW THE REEF CURRENT'
               : !world.puzzles.states.get('nursery-bud') ? 'AWAKEN THE NURSERY BLOOM'
                 : !world.puzzles.states.get('reef-anemone') ? 'WAKE THE REEF ANEMONE'
