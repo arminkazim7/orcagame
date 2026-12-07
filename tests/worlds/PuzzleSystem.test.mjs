@@ -2351,6 +2351,7 @@ test('puzzle restore clears transient whistle edges, cooldowns and call waves', 
   assert.equal(h.puzzles.callCooldowns.size, 0);
   assert.equal(h.puzzles.callResponseCooldowns.size, 0);
   assert.equal(h.puzzles.callWhistleHeld.size, 0);
+  assert.equal(h.puzzles.callPulseHeld.size, 0);
 });
 
 
