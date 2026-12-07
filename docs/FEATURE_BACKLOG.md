@@ -45,7 +45,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 
 | ID | Feature | Priority | Effort | Status | Depends on |
 |---|---|---|---|---|---|
-| F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) | Audio module, puzzle runtime |
+| F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) | Audio module, puzzle runtime |
 | F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Proposed | Audio module, UI |
 | F-04 | Expedition Journal (scan to log species) | P1 | S–M | Proposed | Sonar, Expedition Atlas, save |
