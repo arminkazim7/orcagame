@@ -21,6 +21,7 @@ export function getSonarEdgeIndicator(target, cameraX, cameraY, width, height, m
 }
 
 function drawSonarEdgeIndicators(world, ctx) {
+  if (world.state?.settings?.soundRadarEnabled === false) return;
   const width = GAME_CONFIG.canvas.width, height = GAME_CONFIG.canvas.height;
   const targets = (world.puzzles?.devices ?? [])
     .filter(device => device.hidden && device.revealMs > 0)
