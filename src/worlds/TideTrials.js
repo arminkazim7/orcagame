@@ -152,7 +152,7 @@ function createPuzzleForTier(tier, realm, variant) {
     puzzle.id = 'tide-trial-current-switch'; puzzle.title = 'Wake the Tide Lantern';
     puzzle.devices = [
       { id: 'current-switch', type: 'toggle', x: x(310), y: 350, label: 'Current switch' },
-      { id: 'tide-lantern', type: 'activate', x: x(650), y: 190, label: 'Tide lantern',
+      { id: 'tide-lantern', type: 'activate', x: x(650), y: 350, label: 'Tide lantern',
         requiresDevices: [{ deviceId: 'current-switch', value: true }] }
     ];
     puzzle.required = [{ deviceId: 'current-switch', value: true }, { deviceId: 'tide-lantern', value: true }];
@@ -160,9 +160,9 @@ function createPuzzleForTier(tier, realm, variant) {
     puzzle.id = 'tide-trial-resonance-sequence'; puzzle.title = 'Answer the Resonance';
     puzzle.sequence = ['low-resonator', 'high-resonator'];
     puzzle.devices = [
-      { id: 'low-resonator', type: 'toggle', x: x(230), y: 190, label: 'Low resonator' },
-      { id: 'high-resonator', type: 'toggle', x: x(480), y: 190, label: 'High resonator' },
-      { id: 'tide-gate', type: 'activate', x: x(730), y: 190, label: 'Tide gate', requiresSequence: true }
+      { id: 'low-resonator', type: 'toggle', x: x(230), y: 350, label: 'Low resonator' },
+      { id: 'high-resonator', type: 'toggle', x: x(480), y: 350, label: 'High resonator' },
+      { id: 'tide-gate', type: 'activate', x: x(730), y: 350, label: 'Tide gate', requiresSequence: true }
     ];
     puzzle.required = [
       { deviceId: 'low-resonator', value: true },
@@ -172,15 +172,15 @@ function createPuzzleForTier(tier, realm, variant) {
   } else {
     puzzle.id = 'tide-trial-echo-cradles'; puzzle.title = 'Carry the Echo Core';
     puzzle.devices = [
-      { id: 'echo-core', type: 'move', x: x(220), y: 190, label: 'Echo core',
+      { id: 'echo-core', type: 'move', x: x(220), y: 350, label: 'Echo core',
         positions: 3, pushable: true,
-        stops: [{ x: x(220), y: 190 }, { x: x(450), y: 190 }, { x: x(680), y: 190 }],
+        stops: [{ x: x(220), y: 350 }, { x: x(450), y: 350 }, { x: x(680), y: 350 }],
         bounds: { minX: 120, maxX: 840, minY: 310, maxY: 390 } },
-      { id: 'west-cradle', type: 'plate', x: x(450), y: 190, label: 'First echo cradle',
+      { id: 'west-cradle', type: 'plate', x: x(450), y: 350, label: 'First echo cradle',
         w: 100, h: 62, linkedObject: 'echo-core', latch: true },
-      { id: 'east-cradle', type: 'plate', x: x(680), y: 190, label: 'Second echo cradle',
+      { id: 'east-cradle', type: 'plate', x: x(680), y: 350, label: 'Second echo cradle',
         w: 100, h: 62, linkedObject: 'echo-core', latch: true },
-      { id: 'echo-gate', type: 'activate', x: x(840), y: 190, label: 'Echo gate',
+      { id: 'echo-gate', type: 'activate', x: x(840), y: 350, label: 'Echo gate',
         requiresDevices: [{ deviceId: 'west-cradle', value: true }, { deviceId: 'east-cradle', value: true }] }
     ];
     puzzle.required = [
