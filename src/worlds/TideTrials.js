@@ -89,6 +89,7 @@ export function validateTideTrialLayout(config, layout) {
       }
     }
   }
+  if (errors.length) return { valid: false, errors };
   const ids = new Set();
   for (const device of config.devices) {
     if (!device || typeof device.id !== 'string' || !device.id || ids.has(device.id)) {
@@ -96,6 +97,8 @@ export function validateTideTrialLayout(config, layout) {
     }
     ids.add(device.id);
     if (!Number.isFinite(device.x) || !Number.isFinite(device.y) ||
+        (device.w != null && (!Number.isFinite(device.w) || device.w <= 0 || device.w > 220)) ||
+        (device.h != null && (!Number.isFinite(device.h) || device.h <= 0 || device.h > 160)) ||
         device.x < 54 || device.x > layout.width - 54 || device.y < 48 || device.y > layout.height - 120) {
       errors.push('Device ' + device.id + ' is outside the safe playfield');
     }
@@ -103,6 +106,7 @@ export function validateTideTrialLayout(config, layout) {
     if (layout.hazards.some(hazard => overlaps(rect, hazard))) errors.push('Device ' + device.id + ' intersects a hazard');
     if (layout.platforms.some(platform => overlaps(rect, platform))) errors.push('Device ' + device.id + ' intersects solid platform geometry');
   }
+  if (errors.length) return { valid: false, errors };
   if (!Array.isArray(config.required) || config.required.length === 0 || config.required.length > 12 ||
       config.required.some(item => !item || !ids.has(item.deviceId))) {
     errors.push('Required objectives must reference known generated devices');
@@ -114,7 +118,7 @@ export function validateTideTrialLayout(config, layout) {
   for (const device of config.devices) {
     if (device.type === 'plate') {
       const linked = device.linkedObjects ?? (device.linkedObject ? [device.linkedObject] : []);
-      if (linked.some(id => !ids.has(id))) errors.push('Plate ' + device.id + ' links to an unknown object');
+      if (!Array.isArray(linked) || linked.some(id => !ids.has(id))) errors.push('Plate ' + device.id + ' links to an unknown object');
     }
   }
   for (let i = 0; i < config.devices.length; i += 1) {
