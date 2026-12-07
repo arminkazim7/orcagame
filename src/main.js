@@ -49,16 +49,25 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const audio = audioEnabled ? new AudioManager({ musicEnabled: state.settings.musicEnabled, soundEnabled: state.settings.soundEnabled }) : null;
   let motifLevel = null;
   const solvedMotifDevices = new Set();
-  const refreshMotif = () => {
+  const refreshMotif = ({ completed = audio?.levelMotif?.completed === true } = {}) => {
     const motif = getLevelMotif(motifLevel);
     if (!motif) {
-      audio?.setLevelMotif(motifLevel, []);
+      audio?.setLevelMotif(null, []);
       ui?.showMotifProgress?.({ total: 0 });
       return;
     }
-    audio?.setLevelMotif(motifLevel, [...solvedMotifDevices]);
-    ui?.showMotifProgress?.({ level: motifLevel, solved: solvedMotifDevices.size, total: motif.notes.length, completed: false });
+    audio?.setLevelMotif(motifLevel, [...solvedMotifDevices], { completed });
+    ui?.showMotifProgress?.({
+      level: motifLevel, solved: solvedMotifDevices.size, total: motif.notes.length,
+      completed: audio?.levelMotif?.completed === true || completed
+    });
   };
+  // Reset the motif before the audio listener starts the next level's track.
+  bus.on('level.started', ({ level, bonus, finalStage } = {}) => {
+    motifLevel = !bonus && !finalStage && Number.isInteger(level) ? level : null;
+    solvedMotifDevices.clear();
+    refreshMotif();
+  });
   if (audio) {
     bus.on('player.jump', () => audio.playSound('jump'));
     bus.on('player.currentSurfStarted', () => audio.playSound('currentSurf'));
@@ -88,16 +97,12 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
     bus.on('level.completed', () => { audio.playMusic(); audio.playSound('levelComplete'); audio.playVictoryFanfare(); });
   }
-  bus.on('level.started', ({ level } = {}) => {
-    motifLevel = Number.isInteger(level) ? level : null;
-    solvedMotifDevices.clear();
-    refreshMotif();
-  });
   bus.on('puzzle.deviceChanged', ({ puzzleId, deviceId, state: deviceState } = {}) => {
     const motif = getLevelMotif(motifLevel);
     const note = motif?.notes.find(item => item.deviceId === deviceId);
-    if (!motif || puzzleId !== motif.puzzleId || !note || deviceState !== (note.value ?? true)) return;
-    solvedMotifDevices.add(deviceId);
+    if (!motif || puzzleId !== motif.puzzleId || !note) return;
+    if (deviceState === (note.value ?? true)) solvedMotifDevices.add(deviceId);
+    else solvedMotifDevices.delete(deviceId);
     refreshMotif();
   });
   bus.on('puzzle.completed', ({ puzzleId } = {}) => {
@@ -106,12 +111,12 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     audio?.completeLevelMotif?.();
     ui?.showMotifProgress?.({ level: motifLevel, solved: motif.notes.length, total: motif.notes.length, completed: true });
   });
-  bus.on('puzzle.stateRestored', ({ level, states = {} } = {}) => {
+  bus.on('puzzle.stateRestored', ({ level, states = {}, completed = false } = {}) => {
     motifLevel = Number.isInteger(level) ? level : null;
     solvedMotifDevices.clear();
     const motif = getLevelMotif(motifLevel);
     if (motif) for (const note of motif.notes) if (states[note.deviceId] === (note.value ?? true)) solvedMotifDevices.add(note.deviceId);
-    refreshMotif();
+    refreshMotif({ completed: Boolean(completed) });
   });
   const saves = new SaveManager({ player, progression, lives, score, powerUps, checkpoints, profile: playerProfile, settings: state.settings,
     totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, characterTypes: GAME_CONFIG.playableCharacters.map(c => c.id),
@@ -120,7 +125,11 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     setGameplayState: snapshot => {
       input.releaseAll();
       world.restore(snapshot.world ?? null);
-      bus.emit('puzzle.stateRestored', { level: world.level?.number ?? null, states: snapshot.world?.puzzle?.states ?? {} });
+      bus.emit('puzzle.stateRestored', {
+        level: world.level && !world.level.bonus && !world.level.finalStage ? world.level.number : null,
+        states: snapshot.world?.puzzle?.states ?? {},
+        completed: snapshot.world?.puzzle?.completed === true
+      });
       state.gameplay.elapsedSeconds = snapshot.elapsedSeconds ?? 0;
       state.gameplay.cameraX = snapshot.cameraX ?? 0;
       state.gameplay.paused = snapshot.paused ?? false;
