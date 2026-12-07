@@ -162,7 +162,7 @@ export class AudioManager {
   /** Resolve the active motif with a short authored cadence when its puzzle completes. */
   completeLevelMotif() {
     const definition = LEVEL_MOTIFS[this.levelMotif?.level];
-    if (!definition || this.levelMotif.completed || !this.musicEnabled || this.paused) return false;
+    if (!definition || this.levelMotif.completed) return false;
     this._ensureContext();
     if (!this.musicEnabled || this.paused || !this.context || this.context.state !== 'running') {
       this.levelMotif.pendingCompletion = true;
