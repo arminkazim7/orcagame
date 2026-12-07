@@ -23,6 +23,15 @@ function harness(config) {
   return { puzzles, events, controls, player, actor, lightBeams, tick };
 }
 
+test('sonar pulse emits a per-player scan event with its world-space origin and range', () => {
+  const h = harness({ id: 'journal-sonar-test', sonarRange: 540, devices: [] });
+  h.player.x = 100; h.player.y = 80; h.controls.sonar = true; h.tick();
+  const pulse = h.events.find(event => event.name === 'player.sonarPulse');
+  assert.deepEqual(pulse.payload, { puzzleId: 'journal-sonar-test', playerIndex: 0, originX: 115, originY: 92, range: 540 });
+  h.tick();
+  assert.equal(h.events.filter(event => event.name === 'player.sonarPulse').length, 1, 'holding sonar does not repeat pulses');
+});
+
 test('kelp fields grow and retract from puzzle conditions while responding to active water flow', () => {
   const config = {
     id: 'kelp-growth-test',

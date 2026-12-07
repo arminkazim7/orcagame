@@ -3,6 +3,7 @@ import { GAME_CONFIG } from '../game-config.js';
 import { Orca } from '../player/index.js';
 import { BOSS_DEFS } from '../enemies/bosses.js';
 import { LEVEL_INTRODUCTIONS } from '../worlds/level-introductions.js';
+import { SPECIES_CATALOG } from '../progression/species.js';
 
 export function formatSonarCaption(event = {}, player = {}) {
   const dx = Number(event.x) - Number(event.originX ?? player.x ?? 0);
@@ -154,7 +155,22 @@ export class UIManager {
     const badgeSet=new Set(this.runtime.profile?.badges??[]),bonusOpen=Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>badgeSet.has(n));
     const bonusEntry=bonusOpen?this.#button('✦ Enter The Seven Echoes','bonus-campaign','primary'):`<p class="orca-hint">SECRET BONUS CAMPAIGN · ${badgeSet.size}/21 badges collected</p>`;
     const totalLevels=GAME_CONFIG.progression.totalLevels,totalBosses=worlds.filter(world=>world.bossId).length,progress=Math.round(totalDone/totalLevels*100);
-    return this.#shell('Expedition Atlas',`<div class="map-intro"><div><p class="atlas-kicker">THE SEVEN REALMS · FIELD CHART 07</p><p class="orca-lead">Follow the current through forgotten waters and mythic lands. Clear each trail, claim its relic, and challenge the guardian.</p></div><div class="map-progress"><div><b>${totalDone}<small>/${totalLevels}</small></b><small>DISCOVERED</small></div><div><b>${totalGold}</b><small>GOLD RELICS</small></div><div><b>${totalBosses}</b><small>GUARDIANS</small></div><div class="map-progress-bar"><i style="--progress:${progress}%"></i></div></div></div><div class="orca-map map-atlas map-atlas-v2"><div class="map-grid" aria-hidden="true"></div>${bands.join('')}<svg viewBox="0 0 510 490" preserveAspectRatio="none" aria-hidden="true"><path class="map-route-shadow" d="${route}"/><path class="map-route" d="${route}"/></svg>${nodes}<div class="map-compass" aria-hidden="true">N<br>✧</div><div class="map-depth" aria-hidden="true">NORTH → THE UNKNOWN</div><div class="atlas-seal" aria-hidden="true">✦<small>ORCA<br>EXPEDITION</small></div></div>${legend}${cheat}<div class="orca-actions">${bonusEntry}${this.#button('Return to Main Menu','menu')}</div>`,`EXPEDITION ATLAS · ${totalLevels} LEVELS · ${totalBosses} GUARDIANS`);
+    return this.#shell('Expedition Atlas',`<div class="map-intro"><div><p class="atlas-kicker">THE SEVEN REALMS · FIELD CHART 07</p><p class="orca-lead">Follow the current through forgotten waters and mythic lands. Clear each trail, claim its relic, and challenge the guardian.</p></div><div class="map-progress"><div><b>${totalDone}<small>/${totalLevels}</small></b><small>DISCOVERED</small></div><div><b>${totalGold}</b><small>GOLD RELICS</small></div><div><b>${totalBosses}</b><small>GUARDIANS</small></div><div class="map-progress-bar"><i style="--progress:${progress}%"></i></div></div></div><div class="orca-map map-atlas map-atlas-v2"><div class="map-grid" aria-hidden="true"></div>${bands.join('')}<svg viewBox="0 0 510 490" preserveAspectRatio="none" aria-hidden="true"><path class="map-route-shadow" d="${route}"/><path class="map-route" d="${route}"/></svg>${nodes}<div class="map-compass" aria-hidden="true">N<br>✧</div><div class="map-depth" aria-hidden="true">NORTH → THE UNKNOWN</div><div class="atlas-seal" aria-hidden="true">✦<small>ORCA<br>EXPEDITION</small></div></div>${legend}${cheat}<div class="orca-actions">${this.#button('Expedition Journal','journal')}${bonusEntry}${this.#button('Return to Main Menu','menu')}</div>`,`EXPEDITION ATLAS · ${totalLevels} LEVELS · ${totalBosses} GUARDIANS`);
+  }
+  showJournal() {
+    const discovered = new Set(this.runtime.profile?.journalSpecies ?? []);
+    const entries = SPECIES_CATALOG.filter(species => species.realm === 'Coral Coast');
+    const cards = entries.map((species, index) => {
+      const logged = discovered.has(species.id);
+      return `<article class="badge-card ${logged ? 'earned' : 'locked'}"><div class="badge-art"><span aria-hidden="true">${logged ? ['◉','✦','≈'][index] : '◈'}</span><small>${logged ? 'LOGGED' : 'UNKNOWN'}</small></div><b>${logged ? esc(species.name) : 'Unknown creature'}</b><small>${esc(species.realm)}</small><p>${logged ? esc(species.fact) : 'Pulse sonar near a living creature to add its field note.'}</p><strong>${logged ? '✦ SPECIES LOGGED' : '◈ NOT YET DISCOVERED'}</strong></article>`;
+    }).join('');
+    return this.#shell('Expedition Journal', `<p class="orca-lead">Coral Coast field notes · ${discovered.size}/${entries.length} creatures logged</p><div class="badge-grid">${cards}</div><div class="orca-actions">${this.#button('Back to Expedition Atlas','map')}</div>`, 'FIELD NOTES · CORAL COAST');
+  }
+  showSpeciesLogged({ species } = {}) {
+    const node = this.root.querySelector('[data-journal-notice]');
+    if (!node || !species?.name) return false;
+    node.textContent = `Species logged: ${species.name}`; node.hidden = false;
+    return true;
   }
   showBonusCampaign() {
     const names=['Coral Warden — Crown of Tides','Ruin Colossus — Echo Titan','Abyss Emperor — Void Crown','Kelp Guardian — Thorn Sovereign','Ice Leviathan — Whiteout','Hadal Sovereign — Pressure King','Frost Jötunn — Ragnarök'];
@@ -193,7 +209,7 @@ export class UIManager {
     const hud=document.createElement('aside'); hud.className='orca-hud'; hud.dataset.hud=''; hud.setAttribute('role','group'); hud.setAttribute('aria-label','Game status'); hud.innerHTML=html;
     this.root.querySelector('.orca-ui')?.prepend(hud); return hud;
   }
-  showGameplay({ level=1, world='' }={}) { const result=this.#shell('Dive in Progress', `<div class="orca-game-status" data-hud></div><div class="sonar-caption" data-sonar-caption role="status" aria-live="polite" hidden></div><div class="orca-actions">${this.#button('Badges / Profile','profile')}${this.#button('Pause','pause')}</div>`,'GAMEPLAY'); this.updateHUD({level,world}); this.mountMobileControls(); return result; }
+  showGameplay({ level=1, world='' }={}) { const result=this.#shell('Dive in Progress', `<div class="orca-game-status" data-hud></div><div class="sonar-caption" data-sonar-caption role="status" aria-live="polite" hidden></div><div class="sonar-caption journal-notice" data-journal-notice role="status" aria-live="polite" hidden></div><div class="orca-actions">${this.#button('Badges / Profile','profile')}${this.#button('Pause','pause')}</div>`,'GAMEPLAY'); this.updateHUD({level,world}); this.mountMobileControls(); return result; }
   showProfile({ returnToDive = true } = {}) {
     const owned=new Set(this.runtime.profile?.badges??[]), worlds=GAME_CONFIG.worlds;
     const names=['Coral Crest','Reef Pearl','Tide Emblem','Kelp Knot','Green Current','Forest Seal','Frost Shard','Glacier Star','Ice Crown','Ruins Glyph','Ancient Coin','Temple Sigil','Abyss Gem','Void Mark','Deep Guardian','Hadal Lantern','Midnight Pearl','Trench Crown','Rune Compass','Bifrost Shard','Yggdrasil Heart'];
@@ -258,6 +274,7 @@ export class UIManager {
     else if(a==='setup') this.showCharacterSetup();
     else if(a==='players'){this.runtime.setPlayerCount?.(this.#isCoop()?1:2);this.showMainMenu();}
     else if(a==='map') this.showWorldMap();
+    else if(a==='journal') this.showJournal();
     else if(a==='bonus-campaign') this.showBonusCampaign();
     else if(a==='bonus-level') { const owned=new Set(this.runtime.profile?.badges??[]); if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>owned.has(n)))this.onStartBonusLevel?.(Number(b.dataset.bonusIndex)); }
     else if(a==='bonus-next') { const next=(this.runtime.world?.level?.bonusIndex??0)+1; if(next<=7)this.onStartBonusLevel?.(next); }

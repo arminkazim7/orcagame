@@ -10,7 +10,7 @@ class FakeRoot {
   addEventListener(n,fn){this.listeners[n]=fn;}
   removeEventListener(n){delete this.listeners[n];}
   replaceChildren(){this.innerHTML='';this.children=[];}
-  querySelector(){return null;}
+  querySelector(selector){return this.nodes?.[selector]??null;}
   insertAdjacentHTML(_where,html){this.innerHTML+=html;}
 }
 function fixture(){const root=new FakeRoot();const runtime=createGameRuntime({audioEnabled:false});const ui=new UIManager({root,runtime});return {root,runtime,ui};}
@@ -41,6 +41,14 @@ test('all level briefings feature the wider playable cast alongside Koa',()=>{
 test('main menu exposes adventure, map, save/load and settings actions',()=>{const {root,ui}=fixture();ui.showMainMenu();for(const x of ['Start Adventure','World Map','Load Save','Save Game','Settings'])assert.ok(root.innerHTML.includes(x));});
 test('character setup renders name, palette, difficulty and orca preview canvas',()=>{const {root,ui}=fixture();ui.showCharacterSetup();for(const x of ['name="name"','name="colour"','name="difficulty"','data-preview'])assert.ok(root.innerHTML.includes(x));});
 test('world map renders all twenty-one level nodes and seven boss markers',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.equal((root.innerHTML.match(/class="map-node/g)||[]).length,21);assert.equal((root.innerHTML.match(/class="map-boss/g)||[]).length,7);});
+test('Expedition Atlas links to a Journal and the Journal shows locked and discovered field notes', () => {
+  const { root, runtime, ui } = fixture(); ui.showWorldMap();
+  assert.match(root.innerHTML, /data-action="journal"/);
+  runtime.profile.journalSpecies = ['clownfish']; ui.showJournal();
+  assert.match(root.innerHTML, /1\/3 creatures logged/); assert.match(root.innerHTML, /Clownfish/);
+  assert.match(root.innerHTML, /Unknown creature/); assert.match(root.innerHTML, /protective mucus coating/);
+});
+
 test('world map subtitle interpolates the live level and guardian totals',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.ok(root.innerHTML.includes('EXPEDITION ATLAS · 21 LEVELS · 7 GUARDIANS'));assert.ok(!root.innerHTML.includes('${totalLevels}')&&!root.innerHTML.includes('${totalBosses}'));});
 test('world map distinguishes Hard Gold, Easy-only, available and locked',()=>{const {root,runtime,ui}=fixture();runtime.progression.completeLevel({level:1,difficulty:'hard'});runtime.progression.completeLevel({level:2,difficulty:'easy'});ui.showWorldMap();assert.match(root.innerHTML,/map-node gold/);assert.match(root.innerHTML,/map-node green/);assert.match(root.innerHTML,/map-node available/);assert.match(root.innerHTML,/map-node locked/);});
 test('world map preserves Gold even when an Easy completion also exists',()=>{const {root,runtime,ui}=fixture();runtime.progression.completeLevel({level:1,difficulty:'hard'});runtime.progression.completeLevel({level:1,difficulty:'easy'});ui.showWorldMap();assert.match(root.innerHTML,/map-node gold/);});
@@ -95,6 +103,14 @@ test('character setup includes orca raccoon and octopus with selected-character 
   assert.ok(root.innerHTML.includes('value="raccoon"'));
   assert.ok(root.innerHTML.includes('value="octopus"'));
   assert.ok(root.innerHTML.includes('Quick paws and agile movement'));
+});
+
+test('gameplay screen provides an accessible journal discovery announcement region', () => {
+  const { root, ui } = fixture(); ui.showGameplay();
+  assert.match(root.innerHTML, /data-journal-notice role="status" aria-live="polite" hidden/);
+  const notice = { hidden: true, textContent: '' }; root.nodes = { '[data-journal-notice]': notice };
+  assert.equal(ui.showSpeciesLogged({ species: { name: 'Reef crab' } }), true);
+  assert.equal(notice.hidden, false); assert.equal(notice.textContent, 'Species logged: Reef crab');
 });
 
 test('gameplay HUD has a profile badge collection button and profile page shows all 21 badges',()=>{const {root,runtime,ui}=fixture();ui.showGameplay({level:4,world:'Sunken Ruins'});assert.match(root.innerHTML,/data-action="profile"/);ui.showProfile();assert.equal((root.innerHTML.match(/class="badge-card/g)||[]).length,21);assert.match(root.innerHTML,/0\/21 collected|0\/21 collected/i);runtime.profile.badges.push(4);ui.showProfile();assert.match(root.innerHTML,/LEVEL 4 · Sunken Ruins/);assert.match(root.innerHTML,/COLLECTED/);});

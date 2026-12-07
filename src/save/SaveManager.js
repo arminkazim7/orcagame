@@ -1,7 +1,10 @@
+import { SPECIES_IDS, sanitizeSpeciesIds } from '../progression/species.js';
+
 export const SAVE_VERSION = 3;
 export const DEFAULT_TOTAL_LEVELS = 21;
 export const DEFAULT_BONUS_STAGES = 7;
 export const DEFAULT_CHARACTER_TYPES = Object.freeze(['orca', 'raccoon', 'octopus', 'fox']);
+
 export const DEFAULT_SAVE_LIMITS = Object.freeze({ maxLives: 99, maxScore: 2_000_000_000, maxDeathCount: 2_000_000_000, maxLevels: 1000, maxGameplayBytes: 1_000_000 });
 const POWER_UP_IDS = new Set(['sea-berry', 'golden-krill', 'bubble-shell', 'double-shot']);
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -63,14 +66,14 @@ export class SaveManager {
     const scoreState = this.score?.serialize?.() ?? { score: 0, nextThreshold: 10000, awardedThresholds: [], threshold: 10000 };
     const powerState = this.powerUps?.serialize?.() ?? { active: null, protectionHits: 0 };
     const checkpoint = this.checkpoints?.serialize?.() ?? null;
-    const profile = { name: this.profile?.name ?? 'Player', colour: this.profile?.colour ?? '#168AAD', characterType: this.profile?.characterType ?? this.player?.characterType ?? 'orca', badges: [...(this.profile?.badges ?? [])], ...(overrides.profile ?? {}) };
+    const profile = { name: this.profile?.name ?? 'Player', colour: this.profile?.colour ?? '#168AAD', characterType: this.profile?.characterType ?? this.player?.characterType ?? 'orca', badges: [...(this.profile?.badges ?? [])], journalSpecies: sanitizeSpeciesIds(this.profile?.journalSpecies), ...(overrides.profile ?? {}) };
     const customGameplay = overrides.gameplayState ?? this.getGameplayState?.() ?? {};
     const gameplayState = { ...clone(customGameplay), player: customGameplay?.player ?? capturePlayer(this.player) };
     delete gameplayState.paused; // Pause is transient runtime state, never portable save data.
     const save = {
       version: SAVE_VERSION, savedAt: new Date().toISOString(),
       settings: { soundRadarEnabled: this.settings?.soundRadarEnabled !== false, sonarCaptionsEnabled: this.settings?.sonarCaptionsEnabled !== false },
-      player: { name: profile.name, colour: profile.colour, characterType: profile.characterType, badges: [...profile.badges] },
+      player: { name: profile.name, colour: profile.colour, characterType: profile.characterType, badges: [...profile.badges], journalSpecies: sanitizeSpeciesIds(profile.journalSpecies) },
       difficulty: progression.difficulty ?? 'easy', cheatUnlocked: Boolean(progression.cheatUnlocked ?? this.profile?.cheatUnlocked ?? false),
       progression: {
         totalLevels: progression.totalLevels ?? this.totalLevels, bonusStages: progression.bonusStages ?? this.bonusStages, currentLevel: progression.currentLevel ?? 1,
@@ -103,6 +106,7 @@ export class SaveManager {
       if (typeof input.player.colour !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(input.player.colour)) fail('player.colour must be a six-digit hex colour');
       if (input.player.characterType !== undefined && !this.characterTypes.includes(input.player.characterType)) fail('player.characterType is invalid');
       if (input.player.badges !== undefined && (!Array.isArray(input.player.badges) || input.player.badges.length > this.totalLevels || !input.player.badges.every(n => isInt(n,1,this.totalLevels)) || new Set(input.player.badges).size !== input.player.badges.length)) fail('player.badges must contain unique level numbers within the campaign');
+      if (input.player.journalSpecies !== undefined && (!Array.isArray(input.player.journalSpecies) || input.player.journalSpecies.length > SPECIES_IDS.size || !input.player.journalSpecies.every(id => typeof id === 'string' && SPECIES_IDS.has(id)) || new Set(input.player.journalSpecies).size !== input.player.journalSpecies.length)) fail('player.journalSpecies must contain unique known species IDs');
     }
     if (!['easy', 'hard'].includes(input.difficulty)) fail('difficulty must be easy or hard');
     if (input.settings !== undefined && (!isObject(input.settings) || typeof input.settings.soundRadarEnabled !== 'boolean' || typeof input.settings.sonarCaptionsEnabled !== 'boolean')) fail('settings must contain boolean soundRadarEnabled and sonarCaptionsEnabled values');
@@ -244,7 +248,7 @@ export class SaveManager {
       (this.powerUps?.restore ?? this.powerUps?.deserialize)?.call(this.powerUps, { active: input.activePowerUp, protectionHits: input.powerUpProtectionHits });
       if (input.gameplayState.player && this.player) restorePlayer(this.player, input.gameplayState.player, this.characterTypes);
       if (this.settings) Object.assign(this.settings, { soundRadarEnabled: input.settings?.soundRadarEnabled !== false, sonarCaptionsEnabled: input.settings?.sonarCaptionsEnabled !== false });
-      if (this.profile) { this.profile.name = input.player.name; this.profile.colour = input.player.colour; this.profile.characterType = input.player.characterType ?? 'orca'; this.profile.badges = [...(input.player.badges ?? [])]; this.profile.cheatUnlocked = input.cheatUnlocked; }
+      if (this.profile) { this.profile.name = input.player.name; this.profile.colour = input.player.colour; this.profile.characterType = input.player.characterType ?? 'orca'; this.profile.badges = [...(input.player.badges ?? [])]; this.profile.journalSpecies = sanitizeSpeciesIds(input.player.journalSpecies); this.profile.cheatUnlocked = input.cheatUnlocked; }
       this.setGameplayState?.(clone(input.gameplayState));
       return { applied: true, version: input.version };
     } catch (error) {

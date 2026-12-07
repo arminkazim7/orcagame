@@ -48,7 +48,7 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 | F-01 | Orca Voice (call and response) | P1 | M | In progress — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) | Audio module, puzzle runtime |
 | F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
 | F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | In progress — implementation merged in [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance remains | Audio module, UI |
-| F-04 | Expedition Journal (scan to log species) | P1 | S–M | Proposed | Sonar, Expedition Atlas, save |
+| F-04 | Expedition Journal (scan to log species) | P1 | S–M | In progress — first Coral Coast slice in [PR #57](https://github.com/testuserforme123777-byte/orcagame/pull/57); all-enemy/guardian catalogue remains | Sonar, Expedition Atlas, save |
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
 | F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
 | F-07 | Tide Trials (generated daily puzzles) | P3 | L | Proposed | Puzzle solver |
@@ -140,6 +140,8 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ## F-04 Expedition Journal (scan to log species)
 
+**Status (2026-12-07).** In progress — the first Coral Coast slice adds three creature entries, sonar discovery, shared profile tracking, portable-save support and the Atlas Journal screen. The complete 15-enemy/seven-guardian catalogue and browser acceptance remain outstanding.
+
 **Summary.** Sonar-scanning a creature logs it in the Expedition Atlas with a short, accurate fact. Completed pages unlock cosmetic rewards such as pod markings.
 
 **Player experience.** Pulse sonar near a fish and a "Species logged" card appears. The journal shows each realm's creatures, seen or still unknown, with short facts about real orca pods, dialects and deep-sea life.
@@ -159,7 +161,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Acceptance.** All 15 enemy types and 7 guardians have entries; scanning works in solo and co-op; the Journal appears in the Atlas; facts reviewed.
 
-**First slice.** Species data and scan logging for the Coral Coast creatures, with a basic list view.
+**First slice (implemented in this PR).** Three Coral Coast entries (`reef-crab`, `reef-fish`, `clownfish`); a rising-edge sonar event; nearest living, unlogged target resolution; shared co-op profile discoveries; portable-save validation and backward-compatible empty defaults; and an Expedition Atlas Journal with locked entries and discovered facts. Remaining work: catalogue all 15 enemy types and seven guardians, review all facts, add completion cosmetics and per-realm progress, and record browser acceptance.
 
 ---
 

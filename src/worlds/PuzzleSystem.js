@@ -1202,7 +1202,7 @@ export class PuzzleSystem {
       this.interactHeld.set(index, held);
       const sonar = Boolean(input.isDown?.('sonar') ?? input.sonar);
       const sonarWasHeld = this.sonarHeld.get(index) ?? false;
-      if (sonar && !sonarWasHeld) this.#pulseSonar(player);
+      if (sonar && !sonarWasHeld) this.#pulseSonar(player, index);
       this.sonarHeld.set(index, sonar);
       const whistle = Boolean(input.isDown?.('callWhistle') ?? input.callWhistle);
       const whistleWasHeld = this.callWhistleHeld.get(index) ?? false;
@@ -1692,7 +1692,7 @@ export class PuzzleSystem {
     }
   }
 
-  #pulseSonar(player) {
+  #pulseSonar(player, playerIndex = 0) {
     const range = this.config.sonarRange ?? 680;
     let revealed = 0;
     let bossWindowOpened = false;
@@ -1702,6 +1702,7 @@ export class PuzzleSystem {
       this.events?.emit?.('boss.weakpointExposed', { puzzleId: this.config.id, windowMs: this.bossWindowMs, label: this.config.bossWeakness.label ?? 'Weak point exposed' });
     }
     const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
+    this.events?.emit?.('player.sonarPulse', { puzzleId: this.config.id, playerIndex, originX: origin.x, originY: origin.y, range });
     for (const item of this.devices) {
       const target = this.#position(item);
       if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, target) > range ||
