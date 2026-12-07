@@ -3,6 +3,7 @@ import { createGameState } from './game-state.js';
 import { EventBus } from './event-bus.js';
 import { Orca } from './player/index.js';
 import { PowerUpManager, LifeManager, ScoreManager, CheckpointManager, ProgressionManager } from './progression/index.js';
+import { sanitizeSpeciesIds } from './progression/species.js';
 import { SaveManager } from './save/index.js';
 import { AudioManager } from './audio/index.js';
 import { createUIManager } from './ui/index.js';
@@ -35,12 +36,14 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const score = new ScoreManager({ lives, events: bus });
   const progression = new ProgressionManager({ events: bus, totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, bossUnlocks: BOSS_UNLOCKS, orcalordRequiresAllHard: GAME_CONFIG.progression.orcalordRequiresAllHard });
   const badgeCollection = sanitizeBadges(profile.badges);
+  const journalSpecies = sanitizeSpeciesIds(profile.journalSpecies);
   const playerProfile = Object.defineProperties({}, {
     name: { enumerable: true, get: () => player.name, set: value => player.customize({ name: value }) },
     colour: { enumerable: true, get: () => PALETTE_HEX[player.color] ?? PALETTE_HEX.classic, set: value => { const match = Object.entries(PALETTE_HEX).find(([, hex]) => hex.toLowerCase() === String(value).toLowerCase()); player.customize({ color: match?.[0] ?? 'classic' }); } },
     characterType: { enumerable: true, get: () => player.characterType, set: value => player.customize({ characterType: value }) },
     cheatUnlocked: { enumerable: true, get: () => Boolean(state.progression.cheatUnlocked), set: value => { state.progression.cheatUnlocked = Boolean(value); } },
-    badges: { enumerable: true, get: () => badgeCollection, set: value => { badgeCollection.splice(0, badgeCollection.length, ...new Set((value ?? []).filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_LEVELS))); } }
+    badges: { enumerable: true, get: () => badgeCollection, set: value => { badgeCollection.splice(0, badgeCollection.length, ...new Set((value ?? []).filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_LEVELS))); } },
+    journalSpecies: { enumerable: true, get: () => journalSpecies, set: value => { journalSpecies.splice(0, journalSpecies.length, ...sanitizeSpeciesIds(value)); } }
   });
   const audio = audioEnabled ? new AudioManager({ musicEnabled: state.settings.musicEnabled, soundEnabled: state.settings.soundEnabled }) : null;
   if (audio) {
@@ -139,6 +142,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
   const unbindUi = bindWorldEvents(bus, ui);
   bus.on('puzzle.sonarTarget', event => { if (state.settings.sonarCaptionsEnabled !== false) ui?.showSonarCaption?.(event, player); });
+  bus.on('journal.speciesLogged', event => ui?.showSpeciesLogged?.(event));
   ui?.showMainMenu();
     const keyTarget = typeof document !== 'undefined' ? document : (typeof window !== 'undefined' ? window : null);
   const blurTarget = typeof window !== 'undefined' ? window : keyTarget;
