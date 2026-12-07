@@ -8,6 +8,7 @@ import {
   tideTrialSeedForUtcDate,
   validateTideTrialLayout
 } from '../../src/worlds/TideTrials.js';
+import { createGameRuntime } from '../../src/main.js';
 
 test('daily Tide Trials are deterministic for the UTC calendar date and expose all tiers', () => {
   const first = generateDailyTideTrials('2026-12-07');
@@ -76,4 +77,21 @@ test('invalid dates, tiers, seeds and share codes are rejected', () => {
   assert.throws(() => generateTideTrial({ seed: -1, tier: 'easy' }), /unsigned 32-bit/);
   assert.throws(() => generateTideTrialFromShareCode('not-a-code'), /share code/);
   assert.throws(() => generateTideTrialFromShareCode('TT1-zzzzzzz-E'), /invalid seed/);
+});
+
+test('Tide Trials launch in an isolated arena without advancing campaign progression', () => {
+  const runtime = createGameRuntime({ audioEnabled: false });
+  try {
+    const currentLevel = runtime.progression.currentLevel;
+    const trial = generateTideTrial({ date: '2026-12-07', tier: 'easy' });
+    runtime.startTideTrial(trial);
+    assert.equal(runtime.world.level.tideTrial, true);
+    assert.equal(runtime.world.level.tideTrialShareCode, trial.shareCode);
+    assert.equal(runtime.world.level.puzzle.id, trial.puzzle.id);
+    assert.equal(runtime.world.levelLabel, 'TIDE TRIAL · EASY');
+    assert.equal(runtime.progression.currentLevel, currentLevel);
+    assert.equal(runtime.world.level.boss, null);
+  } finally {
+    runtime.dispose();
+  }
 });
