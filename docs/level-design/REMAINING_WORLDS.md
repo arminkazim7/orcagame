@@ -264,7 +264,7 @@
 2. **Completed:** implement Levels 13–15 with sonar discovery, mirror alignment, three independently linked floes, ordered aurora beacons and the Ice Leviathan weak-point window.
 3. **Completed in this pass:** implement Level 16 Pressure Stations with sonar discovery, three conditional current routes and relief-wheel alignment; use its individual 4,800px layout.
 4. **Completed in this pass:** add the reusable save-safe pulse-phase primitive and use it in Level 17 Black Smoker Fields.
-5. **Completed in this pass:** implement Level 18 Abyssal Engine and Levels 19–21 Nordic Realms using validated sonar, sequence, current, linked-object and beam primitives; Level 21 gates the Frost Jötunn with its timed sonar weak-point window.
+5. **Completed in this pass:** implement Level 18 Abyssal Engine and Levels 19–21 Nordic Realms using validated sonar, sequence, current, linked-object and beam primitives; Gravity Wells add gated player fields and collision-aware root-weight routing in Levels 19–21; Level 21 gates the Frost Jötunn with its recovery-gated rune-heart station.
 6. **Completed:** replace legacy repeated layout expansion with individual authored regions for all 21 regular campaign levels.
 7. Promote backlog mechanics only after implementation, feedback, reset/save semantics and automated tests are complete.
 
