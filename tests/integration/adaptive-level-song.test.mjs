@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
 import { LEVEL_MOTIFS, BONUS_MOTIFS, getMotifDefinition } from '../../src/audio/level-motifs.js';
+import { BONUS_PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 class FakeParam {
   constructor() { this.value = 0; this.events = []; }
@@ -91,7 +92,7 @@ test('each Echo Trial plays its own adaptive remix and restores its puzzle progr
     for (let index = 1; index <= 7; index += 1) {
       const motif = BONUS_MOTIFS[index];
       assert.ok(motif, `Echo ${index} has an authored motif`);
-      assert.equal(motif.notes.length, motif.requiredCount ?? motif.notes.length);
+      assert.equal(motif.notes.length, BONUS_PUZZLE_LEVELS[index].required.length);
       game.events.emit('level.started', { level: index * 3, bonus: true, bonusIndex: index });
       assert.equal(game.audio.currentTrack, `echo-${index}`);
       assert.equal(game.audio.levelMotif.level, `echo-${index}`);
