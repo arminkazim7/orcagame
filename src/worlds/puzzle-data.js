@@ -261,10 +261,10 @@ export const PUZZLE_LEVELS = Object.freeze({
         stops: [{ x: 2200, y: 350 }, { x: 1800, y: 350 }, { x: 2350, y: 350 }]
       }),
       device('colossus-core-cradle-west', 'plate', 1800, 350, 'Western magnetic cradle', {
-        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
+        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       }),
       device('colossus-core-cradle-east', 'plate', 2350, 350, 'Eastern magnetic cradle', {
-        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
+        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       })
     ],
     magneticFields: [
