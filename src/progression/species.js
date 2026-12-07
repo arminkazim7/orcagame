@@ -6,7 +6,7 @@ export const SPECIES_CATALOG = Object.freeze([
   // Coral Coast
   { id:'reef-crab', name:'Reef crab', realm:'Coral Coast', kind:'enemy', sourceType:'walker',
     fact:'Sideways locomotion is a defining feature of true crabs; comparative research traces this gait to a shared ancestor.',
-    source:'https://elifesciences.org/articles/110015' },
+    source:'https://pubmed.ncbi.nlm.nih.gov/18089130/' },
   { id:'reef-fish', name:'Reef butterflyfish', realm:'Coral Coast', kind:'enemy', sourceType:'flyer',
     fact:'Reef butterflyfish have compressed bodies that help them manoeuvre around reefs and poke into crevices for invertebrates.',
     source:'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/reef-butterflyfish/' },
