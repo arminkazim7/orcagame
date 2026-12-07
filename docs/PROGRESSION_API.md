@@ -87,9 +87,13 @@ Sea Berry applies size 1.4/jump 1; Golden Krill size 1.8/jump 1.35; Double Shot 
 
 Boss unlock milestones are supplied as configuration, not hard-coded assumptions. The integrated game uses `BOSS_UNLOCKS` from `src/game-config.js`. Orcalord unlocks permanently after Hard completion of every configured regular level by default; `orcalordRequiresAllHard: false` uses final-level Hard completion as the gate.
 
+## Expedition Journal
+
+The first Journal slice is defined by `src/progression/species.js`. `sanitizeSpeciesIds(values)` keeps unique catalogue IDs, and `resolveSpeciesScan(enemies, origin, range, discovered)` selects the nearest living, unlogged catalogue creature. The world listens for `player.sonarPulse` and emits `journal.speciesLogged` when a new Coral Coast entry is found. The profile adapter exposes the shared `journalSpecies` ID list.
+
 ## Event contract
 
-Progression and related managers emit dotted events including `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `life.gained`, `life.lost`, `life.scoreMilestone`, `score.changed`, `checkpoint.activated`, `player.recovered`, `difficulty.changed`, `level.goldEarned`, `boss.unlocked`, `boss.defeated`, `orcalord.unlocked`, `levels.unlockedAll`, `level.completed`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked` and `final-stage.completed`.
+The Journal emits `player.sonarPulse` for each rising-edge sonar activation and `journal.speciesLogged` once per newly discovered species. Progression and related managers emit dotted events including `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `life.gained`, `life.lost`, `life.scoreMilestone`, `score.changed`, `checkpoint.activated`, `player.recovered`, `difficulty.changed`, `level.goldEarned`, `boss.unlocked`, `boss.defeated`, `orcalord.unlocked`, `levels.unlockedAll`, `level.completed`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked` and `final-stage.completed`.
 
 ## Save integration
 
