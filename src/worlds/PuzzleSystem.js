@@ -1712,7 +1712,7 @@ export class PuzzleSystem {
       revealed += 1;
       this.events?.emit?.('puzzle.sonarTarget', {
         puzzleId: this.config.id, x: target.x, y: target.y,
-        originX: origin.x, originY: origin.y, intensity: transmission, source: 'device'
+        originX: origin.x, originY: origin.y, range, intensity: transmission, source: 'device'
       });
     }
     let echoes = 0, relayed = 0;
@@ -1749,7 +1749,7 @@ export class PuzzleSystem {
         receiver.revealMs = Math.max(receiver.revealMs ?? 0, 4200 * intensity);
         this.events?.emit?.('puzzle.sonarTarget', {
           puzzleId: this.config.id, x: target.x, y: target.y,
-          originX: relayPosition.x, originY: relayPosition.y, intensity, source: 'relay'
+          originX: origin.x, originY: origin.y, range, intensity, source: 'relay'
         });
         this.echoTraces.push({
           x1: relayPosition.x, y1: relayPosition.y, x2: target.x, y2: target.y,
