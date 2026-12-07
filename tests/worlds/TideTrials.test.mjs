@@ -99,3 +99,12 @@ test('Tide Trials launch in an isolated arena without advancing campaign progres
     runtime.dispose();
   }
 });
+
+test('hard tier includes a separate final switch so the core route is not the whole solution', () => {
+  const hard = generateDailyTideTrials('2026-12-07').hard;
+  const gate = hard.puzzle.devices.find(device => device.id === 'echo-gate');
+  assert.ok(hard.puzzle.devices.some(device => device.id === 'echo-switch' && device.type === 'toggle'));
+  assert.ok(gate.requiresDevices.some(requirement => requirement.deviceId === 'echo-switch'));
+  assert.ok(hard.puzzle.required.some(requirement => requirement.deviceId === 'echo-switch'));
+  assert.ok(hard.solution.length >= 3);
+});
