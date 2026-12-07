@@ -42,7 +42,7 @@ Each level may define a bounded list of gravity fields. A field identifies:
 - optional `affectsPlayers: true` participation; player fields use the same radial falloff and polarity but do not persist velocity
 - a bounded inner stop radius; player acceleration is combined across active fields and capped before being applied
 
-Only objects explicitly marked `gravityReactive: true` and listed by the field may be moved. A gravity field must never move arbitrary scenery, enemies or unrelated puzzle objects.
+Only objects explicitly marked `pushable: true` and `magnetic: true`, and listed by the field, may be moved. A gravity field must never move arbitrary scenery, enemies or unrelated puzzle objects.
 
 ### Force and collision rules
 
@@ -76,7 +76,7 @@ The existing gate mirror and prism remain the final route gate. Any gravity devi
 
 ### Level 20 — Roots of Yggdrasil
 
-Use gravity as a precision object-routing mechanic that complements the two current-driven root weights:
+Use gravity as a precision object-routing mechanic that complements the two current-assisted root weights:
 - the existing World Tree anchor also pulls the western, explicitly magnetic root weight toward its linked cradle;
 - a second rune anchor uses repel polarity to redirect the eastern magnetic root weight along its bounded route;
 - both weights retain their exact one-to-one linked cradles and the currents remain a complementary assist;
@@ -91,7 +91,7 @@ Combine the mechanic vocabulary of the campaign in a final, readable test:
 - the existing rune sequence opens access to the World Root current;
 - a gravity-controlled root anchor is seated before the sanctum wheel can be aligned;
 - the existing sanctum gravity anchor pulls the final magnetic root weight into its linked cradle before the wheel can be aligned;
-- the guardian's separate rune-heart station remains the only encounter vulnerability control; gravity does not interrupt boss attacks;
+- the guardian's separate rune-heart station remains the encounter vulnerability control; gravity does not interrupt boss attacks;
 - preserve the hidden aurora seal and actual traced light path to the sanctum prism.
 
 The guardian's current sonar weak-point window remains intact unless a separate boss-station/phase feature is designed and verified. Do not claim gravity interrupts boss attacks until that integration exists.
