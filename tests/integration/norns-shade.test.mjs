@@ -144,7 +144,7 @@ test('runtime binds independent solo and co-op shade controls and restores both 
 });
 
 test('invalid saved shade interactions are rejected before active level state changes', () => {
-    const game = createGameRuntime({ audioEnabled: false });
+  const game = createGameRuntime({ audioEnabled: false });
   try {
     game.progression.unlockAllLevels();
     game.startLevel(19);
