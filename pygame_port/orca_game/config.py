@@ -8,7 +8,7 @@ WORLD_WIDTH = 4_800
 WORLD_HEIGHT = 840
 GROUND_Y = 480
 LEVEL_START_X = 80
-LEVEL_START_Y = 300
+LEVEL_START_Y = GROUND_Y - 48
 
 # Values match the current JavaScript OrcaPhysics implementation.
 PLAYER_WIDTH = 66
