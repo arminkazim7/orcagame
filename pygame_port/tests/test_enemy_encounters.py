@@ -149,7 +149,8 @@ def test_enemy_projectiles_respect_player_invulnerability():
     )
 
     assert system.update(0, player, system.level.platforms) == []
-    assert not system.projectiles
+    # Invulnerability prevents damage; the bolt remains in flight until it expires or leaves bounds.
+    assert len(system.projectiles) == 1
 
 
 def test_seedshot_hits_and_defeats_non_walker_enemies():
