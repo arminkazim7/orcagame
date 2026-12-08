@@ -1,0 +1,185 @@
+"""Aurora Vault puzzle and Ice Leviathan encounter for campaign level 15.
+
+Authored beacons, dependencies, optical route, thermal pocket and boss station
+are transcribed from src/worlds/puzzle-data.js (level 15). The frost exposure
+system is represented as a documented parity gap pending the shared thermal
+environment runtime.
+"""
+from __future__ import annotations
+
+import math
+
+from .models import Player
+from .puzzle import PuzzleDevice
+
+LEVEL_FIFTEEN_SEQUENCE = ("low-beacon", "vault-beacon", "crown-beacon")
+LEVEL_FIFTEEN_REQUIRED = (
+    ("low-beacon", True),
+    ("vault-beacon", True),
+    ("hidden-archive-receiver", True),
+    ("crown-beacon", True),
+    ("prism-wheel", 2),
+    ("aurora-prism", True),
+    ("aurora-ice-prism", True),
+)
+
+class LevelFifteenPuzzle:
+    """Restore the three aurora beacons, route split light and expose the Leviathan."""
+
+    interaction_radius = 112.0
+    sonar_range = 900.0
+    boss_weakness_window_seconds = 1.9
+    boss_station_position = (4480.0, 330.0)
+    boss_station_radius = 132.0
+    frost_bounds = (2760.0, 250.0, 520.0, 205.0)
+    frost_max_exposure_seconds = 9.0
+    frost_recovery_seconds = 5.0
+
+    def __init__(self) -> None:
+        self.states: dict[str, bool | int] = {
+            "low-beacon": False,
+            "vault-beacon": False,
+            "hidden-archive-receiver": False,
+            "crown-beacon": False,
+            "prism-wheel": 0,
+            "aurora-prism": False,
+            "aurora-ice-prism": False,
+            "vault-frost-relay": False,
+        }
+        self.devices = (
+            PuzzleDevice("low-beacon", 760, 335, "Low aurora beacon"),
+            PuzzleDevice("vault-beacon", 2240, 335, "Vault aurora beacon"),
+            PuzzleDevice("hidden-archive-receiver", 4250, 330, "Hidden archive receiver", hidden=True),
+            PuzzleDevice("crown-beacon", 3730, 335, "Crown aurora beacon"),
+            PuzzleDevice("prism-wheel", 4050, 330, "Align the prism wheel"),
+            PuzzleDevice("aurora-prism", 4600, 250, "Cyan aurora prism"),
+            PuzzleDevice("aurora-ice-prism", 4600, 410, "Amber aurora prism"),
+            PuzzleDevice("vault-frost-relay", 3000, 335, "Vault frost relay"),
+        )
+        self.revealed: set[str] = set()
+        self.nearby: PuzzleDevice | None = None
+        self.last_hint = ""
+        self.sequence_progress = 0
+        self.beam_segments: list[dict[str, object]] = []
+        self.boss_window_seconds = 0.0
+        self.frost_exposure_seconds = 0.0
+        self.frost_recovery_remaining = 0.0
+        self._refresh_light_network()
+
+    @property
+    def completed(self) -> bool:
+        return all(self.states[key] == expected for key, expected in LEVEL_FIFTEEN_REQUIRED)
+
+    @property
+    def progress(self) -> tuple[int, int]:
+        return sum(self.states[key] == value for key, value in LEVEL_FIFTEEN_REQUIRED), len(LEVEL_FIFTEEN_REQUIRED)
+
+    def nearest(self, player: Player) -> PuzzleDevice | None:
+        best = None
+        best_distance = self.interaction_radius
+        for device in self.devices:
+            if device.id in ("aurora-prism", "aurora-ice-prism", "vault-frost-relay"):
+                continue
+            if device.hidden and device.id not in self.revealed:
+                continue
+            if device.id == "hidden-archive-receiver" and self.states[device.id]:
+                continue
+            if device.id in LEVEL_FIFTEEN_SEQUENCE and self.states[device.id]:
+                continue
+            if device.id == "prism-wheel" and self.states[device.id] == 2:
+                continue
+            distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
+            if distance <= best_distance:
+                best, best_distance = device, distance
+        self.nearby = best
+        return best
+
+    def interact(self, player: Player) -> str:
+        device = self.nearest(player)
+        if device is None:
+            self.last_hint = "Restore the three aurora beacons in order, focus the prism wheel, then use sonar to find the hidden archive receiver."
+            return self.last_hint
+        key = device.id
+        if key in LEVEL_FIFTEEN_SEQUENCE:
+            expected = LEVEL_FIFTEEN_SEQUENCE[self.sequence_progress] if self.sequence_progress < len(LEVEL_FIFTEEN_SEQUENCE) else None
+            if key != expected:
+                self.last_hint = {
+                    "low-beacon": "Begin with the low aurora beacon.",
+                    "vault-beacon": "Activate the low aurora beacon before the vault beacon.",
+                    "crown-beacon": "Activate the vault aurora beacon before the crown beacon.",
+                }[key]
+                return self.last_hint
+            self.states[key] = True
+            self.sequence_progress += 1
+            self.last_hint = f"{device.label} restored in the aurora sequence."
+        elif key == "prism-wheel":
+            if not self.states["crown-beacon"]:
+                self.last_hint = "Restore all three aurora beacons before turning the prism wheel."
+                return self.last_hint
+            self.states[key] = (int(self.states[key]) + 1) % 4
+            self.last_hint = "The prism wheel focuses the aurora route." if self.states[key] == 2 else f"Prism wheel orientation {self.states[key]}; align it to 2."
+        elif key == "hidden-archive-receiver":
+            if not (self.states["aurora-prism"] and self.states["aurora-ice-prism"]):
+                self.last_hint = "Focus the prism wheel and light both aurora prisms before activating the archive receiver."
+                return self.last_hint
+            self.states[key] = True
+            self.last_hint = "The hidden archive receiver awakens. The vault is restored."
+        self._refresh_light_network()
+        return self.last_hint
+
+    def sonar(self, player: Player) -> tuple[str, ...]:
+        distance = math.hypot(player.center_x - 4250.0, player.center_y - 330.0)
+        if distance <= self.sonar_range and not self.states["hidden-archive-receiver"]:
+            self.revealed.add("hidden-archive-receiver")
+            self.last_hint = "SONAR REVEAL — Hidden aurora archive receiver detected."
+        elif self.completed and math.hypot(player.center_x - self.boss_station_position[0], player.center_y - self.boss_station_position[1]) <= self.boss_station_radius:
+            self.boss_window_seconds = self.boss_weakness_window_seconds
+            self.last_hint = "ICE LEVIATHAN HEART EXPOSED — FIRE!"
+        else:
+            self.last_hint = "Sonar traces the aurora vault. Approach the Ice Leviathan core station to expose its heart."
+        return tuple(self.revealed)
+
+    @staticmethod
+    def _segment(start: tuple[float, float], end: tuple[float, float], colour: str, source: str, width: float = 6.0) -> dict[str, object]:
+        return {"from": start, "to": end, "colour": colour, "width": width, "harmful": False, "source": source}
+
+    def _refresh_light_network(self) -> None:
+        self.states["aurora-prism"] = self.states["prism-wheel"] == 2
+        self.states["aurora-ice-prism"] = self.states["prism-wheel"] == 2
+        self.beam_segments = [
+            self._segment((3400.0, 205.0), (4050.0, 330.0), "#e8fbff", "vault lantern", 7)
+        ]
+        if self.states["prism-wheel"] == 2:
+            self.beam_segments.extend((
+                self._segment((4050.0, 330.0), (4300.0, 330.0), "#d8f6ff", "aurora prism wheel", 7),
+                self._segment((4300.0, 330.0), (4600.0, 250.0), "#62e7ff", "cyan aurora refraction", 5),
+                self._segment((4300.0, 330.0), (4600.0, 410.0), "#ffb45e", "amber aurora refraction", 5),
+            ))
+
+    def is_boss_vulnerable(self) -> bool:
+        return self.boss_window_seconds > 0.0
+
+    def update_currents(self, player: Player) -> None:
+        player.current_flow_x = 0.0
+        player.current_flow_y = 0.0
+        player.current_surf_multiplier = 1.0
+        if self.states["vault-beacon"] and self.frost_bounds[0] <= player.center_x <= self.frost_bounds[0] + self.frost_bounds[2]:
+            if self.frost_bounds[1] <= player.center_y <= self.frost_bounds[1] + self.frost_bounds[3]:
+                player.current_flow_x = -24.0
+
+    def update_environment(self, player: Player, delta_time: float) -> None:
+        """Track exposure/recovery in the authored frost pocket; shared thermal damage is pending."""
+        dt = max(0.0, delta_time)
+        x, y, width, height = self.frost_bounds
+        inside = self.states["vault-beacon"] and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y
+        if inside:
+            self.frost_exposure_seconds = min(self.frost_max_exposure_seconds, self.frost_exposure_seconds + dt)
+            self.frost_recovery_remaining = self.frost_recovery_seconds
+        elif self.frost_recovery_remaining > 0:
+            self.frost_recovery_remaining = max(0.0, self.frost_recovery_remaining - dt)
+            if self.frost_recovery_remaining == 0:
+                self.frost_exposure_seconds = max(0.0, self.frost_exposure_seconds - dt * 2.0)
+
+    def update(self, delta_time: float) -> None:
+        self.boss_window_seconds = max(0.0, self.boss_window_seconds - max(0.0, delta_time))
+        self._refresh_light_network()
