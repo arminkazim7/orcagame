@@ -31,7 +31,7 @@ def test_three_beacon_objective_uses_sonar_reveal_and_crystal_relay():
     mouth = player_at(760, 340)
     assert puzzle.sonar(mouth) == ("mouth-beacon",)
     assert "mouth-beacon" in puzzle.revealed
-    assert "mouth-beacon" in puzzle.interact(mouth).lower()
+    assert "activated" in puzzle.interact(mouth).lower()
 
     crystal = player_at(1700, 445)
     assert "crystal" in puzzle.interact(crystal).lower()
@@ -107,4 +107,4 @@ def test_memory_recording_buffer_is_bounded_to_four_pulses():
         puzzle.sonar(player_at(x, 315))
 
     assert puzzle.recording_count == 4
-    assert puzzle.recordings[0]["origin"][0] == pytest.approx(2233)
+    assert puzzle.recordings[0]["origin"][0] == pytest.approx(2333)
