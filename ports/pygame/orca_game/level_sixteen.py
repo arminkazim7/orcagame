@@ -8,9 +8,21 @@ remains a known simplification.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 from .models import Player
-from .puzzle import PuzzleDevice
+
+
+@dataclass(slots=True)
+class LevelSixteenDevice:
+    """Mutable world-space puzzle prop; the shared PuzzleDevice is immutable."""
+
+    id: str
+    x: float
+    y: float
+    label: str
+    hidden: bool = False
+    shootable: bool = False
 
 LEVEL_SIXTEEN_REQUIRED = (
     ("north-station-valve", True),
@@ -40,7 +52,7 @@ class LevelSixteenPuzzle:
             "transit-relief-wheel": 0,
         }
         self.devices = (
-            PuzzleDevice("north-station-valve", 700, 340, "Open the north station valve"),
+            LevelSixteenDevice("north-station-valve", 700, 340, "Open the north station valve"),
             PuzzleDevice("north-pressure-core", 1000, 340, "Ride the pressure burst into the north cradle"),
             PuzzleDevice("north-pressure-cradle", 1320, 340, "North pressure cradle"),
             PuzzleDevice("north-deflector", 1450, 335, "Align the north pressure deflector"),
@@ -49,7 +61,7 @@ class LevelSixteenPuzzle:
             PuzzleDevice("transit-relief-wheel", 4250, 330, "Set the transit relief wheel"),
         )
         self.revealed: set[str] = set()
-        self.nearby: PuzzleDevice | None = None
+        self.nearby: LevelSixteenDevice | None = None
         self.last_hint = ""
         self.pressure_pulse_cooldown = 0.0
 
@@ -81,7 +93,7 @@ class LevelSixteenPuzzle:
             "transit-relief-wheel": "Open the lower transit lock before setting the relief wheel.",
         }.get(key, "The pressure station is not ready.")
 
-    def nearest(self, player: Player) -> PuzzleDevice | None:
+    def nearest(self, player: Player) -> LevelSixteenDevice | None:
         best = None
         best_distance = self.interaction_radius
         for device in self.devices:
