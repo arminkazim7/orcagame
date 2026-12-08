@@ -350,6 +350,6 @@ class Renderer:
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
         title = self.font.render("CORAL COAST — DIVE 1 COMPLETE", True, (239, 255, 244))
-        sub = self.small_font.render("The Python migration now has a playable first-level objective.", True, (191, 231, 221))
+        sub = self.small_font.render(f"{game.world.world_name} — Dive {game.world.number} objective complete.", True, (191, 231, 221))
         screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2 - 22))
         screen.blit(sub, (self.width // 2 - sub.get_width() // 2, self.height // 2 + 12))
