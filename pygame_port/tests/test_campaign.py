@@ -32,9 +32,13 @@ def test_level_one_pickups_checkpoint_and_badge_positions_are_ported():
     assert by_id["golden-krill-1-2"].power_up == "golden-krill"
 
 
-def test_only_migrated_campaign_levels_are_returned():
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(2)
+def test_first_three_authored_coral_coast_levels_are_available():
+    level_two = create_campaign_level(2)
+    level_three = create_campaign_level(3)
+
+    assert level_two.id == "level-02"
+    assert level_three.id == "level-03"
+    assert level_three.boss_id == "coral-warden"
 
 
 def test_game_uses_level_one_start_and_world_width():
