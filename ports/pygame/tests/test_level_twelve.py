@@ -6,7 +6,6 @@ import pytest
 
 from orca_game.level_twelve import (
     CATHEDRAL_ANCHORS,
-    CATHEDRAL_CURRENTS,
     LEVEL_TWELVE_REQUIRED,
     LevelTwelvePuzzle,
 )
@@ -85,7 +84,7 @@ def test_wrong_pillar_order_resets_the_root_sequence():
 
 def test_companion_assist_opens_the_eastern_seed_stone_current():
     puzzle = LevelTwelvePuzzle()
-    player = Player(x=80, y=300)
+    player = Player(x=2900, y=300)
     puzzle.companion_x, puzzle.companion_y = 3000, 330
     puzzle.companion_mode = "assist"
 
