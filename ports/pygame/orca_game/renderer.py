@@ -456,9 +456,6 @@ class Renderer:
             "crown-beacon": (218, 198, 255), "hidden-archive-receiver": (229, 248, 255),
             "prism-wheel": (190, 219, 255), "vault-frost-relay": (160, 235, 255),
         }
-        for device in game.puzzle.devices:
-            if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
-                continue
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
             sx, sy = camera.world_to_screen(fx, fy)
@@ -470,6 +467,9 @@ class Renderer:
                 pygame.draw.rect(screen, (155, 224, 255), frost_rect, width=2, border_radius=8)
                 label = self.small_font.render("AURORA FROST  ·  EXPOSURE", True, (220, 247, 255))
                 screen.blit(label, (frost_rect.left + 8, frost_rect.top + 8))
+        for device in game.puzzle.devices:
+            if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
+                continue
             active = game.puzzle.states[device.id]
             if device.id == "rift-resonant-crystal":
                 world_x, world_y = game.puzzle.crystal_position
