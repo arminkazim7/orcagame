@@ -128,9 +128,11 @@ class Game:
             for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
                 if event == "stomp":
                     self.score += 250
-                    self._set_message("Reef crawler stomped. +250 points.")
+                    self._set_message(f"{enemy.type.title()} defeated by a stomp. +250 points.")
                 elif event == "contact":
-                    self._take_damage("reef crawler")
+                    self._take_damage(enemy.type)
+                elif event == "projectile":
+                    self._take_damage(f"{enemy.type} projectile")
         elif self.flyers is not None:
             for event, enemy in self.flyers.update(dt, self.player):
                 if event == "stomp":
