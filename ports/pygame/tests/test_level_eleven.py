@@ -19,7 +19,7 @@ def at(x: float, y: float) -> Player:
 def test_spore_bells_require_the_authored_order_and_fan_dependencies():
     puzzle = LevelElevenPuzzle()
 
-    assert puzzle.interact(at(3020, 335)).startswith("Align") is False
+    assert puzzle.interact(at(3020, 335)) == "Align the crosswind fan to carry the glowfish to the violet bell."
     assert puzzle.states["violet-spore-bell"] is False
     assert puzzle.last_hint == "Align the crosswind fan to carry the glowfish to the violet bell."
 
