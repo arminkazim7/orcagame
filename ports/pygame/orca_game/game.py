@@ -45,7 +45,7 @@ def _overlaps(
 class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
-    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None) -> None:
+    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False) -> None:
         self.is_bonus = bonus_stage is not None
         self.bonus_stage = bonus_stage
         if self.is_bonus:
@@ -60,6 +60,15 @@ class Game:
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
+        self.coop_enabled = bool(coop)
+        self.partner: Player | None = None
+        self.partner_input = InputState()
+        self.partner_shoot_cooldown = 0.0
+        self.partner_interact_was_held = False
+        self.partner_sonar_was_held = False
+        if self.coop_enabled:
+            self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
+            self.partner.invulnerability_seconds = 1.1
         self.input = InputState()
         self.physics = SwimPhysics()
         self.puzzle = (
@@ -225,6 +234,9 @@ class Game:
 
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
+        self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
+        if self.partner is not None:
+            self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
         if self.world.number in (16, 17):
             self.puzzle.update(dt, self.player)
             if getattr(self.puzzle, "thermal_warning", ""):
@@ -261,9 +273,23 @@ class Game:
 
         if self.freeze_seconds <= 0:
             self.physics.update(self.player, dt, self.input, self.active_platforms)
+            if self.partner is not None:
+                self.puzzle.update_currents(self.partner)
+                self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
         else:
             self.player.vx = 0.0
             self.player.vy = 0.0
+            if self.partner is not None:
+                self.partner.vx = self.partner.vy = 0.0
+        if self.partner is not None:
+            self.partner.y = max(48.0, self.partner.y)
+            if self.partner.vy < 0 and self.partner.y <= 48:
+                self.partner.vy = 0.0
+            self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
+            if self.partner.y > GROUND_Y + 120:
+                self.partner.x, self.partner.y = self.world.start
+                self.partner.invulnerability_seconds = 1.0
+                self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
             self.puzzle.update_environment(self.player, dt)
         self.player.kelp_anchor_launch_impulse = False
@@ -291,9 +317,15 @@ class Game:
                 self._take_damage(f"{enemy.type} projectile")
 
         self._update_shooting(dt)
+        if self.partner is not None:
+            self._update_partner_shooting(dt)
         self._update_projectiles(dt)
         self._try_sonar()
         self._try_interact()
+        if self.partner is not None:
+            self._try_partner_sonar()
+            self._try_interact(self.partner, self.partner_input, self.partner_interact_was_held)
+            self.partner_interact_was_held = self.partner_input.is_down("interact")
         if self.shade is not None and self.shade.is_recording:
             self.shade.record(dt, self.player)
         self._start_boss_if_ready()
@@ -408,20 +440,27 @@ class Game:
             enemy_type, x, y, (arena_x + 8, arena_x + arena_width - 8)
         )
 
-    def _try_interact(self) -> None:
-        held = self.input.is_down("interact")
-        if hasattr(self.puzzle, "update_anchor") and self.puzzle.update_anchor(self.player, held):
-            self.interact_was_held = held
+    def _try_interact(self, player: Player | None = None, controls: InputState | None = None, was_held: bool | None = None) -> None:
+        player = player or self.player
+        controls = controls or self.input
+        is_partner = player is not self.player
+        previous = self.partner_interact_was_held if is_partner else self.interact_was_held
+        if was_held is not None:
+            previous = was_held
+        held = controls.is_down("interact")
+        if hasattr(self.puzzle, "update_anchor") and self.puzzle.update_anchor(player, held):
+            if not is_partner:
+                self.interact_was_held = held
             if self.puzzle.last_hint:
                 self._set_message(self.puzzle.last_hint)
             return
-        self.puzzle.nearest(self.player)
-        if held and not self.interact_was_held:
+        self.puzzle.nearest(player)
+        if held and not previous:
             before = self.puzzle.progress
-            message = self.puzzle.interact(self.player)
+            message = self.puzzle.interact(player)
             after = self.puzzle.progress
             interaction_id = getattr(self.puzzle, "last_interaction_id", None)
-            if self.shade is not None and self.shade.is_recording and interaction_id:
+            if self.shade is not None and self.shade.is_recording and interaction_id and not is_partner:
                 self.shade.record_interaction(interaction_id)
             self._set_message(message)
             if after != before and self.puzzle.completed:
@@ -459,7 +498,31 @@ class Game:
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)
-        self.interact_was_held = held
+        if not is_partner:
+            self.interact_was_held = held
+
+    def _try_partner_sonar(self) -> None:
+        if self.partner is None:
+            return
+        held = self.partner_input.is_down("sonar")
+        if held and not self.partner_sonar_was_held and hasattr(self.puzzle, "sonar"):
+            self.puzzle.sonar(self.partner)
+            hint = self.puzzle.last_hint
+            self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Partner sonar pulse emitted.")
+        self.partner_sonar_was_held = held
+
+    def _update_partner_shooting(self, dt: float) -> None:
+        player = self.partner
+        if player is None or not self.partner_input.is_down("shoot") or self.partner_shoot_cooldown > 0:
+            return
+        self.partner_shoot_cooldown = 0.22
+        x = player.x + player.width + 2 if player.facing > 0 else player.x - 10
+        y = player.y + player.height * 0.48
+        if player.double_shot:
+            self.projectiles.append(Projectile(x, y - 3, 560 * player.facing, -65))
+            self.projectiles.append(Projectile(x, y + 3, 560 * player.facing, 65))
+        else:
+            self.projectiles.append(Projectile(x, y, 560 * player.facing))
 
     def _update_shooting(self, dt: float) -> None:
         if not self.input.is_down("shoot") or self.shoot_cooldown > 0:
@@ -568,8 +631,8 @@ class Game:
         player.protection_hits = 1
         self._set_message(f"{power_up.replace('-', ' ').title()} collected.")
 
-    def _take_damage(self, source: str) -> bool:
-        player = self.player
+    def _take_damage(self, source: str, player: Player | None = None) -> bool:
+        player = player or self.player
         if player.invulnerability_seconds > 0:
             return False
 
@@ -610,16 +673,14 @@ class Game:
                 break
 
     def _apply_hazards(self) -> None:
-        player = self.player
-        if player.invulnerability_seconds > 0:
-            return
-        for hazard in self.world.hazards:
-            if _overlaps(
-                player.x, player.y, player.width, player.height,
-                hazard.x, hazard.y, hazard.width, hazard.height,
-            ):
-                self._take_damage(hazard.id)
-                break
+        players = [self.player] + ([self.partner] if self.partner is not None else [])
+        for player in players:
+            if player.invulnerability_seconds > 0:
+                continue
+            for hazard in self.world.hazards:
+                if _overlaps(player.x, player.y, player.width, player.height, hazard.x, hazard.y, hazard.width, hazard.height):
+                    self._take_damage(hazard.id, player)
+                    break
 
     def _clear_power_up(self) -> None:
         self._set_size(1.0)
@@ -680,10 +741,8 @@ class Game:
 
     def _check_exit(self) -> None:
         x, y, width, height = self.world.exit_bounds
-        if not _overlaps(
-            self.player.x, self.player.y, self.player.width, self.player.height,
-            x, y, width, height,
-        ):
+        players = [self.player] + ([self.partner] if self.partner is not None else [])
+        if not any(_overlaps(player.x, player.y, player.width, player.height, x, y, width, height) for player in players):
             return
         if not self.puzzle.completed:
             solved, total = self.puzzle.progress
@@ -705,3 +764,4 @@ class Game:
     def stop(self) -> None:
         self.running = False
         self.input.release_all()
+        self.partner_input.release_all()
