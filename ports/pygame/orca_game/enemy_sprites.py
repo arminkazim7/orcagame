@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pygame
 
+from .svg_spritesheet import load_svg_sprite_frames
+
 ENEMY_TYPES = (
     "walker", "flyer", "shooter", "angelfish", "clownfish", "piranha",
     "swordfish", "barracuda", "razorfin", "lionfish", "lanternfish",
@@ -94,29 +96,16 @@ class EnemySpriteSheets:
             self.errors[enemy_type] = f"Missing original enemy sprite sheet: {path}"
             return False
 
-        expected = (COLUMNS * FRAME_SIZE, ROWS * FRAME_SIZE)
         try:
-            try:
-                sheet = pygame.image.load_sized_svg(str(path), expected).convert_alpha()
-            except (AttributeError, NotImplementedError, pygame.error):
-                sheet = pygame.image.load(str(path)).convert_alpha()
-
-            if sheet.get_width() < expected[0] or sheet.get_height() < expected[1]:
-                raise pygame.error(
-                    f"rasterized size {sheet.get_width()}×{sheet.get_height()}, "
-                    f"expected at least {expected[0]}×{expected[1]}"
-                )
-
+            frames = load_svg_sprite_frames(
+                path,
+                columns=COLUMNS,
+                rows=ROWS,
+                frame_size=(FRAME_SIZE, FRAME_SIZE),
+            )
             self._frames[enemy_type] = tuple(
                 tuple(
-                    sheet.subsurface(
-                        pygame.Rect(
-                            column * FRAME_SIZE,
-                            row * FRAME_SIZE,
-                            FRAME_SIZE,
-                            FRAME_SIZE,
-                        )
-                    ).copy()
+                    frames[row * COLUMNS + column]
                     for column in range(COLUMNS)
                 )
                 for row in range(ROWS)
