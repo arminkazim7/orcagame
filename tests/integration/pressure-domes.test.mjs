@@ -27,7 +27,7 @@ test('world applies pressure exposure per player and honors powered puzzle domes
     game.world.update(1, game.state, game.events, game.input);
     assert.equal(game.world.pressureDepth.getPlayerState(0).exposure, 16);
     assert.equal(game.world.pressureDepth.getPlayerState(1).exposure, 0);
-    game.world.puzzles.setExternalState('hidden-sponge-receiver', true);
+    game.world.puzzles.states.set('hidden-sponge-receiver', true);
     const dome = game.world.level.pressureZone.domes.find(item => item.id === 'hadal-16-gallery-dome');
     assert.equal(game.world.pressureDepth.getPoweredDomes(item => !item.when ||
       game.world.puzzles.states.get(item.when.deviceId) === item.when.value).find(item => item.id === dome.id).powered, true);
