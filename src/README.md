@@ -42,4 +42,4 @@ Tests are stored in the repository-level `tests/` directory. The standalone HTML
 - `save/` — portable JSON save/load
 - `engine/` — reusable engine modules; not all of these standalone modules are the active campaign runtime path
 
-See `../architecture/INTEGRATION_STATUS.md` for current integration boundaries and known acceptance gaps, and `../docs/` for API references.
+See `../project/architecture/INTEGRATION_STATUS.md` for current integration boundaries and known acceptance gaps, and `../docs/` for API references.
