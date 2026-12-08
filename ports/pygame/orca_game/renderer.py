@@ -69,6 +69,7 @@ class Renderer:
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
         self._draw_level_ten_living_systems(screen, game)
+        self._draw_level_eleven_living_systems(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -713,6 +714,47 @@ class Renderer:
         pygame.draw.circle(screen, (235, 255, 211), (centre[0]-5, centre[1]-3), 3)
         mode = self.small_font.render(f"KELP SPRITE · {puzzle.companion_mode.upper()}", True, (226, 255, 220))
         screen.blit(mode, (centre[0]-mode.get_width()//2, centre[1]-31))
+
+    def _draw_level_eleven_living_systems(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the glowfish school, spore sprite, anchor and conditional crosswind."""
+        if game.world.number != 11:
+            return
+        from .level_eleven import GARDEN_ANCHORS, GARDEN_CURRENT
+
+        puzzle = game.puzzle
+        camera = game.camera
+        if puzzle.states["crosswind-fan"] == 1:
+            left, top = camera.world_to_screen(GARDEN_CURRENT.x, GARDEN_CURRENT.y + GARDEN_CURRENT.height / 2)
+            right, _ = camera.world_to_screen(GARDEN_CURRENT.x + GARDEN_CURRENT.width, GARDEN_CURRENT.y + GARDEN_CURRENT.height / 2)
+            for arrow_x in range(max(0, round(left) + 24), min(self.width, round(right)), 76):
+                y = round(top)
+                pygame.draw.line(screen, (177, 248, 174), (arrow_x, y), (arrow_x + 28, y), 2)
+                pygame.draw.line(screen, (177, 248, 174), (arrow_x + 28, y), (arrow_x + 19, y - 6), 2)
+                pygame.draw.line(screen, (177, 248, 174), (arrow_x + 28, y), (arrow_x + 19, y + 6), 2)
+
+        for anchor in GARDEN_ANCHORS:
+            x, y = camera.world_to_screen(anchor.x, anchor.y)
+            centre = (round(x), round(y))
+            held = puzzle.anchor_held is not None and puzzle.anchor_held.id == anchor.id
+            pygame.draw.circle(screen, (38, 64, 49), centre, 19)
+            pygame.draw.circle(screen, (220, 247, 151) if held else (142, 205, 119), centre, 13, width=3)
+            pygame.draw.circle(screen, (246, 255, 197), centre, 5)
+
+        sx, sy = camera.world_to_screen(puzzle.school_x, puzzle.school_y)
+        school_centre = (round(sx), round(sy))
+        pygame.draw.circle(screen, (24, 72, 81), school_centre, 18)
+        for offset in (-9, 0, 9):
+            pygame.draw.ellipse(screen, (120, 236, 215), pygame.Rect(school_centre[0] + offset - 7, school_centre[1] - 4, 13, 8))
+        pygame.draw.circle(screen, (239, 255, 206), (school_centre[0] + 8, school_centre[1] - 3), 2)
+
+        cx, cy = camera.world_to_screen(puzzle.companion_x, puzzle.companion_y)
+        companion_centre = (round(cx), round(cy))
+        glow = (245, 220, 145) if puzzle.companion_mode == "assist" else (196, 184, 255)
+        pygame.draw.circle(screen, (45, 54, 80), companion_centre, 18)
+        pygame.draw.ellipse(screen, glow, pygame.Rect(companion_centre[0] - 13, companion_centre[1] - 9, 26, 18))
+        pygame.draw.circle(screen, (255, 255, 224), (companion_centre[0] + 5, companion_centre[1] - 3), 3)
+        label = self.small_font.render(f"SPORE SPRITE · {puzzle.companion_mode.upper()}", True, (245, 238, 210))
+        screen.blit(label, (companion_centre[0] - label.get_width() // 2, companion_centre[1] - 31))
 
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:
