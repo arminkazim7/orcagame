@@ -1,8 +1,21 @@
 from __future__ import annotations
 
 from orca_game.game import Game
-from orca_game.level_seventeen import LevelSeventeenPuzzle
+from orca_game.level_seventeen import LEVEL_SEVENTEEN_REQUIRED, LevelSeventeenPuzzle
+from orca_game.models import Player
 from orca_game.world import create_campaign_level
+
+
+def at(x: float, y: float) -> Player:
+    return Player(x=x - 33, y=y - 21.5)
+
+
+def advance(puzzle: LevelSeventeenPuzzle, seconds: float, player: Player | None = None) -> None:
+    remaining = seconds
+    while remaining > 1e-9:
+        step = min(0.05, remaining)
+        puzzle.update(step, player)
+        remaining -= step
 
 
 def test_level_seventeen_matches_authored_hadal_traversal_layout():
@@ -36,11 +49,72 @@ def test_level_seventeen_matches_authored_hadal_traversal_layout():
     }
 
 
-def test_level_seventeen_uses_no_unrelated_puzzle_and_can_reach_exit():
+def test_level_seventeen_pressure_puzzle_sequence_and_completion():
+    puzzle = LevelSeventeenPuzzle()
+    player = at(760, 335)
+
+    puzzle.sonar(player)
+    assert "hidden-smoker-receiver" in puzzle.revealed
+    puzzle.interact(player)
+    assert puzzle.states["hidden-smoker-receiver"]
+
+    puzzle.interact(at(1500, 335))
+    puzzle.interact(at(1500, 335))
+    assert puzzle.states["west-basalt-baffle"] == 2
+
+    burst_player = at(2180, 345)
+    puzzle.interact(at(2180, 345))
+    assert puzzle.pressure_warning_seconds > 0
+    advance(puzzle, 0.35, burst_player)
+    assert burst_player.vx > 0
+    assert puzzle.core_vx > 0
+    advance(puzzle, 2.0, burst_player)
+    assert puzzle.states["smoker-core"] == 1
+    assert puzzle.states["smoker-cradle"]
+
+    puzzle.interact(at(3600, 335))
+    puzzle.interact(at(3600, 335))
+    puzzle.interact(at(3600, 335))
+    puzzle.interact(at(4250, 330))
+    assert puzzle.states["east-basalt-baffle"] == 3
+    assert puzzle.states["smoker-regulator"]
+    assert puzzle.completed
+    assert puzzle.progress == (len(LEVEL_SEVENTEEN_REQUIRED), len(LEVEL_SEVENTEEN_REQUIRED))
+
+
+def test_smoker_phase_currents_and_thermal_relay_follow_authored_timing():
+    puzzle = LevelSeventeenPuzzle()
+    player = Player(x=2500, y=300)
+
+    assert puzzle.phase_active
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 105
+    puzzle.update(0.05, player)
+    assert puzzle.states["smoker-thermal-relay"]
+
+    advance(puzzle, 1.8, player)
+    assert not puzzle.phase_active
+    assert not puzzle.states["smoker-thermal-relay"]
+
+
+def test_smoker_cooling_field_tracks_thermal_exposure_and_recovery():
+    puzzle = LevelSeventeenPuzzle()
+    player = Player(x=3000, y=300)
+    puzzle.states["smoker-burst-valve"] = True
+
+    advance(puzzle, 11.1, player)
+    assert puzzle.thermal_exposure["smoker-cooling-current"] >= 11.0
+    assert puzzle.thermal_warning
+
+    advance(puzzle, 5.1, Player(x=3600, y=300))
+    assert puzzle.thermal_exposure["smoker-cooling-current"] == 0
+
+
+def test_level_seventeen_runtime_selects_its_own_puzzle():
     game = Game(level_number=17)
 
     assert game.world.number == 17
     assert isinstance(game.puzzle, LevelSeventeenPuzzle)
-    assert game.puzzle.completed
-    assert game.puzzle.progress == (0, 0)
+    assert game.puzzle.progress == (0, len(LEVEL_SEVENTEEN_REQUIRED))
+    assert game.puzzle.completed is False
     assert game.boss_arena is None
