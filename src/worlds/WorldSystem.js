@@ -7,6 +7,7 @@ import { PuzzleSystem } from './PuzzleSystem.js';
 import { LightBeamSystem } from './LightBeamSystem.js';
 import { BioluminescenceSystem } from './BioluminescenceSystem.js';
 import { BreathSystem } from './BreathSystem.js';
+import { PressureDomeSystem } from './PressureDomeSystem.js';
 import { resolveSpeciesScan } from '../progression/species.js';
 import { validateTideTrialLayout } from './TideTrials.js';
 import { WORLD_THEMES } from './level-data.js';
@@ -47,6 +48,7 @@ export class WorldSystem {
     this.lightBeams = new LightBeamSystem();
     this.bioluminescence = new BioluminescenceSystem();
     this.breath = new BreathSystem();
+    this.pressureDepth = new PressureDomeSystem();
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
     this.slots = [this.#createSlot(player, null, powerUps, 0)];
@@ -140,6 +142,7 @@ export class WorldSystem {
   setCoop(coop) {
     this.slots.length = 1;
     this.breath.reset(1);
+    this.pressureDepth.reset(1);
     if (coop) this.slots.push(this.#createSlot(coop.player, coop.input, coop.powerUps ?? null, 1));
     this.#refreshSlotCaches();
     if (this.level) this.alignCoop();
@@ -266,6 +269,7 @@ export class WorldSystem {
     player.grounded = Boolean(floor);
     player.physics.resetTransientState?.(player);
     this.breath.reset(slot.index);
+    this.pressureDepth.reset(slot.index);
     player.setInvulnerable(invulnerableMs);
     slot.fall = freezeMs;
   }
@@ -327,6 +331,7 @@ export class WorldSystem {
     this.encounters.clearEnemies();
     this.level = level;
     this.breath.configure(level.breathZone ?? null);
+    this.pressureDepth.configure(level.pressureZone ?? null);
     this.puzzles.start(level.puzzle ?? null);
     this.#syncPuzzleGates();
     this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
@@ -439,6 +444,7 @@ export class WorldSystem {
 
     for (const slot of this.slots) {
       this.#updateBreath(slot, dt);
+      this.#updatePressureDepth(slot, dt);
       this.#applyHazards(slot, level, lightResult);
       this.#checkVoidFall(slot);
       this.#blockAtEnemies(slot.player);
@@ -468,6 +474,19 @@ export class WorldSystem {
     if (result.warningStarted) this.events.emit('player.breathWarning', { playerIndex: slot.index, air: result.air });
     if (result.damage && slot.player.takeDamage({ emitEvent: false, source: 'air-depletion' })) {
       this.events.emit('player.damaged', { amount: 1, source: 'air-depletion', playerIndex: slot.index, applied: true });
+    }
+  }
+
+  #updatePressureDepth(slot, dt) {
+    if (!slot.player.alive) return;
+    const result = this.pressureDepth.update(slot.index, slot.player, dt,
+      dome => !dome.when || this.puzzles.states.get(dome.when.deviceId) === dome.when.value);
+    if (!result) return;
+    if (result.warningStarted) this.events.emit('player.pressureWarning', {
+      playerIndex: slot.index, exposure: result.exposure, maxExposure: result.maxExposure
+    });
+    if (result.damage && slot.player.takeDamage({ emitEvent: false, source: 'depth-pressure' })) {
+      this.events.emit('player.damaged', { amount: 1, source: 'depth-pressure', playerIndex: slot.index, applied: true });
     }
   }
 
@@ -658,6 +677,7 @@ export class WorldSystem {
       completed: this.completed,
       ...(this.level.puzzle ? { puzzle: this.puzzles.serialize() } : {}),
       ...(this.breath.enabled ? { breath: this.breath.serialize() } : {}),
+      ...(this.pressureDepth.enabled ? { pressureDepth: this.pressureDepth.serialize() } : {}),
       collectibles: this.level.collectibles.map(item => ({ id: item.id, collected: this.collectibleState.has(item.id) })),
       encounter: this.encounters.serializeEncounter()
     };
@@ -673,6 +693,12 @@ export class WorldSystem {
       throw new TypeError('Invalid saved world state');
     }
     const expected = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
+    if (expected.pressureZone && snapshot.pressureDepth !== undefined) {
+      const validator = new PressureDomeSystem(expected.pressureZone);
+      validator.validateSnapshot(snapshot.pressureDepth);
+    } else if (!expected.pressureZone && snapshot.pressureDepth !== undefined) {
+      throw new TypeError('Saved pressure state does not match the active level');
+    }
     if (expected.breathZone && snapshot.breath !== undefined) {
       const validator = new BreathSystem(expected.breathZone);
       validator.validateSnapshot(snapshot.breath);
@@ -706,6 +732,7 @@ export class WorldSystem {
     if (snapshot == null) {
       this.level = null;
       this.breath.configure(null);
+      this.pressureDepth.configure(null);
       this.puzzles.start(null);
       this.collectibleState.clear();
       this.encounters.clearEnemies();
@@ -726,6 +753,8 @@ export class WorldSystem {
     this.level = level;
     this.breath.configure(level.breathZone ?? null);
     if (snapshot.breath) this.breath.restore(snapshot.breath);
+    this.pressureDepth.configure(level.pressureZone ?? null);
+    if (snapshot.pressureDepth) this.pressureDepth.restore(snapshot.pressureDepth);
     this.puzzles.start(level.puzzle ?? null);
     if (snapshot.puzzle) this.puzzles.restore(snapshot.puzzle);
     this.#syncPuzzleGates();
@@ -766,6 +795,7 @@ export class WorldSystem {
     this.state.gameplay.paused = true;
     this.level = null;
     this.breath.configure(null);
+    this.pressureDepth.configure(null);
     this.puzzles.start(null);
     this.collectibleState.clear();
     this.encounters.clearEnemies();
