@@ -254,6 +254,7 @@ export class WorldSystem {
   #respawnAtStart({ invulnerableMs, freezeMs }, { useCheckpoint = false } = {}, slot = this.slots[0]) {
     if (!this.level) return;
     const level = this.level, player = slot.player;
+    this.anchorSlingshot.clearPlayer(player);
     const checkpoint = useCheckpoint ? this.checkpoints?.serialize?.() : null;
     const offset = slot.index * COOP_SPAWN_SPACING;
     let x = level.start.x + offset, floor = null;
@@ -278,6 +279,7 @@ export class WorldSystem {
     const partner = this.slots.find(other => other !== slot && other.player.grounded && other.player.alive && other.fall <= 0);
     if (!partner) return this.#respawnAtStart(TUNING.voidFall, {}, slot);
     const { player } = slot;
+    this.anchorSlingshot.clearPlayer(player);
     player.x = partner.player.x; player.y = partner.player.y;
     player.vx = 0; player.vy = 0; player.grounded = true;
     player.physics.resetTransientState?.(player);
