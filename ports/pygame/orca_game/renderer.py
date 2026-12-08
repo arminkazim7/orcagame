@@ -259,6 +259,12 @@ class Renderer:
                 pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y - 6), 2)
                 pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y + 6), 2)
 
+        if hasattr(puzzle, "phase_active") and "smoker-pulse" in getattr(puzzle, "states", {}):
+            phase_label = "SMOKER PULSE  ·  SURGE" if puzzle.phase_active else "SMOKER PULSE  ·  QUIET"
+            phase_x, phase_y = game.camera.world_to_screen(2650, 238)
+            phase_surface = self.small_font.render(phase_label, True, (255, 207, 151) if puzzle.phase_active else (174, 202, 215))
+            screen.blit(phase_surface, (round(phase_x - phase_surface.get_width() / 2), round(phase_y - 20)))
+
         if hasattr(puzzle, "thermal_exposure") and "smoker-burst-valve" in getattr(puzzle, "states", {}):
             thermal = (
                 (puzzle.phase_active, 2380, 270, 520, 185, (255, 113, 77), "HOT SMOKER PLUME"),
