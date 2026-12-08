@@ -696,6 +696,12 @@ class Game:
         self.player.protection_hits = 0
         self.player.active_power_up = None
         self.player.double_shot = False
+        if self.partner is not None:
+            self.partner.size_scale = 1.0
+            self.partner.jump_scale = 1.0
+            self.partner.protection_hits = 0
+            self.partner.active_power_up = None
+            self.partner.double_shot = False
 
     def _respawn(self, position: tuple[float, float], *, invulnerability: float, freeze: float) -> None:
         x, saved_y = position
@@ -733,6 +739,16 @@ class Game:
         self._clear_power_up()
         destination = self.checkpoint or self.world.start
         self._respawn(destination, invulnerability=1.5, freeze=0.75)
+        if self.partner is not None:
+            self.partner.x = min(self.world.width - self.partner.width, destination[0] + 82)
+            self.partner.y = destination[1]
+            self.partner.vx = self.partner.vy = 0.0
+            self.partner.invulnerability_seconds = 1.5
+            self.partner.protection_hits = 0
+            self.partner.active_power_up = None
+            self.partner.size_scale = 1.0
+            self.partner.jump_scale = 1.0
+            self.partner.double_shot = False
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
@@ -750,7 +766,10 @@ class Game:
     def _check_exit(self) -> None:
         x, y, width, height = self.world.exit_bounds
         players = [self.player] + ([self.partner] if self.partner is not None else [])
-        if not any(_overlaps(player.x, player.y, player.width, player.height, x, y, width, height) for player in players):
+        inside = [_overlaps(player.x, player.y, player.width, player.height, x, y, width, height) for player in players]
+        if not all(inside):
+            if any(inside):
+                self._set_message("Both divers must reach the exit to finish together.")
             return
         if not self.puzzle.completed:
             solved, total = self.puzzle.progress
