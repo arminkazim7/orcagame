@@ -46,7 +46,7 @@
 
 ## Not yet ported
 
-- [ ] Complete Level 10 end-to-end playthrough and source-parity review.\n- [x] Level 11 — Spore Gardens: authored layout, ordered spore-bell puzzle, crosswind fan, glowfish route/lure/current, spore sprite companion and central bloom objective.
+- [ ] Complete Level 10 and Level 11 end-to-end playthroughs and source-parity reviews before proceeding to Level 12.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Five remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
