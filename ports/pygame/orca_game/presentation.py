@@ -88,7 +88,7 @@ class Presentation:
             self._last_deaths = game.deaths
             self.mode = "recovery"
 
-    def _start_selected_stage(self) -> Game:
+    def _start_selected_stage(self) -> Game | None:
         if self.echo_mode:
             if self.stage_index == 7 and len(self.echo_cleared) < 7:
                 return None
@@ -233,7 +233,7 @@ class Presentation:
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
                     if game is not None and not game.is_bonus and game.world.number < 21:
                         return self.begin(level=game.world.number + 1)
-                    if game is not None and game.is_bonus and game.bonus_stage < 7:
+                    if game is not None and game.is_bonus and game.bonus_stage <= 7:
                         self.echo_mode = True
                         self.stage_index = game.bonus_stage
                         self.mode = "stages"
@@ -333,7 +333,7 @@ class Presentation:
             elif y > 320:
                 if game is not None and not game.is_bonus and game.world.number < 21:
                     return self.begin(level=game.world.number + 1)
-                if game is not None and game.is_bonus and game.bonus_stage < 7:
+                if game is not None and game.is_bonus and game.bonus_stage <= 7:
                     self.echo_mode = True
                     self.stage_index = game.bonus_stage
                     self.mode = "stages"
