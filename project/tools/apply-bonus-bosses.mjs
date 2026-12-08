@@ -2,7 +2,7 @@
 /**
  * Gives the seven Echo bosses their own fight rules (src/enemies/bonusBosses.js).
  *
- *   node src/scripts/apply-bonus-bosses.mjs [repo-root] [--check]
+ *   node project/tools/apply-bonus-bosses.mjs [repo-root] [--check]
  *
  * Edits src/enemies/bosses.js and src/enemies/index.js. Safe to re-run (every edit has a marker).
  * If expected text is missing, nothing is written and the failing edit is named.
