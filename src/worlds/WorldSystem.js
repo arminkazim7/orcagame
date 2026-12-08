@@ -6,6 +6,7 @@ import { EncounterSystem } from '../enemies/index.js';
 import { PuzzleSystem } from './PuzzleSystem.js';
 import { LightBeamSystem } from './LightBeamSystem.js';
 import { BioluminescenceSystem } from './BioluminescenceSystem.js';
+import { AnchorSlingshotSystem } from './AnchorSlingshotSystem.js';
 import { resolveSpeciesScan } from '../progression/species.js';
 import { validateTideTrialLayout } from './TideTrials.js';
 import { WORLD_THEMES } from './level-data.js';
@@ -45,6 +46,7 @@ export class WorldSystem {
     this.puzzles = new PuzzleSystem(events);
     this.lightBeams = new LightBeamSystem();
     this.bioluminescence = new BioluminescenceSystem();
+    this.anchorSlingshot = new AnchorSlingshotSystem();
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
     this.slots = [this.#createSlot(player, null, powerUps, 0)];
@@ -136,6 +138,7 @@ export class WorldSystem {
 
   /** Add (or remove, with null) the second player: { player, input, powerUps }. */
   setCoop(coop) {
+    this.anchorSlingshot.clear(this.players);
     this.slots.length = 1;
     if (coop) this.slots.push(this.#createSlot(coop.player, coop.input, coop.powerUps ?? null, 1));
     this.#refreshSlotCaches();
@@ -320,6 +323,7 @@ export class WorldSystem {
   #startLevelData(level,isBonus,isFinal=false,isTideTrial=false) {
     const number=level.number; if(!isBonus&&!isTideTrial)this.progression.setCurrentLevel(number);
     this.encounters.clearEnemies();
+    this.anchorSlingshot.clear(this.players);
     this.level = level;
     this.puzzles.start(level.puzzle ?? null);
     this.#syncPuzzleGates();
@@ -338,6 +342,7 @@ export class WorldSystem {
     this.state.gameplay.paused = false;
     this.state.gameplay.cameraX = 0;
     this.checkpoints.clear();
+    this.anchorSlingshot.clear(this.players);
     this.lives.levelStart = { ...level.start };
     this.powerUps?.clearPowerUp?.('level-start');
     for (const slot of this.slots) {
@@ -402,6 +407,7 @@ export class WorldSystem {
     const activeBoss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
     const bossCombatState = activeBoss ? this.encounters.getBossCombatState(level.boss.id) : null;
     this.puzzles.update(dt, this.puzzleActors, bossCombatState, this.encounters.getEnemiesForCollision(), level.platforms);
+    this.anchorSlingshot.update(dt, this.slots, level.anchorPoints ?? []);
     this.#syncPuzzleGates();
     const lightResult = this.#updateLightBeams();
     this.bioluminescence.update(level.bioluminescence, this.players, this.#playerProjectiles(), level.platforms);
@@ -680,6 +686,7 @@ export class WorldSystem {
 
   restore(snapshot) {
     if (snapshot == null) {
+      this.anchorSlingshot.clear(this.players);
       this.level = null;
       this.puzzles.start(null);
       this.collectibleState.clear();
@@ -737,6 +744,7 @@ export class WorldSystem {
     this.state.status = 'menu';
     this.fallRecoveryMs = 0;
     this.state.gameplay.paused = true;
+    this.anchorSlingshot.clear(this.players);
     this.level = null;
     this.puzzles.start(null);
     this.collectibleState.clear();
