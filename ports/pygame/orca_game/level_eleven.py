@@ -90,9 +90,7 @@ class LevelElevenPuzzle:
         self.companion_wait_position = self.companion_recovery
         self.school_x, self.school_y = self.school_recovery
         self.school_lure_satisfied = False
-        self.school_follow_seconds = 0.0
         self.anchor_held: GardenAnchor | None = None
-        self.last_call_hint = ""
 
     @property
     def completed(self) -> bool:
@@ -190,15 +188,6 @@ class LevelElevenPuzzle:
             return not (self.states["mooncap-frond"] and self.sequence_progress >= 3)
         return False
 
-    def call_whistle(self, player: Player) -> str:
-        distance = math.hypot(player.center_x - self.school_x, player.center_y - self.school_y)
-        if distance <= self.lure_radius:
-            self.school_follow_seconds = 3.2
-            self.last_hint = "The glowfish answer your whistle and follow you."
-        else:
-            self.last_hint = "The glowfish are too far away to hear your whistle."
-        return self.last_hint
-
     def _move_toward(self, x: float, y: float, target_x: float, target_y: float, speed: float, dt: float) -> tuple[float, float]:
         dx, dy = target_x - x, target_y - y
         distance = math.hypot(dx, dy)
@@ -239,12 +228,7 @@ class LevelElevenPuzzle:
         return GLOWFISH_ROUTE[-1]
 
     def update_school(self, dt: float) -> None:
-        self.school_follow_seconds = max(0.0, self.school_follow_seconds - max(0.0, dt))
         target = None
-        following_lure = False
-        if self.school_follow_seconds > 0:
-            # The actual player target is supplied by update_school_follow.
-            return
         if self.states["glowfish-lure"] and not self.school_lure_satisfied:
             lure_distance = math.hypot(1180 - self.school_x, 250 - self.school_y)
             if lure_distance <= self.lure_radius:
@@ -252,7 +236,6 @@ class LevelElevenPuzzle:
                     self.school_lure_satisfied = True
                 else:
                     target = (1180.0, 250.0)
-                    following_lure = True
         if target is None:
             target = self._route_target()
         # The authored school obstacle between the teal bell and fan is
@@ -261,16 +244,6 @@ class LevelElevenPuzzle:
             target = (1320.0, 245.0)
         elif target[0] > 1505 and 1320 <= self.school_x < 1575:
             target = (1575.0, 245.0)
-        self.school_x, self.school_y = self._move_toward(
-            self.school_x, self.school_y, *target, self.school_speed, dt
-        )
-
-    def update_school_follow(self, dt: float, player: Player) -> None:
-        if self.school_follow_seconds <= 0:
-            return
-        target = (player.center_x - player.facing * 105, player.center_y - 12)
-        min_x, max_x, min_y, max_y = self.school_bounds
-        target = (max(min_x, min(max_x, target[0])), max(min_y, min(max_y, target[1])))
         self.school_x, self.school_y = self._move_toward(
             self.school_x, self.school_y, *target, self.school_speed, dt
         )
