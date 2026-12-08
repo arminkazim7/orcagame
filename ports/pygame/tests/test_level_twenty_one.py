@@ -101,7 +101,8 @@ def test_sanctum_current_gravity_beam_and_frost_jotunn_weakness_window():
     assert not puzzle.is_boss_vulnerable()
     puzzle.sonar(at(4580, 330))
     assert puzzle.is_boss_vulnerable()
-    puzzle.update(BOSS_WEAKNESS_WINDOW_MS / 1000)
+    for _ in range(round(BOSS_WEAKNESS_WINDOW_MS / 100)):
+        puzzle.update(0.1)
     assert not puzzle.is_boss_vulnerable()
 
 
