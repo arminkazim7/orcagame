@@ -1618,10 +1618,11 @@ export class PuzzleSystem {
 
   #startAcousticMemoryPlayback(actorIndex = 0) {
     if (!this.acousticMemoryConfig || this.acousticMemoryPlayback) return false;
-    if (!this.acousticMemoryRecords.length) {
+    const minPulses = this.acousticMemoryConfig.solution.minPulses ?? 2;
+    if (this.acousticMemoryRecords.length < minPulses) {
       this.events?.emit?.('puzzle.hint', {
         puzzleId: this.config.id, memoryId: this.acousticMemoryConfig.id,
-        message: 'Record at least two sonar echoes from different positions before replaying the chamber memory.'
+        message: `Record at least ${minPulses} sonar pulses from different positions before replaying the chamber memory.`
       });
       return false;
     }
@@ -3692,9 +3693,9 @@ export class PuzzleSystem {
       const prompt = this.nearby.acousticMemoryConsole
         ? (this.acousticMemoryPlayback
           ? 'E  STOP MEMORY PLAYBACK'
-          : this.acousticMemoryRecords.length
+          : this.acousticMemoryRecords.length >= (this.acousticMemoryConfig.solution.minPulses ?? 2)
             ? `E  REPLAY ECHO MEMORY · ${this.acousticMemoryRecords.length}/${this.acousticMemoryConfig.maxPulses ?? 4}`
-            : 'Q  RECORD SONAR · E  REPLAY MEMORY')
+            : `Q  RECORD SONAR · ${this.acousticMemoryRecords.length}/${this.acousticMemoryConfig.maxPulses ?? 4}`)
         : this.nearby.pushable ? 'SWIM TO PUSH'
           : this.nearby.type === 'polarity' ? 'E  CHANGE POLARITY' : 'E  INTERACT';
       ctx.fillText(prompt, position.x, position.y - 52); ctx.restore();
