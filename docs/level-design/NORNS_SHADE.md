@@ -41,9 +41,9 @@ The Rune Fjords puzzle adds a hidden, allowlisted memory sigil, a shade-only mem
 
 ## Verification status
 
-The runtime integration, controls, rendering, co-op ownership, snapshot handling, Level 19 authoring and focused regression tests are implemented. W-7 remains **Implemented (verification pending)** until the following are completed:
+The runtime integration, controls, rendering, co-op ownership, snapshot handling and Level 19 authoring are implemented. Regression coverage includes the recorder bounds, allowlist/prerequisite/range rejection, shade-only plate occupancy, the real runtime's per-slot controls and trace ownership, playback save/restore, legacy saves and invalid snapshot rejection. W-7 remains **Implemented (verification pending)** until the following are completed:
 
-1. Run `node --experimental-default-type=module --test tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`.
+1. Run `node --experimental-default-type=module --test tests/input/controls.test.mjs tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`. The integration suite now exercises the real runtime's independent co-op controls, per-slot traces, save/restore during playback, legacy saves and rejection of an unapproved saved interaction.
 2. Run the full test suite, `npm run check` and `npm run build`; obtain green GitHub Actions for the exact verified commit.
 3. In solo Level 19, record a trace ending on the memory plate, stop, play it, and confirm the shade remains on the plate while the player activates the cache switch.
 4. Repeat with both co-op players. Confirm each slot owns only its own shade and a shade never satisfies a live-player cooperative role.
