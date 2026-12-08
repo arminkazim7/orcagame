@@ -9,8 +9,8 @@
 
 - [x] Separate Python package and project metadata.
 - [x] Pygbag-compatible asynchronous application loop.
-- [x] Keyboard action mapping for the primary player controls; F1/F2 stage shortcuts.
-- [x] Player, platform, projectile, walker and flyer data models.
+- [x] Keyboard action mapping for the primary player controls; F1/F2/F3 stage shortcuts.
+- [x] Player, platform, projectile, walker, flyer, boss and boss-projectile data models.
 - [x] Original buoyant swimming acceleration, drag, directional current bonus and facing.
 - [x] Solid and one-way platform collision.
 - [x] Lead camera and world-edge clamping.
