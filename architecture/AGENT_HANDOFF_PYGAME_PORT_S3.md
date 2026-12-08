@@ -1,0 +1,50 @@
+# Python/Pygame Port — Slice 3 Handoff
+
+- Agent number and module: Python migration, slice 3 (original reef-walker art and Level 1 encounter/combat).
+- Source files created/modified:
+  - `pygame_port/assets/enemies/walker/sheet.svg` (copied unchanged from the JavaScript asset).
+  - `pygame_port/orca_game/enemies.py`, `enemy_sprites.py`, `game.py`, `renderer.py`.
+  - `pygame_port/tests/test_enemies.py`, `test_enemy_sprites.py`, `test_walker_gameplay.py`; expanded the size-upgrade tests in `test_gameplay.py`.
+  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+- Public API (exports, args, return values, events):
+  - `WalkerSystem(level, difficulty='easy', rng=None)` spawns the Level 1 source-authored walker encounter.
+  - `WalkerSystem.update(delta_time, player, platforms, gravity=1550.0)` advances gravity, platform landing, patrol and contact/stomp detection; returns `('contact'|'stomp', Walker)` events for the owning game.
+  - `WalkerSystem.hit_by_projectile(x, y, radius=5.0, damage=1)` returns `(hit, defeated)` and damages one living walker at most.
+  - `WalkerSpriteSheet(path=SPRITE_PATH)` loads the original 4 × 5 walker SVG animation sheet and draws move/hurt frames.
+  - `Game` owns the walker system, awards 250 points for a stomp or defeat, and routes contact through the Level 1 damage/recovery code.
+- Dependencies and expected interfaces:
+  - Python 3.10+ and pygame-ce 2.5.8+ for the game.
+  - pytest for tests; pygbag for browser packaging.
+  - Enemy simulation is pure Python; SVG loading/rendering is isolated in `enemy_sprites.py`.
+  - All Pygbag assets are placed inside `pygame_port/assets/`.
+- State fields read:
+  - Player position, dimensions, vertical velocity and invulnerability timer; platform rectangles; authored spawn point/platform indices.
+- State fields this module may mutate:
+  - Walker x/y, vx/vy, patrol direction, hp, hit flash, contact cooldown, elapsed animation time and dead state; player bounce velocity/grounded state; game score/lives/status and projectile life state.
+- Setup and usage instructions:
+  - From `pygame_port/`: `py -m pip install -e ".[test,web]"`
+  - Desktop: `py main.py`
+  - Tests: `py -m pytest`
+  - Browser: `py -m pygbag .`
+- Test command:
+  - `py -m pytest` from `pygame_port/`.
+- Tests actually executed:
+  - No new tests in this slice have been run directly from the branch. Tests for the walker sprite sheet, four authored spawns, movement/landing, contact grace, stomp, two-hit defeat and score integration were added but remain unverified in a local installation.
+  - The earlier 20-check temporary harness result covered the first migration slice only; it is unrelated to these new tests.
+- Passed / failed / not run:
+  - Implemented but untested: four Level 1 walker spawn points, easy/hard spawn counts and speeds, gravity/platform patrol, contact damage events, stomp, seedshot damage/defeat, score reward and original walker sprite rendering.
+  - Not run: committed `py -m pytest`; Pygame desktop launch and sprite rasterization; Pygbag packaging/browser run; a complete game playthrough.
+  - Reason: this execution environment has no pygame-ce package and could not clone the branch from GitHub.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented):
+  - Partial: Level 1 now includes the four basic walker enemies from the source encounter system. The Orca and walker sprite sheets are copied from the original project and wired to Pygame.
+  - Not implemented: the other 14 enemy species/attacks, bosses, bonus/final encounters, all other levels, full campaign progression, co-op and save/load.
+- Known issues and limitations:
+  - Only Level 1's walker type is migrated; other source enemy types and attack state machines are not present.
+  - No enemy death particle system or event bus is ported; defeated walkers currently disappear and award score.
+  - The game currently uses Easy difficulty by default; the walker spawner accepts Hard for testing, but there is no difficulty selection UI.
+  - Sprite rasterization depends on the pygame-ce SDL_image/NanoSVG build; the renderer displays an explicit warning if a sprite fails to load, not a fallback blob.
+  - Actual sprite sizing, animation, movement/combat tuning and browser performance need playtesting.
+- Integration notes and initialization order:
+  - The port stays under `pygame_port/`; original JavaScript files under `src/` remain untouched.
+  - Level 1 enemy count is four on Easy, matching `enemyCountFor(1, 'easy')`; source spawn coordinates/platform indices are used.
+  - Pygbag's async loop and in-project asset requirements are documented in the Python README.

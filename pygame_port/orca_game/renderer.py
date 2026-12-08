@@ -1,0 +1,705 @@
+"""Pygame scene renderer using the original character, enemy and guardian sprite sheets."""
+
+from __future__ import annotations
+
+import math
+import random
+
+import pygame
+
+from .config import WINDOW_HEIGHT, WINDOW_WIDTH
+from .game import Game
+from .sprites import CharacterSpriteSheets
+from .enemy_sprites import EnemySpriteSheets
+from .boss_sprites import BossSpriteSheets
+from .level_seven import ECHO_SURFACES
+
+
+def _hex_colour(value: str) -> tuple[int, int, int]:
+    text = value.lstrip("#")
+    return tuple(int(text[index:index + 2], 16) for index in (0, 2, 4))
+
+
+class Renderer:
+    def __init__(self, width: int = WINDOW_WIDTH, height: int = WINDOW_HEIGHT) -> None:
+        self.width = width
+        self.height = height
+        self.font = pygame.font.Font(None, 25)
+        self.small_font = pygame.font.Font(None, 20)
+        self.character_sprites = CharacterSpriteSheets()
+        self.enemy_sprites = EnemySpriteSheets()
+        self.boss_sprites = BossSpriteSheets()
+        self._background_key: tuple[str, str] | None = None
+        self.background: pygame.Surface | None = None
+        rng = random.Random(21)
+        self.bubbles = [
+            (rng.randrange(0, 4_800), rng.randrange(25, height - 20), rng.randrange(2, 6), rng.random() * math.tau)
+            for _ in range(72)
+        ]
+
+    def _make_background(self, palette: tuple[str, str]) -> pygame.Surface:
+        top, bottom = map(_hex_colour, palette)
+        surface = pygame.Surface((self.width, self.height))
+        for y in range(self.height):
+            amount = y / max(1, self.height - 1)
+            colour = tuple(
+                round(start + (end - start) * amount)
+                for start, end in zip(top, bottom)
+            )
+            pygame.draw.line(surface, colour, (0, y), (self.width, y))
+        return surface
+
+    def draw(self, screen: pygame.Surface, game: Game) -> None:
+        if self._background_key != game.world.background:
+            self.background = self._make_background(game.world.background)
+            self._background_key = game.world.background
+        assert self.background is not None
+        screen.blit(self.background, (0, 0))
+        self._draw_bubbles(screen, game.elapsed_seconds, game.camera.x)
+        self._draw_decorations(screen, game)
+        self._draw_platforms(screen, game)
+        self._draw_hazards(screen, game)
+        self._draw_currents(screen, game)
+        self._draw_light_beams(screen, game)
+        self._draw_acoustic_memory(screen, game)
+        self._draw_collectibles(screen, game)
+        self._draw_devices(screen, game)
+        self._draw_projectiles(screen, game)
+        self._draw_exit(screen, game)
+        self._draw_enemies(screen, game)
+        self._draw_boss(screen, game)
+        self._draw_player(screen, game)
+        self._draw_hud(screen, game)
+        if game.level_complete:
+            self._draw_completion(screen, game)
+
+    def _draw_bubbles(self, screen: pygame.Surface, elapsed: float, camera_x: float) -> None:
+        for world_x, base_y, radius, phase in self.bubbles:
+            screen_x = (world_x - camera_x * 0.22) % (self.width + 80) - 40
+            screen_y = (
+                base_y - elapsed * (9 + radius * 1.6) + math.sin(elapsed + phase) * 7
+            ) % (self.height + 30)
+            pygame.draw.circle(
+                screen,
+                (112, 205, 218),
+                (round(screen_x), round(screen_y)),
+                radius,
+                width=1,
+            )
+
+    def _draw_decorations(self, screen: pygame.Surface, game: Game) -> None:
+        camera = game.camera
+        for decoration in game.world.decorations:
+            x, y = camera.world_to_screen(decoration.x, decoration.y)
+            if x < -90 or x > self.width + 90 or y < -90 or y > self.height + 90:
+                continue
+            scale = decoration.scale
+            base_x, base_y = round(x), round(y)
+            stem = (18, 83, 91)
+            highlight = (240, 178, 125)
+            if "bubble" in decoration.kind:
+                for index in range(5):
+                    radius = max(2, round((5 + index % 2 * 2) * scale))
+                    pygame.draw.circle(
+                        screen, (166, 233, 229),
+                        (base_x + (index % 2) * 9, base_y - index * 24),
+                        radius, width=1,
+                    )
+            elif "shell" in decoration.kind or "mosaic" in decoration.kind:
+                radius = max(8, round(17 * scale))
+                pygame.draw.arc(
+                    screen, highlight,
+                    pygame.Rect(base_x - radius, base_y - radius, radius * 2, radius * 2),
+                    math.pi, math.tau, max(2, round(3 * scale)),
+                )
+                pygame.draw.line(screen, stem, (base_x - radius, base_y), (base_x + radius, base_y), 3)
+            else:
+                height = round(42 * scale)
+                pygame.draw.line(screen, stem, (base_x, base_y), (base_x, base_y - height), max(3, round(5 * scale)))
+                for branch in (-1, 1):
+                    pygame.draw.line(
+                        screen, stem,
+                        (base_x, base_y - round(height * 0.42)),
+                        (base_x + round(branch * 20 * scale), base_y - round(height * 0.72)),
+                        max(2, round(4 * scale)),
+                    )
+                    pygame.draw.circle(
+                        screen, highlight,
+                        (base_x + round(branch * 20 * scale), base_y - round(height * 0.72)),
+                        max(3, round(5 * scale)),
+                    )
+                pygame.draw.circle(screen, (255, 207, 142), (base_x, base_y - height), max(3, round(5 * scale)))
+
+    def _draw_platforms(self, screen: pygame.Surface, game: Game) -> None:
+        camera = game.camera
+        terrain = _hex_colour(dict(game.world.theme)["terrain"])
+        trim = _hex_colour(dict(game.world.theme)["trim"])
+        for platform in game.active_platforms:
+            x, y = camera.world_to_screen(platform.x, platform.y)
+            if x + platform.width < 0 or x > self.width:
+                continue
+            rect = pygame.Rect(round(x), round(y), round(platform.width), round(platform.height))
+            if platform.id == "upper-reef-seal":
+                pygame.draw.rect(screen, (18, 54, 80), rect, border_radius=7)
+                pygame.draw.rect(screen, (112, 221, 225), rect, width=3, border_radius=7)
+                for offset in range(12, rect.height, 26):
+                    pygame.draw.line(screen, (65, 155, 181), (rect.left + 8, rect.top + offset), (rect.right - 8, rect.top + offset), 3)
+            elif platform.one_way:
+                pygame.draw.rect(screen, terrain, rect, border_radius=8)
+                pygame.draw.line(screen, trim, rect.topleft, rect.topright, 4)
+                pygame.draw.circle(screen, (255, 224, 168), (rect.left + 18, rect.top + 8), 3)
+            else:
+                pygame.draw.rect(screen, terrain, rect)
+                pygame.draw.rect(screen, trim, (rect.x, rect.y, rect.width, 9))
+                for offset in range(35, rect.width, 110):
+                    pygame.draw.line(
+                        screen,
+                        (25, 82, 88),
+                        (rect.x + offset, rect.y + 9),
+                        (rect.x + offset + 24, rect.y),
+                        3,
+                    )
+
+    def _draw_hazards(self, screen: pygame.Surface, game: Game) -> None:
+        for hazard in game.world.hazards:
+            x, y = game.camera.world_to_screen(hazard.x, hazard.y)
+            if x + hazard.width < 0 or x > self.width:
+                continue
+            left, top = round(x), round(y)
+            if hazard.kind == "spikes":
+                count = max(1, round(hazard.width // 18))
+                tooth_width = hazard.width / count
+                for index in range(count):
+                    x0 = left + round(index * tooth_width)
+                    x1 = left + round((index + 1) * tooth_width)
+                    pygame.draw.polygon(
+                        screen, (239, 131, 117),
+                        [(x0, top + round(hazard.height)), (round((x0 + x1) / 2), top), (x1, top + round(hazard.height))],
+                    )
+            else:
+                pygame.draw.ellipse(
+                    screen, (24, 97, 108),
+                    pygame.Rect(left, top + round(hazard.height * 0.55), round(hazard.width), round(hazard.height * 0.45)),
+                )
+                for index in range(3):
+                    bubble_x = left + round(hazard.width * (0.25 + 0.25 * index))
+                    pygame.draw.circle(screen, (170, 239, 224), (bubble_x, top + 8 - index * 5), 4, width=1)
+
+    def _draw_currents(self, screen: pygame.Surface, game: Game) -> None:
+        """Show active water-current corridors without obscuring the level art."""
+        puzzle = game.puzzle
+        regions = []
+        if hasattr(puzzle, "states") and "engine-valve-a" in puzzle.states:
+            regions = [
+                (puzzle.states["engine-valve-a"], 3220, 280, 500, 175, 1),
+                (puzzle.states["engine-valve-b"], 3720, 280, 500, 175, 1),
+            ]
+        elif hasattr(puzzle, "states") and "reservoir-gate" in puzzle.states:
+            regions = [
+                (puzzle.states["reservoir-gate"], 1050, 285, 760, 170, 1),
+                (puzzle.states["west-current-gate"], 1950, 285, 760, 170, -1),
+                (puzzle.states["east-waterwheel-gate"], 2850, 285, 720, 170, 1),
+                (puzzle.states["east-waterwheel-gate"], 4000, 280, 280, 175, 1),
+            ]
+        elif hasattr(puzzle, "states") and "shell-plate" in puzzle.states and puzzle.states["shell-plate"]:
+            regions = [(3140, 330, 330, 140, 1)]
+        for region in regions:
+            if len(region) == 6:
+                active, x, y, width, height, direction = region
+                if not active:
+                    continue
+            else:
+                x, y, width, height, direction = region
+            sx, sy = game.camera.world_to_screen(x, y)
+            bounds = pygame.Rect(round(sx), round(sy), round(width), round(height))
+            if bounds.right < 0 or bounds.left > self.width or bounds.bottom < 0 or bounds.top > self.height:
+                continue
+            overlay = pygame.Surface((max(1, bounds.width), max(1, bounds.height)), pygame.SRCALPHA)
+            overlay.fill((95, 220, 220, 18))
+            screen.blit(overlay, bounds.topleft)
+            centre_y = bounds.centery
+            for index in range(5):
+                arrow_x = bounds.left + 35 + index * max(1, (bounds.width - 70) // 4)
+                tip_x = arrow_x + direction * 13
+                pygame.draw.line(screen, (151, 238, 225), (arrow_x - direction * 9, centre_y), (tip_x, centre_y), 2)
+                pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y - 6), 2)
+                pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y + 6), 2)
+
+    def _draw_light_beams(self, screen: pygame.Surface, game: Game) -> None:
+        """Draw the current optical paths, including the harmful red sentinel ray."""
+        for beam in getattr(game.puzzle, "beam_segments", ()):
+            x1, y1 = game.camera.world_to_screen(*beam["from"])
+            x2, y2 = game.camera.world_to_screen(*beam["to"])
+            colour = _hex_colour(str(beam["colour"]))
+            width = max(1, round(float(beam["width"])))
+            # A dark outer line keeps the light readable over both pale and dark terrain.
+            pygame.draw.line(
+                screen, (7, 28, 43), (round(x1), round(y1)), (round(x2), round(y2)),
+                width=max(3, width + 5),
+            )
+            pygame.draw.line(
+                screen, colour, (round(x1), round(y1)), (round(x2), round(y2)),
+                width=width,
+            )
+            if beam["harmful"]:
+                for pulse in range(3):
+                    offset = (game.elapsed_seconds * 95 + pulse * 34) % max(1.0, math.hypot(x2 - x1, y2 - y1))
+                    ratio = offset / max(1.0, math.hypot(x2 - x1, y2 - y1))
+                    pygame.draw.circle(
+                        screen, (255, 242, 222),
+                        (round(x1 + (x2 - x1) * ratio), round(y1 + (y2 - y1) * ratio)),
+                        3,
+                    )
+
+    def _draw_collectibles(self, screen: pygame.Surface, game: Game) -> None:
+        palette = {
+            "sea-berry": (255, 183, 109),
+            "golden-krill": (255, 220, 111),
+            "bubble-shell": (141, 225, 238),
+            "life": (255, 139, 158),
+            "checkpoint": (128, 232, 198),
+            "badge": (255, 232, 151),
+        }
+        for item in game.world.collectibles:
+            if item.id in game.collected_ids:
+                continue
+            x, y = game.camera.world_to_screen(item.x, item.y)
+            if x < -30 or x > self.width + 30 or y < -30 or y > self.height + 30:
+                continue
+            colour = palette.get(item.power_up or item.kind, (235, 244, 224))
+            radius = 11 if item.kind == "badge" else 8
+            pygame.draw.circle(screen, (10, 48, 65), (round(x), round(y)), radius + 4)
+            pygame.draw.circle(screen, colour, (round(x), round(y)), radius)
+            pygame.draw.circle(screen, (255, 255, 242), (round(x - 2), round(y - 2)), max(2, radius // 3))
+
+    def _draw_exit(self, screen: pygame.Surface, game: Game) -> None:
+        x, y, width, height = game.world.exit_bounds
+        screen_x, screen_y = game.camera.world_to_screen(x, y)
+        rect = pygame.Rect(round(screen_x), round(screen_y), round(width), round(height))
+        if rect.right < 0 or rect.left > self.width:
+            return
+        open_gate = game.puzzle.completed and (
+            not game.world.boss_id or game.bosses.defeated
+        )
+        fill = (20, 109, 94) if open_gate else (35, 67, 87)
+        trim = (159, 245, 220) if open_gate else (116, 161, 181)
+        pygame.draw.rect(screen, fill, rect, border_radius=28)
+        pygame.draw.rect(screen, trim, rect, width=4, border_radius=28)
+        pygame.draw.ellipse(screen, (211, 255, 234), rect.inflate(-18, -22), width=2)
+        if not open_gate:
+            lock = self.small_font.render("SEALED", True, (216, 233, 239))
+            screen.blit(lock, (rect.centerx - lock.get_width() // 2, rect.centery - 8))
+
+
+    def _draw_acoustic_memory(self, screen: pygame.Surface, game: Game) -> None:
+        """Show the optional Level 7 chamber, material returns and replay console."""
+        puzzle = game.puzzle
+        if not hasattr(puzzle, "chamber_bounds"):
+            return
+        left, top, width, height = puzzle.chamber_bounds
+        sx, sy = game.camera.world_to_screen(left, top)
+        chamber = pygame.Rect(round(sx), round(sy), round(width), round(height))
+        if chamber.right < 0 or chamber.left > self.width:
+            return
+        veil = pygame.Surface((chamber.width, chamber.height), pygame.SRCALPHA)
+        veil.fill((86, 74, 145, 22))
+        screen.blit(veil, chamber.topleft)
+        pygame.draw.rect(screen, (177, 157, 255), chamber, width=2, border_radius=10)
+
+        material_colours = {
+            "stone": (174, 190, 213),
+            "hollow": (207, 165, 255),
+            "absorbing": (105, 117, 145),
+        }
+        for surface_id, x, y, w, h, material in ECHO_SURFACES:
+            if not surface_id.startswith("memory-"):
+                continue
+            px, py = game.camera.world_to_screen(x, y)
+            rect = pygame.Rect(round(px), round(py), round(w), round(h))
+            colour = material_colours[material]
+            pygame.draw.rect(screen, (17, 24, 55), rect, border_radius=6)
+            pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            signature = "STONE / SHARP" if material == "stone" else "HOLLOW / RING"
+            label = self.small_font.render(signature, True, (230, 225, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
+
+        cx, cy = game.camera.world_to_screen(puzzle.console[0], puzzle.console[1])
+        console = (round(cx), round(cy))
+        pygame.draw.circle(screen, (19, 27, 62), console, 34)
+        pygame.draw.circle(screen, (198, 174, 255), console, 27, width=3)
+        pygame.draw.circle(screen, (231, 220, 255), console, 8)
+        pygame.draw.circle(screen, (231, 220, 255), console, 17, width=1)
+        prompt = "E: CANCEL" if puzzle.playback_active else "E: REPLAY"
+        label = self.small_font.render(
+            f"MEMORY CONSOLE  {prompt}  Q RECORD {puzzle.recording_count}/4",
+            True, (244, 238, 255),
+        )
+        screen.blit(label, (console[0] - label.get_width() // 2, console[1] + 39))
+
+        for pulse in puzzle.recordings:
+            ox, oy = pulse["origin"]
+            px, py = game.camera.world_to_screen(ox, oy)
+            pygame.draw.circle(screen, (215, 197, 255), (round(px), round(py)), 7, width=2)
+        if puzzle.playback_wave is not None:
+            ox, oy, _radius = puzzle.playback_wave
+            px, py = game.camera.world_to_screen(ox, oy)
+            pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), 42, width=2)
+
+    def _draw_devices(self, screen: pygame.Surface, game: Game) -> None:
+        camera = game.camera
+        active_colours = {
+            "outer-bud": (255, 193, 145),
+            "bubble-vent": (129, 231, 218),
+            "seedshot-bud": (151, 238, 195),
+            "shell-organism": (249, 218, 153),
+            "nursery-bud": (143, 226, 190),
+            "reef-anemone": (208, 170, 255),
+            "gate-bud": (255, 165, 143),
+            "tide-heart": (109, 220, 232),
+            "glow-heart": (255, 208, 126),
+            "deep-echo-shell": (191, 176, 255),
+            "root-heart": (149, 222, 160),
+        }
+        for device in game.puzzle.devices:
+            if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
+                continue
+            active = game.puzzle.states[device.id]
+            if device.shootable and not game.puzzle.states["outer-bud"] and not active:
+                continue
+            x, y = camera.world_to_screen(device.x, device.y)
+            if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
+                continue
+
+            if device.id == "weight-gallery":
+                block = pygame.Rect(round(x - 24), round(y - 20), 48, 40)
+                pygame.draw.polygon(screen, (111, 126, 128), [
+                    (block.left + 5, block.top + 6),
+                    (block.right - 8, block.top),
+                    (block.right, block.bottom - 7),
+                    (block.left + 7, block.bottom),
+                ])
+                pygame.draw.polygon(screen, (202, 212, 204), [
+                    (block.left + 5, block.top + 6),
+                    (block.right - 8, block.top),
+                    (block.right - 5, block.top + 5),
+                    (block.left + 8, block.top + 12),
+                ])
+                pygame.draw.rect(screen, (55, 74, 84), block, width=2, border_radius=4)
+            elif device.id in ("colossus-pressure-plate", "colossus-core-cradle-west", "colossus-core-cradle-east"):
+                plate = pygame.Rect(round(x - 35), round(y - 13), 70, 26)
+                active_plate = bool(active)
+                pygame.draw.rect(screen, (21, 51, 65), plate.inflate(8, 8), border_radius=6)
+                pygame.draw.rect(screen, (136, 239, 195) if active_plate else (167, 187, 190), plate, width=3, border_radius=5)
+                pygame.draw.arc(screen, (233, 239, 207), plate.inflate(-12, -6), math.pi, math.tau, 3)
+            elif device.id == "colossus-magnetic-core":
+                core = pygame.Rect(round(x - 27), round(y - 21), 54, 42)
+                pygame.draw.ellipse(screen, (13, 49, 68), core.inflate(12, 12))
+                pygame.draw.ellipse(screen, (82, 166, 194), core)
+                pygame.draw.ellipse(screen, (204, 242, 245), core, width=3)
+                pygame.draw.circle(screen, (255, 224, 159), core.center, 7)
+                pygame.draw.circle(screen, (238, 250, 244), core.center, 3)
+            elif device.id in ("colossus-attractor", "colossus-repeller"):
+                coil = (round(x), round(y))
+                polarity = int(active)
+                coil_colour = ((154, 179, 190), (111, 220, 255), (255, 180, 111))[polarity]
+                pygame.draw.circle(screen, (18, 49, 66), coil, 28)
+                pygame.draw.circle(screen, coil_colour, coil, 22, width=4)
+                pygame.draw.circle(screen, coil_colour, coil, 13, width=2)
+                symbol = ("○", "+", "−")[polarity]
+                label = self.font.render(symbol, True, (245, 251, 237))
+                screen.blit(label, (coil[0] - label.get_width() // 2, coil[1] - label.get_height() // 2))
+            elif device.id == "observatory-mirror":
+                mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
+                pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
+                pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
+                angle = int(active) * math.pi / 4
+                dx, dy = math.cos(angle) * 15, math.sin(angle) * 15
+                pygame.draw.line(screen, (255, 239, 191), (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 4)
+            elif device.id == "colossus-prism":
+                prism = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 50, 67), prism, 25)
+                colour = (150, 238, 248) if active else (106, 151, 174)
+                pygame.draw.polygon(screen, colour, [
+                    (prism[0], prism[1] - 20),
+                    (prism[0] + 16, prism[1] - 2),
+                    (prism[0] + 8, prism[1] + 18),
+                    (prism[0] - 8, prism[1] + 18),
+                    (prism[0] - 16, prism[1] - 2),
+                ])
+                pygame.draw.polygon(screen, (235, 250, 235), [
+                    (prism[0], prism[1] - 20),
+                    (prism[0], prism[1] + 18),
+                    (prism[0] - 16, prism[1] - 2),
+                ], width=2)
+            elif device.id in ("engine-valve-a", "engine-valve-b"):
+                wheel = (round(x), round(y))
+                valve_on = bool(active)
+                wheel_colour = (144, 235, 190) if valve_on else (181, 190, 185)
+                pygame.draw.circle(screen, (18, 49, 66), wheel, 27)
+                pygame.draw.circle(screen, wheel_colour, wheel, 20, width=4)
+                pygame.draw.circle(screen, wheel_colour, wheel, 5)
+                for spoke in range(4):
+                    angle = spoke * math.pi / 2 + math.pi / 4
+                    end = (round(x + math.cos(angle) * 17), round(y + math.sin(angle) * 17))
+                    pygame.draw.line(screen, wheel_colour, wheel, end, 3)
+            elif device.id in ("reservoir-gate", "west-current-gate", "east-waterwheel-gate"):
+                gate = pygame.Rect(round(x - 25), round(y - 30), 50, 60)
+                pygame.draw.rect(screen, (23, 45, 59), gate.inflate(12, 8), border_radius=5)
+                pygame.draw.rect(screen, (151, 170, 174), gate, width=3, border_radius=4)
+                gate_open = bool(active)
+                for slat in range(4):
+                    slat_x = gate.left + 8 + slat * 11
+                    if gate_open:
+                        pygame.draw.line(screen, (128, 222, 194), (slat_x, gate.top + 5), (slat_x + 4, gate.top + 14), 3)
+                    else:
+                        pygame.draw.line(screen, (205, 190, 155), (slat_x, gate.top + 5), (slat_x, gate.bottom - 5), 4)
+                pygame.draw.circle(screen, (126, 238, 201) if gate_open else (206, 164, 113), gate.midbottom, 5)
+            elif device.id == "archive-polarity-control":
+                coil = (round(x), round(y))
+                polarity = int(active)
+                coil_colour = ((151, 181, 190), (111, 220, 255), (255, 180, 111))[polarity]
+                pygame.draw.circle(screen, (18, 49, 66), coil, 28)
+                pygame.draw.circle(screen, coil_colour, coil, 22, width=4)
+                pygame.draw.circle(screen, coil_colour, coil, 13, width=2)
+                symbol = ("○", "+", "−")[polarity]
+                label = self.font.render(symbol, True, (245, 251, 237))
+                screen.blit(label, (coil[0] - label.get_width() // 2, coil[1] - label.get_height() // 2))
+            elif device.id == "archive-iron-relic":
+                relic = pygame.Rect(round(x - 26), round(y - 19), 52, 38)
+                pygame.draw.rect(screen, (29, 49, 64), relic.inflate(10, 8), border_radius=6)
+                pygame.draw.rect(screen, (139, 158, 171), relic, border_radius=4)
+                pygame.draw.rect(screen, (222, 232, 224), relic, width=2, border_radius=4)
+                pygame.draw.rect(screen, (65, 87, 100), relic.inflate(-16, -14), border_radius=2)
+                pygame.draw.circle(screen, (239, 209, 157), relic.center, 4)
+            elif device.id == "archive-weight":
+                block = pygame.Rect(round(x - 24), round(y - 19), 48, 38)
+                pygame.draw.rect(screen, (38, 48, 56), block.inflate(8, 8), border_radius=4)
+                pygame.draw.polygon(screen, (135, 145, 147), [
+                    (block.left + 4, block.top + 4),
+                    (block.right - 5, block.top),
+                    (block.right, block.bottom - 6),
+                    (block.left + 7, block.bottom),
+                ])
+                pygame.draw.rect(screen, (195, 205, 198), block, width=2, border_radius=3)
+                for mark in (-10, 0, 10):
+                    pygame.draw.line(screen, (85, 100, 103), (round(x + mark), block.top + 7), (round(x + mark + 3), block.bottom - 7), 2)
+            elif device.id in ("archive-magnetic-cradle", "archive-cradle"):
+                plate = pygame.Rect(round(x - 32), round(y - 15), 64, 30)
+                pygame.draw.rect(screen, (26, 51, 65), plate.inflate(8, 8), border_radius=6)
+                pygame.draw.rect(screen, (161, 185, 183), plate, width=3, border_radius=5)
+                pygame.draw.arc(screen, (229, 204, 151), plate.inflate(-8, -5), math.pi, math.tau, 3)
+                pygame.draw.line(screen, (229, 204, 151), (plate.left + 8, plate.centery), (plate.right - 8, plate.centery), 2)
+            elif device.id == "forecourt-iron-relic":
+                relic = pygame.Rect(round(x - 26), round(y - 19), 52, 38)
+                pygame.draw.rect(screen, (37, 54, 65), relic.inflate(10, 8), border_radius=7)
+                pygame.draw.rect(screen, (144, 163, 173), relic, border_radius=5)
+                pygame.draw.rect(screen, (220, 228, 218), relic, width=2, border_radius=5)
+                pygame.draw.circle(screen, (68, 96, 111), relic.center, 7)
+                pygame.draw.circle(screen, (232, 220, 179), relic.center, 3)
+            elif device.id == "sentinel-shield":
+                shield = pygame.Rect(round(x - 32), round(y - 24), 64, 48)
+                pygame.draw.rect(screen, (31, 51, 65), shield.inflate(8, 8), border_radius=5)
+                pygame.draw.rect(screen, (134, 154, 165), shield, border_radius=4)
+                pygame.draw.rect(screen, (224, 225, 209), shield, width=2, border_radius=4)
+                pygame.draw.line(screen, (55, 80, 95), shield.midleft, shield.midright, 2)
+            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector"):
+                mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
+                pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
+                pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
+                orientation = int(active) if isinstance(active, int) else 0
+                angle = orientation * math.pi / 4
+                dx, dy = math.cos(angle) * 15, math.sin(angle) * 15
+                pygame.draw.line(
+                    screen, (255, 239, 191),
+                    (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 4,
+                )
+            elif device.id == "garden-shell-weight":
+                shell_rect = pygame.Rect(round(x - 24), round(y - 16), 48, 32)
+                pygame.draw.ellipse(screen, (14, 54, 74), shell_rect.inflate(10, 8))
+                pygame.draw.ellipse(screen, (218, 191, 151), shell_rect)
+                pygame.draw.arc(screen, (255, 239, 207), shell_rect.inflate(-6, -4), math.pi, math.tau, 3)
+                for rib in (-12, 0, 12):
+                    pygame.draw.line(screen, (142, 106, 92), (round(x + rib * 0.65), round(y - 10)), (round(x + rib), round(y + 9)), 2)
+                pygame.draw.circle(screen, (255, 249, 226), (round(x), round(y - 1)), 4)
+            else:
+                base = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
+                pygame.draw.circle(screen, (13, 57, 73), (round(x), round(y)), 26)
+                pygame.draw.circle(screen, base, (round(x), round(y)), 18, width=3)
+                for petal in range(5):
+                    angle = petal * math.tau / 5 - math.pi / 2
+                    px = round(x + math.cos(angle) * 13)
+                    py = round(y + math.sin(angle) * 13)
+                    pygame.draw.circle(screen, base, (px, py), 5 if active else 4)
+                pygame.draw.circle(screen, (255, 242, 210), (round(x), round(y)), 5)
+
+            if game.puzzle.nearby and game.puzzle.nearby.id == device.id:
+                label = self.small_font.render(device.label, True, (243, 252, 240))
+                screen.blit(label, (round(x - label.get_width() / 2), round(y - 43)))
+                prompt = self.small_font.render("E  INTERACT", True, (255, 224, 168))
+                screen.blit(prompt, (round(x - prompt.get_width() / 2), round(y + 29)))
+
+    def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
+        for projectile in game.projectiles:
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            pygame.draw.circle(
+                screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3)
+            )
+            pygame.draw.circle(
+                screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius)
+            )
+
+        for projectile in game.walkers.projectiles:
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            colour = getattr(projectile, "colour", (255, 111, 111))
+            pygame.draw.circle(
+                screen, colour, (round(x), round(y)), round(projectile.radius + 2)
+            )
+            pygame.draw.circle(
+                screen, (245, 255, 255), (round(x - 1), round(y - 1)),
+                max(1, round(projectile.radius * 0.45)),
+            )
+
+        for projectile in game.bosses.projectiles:
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            pygame.draw.circle(
+                screen, projectile.colour,
+                (round(x), round(y)),
+                round(projectile.radius + 4),
+            )
+            pygame.draw.circle(
+                screen, (255, 249, 235),
+                (round(x - 1), round(y - 1)),
+                max(2, round(projectile.radius * 0.55)),
+            )
+
+    def _draw_enemies(self, screen: pygame.Surface, game: Game) -> None:
+        for enemy in game.walkers.living():
+            if self.enemy_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
+                continue
+            warning = self.small_font.render(
+                f"{enemy.type.upper()} SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
+            screen.blit(
+                warning,
+                (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
+            )
+
+    def _draw_boss(self, screen: pygame.Surface, game: Game) -> None:
+        boss = game.bosses.boss
+        if boss is None:
+            return
+
+        if not self.boss_sprites.draw(screen, boss, game.camera.x, game.camera.y):
+            warning = self.small_font.render(
+                f"{boss.id.upper()} SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
+            screen.blit(
+                warning,
+                (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 22)),
+            )
+
+        bar_width = 250
+        bar_height = 13
+        bar_x = self.width - bar_width - 24
+        bar_y = 56
+        pygame.draw.rect(
+            screen, (9, 34, 52),
+            pygame.Rect(bar_x - 8, bar_y - 19, bar_width + 16, 49),
+            border_radius=8,
+        )
+        label = self.small_font.render(
+            f"{boss.name}  ·  PHASE {boss.phase}",
+            True,
+            (250, 244, 224),
+        )
+        screen.blit(label, (bar_x, bar_y - 16))
+        pygame.draw.rect(
+            screen, (52, 70, 83),
+            pygame.Rect(bar_x, bar_y, bar_width, bar_height),
+            border_radius=6,
+        )
+        ratio = max(0.0, min(1.0, boss.health / boss.max_health))
+        if ratio > 0:
+            pygame.draw.rect(
+                screen, (232, 101, 82),
+                pygame.Rect(bar_x, bar_y, round(bar_width * ratio), bar_height),
+                border_radius=6,
+            )
+        vulnerable = (
+            game.puzzle.is_boss_vulnerable()
+            if hasattr(game.puzzle, "is_boss_vulnerable")
+            else True
+        )
+        hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
+        hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
+        hint_surface = self.small_font.render(hint, True, hint_colour)
+        screen.blit(hint_surface, (bar_x, bar_y + 19))
+
+    def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
+        x, y = game.camera.world_to_screen(game.player.x, game.player.y)
+        if not self.character_sprites.draw(
+            screen,
+            game.player,
+            screen_x=x,
+            screen_y=y,
+            animation_time=game.elapsed_seconds,
+            shooting=game.input.is_down("shoot"),
+        ):
+            warning = self.small_font.render(
+                f"{game.player.character_type.upper()} ORIGINAL SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
+            screen.blit(warning, (round(x), round(y - 18)))
+
+    def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
+        title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
+        subtitle = self.small_font.render(
+            f"{game.world.world_name} — Dive {game.world.number}   |   Character: {game.player.character_type.title()}",
+            True,
+            (225, 242, 229),
+        )
+        controls = self.small_font.render(
+            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit",
+            True,
+            (207, 236, 235),
+        )
+        solved, total = game.puzzle.progress
+        status = self.small_font.render(
+            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Reef devices: {solved}/{total}",
+            True,
+            (255, 235, 190),
+        )
+        message = self.small_font.render(game.status_message, True, (226, 245, 237))
+        character = self.small_font.render(
+            f"{game.player.character_type.upper()}  ·  1–4 TO CHANGE",
+            True,
+            (180, 239, 222),
+        )
+        screen.blit(title, (22, 18))
+        screen.blit(character, (self.width - character.get_width() - 22, 20))
+        screen.blit(subtitle, (23, 45))
+        screen.blit(status, (22, 70))
+        screen.blit(message, (22, 94))
+        screen.blit(controls, (22, self.height - 30))
+
+    def _draw_completion(self, screen: pygame.Surface, game: Game) -> None:
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((2, 20, 34, 185))
+        screen.blit(overlay, (0, 0))
+        title = self.font.render(
+            f"{game.world.world_name.upper()} — DIVE {game.world.number} COMPLETE",
+            True,
+            (239, 255, 244),
+        )
+        sub = self.small_font.render(
+            f"{game.world.name if hasattr(game.world, 'name') else game.world.world_name} objective complete.",
+            True,
+            (191, 231, 221),
+        )
+        screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2 - 22))
+        screen.blit(sub, (self.width // 2 - sub.get_width() // 2, self.height // 2 + 12))

@@ -1,0 +1,47 @@
+# Python/Pygame Port — Character Sprite Slice Handoff
+
+- Agent number and module: Python migration, character sprite integration (continuation of the Level 1 port).
+- Branch: `feature/pygame-port`.
+- Source files created/modified:
+  - `pygame_port/orca_game/sprites.py` — shared lazy-loaded character sprite-sheet system.
+  - `pygame_port/orca_game/models.py` — selected character identifier on player state.
+  - `pygame_port/orca_game/game.py` — validated `select_character(character_type)` method.
+  - `pygame_port/orca_game/app.py` — number-key character selection.
+  - `pygame_port/orca_game/renderer.py` — shared character rendering, explicit missing-art warning and active-character HUD label.
+  - Original art copied unchanged into `pygame_port/assets/characters/{orca,raccoon,octopus,fox}/sheet-classic.svg`.
+  - `pygame_port/tests/test_character_selection.py`, `test_character_sprite_loading.py`, and expanded `test_sprites.py`.
+  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+- Public API (exports, args, return values, events):
+  - `SUPPORTED_CHARACTERS` lists the four supported player character IDs.
+  - `animation_state(player, character_type, shooting=False)` selects the authored animation row for each character.
+  - `CharacterSpriteSheets.ready(character_type)`, `error_for(character_type)` and `draw(...)` expose loading and rendering status.
+  - `Game.select_character(character_type)` switches character art and rejects unknown IDs with `ValueError`.
+  - Keys 1–4 select Orca, Raccoon, Octopus and Fox respectively.
+  - No campaign save schema or browser game API was changed.
+- Dependencies and expected interfaces:
+  - Python 3.10+ and pygame-ce 2.5.8+.
+  - Tests use pytest. The SVG-loading test uses SDL's dummy video driver and does not open a visible window.
+  - Original sprite sheets are 4 columns × 384 × 256 pixels per frame. Orca has seven rows; Raccoon, Octopus and Fox have six.
+- Art / runtime behaviour:
+  - Sprite frames are loaded lazily from local SVG files and cached after rasterization.
+  - The renderer chooses the correct state row, cycles the four authored frames, flips for facing direction, and draws damage blinking / shield overlay.
+  - No procedural body substitute is drawn when an art sheet fails; the renderer reports an explicit sprite-load warning instead.
+  - Only the classic palette is wired in this slice. Other authored colour palette files and palette selection remain future work.
+- Tests added:
+  - Asset tests assert the four character SVGs exist and have the expected canvas dimensions, frame count and animation labels.
+  - Character-selection tests cover all IDs and reject unknown IDs.
+  - SVG loader tests rasterize and slice the original sheets under SDL's dummy display driver.
+- Tests actually executed:
+  - No current branch tests were executed in this environment. It does not have pygame-ce installed, and repository checkout/network access is unavailable in the container.
+  - No GitHub Actions workflow was triggered, per the user's preference.
+- Passed / failed / not run:
+  - Implemented: original classic character artwork is present, referenced by the shared loader and selected by runtime state.
+  - Not run: committed `py -m pytest`, actual desktop render, SVG rasterization on the user's target machine, Pygbag build/browser run and visual acceptance.
+  - Do not claim sprite rasterization or tests passed until those commands have been run with pygame-ce installed.
+- Requirements implemented and remaining:
+  - Implemented: Orca, Raccoon, Octopus and Fox sprite-sheet integration; number-key selection; animation row mapping; asset structure and loader tests.
+  - Still not implemented: other four palette variants and palette menu; distinct character balance/stat tuning; full menu-driven character selection; additional campaign levels and puzzle content; remaining enemy species and boss families; co-op; full progression and save/load; complete UI and audio.
+- Integration notes:
+  - All changes are under `pygame_port/` (plus migration documentation). The original JavaScript game and its source assets under `src/` remain untouched.
+  - Level 1 is still the only playable ported campaign stage. It already includes the first walker encounter, basic coral-device puzzle, seedshots, pickups, hazards, lives, checkpoints and exit gate from prior migration slices.
+  - On Windows, install from `pygame_port/` with `py -m pip install -e ".[test,web]"`; run `py -m pytest`, `py main.py` and `py -m pygbag .`.

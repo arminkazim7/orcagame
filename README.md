@@ -232,3 +232,10 @@ Automated Node tests live in `tests/`; interactive browser harnesses are grouped
 - `project/agents/` — specialist role briefs and level-design instructions
 
 Keep project planning and acceptance criteria in `project/`; keep technical architecture and integration contracts in `project/architecture/`. Use the latest relevant handoff in `project/architecture/handoffs/` to resume work, and use `project/architecture/INTEGRATION_STATUS.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
+
+
+## Experimental Python/Pygame port
+
+A separate Python migration is maintained in [`pygame_port/`](pygame_port/README.md), on the `feature/pygame-port` branch. It currently has **seven playable campaign stages** across Coral Coast, Sunken Ruins and Deep Sea Trench. Level 7 adds the Echo Caverns layout, three sonar-revealed beacons, a resonant crystal relay and an optional acoustic-memory chamber. It uses the Orca, Raccoon, Octopus and Fox character sheets, all 15 regular-enemy sprite sheets and the campaign guardian sprite sets. Press 1–4 to select a character and F1–F7 to launch the seven ported stages.
+
+The Python version is **not feature-complete** and does not replace the browser game. The JavaScript implementation on `main` remains the production game and reference. The remaining campaign levels, guardian integrations, Echo boss rules, final Convergence, advanced environmental systems, co-op, saves, full UI and audio still require migration. See the Python [migration status](pygame_port/MIGRATION_STATUS.md) for the current scope and outstanding work. Python tests, desktop rendering and Pygbag/browser builds must be verified separately before treating the port as release-ready.
