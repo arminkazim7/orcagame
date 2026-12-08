@@ -54,7 +54,7 @@ def test_hazard_uses_bubble_protection_before_consuming_a_life():
 
 def test_last_life_recovery_restores_three_lives_at_checkpoint():
     game = Game()
-    game.checkpoint = (780, 300)
+    game.checkpoint = (2200, 372)
     game.lives = 1
     game.player.active_power_up = "sea-berry"
     game.player.size_scale = 1.4
@@ -64,7 +64,8 @@ def test_last_life_recovery_restores_three_lives_at_checkpoint():
 
     assert game.lives == 3
     assert game.deaths == 1
-    assert (game.player.x, game.player.y) == (780, 300)
+    assert (game.player.x, game.player.y) == (2200, 430 - game.player.height)
+    assert game.player.grounded
     assert game.player.size_scale == 1.0
     assert game.player.protection_hits == 0
 
