@@ -73,9 +73,9 @@ def test_vault_frost_pocket_tracks_exposure_and_recovery():
 
     puzzle.update_environment(player, 4.0)
     assert puzzle.frost_exposure_seconds == 4.0
-    puzzle.update_environment(Player(x=100, y=300), 5.0)
+    puzzle.update_environment(Player(x=100, y=300), 2.0)
     assert puzzle.frost_exposure_seconds == 4.0
-    puzzle.update_environment(Player(x=100, y=300), 5.0)
+    puzzle.update_environment(Player(x=100, y=300), 3.0)
     assert puzzle.frost_exposure_seconds < 4.0
 
 
