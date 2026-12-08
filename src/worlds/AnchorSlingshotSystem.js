@@ -129,12 +129,14 @@ export class AnchorSlingshotSystem {
       ctx.fillStyle = '#eaffd8';
       ctx.fillText('HOLD INTERACT', x, y - 44);
     }
-    const attached = players.filter(player => player.isAnchored);
-    if (attached.length) {
+    const attached = players.some(player => player.isAnchored);
+    const launched = players.some(player => player.isSlingshotting);
+    if (attached || launched) {
       ctx.font = 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#eaffd8';
-      ctx.fillText('ANCHORED · RELEASE INTERACT TO SLINGSHOT', GAME_CONFIG.canvas.width / 2, GAME_CONFIG.canvas.height - 24);
+      ctx.fillText(attached ? 'ANCHORED · RELEASE INTERACT TO SLINGSHOT' : 'SLINGSHOT · STEER WITH THE FLOW',
+        GAME_CONFIG.canvas.width / 2, GAME_CONFIG.canvas.height - 24);
     }
     ctx.restore();
   }
