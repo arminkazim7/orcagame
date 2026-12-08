@@ -343,7 +343,9 @@ const RULES = {
       for (const rune of s.runes) rune.flash = Math.max(0, rune.flash - dt);
       const newSequence = () => {
         const length = p2 ? 4 : 3, seq = [];
-        if (p2) { while (seq.length < length) { const next = Math.floor(between(api, 0, 3)) % 3; if (next !== seq[seq.length - 1]) seq.push(next); } }
+        if (p2) { // never repeat a rune back to back; pick from the other two so a fixed rng cannot loop forever
+          while (seq.length < length) seq.push(seq.length ? (seq[seq.length - 1] + 1 + Math.floor(between(api, 0, 2)) % 2) % 3 : Math.floor(between(api, 0, 3)) % 3);
+        }
         else { const pool = [0, 1, 2]; while (pool.length) seq.push(pool.splice(Math.floor(between(api, 0, pool.length)) % pool.length, 1)[0]); }
         s.seq = seq; s.prog = 0; s.mode = 'show'; s.timer = 0; s.hold = false;
       };

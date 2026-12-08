@@ -102,3 +102,15 @@ test('campaign bosses keep their original behaviour and have no rule state', () 
   }
   for (const id of BONUS_IDS) assert.ok(BOSS_DEFS[id].bonusRule, id);
 });
+
+test('rune sequences terminate and never repeat a rune back to back for any fixed rng', () => {
+  for (const rng of [0, 0.3, 0.5, 0.99, 1]) {
+    const enc = new EncounterSystem(new EventBus(), { rng: () => rng });
+    const boss = enc.spawnBoss({ bossId: 'frost-jotunn-ragnarok', difficulty: 'easy', arena: ARENA });
+    boss.phase = 2;
+    enc.updateBoss(1 / 30, world({}));
+    const seq = boss.bonus.seq;
+    assert.equal(seq.length, 4, `rng ${rng}`);
+    seq.forEach((rune, i) => { assert.ok([0, 1, 2].includes(rune)); if (i) assert.notEqual(rune, seq[i - 1], `rng ${rng}`); });
+  }
+});
