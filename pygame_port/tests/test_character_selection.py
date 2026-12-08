@@ -25,3 +25,10 @@ def test_character_sheets_have_correct_motion_rows():
     assert animation_state(Player(vy=40), "octopus") == "fall"
     assert animation_state(Player(vy=-40), "orca") == "swimUp"
     assert animation_state(Player(vy=40), "orca") == "swimDown"
+
+
+def test_attack_animation_takes_precedence_over_invulnerability_for_all_characters():
+    player = Player(invulnerability_seconds=0.8)
+
+    for character in SUPPORTED_CHARACTERS:
+        assert animation_state(player, character, shooting=True) == "attack"
