@@ -120,11 +120,22 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the seven Echo bonus encounters. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
 
-The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls and extra sonar guidance, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
+The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance and optional local co-op, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
 
 Touch controls can be enabled in Options. They provide left/right/up/down movement, sonar, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
 
 These profiles and preferences currently live for the active application session only; they are not yet serialized to disk or migrated from the JavaScript save format. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
+
+### Local co-op
+
+Enable **Local co-op (two players)** in Options before starting a stage. Both divers share one screen, the objective/puzzle state, projectiles, score, collectibles and life pool. Both players must reach the exit to complete the stage together. The camera follows the midpoint between them; this is same-device keyboard co-op, not online multiplayer.
+
+| Player | Movement | Shoot | Interact | Sonar |
+|---|---|---|---|---|
+| Player 1 | W/A/S/D | F or X | E | Q |
+| Player 2 | Arrow keys | Right Ctrl | Right Shift | Right Alt |
+
+Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Some legacy enemy and environmental systems still primarily target Player 1; full co-op parity for all enemy targeting, boss targeting, special level mechanics, touch-player-two input and Norn's Shade is not complete.
 
 ## Requirements
 
@@ -151,9 +162,10 @@ Controls:
 
 | Action | Keys |
 |---|---|
-| Swim left / right | A / D or ← / → |
-| Swim upward | W, Space or ↑ |
-| Swim downward | S or ↓ |
+| Swim left / right (Player 1) | A / D |
+| Swim up / down (Player 1) | W / S or Space |
+| Player 2 movement (when co-op enabled) | Arrow keys |
+| Player 2 shoot / interact / sonar | Right Ctrl / Right Shift / Right Alt |
 | Interact with puzzle devices | E |
 | Pulse sonar / expose guardian weak point | Q |
 | Fire seedshots | F or X |
