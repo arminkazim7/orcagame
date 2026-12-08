@@ -9,6 +9,17 @@ import pygame
 from .bosses import BOSS_DEFEAT_DURATION, BOSS_DEFINITIONS, Boss
 
 BOSS_IDS = tuple(BOSS_DEFINITIONS)
+ECHO_BOSS_IDS = (
+    "coral-warden-ascendant",
+    "ruin-colossus-echo",
+    "abyss-emperor-void",
+    "kelp-guardian-thorn",
+    "ice-leviathan-whiteout",
+    "hadal-sovereign-pressure",
+    "frost-jotunn-ragnarok",
+)
+CONVERGENCE_BOSS_ID = "primordial-convergence"
+BOSS_SPRITE_IDS = BOSS_IDS + ECHO_BOSS_IDS + (CONVERGENCE_BOSS_ID,)
 COLUMNS = 4
 ROWS = 6
 FRAME_SIZE = 512
@@ -68,8 +79,8 @@ class BossSpriteSheets:
             return True
         if boss_id in self.errors:
             return False
-        if boss_id not in BOSS_IDS:
-            self.errors[boss_id] = f"No original campaign guardian sprite manifest for {boss_id}"
+        if boss_id not in BOSS_SPRITE_IDS:
+            self.errors[boss_id] = f"No original guardian sprite sheet for {boss_id}"
             return False
 
         path = self.asset_root / boss_id / "sheet.svg"
