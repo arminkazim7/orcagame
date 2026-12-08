@@ -8,7 +8,7 @@ Coordinate development of Orca Adventure and keep specialist work consistent wit
 - The active gameplay loop is owned by `main.js`; do not introduce a second loop in a specialist module.
 - `src/engine/GameEngine.js` is a separate reusable engine implementation. Do not assume the integrated runtime delegates to it.
 - Canonical campaign configuration is 21 regular levels in seven worlds, seven boss IDs, seven bonus stages, and a final stage. Three playable character types are configured: orca, raccoon, and octopus.
-- Runtime source is under `src/`; browser demos are under `demo/`. Build/check/test scripts are defined in `src/package.json`.
+- Runtime source is under `src/`; interactive browser test harnesses are under `tests/manual/`. Build/check/test scripts are defined in `src/package.json`.
 
 ## Coordination responsibilities
 1. Keep public interfaces and event contracts documented in `architecture/INTERFACES.md`.
