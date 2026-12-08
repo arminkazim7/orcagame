@@ -5,7 +5,7 @@
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
-## Implemented
+## In progress\n\n- [ ] Level 8 Vent Labyrinth puzzle model: four authored device targets, three conditional current fields and sonar returns for absorbing, hollow and stone surfaces are implemented in isolation with regression tests. Game-loop integration, rendering and playable-level acceptance remain outstanding.\n\n## Implemented
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
