@@ -422,7 +422,9 @@ class Game:
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (
-                    "The reef gate is awake. Swim to the exit."
+                    f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
+                    if self.is_bonus
+                    else "The reef gate is awake. Swim to the exit."
                     if self.world.number == 1
                     else "The garden lantern is lit. Swim to the exit."
                     if self.world.number == 2
