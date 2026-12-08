@@ -34,6 +34,7 @@ export class NornsShadeSystem {
     this.recordedMs = 0;
     this.sampleAccumulatorMs = 0;
     this.interactionCount = 0;
+    this.pendingInteractionId = null;
     this.firedInteractions = new Set();
     this.actor = null;
   }
@@ -50,6 +51,7 @@ export class NornsShadeSystem {
     this.recordedMs = 0;
     this.sampleAccumulatorMs = 0;
     this.interactionCount = 0;
+    this.pendingInteractionId = null;
     this.firedInteractions.clear();
     this.actor = null;
     this.#append(player, null, true);
@@ -62,12 +64,15 @@ export class NornsShadeSystem {
     const step = Math.min(dt * 1000, 100);
     this.recordedMs = Math.min(this.maxDurationMs, this.recordedMs + step);
     this.sampleAccumulatorMs += step;
-    const safeInteraction = interactDeviceId != null && this.allowedDeviceIds.has(interactDeviceId) &&
-      this.interactionCount < SHADE_MAX_INTERACTIONS ? interactDeviceId : null;
-    if (safeInteraction) this.interactionCount += 1;
+    if (interactDeviceId != null && this.allowedDeviceIds.has(interactDeviceId) &&
+        this.interactionCount + (this.pendingInteractionId ? 1 : 0) < SHADE_MAX_INTERACTIONS) {
+      this.pendingInteractionId = interactDeviceId;
+    }
     if (this.sampleAccumulatorMs >= this.sampleIntervalMs || this.recordedMs >= this.maxDurationMs) {
       this.sampleAccumulatorMs %= this.sampleIntervalMs;
-      this.#append(player, safeInteraction);
+      this.#append(player, this.pendingInteractionId);
+      if (this.pendingInteractionId) this.interactionCount += 1;
+      this.pendingInteractionId = null;
     }
     if (this.recordedMs >= this.maxDurationMs) this.stopRecording();
     return true;
@@ -147,6 +152,7 @@ export class NornsShadeSystem {
     this.recordedMs = 0;
     this.sampleAccumulatorMs = 0;
     this.interactionCount = 0;
+    this.pendingInteractionId = null;
     this.firedInteractions.clear();
     this.actor = null;
   }
