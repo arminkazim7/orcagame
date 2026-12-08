@@ -62,3 +62,25 @@ test('pressure state is versioned, bounded and validated before restore', () => 
   assert.throws(() => restored.restore({ ...snapshot, players: [{ ...snapshot.players[0], exposure: 999 }] }), /Invalid pressure survival player state/);
   assert.throws(() => new PressureDomeSystem({ ...config, domes: [] }), /Invalid pressure survival zone/);
 });
+
+
+test('authored safe pockets must remain fully inside the configured deep-water bounds', () => {
+  assert.throws(() => new PressureDomeSystem({
+    ...config, domes: [{ id: 'outside', x: -1, y: 210, w: 220, h: 150 }]
+  }), /Invalid pressure dome definition/);
+  assert.throws(() => new PressureDomeSystem({
+    ...config, domes: [{ id: 'outside-bottom', x: 100, y: 400, w: 220, h: 150 }]
+  }), /Invalid pressure dome definition/);
+});
+
+test('snapshot validation rejects inconsistent warning and grace/damage timers', () => {
+  const pressure = new PressureDomeSystem(config);
+  pressure.update(0, swimmer(500), 2);
+  const snapshot = pressure.serialize();
+  assert.throws(() => pressure.validateSnapshot({
+    ...snapshot, players: [{ ...snapshot.players[0], warning: true }]
+  }), /Invalid pressure survival player state/);
+  assert.throws(() => pressure.validateSnapshot({
+    ...snapshot, players: [{ ...snapshot.players[0], graceRemainingMs: 1000 }]
+  }), /Invalid pressure survival player state/);
+});
