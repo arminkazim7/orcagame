@@ -31,6 +31,7 @@
 - [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.
 - [x] Level 7 — Echo Caverns: authored Deep Sea Trench layout, three sonar-revealed beacons, resonant crystal relay, collectibles, checkpoint and exit gating.
 - [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse recording, material-tagged stone/hollow returns, ordered replay/cancel, two-origin solution and temporary reveal of an optional memory cache. Recording and playback are transient and do not alter the campaign save model.
+- [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge. This is data-only; Level 8 is not selectable or playable yet.
 - [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 puzzle sequences, boss patterns, and Level 3/6 boss weak-point rules.
 
 ## Known simplifications
@@ -41,7 +42,7 @@
 
 ## Not yet ported
 
-- [ ] Remaining 14 regular campaign levels (levels 8–21), their puzzle/environment mechanics and encounter integration.
+- [ ] Level 8 puzzle/runtime integration (Vent Labyrinth: basalt baffles, crystal regulator, vent deflector, currents and sonar echo surfaces), then levels 9–21 and their authored gameplay/environment mechanics.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Five remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
