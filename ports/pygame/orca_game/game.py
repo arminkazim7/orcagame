@@ -101,7 +101,7 @@ class Game:
             else "Stabilize the three rift anchors. Use sonar to reveal the hidden current anchor and expose the Abyss Emperor core."
             if level_number == 9
             else "Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate. Hold E at a root anchor and release to launch."
-            if level_number == 9
+            if level_number == 10
             else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
