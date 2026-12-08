@@ -76,7 +76,7 @@ def create_echo_world(index: int = 1) -> CampaignLevel:
         for c in raw["collectibles"]
     )
     return CampaignLevel(
-        number=3, id=raw["id"], name=raw["name"],
+        number=22, id=raw["id"], name=raw["name"],
         world_id=str(world["id"]), world_name=str(world["name"]),
         width=int(raw["width"]), height=int(raw["height"]),
         start=(float(raw["start"]["x"]), float(raw["start"]["y"])),
