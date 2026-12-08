@@ -185,7 +185,6 @@ Controls:
 | Nordic Realms — Level 20: Roots of Yggdrasil | F20 (where supported) |
 | Nordic Realms — Level 21: Ragnarok Sanctum | F21 (where supported) |
 | Quit (window close) | Close the window |
-| Quit (window close) | Close the window |
 
 ### Level 4 — Forgotten Entrance
 
