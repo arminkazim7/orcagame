@@ -53,7 +53,7 @@
 
 ## Not yet ported
 
-- [x] Level 20 — Roots of Yggdrasil: authored Nordic Realms Dive 2 geometry, twin root weights and pressure cradles, ordered sonar-revealed runes, polarity anchors, conditional current corridors, player gravity field and mirror-to-prism completion route. Weight movement currently snaps between authored stops on interaction; continuous magnetic object motion remains a source-parity item.\n- [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.
+- [x] Level 20 — Roots of Yggdrasil: authored Nordic Realms Dive 2 geometry, twin root weights and pressure cradles, ordered sonar-revealed runes, polarity anchors, conditional current corridors, player gravity field and mirror-to-prism completion route. The linked root weights move continuously under their authored attractor/repeller fields; the western polarity field also affects the swimmer.\n- [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.
 - [ ] Complete Level 10–16 end-to-end playthroughs and source-parity reviews.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Four remaining campaign guardian world integrations.
