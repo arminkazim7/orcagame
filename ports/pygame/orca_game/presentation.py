@@ -195,6 +195,7 @@ class Presentation:
                 if key == pygame.K_ESCAPE or key == pygame.K_p:
                     self.mode = "pause"
                     game.input.release_all()
+                    game.partner_input.release_all()
                     self._touches.clear()
                 elif key == pygame.K_o:
                     self.options_return_mode = "playing"
