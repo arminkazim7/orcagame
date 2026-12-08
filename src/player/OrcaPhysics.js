@@ -50,6 +50,7 @@ export class OrcaPhysics {
       orca.currentSurfMultiplier = 1;
       orca.isSurfingCurrent = false;
       orca.kelpAnchorId = null;
+      orca.kelpAnchorLaunchImpulse = false;
     }
   }
 
