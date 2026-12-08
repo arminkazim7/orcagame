@@ -10,7 +10,7 @@ import pygame
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
 from .enemy_sprites import WalkerSpriteSheet
-from .sprites import OrcaSpriteSheet
+from .sprites import CharacterSpriteSheets
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -24,7 +24,7 @@ class Renderer:
         self.height = height
         self.font = pygame.font.Font(None, 25)
         self.small_font = pygame.font.Font(None, 20)
-        self.orca_sprites = OrcaSpriteSheet()
+        self.character_sprites = CharacterSpriteSheets()
         self.walker_sprites = WalkerSpriteSheet()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
@@ -269,7 +269,7 @@ class Renderer:
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
         x, y = game.camera.world_to_screen(player.x, player.y)
-        if not self.orca_sprites.draw(
+        if not self.character_sprites.draw(
             screen,
             player,
             screen_x=x,
@@ -277,7 +277,11 @@ class Renderer:
             animation_time=game.elapsed_seconds,
             shooting=game.input.is_down("shoot"),
         ):
-            warning = self.small_font.render("ORCA SPRITES FAILED TO LOAD", True, (255, 224, 168))
+            warning = self.small_font.render(
+                f"{player.character_type.upper()} SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
             screen.blit(warning, (round(x), round(y - 18)))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
