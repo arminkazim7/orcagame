@@ -54,12 +54,17 @@ class LevelFourteenPuzzle:
         }
         self.devices = (
             PuzzleDevice("west-floe", 900, 345, "Push the western floe"),
+            PuzzleDevice("west-mooring", 1220, 345, "Western floe mooring"),
             PuzzleDevice("west-current-valve", 1690, 340, "Open western crossing current"),
             PuzzleDevice("middle-floe", 2200, 345, "Push the middle floe"),
+            PuzzleDevice("middle-mooring", 2520, 345, "Middle floe mooring"),
             PuzzleDevice("middle-current-valve", 2860, 340, "Open middle crossing current"),
             PuzzleDevice("east-floe", 3500, 345, "Push the eastern floe"),
+            PuzzleDevice("east-mooring", 3820, 345, "Eastern floe mooring"),
             PuzzleDevice("east-current-valve", 4100, 340, "Open eastern crossing current"),
             PuzzleDevice("refraction-mirror", 3000, 300, "Optional refraction mirror"),
+            PuzzleDevice("ice-cyan-receiver", 4400, 210, "Optional cyan ice receiver"),
+            PuzzleDevice("ice-amber-receiver", 4400, 390, "Optional amber ice receiver"),
         )
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
@@ -99,6 +104,8 @@ class LevelFourteenPuzzle:
     def nearest(self, player: Player) -> PuzzleDevice | None:
         best, distance = None, self.interaction_radius
         for device in self.devices:
+            if device.id.endswith("-mooring") or device.id.endswith("-receiver"):
+                continue
             if device.id.endswith("-floe") and self.states[device.id] == 1:
                 continue
             if device.id.endswith("-current-valve") and self.states[device.id]:
