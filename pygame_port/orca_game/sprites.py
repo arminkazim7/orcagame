@@ -1,63 +1,128 @@
-"""Original Orca sprite-sheet loader for the Pygame port.
+"""Lazy-loaded original character sprite sheets for the Pygame port.
 
-The SVG is the same authored 4-column × 7-row sheet used by the browser game.
-Pygame CE's SDL_image NanoSVG support rasterizes it at load time; frames are
-then extracted once and reused by the renderer.
+All artwork comes from src/assets/characters and is kept as SVG in this package.
+Pygame CE rasterizes the authored 4-column sheets through SDL_image/NanoSVG.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Final
 
 import pygame
 
 from .models import Player
 
-COLUMNS = 4
-ROWS = 7
-FRAME_WIDTH = 384
-FRAME_HEIGHT = 256
-FPS = 8
-STATE_ROWS = {
-    "idle": 0,
-    "swim": 1,
-    "swimUp": 2,
-    "swimDown": 3,
-    "attack": 4,
-    "hurt": 5,
-    "victory": 6,
+COLUMNS: Final = 4
+FRAME_WIDTH: Final = 384
+FRAME_HEIGHT: Final = 256
+CLASSIC_PALETTE: Final = "classic"
+
+CHARACTER_MANIFESTS: Final = {
+    "orca": {
+        "rows": 7,
+        "states": {
+            "idle": 0,
+            "swim": 1,
+            "swimUp": 2,
+            "swimDown": 3,
+            "attack": 4,
+            "hurt": 5,
+            "victory": 6,
+        },
+        "fps": 8,
+    },
+    "raccoon": {
+        "rows": 6,
+        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
+        "fps": 7,
+        "attack_fps": 10,
+    },
+    "octopus": {
+        "rows": 6,
+        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
+        "fps": 7,
+        "attack_fps": 12,
+    },
+    "fox": {
+        "rows": 6,
+        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
+        "fps": 7,
+        "attack_fps": 10,
+    },
 }
-SPRITE_PATH = (
-    Path(__file__).resolve().parents[1]
-    / "assets"
-    / "characters"
-    / "orca"
-    / "sheet-classic.svg"
-)
+
+SUPPORTED_CHARACTERS: Final = tuple(CHARACTER_MANIFESTS)
 
 
-class OrcaSpriteSheet:
-    """Loads and draws actual authored Orca frames, with no procedural body fallback."""
+def animation_state(player: Player, character_type: str, shooting: bool = False) -> str:
+    """Map player movement to the row names used by each original sprite sheet."""
+    manifest = CHARACTER_MANIFESTS.get(character_type, CHARACTER_MANIFESTS["orca"])
+    states = manifest["states"]
 
-    def __init__(self, path: Path = SPRITE_PATH) -> None:
-        self.path = Path(path)
-        self.frames: tuple[tuple[pygame.Surface, ...], ...] = ()
-        self.error: str | None = None
-        self._scaled: dict[tuple[int, int, int, int, bool], pygame.Surface] = {}
+    if player.invulnerability_seconds > 0:
+        return "hurt"
+    if shooting and "attack" in states:
+        return "attack"
 
+    if character_type == "orca":
+        if player.vy < -12:
+            return "swimUp"
+        if player.vy > 12:
+            return "swimDown"
+    else:
+        if player.vy < -12:
+            return "jump"
+        if player.vy > 12:
+            return "fall"
+
+    if abs(player.vx) > 12:
+        return "swim"
+    return "idle"
+
+
+class CharacterSpriteSheets:
+    """Load each character on demand and draw its authored animation frames."""
+
+    def __init__(self, asset_root: Path | None = None) -> None:
+        self.asset_root = asset_root or (
+            Path(__file__).resolve().parents[1] / "assets" / "characters"
+        )
+        self._frames: dict[str, tuple[tuple[pygame.Surface, ...], ...]] = {}
+        self.errors: dict[str, str] = {}
+        self._scaled: dict[tuple[str, int, int, int, int, bool], pygame.Surface] = {}
+
+    def _load(self, character_type: str) -> bool:
+        if character_type in self._frames:
+            return True
+        if character_type in self.errors:
+            return False
+        manifest = CHARACTER_MANIFESTS.get(character_type)
+        if manifest is None:
+            self.errors[character_type] = f"Unknown character sprite: {character_type}"
+            return False
+
+        path = self.asset_root / character_type / "sheet-classic.svg"
+        if not path.is_file():
+            self.errors[character_type] = f"Missing original character sheet: {path}"
+            return False
+
+        expected = (COLUMNS * FRAME_WIDTH, int(manifest["rows"]) * FRAME_HEIGHT)
         try:
-            expected = (COLUMNS * FRAME_WIDTH, ROWS * FRAME_HEIGHT)
             try:
-                sheet = pygame.image.load_sized_svg(str(self.path), expected).convert_alpha()
+                sheet = pygame.image.load_sized_svg(str(path), expected).convert_alpha()
             except (AttributeError, NotImplementedError, pygame.error):
-                # Older pygame-ce / SDL_image builds can still load SVG through image.load.
-                sheet = pygame.image.load(str(self.path)).convert_alpha()
+                # Fallback for pygame-ce builds that expose SVG through image.load only.
+                sheet = pygame.image.load(str(path)).convert_alpha()
+
             if sheet.get_width() < expected[0] or sheet.get_height() < expected[1]:
                 raise pygame.error(
-                    f"sprite sheet is {sheet.get_width()}×{sheet.get_height()}, "
+                    f"rasterized size {sheet.get_width()}×{sheet.get_height()}, "
                     f"expected at least {expected[0]}×{expected[1]}"
                 )
-            self.frames = tuple(
+
+            rows = int(manifest["rows"])
+            self._frames[character_type] = tuple(
                 tuple(
                     sheet.subsurface(
                         pygame.Rect(
@@ -69,26 +134,19 @@ class OrcaSpriteSheet:
                     ).copy()
                     for column in range(COLUMNS)
                 )
-                for row in range(ROWS)
+                for row in range(rows)
             )
-        except (OSError, pygame.error) as exc:
-            self.error = f"Could not load Orca sprites from {self.path}: {exc}"
+            return True
+        except (OSError, pygame.error) as error:
+            self.errors[character_type] = f"Could not load {character_type} sprites from {path}: {error}"
+            return False
 
-    @property
-    def ready(self) -> bool:
-        return bool(self.frames)
+    def ready(self, character_type: str) -> bool:
+        return self._load(character_type)
 
-    @staticmethod
-    def state_for(player: Player, shooting: bool = False) -> str:
-        if player.invulnerability_seconds > 0:
-            return "hurt"
-        if shooting:
-            return "attack"
-        if abs(player.vy) > 12:
-            return "swimUp" if player.vy < 0 else "swimDown"
-        if abs(player.vx) > 12:
-            return "swim"
-        return player.animation_state if player.animation_state in STATE_ROWS else "idle"
+    def error_for(self, character_type: str) -> str | None:
+        self._load(character_type)
+        return self.errors.get(character_type)
 
     def draw(
         self,
@@ -100,21 +158,23 @@ class OrcaSpriteSheet:
         *,
         shooting: bool = False,
     ) -> bool:
-        """Draw the current frame at the player's world-size rectangle."""
-        if not self.ready:
+        character_type = player.character_type
+        if not self._load(character_type):
             return False
 
-        state = self.state_for(player, shooting)
-        row = STATE_ROWS[state]
-        column = int(max(0.0, animation_time) * FPS) % COLUMNS
+        manifest = CHARACTER_MANIFESTS[character_type]
+        state = animation_state(player, character_type, shooting)
+        row = int(manifest["states"][state])
+        fps = int(manifest["attack_fps"] if state == "attack" else manifest["fps"])
+        column = int(max(0.0, animation_time) * fps) % COLUMNS
         width = max(1, round(player.width))
         height = max(1, round(player.height))
         flipped = player.facing < 0
-        key = (row, column, width, height, flipped)
+        key = (character_type, row, column, width, height, flipped)
 
         frame = self._scaled.get(key)
         if frame is None:
-            source = self.frames[row][column]
+            source = self._frames[character_type][row][column]
             frame = pygame.transform.smoothscale(source, (width, height))
             if flipped:
                 frame = pygame.transform.flip(frame, True, False)
@@ -128,7 +188,6 @@ class OrcaSpriteSheet:
 
         target.blit(frame, (round(screen_x), round(screen_y)))
         if player.protection_hits > 0 or player.invulnerability_seconds > 0:
-            centre = (round(screen_x + width / 2), round(screen_y + height / 2))
             pygame.draw.ellipse(
                 target,
                 (125, 231, 255),
@@ -141,3 +200,7 @@ class OrcaSpriteSheet:
                 width=2,
             )
         return True
+
+
+# Backward-compatible name used by the first Orca-only migration slice.
+OrcaSpriteSheet = CharacterSpriteSheets
