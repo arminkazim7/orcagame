@@ -51,6 +51,17 @@ def test_pressure_core_is_moved_by_authored_warning_and_pressure_impulse():
     assert puzzle.core.x == 1320
 
 
+def test_open_north_valve_repeats_pressure_emitter_after_cooldown():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.interact(at(700, 340))
+    advance(puzzle, 0.35)
+    assert puzzle.pressure_pulse_seconds > 0
+    advance(puzzle, 1.2)
+    assert puzzle.pressure_warning_seconds > 0
+    advance(puzzle, 0.35)
+    assert puzzle.pressure_pulse_seconds > 0
+
+
 def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
     puzzle = LevelSixteenPuzzle()
 
