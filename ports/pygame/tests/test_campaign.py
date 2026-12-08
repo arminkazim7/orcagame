@@ -123,6 +123,44 @@ def test_sunken_ruins_campaign_levels_four_and_five_are_available():
     assert level_five.world_id == "sunken-ruins"
 
 
-def test_campaign_layout_import_stops_after_echo_caverns():
+def test_deep_sea_trench_level_eight_static_layout_matches_authored_source():
+    level = create_campaign_level(8)
+
+    assert level.id == "level-08"
+    assert level.name == "Deep Sea Trench — Dive 2"
+    assert level.world_id == "deep-sea-trench"
+    assert level.world_name == "Deep Sea Trench"
+    assert level.width == 4_800
+    assert len(level.platforms) == 4
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+
+    assert [platform.id for platform in level.platforms] == [
+        "abyss-mouth", "shelf-one", "shelf-two", "shelf-three"
+    ]
+    assert (level.platforms[2].x, level.platforms[2].width) == (1840, 860)
+    assert level.hazards[0].id == "pressure-vent"
+    assert level.hazards[1].id == "crystal-teeth"
+    assert level.enemy_spawn_points[2].platform_index == 2
+
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-8-1", "golden-krill-8-2", "bubble-shell-8-3",
+        "life-8-4", "checkpoint-8-5", "double-shot-8", "badge-8"
+    }
+    assert (items["checkpoint-8-5"].x, items["checkpoint-8-5"].y) == (2040, 465)
+    assert (items["double-shot-8"].x, items["double-shot-8"].y) == (2400, 444)
+    assert (items["badge-8"].x, items["badge-8"].y) == (2255, 442)
+
+
+def test_level_eight_layout_does_not_claim_runtime_playability():
+    from orca_game.game import Game
+
+    with pytest.raises(NotImplementedError, match="levels 1–7 only"):
+        Game(level_number=8)
+
+
+def test_campaign_layout_import_stops_after_level_eight():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(8)
+        create_campaign_level(9)
