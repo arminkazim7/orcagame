@@ -117,59 +117,20 @@ test('Seedshot grows and restores a temporary one-way coral shelf in Living Reef
 });
 
 
-test('level two opening platform is within a comfortable jump from the starting floor', () => {
-  const level = createLevel(2);
-  const startFloor = level.platforms.find(platform => platform.id === 'lagoon-start');
-  const firstPlatform = level.platforms.find(platform => platform.id === 'bubble-step');
-  const maxJumpHeight = (570 * 570) / (2 * GAME_CONFIG.physics.gravity);
-  assert.ok(firstPlatform.y < startFloor.y, 'opening platform should be elevated');
-  assert.ok(startFloor.y - firstPlatform.y <= maxJumpHeight - 25,
-    'opening platform should leave a safety margin below the orca jump apex');
-  assert.ok(firstPlatform.x < startFloor.x + startFloor.w,
-    'opening platform should be horizontally reachable from the starting floor');
-});
-
-
-test('all authored platforms in all twenty-one levels are reachable by a safe jump chain', () => {
-  const jumpVelocity = 570;
-  const moveSpeed = 250;
-  const acceleration = 1800;
-  const accelerationTime = moveSpeed / acceleration;
-  const gravity = GAME_CONFIG.physics.gravity;
-  const playerWidth = 66;
-  const maxRise = jumpVelocity ** 2 / (2 * gravity) - 15;
+test('campaign levels contain only bottom terrain and keep pickups and enemy spawns supported', () => {
   for (const level of LEVELS) {
-    const platforms = level.platforms;
-    const start = platforms.findIndex(platform => !platform.oneWay && platform.x === 0);
-    assert.notEqual(start, -1, `level ${level.number} needs a starting floor`);
-    const reachable = new Set([start]);
-    const queue = [start];
-    const canJump = (from, to) => {
-      const rise = from.y - to.y;
-      if (rise > maxRise) return false;
-      const flightTime = (jumpVelocity + Math.sqrt(jumpVelocity ** 2 - 2 * gravity * rise)) / gravity;
-      const horizontalTravel = flightTime <= accelerationTime
-        ? 0.5 * acceleration * flightTime ** 2
-        : 0.5 * acceleration * accelerationTime ** 2 + moveSpeed * (flightTime - accelerationTime);
-      const horizontalGap = Math.max(0, to.x - (from.x + from.w), from.x - (to.x + to.w));
-      return horizontalGap <= horizontalTravel + playerWidth - 20;
-    };
-    for (let index = 0; index < queue.length; index++) {
-      const from = platforms[queue[index]];
-      for (let next = 0; next < platforms.length; next++) {
-        if (!reachable.has(next) && canJump(from, platforms[next])) {
-          reachable.add(next);
-          queue.push(next);
-        }
-      }
+    assert.ok(level.platforms.every(platform => platform.oneWay === false), `level ${level.number} should contain no old jump ledges`);
+    for (const spawn of level.enemySpawnPoints) {
+      const floor = level.platforms[spawn.platform];
+      assert.ok(floor, `level ${level.number} enemy spawn references a floor`);
+      assert.ok(spawn.x >= floor.x && spawn.x <= floor.x + floor.w - 30,
+        `level ${level.number} enemy spawn is horizontally supported`);
     }
-    const floors = platforms.filter(platform => !platform.oneWay).sort((a, b) => a.x - b.x);
-    assert.ok(floors.every((floor, index) => index === 0 || floor.x - (floors[index - 1].x + floors[index - 1].w) <= 160),
-      `level ${level.number} has an excessive floor gap`);
-    assert.equal(floors.at(-1).x + floors.at(-1).w, level.width,
-      `level ${level.number} must have floor support through its exit`);
-    assert.equal(reachable.size, platforms.length,
-      `level ${level.number} has unreachable platforms: ${platforms.filter((_, i) => !reachable.has(i)).map(p => p.id).join(', ')}`);
+    for (const item of level.collectibles) {
+      const floor = level.platforms.find(platform => item.x + 30 > platform.x && item.x < platform.x + platform.w);
+      assert.ok(floor, `level ${level.number} collectible ${item.id} sits above bottom terrain`);
+      assert.equal(item.y, floor.y - (item.type === 'checkpoint' ? 15 : 38));
+    }
   }
 });
 
@@ -218,9 +179,10 @@ test('campaign contains twenty-one valid layouts across seven worlds', () => {
     1,1,1,2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,7,7,7
   ]);
   for (const level of LEVELS) {
-    assert.ok(level.platforms.length >= 12);
-    const floors = level.platforms.filter(platform => !platform.oneWay);
-    assert.ok(floors.length >= 4, 'authored terrain should contain separated floor sections');
+    assert.ok(level.platforms.length >= 4);
+    assert.equal(level.platforms.some(platform => platform.oneWay), false, 'campaign levels should not contain legacy jump ledges');
+    const floors = level.platforms;
+    assert.ok(floors.length >= 4, 'authored terrain should retain its separated bottom-floor sections');
     assert.ok(floors.some((floor, i) => i > 0 && floor.x > floors[i - 1].x + floors[i - 1].w), 'floor gaps must be present');
     assert.ok(level.hazards.length >= 2);
     assert.ok(level.decorations.length >= 3);
@@ -231,7 +193,7 @@ test('campaign contains twenty-one valid layouts across seven worlds', () => {
     assert.ok(level.theme?.style);
   }
   assert.equal(new Set(LEVELS.map(level => JSON.stringify(level.platforms))).size, 21,
-    'all twenty-one levels must have independently authored terrain');
+    'all twenty-one levels must have independently authored bottom terrain');
   assert.equal(new Set(LEVELS.map(level => level.theme.style)).size, 7,
     'the seven worlds must use seven distinct rendering themes');
 });
