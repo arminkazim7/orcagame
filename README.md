@@ -70,7 +70,7 @@ The main campaign contains **21 levels across seven worlds**, with three levels 
 |---:|---|---|
 | 1 | Coral Coast | Sunlit reefs, living coral, glowfish and gentle currents |
 | 2 | Sunken Ruins | Ancient temples, movable relics, mirrors, sluices and water channels |
-| 3 | Deep Sea Trench | Dark caverns, sonar, echo relays and vent routes |
+| 3 | Deep Sea Trench | Dark caverns, sonar, echo relays, vent routes and optional echo-memory secrets |
 | 4 | Kelp Forest | Root gates, spore sequences, seed weights and forest currents |
 | 5 | Arctic Ice Shelf | Frozen mirrors, reflected light, floe routing and aurora prisms |
 | 6 | Hadal Depths | Black-smoker chimneys, pressure valves, vent rhythms and deep-sea machinery |

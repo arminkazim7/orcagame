@@ -44,7 +44,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ### W-2 Sentinel beams (Level 4 — optional Sunken Ruins route)
 
-**Automated.** Run `node --experimental-default-type=module --test tests/worlds/SentinelBeamSystem.test.mjs tests/worlds/LightBeamSystem.test.mjs tests/integration/sentinel-beams.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** harmful beam contacts use the ordinary damage path; invulnerability prevents repeated hits; moving a pushable relic updates the shadow; the deflector activates the sentry sensor only when correctly aligned; the optional route does not gate Level 4 completion.
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/SentinelBeamSystem.test.mjs tests/worlds/LightBeamSystem.test.mjs tests/integration/sentinel-beams.test.mjs` from the repository root. Then run the full Part 0 gate locally (test, check and build). Do not use GitHub Actions for this feature. **Expected:** harmful beam contacts use the ordinary damage path; invulnerability prevents repeated hits; moving a pushable relic updates the shadow; the deflector activates the sentry sensor only when correctly aligned; the optional route does not gate Level 4 completion.
 
 **Browser steps**
 
@@ -611,4 +611,32 @@ F-02   ...
 | 11 | Load a legacy Level 19 save without shade data; change level and return to menu | Legacy save loads; no stale shade remains |
 | 12 | Check the HUD and shade silhouette at supported viewport sizes | Controls and shade remain readable and distinct from live players |
 
-**Pass criteria:** All automated checks and browser steps pass on the same commit; no shade can bypass authored interaction prerequisites or count as a second live player; the Level 19 cache remains optional. Keep W-7 **Implemented (verification pending)** until the evidence is recorded.
+**Pass criteria:** All local automated checks and browser steps pass on the same commit; no shade can bypass authored interaction prerequisites or count as a second live player; the Level 19 cache remains optional. Keep W-7 **Implemented (verification pending)** until the evidence is recorded.
+
+## Acoustic Memory Chambers — Optional Level 7 Echo Caverns secret
+
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambers.test.mjs tests/integration/acoustic-memory-audio.test.mjs tests/worlds/PuzzleSystem.test.mjs tests/worlds/PuzzleLevels.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** sonar records only from inside the authored chamber; pulse and per-pulse echo buffers stay within authored caps; co-op slots share the memory without losing original origins; playback is ordered, bounded, cancellable and uses synthesized panned sonar pings; required stone/hollow returns from separated origins reveal the optional memory cache; normal sonar cannot reveal the locked cache; restore clears temporary recordings and playback; the cache remains outside the required Level 7 objective.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Start Level 7 and explore to the Echo Memory Chamber near the crystal arch | The outlined chamber, memory console and Q/E prompt are visible; the main three-beacon objective is unchanged |
+| 2 | Press Q from a position inside the chamber | The console count increments; the sonar response still reveals normal eligible devices and uses the existing material signatures |
+| 3 | Swim to a second position separated from the first and press Q again | The second origin is recorded; the count reflects two distinct pulse positions |
+| 4 | Return to the console and press E | Captured pulse wavefronts replay in their original order, followed by dashed material-return traces; the player sees the original pulse positions and hears synthesized replay pings |
+| 4a | Repeat with Sound Radar muted | Visual replay still works and replay pings are suppressed, without muting unrelated sound effects |
+| 5 | Wait for playback to finish | If both required material signatures and separated origins were captured, the hidden cache becomes visible for its authored window; it is not activated automatically |
+| 6 | Repeat with two pulses from nearly the same position, or omit one required surface return | Playback completes but the cache remains hidden |
+| 7 | Press E during playback at the console | Playback stops, recorded pulses remain available and no cache reveal is granted by the interrupted replay |
+| 8 | Repeat in co-op with each player pulsing from a different position | The buffer is shared; replay shows both origins, retains each player's slot identity and pans replay pings from each original slot |
+| 8a | Mute Sound Radar while keeping sound effects enabled | No replay sonar pings play; the call-response start and cache success cues remain governed by sound-effects mute |
+| 9 | Save/restore or leave and re-enter Level 7 during recording/playback | Temporary recording and playback clear safely; solved/activated cache state uses ordinary puzzle save/restore |
+| 10 | Complete the three-beacon objective without using the memory chamber | Level 7 remains completable; the memory cache is optional |
+| 11 | Complete the three-beacon objective first, then return to replay the memory and interact with the revealed cache | The optional cache remains available after main puzzle completion and activates only on player interaction |
+
+**Edge cases.** Test empty and one-pulse buffers; rapid Q press/release; buffer rollover beyond four pulses; maximum echoes per pulse; a large update step during replay; cancel on the same frame as the next replay; co-op pulses in the same frame; restore while playback is active; a legacy save missing the optional cache device; and invalid authored bounds, console position, surface IDs, reveal target and limits. Confirm a replay never emits player.sonarPulse, changes device state or creates duplicate reveal events.
+
+**Evidence.** Capture a Level 7 solo/co-op recording and replay, one failed same-origin replay, the optional cache reveal and the untouched main objective. Record browser/OS, console output and exact commit SHA. Browser acceptance is not established by automated tests.
+
+**Pass →** Keep Acoustic Memory Chambers at **Implemented (verification pending)** until the focused/full automated gate, local test/check/build gates and every browser step pass. Do not make it mandatory for the campaign.

@@ -48,7 +48,7 @@ Only mechanics that have not yet been implemented remain in this roadmap. All im
 These are candidates for future worlds, bonus stages or optional challenge rooms. They are intentionally not required by the 21-level main campaign.
 
 ### Acoustic memory chambers
-A chamber records the last few sonar pulses and replays their echoes as visible wavefronts. The player pulses from different positions to map a hidden route. Requires echo signatures and pulse-memory logic.
+A chamber records the last few sonar pulses and replays their echoes as visible wavefronts. The player pulses from different positions to map a hidden route. The first optional Level 7 Echo Caverns slice is implemented in [draft PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86) and tracked in [`ACOUSTIC_MEMORY_CHAMBERS.md`](ACOUSTIC_MEMORY_CHAMBERS.md): bounded shared recording, ordered visual playback with synthesized echo pings, multi-origin material-signature check and an optional hidden cache. It reuses the existing echo signatures; recording/playback are transient. Implementation and verification remain in progress and this is not a required campaign mechanic.
 
 ### Symbiotic switch networks
 Two or more organisms respond to one another: opening one closes another, while a third blooms only when both are in a compatible state. Could begin with device dependencies and later become a general state-machine authoring tool.

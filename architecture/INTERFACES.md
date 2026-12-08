@@ -64,6 +64,7 @@ Event names are dotted identifiers. Producers emit plain payload objects, not a 
 - `level.started` identifies normal, bonus and final-stage starts so audio can select the appropriate track and reset any level-scoped transient motif.
 - `puzzle.deviceChanged` carries `puzzleId`, `deviceId` and the new `state`; adaptive music layers are added only for authored active-device states.
 - `puzzle.completed` is emitted once when all required devices are satisfied and may trigger a one-shot level-motif cadence.
+- Acoustic memory chambers emit `puzzle.acousticMemoryRecorded` (`memoryId`, `playerIndex`, bounded `pulseCount` and `echoCount`), `puzzle.acousticMemoryPlaybackStarted`, `puzzle.acousticMemoryPulseReplayed` (original slot/origin and trace count), `puzzle.acousticMemoryPlaybackCompleted` (`solved` result), `puzzle.acousticMemoryPlaybackCancelled` and `puzzle.acousticMemorySolved` (`deviceId`, pulse and distinct-origin counts). Playback events describe visual replay only; they do not represent a new live sonar pulse or a puzzle-device activation.
 - `puzzle.stateRestored` is a composition-root restore notification carrying the active level, optional bonus index, final-stage flag, restored device-state map and puzzle completion flag; consumers rebuild transient motif state without adding save fields or replaying an already-earned completion cadence.
 - Completion and unlock events must be idempotent where repeated frame/update paths could otherwise duplicate progression.
 

@@ -339,6 +339,9 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('mouth-beacon', 'activate', 760, 340, 'Mouth echo receiver', { hidden: true }),
       device('gallery-beacon', 'activate', 2220, 335, 'Resonance gallery receiver', { hidden: true }),
       device('vault-beacon', 'activate', 3820, 330, 'Beacon vault receiver', { hidden: true }),
+      device('memory-cache', 'activate', 2600, 360, 'Open the forgotten echo cache', {
+        hidden: true, memoryLocked: true, optionalOnRestore: true
+      }),
       device('resonant-crystal', 'move', 1700, 445, 'Move the resonant crystal into the relay notch', {
         positions: 2, target: 1, pushable: true, resonant: true, optionalOnRestore: true, w: 48, h: 38,
         bounds: { minX: 1700, maxX: 1900, minY: 420, maxY: 455 },
@@ -348,8 +351,26 @@ export const PUZZLE_LEVELS = Object.freeze({
     echoSurfaces: [
       { id: 'cavern-stone-return', x: 900, y: 255, w: 90, h: 150, material: 'stone' },
       { id: 'resonance-hollow-return', x: 1120, y: 250, w: 120, h: 160, material: 'hollow' },
-      { id: 'sound-absorbing-wall', x: 1940, y: 270, w: 70, h: 140, material: 'absorbing' }
+      { id: 'sound-absorbing-wall', x: 1940, y: 270, w: 70, h: 140, material: 'absorbing' },
+      { id: 'memory-west-stone', x: 2110, y: 245, w: 100, h: 150, material: 'stone' },
+      { id: 'memory-east-hollow', x: 2520, y: 245, w: 120, h: 150, material: 'hollow' }
     ],
+    acousticMemory: {
+      id: 'echo-cavern-memory',
+      bounds: { x: 2050, y: 200, w: 660, h: 230 },
+      console: { x: 2380, y: 370, radius: 120 },
+      maxPulses: 4,
+      maxEchoesPerPulse: 12,
+      replayIntervalMs: 650,
+      solution: {
+        revealDeviceId: 'memory-cache',
+        requiredSurfaceIds: ['memory-west-stone', 'memory-east-hollow'],
+        minPulses: 2,
+        minDistinctOrigins: 2,
+        minOriginSeparation: 220,
+        revealMs: 9000
+      }
+    },
     echoRelays: [{ id: 'gallery-crystal-relay', deviceId: 'resonant-crystal', receiverIds: ['gallery-beacon'], range: 760 }],
     required: [
       { deviceId: 'mouth-beacon', value: true },
