@@ -1,6 +1,6 @@
 # W-7: Norn's Shade
 
-<badge>Implemented — verification pending</badge>
+**Status: Implemented (verification pending).**
 
 ## Player-facing mechanic
 
