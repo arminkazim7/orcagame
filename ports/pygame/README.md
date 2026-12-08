@@ -16,7 +16,7 @@ The Python build currently supports **levels 1–7 across the first three worlds
 | F6 | Sunken Ruins — Dive 3 | Move the magnetic core between cradles, focus the prism and defeat Ruin Colossus |
 | F7 | Deep Sea Trench — Echo Caverns | Reveal and activate three echo beacons; the acoustic memory chamber is an optional secret |
 
-This remains an incremental port, not a feature-complete replacement.
+Level 8 (Deep Sea Trench — Dive 2) has authored static layout data and a separate Vent Labyrinth puzzle model under development. The puzzle model covers its four device targets, three current corridors and three sonar materials, but it is not yet connected to the game loop; Level 8 remains unavailable in the runtime.\n\nThis remains an incremental port, not a feature-complete replacement.
 
 ### Original artwork
 
