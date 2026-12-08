@@ -1324,7 +1324,7 @@ export class PuzzleSystem {
         if (stationCandidate) this.#activateBossStation(player, index, bossState);
         else if (companion) this.#commandCompanion(companion, index);
         else if (candidate?.acousticMemoryConsole) this.#toggleAcousticMemoryPlayback(index);
-        else if (!this.completed) this.#interact(player, actors);
+        else if (!this.completed || (candidate?.memoryLocked && candidate.revealMs > 0)) this.#interact(player, actors);
       }
       this.interactHeld.set(index, held);
       const sonar = Boolean(input.isDown?.('sonar') ?? input.sonar);
@@ -1851,10 +1851,9 @@ export class PuzzleSystem {
   }
 
   #interact(player, actors = [{ player }]) {
-    if (this.completed) return;
     const item = this.#nearest(player);
     this.nearby = item;
-    if (!item) return;
+    if (!item || (this.completed && !(item.memoryLocked && item.revealMs > 0))) return;
     const unmetRequirement = this.#unmetRequirement(item);
     if (unmetRequirement) {
       this.events?.emit?.('puzzle.hint', {
