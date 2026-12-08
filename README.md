@@ -26,7 +26,7 @@ py -m http.server 8000
 python3 -m http.server 8000
 ```
 
-Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo/orca-adventure.html) in your browser. Keep the server running while playing. The game uses JavaScript ES modules, so serve it over HTTP rather than opening the file directly with `file://`.
+Open [http://localhost:8000/index.html](http://localhost:8000/index.html) in your browser. Keep the server running while playing. The game uses JavaScript ES modules, so serve it over HTTP rather than opening the file directly with `file://`.
 
 ## Controls
 
@@ -224,7 +224,7 @@ Tests live in the repository-level `tests/` directory. Run `npm run build` from 
 
 - `src/` — integrated game runtime and production source
 - `tests/` — automated tests for the integrated project
-- `demo/` — browser entry points and demos
+- `index.html` — browser game entry point; `tests/manual/` — interactive browser test harnesses
 - `docs/` — player-facing module, API and level-design documentation
 - `architecture/` — shared contracts and integration status
 - `agents/` — original specialist work briefs, retained as historical planning material
