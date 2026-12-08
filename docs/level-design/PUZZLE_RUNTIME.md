@@ -169,3 +169,12 @@ Deep Sea Trench levels 7–9 may author a visual-only `bioluminescence` profile.
 A reusable logical-resolution darkness mask cuts soft visibility windows using deterministic visibility polygons. Solid platform rectangles occlude the light; platforms marked `blocksLight: false` do not. The mask resets its blend mode each frame and uses the game's logical canvas dimensions so high-DPI backing-store scaling does not stretch it. Unlit hazard rectangles are redrawn as faint outlines, retaining a shape cue independent of colour.
 
 The system is presentation-only: it does not alter collision, hazard activation, sonar, puzzle state or save data. Levels outside the authored Deep Sea Trench profile do not receive a darkness overlay. Focused tests cover occlusion, source caps, co-op light priority and repeated/high-DPI mask rendering; browser performance, accessibility and solo/co-op visual acceptance remain outstanding.
+
+
+## W-4 anchor and slingshot
+
+Kelp Forest campaign levels 10–12 may author up to twelve optional `anchorPoints` on the level definition. Each point has a stable ID, world-space centre, attachment radius, non-zero flow vector, bounded launch speed and bounded maximum hold duration. The first slice authors three optional stalks per level; no anchor is required for puzzle or campaign completion.
+
+Holding the existing Interact action (E for player one; the assigned Interact binding for player two) while within an anchor radius attaches that player to the stalk. While attached, the player is held at the authored point and environmental drift is resisted. Releasing Interact launches the player along the live current vector when one is present, otherwise along the anchor's authored flow vector. Launch speed is capped; a maximum hold time provides a fail-safe release if the action remains held.
+
+Attachment and launch timers are transient per-player runtime state. They are not serialized into campaign saves; level changes, restore, stop and co-op roster changes clear the state. Each player's attachment is independent, and the feature is absent from levels without authored anchor points. The existing collision pass remains authoritative after release; anchors do not create platforms or bypass collision. Focused tests cover bounded definitions, attach/range, hold stability, current-aligned release, timeout, co-op independence, level authoring and restore clearing. Browser trajectory, collision/recovery and accessibility acceptance remain outstanding.
