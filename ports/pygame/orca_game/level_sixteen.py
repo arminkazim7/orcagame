@@ -190,11 +190,13 @@ class LevelSixteenPuzzle:
         self.last_hint = "PRESSURE BURST — the north core is moving toward its cradle."
 
     def _sync_cradle(self) -> None:
-        seated = self.core.x >= 1293 and abs(self.core.y - 340) <= 42
-        self.states["north-pressure-cradle"] = seated
-        self.states["north-pressure-core"] = 1 if seated else 0
-        if seated:
-            self.core.x = 1320.0
+        self.states["north-pressure-cradle"] = (
+            self.core.x > 1241 and abs(self.core.y - 340) < 48
+        )
+        at_authored_stop = math.hypot(self.core.x - 1320, self.core.y - 340) <= 34
+        self.states["north-pressure-core"] = 1 if at_authored_stop else 0
+        if at_authored_stop:
+            self.core.x, self.core.y = 1320.0, 340.0
             self.core_vx = self.core_vy = 0.0
 
     def _apply_water(self, dt: float, player: Player | None) -> None:
