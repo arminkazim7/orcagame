@@ -20,6 +20,14 @@ from typing import Any, Callable, Optional
 
 from .data import BONUS_BOSS_DEFS
 
+CONVERGENCE_BOSS_DEF = {
+    "id": "primordial-convergence", "world": 8, "name": "The Primordial Convergence",
+    "shape": "sovereign", "color": "#26345c", "accent": "#f5bd72", "eyeColor": "#ffffff",
+    "w": 174, "h": 150, "easyHealth": 260, "walkSpeed": 24, "attackInterval": 1.7,
+    "pattern": "convergence", "bonusRule": "convergence-cycle",
+    "projectile": {"kind": "radial", "color": "#9df5e7", "damage": 2, "gravity": 0, "speed": 330},
+}
+
 TAU = math.pi * 2
 DEFEAT_ANIMATION_DURATION = 1.4
 
@@ -517,6 +525,79 @@ def _rune_hud(boss, s):
     return "THE SEAL HOLDS", boss.defn["accent"]
 
 
+# --------------------------------------------------------------------------- 8. Primordial Convergence
+def _convergence_init(arena):
+    return {"t": 0, "timer": 0.7, "cycle": -1, "hold": False, "dash": 0, "dashVx": 0}
+
+
+def _convergence_update(boss, dt, api):
+    s, p2 = boss.bonus, boss.phase == 2
+    s["t"] += dt
+    if s["dash"] > 0:
+        boss.x = _clamp(boss.x + s["dashVx"] * dt,
+                        boss.arena["x"] + 10, boss.arena["x"] + boss.arena["w"] - boss.w - 10)
+        s["dash"] = max(0, s["dash"] - dt)
+        if s["dash"] == 0:
+            s["hold"] = False
+    s["timer"] -= dt
+    if s["timer"] > 0:
+        return
+    s["timer"] = boss.defn["attackInterval"] * (0.65 if p2 else 1)
+    s["cycle"] = (s["cycle"] + 1) % 7
+    cycle = s["cycle"]
+    colours = ["#ff9d73", "#f4d58d", "#cf8aff", "#a9ef83", "#d8f6ff", "#4ef6e6", "#f2caff"]
+    speed = boss.defn["projectile"]["speed"] * (1.12 if p2 else 1)
+    c, pl = _centre(boss), _player(api)
+    if cycle == 0:
+        direction = _sign(pl["x"] - c["x"]) or 1
+        for i in (-1, 0, 1):
+            api.fire_projectile(c["x"], c["y"], direction * speed, i * 95,
+                                _enemy_shot(boss, damage=1, color=colours[0], gravity=180, ttl=5))
+    elif cycle == 1:
+        angle = math.atan2(pl["y"] - c["y"], pl["x"] - c["x"])
+        for i in range(-2, 3):
+            a = angle + i * 0.22
+            api.fire_projectile(c["x"], c["y"], math.cos(a) * speed, math.sin(a) * speed,
+                                _enemy_shot(boss, damage=1, color=colours[1], gravity=0, ttl=5))
+    elif cycle == 2:
+        s["hold"], s["dash"], s["dashVx"] = True, 0.55, (_sign(pl["x"] - c["x"]) or 1) * 360
+        api.fire_projectile(c["x"], c["y"], (_sign(pl["x"] - c["x"]) or 1) * speed, 0,
+                            _enemy_shot(boss, damage=1, color=colours[2], gravity=0, ttl=4))
+    elif cycle in (3, 5):
+        count = 10 if cycle == 3 else 14
+        offset = math.pi / count if cycle == 5 else 0
+        for i in range(count):
+            a = math.tau * i / count + offset
+            api.fire_projectile(c["x"], c["y"], math.cos(a) * speed, math.sin(a) * speed,
+                                _enemy_shot(boss, damage=1, color=colours[cycle], gravity=0, ttl=5))
+    elif cycle == 4:
+        boss.x = _clamp(pl["x"] - boss.w / 2, boss.arena["x"] + 10,
+                        boss.arena["x"] + boss.arena["w"] - boss.w - 10)
+        c = _centre(boss)
+        for i in range(8):
+            a = math.tau * i / 8
+            api.fire_projectile(c["x"], c["y"], math.cos(a) * speed, math.sin(a) * speed,
+                                _enemy_shot(boss, damage=1, color=colours[4], gravity=0, ttl=4))
+    else:
+        angle = math.atan2(pl["y"] - c["y"], pl["x"] - c["x"])
+        for i in range(-2, 3):
+            a = angle + i * 0.32
+            api.fire_projectile(c["x"], c["y"], math.cos(a) * speed, math.sin(a) * speed,
+                                _enemy_shot(boss, damage=1, color=colours[6], gravity=0, ttl=5))
+        for i in range(8):
+            a = math.tau * i / 8
+            api.fire_projectile(c["x"], c["y"], math.cos(a) * speed * 0.72, math.sin(a) * speed * 0.72,
+                                _enemy_shot(boss, damage=1, color=colours[5], gravity=0, ttl=4))
+
+
+def _convergence_hit(boss, proj, api):
+    return {"damage": _dmg(proj)}
+
+
+def _convergence_hud(boss, s):
+    return "SEVEN REALMS · CONVERGENCE", "#b8fff0"
+
+
 # --------------------------------------------------------------------------- rule registry
 @dataclass(frozen=True)
 class Rule:
@@ -536,9 +617,11 @@ RULES = {
     "pressure-wake": Rule(("cruise", "telegraph", "dash", "wake", "spent"),
                           _pressure_init, _pressure_update, _pressure_hit, _pressure_hud),
     "rune-sequence": Rule(("show", "input", "broken", "open"), _rune_init, _rune_update, _rune_hit, _rune_hud),
+    "convergence-cycle": Rule(("cycle",), _convergence_init, _convergence_update, _convergence_hit, _convergence_hud),
 }
 BONUS_RULES = tuple(RULES)
 BONUS_RULE_FOR = {d["id"]: d["bonusRule"] for d in BONUS_BOSS_DEFS.values() if d.get("bonusRule")}
+BONUS_RULE_FOR["primordial-convergence"] = "convergence-cycle"
 
 
 def create_bonus_state(rule: str, arena: dict) -> dict:
@@ -610,7 +693,7 @@ class Boss:
 
 def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
     """createBoss() for the echo guardians. Hard health is exactly 2x easy, as in the JS."""
-    defn = BONUS_BOSS_DEFS.get(boss_id)
+    defn = BONUS_BOSS_DEFS.get(boss_id) or (CONVERGENCE_BOSS_DEF if boss_id == "primordial-convergence" else None)
     if defn is None:
         raise ValueError(f"No bonus boss defined for ID {boss_id}.")
     if difficulty not in ("easy", "hard"):
