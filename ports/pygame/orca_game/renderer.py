@@ -623,6 +623,7 @@ class Renderer:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
             active = game.puzzle.states[device.id]
+            colour = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
             if device.id == "rift-resonant-crystal":
                 world_x, world_y = game.puzzle.crystal_position
             elif device.id == "root-seed-stone":
