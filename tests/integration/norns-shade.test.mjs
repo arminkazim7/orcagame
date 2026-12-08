@@ -204,6 +204,7 @@ test('real Level 19 input records and replays the authored memory sigil activati
     game.input.setControl('shadePlay', true);
     step();
     game.input.setControl('shadePlay', false);
+    for (let frame = 0; frame < 3; frame += 1) step();
     assert.equal(game.world.puzzles.states.get('shade-memory-sigil'), true,
       'playback reactivates the allowlisted sigil through PuzzleSystem');
     assert.ok(game.world.shades[0].actor, 'the completed echo remains available as a shade actor');
