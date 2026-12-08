@@ -58,6 +58,7 @@ class Renderer:
         self._draw_decorations(screen, game)
         self._draw_platforms(screen, game)
         self._draw_hazards(screen, game)
+        self._draw_light_beams(screen, game)
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
         self._draw_projectiles(screen, game)
@@ -181,6 +182,32 @@ class Renderer:
                     bubble_x = left + round(hazard.width * (0.25 + 0.25 * index))
                     pygame.draw.circle(screen, (170, 239, 224), (bubble_x, top + 8 - index * 5), 4, width=1)
 
+    def _draw_light_beams(self, screen: pygame.Surface, game: Game) -> None:
+        """Draw the current optical paths, including the harmful red sentinel ray."""
+        for beam in getattr(game.puzzle, "beam_segments", ()):
+            x1, y1 = game.camera.world_to_screen(*beam["from"])
+            x2, y2 = game.camera.world_to_screen(*beam["to"])
+            colour = _hex_colour(str(beam["colour"]))
+            width = max(1, round(float(beam["width"])))
+            # A dark outer line keeps the light readable over both pale and dark terrain.
+            pygame.draw.line(
+                screen, (7, 28, 43), (round(x1), round(y1)), (round(x2), round(y2)),
+                width=max(3, width + 5),
+            )
+            pygame.draw.line(
+                screen, colour, (round(x1), round(y1)), (round(x2), round(y2)),
+                width=width,
+            )
+            if beam["harmful"]:
+                for pulse in range(3):
+                    offset = (game.elapsed_seconds * 95 + pulse * 34) % max(1.0, math.hypot(x2 - x1, y2 - y1))
+                    ratio = offset / max(1.0, math.hypot(x2 - x1, y2 - y1))
+                    pygame.draw.circle(
+                        screen, (255, 242, 222),
+                        (round(x1 + (x2 - x1) * ratio), round(y1 + (y2 - y1) * ratio)),
+                        3,
+                    )
+
     def _draw_collectibles(self, screen: pygame.Surface, game: Game) -> None:
         palette = {
             "sea-berry": (255, 183, 109),
@@ -245,7 +272,31 @@ class Renderer:
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            if device.id == "garden-shell-weight":
+            if device.id == "forecourt-iron-relic":
+                relic = pygame.Rect(round(x - 26), round(y - 19), 52, 38)
+                pygame.draw.rect(screen, (37, 54, 65), relic.inflate(10, 8), border_radius=7)
+                pygame.draw.rect(screen, (144, 163, 173), relic, border_radius=5)
+                pygame.draw.rect(screen, (220, 228, 218), relic, width=2, border_radius=5)
+                pygame.draw.circle(screen, (68, 96, 111), relic.center, 7)
+                pygame.draw.circle(screen, (232, 220, 179), relic.center, 3)
+            elif device.id == "sentinel-shield":
+                shield = pygame.Rect(round(x - 32), round(y - 24), 64, 48)
+                pygame.draw.rect(screen, (31, 51, 65), shield.inflate(8, 8), border_radius=5)
+                pygame.draw.rect(screen, (134, 154, 165), shield, border_radius=4)
+                pygame.draw.rect(screen, (224, 225, 209), shield, width=2, border_radius=4)
+                pygame.draw.line(screen, (55, 80, 95), shield.midleft, shield.midright, 2)
+            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector"):
+                mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
+                pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
+                pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
+                orientation = int(active) if isinstance(active, int) else 0
+                angle = orientation * math.pi / 4
+                dx, dy = math.cos(angle) * 15, math.sin(angle) * 15
+                pygame.draw.line(
+                    screen, (255, 239, 191),
+                    (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 4,
+                )
+            elif device.id == "garden-shell-weight":
                 shell_rect = pygame.Rect(round(x - 24), round(y - 16), 48, 32)
                 pygame.draw.ellipse(screen, (14, 54, 74), shell_rect.inflate(10, 8))
                 pygame.draw.ellipse(screen, (218, 191, 151), shell_rect)
