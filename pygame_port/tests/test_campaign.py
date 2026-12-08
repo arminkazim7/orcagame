@@ -123,6 +123,6 @@ def test_sunken_ruins_campaign_levels_four_and_five_are_available():
     assert level_five.world_id == "sunken-ruins"
 
 
-def test_campaign_layout_import_stops_after_flooded_archives():
+def test_campaign_layout_import_stops_after_echo_caverns():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(6)
+        create_campaign_level(8)

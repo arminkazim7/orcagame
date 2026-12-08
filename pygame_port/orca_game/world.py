@@ -391,9 +391,72 @@ def _create_sunken_ruins_level_six() -> CampaignLevel:
     )
 
 
+
+def _create_deep_trench_level_seven() -> CampaignLevel:
+    """Static authored Deep Sea Trench Dive 1 layout from AUTHORED_LEVELS[6]."""
+    platforms = (
+        Platform(0, 480, 690, 80, False, "trench-rim"),
+        Platform(850, 480, 790, 80, False, "abyss-island"),
+        Platform(1800, 480, 850, 80, False, "blackwater-rock"),
+        Platform(2810, 480, 1990, 80, False, "deep-shelf"),
+        Platform(420, 414, 180, 18, True, "rim-crystal-ledge"),
+        Platform(920, 402, 190, 18, True, "abyss-step"),
+        Platform(1280, 420, 190, 18, True, "spine-shelf"),
+        Platform(1680, 390, 180, 18, True, "resonance-approach"),
+        Platform(2050, 410, 210, 18, True, "memory-chamber-west"),
+        Platform(2460, 400, 210, 18, True, "memory-chamber-east"),
+        Platform(2940, 420, 190, 18, True, "deep-shelf-step"),
+        Platform(3380, 402, 220, 18, True, "angler-ledge"),
+        Platform(4140, 410, 240, 18, True, "vault-ledge"),
+    )
+    hazards = (
+        Hazard("vent-1", "vent", 610, 420, 80, 60),
+        Hazard("void-spines", "spikes", 1360, 458, 100, 22),
+        Hazard("vent-2", "vent", 3000, 420, 90, 60),
+    )
+    decorations = (
+        Decoration("crystal", 240, 470, 1.3),
+        Decoration("vent", 1130, 470, 1.1),
+        Decoration("crystal", 2320, 470, 1.5),
+        Decoration("angler", 3750, 330, 1.3),
+        Decoration("rift-spire", 680, 470, 1.3),
+        Decoration("abyss-crystal", 1450, 470, 1.4),
+        Decoration("rift-portal", 2380, 270, 1.3),
+        Decoration("trench-rock", 3300, 470, 1.5),
+        Decoration("angler-lantern", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 250, 0),
+        EnemySpawnPoint(1300, 250, 1),
+        EnemySpawnPoint(2600, 335, 2),
+        EnemySpawnPoint(4400, 310, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(1960, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-7-1", "powerup", 900, 260, "sea-berry"),
+        Collectible("golden-krill-7-2", "powerup", 1880, 320, "golden-krill"),
+        Collectible("bubble-shell-7-3", "powerup", 3420, 315, "bubble-shell"),
+        Collectible("life-7-4", "life", 4010, 410),
+        Collectible("checkpoint-7-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-7", "badge", 1980, 392),
+    )
+    return CampaignLevel(
+        number=7, id="level-07", name="Deep Sea Trench — Echo Caverns",
+        world_id="deep-sea-trench", world_name="Deep Sea Trench",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#090f32", "#33265f"),
+        theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
+               ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return a fresh authored campaign layout for the currently ported levels 1–6."""
-    if number not in (1, 2, 3, 4, 5, 6):
+    """Return a fresh authored campaign layout for the currently ported levels 1–7."""
+    if number not in (1, 2, 3, 4, 5, 6, 7):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
