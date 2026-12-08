@@ -27,6 +27,8 @@ class Presentation:
         self.world_index = 0
         self.stage_index = 0
         self.echo_mode = False
+        self.echo_cleared: set[int] = set()
+        self.convergence_complete = False
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
         self.editing_name = False
@@ -77,6 +79,10 @@ class Presentation:
         if self.mode != "playing":
             return
         if game.level_complete:
+            if game.is_bonus and game.bonus_stage in range(1, 8):
+                self.echo_cleared.add(game.bonus_stage)
+            elif game.is_convergence:
+                self.convergence_complete = True
             self.mode = "victory"
         elif game.deaths > self._last_deaths:
             self._last_deaths = game.deaths
@@ -84,6 +90,8 @@ class Presentation:
 
     def _start_selected_stage(self) -> Game:
         if self.echo_mode:
+            if self.stage_index == 7 and len(self.echo_cleared) < 7:
+                return None
             return self.begin(bonus=self.stage_index + 1)
         _, first, last = WORLDS[self.world_index]
         level = max(first, min(last, first + self.stage_index))
@@ -147,7 +155,7 @@ class Presentation:
                 elif key == pygame.K_ESCAPE:
                     self.mode = "title"
             elif self.mode == "stages":
-                count = 7 if self.echo_mode else 3
+                count = 8 if self.echo_mode else 3
                 if key in (pygame.K_LEFT, pygame.K_a):
                     self.stage_index = (self.stage_index - 1) % count
                 elif key in (pygame.K_RIGHT, pygame.K_d):
@@ -225,7 +233,12 @@ class Presentation:
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
                     if game is not None and not game.is_bonus and game.world.number < 21:
                         return self.begin(level=game.world.number + 1)
-                    self.mode = "worlds"
+                    if game is not None and game.is_bonus and game.bonus_stage < 7:
+                        self.echo_mode = True
+                        self.stage_index = game.bonus_stage
+                        self.mode = "stages"
+                    else:
+                        self.mode = "worlds"
                 elif key == pygame.K_m:
                     self.mode = "title"
                 elif key == pygame.K_ESCAPE:
@@ -320,7 +333,12 @@ class Presentation:
             elif y > 320:
                 if game is not None and not game.is_bonus and game.world.number < 21:
                     return self.begin(level=game.world.number + 1)
-                self.mode = "worlds"
+                if game is not None and game.is_bonus and game.bonus_stage < 7:
+                    self.echo_mode = True
+                    self.stage_index = game.bonus_stage
+                    self.mode = "stages"
+                else:
+                    self.mode = "worlds"
         elif self.mode == "pause":
             if 290 <= y <= 350:
                 self.options_return_mode = "pause"
@@ -369,7 +387,7 @@ class Presentation:
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
                 centred("ECHO BONUS REALMS", 180, font)
-                centred("Seven empowered guardian stages", 250, small, muted)
+                centred("Seven empowered guardians + the Convergence finale", 250, small, muted)
             else:
                 name, first, last = WORLDS[self.world_index]
                 centred(name.upper(), 190, title_font)
@@ -380,8 +398,15 @@ class Presentation:
         elif self.mode == "stages":
             centred("SELECT A STAGE", 70, title_font, accent)
             if self.echo_mode:
-                centred(f"ECHO {self.stage_index + 1}", 190, title_font)
-                centred("Empowered guardian bonus encounter", 270, font, muted)
+                if self.stage_index == 7 and len(self.echo_cleared) < 7:
+                    centred("CONVERGENCE · LOCKED", 190, title_font)
+                    centred(f"Defeat all seven Echo guardians first ({len(self.echo_cleared)}/7)", 270, font, muted)
+                elif self.stage_index == 7:
+                    centred("THE CONVERGENCE", 190, title_font)
+                    centred("The Primordial Convergence · Final encounter", 270, font, muted)
+                else:
+                    centred(f"ECHO {self.stage_index + 1}", 190, title_font)
+                    centred("Empowered guardian bonus encounter", 270, font, muted)
             else:
                 name, first, last = WORLDS[self.world_index]
                 level = first + self.stage_index
@@ -420,7 +445,7 @@ class Presentation:
         elif self.mode == "victory":
             centred("REALM RESTORED!", 105, title_font, accent)
             if game is not None:
-                stage_name = f"Echo {game.bonus_stage}" if game.is_bonus else f"{game.world.world_name} · Stage {game.world.number}"
+                stage_name = ("The Convergence — Heart of All Realms" if game.is_convergence else f"Echo {game.bonus_stage}" if game.is_bonus else f"{game.world.world_name} · Stage {game.world.number}")
                 centred(stage_name, 210, font)
                 centred(f"Score  {game.score}     Badges  {len(game.badges)}", 270, font, muted)
             centred("ENTER  ·  NEXT STAGE / REALM SELECT", 345, font, accent)
