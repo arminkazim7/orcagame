@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–10 across four named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–11 across four named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -33,7 +33,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–10.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–11.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -53,7 +53,7 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 ## What is not ported yet
 
-- Complete Level 8–10 end-to-end acceptance and source-parity review, then continue with levels 11–21.
+- Complete Level 8–11 end-to-end acceptance and source-parity review, then continue with levels 12–21.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.
@@ -112,7 +112,7 @@ Controls:
 | Deep Sea Trench — Level 7: Echo Caverns | F7 |
 | Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
 | Deep Sea Trench — Level 9: Rift Below | F9 |
-| Kelp Forest — Level 10: Tangled Forest | F10 |
+| Kelp Forest — Level 10: Tangled Forest | F10 |\n| Kelp Forest — Level 11: Spore Gardens | F11 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -127,7 +127,7 @@ Open the reservoir sluice, then the west current valve. Set the archive magnetic
 
 Set the western coil to attract, then move the magnetic core into the western cradle. Set the eastern coil to repel (two E presses) and move the core into the eastern cradle. Rotate the observatory mirror twice to focus the lantern onto the Colossus prism. Open both pressure valves. When all eleven required states are complete, enter the guardian arena. Pulse **Q** to expose Ruin Colossus's rune core for 1.8 seconds, then fire seedshots while it is exposed.
 
-### Level 10 — Tangled Forest
+### Level 11 — Spore Gardens\n\nRing the amber, teal and violet spore bells in order. Activate the teal bell before aligning the crosswind fan to orientation 1; the violet bell and mooncap frond depend on that alignment. Activate the garden lure to attract the glowfish school, then use **E** near the spore sprite to cycle follow → wait → assist. Once the three bells and mooncap frond are restored, the sprite can wake the central bloom.\n\n### Level 10 — Tangled Forest
 
 Wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, then swim near the kelp sprite and press **E** twice to command it from follow to wait to assist. Keep pace with it as it travels to the heart root gate. Growing kelp can slow and entangle you. Hold **E** at either root anchor and release to launch along its current.
 
