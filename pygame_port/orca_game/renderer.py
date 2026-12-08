@@ -9,7 +9,7 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
-from .enemy_sprites import WalkerSpriteSheet
+from .enemy_sprites import FlyerSpriteSheet, WalkerSpriteSheet
 from .sprites import CharacterSpriteSheets
 
 
@@ -26,6 +26,7 @@ class Renderer:
         self.small_font = pygame.font.Font(None, 20)
         self.character_sprites = CharacterSpriteSheets()
         self.walker_sprites = WalkerSpriteSheet()
+        self.flyer_sprites = FlyerSpriteSheet()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
         rng = random.Random(21)
@@ -61,6 +62,7 @@ class Renderer:
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_walkers(screen, game)
+        self._draw_flyers(screen, game)
         self._draw_player(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
@@ -234,7 +236,7 @@ class Renderer:
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            base = active_colours[device.id] if active else (117, 165, 172)
+            base = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
             pygame.draw.circle(screen, (13, 57, 73), (round(x), round(y)), 26)
             pygame.draw.circle(screen, base, (round(x), round(y)), 18, width=3)
             for petal in range(5):
@@ -257,10 +259,24 @@ class Renderer:
             pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
 
     def _draw_walkers(self, screen: pygame.Surface, game: Game) -> None:
+        if game.walkers is None:
+            return
         for enemy in game.walkers.living():
             if self.walker_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
                 continue
             warning = self.small_font.render("WALKER SPRITES FAILED TO LOAD", True, (255, 224, 168))
+            screen.blit(
+                warning,
+                (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
+            )
+
+    def _draw_flyers(self, screen: pygame.Surface, game: Game) -> None:
+        if game.flyers is None:
+            return
+        for enemy in game.flyers.living():
+            if self.flyer_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
+                continue
+            warning = self.small_font.render("FLYER SPRITES FAILED TO LOAD", True, (255, 224, 168))
             screen.blit(
                 warning,
                 (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
@@ -292,7 +308,7 @@ class Renderer:
             (225, 242, 229),
         )
         controls = self.small_font.render(
-            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   1-4: character   ESC: quit",
+            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   1-4: character   F1/F2: stage   ESC: quit",
             True,
             (207, 236, 235),
         )
