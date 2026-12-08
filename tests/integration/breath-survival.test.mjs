@@ -73,3 +73,22 @@ test('invalid saved air values are rejected before world state changes', () => {
     game.world.encounters.clearEnemies();
   }
 });
+
+test('checkpoint recovery resets only the recovering player air budget', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.setPlayerCount(2);
+    game.startLevel(13);
+    game.world.encounters.clearEnemies();
+    game.world.breath.update(0, game.world.players[0], 5);
+    game.world.breath.update(1, game.world.players[1], 8);
+    assert.equal(game.world.breath.getPlayerState(0).air, 80);
+    assert.equal(game.world.breath.getPlayerState(1).air, 68);
+    game.world.events.emit('player.recovered', {});
+    assert.equal(game.world.breath.getPlayerState(0), null);
+    assert.equal(game.world.breath.getPlayerState(1), null);
+  } finally {
+    game.dispose();
+    game.world.encounters.clearEnemies();
+  }
+});
