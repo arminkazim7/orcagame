@@ -21,10 +21,10 @@ Run everything from `src/`. Node 20+.
 | Command | What it does |
 |---|---|
 | `npm test` | Runs every `*.test.js` / `*.test.mjs` under `tests/` with `node --test` (no install needed) |
-| `npm run check` | Syntax-checks every `.js`/`.mjs` in `src/`, `tests/` and `demo/` |
+| `npm run check` | Syntax-checks every `.js`/`.mjs` in `src/` and `tests/` |
 | `npm install --no-audit --no-fund` then `npm run build` | Bundles the standalone game to `dist/orca-adventure.html` (needs `esbuild`) |
 
-Play locally from the repo root: `python3 -m http.server 8000`, then open `/demo/orca-adventure.html`. The game uses ES modules, so it must be served over HTTP.
+Play locally from the repo root: `python3 -m http.server 8000`, then open `/index.html`. The game uses ES modules, so it must be served over HTTP.
 
 To run one test file: `node --experimental-default-type=module --test tests/worlds/PuzzleSystem.test.mjs` (from the repo root).
 
