@@ -212,15 +212,16 @@ class LevelElevenPuzzle:
         if self.states["glowfish-lure"] and not self.school_lure_satisfied:
             dx, dy = 1180 - self.school_x, 250 - self.school_y
             distance = math.hypot(dx, dy)
-            if distance <= 42:
-                self.school_lure_satisfied = True
-            else:
-                self.school_x, self.school_y = self._move_toward(
-                    self.school_x, self.school_y, 1180, 250, 150, dt
-                )
-                self.school_following_lure = True
-                self._apply_entity_current("school", dt)
-                return
+            if distance <= 1050:
+                if distance <= 42:
+                    self.school_lure_satisfied = True
+                else:
+                    self.school_x, self.school_y = self._move_toward(
+                        self.school_x, self.school_y, 1180, 250, 150, dt
+                    )
+                    self.school_following_lure = True
+                    self._apply_entity_current("school", dt)
+                    return
         self.school_following_lure = False
         next_index = next((i for i, device_id in enumerate(self.route_devices)
                            if self.states[device_id] != (1 if device_id == "crosswind-fan" else True)), 5)
