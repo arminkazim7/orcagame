@@ -997,7 +997,7 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Restore the shore rune before recording the memory sigil.'
       }),
       device('shade-memory-plate', 'plate', 1320, 355, 'Norn memory plate', {
-        w: 116, h: 48, acceptPlayer: false, acceptShade: true
+        w: 116, h: 48, acceptPlayer: false, acceptPushable: false, acceptShade: true
       }),
       device('shade-secret-switch', 'activate', 1570, 330, 'Open the Norn memory cache', {
         requiresDevices: [{ deviceId: 'shade-memory-plate', value: true }],
