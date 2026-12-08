@@ -827,7 +827,7 @@ export class WorldSystem {
     this.#configureShades(level.puzzle?.shade ?? null);
     if (snapshot.shadeTraces) {
       snapshot.shadeTraces.forEach((trace, index) => {
-        if (trace) this.shades[index].restore(trace);
+        if (trace) { this.shades[index].restore(trace); this.shades[index].startPlayback(); }
       });
     }
     if (snapshot.puzzle) this.puzzles.restore(snapshot.puzzle);
