@@ -27,6 +27,7 @@ ECHO_KEYS = {
     pygame.K_b: 1, pygame.K_n: 2, pygame.K_m: 3,
     pygame.K_g: 4, pygame.K_h: 5, pygame.K_j: 6, pygame.K_k: 7,
 }
+PLAYER_TWO_KEYS = {"left", "right", "up", "down", "right ctrl", "right shift", "right alt"}
 
 
 async def main() -> None:
@@ -62,12 +63,18 @@ async def main() -> None:
                 game = replacement
 
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
-                if event.key not in (pygame.K_ESCAPE, pygame.K_p, pygame.K_F2):
-                    game.input.press_key(pygame.key.name(event.key))
+                key_name = pygame.key.name(event.key)
+                if key_name in PLAYER_TWO_KEYS and game.partner is not None:
+                    game.partner_input.press_key(key_name)
+                elif event.key not in (pygame.K_ESCAPE, pygame.K_p, pygame.K_F2):
+                    game.input.press_key(key_name)
             elif event.type == pygame.KEYUP and game is not None:
-                game.input.release_key(pygame.key.name(event.key))
+                key_name = pygame.key.name(event.key)
+                game.input.release_key(key_name)
+                game.partner_input.release_key(key_name)
             elif event.type == pygame.WINDOWFOCUSLOST and game is not None:
                 game.input.release_all()
+                game.partner_input.release_all()
             if game is not None:
                 game.accessibility = dict(presentation.options)
                 game.profile_name = presentation.profile_name
