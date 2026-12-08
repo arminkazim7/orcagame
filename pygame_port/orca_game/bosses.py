@@ -83,13 +83,18 @@ class BossEncounter:
         arena: tuple[float, float, float, float],
         *,
         difficulty: str = "easy",
+        world_bounds: tuple[float, float] = (4800.0, 840.0),
     ) -> None:
         if difficulty not in ("easy", "hard"):
             raise ValueError(f"Unknown difficulty: {difficulty}")
         x, y, width, height = (float(value) for value in arena)
         if width < self.WIDTH + 32 or height <= 0:
             raise ValueError("Boss arena is too small")
+        world_width, world_height = (float(value) for value in world_bounds)
+        if world_width <= 0 or world_height <= 0:
+            raise ValueError("World bounds must be positive")
         self.arena = (x, y, width, height)
+        self.world_bounds = (world_width, world_height)
         self.difficulty = difficulty
         maximum = self.EASY_HEALTH * (2 if difficulty == "hard" else 1)
         self.boss = Boss(
@@ -156,6 +161,7 @@ class BossEncounter:
             return events
 
         arena_x, _, arena_width, _ = self.arena
+        world_width, world_height = self.world_bounds
         boss.x += self.WALK_SPEED * boss.direction * dt
         if boss.x <= arena_x + 8:
             boss.x = arena_x + 8
@@ -180,9 +186,9 @@ class BossEncounter:
             projectile.ttl -= dt
             if (
                 projectile.ttl <= 0
-                or projectile.x < arena_x - 120
-                or projectile.x > arena_x + arena_width + 120
-                or projectile.y > self.arena[1] + self.arena[3] + 180
+                or projectile.x < -50
+                or projectile.x > world_width + 50
+                or projectile.y > world_height + 50
             ):
                 projectile.alive = False
                 continue
