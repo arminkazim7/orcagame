@@ -47,6 +47,7 @@ class Player:
     active_power_up: str | None = None
     double_shot: bool = False
     kelp_anchor_id: str | None = None
+    kelp_anchor_launch_impulse: bool = False
 
     @property
     def width(self) -> float:
