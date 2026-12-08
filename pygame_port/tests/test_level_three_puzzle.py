@@ -76,3 +76,32 @@ def test_glow_heart_activates_the_source_current_field():
     assert player.current_flow_x == 105
     assert player.current_flow_y == -12
     assert player.current_surf_multiplier == pytest.approx(1.3)
+
+
+
+def test_sonar_exposes_coral_warden_core_for_authored_2200_milliseconds():
+    puzzle = LevelThreePuzzle()
+    for device_id in ("tide-heart", "glow-heart", "deep-echo-shell", "root-heart"):
+        puzzle.states[device_id] = True
+
+    assert not puzzle.is_boss_vulnerable()
+    puzzle.sonar(player_at(4500, 340))
+    assert puzzle.is_boss_vulnerable()
+    assert puzzle.boss_window_ms == pytest.approx(2200)
+    assert "CORE EXPOSED" in puzzle.last_hint
+
+    puzzle.update(1.0)
+    assert puzzle.boss_window_ms == pytest.approx(1200)
+    assert puzzle.is_boss_vulnerable()
+
+    puzzle.update(1.2)
+    assert puzzle.boss_window_ms == 0
+    assert not puzzle.is_boss_vulnerable()
+
+
+def test_incomplete_reef_puzzle_does_not_expose_the_guardian_core():
+    puzzle = LevelThreePuzzle()
+    puzzle.sonar(player_at(4500, 340))
+
+    assert not puzzle.is_boss_vulnerable()
+    assert puzzle.boss_window_ms == 0
