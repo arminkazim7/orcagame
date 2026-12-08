@@ -95,6 +95,23 @@ export function createLevel(levelNumber) {
     collectibles, start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
     exit: { x: levelWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
     puzzle: PUZZLE_LEVELS[number] ?? null,
+    anchorPoints: ({
+      10: [
+        { id: 'kelp-anchor-west', x: 760, y: 318, radius: 86, flowX: 250, flowY: -125, launchSpeed: 340, maxHoldMs: 2600 },
+        { id: 'kelp-anchor-mid', x: 2180, y: 300, radius: 86, flowX: 270, flowY: -105, launchSpeed: 350, maxHoldMs: 2600 },
+        { id: 'kelp-anchor-east', x: 3560, y: 312, radius: 86, flowX: 280, flowY: -90, launchSpeed: 350, maxHoldMs: 2600 }
+      ],
+      11: [
+        { id: 'fern-anchor-west', x: 690, y: 308, radius: 86, flowX: 245, flowY: -135, launchSpeed: 340, maxHoldMs: 2600 },
+        { id: 'fern-anchor-mid', x: 2160, y: 294, radius: 86, flowX: 270, flowY: -110, launchSpeed: 350, maxHoldMs: 2600 },
+        { id: 'fern-anchor-east', x: 3600, y: 310, radius: 86, flowX: 280, flowY: -95, launchSpeed: 350, maxHoldMs: 2600 }
+      ],
+      12: [
+        { id: 'heart-anchor-west', x: 860, y: 310, radius: 86, flowX: 250, flowY: -125, launchSpeed: 340, maxHoldMs: 2600 },
+        { id: 'heart-anchor-mid', x: 2220, y: 292, radius: 86, flowX: 275, flowY: -105, launchSpeed: 350, maxHoldMs: 2600 },
+        { id: 'heart-anchor-east', x: 3650, y: 305, radius: 86, flowX: 285, flowY: -90, launchSpeed: 350, maxHoldMs: 2600 }
+      ]
+    })[number] ?? [],
     bioluminescence: worldIndex === 2 ? {
       enabled: true, ambientAlpha: 0.72, playerRadius: 184, sporeRadius: 96,
       sources: ({
