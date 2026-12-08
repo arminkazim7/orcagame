@@ -5,7 +5,10 @@ import { CombatResolver } from './CombatResolver.js';
 import { EncounterSystem } from '../enemies/index.js';
 import { PuzzleSystem } from './PuzzleSystem.js';
 import { LightBeamSystem } from './LightBeamSystem.js';
+import { BioluminescenceSystem } from './BioluminescenceSystem.js';
 import { resolveSpeciesScan } from '../progression/species.js';
+import { validateTideTrialLayout } from './TideTrials.js';
+import { WORLD_THEMES } from './level-data.js';
 
 const { gameplay: TUNING, physics: PHYSICS, progression: CAMPAIGN } = GAME_CONFIG;
 const overlaps = (a, x, y, w, h) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
@@ -41,6 +44,7 @@ export class WorldSystem {
     this.renderer = new LevelRenderer();
     this.puzzles = new PuzzleSystem(events);
     this.lightBeams = new LightBeamSystem();
+    this.bioluminescence = new BioluminescenceSystem();
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
     this.slots = [this.#createSlot(player, null, powerUps, 0)];
@@ -60,6 +64,7 @@ export class WorldSystem {
     this.puzzleGrowthStates = new Map();
     this.puzzleGrowthPlatforms = new Map();
     this.lightMirrorStates = null;
+    this.lightBlockerSignature = null;
     this.#refreshSlotCaches();
     this.unsubscribers = [
       events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
@@ -156,6 +161,7 @@ export class WorldSystem {
     const level = this.level;
     if (!level) return '';
     if (level.finalStage) return 'FINAL';
+    if (level.tideTrial) return 'TIDE TRIAL · ' + String(level.tideTrialTier).toUpperCase();
     if (level.bonus) return `BONUS ${level.bonusIndex}/${CAMPAIGN.bonusStages}`;
     return level.number;
   }
@@ -273,6 +279,35 @@ export class WorldSystem {
   }
 
   startLevel(number) { return this.#startLevelData(createLevel(number),false); }
+  startTideTrial(trial) {
+    const tierCode = ({ easy: 'E', medium: 'M', hard: 'H' })[trial?.tier];
+    if (!trial || !trial.puzzle || !trial.layout || !Number.isInteger(trial.seed) ||
+        trial.seed < 0 || trial.seed > 0xffffffff || !tierCode ||
+        trial.puzzle.realmId !== trial.realm?.id ||
+        trial.solution?.verified !== true || trial.solution?.replayed !== true ||
+        !Array.isArray(trial.solution.actions) || trial.solution.length !== trial.solution.actions.length ||
+        trial.shareCode !== 'TT1-' + trial.seed.toString(36).toUpperCase() + '-' + tierCode) {
+      throw new TypeError('A solver-verified generated Tide Trial challenge is required');
+    }
+    const validation = validateTideTrialLayout(trial.puzzle, trial.layout);
+    if (!validation.valid) throw new Error('Tide Trial layout rejected: ' + validation.errors.join('; '));
+    const world = GAME_CONFIG.worlds.find(item => item.id === trial.realm?.id);
+    if (!world) throw new Error('Tide Trial references an unknown realm');
+    const level = {
+      id: 'tide-trial-' + trial.seed, number: 1, name: trial.title, world,
+      worldIndex: GAME_CONFIG.worlds.indexOf(world) + 1,
+      width: trial.layout.width, height: trial.layout.height,
+      upperBound: PHYSICS.upperBound, gravity: PHYSICS.gravity,
+      platforms: trial.layout.platforms.map(platform => ({ ...platform })),
+      hazards: trial.layout.hazards.map(hazard => ({ ...hazard })),
+      decorations: [], enemySpawnPoints: [], collectibles: [],
+      start: { ...trial.layout.start }, exit: { ...trial.layout.exit },
+      puzzle: trial.puzzle, boss: null, background: world.palette, theme: WORLD_THEMES[world.id],
+      tideTrial: true, tideTrialTier: trial.tier, tideTrialSeed: trial.seed,
+      tideTrialShareCode: trial.shareCode, tideTrialDate: trial.date ?? null
+    };
+    return this.#startLevelData(level, false, false, true);
+  }
   startBonusLevel(index) {
     // Validate the requested stage before changing progression state.
     const level = createBonusLevel(index);
@@ -282,14 +317,15 @@ export class WorldSystem {
     return this.#startLevelData(level, true);
   }
   startFinalLevel() { if(!this.progression.isFinalStageUnlocked?.()) throw new Error('Complete all seven Echo stages to unlock The Convergence'); return this.#startLevelData(createFinalLevel(),false,true); }
-  #startLevelData(level,isBonus,isFinal=false) {
-    const number=level.number; if(!isBonus)this.progression.setCurrentLevel(number);
+  #startLevelData(level,isBonus,isFinal=false,isTideTrial=false) {
+    const number=level.number; if(!isBonus&&!isTideTrial)this.progression.setCurrentLevel(number);
     this.encounters.clearEnemies();
     this.level = level;
     this.puzzles.start(level.puzzle ?? null);
     this.#syncPuzzleGates();
     this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
     this.lightMirrorStates = null;
+    this.lightBlockerSignature = null;
     this.collectibleState = new Set();
     this.completed = false;
     this.bossEncounterStarted = false;
@@ -324,7 +360,7 @@ export class WorldSystem {
       player.setInvulnerable(TUNING.levelStartInvulnerableMs);
       slot.fall = 0;
     }
-    this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null, finalStage:isFinal });
+    this.events.emit('level.started', { level:number, world:level.world.id, bonus:isBonus, bonusIndex:level.bonusIndex??null, finalStage:isFinal, tideTrial:isTideTrial, ...(isTideTrial ? { tier: level.tideTrialTier, seed: level.tideTrialSeed, shareCode: level.tideTrialShareCode } : {}) });
     this.encounters.spawnEnemies({
       level: number,
       difficulty: this.progression.difficulty,
@@ -368,6 +404,7 @@ export class WorldSystem {
     this.puzzles.update(dt, this.puzzleActors, bossCombatState, this.encounters.getEnemiesForCollision(), level.platforms);
     this.#syncPuzzleGates();
     const lightResult = this.#updateLightBeams();
+    this.bioluminescence.update(level.bioluminescence, this.players, this.#playerProjectiles(), level.platforms);
     for (const receiver of lightResult.receivers) this.puzzles.setExternalState(receiver.id, receiver.active);
 
     // The boss encounter begins only when a player reaches the arena boundary.
@@ -395,7 +432,7 @@ export class WorldSystem {
     if (level.boss) this.encounters.updateBoss(dt, world);
 
     for (const slot of this.slots) {
-      this.#applyHazards(slot, level);
+      this.#applyHazards(slot, level, lightResult);
       this.#checkVoidFall(slot);
       this.#blockAtEnemies(slot.player);
       this.#collectItems(slot, level);
@@ -461,7 +498,10 @@ export class WorldSystem {
 
   #updateLightBeams() {
     const mirrors = this.lightBeams.network?.mirrors ?? [];
-    let changed = this.lightMirrorStates === null || this.lightMirrorStates.length !== mirrors.length;
+    const blockers = this.puzzles.getLightOccluders();
+    const blockerSignature = blockers.map(item => `${item.id}:${item.x}:${item.y}:${item.w}:${item.h}`).join('|');
+    let changed = this.lightMirrorStates === null || this.lightMirrorStates.length !== mirrors.length ||
+      blockerSignature !== this.lightBlockerSignature;
     if (!changed) {
       for (let index = 0; index < mirrors.length; index += 1) {
         if (this.lightMirrorStates[index] !== this.puzzles.states.get(mirrors[index].deviceId)) {
@@ -472,18 +512,27 @@ export class WorldSystem {
     }
     if (!changed) return this.lightBeams.result;
 
-    const result = this.lightBeams.update(this.puzzles.states);
+    const result = this.lightBeams.update(this.puzzles.states, blockers);
     this.lightMirrorStates = mirrors.map(mirror => this.puzzles.states.get(mirror.deviceId));
+    this.lightBlockerSignature = blockerSignature;
     return result;
   }
 
   // Authored hazards deal ordinary combat damage through the shared event bus.
-  #applyHazards(slot, level) {
+  #applyHazards(slot, level, lightResult = this.lightBeams.result) {
     const { player } = slot;
     for (const hazard of level.hazards ?? []) {
       if (player.invulnerabilityMs > 0 || !intersects(this.#playerBounds(player), hazard)) continue;
       if (player.takeDamage({ emitEvent: false, source: 'hazard' })) {
         this.events.emit('player.damaged', { amount: 1, source: 'hazard', hazardId: hazard.id, playerIndex: slot.index, applied: true });
+      }
+      break;
+    }
+    if (player.invulnerabilityMs > 0) return;
+    for (const contact of this.lightBeams.getHazardContacts(this.#playerBounds(player))) {
+      if (player.takeDamage({ emitEvent: false, source: 'sentinel-beam' })) {
+        this.events.emit('player.damaged', { amount: 1, source: 'sentinel-beam',
+          hazardId: contact.id, playerIndex: slot.index, applied: true });
       }
       break;
     }
@@ -533,10 +582,14 @@ export class WorldSystem {
   #completeLevel(bossId = null) {
     if (this.completed || !this.level || !this.puzzles.isComplete()) return false;
     this.completed = true;
-    const isCampaign = !this.level.finalStage && !this.level.bonus;
+    const isTideTrial = this.level.tideTrial === true;
+    const isCampaign = !this.level.finalStage && !this.level.bonus && !isTideTrial;
     let result;
     try {
-    result = this.level.finalStage ? this.progression.completeFinalStage() : this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
+    result = isTideTrial ? {
+      tideTrial: true, tier: this.level.tideTrialTier, seed: this.level.tideTrialSeed,
+      shareCode: this.level.tideTrialShareCode, score: this.score.getScore(), time: this.elapsed
+    } : this.level.finalStage ? this.progression.completeFinalStage() : this.level.bonus ? this.progression.completeBonusLevel(this.level.bonusIndex) : this.progression.completeLevel({
       level: this.level.number,
       difficulty: this.progression.difficulty,
       score: this.score.getScore(),
@@ -566,7 +619,10 @@ export class WorldSystem {
   showCompletionScreen(bossId = this.level?.boss?.id ?? null) {
     if (!this.level || !this.completed) return false;
     const level = this.level, playerName = this.player.name;
-    const screen = level.finalStage ? { kind: 'final-ending', playerName, convergence: true }
+    const screen = level.tideTrial ? {
+      kind: 'tide-trial-victory', tier: level.tideTrialTier,
+      shareCode: level.tideTrialShareCode, seed: level.tideTrialSeed, realm: level.world.name, playerName
+    } : level.finalStage ? { kind: 'final-ending', playerName, convergence: true }
       : level.bonus ? { kind: 'bonus-victory', bonusIndex: level.bonusIndex, bossId, playerName }
       : level.number === CAMPAIGN.totalLevels ? { kind: 'final-ending', playerName }
       : bossId ? { kind: 'boss-victory', level: level.number, bossId, playerName }

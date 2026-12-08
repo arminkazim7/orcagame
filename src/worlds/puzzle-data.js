@@ -54,6 +54,10 @@ export const PUZZLE_LEVELS = Object.freeze({
   2: {
     id: 'anemone-gardens', title: 'Illuminate the Garden Lantern',
     sequence: ['blue-anemone', 'crosscurrent-anemone', 'hollow-anemone'],
+    gates: [{
+      id: 'garden-ecosystem-grotto-gate', x: 3780, y: 140, w: 48, h: 230,
+      when: { deviceId: 'garden-ecosystem-plate', value: true }
+    }],
     devices: [
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
       device('garden-resonator', 'activate', 1420, 292, 'Whistle to wake the garden crystal', {
@@ -79,6 +83,13 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'shell-plate', value: true }],
         blockedHint: 'Push the pearl shell onto its plate to open the lantern current.'
       }),
+      device('garden-ecosystem-plate', 'plate', 3650, 420, 'Guide the glowfish school onto the hidden garden plate', {
+        w: 124, h: 58, acceptPushable: false, acceptCreatures: true,
+        latch: true, holdMs: 500, optionalOnRestore: true
+      }),
+      device('garden-ecosystem-cache', 'activate', 4050, 220, 'Discover the hidden glowfish garden cache', {
+        hidden: true, optionalOnRestore: true
+      }),
       device('garden-harmony-fallback', 'activate', 1680, 330, 'Use the solo harmony release', { optionalOnRestore: true }),
       device('garden-harmony-cache', 'activate', 1900, 330, 'Open the harmony cache', { external: true, hidden: true, optionalOnRestore: true })
     ],
@@ -86,7 +97,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       soloFallbackDeviceId: 'garden-harmony-fallback', outputDeviceId: 'garden-harmony-cache' }],
     schools: [{
       id: 'glowfish-school', x: 430, y: 320, speed: 145,
-      listensTo: ['whistle'], callRadius: 900, callDurationMs: 3200,
+      listensTo: ['whistle'], callRadius: 900, callDurationMs: 8000,
+      followDistance: 50, followHeight: 0, followSpeed: 230,
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
       routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
     }],
@@ -149,7 +161,14 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('forecourt-prism', 'receiver', 1450, 340, 'Forecourt prism', { external: true }),
       device('gallery-prism', 'receiver', 2870, 340, 'Gallery prism', { external: true }),
-      device('guardian-prism', 'receiver', 4320, 340, 'Guardian prism', { external: true })
+      device('guardian-prism', 'receiver', 4320, 340, 'Guardian prism', { external: true }),
+      device('sentinel-shield', 'move', 3000, 320, 'Slide the iron shield across the statue beam', {
+        positions: 2, target: 1, pushable: true, blocksLight: true, optionalOnRestore: true,
+        w: 64, h: 48, bounds: { minX: 2980, maxX: 3210, minY: 300, maxY: 340 },
+        stops: [{ x: 3000, y: 320 }, { x: 3200, y: 320 }]
+      }),
+      device('sentinel-deflector', 'rotate', 3650, 280, 'Aim the sentry deflector at its sensor', { target: 1, optionalOnRestore: true }),
+      device('sentinel-sensor', 'receiver', 3650, 430, 'Sentry sensor', { external: true, optionalOnRestore: true })
     ],
     magneticFields: [{
       id: 'forecourt-relic-field', controllerDeviceId: 'forecourt-magnet',
@@ -161,17 +180,25 @@ export const PUZZLE_LEVELS = Object.freeze({
       sources: [
         { id: 'forecourt-lantern', x: 180, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
         { id: 'gallery-lantern', x: 1600, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
-        { id: 'court-lantern', x: 3050, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 }
+        { id: 'court-lantern', x: 3050, y: 235, direction: { x: 580, y: 105 }, maxDistance: 1800 },
+        { id: 'statue-eye-beam', x: 3000, y: 150, direction: { x: 0, y: 1 }, maxDistance: 380,
+          harmful: true, hazardWidth: 18, color: '#ff625d' },
+        { id: 'sentinel-lamp', x: 3100, y: 280, direction: { x: 1, y: 0 }, maxDistance: 900 }
       ],
       mirrors: [
         { deviceId: 'forecourt-mirror', x: 760, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }] },
         { deviceId: 'gallery-mirror', x: 2180, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: 0.707, y: -0.707 }, { x: -0.089, y: 0.996 }] },
+        { deviceId: 'sentinel-deflector', x: 3650, y: 280, radius: 26, normals: [
+          { x: 1, y: 0 }, { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+          { x: 0, y: 1 }, { x: Math.SQRT1_2, y: Math.SQRT1_2 }
+        ] },
         { deviceId: 'court-mirror', x: 3630, y: 340, radius: 26, normals: [{ x: 1, y: 0 }, { x: 0.707, y: 0.707 }, { x: -0.089, y: 0.996 }, { x: 0.707, y: -0.707 }] }
       ],
       receivers: [
         { id: 'forecourt-prism', x: 1450, y: 340, radius: 28 },
         { id: 'gallery-prism', x: 2870, y: 340, radius: 28 },
-        { id: 'guardian-prism', x: 4320, y: 340, radius: 28 }
+        { id: 'guardian-prism', x: 4320, y: 340, radius: 28 },
+        { id: 'sentinel-sensor', x: 3650, y: 430, radius: 28 }
       ]
     },
     required: [
@@ -261,10 +288,10 @@ export const PUZZLE_LEVELS = Object.freeze({
         stops: [{ x: 2200, y: 350 }, { x: 1800, y: 350 }, { x: 2350, y: 350 }]
       }),
       device('colossus-core-cradle-west', 'plate', 1800, 350, 'Western magnetic cradle', {
-        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
+        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       }),
       device('colossus-core-cradle-east', 'plate', 2350, 350, 'Eastern magnetic cradle', {
-        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true
+        w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       })
     ],
     magneticFields: [
@@ -414,6 +441,10 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Open the kelp fan route and activate the side-root switch first.'
       })
     ],
+    anchors: [
+      { id: 'root-anchor-west', x: 1190, y: 350, radius: 68, launchSpeed: 260, direction: { x: 1, y: -0.1 } },
+      { id: 'root-anchor-east', x: 1840, y: 350, radius: 68, launchSpeed: 250, direction: { x: 1, y: 0.1 } }
+    ],
     currents: [
       { x: 920, y: 270, w: 720, h: 190, vx: 105, vy: -18, when: { deviceId: 'kelp-fan', value: 1 } },
       { x: 1640, y: 270, w: 520, h: 190, vx: 90, vy: 12, when: { deviceId: 'kelp-fan', value: 1 } },
@@ -486,6 +517,9 @@ export const PUZZLE_LEVELS = Object.freeze({
         { type: 'companion', id: 'spore-sprite', mass: 2.2, drag: 1.1 }
       ]
     }],
+    anchors: [
+      { id: 'spore-anchor-crosswind', x: 2300, y: 350, radius: 70, launchSpeed: 285, direction: { x: 1, y: 0 } }
+    ],
     currents: [
       {
         x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0,
@@ -545,6 +579,10 @@ export const PUZZLE_LEVELS = Object.freeze({
       }],
       receivers: [{ id: 'tide-receiver', x: 1580, y: 330, radius: 28 }]
     },
+    anchors: [
+      { id: 'pillar-anchor-west', x: 1120, y: 350, radius: 66, launchSpeed: 270, direction: { x: 1, y: -0.07 } },
+      { id: 'pillar-anchor-east', x: 3300, y: 350, radius: 66, launchSpeed: 250, direction: { x: 1, y: 0 } }
+    ],
     currents: [
       { x: 620, y: 270, w: 1050, h: 190, vx: 115, vy: -8, when: { deviceId: 'tide-valve', value: true } },
       { x: 3120, y: 290, w: 390, h: 125, vx: 68, vy: 0, when: { deviceId: 'root-current-switch', value: true } }

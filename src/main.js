@@ -6,6 +6,7 @@ import { PowerUpManager, LifeManager, ScoreManager, CheckpointManager, Progressi
 import { sanitizeSpeciesIds } from './progression/species.js';
 import { SaveManager } from './save/index.js';
 import { AudioManager } from './audio/index.js';
+import { getMotifDefinition } from './audio/level-motifs.js';
 import { createUIManager } from './ui/index.js';
 import { WorldSystem } from './worlds/WorldSystem.js';
 import { bindWorldEvents } from './ui/bindWorldEvents.js';
@@ -46,6 +47,32 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     journalSpecies: { enumerable: true, get: () => journalSpecies, set: value => { journalSpecies.splice(0, journalSpecies.length, ...sanitizeSpeciesIds(value)); } }
   });
   const audio = audioEnabled ? new AudioManager({ musicEnabled: state.settings.musicEnabled, soundEnabled: state.settings.soundEnabled }) : null;
+  let motifLevel = null;
+  const solvedMotifDevices = new Set();
+  const refreshMotif = ({ completed = false } = {}) => {
+    const motif = getMotifDefinition(motifLevel);
+    if (!motif) {
+      audio?.setLevelMotif(motifLevel, []);
+      ui?.showMotifProgress?.({ total: 0 });
+      return;
+    }
+    audio?.setLevelMotif(motifLevel, [...solvedMotifDevices], { completed });
+    ui?.showMotifProgress?.({
+      label: motif.label ?? `Level ${motifLevel} motif`,
+      solved: solvedMotifDevices.size,
+      total: motif.notes.length,
+      completed: audio?.levelMotif?.completed === true || completed
+    });
+  };
+
+  // Reset the motif before the audio listener starts the next track.
+  bus.on('level.started', ({ level, bonus = false, bonusIndex = null, finalStage = false, tideTrial = false } = {}) => {
+    motifLevel = finalStage || tideTrial ? null : bonus && Number.isInteger(bonusIndex) ? `echo-${bonusIndex}` :
+      Number.isInteger(level) ? level : null;
+    solvedMotifDevices.clear();
+    refreshMotif();
+  });
+
   if (audio) {
     bus.on('player.jump', () => audio.playSound('jump'));
     bus.on('player.currentSurfStarted', () => audio.playSound('currentSurf'));
@@ -66,7 +93,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('bonusLife.collected', () => audio.playSound('bonusLife'));
     bus.on('player.damaged', () => audio.playSound('playerDamage'));
     bus.on('checkpoint.activated', () => audio.playSound('checkpoint'));
-    bus.on('level.started', ({bonus,bonusIndex,finalStage}) => {
+    bus.on('level.started', ({ level, bonus, bonusIndex, finalStage }) => {
       audio.resumeAudio?.()?.catch?.(() => {});
       return finalStage ? audio.playConvergenceMusic() : bonus ? audio.playBonusMusic(bonusIndex) : audio.playMusic();
     });
@@ -75,6 +102,36 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     bus.on('boss.defeated', () => { audio.playSound('bossDefeat'); });
     bus.on('level.completed', () => { audio.playMusic(); audio.playSound('levelComplete'); audio.playVictoryFanfare(); });
   }
+
+  bus.on('puzzle.deviceChanged', ({ puzzleId, deviceId, state: deviceState } = {}) => {
+    const motif = getMotifDefinition(motifLevel);
+    const note = motif?.notes.find(item => item.deviceId === deviceId);
+    if (!motif || puzzleId !== motif.puzzleId || !note) return;
+    if (deviceState === (note.value ?? true)) solvedMotifDevices.add(deviceId);
+    else solvedMotifDevices.delete(deviceId);
+    refreshMotif({ completed: audio?.levelMotif?.completed === true });
+  });
+  bus.on('puzzle.completed', ({ puzzleId } = {}) => {
+    const motif = getMotifDefinition(motifLevel);
+    if (!motif || puzzleId !== motif.puzzleId) return;
+    audio?.completeLevelMotif?.();
+    ui?.showMotifProgress?.({
+      label: motif.label ?? 'Level motif',
+      solved: motif.notes.length,
+      total: motif.notes.length,
+      completed: true
+    });
+  });
+  bus.on('puzzle.stateRestored', ({ level, bonusIndex = null, finalStage = false, states = {}, completed = false } = {}) => {
+    motifLevel = finalStage ? null : Number.isInteger(bonusIndex) ? `echo-${bonusIndex}` :
+      Number.isInteger(level) ? level : null;
+    solvedMotifDevices.clear();
+    const motif = getMotifDefinition(motifLevel);
+    if (motif) for (const note of motif.notes) {
+      if (states[note.deviceId] === (note.value ?? true)) solvedMotifDevices.add(note.deviceId);
+    }
+    refreshMotif({ completed: Boolean(completed) });
+  });
   const saves = new SaveManager({ player, progression, lives, score, powerUps, checkpoints, profile: playerProfile, settings: state.settings,
     totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, characterTypes: GAME_CONFIG.playableCharacters.map(c => c.id),
     getGameplayState: () => ({ elapsedSeconds: state.gameplay.elapsedSeconds, cameraX: state.gameplay.cameraX, paused: state.gameplay.paused, player: { x: player.x, y: player.y, vx: player.vx, vy: player.vy, grounded: player.grounded, facing: player.facing < 0 ? 'left' : 'right', animationState: player.animationState, characterType: player.characterType }, world: world?.serializeState?.() ?? null }),
@@ -82,6 +139,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
     setGameplayState: snapshot => {
       input.releaseAll();
       world.restore(snapshot.world ?? null);
+      bus.emit('puzzle.stateRestored', { level: world.level?.number ?? null, bonusIndex: world.level?.bonusIndex ?? null, finalStage: world.level?.finalStage ?? false, states: snapshot.world?.puzzle?.states ?? {}, completed: snapshot.world?.puzzle?.completed === true });
       state.gameplay.elapsedSeconds = snapshot.elapsedSeconds ?? 0;
       state.gameplay.cameraX = snapshot.cameraX ?? 0;
       state.gameplay.paused = snapshot.paused ?? false;
@@ -138,8 +196,9 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   const startLevel = level => { input.releaseAll(); const result = world.startLevel(level); onStartLevel?.(level); return result; };
   const startBonusLevel=index=>{input.releaseAll();const result=world.startBonusLevel(index);onStartBonusLevel?.(index);return result;};
   const startFinalLevel=()=>{input.releaseAll();return world.startFinalLevel();};
+  const startTideTrial=trial=>{input.releaseAll();return world.startTideTrial(trial);};
   const returnToMenu = () => { world.stop(); onMainMenu?.(); };
-  ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
+  ui = uiRoot ? createUIManager({ root: uiRoot, runtime, onStartLevel: startLevel, onStartBonusLevel:startBonusLevel, onStartFinalLevel:startFinalLevel, onStartTideTrial:startTideTrial, onMainMenu: returnToMenu, onInput: handleUIInput }) : null;
   const unbindUi = bindWorldEvents(bus, ui);
   bus.on('puzzle.sonarTarget', event => { if (state.settings.sonarCaptionsEnabled !== false) ui?.showSonarCaption?.(event, player); });
   bus.on('journal.speciesLogged', event => ui?.showSpeciesLogged?.(event));
@@ -232,7 +291,7 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   return {
     config: GAME_CONFIG, state, events: bus, player, profile: playerProfile, checkpoints, powerUps, lives, score, progression, saves, audio, ui, input, world,
     startLevel,
-    startBonusLevel, startFinalLevel,
+    startBonusLevel, startFinalLevel, startTideTrial,
     get playerCount() { return playerCount; }, get player2() { return coop?.player ?? null; }, setPlayerCount, input2,
     registerSystem(system) { if (!system || typeof system !== 'object') throw new TypeError('System must be an object'); systems.push(system); return () => { const i = systems.indexOf(system); if (i >= 0) systems.splice(i,1); }; },
     start() { if (running || typeof requestAnimationFrame !== 'function') return false; running = true; previous = null; stepper.reset(); raf = requestAnimationFrame(frame); return true; },

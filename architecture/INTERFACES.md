@@ -56,12 +56,15 @@ The canonical configuration is `src/game-config.js`.
 
 Event names are dotted identifiers. Producers emit plain payload objects, not a redundant `{ type, ...payload }` envelope. Important shared events include:
 
-`player.jump`, `player.shoot`, `player.damaged`, `player.protectionConsumed`, `player.recovered`, `enemy.defeated`, `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `checkpoint.activated`, `score.changed`, `life.gained`, `life.lost`, `difficulty.changed`, `level.started`, `level.completed`, `boss.started`, `boss.damaged`, `boss.defeated`, `boss.unlocked`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked`, `final-stage.completed`.
+`player.jump`, `player.shoot`, `player.damaged`, `player.protectionConsumed`, `player.recovered`, `puzzle.deviceChanged`, `puzzle.completed`, `enemy.defeated`, `powerup.collected`, `powerup.applied`, `powerup.consumed`, `powerup.cleared`, `bonusLife.collected`, `checkpoint.activated`, `score.changed`, `life.gained`, `life.lost`, `difficulty.changed`, `level.started`, `level.completed`, `boss.started`, `boss.damaged`, `boss.defeated`, `boss.unlocked`, `bonus.unlocked`, `bonus.level.completed`, `final-stage.unlocked`, `final-stage.completed`.
 
 - `player.damaged` represents applied damage, not a blocked hit while invulnerable or a hit absorbed by protection.
 - Progression consumes each actual damage occurrence once.
 - Bonus Life uses `bonusLife.collected`, not `powerup.collected`.
-- `level.started` identifies normal, bonus and final-stage starts so audio can select the appropriate track.
+- `level.started` identifies normal, bonus and final-stage starts so audio can select the appropriate track and reset any level-scoped transient motif.
+- `puzzle.deviceChanged` carries `puzzleId`, `deviceId` and the new `state`; adaptive music layers are added only for authored active-device states.
+- `puzzle.completed` is emitted once when all required devices are satisfied and may trigger a one-shot level-motif cadence.
+- `puzzle.stateRestored` is a composition-root restore notification carrying the active level, optional bonus index, final-stage flag, restored device-state map and puzzle completion flag; consumers rebuild transient motif state without adding save fields or replaying an already-earned completion cadence.
 - Completion and unlock events must be idempotent where repeated frame/update paths could otherwise duplicate progression.
 
 ## Runtime construction
@@ -72,6 +75,7 @@ Public entry point:
 
 ```js
 import { createGameRuntime } from './src/main.js';
+import { generateTideTrial } from './src/worlds/TideTrials.js';
 
 const game = createGameRuntime({
   canvas,                 // optional Canvas element
@@ -86,11 +90,13 @@ const game = createGameRuntime({
 });
 
 game.startLevel(1);
+// Optional daily challenge:
+game.startTideTrial(generateTideTrial({ tier: 'hard' }));
 game.start();
 game.dispose();
 ```
 
-The runtime also exposes `startBonusLevel(index)`, `startFinalLevel()`, `stop()`, `unlockAudio()`, `registerSystem(system)`, `resume()`, `runtimeError`, the shared managers/state/event bus and the input controller. If an update or render system throws, the runtime pauses simulation and audio, releases held controls and calls `onRuntimeError`; the animation loop keeps the DOM UI responsive. Call `resume()` after addressing the fault to resume audio and retry simulation.
+The runtime also exposes `startBonusLevel(index)`, `startFinalLevel()` and `startTideTrial(trial)` (a generated offline challenge that does not alter campaign progression or portable campaign saves), `stop()`, `unlockAudio()`, `registerSystem(system)`, `resume()`, `runtimeError`, the shared managers/state/event bus and the input controller. If an update or render system throws, the runtime pauses simulation and audio, releases held controls and calls `onRuntimeError`; the animation loop keeps the DOM UI responsive. Call `resume()` after addressing the fault to resume audio and retry simulation.
 
 ## Save contract
 

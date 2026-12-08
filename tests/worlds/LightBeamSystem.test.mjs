@@ -249,3 +249,83 @@ test('colour-specific receivers render distinct shape cues as well as their colo
   assert.equal(lineToCalls.length, 6,
     'cyan has three bar strokes and amber has a closed four-sided diamond');
 });
+
+
+test('harmful sentinel beams expose stable hazard contacts with authored width', () => {
+  const system = new LightBeamSystem();
+  system.configure({
+    sources: [{
+      id: 'statue-eye', x: 0, y: 40, direction: { x: 1, y: 0 },
+      maxDistance: 240, harmful: true, hazardWidth: 24, color: '#ff625d'
+    }]
+  });
+  const result = system.update(new Map());
+  assert.equal(result.segments[0].harmful, true);
+  assert.equal(result.segments[0].hazardId, 'statue-eye');
+  assert.equal(result.segments[0].width, 24);
+  const contacts = system.getHazardContacts({ x: 90, y: 30, w: 24, h: 20 });
+  assert.equal(contacts.length, 1);
+  assert.equal(contacts[0].id, 'statue-eye');
+  assert.equal(system.getHazardContacts({ x: 90, y: 90, w: 24, h: 20 }).length, 0);
+});
+
+test('moving an authored pushable shadow blocker refreshes the harmful beam trace', () => {
+  const system = new LightBeamSystem();
+  const network = {
+    sources: [{
+      id: 'sentinel-eye', x: 0, y: 100, direction: { x: 1, y: 0 },
+      maxDistance: 300, harmful: true, hazardWidth: 18
+    }]
+  };
+  system.configure(network);
+  const blockerAtStart = { id: 'iron-shield', x: 90, y: 80, w: 40, h: 40, blocksLight: true };
+  let result = system.update(new Map(), [blockerAtStart]);
+  assert.equal(result.segments[0].hitType, 'obstacle');
+  assert.equal(result.segments[0].hitId, 'iron-shield');
+  assert.equal(system.getHazardContacts({ x: 150, y: 90, w: 24, h: 20 }).length, 0,
+    'the shadowed portion beyond the shield is safe');
+
+  const movedBlocker = { ...blockerAtStart, x: 220, y: 180 };
+  result = system.update(new Map(), [movedBlocker]);
+  assert.equal(result.segments[0].hitType, 'range');
+  assert.equal(system.getHazardContacts({ x: 150, y: 90, w: 24, h: 20 }).length, 1,
+    'moving the shield exposes the previously shadowed ray');
+});
+
+test('Level 4 authors an optional harmful eye beam, movable shield and reflected sentry sensor', () => {
+  const level = createLevel(4);
+  const devices = new Map(level.puzzle.devices.map(device => [device.id, device]));
+  const requiredIds = new Set(level.puzzle.required.map(item => item.deviceId));
+  const eye = level.puzzle.lightNetwork.sources.find(source => source.id === 'statue-eye-beam');
+  assert.equal(eye.harmful, true);
+  assert.equal(devices.get('sentinel-shield').blocksLight, true);
+  assert.equal(devices.get('sentinel-shield').pushable, true);
+  assert.equal(requiredIds.has('sentinel-shield'), false);
+  assert.equal(requiredIds.has('sentinel-sensor'), false,
+    'the Sentinel challenge remains optional to campaign completion');
+
+  const states = new Map(level.puzzle.devices.map(device => [
+    device.id, device.initial ?? (['toggle', 'activate', 'plate', 'receiver'].includes(device.type) ? false : 0)
+  ]));
+  const system = new LightBeamSystem();
+  system.configure(level.puzzle.lightNetwork);
+  states.set('sentinel-deflector', 1);
+  let result = system.update(states);
+  assert.equal(result.receivers.find(receiver => receiver.id === 'sentinel-sensor').active, true,
+    'the deflector routes the sentry lamp onto its sensor');
+
+  states.set('sentinel-deflector', 0);
+  result = system.update(states);
+  assert.equal(result.receivers.find(receiver => receiver.id === 'sentinel-sensor').active, false,
+    'turning the deflector away leaves the sensor dark');
+
+  const shield = devices.get('sentinel-shield');
+  const shadow = {
+    id: shield.id, x: shield.x - shield.w / 2, y: shield.y - shield.h / 2,
+    w: shield.w, h: shield.h, blocksLight: true
+  };
+  result = system.update(states, [shadow]);
+  const eyeSegment = result.segments.find(segment => segment.sourceId === 'statue-eye-beam');
+  assert.equal(eyeSegment.hitType, 'obstacle');
+  assert.equal(eyeSegment.hitId, 'sentinel-shield');
+});

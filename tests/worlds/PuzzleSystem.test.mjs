@@ -130,6 +130,56 @@ test('Level 10 authors a retractable kelp gate and a current-responsive entangle
   assert.equal(puzzles.kelpFields[1].when.deviceId, 'side-root-switch');
 });
 
+test('latched linked pressure plates record sequential object visits and survive restore', () => {
+  const config = {
+    id: 'latched-cradle-test',
+    devices: [
+      {
+        id: 'core', type: 'move', x: 100, y: 100, positions: 3, pushable: true,
+        stops: [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 300, y: 100 }],
+        bounds: { minX: 80, maxX: 320, minY: 70, maxY: 130 }
+      },
+      { id: 'west-cradle', type: 'plate', x: 200, y: 100, w: 80, h: 50, linkedObject: 'core', latch: true },
+      { id: 'east-cradle', type: 'plate', x: 300, y: 100, w: 80, h: 50, linkedObject: 'core', latch: true },
+      { id: 'momentary-cradle', type: 'plate', x: 100, y: 100, w: 80, h: 50, linkedObject: 'core' }
+    ]
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+
+  puzzles.objectPositions.set('core', { x: 200, y: 100 });
+  puzzles.states.set('core', 1);
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('west-cradle'), true);
+  assert.equal(puzzles.states.get('momentary-cradle'), false);
+
+  puzzles.objectPositions.set('core', { x: 300, y: 100 });
+  puzzles.states.set('core', 2);
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('west-cradle'), true, 'the first cradle remains recorded after the core moves away');
+  assert.equal(puzzles.states.get('east-cradle'), true);
+
+  const snapshot = puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(snapshot), true);
+  restored.objectPositions.set('core', { x: 100, y: 100 });
+  restored.states.set('core', 0);
+  restored.update(1 / 60, []);
+  assert.equal(restored.states.get('west-cradle'), true);
+  assert.equal(restored.states.get('east-cradle'), true);
+  assert.equal(restored.states.get('momentary-cradle'), true);
+  restored.objectPositions.set('core', { x: 300, y: 100 });
+  restored.states.set('core', 2);
+  restored.update(1 / 60, []);
+  assert.equal(restored.states.get('momentary-cradle'), false, 'ordinary plates still release when their occupant leaves');
+
+  assert.throws(() => new PuzzleSystem().start({
+    ...config,
+    devices: [...config.devices, { id: 'bad-latch', type: 'plate', x: 0, y: 0, latch: 'yes' }]
+  }), /Invalid pressure plate definition/);
+});
+
 test('activating a nearby device completes a puzzle-gated objective', () => {
   const h = harness({
     id: 'reef-test',
@@ -2491,6 +2541,37 @@ test('whistle school attraction respects its authored range and configuration bo
     assert.throws(() => new PuzzleSystem().start({ id: 'invalid-school-call', devices: [], schools: [school] }),
       /Invalid glowfish school definition/);
   }
+});
+
+test('Anemone Gardens whistle-lured glowfish school latches its optional ecosystem gate plate', () => {
+  const h = harness(PUZZLE_LEVELS[2]);
+  const school = h.puzzles.schools.find(item => item.id === 'glowfish-school');
+  assert.ok(school);
+  assert.equal(PUZZLE_LEVELS[2].gates[0].when.deviceId, 'garden-ecosystem-plate');
+  assert.equal(PUZZLE_LEVELS[2].devices.find(item => item.id === 'garden-ecosystem-plate').acceptCreatures, true);
+
+  school.x = 4000;
+  school.y = 270;
+  h.player.x = 3650;
+  h.player.y = 408;
+  h.controls.callWhistle = true;
+  h.tick();
+  h.controls.callWhistle = false;
+
+  assert.ok(school.callFollowMs >= 7900, 'the authored school responds to a nearby whistle');
+  assert.ok(h.events.some(event => event.name === 'puzzle.schoolCalled' &&
+    event.payload.schoolId === 'glowfish-school'));
+
+  for (let frame = 0; frame < 180; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('garden-ecosystem-plate'), true,
+    'the school follows the caller onto and latches the creature-only pressure plate');
+  assert.ok(h.events.some(event => event.name === 'puzzle.plateActivated' &&
+    event.payload.plateId === 'garden-ecosystem-plate'));
+  assert.deepEqual(PUZZLE_LEVELS[2].gates[0].when, {
+    deviceId: 'garden-ecosystem-plate', value: true
+  });
+  assert.equal(h.puzzles.isComplete(), false, 'the ecosystem gate is optional, not a campaign requirement');
 });
 
 test('Orca Voice harmony gate opens for two distinct players calling different notes inside its window', () => {

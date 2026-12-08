@@ -13,6 +13,7 @@ export function bindWorldEvents(bus, ui) {
   const completionScreens = {
     'final-ending': a => ui.showFinalEnding?.({ playerName: a.playerName, ...(a.convergence ? { convergence: true } : {}) }),
     'bonus-victory': a => ui.showBonusVictory?.({ bonusIndex: a.bonusIndex, bossId: a.bossId, playerName: a.playerName }),
+    'tide-trial-victory': a => ui.showTideTrialVictory?.({ tier: a.tier, shareCode: a.shareCode, realm: a.realm, playerName: a.playerName }),
     'boss-victory': a => ui.showBossVictory?.({ level: a.level, bossId: a.bossId, playerName: a.playerName }),
     victory: a => ui.showVictory?.({ level: a.level, playerName: a.playerName })
   };

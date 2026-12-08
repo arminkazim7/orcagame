@@ -2,7 +2,7 @@
 
 This is the canonical backlog for **cross-cutting product features**: things that change what the game *is* rather than what one level does. Per-level and per-world puzzle mechanics live in [`docs/level-design/MECHANIC_BACKLOG.md`](level-design/MECHANIC_BACKLOG.md); work on any item here follows [`AGENTS.md`](../AGENTS.md).
 
-Everything below is **proposed, not implemented**, unless the status says otherwise. Use **Implemented (verification pending)** when the planned runtime scope is present in code and regression coverage has been added, but automated suites and/or browser acceptance have not yet been completed. A level, doc or UI may depend on an item only after the feature has a tested runtime implementation and this file is updated to match shipped behaviour.
+The active roadmap contains proposed work; implemented work is grouped separately below. Use **Implemented (verification pending)** when the planned runtime scope is present in code and regression coverage has been added, but automated suites and/or browser acceptance have not yet been completed. A level, doc or UI may depend on an item only after the feature has a tested runtime implementation and this file is updated to match shipped behaviour.
 
 ## Why these features
 
@@ -42,23 +42,36 @@ Effort: **S** about 1 to 3 days, **M** about 1 to 2 weeks, **L** more than 2 wee
 - **Performance.** Bounded entity, voice, particle and array sizes; no per-frame allocations in hot paths where avoidable.
 - **Docs.** Update the relevant `docs/*_API.md` and the player guide in the README when behaviour is player-visible.
 
-## Summary
+## Active feature roadmap
+
+Only unimplemented cross-cutting features belong in this table.
 
 | ID | Feature | Priority | Effort | Status | Depends on |
 |---|---|---|---|---|---|
-| F-01 | Orca Voice (call and response) | P1 | M | Implemented (verification pending) — [whistle PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49), [small-fish response PR #66](https://github.com/testuserforme123777-byte/orcagame/pull/66); browser acceptance and full automated verification remain | Audio module, puzzle runtime |
-| F-02 | Adaptive level song | P1 | S–M | Proposed | Audio module, puzzle events (works best with F-01) |
-| F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | Implemented (verification pending) — [PR #53](https://github.com/testuserforme123777-byte/orcagame/pull/53); Levels 7–9 browser acceptance and automated verification remain | Audio module, UI |
-| F-04 | Expedition Journal (scan to log species) | P1 | S–M | Implemented (verification pending) — [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and pod-marking crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59); browser/save-load acceptance and automated verification remain | Sonar, Expedition Atlas, save |
 | F-05 | The Surface (breach, spyhop, breath) | P2 | L | Proposed | Dynamic water level, physics, camera |
-| F-06 | Ecosystem puzzles | P2 | M–L | Proposed | Creature cooperation, schools, F-01 |
-| F-07 | Tide Trials (generated daily puzzles) | P3 | L | Proposed | Puzzle solver |
+| F-06 | Ecosystem puzzles | P2 | M–L | In progress ([PR #98](https://github.com/arminkazim7/orcagame/pull/98)) | Creature cooperation, schools, F-01 |
 
-Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 with F-02**, then **F-05**, with the later items afterwards.
+
+## Implemented features (verification pending)
+
+These features have runtime implementations and regression coverage. They remain here until the automated suites, build and browser/save-load acceptance gates are recorded; none is marked Done yet.
+
+| ID | Feature | Priority | Effort | Implementation record | Remaining verification |
+|---|---|---|---|---|---|
+| F-01 | Orca Voice (call and response) | P1 | M | [whistle #47](https://github.com/testuserforme123777-byte/orcagame/pull/47), [low-pulse #48](https://github.com/testuserforme123777-byte/orcagame/pull/48), [contact-call #49](https://github.com/testuserforme123777-byte/orcagame/pull/49), [small-fish response #66](https://github.com/testuserforme123777-byte/orcagame/pull/66) | Full automated verification and browser/co-op acceptance |
+| F-02 | Adaptive level song | P1 | S–M | [all 21 campaign levels and seven Echo Trials #92](https://github.com/arminkazim7/orcagame/pull/92) | Automated verification and browser audio acceptance |
+| F-03 | Sound radar (spatial sonar and captions) | P1 | S–M | [implementation #51–#53](https://github.com/testuserforme123777-byte/orcagame/pull/53) | Automated verification and Levels 7–9 browser/accessibility/co-op acceptance |
+| F-04 | Expedition Journal (scan to log species) | P1 | S–M | [first slice #57](https://github.com/testuserforme123777-byte/orcagame/pull/57), [22-entry catalogue #58](https://github.com/testuserforme123777-byte/orcagame/pull/58), [realm progress and crests #59](https://github.com/testuserforme123777-byte/orcagame/pull/59) | Automated verification and browser/save-load/content acceptance |
+| F-07 | Tide Trials (generated daily puzzles) | P3 | L | Authored solver [#95](https://github.com/arminkazim7/orcagame/pull/95); deterministic UTC daily templates, three tiers, layout/solution validation, share codes and playable menu/runtime integration in this implementation | Automated test/check/build, authored-catalogue solver run and browser/co-op acceptance |
 
 ---
+---
 
-## F-01 Orca Voice (call and response)
+## Implemented feature details
+
+The detailed implementation notes below document the five entries in the implemented section above. Their status remains verification pending.
+
+### F-01 Orca Voice (call and response)
 
 **Status (2026-12-07).** Implemented (verification pending) — [PR #47](https://github.com/testuserforme123777-byte/orcagame/pull/47) added whistle and resonant listeners; [PR #48](https://github.com/testuserforme123777-byte/orcagame/pull/48) added low-pulse input; [PR #49](https://github.com/testuserforme123777-byte/orcagame/pull/49) added contact-call partner response and companion rallying; [PR #61](https://github.com/testuserforme123777-byte/orcagame/pull/61) added transient whistle attraction for the Anemone Gardens glowfish school. The integrated runtime also has timed two-player harmony gates with authored solo fallbacks. [PR #66](https://github.com/testuserforme123777-byte/orcagame/pull/66) adds the missing non-damaging low-pulse response for nearby small fish. Automated verification and browser acceptance remain outstanding.
 
@@ -93,22 +106,24 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ---
 
-## F-02 Adaptive level song
+### F-02 Adaptive level song
+
+**Status (2026-12-07).** Implemented (verification pending) — authored adaptive motifs now cover all 21 campaign levels and all seven Echo Trials. Coral Coast levels 1–3 retain hand-authored phrases; Levels 4–21 derive bounded note sequences from each puzzle's required-device order and realm scale; each Echo has its own realm-scale remix mapped to its bonus puzzle's required devices. Solved required devices add notes over the existing gameplay or Echo track; puzzle completion schedules a short cadence. Motif progress and completion are reconstructed from restored puzzle states (no new save field), without replaying an earned cadence, and displayed as non-colour HUD pips. Regression coverage validates all 28 motif definitions, Echo-track scheduling, movable-device target entry/exit, completion cadence, Convergence isolation and restore reconstruction. Automated suites/check/build and browser audio acceptance remain outstanding.
 
 **Summary.** Each level has a short motif. Every solved device adds a note or stem, and finishing the puzzle completes the motif. Echo stages get remixes.
 
 **Builds on.** The music scheduler in `AudioManager`; `puzzle.deviceChanged` and `puzzle.completed` events. Pairs naturally with F-01 (calls can echo the motif).
 
 **Design sketch.**
-- Data file such as `src/audio/level-motifs.js`: per level, a tempo, scale and an ordered list of stems/notes keyed by device ID (or by required-device order).
-- `AudioManager.setMotifLayer(id, on)` and `playMotifNote(index)`; layers are added with a short fade so nothing clicks.
+- Data file `src/audio/level-motifs.js`: per level, a tempo and an ordered list of authored notes keyed by required device ID. The initial slice covered Coral Coast levels 1–3; the current implementation extends to the full campaign and seven Echo Trials.
+- `AudioManager.setLevelMotif(level, solvedDeviceIds)` rebuilds bounded note layers; `completeLevelMotif()` schedules the completion cadence.
 - On load or restore, layers are rebuilt from the saved puzzle states (no extra save field).
 
 **Accessibility.** Optional visual progress cue (HUD pips) so progress is not audio-only; music toggle still silences everything.
 
 **Tests.** Layers follow device states; restore rebuilds layers; no duplicate schedulers after repeated events; bounded voice count; pause and resume keep layers consistent.
 
-**Acceptance.** All 21 levels have a motif (placeholders allowed in the first slice); completing a puzzle sounds finished; no audio glitches after pause, restore or level change.
+**Acceptance.** All 21 levels and the seven echo remixes have authored motifs; completing a puzzle sounds finished; no audio glitches after pause, restore or level change. All 21 campaign motifs and seven Echo remixes are now authored; automated verification and browser acceptance remain.
 
 **Risks.** Voice budget on low-end devices; keep motifs short and the stem count small.
 
@@ -116,7 +131,7 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ---
 
-## F-03 Sound radar (spatial sonar and captions)
+### F-03 Sound radar (spatial sonar and captions)
 
 **Summary.** Sonar pings and key cues are positional: stereo-panned toward their source, with matching visual markers and optional captions, so puzzles can be solved by ear, by eye, or both.
 
@@ -137,11 +152,11 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 **Integration coverage added.** `tests/integration/sound-radar.test.mjs` exercises the real `createGameRuntime()` event path with a deterministic Web Audio stub: left/right pan, one return per event, Sound Radar off while captions stay on, captions off while radar stays on, and captions while effects are muted. Existing tests cover panner clamping, edge-marker geometry, caption wording, settings UI and portable-save migration.
 
-**Remaining acceptance.** Record real-browser checks in Levels 7–9, including headphones/stereo direction, sound-effects-off, Sound Radar-off, captions-only, co-op sonar from both player positions, and a colour-independent visual check. Run the focused and full automated suites, `npm run check` and `npm run build` on the merged implementation. Keep F-03 In progress until these checks pass; merged code alone is not the Done criterion.
+**Remaining acceptance.** Record real-browser checks in Levels 7–9, including headphones/stereo direction, sound-effects-off, Sound Radar-off, captions-only, co-op sonar from both player positions, and a colour-independent visual check. Run the focused and full automated suites, `npm run check` and `npm run build` on the merged implementation. Keep F-03 Implemented (verification pending) until these checks pass; merged code alone is not the Done criterion.
 
 ---
 
-## F-04 Expedition Journal (scan to log species)
+### F-04 Expedition Journal (scan to log species)
 
 **Status (2026-12-07).** Implemented (verification pending) — the 22-entry catalogue covers all 15 regular enemy types and seven campaign guardians. The Atlas now shows per-realm discovery progress and awards a visual pod-marking crest when every entry in a realm is logged. Rewards are derived from the existing saved discovery IDs, so no save migration is needed. A source/content audit has corrected several species-specific references and made fantasy realm grouping explicit; browser acceptance remains outstanding.
 
@@ -170,7 +185,9 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ---
 
-## F-05 The Surface (breach, spyhop, breath)
+## Proposed feature details
+
+### F-05 The Surface (breach, spyhop, breath)
 
 **Summary.** Add a water surface with air above it. The orca can breach (leap out to cross gaps and smash ice from below), spyhop (lift the head to look ahead) and, under ice shelves, must reach air holes to breathe.
 
@@ -197,7 +214,9 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ---
 
-## F-06 Ecosystem puzzles
+### F-06 Ecosystem puzzles
+
+**Status (2026-12-07).** In progress — [first slice PR #98](https://github.com/arminkazim7/orcagame/pull/98) adds an optional Anemone Gardens route where a nearby whistle attracts the glowfish school onto a creature-only latching pressure plate, opening a hidden grotto gate. The slice reuses existing school, whistle, plate and gate primitives; regression coverage is added but has not been run. Broader attractor/repeller and predator/prey behaviours remain future work.
 
 **Summary.** Creatures follow simple rules (follow a song, flee light, eat smaller fish), and puzzles emerge from those behaviours.
 
@@ -211,37 +230,31 @@ Suggested order: **F-03 and F-04** (small, immediately visible), then **F-01 wit
 
 ---
 
-## F-07 Tide Trials (generated daily puzzles)
+### F-07 Tide Trials (generated daily puzzles)
 
-**Summary.** A generator composes small puzzles from existing primitives (devices, currents, phases, mirrors, plates) and proves each is solvable by simulation before offering it as a daily challenge.
+**Status (2026-12-07).** Implemented (verification pending) — the authored-puzzle solver and catalogue regression test are in [PR #95](https://github.com/arminkazim7/orcagame/pull/95). The daily feature now includes deterministic UTC seeding, three solver-proven difficulty tiers, seven realm themes, generated-layout validation, bounded solution-length rejection, seed+tier share codes, a playable Tide Trials menu/arena and completion/share-code feedback. The owning API and generation rules are documented in docs/level-design/TIDE_TRIALS_API.md and docs/level-design/PUZZLE_SOLVER.md. Automated suites, build and browser acceptance remain outstanding.
 
-**Prerequisite.** A puzzle solver that can search device actions against `PuzzleSystem` and report a solution and length.
+**Summary.** Tide Trials composes compact puzzles from existing PuzzleSystem primitives and proves each candidate solvable before presenting it as a daily challenge.
 
-**Design sketch.** Seed from the UTC date; templates per realm; difficulty tiers; reject unsolvable or trivial results; a share code is just the seed and tier. No server.
+**Daily identity.** The UTC calendar date is hashed into a stable unsigned 32-bit seed. Each tier derives its own deterministic random stream from that seed. The generator does not depend on local timezone, a remote service or Math.random.
 
-**Tests.** Seeds are reproducible; every generated puzzle has a solver-found solution within a length bound; generated layouts pass the same layout rules as authored levels.
+**Templates and difficulty.** Three data-authored templates are composed from existing devices: Easy uses a prerequisite switch and lantern; Medium uses two ordered resonators and a sequence gate; Hard pushes one core through two persistent cradles, then activates a separate echo switch before opening the gate. Realm and bounded placement variants are selected deterministically across the seven campaign realms.
 
-**Acceptance.** Daily seed, three tiers, solver-verified output, a short "how generation works" doc.
+**Solvability and layout safety.** Every candidate must pass validateTideTrialLayout and solvePuzzle. Easy accepts 2–5 solver actions, Medium 3–7 and Hard 3–9. Candidates outside the bounds, invalid layouts and unproven puzzles throw instead of being offered. The current generator uses a compact fixed arena with no hazards; validation rejects future hazard/device intersections and unsupported start/exit placements.
 
-**First slice.** The solver, run over the authored puzzles, as a test tool.
+**Share codes.** Codes contain a format version, unsigned seed and tier. Re-entering a code reconstructs the same realm, template variant, puzzle, layout and solver plan offline. No server is required.
 
+**Player access.** Tide Trials is available from the main menu. The screen offers all three daily tiers and a share-code entry field. Challenges launch in a separate arena and do not alter campaign progression or portable campaign saves. Completion displays the code for sharing.
+
+**Tests added.** Reproducible UTC seed and daily set; UTC boundary handling; all-tier solver plans and action bounds; share-code round trips; explicit-seed stability; unsafe geometry rejection; invalid date/tier/seed/code handling. The authored-catalogue test continues to cover 21 campaign puzzles, seven Echo Trials and The Convergence.
+
+**Verification still required.** Run the repository Node test suite, syntax checks and standalone build; inspect the exact GitHub Actions run; manually play all three tiers, including a shared code and co-op, and record browser acceptance. Do not mark F-07 Done until those checks pass.
+ 
 ---
 
-## Appendix A: per-world mechanic proposals
+## Per-world mechanic proposals
 
-These come from the design pass that asked for one additional mechanic per realm. They are **candidates for promotion into `MECHANIC_BACKLOG.md`**; check the overlap column before starting, because several realms already have a mechanic in progress.
-
-| ID | Realm | Proposal | Player gets | Overlap with the current backlog |
-|---|---|---|---|---|
-| W-1 | Coral Coast | **Seedshot** | Shots wake distant coral and grow temporary shelves (`shootable` devices; barriers solid when a condition is true) | None |
-| W-2 | Sunken Ruins | **Sentinel beams** | Statue eyes cast harmful beams; pushable relics with `blocksLight` cast shadow; mirrors turn beams onto sentry sensors | Extends dynamic light tracing and occlusion |
-| W-3 | Deep Sea Trench | **Bioluminescence** | Dark zones lit by a lantern radius, glowfish and glow-spore shots; unlit hazards drawn as faint outlines | Distinct from echo navigation (sound versus light) |
-| W-4 | Kelp Forest | **Anchor and slingshot** | Hold a kelp stalk to resist a surge, release to be flung with the flow | Distinct from creature cooperation |
-| W-5 | Arctic Ice Shelf | **Breath** | Air meter under ice with breathing holes | Part of F-05 (The Surface) |
-| W-6 | Hadal Depths | **Crush depth and pressure domes** | Deep bands hurt unless inside powered domes | Overlaps pressure fields; share the survival-zone primitive with W-5 |
-| W-7 | Nordic Realms | **Norn's Shade** | Record 8 seconds; a shade replays it and holds plates (shade is added to the plate actors list) | Complements cooperative puzzle roles |
-
-Suggested build order for these: W-1, W-7, the shared survival-zone primitive (W-5 and W-6), W-4, W-2, W-3 last.
+Per-world mechanic proposals are maintained in the canonical [mechanic backlog](level-design/MECHANIC_BACKLOG.md), including the outstanding Sentinel Beams, Bioluminescence, Anchor and Slingshot, Breath/Survival Zones, Crush Depth/Pressure Domes and Norn's Shade proposals. Seedshot (W-1) has moved into the implemented mechanics section there.
 
 ## Appendix B: dependency map
 

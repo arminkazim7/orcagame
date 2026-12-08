@@ -290,6 +290,7 @@ export class LevelRenderer {
     for (const player of world.players ?? [world.player]) player.render(ctx);
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
     ctx.restore();
+    world.bioluminescence?.render(ctx, world.cameraX, world.cameraY, level.hazards);
     if (world.puzzles?.config) {
       const progress = world.puzzles.getProgress();
       // The DOM HUD (stats, buttons) covers the top of the canvas, so the puzzle panel sits below it.

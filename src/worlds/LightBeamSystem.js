@@ -44,6 +44,18 @@ function rayCircle(origin, direction, circle) {
   return distance > EPSILON ? distance : projection + Math.sqrt(radius ** 2 - perpendicularSquared);
 }
 
+function segmentIntersectsRect(from, to, rect) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [[-dx, from.x - rect.x], [dx, rect.x + rect.w - from.x],
+    [-dy, from.y - rect.y], [dy, rect.y + rect.h - from.y]]) {
+    if (Math.abs(p) < EPSILON) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
 function validPrism(prism) {
   return prism && typeof prism.id === 'string' && Number.isFinite(prism.x) && Number.isFinite(prism.y) &&
     Number.isFinite(prism.radius ?? 22) && (prism.radius ?? 22) > 0 &&
@@ -79,12 +91,14 @@ export function traceLightNetwork(network, states, obstacles = []) {
     lastMirror: null,
     lastPrism: null,
     bounces: 0,
-    sourceId: source.id
+    sourceId: source.id, harmful: source.harmful === true,
+    hazardId: source.harmful === true ? source.id : null,
+    hazardWidth: Number.isFinite(source.hazardWidth) ? Math.max(6, Math.min(48, source.hazardWidth)) : 18
   })).filter(ray => ray.direction && ray.remaining > EPSILON);
 
   while (pending.length && segments.length < maxSegments) {
     const ray = pending.shift();
-    let { origin, direction, remaining, color, intensity, lastMirror, lastPrism, bounces, sourceId } = ray;
+    let { origin, direction, remaining, color, intensity, lastMirror, lastPrism, bounces, sourceId, harmful, hazardId, hazardWidth } = ray;
     while (remaining > EPSILON && segments.length < maxSegments) {
       let nearest = null;
       const consider = (distance, kind, item) => {
@@ -113,7 +127,8 @@ export function traceLightNetwork(network, states, obstacles = []) {
       const distance = nearest?.distance ?? remaining;
       const end = addScaled(origin, direction, distance);
       segments.push({ sourceId, from: origin, to: end, hitType: nearest?.kind ?? 'range',
-        hitId: nearest?.item?.id ?? nearest?.item?.deviceId ?? null, color, intensity });
+        hitId: nearest?.item?.id ?? nearest?.item?.deviceId ?? null, color, intensity,
+        harmful, hazardId, width: harmful ? hazardWidth : 4 });
       remaining -= distance;
       if (!nearest || nearest.kind === 'obstacle' || nearest.kind === 'receiver') {
         if (nearest?.kind === 'receiver') {
@@ -143,7 +158,7 @@ export function traceLightNetwork(network, states, obstacles = []) {
             origin: addScaled(end, branchDirection, 0.05), direction: branchDirection,
             remaining: branchRemaining, color: output.color,
             intensity: intensity * (Number.isFinite(output.intensity) ? Math.max(0, Math.min(1, output.intensity)) : 1 / prism.outputs.length),
-            lastMirror: null, lastPrism: prism.id, bounces: bounces + 1, sourceId
+            lastMirror: null, lastPrism: prism.id, bounces: bounces + 1, sourceId, harmful, hazardId, hazardWidth
           });
         }
         break;
@@ -168,9 +183,23 @@ export class LightBeamSystem {
     return this.update(new Map());
   }
 
-  update(states) {
-    this.result = traceLightNetwork(this.network, states, this.obstacles);
+  update(states, dynamicObstacles = []) {
+    const obstacles = dynamicObstacles.length ? [...this.obstacles, ...dynamicObstacles] : this.obstacles;
+    this.result = traceLightNetwork(this.network, states, obstacles);
     return this.result;
+  }
+
+  getHazardContacts(bounds) {
+    if (!bounds || !(bounds.w > 0 && bounds.h > 0)) return [];
+    const contacts = [], seen = new Set();
+    for (const segment of this.result.segments) {
+      if (!segment.harmful || !segment.hazardId || seen.has(segment.hazardId)) continue;
+      const pad = Math.max(0, segment.width ?? 18) / 2;
+      if (segmentIntersectsRect(segment.from, segment.to, {
+        x: bounds.x - pad, y: bounds.y - pad, w: bounds.w + pad * 2, h: bounds.h + pad * 2
+      })) { seen.add(segment.hazardId); contacts.push({ id: segment.hazardId, sourceId: segment.sourceId, segment }); }
+    }
+    return contacts;
   }
 
   render(ctx) {
@@ -178,13 +207,23 @@ export class LightBeamSystem {
       ctx.save();
       ctx.strokeStyle = segment.color ?? '#9feaff';
       ctx.globalAlpha = (segment.hitType === 'obstacle' ? 0.38 : 0.92) * Math.max(0.18, Math.min(1, segment.intensity ?? 1));
-      ctx.lineWidth = 4;
+      ctx.lineWidth = segment.width ?? 4;
       ctx.shadowColor = segment.color ?? '#b9f4ff';
       ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.moveTo(segment.from.x, segment.from.y);
       ctx.lineTo(segment.to.x, segment.to.y);
       ctx.stroke();
+      ctx.restore();
+    }
+    for (const source of this.network?.sources ?? []) {
+      if (source.harmful !== true) continue;
+      ctx.save(); ctx.fillStyle = '#ff625d'; ctx.strokeStyle = '#fff0d9';
+      ctx.lineWidth = 2.5; ctx.shadowColor = '#ff514b'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(source.x, source.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Cross-shaped eye mark keeps the danger cue legible without colour.
+      ctx.beginPath(); ctx.moveTo(source.x - 5, source.y); ctx.lineTo(source.x + 5, source.y);
+      ctx.moveTo(source.x, source.y - 5); ctx.lineTo(source.x, source.y + 5); ctx.stroke();
       ctx.restore();
     }
     for (const prism of this.network?.prisms ?? []) {
