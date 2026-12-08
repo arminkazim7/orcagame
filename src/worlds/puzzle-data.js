@@ -727,9 +727,9 @@ export const PUZZLE_LEVELS = Object.freeze({
       { id: 'east-floe', mass: 1.45, gravity: 82, buoyancy: 150, drag: 1.9, angularDrag: 3, pushForce: 1.05, currentResponse: 0.55, maxSpeed: 126, maxAngularSpeed: 1.35, recovery: { x: 3500, y: 345 } }
     ],
     waterVolumes: [
-      { id: 'west-ice-basin', x: 840, y: 260, w: 780, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['west-floe'], when: { deviceId: 'west-current-valve', value: true } },
-      { id: 'middle-ice-basin', x: 2140, y: 260, w: 680, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['middle-floe'], when: { deviceId: 'middle-current-valve', value: true } },
-      { id: 'east-ice-basin', x: 3440, y: 260, w: 1160, h: 210, surfaceY: 395, activeSurfaceY: 320, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['east-floe'], when: { deviceId: 'east-current-valve', value: true } }
+      { id: 'west-ice-basin', x: 840, y: 260, w: 780, h: 210, surfaceY: 332, activeSurfaceY: 305, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['west-floe'], when: { deviceId: 'west-current-valve', value: true } },
+      { id: 'middle-ice-basin', x: 2140, y: 260, w: 680, h: 210, surfaceY: 332, activeSurfaceY: 305, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['middle-floe'], when: { deviceId: 'middle-current-valve', value: true } },
+      { id: 'east-ice-basin', x: 3440, y: 260, w: 1160, h: 210, surfaceY: 332, activeSurfaceY: 305, transitionSpeed: 90, buoyancy: 105, drag: 1.6, objectIds: ['east-floe'], when: { deviceId: 'east-current-valve', value: true } }
     ],
     currents: [
       { x: 1280, y: 285, w: 340, h: 175, vx: 90, vy: 0, when: { deviceId: 'west-current-valve', value: true } },

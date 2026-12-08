@@ -1365,7 +1365,7 @@ test('Drifting Ice Fields gates each floe behind the previous mooring and keeps 
   h.player.vx = 0;
 
   const pushToMooring = (deviceId) => {
-    for (let frame = 0; frame < 240; frame += 1) {
+    for (let frame = 0; frame < 600; frame += 1) {
       const position = h.puzzles.objectPositions.get(deviceId);
       h.player.x = position.x - 20; h.player.y = 333; h.player.vx = 180; h.player.vy = 0;
       h.tick();
