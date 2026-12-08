@@ -290,7 +290,11 @@ class Renderer:
         for enemy in game.walkers.living():
             if self.enemy_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
                 continue
-            warning = self.small_font.render("WALKER SPRITES FAILED TO LOAD", True, (255, 224, 168))
+            warning = self.small_font.render(
+                f"{enemy.type.upper()} SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
             screen.blit(
                 warning,
                 (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
