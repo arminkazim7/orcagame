@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–17 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), and Levels 16–17 are Hadal Depths — Dives 1–2. A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–18 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), and Levels 16–18 are Hadal Depths — Dives 1–3. A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -25,6 +25,7 @@ The Python build currently supports **playable levels 1–17 across six named wo
 | F15 | Arctic Ice Shelf — Dive 3 (Aurora Vault) | Restore the aurora beacons, prism route and Ice Leviathan encounter |
 | F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |
 | F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
+| F18 | Hadal Depths — Dive 3 | Restart the Abyssal Engine, route both optical paths, then expose the Hadal Sovereign core |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -40,7 +41,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–17.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–18.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -53,6 +54,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 11 adds Spore Gardens: ring the amber, teal and violet bells in order, align the crosswind fan, fold back the Mooncap Frond, then command the spore sprite to assist the central bloom. The optional garden lure attracts the glowfish school along its authored route; the crosswind moves the school and sprite as a weighted group. A hold/release anchor provides a launch through the current. Press F11 to play.
 - Level 16 adds the Hadal north-station valve, warning-and-repeat pressure emitter, bounded pressure-reactive core and linked cradle, rising buoyant basin, orientation-gated deflector, sonar-revealed sponge receiver and three conditional current corridors. Press F16 to play.
 - Level 17 adds the Black Smoker Fields sequence: sonar-revealed receiver, ordered west/east basalt baffles, one-shot pressure burst and moving core/cradle; its SURGE/QUIET phase repeats, 4.2-second SURGE/QUIET phase, thermal relay/exposure fields and three conditional currents. Press F17 to play.
+- Level 18 adds the Abyssal Engine: valve-gated intake deflector and hidden echo coil, pressure coil with upward emitter/crossflow relay, buoyant engine-intake basin, dual optical routes, three conditional currents, engine-heart restart and Hadal Sovereign pressure-station weakness window. Press F18 where the keyboard/SDL exposes that key.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
