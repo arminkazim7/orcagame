@@ -59,7 +59,7 @@ Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyb
 - Lives, score, checkpoints and badges are shared by the team. Power-ups and shields belong to the player who collects them.
 - The camera follows the leader and keeps the other player on screen. If a player falls into the void, the team loses one life and that player rejoins their partner. Losing all lives sends both players back to the checkpoint.
 - Enemies and bosses target the nearest player. Either player can reach the exit to finish a level, after its boss has been defeated where applicable.
-- Co-op is a session setting. Saves store the main player's progress; loading a save places Player 2 beside Player 1. On-screen touch buttons control Player 1.
+- Co-op is a session setting. Saves store the main player's progress; loading a save places Player 2 beside Player 1.
 
 ## Campaign and level guide
 
