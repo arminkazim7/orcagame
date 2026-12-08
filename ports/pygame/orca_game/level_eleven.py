@@ -218,6 +218,7 @@ class LevelElevenPuzzle:
                     self.school_x, self.school_y, 1180, 250, 150, dt
                 )
                 self.school_following_lure = True
+                self._apply_entity_current("school", dt)
                 return
         self.school_following_lure = False
         next_index = next((i for i, device_id in enumerate(self.route_devices)
