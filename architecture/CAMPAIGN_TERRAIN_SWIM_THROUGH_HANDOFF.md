@@ -107,3 +107,12 @@ This change removes the static raised platforms authored for jump-and-run traver
 - Added `tests/manual/README.md` as the index for the five interactive harnesses and moved the engine's automated regression test to `tests/engine/DemoScene.test.js`.
 - Manual browser harnesses remain separate from automated Node tests, but are now grouped under the single `tests/` tree. `npm test` still discovers only `.test.js` and `.test.mjs` files.
 - Verification status: files and references were reorganized; tests, syntax check, build and browser smoke tests have not yet been run.
+
+
+## Follow-up: organise architecture handoffs and clarify project documentation
+
+- Date: 2026-12-08
+- Kept `project/` and `architecture/` as separate top-level areas because they serve different purposes: project scope, rules and acceptance live in `project/`; technical contracts and integration status remain in `architecture/`.
+- Created `architecture/handoffs/` and moved all seven handoff/template documents there. The architecture root now contains only its shared technical references and this current terrain handoff.
+- Updated the root README repository guide, `AGENTS.md` template reference, `project/PROJECT_STRUCTURE.txt`, and the acoustic-memory handoff's verification-plan path.
+- Verification: checked the GitHub tree and confirmed the handoff folder contains the moved documents. Documentation-only change; application tests, syntax checks, build and browser acceptance were not run.
