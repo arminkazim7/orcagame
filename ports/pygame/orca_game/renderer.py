@@ -220,6 +220,32 @@ class Renderer:
         """Show active water-current corridors without obscuring the level art."""
         puzzle = game.puzzle
         regions = []
+        if game.is_bonus:
+            for current in puzzle.definition.get("currents", ()):
+                condition = current.get("when", {})
+                active = True
+                if "deviceId" in condition:
+                    active = puzzle.states.get(condition["deviceId"]) == condition.get("value")
+                if "phaseId" in condition:
+                    active = puzzle.phase_active == bool(condition.get("active"))
+                if not active:
+                    continue
+                sx, sy = game.camera.world_to_screen(current["x"], current["y"])
+                rect = pygame.Rect(round(sx), round(sy), round(current["w"]), round(current["h"]))
+                if rect.right < 0 or rect.left > self.width:
+                    continue
+                overlay = pygame.Surface(rect.size, pygame.SRCALPHA)
+                overlay.fill((95, 220, 220, 18))
+                screen.blit(overlay, rect.topleft)
+                pygame.draw.rect(screen, (95, 220, 220), rect, width=2, border_radius=8)
+                direction = 1 if current["vx"] >= 0 else -1
+                for index in range(4):
+                    ax = rect.left + 35 + index * max(1, (rect.width - 70) // 3)
+                    tip = ax + direction * 13
+                    pygame.draw.line(screen, (151, 238, 225), (ax-direction*9, rect.centery), (tip, rect.centery), 2)
+                    pygame.draw.line(screen, (151, 238, 225), (tip, rect.centery), (tip-direction*7, rect.centery-6), 2)
+                    pygame.draw.line(screen, (151, 238, 225), (tip, rect.centery), (tip-direction*7, rect.centery+6), 2)
+            return
         if hasattr(puzzle, "states") and "engine-valve-a" in puzzle.states:
             regions = [
                 (puzzle.states["engine-valve-a"], 3220, 280, 500, 175, 1),
@@ -1238,56 +1264,60 @@ class Renderer:
             )
 
     def _draw_bonus_puzzle(self, screen: pygame.Surface, game: Game) -> None:
-        """Render the Echo 1 chorus devices and gravity pearl."""
+        """Render the active Echo stage's authored devices and moving props."""
         puzzle, camera = game.puzzle, game.camera
         for device in puzzle.devices:
+            if device.hidden and device.id not in puzzle.revealed:
+                continue
             x, y = camera.world_to_screen(device.x, device.y)
             centre = (round(x), round(y))
-            active = bool(puzzle.states[device.id])
+            value = puzzle.states.get(device.id, False)
+            active = bool(value)
             colour = (255, 190, 132) if active else (117, 177, 190)
-            if device.id.startswith("echo-pearl"):
-                pygame.draw.circle(screen, (24, 53, 78), centre, 19)
-                pygame.draw.circle(screen, colour, centre, 13, width=4)
-                pygame.draw.circle(screen, (244, 255, 247), centre, 4)
+            if device.id in puzzle.objects:
+                obj = puzzle.objects[device.id]
+                width, height = int(obj.get("w", 48)), int(obj.get("h", 38))
+                rect = pygame.Rect(centre[0]-width//2, centre[1]-height//2, width, height)
+                pygame.draw.rect(screen, (24, 53, 78), rect, border_radius=8)
+                pygame.draw.rect(screen, colour, rect, width=4, border_radius=8)
+            elif "cradle" in device.id:
+                rect = pygame.Rect(centre[0]-52, centre[1]-25, 104, 50)
+                pygame.draw.rect(screen, (20, 49, 66), rect, border_radius=6)
+                pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
             elif "mirror" in device.id:
                 pygame.draw.circle(screen, (22, 53, 69), centre, 25)
                 pygame.draw.circle(screen, colour, centre, 19, width=4)
-                angle = int(puzzle.states[device.id]) * math.pi / 4
+                angle = int(value) * math.pi / 4
                 pygame.draw.line(screen, (255, 239, 191),
                     (round(x-math.cos(angle)*15), round(y-math.sin(angle)*15)),
                     (round(x+math.cos(angle)*15), round(y+math.sin(angle)*15)), 4)
-            elif "gravity-anchor" in device.id:
+            elif "anchor" in device.id:
                 pygame.draw.circle(screen, (18, 49, 66), centre, 27)
                 pygame.draw.circle(screen, colour, centre, 21, width=4)
-                sign = ("○", "+", "−")[int(puzzle.states[device.id]) % 3]
+                sign = ("○", "+", "−")[int(value) % 3] if isinstance(value, int) else "○"
                 label = self.font.render(sign, True, (245, 251, 237))
                 screen.blit(label, (centre[0]-label.get_width()//2, centre[1]-label.get_height()//2))
-            elif "prism" in device.id:
+            elif "prism" in device.id or "receiver" in device.id:
                 pygame.draw.polygon(screen, colour, [(centre[0], centre[1]-22),
                     (centre[0]+17, centre[1]), (centre[0], centre[1]+22),
                     (centre[0]-17, centre[1])], width=4)
-            elif "vane" in device.id:
+            elif "vane" in device.id or "switch" in device.id or "drum" in device.id:
                 pygame.draw.circle(screen, (24, 55, 70), centre, 22)
                 pygame.draw.circle(screen, colour, centre, 17, width=3)
                 for angle in (0, math.pi/2, math.pi, math.pi*1.5):
                     pygame.draw.line(screen, colour, centre,
                         (round(x+math.cos(angle)*15), round(y+math.sin(angle)*15)), 3)
-            elif "cradle" in device.id:
-                rect = pygame.Rect(centre[0]-52, centre[1]-25, 104, 50)
-                pygame.draw.rect(screen, (20, 49, 66), rect, border_radius=6)
-                pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            else:
+                pygame.draw.circle(screen, (24, 53, 78), centre, 19)
+                pygame.draw.circle(screen, colour, centre, 13, width=4)
+                pygame.draw.circle(screen, (244, 255, 247), centre, 4)
             label = self.small_font.render(device.id.replace("-", " ").upper(), True, (226, 245, 237))
-            screen.blit(label, (centre[0]-label.get_width()//2, centre[1]+27))
-        pearl_x, pearl_y = (1050, 345) if puzzle.states["tidal-gravity-pearl"] else (700, 345)
-        px, py = camera.world_to_screen(pearl_x, pearl_y)
-        pearl = pygame.Rect(round(px-25), round(py-18), 50, 36)
-        pygame.draw.ellipse(screen, (29, 59, 75), pearl)
-        pygame.draw.ellipse(screen, (238, 203, 151), pearl.inflate(-12, -10), width=3)
-        if puzzle.states["tidal-vane"] == 1:
-            start = camera.world_to_screen(2940, 370)
-            end = camera.world_to_screen(3550, 370)
-            pygame.draw.line(screen, (119, 239, 223), (round(start[0]), round(start[1])),
-                             (round(end[0]), round(end[1])), 3)
+            screen.blit(label, (centre[0]-label.get_width()//2, centre[1]+29))
+        if puzzle.index == 3:
+            label = "VOID TIDE · PULL" if puzzle.phase_active else "VOID TIDE · STILL"
+            colour = (255, 191, 224) if puzzle.phase_active else (173, 206, 232)
+            phase = self.small_font.render(label, True, colour)
+            screen.blit(phase, (self.width//2-phase.get_width()//2, 128))
 
     def _draw_boss(self, screen: pygame.Surface, game: Game) -> None:
         if game.is_bonus:
@@ -1315,6 +1345,20 @@ class Renderer:
                 (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 22)),
             )
 
+        if game.is_bonus and boss.bonus:
+            if game.bonus_stage == 2:
+                for marker in boss.bonus.get("markers", ()):
+                    if marker.get("done"):
+                        continue
+                    mx, my = game.camera.world_to_screen(marker["x"], marker["y"])
+                    pygame.draw.circle(screen, (255, 215, 150), (round(mx), round(my)), 18, width=2)
+                    pygame.draw.circle(screen, (255, 244, 215), (round(mx), round(my)), 4)
+            elif game.bonus_stage == 3:
+                decoy = boss.bonus.get("decoy")
+                if decoy:
+                    dx, dy = game.camera.world_to_screen(decoy["x"], decoy["y"])
+                    pygame.draw.circle(screen, (207, 151, 244), (round(dx), round(dy)), 34, width=2)
+                    pygame.draw.circle(screen, (238, 215, 255), (round(dx), round(dy)), 7)
         bar_width = 250
         bar_height = 13
         bar_x = self.width - bar_width - 24
@@ -1379,7 +1423,7 @@ class Renderer:
         )
         control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   B: Echo 1   ESC: quit"
         if game.is_bonus:
-            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  B restart Echo 1  ESC quit"
+            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  B Echo 1  N Echo 2  M Echo 3  ESC quit"
         if game.world.number == 19:
             control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  R record/stop  T replay  ESC quit"
         elif game.world.number == 20:
@@ -1411,12 +1455,12 @@ class Renderer:
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
         title = self.font.render(
-            ("ECHO 1 — TIDAL CHORUS COMPLETE" if game.is_bonus else f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE"),
+            (f"ECHO {game.bonus_stage} — {game.world.world_name.upper()} COMPLETE" if game.is_bonus else f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE"),
             True,
             (239, 255, 244),
         )
         sub = self.small_font.render(
-            ("The Ascendant Warden has fallen. The first Echo is restored." if game.is_bonus else f"{game.world.name if hasattr(game.world, 'name') else game.world.world_name} objective complete."),
+            (f"{game.bonus_encounter.name} has fallen. Echo {game.bonus_stage} is restored." if game.is_bonus and game.bonus_encounter else f"{game.world.name if hasattr(game.world, 'name') else game.world.world_name} objective complete."),
             True,
             (191, 231, 221),
         )

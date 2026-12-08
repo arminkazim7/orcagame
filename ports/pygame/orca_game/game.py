@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
@@ -31,7 +32,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
-from .bonus_runtime import EchoEncounter, EchoTidalChorusPuzzle, create_echo_world
+from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 
 
 def _overlaps(
@@ -48,8 +49,8 @@ class Game:
         self.is_bonus = bonus_stage is not None
         self.bonus_stage = bonus_stage
         if self.is_bonus:
-            if bonus_stage != 1:
-                raise NotImplementedError("Only Echo 1 is enabled in this first playable runtime slice")
+            if bonus_stage not in (1, 2, 3):
+                raise NotImplementedError("Pygame currently enables Echo stages 1–3")
             self.world = create_echo_world(bonus_stage)
             level_number = self.world.number
         else:
@@ -62,7 +63,7 @@ class Game:
         self.input = InputState()
         self.physics = SwimPhysics()
         self.puzzle = (
-            EchoTidalChorusPuzzle() if self.is_bonus
+            EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
             else LevelTwoPuzzle() if level_number == 2
             else LevelThreePuzzle() if level_number == 3
@@ -88,7 +89,8 @@ class Game:
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.shade = NornsShadeSystem() if level_number == 19 else None
         # One shared encounter system owns all fifteen regular enemy types.
-        self.walkers = WalkerSystem(self.world, difficulty=difficulty)
+        walker_world = replace(self.world, number=bonus_stage * 3) if self.is_bonus else self.world
+        self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
         self.bosses = BossSystem()
         self.bonus_encounter: EchoEncounter | None = None
         self.boss_started = False
@@ -119,7 +121,7 @@ class Game:
         self.checkpoint: tuple[float, float] | None = None
 
         self.status_message = (
-            "Restore the Tidal Chorus, light the Coral Echo Prism and balance the gravity pearl."
+            f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
             if self.is_bonus
             else "Awaken all six reef devices to open the exit."
             if level_number == 1
@@ -297,7 +299,10 @@ class Game:
         self._start_boss_if_ready()
         if self.is_bonus:
             if self.bonus_encounter is not None:
-                for hit in self.bonus_encounter.update(dt, self.player, self.projectiles, self.world.width, self.world.height):
+                for hit in self.bonus_encounter.update(
+                    dt, self.player, self.projectiles, self.world.width, self.world.height,
+                    window_open=self.puzzle.is_boss_vulnerable(),
+                ):
                     self._take_damage(hit)
             boss_events = []
         else:
@@ -383,7 +388,7 @@ class Game:
         if self.player.x + self.player.width < arena_x:
             return
         if self.is_bonus:
-            self.bonus_encounter = EchoEncounter(self.boss_arena, self.difficulty)
+            self.bonus_encounter = EchoEncounter(self.bonus_stage, self.boss_arena, self.difficulty)
             name = self.bonus_encounter.name
         else:
             self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
@@ -417,7 +422,9 @@ class Game:
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (
-                    "The reef gate is awake. Swim to the exit."
+                    f"Echo {self.bonus_stage} route restored. Enter the empowered guardian arena."
+                    if self.is_bonus
+                    else "The reef gate is awake. Swim to the exit."
                     if self.world.number == 1
                     else "The garden lantern is lit. Swim to the exit."
                     if self.world.number == 2
