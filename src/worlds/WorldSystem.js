@@ -139,6 +139,7 @@ export class WorldSystem {
   /** Add (or remove, with null) the second player: { player, input, powerUps }. */
   setCoop(coop) {
     this.slots.length = 1;
+    this.breath.reset(1);
     if (coop) this.slots.push(this.#createSlot(coop.player, coop.input, coop.powerUps ?? null, 1));
     this.#refreshSlotCaches();
     if (this.level) this.alignCoop();
