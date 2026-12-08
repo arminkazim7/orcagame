@@ -149,7 +149,7 @@ class LevelSeventeenPuzzle:
             self.last_hint = "Western basalt baffle aligned." if self.states[key] == 2 else f"Western baffle orientation {self.states[key]}; align it to 2."
         elif key == "smoker-burst-valve":
             self.states[key] = not bool(self.states[key])
-            if self.states[key] and self.pressure_cooldown_seconds <= 0:
+            if self.states[key] and self.pressure_cooldown_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.35
             elif not self.states[key]:
                 self.pressure_warning_seconds = 0.0
@@ -235,10 +235,14 @@ class LevelSeventeenPuzzle:
         self.elapsed_phase_seconds = (self.elapsed_phase_seconds + step) % self.phase_period_seconds
         self.phase_active = self.elapsed_phase_seconds < self.phase_active_seconds
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
+        if self.pressure_cooldown_seconds <= 1e-9:
+            self.pressure_cooldown_seconds = 0.0
         if self.pressure_warning_seconds > 0:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
-            if self.pressure_warning_seconds == 0 and self.states["smoker-burst-valve"]:
-                self._fire_pressure_burst(player)
+            if self.pressure_warning_seconds <= 1e-9:
+                self.pressure_warning_seconds = 0.0
+                if self.states["smoker-burst-valve"]:
+                    self._fire_pressure_burst(player)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         # The three authored current corridors accelerate players directly.
@@ -257,7 +261,7 @@ class LevelSeventeenPuzzle:
                 and self.states["smoker-burst-valve"]
                 and self.core.x + 28 > 2440 and self.core.x - 28 < 2880
                 and self.core.y + 23 > 280 and self.core.y - 23 < 460):
-            self.core_vx = max(-220.0, min(220.0, self.core_vx + 105.0 * step))
+            self.core_vx = max(-360.0, min(360.0, self.core_vx + 105.0 * step))
 
         # The player can also shove the core while swimming into it from the left.
         if player and self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
