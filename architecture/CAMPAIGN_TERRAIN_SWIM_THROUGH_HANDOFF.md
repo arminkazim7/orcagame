@@ -57,3 +57,11 @@ This change removes the static raised platforms authored for jump-and-run traver
 - temporary platforms created by puzzle mechanics;
 - solid puzzle gates and other authored collision objects;
 - decorations, hazards, puzzle devices, enemies or bosses.
+
+
+## Follow-up: remove Docker and Fly.io deployment files
+
+- Date: 2026-12-08
+- Deleted root-level `Dockerfile` and `fly.toml` from `main` at the user's request.
+- This removes the repository's Docker image build recipe and Fly.io app/deployment configuration. It does not remove application source code or the existing `deploy/nginx.conf` file.
+- Verification: both file-deletion operations were accepted by GitHub. No application tests or build were run because this change only removes deployment configuration.
