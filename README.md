@@ -131,7 +131,7 @@ Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage gu
 | 6 | **Pressure King** — Hadal Sovereign | **Pressure wake:** read the mine placements, then swim through the gaps between sequential vertical pressure columns. Attack during the exhaustion window after the sequence; phase two detonates from both ends inward. |
 | 7 | **Ragnarök** — Frost Jötunn | **Rune sequence:** shoot the three illuminated runes in their displayed order to expose the heart. A wrong shot or timeout triggers a counterattack and resets the sequence; phase two uses a longer, faster sequence. |
 
-### Gravity-well challenges
+#### Gravity-well objectives
 
 Each Echo Trial has one dedicated rune anchor and one marked puzzle object. Interact with the anchor to cycle **○ dormant**, **+ attract**, and **− repel**. Match the stage's required polarity and complete its progression prerequisite before expecting the field to move its target. The field affects only its assigned puzzle object, not the player or enemies. Guide the object to its linked cradle and let it settle.
 
