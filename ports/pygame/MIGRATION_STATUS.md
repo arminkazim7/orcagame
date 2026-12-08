@@ -48,7 +48,8 @@
 
 ## Not yet ported
 
-- [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.\n- [ ] Complete Level 10–15 end-to-end playthroughs and source-parity reviews.
+- [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.
+- [ ] Complete Level 10–15 end-to-end playthroughs and source-parity reviews.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Four remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
