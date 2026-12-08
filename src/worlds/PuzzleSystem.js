@@ -682,7 +682,8 @@ export class PuzzleSystem {
       throw new TypeError('Invalid Norn shade interaction definition');
     }
     this.shadeDeviceIds = new Set(shadeDeviceIds);
-    if (this.devices.some(item => item.shootable === true && (
+    if (this.devices.some(item => item.shadeInteractable != null && typeof item.shadeInteractable !== 'boolean') ||
+        this.devices.some(item => item.shootable === true && (
       item.type !== 'activate' || item.pushable || item.external ||
       !Number.isFinite(item.shootRadius ?? 28) || (item.shootRadius ?? 28) < 12 || (item.shootRadius ?? 28) > 80 ||
       (item.temporaryMs != null && (!Number.isFinite(item.temporaryMs) || item.temporaryMs < 500 || item.temporaryMs > 30000))
@@ -1686,19 +1687,18 @@ export class PuzzleSystem {
       return;
     }
     const previousState = this.states.get(item.id);
+    const order = this.config.sequence ?? [];
+    if (order.includes(item.id) && item.id !== order[this.sequenceProgress]) {
+      this.sequenceProgress = 0;
+      for (const id of order) this.states.set(id, false);
+      this.events?.emit?.('puzzle.sequenceReset', { puzzleId: this.config.id, deviceId: item.id });
+      return;
+    }
     const actorIndex = actors.find(actor => actor?.player === player)?.index ?? 0;
     this.events?.emit?.('puzzle.deviceInteracted', {
       puzzleId: this.config.id, deviceId: item.id, playerIndex: actorIndex
     });
-    const order = this.config.sequence ?? [];
     if (order.includes(item.id)) {
-      const expected = order[this.sequenceProgress];
-      if (item.id !== expected) {
-        this.sequenceProgress = 0;
-        for (const id of order) this.states.set(id, false);
-        this.events?.emit?.('puzzle.sequenceReset', { puzzleId: this.config.id, deviceId: item.id });
-        return;
-      }
       this.sequenceProgress += 1;
       this.states.set(item.id, true);
     } else if (item.type === 'toggle') this.states.set(item.id, !this.states.get(item.id));
@@ -1722,10 +1722,13 @@ export class PuzzleSystem {
         this.#unmetRequirement(item) || (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0))) {
       return false;
     }
+    const order = this.config.sequence ?? [];
+    if (order.includes(deviceId) && order[this.sequenceProgress] !== deviceId) return false;
     const position = this.#position(item);
     const radius = this.config.interactionRadius ?? 112;
     const actorX = actor.x + actor.width / 2, actorY = actor.y + actor.height / 2;
     if (Math.hypot(position.x - actorX, position.y - actorY) > radius) return false;
+    if (order.includes(deviceId)) this.sequenceProgress += 1;
     this.states.set(deviceId, true);
     item.pulseMs = 1250;
     this.events?.emit?.('puzzle.deviceChanged', {
