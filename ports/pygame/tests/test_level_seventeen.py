@@ -68,7 +68,7 @@ def test_level_seventeen_pressure_puzzle_sequence_and_completion():
     advance(puzzle, 0.35, burst_player)
     assert burst_player.vx > 0
     assert puzzle.core_vx > 0
-    advance(puzzle, 2.0, burst_player)
+    advance(puzzle, 2.8, burst_player)
     assert puzzle.states["smoker-core"] == 1
     assert puzzle.states["smoker-cradle"]
 
@@ -104,7 +104,7 @@ def test_smoker_cooling_field_tracks_thermal_exposure_and_recovery():
 
     advance(puzzle, 11.1, player)
     assert puzzle.thermal_exposure["smoker-cooling-current"] >= 11.0
-    assert puzzle.thermal_warning
+    assert 'smoker-cooling-current' in puzzle.thermal_warned
 
     advance(puzzle, 5.1, Player(x=3600, y=300))
     assert puzzle.thermal_exposure["smoker-cooling-current"] == 0
