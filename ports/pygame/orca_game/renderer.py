@@ -16,6 +16,7 @@ from .level_eighteen import PRESSURE_DOMES
 from .level_seven import ECHO_SURFACES
 from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 from .level_nine import LEVEL_NINE_ECHO_SURFACES
+from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES, FJORD_GRAVITY_FIELD, SHADE_MEMORY_PLATE
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -66,6 +67,7 @@ class Renderer:
         self._draw_pressure_domes(screen, game)
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
+        self._draw_norns_shade(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
@@ -437,6 +439,50 @@ class Renderer:
             ox, oy, _radius = puzzle.playback_wave
             px, py = game.camera.world_to_screen(ox, oy)
             pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), 42, width=2)
+
+    def _draw_norns_shade(self, screen: pygame.Surface, game: Game) -> None:
+        """Render Level 19's sonar returns, gravity rune field and translucent shade."""
+        if game.world.number != 19:
+            return
+        puzzle = game.puzzle
+        camera = game.camera
+        material_colours = {
+            "stone": (174, 190, 213), "crystal": (182, 222, 255),
+            "soft": (197, 165, 211), "absorbing": (105, 117, 145),
+        }
+        signatures = {"stone": "SHARP", "crystal": "FACETED", "soft": "MUFFLED", "absorbing": "DAMPED"}
+        for surface in LEVEL_NINETEEN_ECHO_SURFACES:
+            if surface.id not in puzzle.revealed_surfaces:
+                continue
+            sx, sy = camera.world_to_screen(surface.x, surface.y)
+            rect = pygame.Rect(round(sx), round(sy), round(surface.width), round(surface.height))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            colour = material_colours[surface.material]
+            pygame.draw.rect(screen, (14, 30, 55), rect, border_radius=6)
+            pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            label = self.small_font.render(signatures[surface.material], True, (233, 244, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 19))
+
+        polarity = int(puzzle.states["fjord-gravity-anchor"])
+        if puzzle.states["tide-rune"] and polarity in (1, 2):
+            gx, gy, radius, _strength, _stop = FJORD_GRAVITY_FIELD
+            sx, sy = camera.world_to_screen(gx, gy)
+            colour = (120, 213, 255) if polarity == 1 else (255, 183, 142)
+            pygame.draw.circle(screen, colour, (round(sx), round(sy)), round(radius), width=1)
+            pygame.draw.circle(screen, colour, (round(sx), round(sy)), 18, width=3)
+
+        actor = game.shade.actor if game.shade is not None else None
+        if actor is not None:
+            sx, sy = camera.world_to_screen(float(actor["x"]), float(actor["y"]))
+            rect = pygame.Rect(round(sx), round(sy), round(float(actor["width"])), round(float(actor["height"])))
+            layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+            pygame.draw.ellipse(layer, (174, 196, 255, 82), layer.get_rect())
+            pygame.draw.ellipse(layer, (225, 235, 255, 190), layer.get_rect(), width=2)
+            pygame.draw.ellipse(layer, (231, 238, 255, 100), layer.get_rect().inflate(-12, -10), width=1)
+            screen.blit(layer, rect.topleft)
+            label = self.small_font.render("NORN'S SHADE", True, (224, 234, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 18))
 
     def _draw_vent_echoes(self, screen: pygame.Surface, game: Game) -> None:
         """Render Level 8 sonar surfaces once the player has revealed them."""
