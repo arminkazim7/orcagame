@@ -315,3 +315,41 @@ class LevelTwoPuzzle:
             player.current_flow_x = current.vx
             player.current_flow_y = current.vy
             player.current_surf_multiplier = current.surf_multiplier
+
+
+class NoPuzzle:
+    """Neutral puzzle adapter for a boss-only level with no device objectives."""
+
+    def __init__(self) -> None:
+        self.devices: tuple[PuzzleDevice, ...] = ()
+        self.nearby: PuzzleDevice | None = None
+        self.last_hint = ""
+
+    @property
+    def completed(self) -> bool:
+        return True
+
+    @property
+    def progress(self) -> tuple[int, int]:
+        return (0, 0)
+
+    def update(self, delta_time: float) -> None:
+        del delta_time
+
+    def nearest(self, player: Player) -> None:
+        del player
+        self.nearby = None
+        return None
+
+    def interact(self, player: Player) -> str:
+        del player
+        self.last_hint = "There are no reef devices in this guardian arena."
+        return self.last_hint
+
+    def update_currents(self, player: Player) -> None:
+        player.current_flow_x = 0.0
+        player.current_flow_y = 0.0
+        player.current_surf_multiplier = 1.0
+
+    def activate_seedshot_bud(self) -> bool:
+        return False
