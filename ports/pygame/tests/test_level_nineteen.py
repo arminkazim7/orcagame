@@ -52,13 +52,12 @@ def test_level_nineteen_matches_authored_rune_fjords_layout():
 def test_three_fjord_runes_are_ordered_and_gate_prism_complete_the_route():
     puzzle = LevelNineteenPuzzle()
 
-    puzzle.interact(at(700, 335))
-    assert puzzle.states["shore-rune"] is True
-
     blocked = puzzle.interact(at(2150, 335))
     assert "shore rune" in blocked
     assert puzzle.states["tide-rune"] is False
 
+    puzzle.interact(at(700, 335))
+    assert puzzle.states["shore-rune"] is True
     puzzle.interact(at(2150, 335))
     assert puzzle.states["tide-rune"] is True
     assert puzzle.states["fjord-prism"] is False
