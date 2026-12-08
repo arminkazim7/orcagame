@@ -13,7 +13,8 @@ The Python build has **seven playable campaign stages** across the first three w
 | F3 | Coral Coast — Dive 3 | Restore the four reef hearts and defeat Coral Warden |
 | F4 | Sunken Ruins — Dive 1 | Seat the iron relic and align three mirror/receiver paths |
 | F5 | Sunken Ruins — Dive 2 | Open the sluices, route currents and power the archive lift |
-| F6 | Sunken Ruins — Dive 3 | Move the magnetic core between cradles, focus the prism and defeat Ruin Colossus |\n| F7 | Deep Sea Trench — Echo Caverns | Reveal and activate three echo beacons; the acoustic memory chamber is an optional secret |
+| F6 | Sunken Ruins — Dive 3 | Move the magnetic core between cradles, focus the prism and defeat Ruin Colossus |
+| F7 | Deep Sea Trench — Echo Caverns | Reveal and activate three echo beacons; the acoustic memory chamber is an optional secret |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -34,7 +35,8 @@ This remains an incremental port, not a feature-complete replacement.
 - Coral Warden and Ruin Colossus have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Coral Warden has a 2.2-second sonar weakness window; Ruin Colossus has a 1.8-second sonar weakness window.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
 - Level 5 includes reservoir and west-current sluices, three-state magnetic polarity, a gated iron relic/cradle, east waterwheel sluice, a two-step archive weight/pressure cradle and four current regions.
-- Level 6 includes the sanctuary weight/pressure plate, attractor and repeller controls, a magnetic core with west/east cradle stops, the observatory mirror/prism path, two pressure valves and two current regions.\n- Level 7 adds the authored Echo Caverns layout, three sonar-revealed beacons, a resonant crystal relay, and an optional acoustic-memory console. Q records up to four sonar origins inside the chamber; E at the console replays them, and sufficiently separated stone/hollow returns reveal a temporary optional cache.
+- Level 6 includes the sanctuary weight/pressure plate, attractor and repeller controls, a magnetic core with west/east cradle stops, the observatory mirror/prism path, two pressure valves and two current regions.
+- Level 7 adds the authored Echo Caverns layout, three sonar-revealed beacons, a resonant crystal relay, and an optional acoustic-memory console. Q records up to four sonar origins inside the chamber; E at the console replays them, and sufficiently separated stone/hollow returns reveal a temporary optional cache.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
@@ -50,7 +52,7 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 - The other five campaign guardian stage integrations.
 - Seven empowered Echo boss rule engines and their encounters.
 - The Primordial Convergence finale.
-- Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, companions, acoustic memory, shades and Tide Trials).
+- Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, companions beyond the Level 7 chamber slice, shades and Tide Trials).
 - Local two-player co-op.
 - Complete score/progression/unlock manager and campaign completion persistence.
 - Validated save/load and migration of the existing save format.
@@ -96,7 +98,9 @@ Controls:
 | Coral Coast — Dive 3 | F3 |
 | Sunken Ruins — Dive 1 | F4 |
 | Sunken Ruins — Dive 2 | F5 |
-| Sunken Ruins — Dive 3 | F6 |\n| Deep Sea Trench — Echo Caverns | F7 |\n| Deep Sea Trench — Echo Caverns | F7 |
+| Sunken Ruins — Dive 3 | F6 |
+| Deep Sea Trench — Echo Caverns | F7 |
+| Deep Sea Trench — Echo Caverns | F7 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
