@@ -44,6 +44,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 8 adds the authored Deep Sea Trench layout, four-device Vent Labyrinth objective, three conditional currents, Q-triggered sonar material returns and revealed surface rendering. Press F8 to play.
 - Level 9 adds the authored Rift Below layout, three-anchor objective, sonar-revealed hidden anchor, resonant-crystal relay, material-tagged echo surfaces and Abyss Emperor encounter. Press F9 to play.
 - Level 10 adds the Tangled Forest objective: wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, and command the kelp sprite through follow → wait → assist to open the heart root gate. Growing kelp can entangle the player; root anchors hold while E is pressed and launch on release. Press F10 to play.
+- Level 11 adds Spore Gardens: ring the amber, teal and violet bells in order, align the crosswind fan, fold back the Mooncap Frond, then command the spore sprite to assist the central bloom. The optional garden lure attracts the glowfish school along its authored route; the crosswind moves the school and sprite as a weighted group. A hold/release anchor provides a launch through the current. Press F11 to play.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
@@ -54,12 +55,12 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 ## What is not ported yet
 
-- Complete Level 8–10 end-to-end acceptance and source-parity review, then continue with levels 11–21.
+- Complete Level 8–11 end-to-end acceptance and source-parity review, then continue with levels 12–21.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.
 - The Primordial Convergence finale.
-- Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, companions beyond the Level 7 chamber slice, shades and Tide Trials).
+- Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, additional companion systems beyond the Level 7, 10 and 11 ports, shades and Tide Trials).
 - Local two-player co-op.
 - Complete score/progression/unlock manager and campaign completion persistence.
 - Validated save/load and migration of the existing save format.
