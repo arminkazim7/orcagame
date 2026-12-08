@@ -702,7 +702,7 @@ class Renderer:
             elif device.id in ("shore-rune", "tide-rune", "sky-rune"):
                 rune = (round(x), round(y))
                 pygame.draw.circle(screen, (20, 42, 66), rune, 27)
-                pygame.draw.polygon(screen, colour if active else (115, 145, 171), [
+                pygame.draw.polygon(screen, active_colours.get(device.id, (200, 220, 245)) if active else (115, 145, 171), [
                     (rune[0], rune[1] - 22), (rune[0] + 18, rune[1]),
                     (rune[0], rune[1] + 22), (rune[0] - 18, rune[1]),
                 ], width=4)
@@ -1244,14 +1244,13 @@ class Renderer:
             True,
             (225, 242, 229),
         )
-        controls = self.small_font.render(
-            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit",
-            True,
-            (207, 236, 235),
-        )
+        control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit"
+        if game.world.number == 19:
+            control_text += "   R: record/stop shade   T: replay shade"
+        controls = self.small_font.render(control_text, True, (207, 236, 235))
         solved, total = game.puzzle.progress
         status = self.small_font.render(
-            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else "") + (f"   Pressure: {round(game.pressure_depth.exposure)}%" if game.pressure_depth is not None else ""),
+            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else "") + (f"   Pressure: {round(game.pressure_depth.exposure)}%" if game.pressure_depth is not None else "") + (f"   Shade: {game.shade.mode.upper()}" if game.shade is not None else ""),
             True,
             (255, 235, 190),
         )
