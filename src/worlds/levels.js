@@ -192,6 +192,7 @@ export function createBonusLevel(index) {
     name: source.world.name + ' — Echo ' + n,
     puzzle: structuredClone(BONUS_PUZZLE_LEVELS[n]),
     breathZone: null, // W-5 is authored for the main Arctic campaign route only.
+    pressureZone: null, // W-6 is authored for the main Hadal campaign route only.
     collectibles: source.collectibles.filter(item => item.type !== 'badge').map(item => ({...item,id:'bonus-' + n + '-' + item.id})),
     hazards: source.hazards.map((item,i) => ({...item,id:'bonus-' + n + '-' + item.id,x:item.x+(i%2===0?180:0)})),
     platforms: source.platforms.map((item,i) => ({...item,y:item.oneWay?Math.max(300,item.y+(i%2?12:-10)):item.y})),
