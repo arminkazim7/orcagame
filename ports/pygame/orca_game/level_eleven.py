@@ -228,6 +228,10 @@ class LevelElevenPuzzle:
         return GLOWFISH_ROUTE[-1]
 
     def update_school(self, dt: float) -> None:
+        min_x, max_x, min_y, max_y = self.school_bounds
+        if not (min_x <= self.school_x <= max_x and min_y <= self.school_y <= max_y):
+            self.school_x, self.school_y = self.school_recovery
+            self.school_lure_satisfied = False
         target = None
         if self.states["glowfish-lure"] and not self.school_lure_satisfied:
             lure_distance = math.hypot(1180 - self.school_x, 250 - self.school_y)
@@ -349,6 +353,8 @@ class LevelElevenPuzzle:
                 continue
             if not (bounds[0] <= proposed[0] <= bounds[1] and bounds[2] <= proposed[1] <= bounds[3]):
                 proposed = recovery
+                if name == "school":
+                    self.school_lure_satisfied = False
             if name == "school":
                 self.school_x, self.school_y = proposed
             else:
