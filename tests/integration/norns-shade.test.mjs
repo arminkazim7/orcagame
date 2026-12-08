@@ -63,3 +63,24 @@ test('shade replay rejects unapproved devices, unmet prerequisites and out-of-ra
   assert.equal(puzzle.interactFromShade('approved-switch', swimmer(280, 90)), true);
   assert.equal(puzzle.states.get('approved-switch'), true);
 });
+
+test('normal player interactions emit the device ID needed for bounded trace recording', () => {
+  const emitted = [];
+  const events = { emit(type, payload) { emitted.push({ type, payload }); } };
+  const puzzle = new PuzzleSystem(events);
+  puzzle.start({
+    id: 'norns-shade-recording-test',
+    devices: [
+      { id: 'memory-sigil', type: 'activate', x: 100, y: 100, shadeInteractable: true }
+    ],
+    shade: { deviceIds: ['memory-sigil'] },
+    required: [{ deviceId: 'memory-sigil', value: true }]
+  });
+  const input = { interact: true, isDown(action) { return action === 'interact' && this.interact; } };
+  puzzle.update(0.05, [{ index: 1, player: swimmer(80), input }]);
+  const interaction = emitted.find(item => item.type === 'puzzle.deviceInteracted');
+  assert.deepEqual(interaction?.payload, {
+    puzzleId: 'norns-shade-recording-test', deviceId: 'memory-sigil', playerIndex: 1
+  });
+  assert.equal(puzzle.states.get('memory-sigil'), true);
+});
