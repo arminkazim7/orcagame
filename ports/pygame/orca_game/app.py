@@ -65,6 +65,14 @@ async def main() -> None:
                     game = Game(bonus_stage=2)
                 elif event.key == pygame.K_m:
                     game = Game(bonus_stage=3)
+                elif event.key == pygame.K_g:
+                    game = Game(bonus_stage=4)
+                elif event.key == pygame.K_h:
+                    game = Game(bonus_stage=5)
+                elif event.key == pygame.K_j:
+                    game = Game(bonus_stage=6)
+                elif event.key == pygame.K_k:
+                    game = Game(bonus_stage=7)
                 elif event.key == pygame.K_r:
                     game.toggle_shade_recording()
                 elif event.key == pygame.K_t:

@@ -1318,6 +1318,11 @@ class Renderer:
             colour = (255, 191, 224) if puzzle.phase_active else (173, 206, 232)
             phase = self.small_font.render(label, True, colour)
             screen.blit(phase, (self.width//2-phase.get_width()//2, 128))
+        elif puzzle.index == 6:
+            label = "PRESSURE PULSE · SURGE" if puzzle.phase_active else "PRESSURE PULSE · SETTLE"
+            colour = (126, 255, 226) if puzzle.phase_active else (173, 206, 232)
+            phase = self.small_font.render(label, True, colour)
+            screen.blit(phase, (self.width//2-phase.get_width()//2, 128))
 
     def _draw_boss(self, screen: pygame.Surface, game: Game) -> None:
         if game.is_bonus:
@@ -1359,6 +1364,46 @@ class Renderer:
                     dx, dy = game.camera.world_to_screen(decoy["x"], decoy["y"])
                     pygame.draw.circle(screen, (207, 151, 244), (round(dx), round(dy)), 34, width=2)
                     pygame.draw.circle(screen, (238, 215, 255), (round(dx), round(dy)), 7)
+            elif game.bonus_stage == 4:
+                for pod in boss.bonus.get("pods", ()):
+                    px, py = game.camera.world_to_screen(pod["x"], pod["y"])
+                    centre = (round(px), round(py))
+                    pygame.draw.circle(screen, (37, 73, 52), centre, 22)
+                    pygame.draw.circle(screen, (181, 244, 123), centre, 18, width=3)
+                    pygame.draw.circle(screen, (244, 255, 203), centre, 5)
+                    hp = self.small_font.render(str(pod["hp"]), True, (255, 255, 226))
+                    screen.blit(hp, (centre[0]-hp.get_width()//2, centre[1]-hp.get_height()//2))
+            elif game.bonus_stage == 5:
+                angle = float(boss.bonus.get("angle", -math.pi / 2))
+                cx, cy = game.camera.world_to_screen(boss.x + boss.w / 2, boss.y + boss.h / 2)
+                end = (round(cx + math.cos(angle) * 92), round(cy + math.sin(angle) * 92))
+                pygame.draw.line(screen, (190, 242, 255), (round(cx), round(cy)), end, 8)
+                pygame.draw.circle(screen, (236, 252, 255), end, 10)
+                if boss.bonus.get("flash", 0) > 0:
+                    pygame.draw.circle(screen, (230, 250, 255), (round(cx), round(cy)), 74, width=3)
+            elif game.bonus_stage == 6:
+                for mine in boss.bonus.get("mines", ()):
+                    if mine.get("gone"):
+                        continue
+                    mx, my = game.camera.world_to_screen(mine["x"], mine["y"])
+                    pygame.draw.circle(screen, (22, 57, 72), (round(mx), round(my)), 12)
+                    pygame.draw.circle(screen, (102, 255, 227), (round(mx), round(my)), 9, width=3)
+                    pygame.draw.line(screen, (198, 255, 243), (round(mx-5), round(my)), (round(mx+5), round(my)), 2)
+            elif game.bonus_stage == 7:
+                state = boss.bonus
+                sequence = state.get("seq", ())
+                expected = sequence[state.get("prog", 0)] if state.get("mode") == "input" and state.get("prog", 0) < len(sequence) else None
+                shown = sequence[min(len(sequence)-1, int(state.get("timer", 0) / 0.8))] if state.get("mode") == "show" and sequence else None
+                for index, rune in enumerate(state.get("runes", ())):
+                    rx, ry = game.camera.world_to_screen(rune["x"], rune["y"])
+                    centre = (round(rx), round(ry))
+                    colour = (255, 246, 205) if rune.get("flash", 0) > 0 else (196, 173, 255)
+                    pygame.draw.circle(screen, (31, 39, 77), centre, 25)
+                    pygame.draw.circle(screen, colour, centre, 21, width=4)
+                    if index == expected or index == shown:
+                        pygame.draw.circle(screen, (255, 221, 130), centre, 30, width=3)
+                    glyph = self.font.render(str(index + 1), True, (246, 245, 255))
+                    screen.blit(glyph, (centre[0]-glyph.get_width()//2, centre[1]-glyph.get_height()//2))
         bar_width = 250
         bar_height = 13
         bar_x = self.width - bar_width - 24
@@ -1423,7 +1468,7 @@ class Renderer:
         )
         control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   B: Echo 1   ESC: quit"
         if game.is_bonus:
-            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  B Echo 1  N Echo 2  M Echo 3  ESC quit"
+            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  B/N/M Echo 1–3  G/H/J/K Echo 4–7  ESC quit"
         if game.world.number == 19:
             control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  R record/stop  T replay  ESC quit"
         elif game.world.number == 20:

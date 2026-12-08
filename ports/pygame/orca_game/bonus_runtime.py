@@ -164,7 +164,13 @@ class EchoPuzzle:
             period = float(phase["periodMs"]) / 1000
             active = float(phase["activeMs"]) / 1000
             self.phase_active = (self.elapsed + float(phase.get("offsetMs", 0)) / 1000) % period < active
-            self.boss_window = self.phase_active and self.states.get("void-heart-anchor", False)
+            # Echo 3 uses a separate void-heart anchor to open the Emperor's veil.
+            # Echo 6's Pressure King owns its own SURGE/exhaustion vulnerability cycle;
+            # the puzzle phase only drives the authored current corridor.
+            self.boss_window = (
+                self.phase_active and bool(self.states.get("void-heart-anchor", False))
+                if self.index == 3 else True
+            )
         else:
             self.phase_active = False
             self.boss_window = True
@@ -242,12 +248,19 @@ class EchoPuzzle:
             return False
         # The source light network only reaches its receiver after every authored
         # mirror is in the matching orientation; seedshots cannot bypass that route.
-        for mirror in self.definition.get("lightNetwork", {}).get("mirrors", ()):
+        network = self.definition.get("lightNetwork", {})
+        mirrors = network.get("mirrors", ())
+        receivers = network.get("receivers", ())
+        receiver_index = next((i for i, item in enumerate(receivers) if item["id"] == receiver.id), 0)
+        # Each successive prism is fed by the corresponding prefix of the authored
+        # mirror route. Requiring every downstream mirror here deadlocks staged routes
+        # whose later mirrors are themselves gated by an earlier prism.
+        for mirror in mirrors[:receiver_index + 1]:
             mirror_device = next((item for item in self.definition["devices"]
                                   if item["id"] == mirror["deviceId"]), None)
             target = int(mirror_device.get("target", 0)) if mirror_device else 0
             if int(self.states.get(mirror["deviceId"], -1)) != target:
-                self.last_hint = "Align the light-network mirror before charging the prism."
+                self.last_hint = "Align the light-network mirror before charging this prism."
                 return True
         self.states[receiver.id] = True
         self._refresh_plates()
@@ -288,7 +301,8 @@ class EchoEncounter:
     def update(self, dt: float, player: Player, shots: list[Projectile], world_width: float, world_height: float, *, window_open: bool = True) -> list[str]:
         emitted: list[str] = []
         player_shots = [
-            {"x": p.x, "y": p.y, "radius": p.radius, "damage": p.damage, "consumed": not p.alive}
+            {"x": p.x, "y": p.y, "vx": p.vx, "vy": p.vy,
+             "radius": p.radius, "damage": p.damage, "consumed": not p.alive}
             for p in shots if p.alive
         ]
 
