@@ -26,7 +26,7 @@ Each recording keeps the original player slot, origin, sonar range, record time 
 
 Playback copies the recording list before running. It creates expanding origin wavefronts and reuses the existing echo-trace renderer with a replay treatment. The playback path does not call live sonar propagation and cannot activate receivers, damage actors or emit a new live sonar pulse. Replayed pulses emit their own acoustic-memory events. The composition root uses the existing synthesized call-response cue and panned sonar pings; pings respect the Sound Radar setting and normal sound-effects mute state.
 
-When playback finishes, the solution checks that all required surface IDs were captured, the minimum number of pulses exists, and the number of sufficiently separated origins meets the authored threshold. Success briefly reveals the authored cache. The player must still interact with the cache; replay itself never activates it.
+When playback finishes, the solution checks that all required surface IDs were captured, the minimum number of pulses exists, and the number of sufficiently separated origins meets the authored threshold. Success briefly reveals the authored cache. The player must still interact with the cache; replay itself never activates it. The revealed optional memory-locked cache remains interactable even after the required three-beacon puzzle is complete.
 
 ## Level 7 authoring
 
