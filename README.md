@@ -222,12 +222,13 @@ Automated Node tests live in `tests/`; interactive browser harnesses are grouped
 
 ### Repository guide
 
-- `src/` — integrated game runtime and production source
-- `tests/` — automated tests for the integrated project
-- `index.html` — browser game entry point; `tests/manual/` — interactive browser test harnesses
-- `docs/` — player-facing module, API and level-design documentation
-- `architecture/` — shared contracts and integration status
+- `index.html` — browser game entry point
+- `src/` — integrated game runtime, production source and build scripts
+- `tests/` — automated Node tests and interactive browser harnesses under `tests/manual/`
+- `project/` — project scope, acceptance checklist, agent rules, repository structure and verification plan
+- `architecture/` — technical contracts (`INTERFACES.md`), integration state (`INTEGRATION_STATUS.md`) and technical design decisions
+- `architecture/handoffs/` — resumable feature and specialist handoffs, including the handoff template
+- `docs/` — player guide, API references, feature notes and level-design documentation
 - `agents/` — original specialist work briefs, retained as historical planning material
-- `project/` — project-wide rules and acceptance checklist
 
-The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not authoritative current status. Use `architecture/INTEGRATION_STATUS.md`, the source code and the latest CI run for current integration state. Keep documentation aligned with implementation and tests.
+Keep project planning and acceptance criteria in `project/`; keep technical architecture and integration contracts in `architecture/`. Use the latest relevant handoff in `architecture/handoffs/` to resume work, and use `architecture/INTEGRATION_STATUS.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
