@@ -417,6 +417,7 @@ class Game:
                     else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
                     else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
                     else "The Black Smoker Fields are stabilized. Swim to the exit." if self.world.number == 17
+                    else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
