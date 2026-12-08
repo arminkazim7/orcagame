@@ -12,6 +12,7 @@ test('Level 19 authors an optional shade plate, safe cache switch and allowliste
   assert.deepEqual(puzzle.config.shade.deviceIds, ['shade-memory-sigil']);
   assert.equal(puzzle.deviceById.get('shade-memory-plate').acceptShade, true);
   assert.equal(puzzle.deviceById.get('shade-memory-plate').acceptPlayer, false);
+  assert.equal(puzzle.deviceById.get('shade-memory-plate').acceptPushable, false);
   assert.equal(puzzle.config.required.some(item => item.deviceId.startsWith('shade-')), false);
 });
 
