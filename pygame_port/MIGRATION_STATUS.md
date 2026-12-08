@@ -16,7 +16,10 @@
 - [x] Lead camera and world-edge clamping.
 - [x] Fixed 1/60-second simulation substeps matching the current JavaScript runtime.
 - [x] Authored static geometry for Coral Coast — Dive 1: platforms, hazards, decorations, enemy spawn coordinates, pickups and exit.
-- [x] Original Orca classic SVG sprite sheet copied into the Python app and wired to idle/swim/up/down/attack/hurt rows.
+- [x] Original Orca classic SVG sprite sheet copied into the Python app and wired to idle/swim/up/down/attack/hurt/victory rows.
+- [x] Original Raccoon, Octopus and Fox classic SVG sprite sheets copied into the Python app with their authored idle/swim/jump/fall/attack/hurt rows.
+- [x] Shared lazy-loading character sprite renderer, frame scaling cache, facing flip, hurt blink and one-hit shield overlay.
+- [x] Keyboard character selection (1 Orca, 2 Raccoon, 3 Octopus, 4 Fox); all four use their actual authored artwork rather than a procedural body fallback.
 - [x] Original reef-walker SVG sprite sheet copied into the Python app and wired to move/hurt animation rows.
 - [x] Explicit asset-load failure feedback; no generic procedural Orca or walker replacement.
 - [x] Four Level 1 reef walkers spawn at the source-authored points and use the source's easy-mode speed and patrol bounds.
@@ -39,7 +42,7 @@
 - [ ] Other 14 regular enemy types and their special movement/attack state machines.
 - [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence.
 - [ ] Remaining advanced puzzle and environmental runtimes (light beams, pressure domes, bioluminescence, breath survival, gravity, companions, shades, tide trials and other systems).
-- [ ] Raccoon, Octopus and Fox playable characters, sprite sheets and palette selection.
+- [ ] Character-specific physics/stats, full character-selection menu and all five colour palette variants.
 - [ ] Local co-op with two players.
 - [ ] Full score/progression/unlock manager and campaign completion persistence.
 - [ ] Validated save/load and migration of the existing save format.
@@ -49,7 +52,7 @@
 
 ## Verification record
 
-- Tests have been added to `pygame_port/tests/`.
+- Tests have been added to `pygame_port/tests/`, including sheet-structure checks for each playable character and tests for character selection / animation-row selection.
 - **The current committed pytest suite has not been run directly from this branch.**
 - The earlier 20-check temporary harness result covered the first migration slice only; it is not evidence that the new sprite, puzzle, walker and gameplay code has passed.
 - Desktop Pygame startup, SVG rasterization, visual playtesting, Pygbag build and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
