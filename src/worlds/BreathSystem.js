@@ -20,10 +20,13 @@ const finite = value => Number.isFinite(value);
 function validateConfig(config) {
   if (!config || !Array.isArray(config.holes) || config.holes.length < 1 ||
       config.holes.length > 32) throw new TypeError('Invalid breath survival zone configuration');
+  const bounds = validateSurvivalBounds(config.bounds, 'breath survival zone');
   const ids = new Set();
   for (const hole of config.holes) {
     if (!hole || typeof hole.id !== 'string' || !hole.id || ids.has(hole.id) ||
-        ![hole.x, hole.y, hole.w, hole.h].every(finite) || hole.w <= 0 || hole.h <= 0) {
+        ![hole.x, hole.y, hole.w, hole.h].every(finite) || hole.w <= 0 || hole.h <= 0 ||
+        hole.x < bounds.x || hole.y < bounds.y ||
+        hole.x + hole.w > bounds.x + bounds.w || hole.y + hole.h > bounds.y + bounds.h) {
       throw new TypeError('Invalid breathing-hole definition');
     }
     ids.add(hole.id);
@@ -36,7 +39,7 @@ function validateConfig(config) {
     settings.graceMs < 1000 || settings.damageIntervalMs < 1000) {
     throw new TypeError('Invalid breath survival settings');
   }
-  return { bounds: validateSurvivalBounds(config.bounds, 'breath survival zone'), holes: config.holes.map(hole => ({ ...hole })),
+  return { bounds, holes: config.holes.map(hole => ({ ...hole })),
     settings, label: String(config.label ?? 'UNDER-ICE AIR ZONE').slice(0, 60) };
 }
 
@@ -142,7 +145,13 @@ export class BreathSystem {
           state.graceRemainingMs < 0 || state.graceRemainingMs > this.config.settings.graceMs ||
           !finite(state.damageCooldownMs) || state.damageCooldownMs < 0 ||
           state.damageCooldownMs > this.config.settings.damageIntervalMs ||
-          typeof state.warning !== 'boolean') throw new TypeError('Invalid breath survival player state');
+          typeof state.warning !== 'boolean' ||
+          state.warning !== (state.air > 0 && state.air <= this.config.settings.warningAt) ||
+          (state.air > 0 && (state.graceRemainingMs > 0 || state.damageCooldownMs > 0)) ||
+          (state.graceRemainingMs > 0 && state.damageCooldownMs > 0) ||
+          (state.air === 0 && state.graceRemainingMs === 0 && state.damageCooldownMs === 0)) {
+        throw new TypeError('Invalid breath survival player state');
+      }
       indices.add(state.playerIndex);
     }
     return true;
