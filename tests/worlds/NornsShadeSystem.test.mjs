@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NornsShadeSystem, SHADE_MAX_SAMPLES } from '../../src/worlds/NornsShadeSystem.js';
+
+const swimmer = (x, y = 100) => ({ x, y, width: 48, height: 36 });
+
+test('Norn shade records a bounded deterministic trace and interpolates its playback actor', () => {
+  const shade = new NornsShadeSystem({ allowedDeviceIds: ['memory-switch'] });
+  assert.equal(shade.startRecording(swimmer(10)), true);
+  for (let index = 1; index <= 20; index += 1) shade.record(0.05, swimmer(10 + index * 5));
+  assert.equal(shade.stopRecording(), true);
+  assert.equal(shade.startPlayback(), true);
+  const actor = shade.update(0.5);
+  assert.equal(actor.shade, true);
+  assert.equal(actor.alive, true);
+  assert.ok(actor.x > 10 && actor.x < 110);
+  assert.equal(shade.update(20).x, 110);
+  assert.equal(shade.isPlaying, false);
+  assert.ok(shade.frames.length <= SHADE_MAX_SAMPLES);
+});
+
+test('shade replay invokes only explicitly allowlisted recorded interactions once', () => {
+  const shade = new NornsShadeSystem({ allowedDeviceIds: ['memory-switch'] });
+  shade.startRecording(swimmer(0));
+  shade.record(0.05, swimmer(20), 'memory-switch');
+  shade.record(0.05, swimmer(40), 'boss-core');
+  shade.record(0.05, swimmer(60));
+  shade.stopRecording();
+  shade.startPlayback();
+  const interactions = [];
+  shade.update(0.1, id => interactions.push(id));
+  shade.update(0.1, id => interactions.push(id));
+  assert.deepEqual(interactions, ['memory-switch']);
+});
+
+test('shade traces validate allowlists, sample bounds and monotonic timestamps before restore', () => {
+  const shade = new NornsShadeSystem({ allowedDeviceIds: ['memory-switch'] });
+  shade.startRecording(swimmer(0));
+  shade.record(0.05, swimmer(20), 'memory-switch');
+  shade.record(0.05, swimmer(40));
+  shade.stopRecording();
+  const snapshot = shade.serialize();
+  const restored = new NornsShadeSystem({ allowedDeviceIds: ['memory-switch'] });
+  assert.equal(restored.restore(snapshot), true);
+  assert.equal(restored.startPlayback(), true);
+  assert.throws(() => restored.validateSnapshot({ ...snapshot, frames: [
+    snapshot.frames[0], { ...snapshot.frames[1], interactDeviceId: 'boss-core' }
+  ] }), /Norn shade frame/);
+  assert.throws(() => restored.validateSnapshot({ ...snapshot, frames: [
+    snapshot.frames[0], { ...snapshot.frames[1], t: snapshot.frames[0].t }
+  ] }), /Norn shade frame/);
+  assert.throws(() => restored.validateSnapshot({ ...snapshot, frames: Array(200).fill(snapshot.frames[0]) }), /Invalid Norn shade trace/);
+});
+
+test('shade playback can be cleared without leaving a stale ghost actor', () => {
+  const shade = new NornsShadeSystem({ allowedDeviceIds: [] });
+  shade.startRecording(swimmer(0));
+  shade.record(0.05, swimmer(30));
+  shade.stopRecording();
+  shade.startPlayback();
+  shade.update(0.025);
+  shade.clear();
+  assert.equal(shade.actor, null);
+  assert.equal(shade.isPlaying, false);
+  assert.equal(shade.hasTrace, false);
+});
