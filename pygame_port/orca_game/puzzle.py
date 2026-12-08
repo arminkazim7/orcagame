@@ -580,8 +580,11 @@ class LevelFourPuzzle:
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.beam_segments: list[dict[str, object]] = []
-        self.devices = self._make_devices()
         self.update(0.0)
+
+    @property
+    def devices(self) -> tuple[PuzzleDevice, ...]:
+        return self._make_devices()
 
     def _make_devices(self) -> tuple[PuzzleDevice, ...]:
         return (
