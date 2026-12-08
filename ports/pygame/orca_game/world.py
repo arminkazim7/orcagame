@@ -592,7 +592,7 @@ def _create_kelp_forest_level_ten() -> CampaignLevel:
     spawns = (
         EnemySpawnPoint(912, 265, 1),
         EnemySpawnPoint(1700, 365, 1),
-        EnemySpawnPoint(2952, 255, 3),
+        EnemySpawnPoint(2960, 255, 3),
         EnemySpawnPoint(4250, 330, 3),
     )
     checkpoint_x, checkpoint_y = _checkpoint_position(2140, 420, platforms)
