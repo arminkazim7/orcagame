@@ -2035,6 +2035,7 @@ export class PuzzleSystem {
       player.vx = Math.max(-320, Math.min(320, flow.x / magnitude * speed));
       player.vy = Math.max(-320, Math.min(320, flow.y / magnitude * speed));
       player.kelpAnchorId = null;
+      player.kelpAnchorLaunchImpulse = true;
       this.kelpAnchorHolds.delete(index);
       this.events?.emit?.('player.kelpAnchorReleased', {
         puzzleId: this.config.id, anchorId: existing.id, playerIndex: index,
@@ -2068,7 +2069,10 @@ export class PuzzleSystem {
       player.currentFlowX = 0;
       player.currentFlowY = 0;
       player.currentSurfMultiplier = 1;
-      if (player.kelpAnchorId) continue;
+      if (player.kelpAnchorId || player.kelpAnchorLaunchImpulse) {
+        player.kelpAnchorLaunchImpulse = false;
+        continue;
+      }
     }
 
     for (const current of this.config.currents ?? []) {
