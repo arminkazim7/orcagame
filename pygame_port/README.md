@@ -96,7 +96,7 @@ Controls:
 | Coral Coast — Dive 3 | F3 |
 | Sunken Ruins — Dive 1 | F4 |
 | Sunken Ruins — Dive 2 | F5 |
-| Sunken Ruins — Dive 3 | F6 |\n| Deep Sea Trench — Echo Caverns | F7 |
+| Sunken Ruins — Dive 3 | F6 |\n| Deep Sea Trench — Echo Caverns | F7 |\n| Deep Sea Trench — Echo Caverns | F7 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
