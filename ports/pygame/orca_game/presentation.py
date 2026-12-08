@@ -31,7 +31,7 @@ class Presentation:
         self.profile_name = "Ocean Explorer"
         self.editing_name = False
         self.difficulty_index = 0
-        self.difficulties = ("easy", "normal", "hard")
+        self.difficulties = ("easy", "hard")
         self.options = {
             "high_contrast": False,
             "large_text": False,
@@ -391,7 +391,7 @@ class Presentation:
                 centred(f"{marker} {label}: {state}", 140 + index * 52, font if index == self.option_index else small,
                         accent if index == self.option_index else primary)
             marker = "▶" if self.option_index == len(self.option_names) else " "
-            centred(f"{marker} Difficulty: {self.difficulty.title()}", 140 + len(self.option_names) * 52, font, accent)
+            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 140 + len(self.option_names) * 52, font, accent)
             centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 475, small)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
