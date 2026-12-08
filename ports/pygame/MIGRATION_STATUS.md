@@ -9,7 +9,7 @@
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
-- [x] Keyboard action mapping and F1–F17 level shortcuts (each function key selects the correspondingly numbered level).
+- [x] Keyboard action mapping and F1–F18 level shortcuts (each function key selects the correspondingly numbered level).
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
