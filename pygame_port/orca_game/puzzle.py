@@ -78,6 +78,9 @@ class LevelOnePuzzle:
         self.shootable_remaining = 0.0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+        self.boss_window_ms = 0.0
+        self.boss_weakness_label = "Coral Warden core"
+        self.boss_weakness_window_ms = 2200.0
 
     @property
     def completed(self) -> bool:
@@ -357,11 +360,18 @@ class LevelThreePuzzle:
         return sum(self.states.values()), len(self.devices)
 
     def update(self, delta_time: float) -> None:
-        del delta_time
+        self.boss_window_ms = max(0.0, self.boss_window_ms - max(0.0, delta_time) * 1000.0)
+
+    def is_boss_vulnerable(self) -> bool:
+        return self.boss_window_ms > 0.0
 
     def sonar(self, player: Player) -> tuple[str, ...]:
         """Reveal authored hidden devices within the source sonar range."""
         newly_revealed = []
+        boss_window_opened = self.completed
+        if boss_window_opened:
+            self.boss_window_ms = self.boss_weakness_window_ms
+
         for device in self.devices:
             if not device.hidden or device.id in self.revealed:
                 continue
@@ -373,7 +383,9 @@ class LevelThreePuzzle:
                 self.revealed.add(device.id)
                 newly_revealed.append(device.id)
 
-        if newly_revealed:
+        if boss_window_opened:
+            self.last_hint = "CORAL WARDEN CORE EXPOSED — FIRE!"
+        elif newly_revealed:
             self.last_hint = "Sonar found a hidden echo shell."
         else:
             self.last_hint = "Sonar sweep complete. No hidden reef devices nearby."
