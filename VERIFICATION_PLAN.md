@@ -41,6 +41,31 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
+
+### W-2 Sentinel beams (Level 4 — optional Sunken Ruins route)
+
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/SentinelBeamSystem.test.mjs tests/worlds/LightBeamSystem.test.mjs tests/integration/sentinel-beams.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** harmful beam contacts use the ordinary damage path; invulnerability prevents repeated hits; moving a pushable relic updates the shadow; the deflector activates the sentry sensor only when correctly aligned; the optional route does not gate Level 4 completion.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Start Level 4 and approach the statue-eye beam without crossing it | The red beam is visible before contact, with a distinct eye marker; its path ends at solid geometry or a relic blocker |
+| 2 | Cross an exposed beam | One normal damage event occurs and the player receives the standard brief invulnerability window; standing in the beam does not drain all lives at once |
+| 3 | Move the sentinel relic into the beam path | The beam visibly stops at the relic and the space behind it becomes safe |
+| 4 | Move the relic away | The beam extends again and the exposed path is hazardous |
+| 5 | Rotate the sentinel deflector to its target state | The redirected ray reaches and activates the sentry sensor; turning it away deactivates the sensor |
+| 6 | Repeat the blocker and beam-contact checks in two-player co-op | Each player is checked independently; one player's invulnerability does not protect the other; shared lives decrement once per actual hit |
+| 7 | Complete the required Level 4 puzzle without solving the Sentinel route | The level remains completable; the Sentinel sensor and shield are optional |
+| 8 | Pause/resume and recover after taking a beam hit | No stale beam contact or stuck invulnerability; normal recovery/checkpoint behaviour remains intact |
+
+**Edge cases.** Verify a relic moved while the ray is active updates the shadow on the next simulation frame; a blocked ray cannot damage a player behind the blocker; solid platforms occlude rays; a mirror misalignment never leaves the sensor latched active. Check Achromatopsia emulation: the harmful ray and eye marker remain distinguishable without relying on colour alone.
+
+**Evidence.** Capture a short recording of steps 1–6, a screenshot showing the optional route, and the console log. Record browser/OS and the exact commit SHA. Browser acceptance is not established by automated tests.
+
+**Pass →** Change W-2 to **Done** only after every browser step and the same-SHA automated/Actions gate pass; otherwise retain **In progress** and record the failing reproduction.
+
+---
 ## Part 2. Feature backlog items
 
 ### F-01 Orca Voice (whistle, low pulse, contact call, harmony gates)
