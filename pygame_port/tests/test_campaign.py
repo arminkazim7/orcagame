@@ -113,6 +113,16 @@ def test_coral_coast_level_three_includes_authored_guardian_arena():
     assert (items["badge-3"].x, items["badge-3"].y) == (2355, 391)
 
 
-def test_campaign_layout_import_stops_at_the_three_migrated_coral_levels():
+def test_sunken_ruins_campaign_levels_four_and_five_are_available():
+    level_four = create_campaign_level(4)
+    level_five = create_campaign_level(5)
+
+    assert level_four.id == "level-04"
+    assert level_four.world_id == "sunken-ruins"
+    assert level_five.id == "level-05"
+    assert level_five.world_id == "sunken-ruins"
+
+
+def test_campaign_layout_import_stops_after_flooded_archives():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(4)
+        create_campaign_level(6)
