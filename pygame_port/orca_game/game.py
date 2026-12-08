@@ -15,7 +15,7 @@ from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourP
 from .level_five import LevelFivePuzzle
 from .level_six import LevelSixPuzzle
 from .world import CampaignLevel, create_campaign_level
-from .sprites import SUPPORTED_CHARACTERS
+from .sprite_manifest import SUPPORTED_CHARACTERS
 
 
 def _overlaps(
