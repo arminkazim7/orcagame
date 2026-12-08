@@ -60,7 +60,7 @@ def test_completed_vault_sonar_opens_ice_leviathan_weakness_window():
     puzzle.interact(at(4250, 330))
     assert puzzle.completed
 
-    puzzle.sonar(at(3400, 330))
+    puzzle.sonar(at(4480, 330))
     assert puzzle.is_boss_vulnerable()
     puzzle.update(puzzle.boss_weakness_window_seconds)
     assert not puzzle.is_boss_vulnerable()
