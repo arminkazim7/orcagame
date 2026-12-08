@@ -126,7 +126,7 @@ The canonical roadmap is `docs/level-design/MECHANIC_BACKLOG.md`.
 
 ## 10. Handoff report (end of every task)
 
-Use `architecture/AGENT_HANDOFF_TEMPLATE.md`. At minimum include:
+Use `architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum include:
 
 - What was implemented, and which requirements were **not** implemented
 - Files changed and any public API changes
