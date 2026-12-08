@@ -159,6 +159,11 @@ class Game:
             world_width=self.world.width,
             world_height=self.world.height,
             spawn_minion=self._spawn_boss_minion,
+            boss_vulnerable=(
+                self.puzzle.is_boss_vulnerable()
+                if hasattr(self.puzzle, "is_boss_vulnerable")
+                else True
+            ),
         )
         for event, boss in boss_events:
             if event == "projectile":
