@@ -528,6 +528,22 @@ class Renderer:
                 pygame.draw.rect(screen, (155, 224, 255), frost_rect, width=2, border_radius=8)
                 label = self.small_font.render("AURORA FROST  ·  EXPOSURE", True, (220, 247, 255))
                 screen.blit(label, (frost_rect.left + 8, frost_rect.top + 8))
+        if hasattr(game.puzzle, "water_surface_y"):
+            basin_x, basin_y, basin_w, basin_h = game.puzzle.water_volume
+            bx, by = camera.world_to_screen(basin_x, basin_y)
+            basin_rect = pygame.Rect(round(bx), round(by), round(basin_w), round(basin_h))
+            if basin_rect.right >= 0 and basin_rect.left <= self.width:
+                water_layer = pygame.Surface(basin_rect.size, pygame.SRCALPHA)
+                water_layer.fill((34, 157, 181, 24))
+                screen.blit(water_layer, basin_rect.topleft)
+                _, surface_y = camera.world_to_screen(0, game.puzzle.water_surface_y)
+                pygame.draw.line(screen, (102, 225, 222), (basin_rect.left, round(surface_y)), (basin_rect.right, round(surface_y)), 3)
+                pygame.draw.rect(screen, (73, 185, 196), basin_rect, width=1, border_radius=8)
+        if getattr(game.puzzle, "pressure_pulse_seconds", 0) > 0:
+            ex, ey = camera.world_to_screen(700, 340)
+            cx, cy = camera.world_to_screen(game.puzzle.core.x, game.puzzle.core.y)
+            pygame.draw.line(screen, (119, 239, 223), (round(ex), round(ey)), (round(cx), round(cy)), 4)
+            pygame.draw.circle(screen, (201, 255, 242), (round(cx), round(cy)), 9, width=2)
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
