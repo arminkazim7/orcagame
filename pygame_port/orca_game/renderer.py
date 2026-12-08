@@ -12,6 +12,7 @@ from .game import Game
 from .sprites import CharacterSpriteSheets
 from .enemy_sprites import EnemySpriteSheets
 from .boss_sprites import BossSpriteSheets
+from .level_seven import ECHO_SURFACES
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -60,6 +61,7 @@ class Renderer:
         self._draw_hazards(screen, game)
         self._draw_currents(screen, game)
         self._draw_light_beams(screen, game)
+        self._draw_acoustic_memory(screen, game)
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
         self._draw_projectiles(screen, game)
@@ -287,6 +289,61 @@ class Renderer:
         if not open_gate:
             lock = self.small_font.render("SEALED", True, (216, 233, 239))
             screen.blit(lock, (rect.centerx - lock.get_width() // 2, rect.centery - 8))
+
+
+    def _draw_acoustic_memory(self, screen: pygame.Surface, game: Game) -> None:
+        """Show the optional Level 7 chamber, material returns and replay console."""
+        puzzle = game.puzzle
+        if not hasattr(puzzle, "chamber_bounds"):
+            return
+        left, top, width, height = puzzle.chamber_bounds
+        sx, sy = game.camera.world_to_screen(left, top)
+        chamber = pygame.Rect(round(sx), round(sy), round(width), round(height))
+        if chamber.right < 0 or chamber.left > self.width:
+            return
+        veil = pygame.Surface((chamber.width, chamber.height), pygame.SRCALPHA)
+        veil.fill((86, 74, 145, 22))
+        screen.blit(veil, chamber.topleft)
+        pygame.draw.rect(screen, (177, 157, 255), chamber, width=2, border_radius=10)
+
+        material_colours = {
+            "stone": (174, 190, 213),
+            "hollow": (207, 165, 255),
+            "absorbing": (105, 117, 145),
+        }
+        for surface_id, x, y, w, h, material in ECHO_SURFACES:
+            if not surface_id.startswith("memory-"):
+                continue
+            px, py = game.camera.world_to_screen(x, y)
+            rect = pygame.Rect(round(px), round(py), round(w), round(h))
+            colour = material_colours[material]
+            pygame.draw.rect(screen, (17, 24, 55), rect, border_radius=6)
+            pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            signature = "STONE / SHARP" if material == "stone" else "HOLLOW / RING"
+            label = self.small_font.render(signature, True, (230, 225, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
+
+        cx, cy = game.camera.world_to_screen(puzzle.console[0], puzzle.console[1])
+        console = (round(cx), round(cy))
+        pygame.draw.circle(screen, (19, 27, 62), console, 34)
+        pygame.draw.circle(screen, (198, 174, 255), console, 27, width=3)
+        pygame.draw.circle(screen, (231, 220, 255), console, 8)
+        pygame.draw.circle(screen, (231, 220, 255), console, 17, width=1)
+        prompt = "E: CANCEL" if puzzle.playback_active else "E: REPLAY"
+        label = self.small_font.render(
+            f"MEMORY CONSOLE  {prompt}  Q RECORD {puzzle.recording_count}/4",
+            True, (244, 238, 255),
+        )
+        screen.blit(label, (console[0] - label.get_width() // 2, console[1] + 39))
+
+        for pulse in puzzle.recordings:
+            ox, oy = pulse["origin"]
+            px, py = game.camera.world_to_screen(ox, oy)
+            pygame.draw.circle(screen, (215, 197, 255), (round(px), round(py)), 7, width=2)
+        if puzzle.playback_wave is not None:
+            ox, oy, _radius = puzzle.playback_wave
+            px, py = game.camera.world_to_screen(ox, oy)
+            pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), 42, width=2)
 
     def _draw_devices(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
