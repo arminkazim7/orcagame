@@ -187,14 +187,14 @@ test('overlapping lanterns each cut a fresh visibility window and hazards keep a
   assert.equal(mask.height, GAME_CONFIG.canvas.height);
 });
 
-test('light visibility is deterministic for overlapping sources and ignores non-blocking geometry', () => {
+test('visibility tracing is deterministic and ignores non-blocking geometry', () => {
   const light = { x: 0, y: 0, radius: 220 };
-  const obstacles = [
-    { id: 'wall', x: 60, y: -30, w: 16, h: 60 },
-    { id: 'window', x: 120, y: -20, w: 12, h: 40, blocksLight: false }
-  ];
-  assert.deepEqual(traceLightVisibility(light, obstacles), traceLightVisibility(light, obstacles));
-  const polygon = traceLightVisibility(light, obstacles);
-  assert.ok(polygon.some(point => point.x <= 60.01), 'solid wall clips the visibility boundary');
-  assert.ok(polygon.some(point => point.x > 150), 'non-blocking window geometry does not extend the shadow');
+  const wall = { id: 'wall', x: 60, y: -30, w: 16, h: 60 };
+  const window = { id: 'window', x: 120, y: -20, w: 12, h: 40, blocksLight: false };
+  const blocked = traceLightVisibility(light, [wall]);
+  assert.deepEqual(traceLightVisibility(light, [wall, window]), blocked,
+    'non-blocking geometry must not change the shadow polygon');
+  assert.deepEqual(traceLightVisibility(light, [wall]), blocked,
+    'the same world geometry produces a deterministic polygon');
+  assert.ok(blocked.some(point => point.x <= 60.01), 'solid wall clips the visibility boundary');
 });
