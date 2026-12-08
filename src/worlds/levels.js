@@ -57,7 +57,7 @@ export function createLevel(levelNumber) {
   const { hazards, decorations, pickups } = layout;
   const puzzle = PUZZLE_LEVELS[number] ?? null;
   const occupiedPuzzleDevices = (puzzle?.devices ?? []).filter(device => device.type !== 'receiver');
-  const nearestFloor = (authoredX, minimumDeviceClearance = 0, enemySpawn = false) => {
+  const nearestFloor = (authoredX, minimumDeviceClearance = 0, enemySpawn = false, avoidHazards = false) => {
     const inset = enemySpawn ? 20 : 12;
     const trailingInset = enemySpawn ? 50 : 42;
     const candidates = [];
@@ -69,12 +69,16 @@ export function createLevel(levelNumber) {
         const clearance = occupiedPuzzleDevices.length
           ? Math.min(...occupiedPuzzleDevices.map(device => Math.abs(x - device.x)))
           : Infinity;
-        candidates.push({ platform, x, distance: Math.abs(x - authoredX), clearance });
+        const hazardClearance = hazards.reduce((minimum, hazard) => {
+          const distance = x + 30 <= hazard.x ? hazard.x - (x + 30) : x >= hazard.x + hazard.w ? x - (hazard.x + hazard.w) : -1;
+          return Math.min(minimum, distance);
+        }, Infinity);
+        candidates.push({ platform, x, distance: Math.abs(x - authoredX), clearance, hazardClearance });
       };
       addCandidate(preferredX);
       for (let x = minX; x <= maxX; x += 20) addCandidate(x);
     }
-    const safe = candidates.filter(candidate => candidate.clearance >= minimumDeviceClearance);
+    const safe = candidates.filter(candidate => candidate.clearance >= minimumDeviceClearance && (!avoidHazards || candidate.hazardClearance >= 0));
     const pool = safe.length ? safe : candidates;
     return pool.sort((a, b) => a.distance - b.distance || b.clearance - a.clearance)[0];
   };
@@ -83,7 +87,7 @@ export function createLevel(levelNumber) {
     return { ...point, x: support.x, platform: platforms.indexOf(support.platform) };
   });
   const collectibles = pickups.map(([authoredX, _authoredY, type], index) => {
-    const support = nearestFloor(authoredX);
+    const support = nearestFloor(authoredX, 0, false, true);
     return {
       id: `${type}-${number}-${index + 1}`, type: type === 'checkpoint' ? 'checkpoint' : type === 'life' ? 'life' : 'powerup',
       ...(type !== 'checkpoint' && type !== 'life' ? { powerUp: type } : {}),
