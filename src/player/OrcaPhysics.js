@@ -47,6 +47,8 @@ export class OrcaPhysics {
     if (orca) {
       orca.currentFlowX = 0;
       orca.currentFlowY = 0;
+      orca.currentVectorX = 0;
+      orca.currentVectorY = 0;
       orca.currentSurfMultiplier = 1;
       orca.isSurfingCurrent = false;
     }
