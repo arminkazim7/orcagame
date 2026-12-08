@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–15 across five named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), and Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–17 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), and Levels 16–17 are Hadal Depths — Dives 1–2. A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -20,6 +20,11 @@ The Python build currently supports **playable levels 1–15 across five named w
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
 | F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
 | F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |
+| F13 | Arctic Ice Shelf — Dive 1 (Frozen Labyrinth) | Route cyan and amber light to the frost receiver and surface at breathing holes |
+| F14 | Arctic Ice Shelf — Dive 2 (Drifting Ice Fields) | Moor three floes and open their crossing currents |
+| F15 | Arctic Ice Shelf — Dive 3 (Aurora Vault) | Restore the aurora beacons, prism route and Ice Leviathan encounter |
+| F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |
+| F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -35,7 +40,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–15.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–17.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -46,6 +51,8 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 9 adds the authored Rift Below layout, three-anchor objective, sonar-revealed hidden anchor, resonant-crystal relay, material-tagged echo surfaces and Abyss Emperor encounter. Press F9 to play.
 - Level 10 adds the Tangled Forest objective: wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, and command the kelp sprite through follow → wait → assist to open the heart root gate. Growing kelp can entangle the player; root anchors hold while E is pressed and launch on release. Press F10 to play.
 - Level 11 adds Spore Gardens: ring the amber, teal and violet bells in order, align the crosswind fan, fold back the Mooncap Frond, then command the spore sprite to assist the central bloom. The optional garden lure attracts the glowfish school along its authored route; the crosswind moves the school and sprite as a weighted group. A hold/release anchor provides a launch through the current. Press F11 to play.
+- Level 16 adds the Hadal north-station valve, warning-and-repeat pressure emitter, bounded pressure-reactive core and linked cradle, rising buoyant basin, orientation-gated deflector, sonar-revealed sponge receiver and three conditional current corridors. Press F16 to play.
+- Level 17 adds the Black Smoker Fields sequence: sonar-revealed receiver, ordered west/east basalt baffles, one-shot pressure burst and moving core/cradle; its SURGE/QUIET phase repeats, 4.2-second SURGE/QUIET phase, thermal relay/exposure fields and three conditional currents. Press F17 to play.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
@@ -56,7 +63,7 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 ## What is not ported yet
 
-- Complete Level 8–11 end-to-end acceptance and source-parity review, then continue with levels 12–21.
+- Complete Level 10–17 end-to-end acceptance and source-parity review, then continue with levels 18–21.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.
@@ -121,6 +128,8 @@ Controls:
 | Arctic Ice Shelf — Level 13: Frozen Labyrinth | F13 |
 | Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
 | Arctic Ice Shelf — Level 15: Aurora Vault | F15 |
+| Hadal Depths — Level 16: Pressure Stations | F16 (where supported) |
+| Hadal Depths — Level 17: Black Smoker Fields | F17 (where supported) |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -149,7 +158,10 @@ Restore the low, vault and crown aurora beacons in order. Align the prism wheel 
 
 ### Level 16 — Hadal Depths
 
-Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port currently models the core as an authored stop-to-stop interaction; continuous pressure-emitter impulses and full basin buoyancy are not yet simulated.
+Open the north station valve and clear its warning cone. The directional burst propels the pressure-reactive core; swim into it from the left to help guide it into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port now schedules the authored warning, applies a directional pressure impulse to the player/core, advances the core within its bounds and models the rising basin's buoyancy/drag. Full collision-aware rigid-body pressure physics is still out of scope. 
+### Level 17 — Black Smoker Fields
+
+Use sonar near the start to reveal the hidden smoker receiver. Align the western basalt baffle to orientation 2, open the smoker burst valve, and let its warning resolve into a directional pressure pulse that propels the basalt core into its cradle. Align the eastern baffle to orientation 3 and stabilize the smoker regulator. The smoker plume cycles through SURGE/QUIET; its hot plume and the valve's cooling lane track thermal exposure and recovery. The three current corridors follow the baffles and pulse phase.
 
 ## Run tests
 

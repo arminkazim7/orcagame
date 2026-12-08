@@ -10,28 +10,46 @@ def at(x: float, y: float) -> Player:
     return Player(x=x - 33, y=y - 21.5)
 
 
-def solve_pressure_stations(puzzle: LevelSixteenPuzzle) -> None:
-    puzzle.interact(at(700, 340))
-    puzzle.interact(at(1000, 340))
-    puzzle.interact(at(1450, 335))
-    puzzle.interact(at(1450, 335))
-    puzzle.sonar(at(2500, 330))
-    puzzle.interact(at(2500, 330))
-    puzzle.interact(at(3500, 340))
-    puzzle.interact(at(4250, 330))
+def advance(puzzle: LevelSixteenPuzzle, seconds: float, player: Player | None = None) -> None:
+    remaining = seconds
+    while remaining > 1e-9:
+        step = min(0.05, remaining)
+        puzzle.update(step, player)
+        remaining -= step
 
 
-def test_pressure_core_requires_north_valve_and_seats_in_cradle():
+def test_pressure_core_is_moved_by_authored_warning_and_pressure_impulse():
     puzzle = LevelSixteenPuzzle()
+    player = at(700, 340)
 
-    puzzle.interact(at(1000, 340))
-    assert puzzle.states["north-pressure-core"] == 0
-    assert "open the north station valve" in puzzle.last_hint.lower()
+    assert "open the north station valve" in puzzle.interact(at(1000, 340)).lower()
+    assert puzzle.core.x == 1000
 
     puzzle.interact(at(700, 340))
-    puzzle.interact(at(1000, 340))
+    assert puzzle.pressure_warning_seconds > 0
+    advance(puzzle, 0.35, player)
+    assert puzzle.pressure_pulse_seconds > 0
+    assert player.vx > 0
+    assert puzzle.core_vx > 0
+
+    advance(puzzle, 4.0, player)
     assert puzzle.states["north-pressure-core"] == 1
     assert puzzle.states["north-pressure-cradle"] is True
+    assert puzzle.core.x == 1320
+
+
+def test_pressure_emitter_is_one_shot_and_rearms_after_toggle_and_cooldown():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.interact(at(700, 340))
+    advance(puzzle, 0.35)
+    assert puzzle.pressure_pulse_seconds > 0
+
+    puzzle.interact(at(700, 340))
+    advance(puzzle, 1.2)
+    puzzle.interact(at(700, 340))
+    assert puzzle.pressure_warning_seconds > 0
+    advance(puzzle, 0.35)
+    assert puzzle.pressure_pulse_seconds > 0
 
 
 def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
@@ -42,7 +60,7 @@ def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
     assert "sponge gallery" in puzzle.last_hint.lower()
 
     puzzle.interact(at(700, 340))
-    puzzle.interact(at(1000, 340))
+    advance(puzzle, 4.0)
     puzzle.interact(at(1450, 335))
     puzzle.interact(at(1450, 335))
     assert puzzle.states["north-deflector"] == 2
@@ -60,22 +78,47 @@ def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
     assert puzzle.progress == (len(LEVEL_SIXTEEN_REQUIRED), len(LEVEL_SIXTEEN_REQUIRED))
 
 
-def test_pressure_currents_activate_only_after_their_dependencies():
+def test_basin_buoyancy_and_sponge_pressure_field_apply_to_player():
+    puzzle = LevelSixteenPuzzle()
+    basin_player = Player(x=1000, y=330)
+
+    puzzle.interact(at(700, 340))
+    advance(puzzle, 0.5, basin_player)
+    assert puzzle.water_surface_y < 395
+    assert basin_player.vy < 0
+
+    field_player = Player(x=1950, y=300)
+    puzzle.states["hidden-sponge-receiver"] = True
+    advance(puzzle, 0.5, field_player)
+    assert field_player.vx > 0
+    assert field_player.vy < 0
+
+
+def test_pressure_currents_apply_only_after_their_dependencies():
     puzzle = LevelSixteenPuzzle()
     player = Player(x=850, y=300)
 
     puzzle.update_currents(player)
     assert player.current_flow_x == 0
+    advance(puzzle, 0.5, player)
+    assert player.vx == 0
 
     puzzle.states["north-deflector"] = 2
-    puzzle.update_currents(player)
-    assert player.current_flow_x == 120
+    before = player.vx
+    advance(puzzle, 0.5, player)
+    assert player.vx > before
 
     player.x = 1950
     puzzle.states["hidden-sponge-receiver"] = True
-    puzzle.update_currents(player)
-    assert player.current_flow_x == 105
-    assert player.current_flow_y == -12
+    before = player.vx
+    advance(puzzle, 0.5, player)
+    assert player.vx > before
+
+    player.x = 3050
+    puzzle.states["lower-lock-valve"] = True
+    before = player.vx
+    advance(puzzle, 0.5, player)
+    assert player.vx > before
 
 
 def test_level_sixteen_authored_layout_and_runtime_selection():
