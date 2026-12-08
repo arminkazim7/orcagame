@@ -473,6 +473,18 @@ class Renderer:
             active = game.puzzle.states[device.id]
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
+            if device.id == "rift-resonant-crystal":
+                world_x, world_y = game.puzzle.crystal_position
+            elif device.id == "root-seed-stone":
+                world_x, world_y = game.puzzle.seed_stone_position
+            elif device.id in ("west-floe", "middle-floe", "east-floe"):
+                world_x, world_y = game.puzzle.floe_position(device.id)
+            else:
+                world_x, world_y = device.x, device.y
+            x, y = camera.world_to_screen(world_x, world_y)
+            if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
+                continue
+
             if device.id in ("west-mooring", "middle-mooring", "east-mooring"):
                 plate = pygame.Rect(round(x - 48), round(y - 12), 96, 24)
                 pygame.draw.rect(screen, (19, 50, 67), plate.inflate(8, 8), border_radius=6)
@@ -504,16 +516,12 @@ class Renderer:
                 pygame.draw.circle(screen, (173, 221, 240), centre, 19, width=4)
                 angle = int(active) * math.pi / 4
                 pygame.draw.line(screen, (255, 239, 191), (round(x - math.cos(angle) * 15), round(y - math.sin(angle) * 15)), (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 4)
-            elif device.id == "rift-resonant-crystal":
-                world_x, world_y = game.puzzle.crystal_position
-            elif device.id == "root-seed-stone":
-                world_x, world_y = game.puzzle.seed_stone_position
-            else:
-                world_x, world_y = device.x, device.y
-            x, y = camera.world_to_screen(world_x, world_y)
-            if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
-                continue
-
+            elif device.id == "prism-wheel":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (22, 53, 69), centre, 25)
+                pygame.draw.circle(screen, (173, 221, 240) if active == 2 else (112, 157, 176), centre, 19, width=4)
+                angle = int(active) * math.pi / 4
+                pygame.draw.line(screen, (255, 239, 191), (round(x - math.cos(angle) * 15), round(y - math.sin(angle) * 15)), (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 4)
             if device.id == "rift-resonant-crystal":
                 crystal = pygame.Rect(round(x - 24), round(y - 19), 48, 38)
                 pygame.draw.ellipse(screen, (22, 30, 65), crystal.inflate(14, 12))
