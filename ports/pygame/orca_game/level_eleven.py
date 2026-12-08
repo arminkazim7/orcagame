@@ -317,5 +317,61 @@ class LevelElevenPuzzle:
             player.vx = max(-300.0, min(300.0, player.vx + player.current_flow_x * dt))
             player.vy = max(-260.0, min(260.0, player.vy + player.current_flow_y * dt))
 
+    def update_entities_current(self, dt: float) -> None:
+        """Apply the authored grouped current to the glowfish and spore sprite."""
+        if self.states["crosswind-fan"] != 1:
+            return
+        current = GARDEN_CURRENT
+        exclusion = (2180.0, 300.0, 95.0, 90.0)
+        members = (
+            ("school", 1.6, 0.5, self.school_bounds, self.school_recovery, ((1390.0, 275.0, 115.0, 115.0),)),
+            ("companion", 2.2, 1.1, self.companion_bounds, self.companion_recovery, ()),
+        )
+        step_time = max(0.0, min(dt, 0.05))
+
+        def crosses_rect(start: tuple[float, float], end: tuple[float, float], rect: tuple[float, float, float, float]) -> bool:
+            x, y = start
+            dx, dy = end[0] - x, end[1] - y
+            left, top, width, height = rect
+            t_min, t_max = 0.0, 1.0
+            for p, q in ((-dx, x - (left - 15)), (dx, left + width + 15 - x),
+                         (-dy, y - (top - 15)), (dy, top + height + 15 - y)):
+                if abs(p) < 1e-9:
+                    if q < 0:
+                        return False
+                    continue
+                ratio = q / p
+                if p < 0:
+                    t_min = max(t_min, ratio)
+                else:
+                    t_max = min(t_max, ratio)
+                if t_min > t_max:
+                    return False
+            return True
+
+        for name, mass, drag, bounds, recovery, obstacles in members:
+            if name == "school":
+                x, y = self.school_x, self.school_y
+            else:
+                x, y = self.companion_x, self.companion_y
+            if not (current.x <= x <= current.x + current.width and current.y <= y <= current.y + current.height):
+                continue
+            if exclusion[0] <= x <= exclusion[0] + exclusion[2] and exclusion[1] <= y <= exclusion[1] + exclusion[3]:
+                continue
+            damping = 1.0 / (mass * (1.0 + drag))
+            vx, vy = current.vx * damping, current.vy * damping
+            speed = math.hypot(vx, vy)
+            if speed > 145.0:
+                vx, vy = vx / speed * 145.0, vy / speed * 145.0
+            proposed = (x + vx * step_time, y + vy * step_time)
+            if any(crosses_rect((x, y), proposed, rect) for rect in obstacles):
+                continue
+            if not (bounds[0] <= proposed[0] <= bounds[1] and bounds[2] <= proposed[1] <= bounds[3]):
+                proposed = recovery
+            if name == "school":
+                self.school_x, self.school_y = proposed
+            else:
+                self.companion_x, self.companion_y = proposed
+
     def update(self, dt: float) -> None:
         self.update_school(dt)
