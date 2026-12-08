@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The campaign contains **8 worlds**. The Python build currently supports **playable levels 1–19 across the seven named regular worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), Levels 16–18 are Hadal Depths — Dives 1–3, and Level 19 begins Nordic Realms — Dive 1 (Rune Fjords). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The campaign contains **8 worlds**. The Python build currently supports **playable levels 1–20 across the seven named regular worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), Levels 16–18 are Hadal Depths — Dives 1–3, Level 19 begins Nordic Realms — Dive 1 (Rune Fjords), and Level 20 continues Nordic Realms — Dive 2 (Roots of Yggdrasil). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -26,7 +26,7 @@ The campaign contains **8 worlds**. The Python build currently supports **playab
 | F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |
 | F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
 | F18 | Hadal Depths — Dive 3 | Navigate crush-depth exposure and defeat the Hadal Sovereign at the Pressure Throne |
-| F19 | Nordic Realms — Dive 1 | Restore the shore, tide and sky runes; align the fjord gate and route its light to the prism |
+| F19 | Nordic Realms — Dive 1 | Restore the shore, tide and sky runes; align the fjord gate and route its light to the prism |\n| F20 | Nordic Realms — Dive 2 | Reconnect both World Tree roots, restore hidden runes and focus the mirror into the prism |
 
 Level 18 has no authored `PUZZLE_LEVELS[18]` entry in the JavaScript catalogue; the Python port keeps its puzzle empty and ports the pressure-depth survival domes plus the authored Hadal Sovereign boss encounter. The three conditional domes remain unpowered until their referenced device states exist in source data. Level 19's optional Norn's Shade cache is playable in solo mode with **R** to record/stop and **T** to replay; its trace is transient and is not yet integrated with save/load or co-op ownership.
 
@@ -176,6 +176,10 @@ Use sonar near the start to reveal the hidden smoker receiver. Align the western
 Restore the shore rune first, then the tide rune. Use sonar to reveal the sky rune after the tide rune is active. Align the fjord gate to orientation 1 so its reflected lantern beam reaches the fjord prism. The tide rune opens the central current; the optional gravity anchor can attract (one E press) or repel (two E presses) the swimmer while the tide route is active. Sonar also reveals four optional material returns: sharp stone, faceted crystal, muffled soft material and damped basalt.
 
 The optional Norn's Shade cache is separate from the required rune route. After restoring the shore rune, use **Q** near the hidden Norn memory sigil to reveal it. Press **R** to start recording, swim to the sigil and interact with it during the trace, then swim to the memory plate and press **R** again to stop. Press **T** to replay. The shade replays the recorded sigil interaction and remains on the plate; while it holds the plate, the live player can cross the cache gate, activate the switch and open the hidden cache. Shade recordings are transient in this Pygame port and are not saved or shared in co-op.
+
+### Level 20 — Roots of Yggdrasil
+
+Reconnect the western root weight with its cradle, then open the World Tree current. Use **Q** to reveal the two hidden root runes and activate them in order. Tune the western gravity anchor to attract (one **E** press) and the eastern repel anchor to repel (two **E** presses). Restore the eastern root weight to its cradle, then rotate the World Tree mirror twice to orientation 2 so the lantern beam reaches the root prism. The current corridors and western player gravity field are conditional on the current valve. The weight controls currently move between the two authored stops on an interaction; continuous magnetic object motion remains a parity item.
 
 ## Run tests
 
