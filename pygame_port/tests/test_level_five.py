@@ -144,9 +144,9 @@ def test_flooded_archives_sequence_runs_through_game_input_handler_and_unlocks_e
         device = next(item for item in game.puzzle.devices if item.id == device_id)
         game.player.x = device.x - game.player.width / 2
         game.player.y = device.y - game.player.height / 2
-        game.input.set_control("interact", True)
+        game.input.press_key("e")
         game._try_interact()
-        game.input.set_control("interact", False)
+        game.input.release_key("e")
         game._try_interact()
 
     for device_id in (
