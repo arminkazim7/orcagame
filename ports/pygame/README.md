@@ -17,7 +17,8 @@ The Python build currently supports **playable levels 1–11 across four named w
 | F7 | Deep Sea Trench — Echo Caverns | Reveal and activate three echo beacons; the acoustic memory chamber is an optional secret |
 | F8 | Deep Sea Trench — Dive 2 (Vent Labyrinth) | Rotate the basalt baffles and final deflector, activate the crystal regulator, and use sonar to inspect echo materials |
 | F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |
-| F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |\n| F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
+| F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
+| F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
 
 This remains an incremental port, not a feature-complete replacement.
 
