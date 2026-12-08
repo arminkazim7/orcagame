@@ -208,7 +208,9 @@ class Renderer:
         rect = pygame.Rect(round(screen_x), round(screen_y), round(width), round(height))
         if rect.right < 0 or rect.left > self.width:
             return
-        open_gate = game.puzzle.completed
+        open_gate = game.puzzle.completed and (
+            not game.world.boss_id or game.boss_defeated
+        )
         fill = (20, 109, 94) if open_gate else (35, 67, 87)
         trim = (159, 245, 220) if open_gate else (116, 161, 181)
         pygame.draw.rect(screen, fill, rect, border_radius=28)
@@ -303,7 +305,8 @@ class Renderer:
             return
 
         boss = encounter.boss
-        if not boss.defeated and not self.boss_sprites.draw(
+        # The same authored sheet includes idle, movement, attack, hurt and defeat rows.
+        if not self.boss_sprites.draw(
             screen, encounter, game.camera.x, game.camera.y
         ):
             warning = self.small_font.render(
@@ -315,20 +318,6 @@ class Renderer:
                 warning,
                 (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 20)),
             )
-        elif boss.defeated:
-            # The original sheet's defeat row is retained through the collapse animation.
-            if not self.boss_sprites.draw(
-                screen, encounter, game.camera.x, game.camera.y
-            ):
-                warning = self.small_font.render(
-                    "CORAL WARDEN SPRITES FAILED TO LOAD",
-                    True,
-                    (255, 224, 168),
-                )
-                screen.blit(
-                    warning,
-                    (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 20)),
-                )
 
         for projectile in encounter.projectiles:
             x, y = game.camera.world_to_screen(projectile.x, projectile.y)
@@ -400,13 +389,23 @@ class Renderer:
             (225, 242, 229),
         )
         controls = self.small_font.render(
-            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   1-4: character   F1/F2: stage   ESC: quit",
+            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   1-4: character   F1-F3: stage   ESC: quit",
             True,
             (207, 236, 235),
         )
         solved, total = game.puzzle.progress
+        if game.world.boss_id:
+            objective = (
+                "Coral Warden defeated"
+                if game.boss_defeated
+                else "Guardian: Coral Warden"
+                if game.boss_encounter is None
+                else f"Coral Warden: {game.boss_encounter.boss.health}/{game.boss_encounter.boss.max_health} HP"
+            )
+        else:
+            objective = f"Reef devices: {solved}/{total}"
         status = self.small_font.render(
-            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Reef devices: {solved}/{total}",
+            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   {objective}",
             True,
             (255, 235, 190),
         )
