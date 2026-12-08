@@ -9,6 +9,7 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
+from .sprites import OrcaSpriteSheet
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -22,6 +23,7 @@ class Renderer:
         self.height = height
         self.font = pygame.font.Font(None, 25)
         self.small_font = pygame.font.Font(None, 20)
+        self.orca_sprites = OrcaSpriteSheet()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
         rng = random.Random(21)
@@ -196,48 +198,12 @@ class Renderer:
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
         x, y = game.camera.world_to_screen(player.x, player.y)
-        width, height = max(1, round(player.width)), max(1, round(player.height))
-        sprite = pygame.Surface((width + 20, height + 24), pygame.SRCALPHA)
-        ox, oy = 10, 10
-        point = lambda px, py: (round(px), round(py))
+        if self.orca_sprites.draw(screen, player, x, y, game.elapsed_seconds):
+            return
 
-        pygame.draw.polygon(sprite, (12, 24, 34), [
-            point(ox + 5, oy + height * 0.48),
-            point(ox - 4, oy + height * 0.22),
-            point(ox + 2, oy + height * 0.52),
-            point(ox - 4, oy + height * 0.82),
-        ])
-        pygame.draw.polygon(sprite, (12, 24, 34), [
-            point(ox + width * 0.43, oy + height * 0.28),
-            point(ox + width * 0.56, oy - 2),
-            point(ox + width * 0.66, oy + height * 0.38),
-        ])
-        pygame.draw.ellipse(
-            sprite, (12, 24, 34),
-            pygame.Rect(ox, oy + height * 0.16, width, height * 0.68),
-        )
-        pygame.draw.ellipse(
-            sprite, (244, 247, 244),
-            pygame.Rect(ox + width * 0.28, oy + height * 0.48, width * 0.62, height * 0.32),
-        )
-        pygame.draw.ellipse(
-            sprite, (246, 248, 245),
-            pygame.Rect(ox + width * 0.55, oy + height * 0.29, width * 0.23, height * 0.21),
-        )
-        pygame.draw.circle(
-            sprite, (5, 16, 23),
-            point(ox + width * 0.70, oy + height * 0.40),
-            max(2, round(height * 0.055)),
-        )
-        pygame.draw.polygon(sprite, (12, 24, 34), [
-            point(ox + width * 0.54, oy + height * 0.67),
-            point(ox + width * 0.71, oy + height * 0.79),
-            point(ox + width * 0.48, oy + height * 0.77),
-        ])
-
-        if player.facing < 0:
-            sprite = pygame.transform.flip(sprite, True, False)
-        screen.blit(sprite, (round(x - 10), round(y - 10)))
+        # Never substitute a generic ellipse/blob when artwork is unavailable.
+        message = self.small_font.render("ORCA SPRITE SHEET FAILED TO LOAD", True, (255, 224, 168))
+        screen.blit(message, (round(x), max(8, round(y - 20))))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
@@ -247,10 +213,16 @@ class Renderer:
             (225, 242, 229),
         )
         controls = self.small_font.render(
-            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   ESC: quit",
+            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   ESC: quit",
             True,
             (207, 236, 235),
         )
+        status = self.small_font.render(
+            f"Lives: {game.lives}   Score: {game.score}   {game.status_message}",
+            True,
+            (255, 235, 190),
+        )
         screen.blit(title, (22, 18))
         screen.blit(subtitle, (23, 45))
+        screen.blit(status, (22, 70))
         screen.blit(controls, (22, self.height - 30))
