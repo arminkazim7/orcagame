@@ -64,6 +64,7 @@ class CampaignLevel:
     decorations: tuple[Decoration, ...]
     enemy_spawn_points: tuple[EnemySpawnPoint, ...]
     collectibles: tuple[Collectible, ...]
+    boss_id: str | None = None
 
 
 def _checkpoint_position(
@@ -80,12 +81,143 @@ def _checkpoint_position(
     return supported_x, support.y - 15
 
 
+def _create_coral_level_two() -> CampaignLevel:
+    """Static authored Coral Coast Dive 2 layout from AUTHORED_LEVELS[1]."""
+    platforms = (
+        Platform(0, 480, 620, 80, False, "lagoon-start"),
+        Platform(780, 480, 880, 80, False, "lagoon-mid"),
+        Platform(1820, 480, 840, 80, False, "reef-bed"),
+        Platform(2820, 480, 1980, 80, False, "lagoon-end"),
+        Platform(430, 410, 180, 18, True, "bubble-step"),
+        Platform(780, 405, 170, 18, True, "pink-coral"),
+        Platform(1190, 430, 220, 18, True, "shell-ridge"),
+        Platform(1580, 401, 180, 18, True, "reef-crown"),
+        Platform(1940, 422, 190, 18, True, "sandy-ledge"),
+        Platform(2440, 406, 210, 18, True, "coral-fork"),
+        Platform(2870, 429, 180, 18, True, "tide-pillar"),
+        Platform(3230, 401, 210, 18, True, "reef-crown-2"),
+        Platform(4140, 419, 240, 18, True, "exit-shelf"),
+    )
+    hazards = (
+        Hazard("urchin-field", "spikes", 520, 458, 80, 22),
+        Hazard("jelly-current", "vent", 1730, 420, 70, 60),
+        Hazard("sharp-shells", "spikes", 2730, 458, 110, 22),
+    )
+    decorations = (
+        Decoration("coral", 240, 470, 1.4),
+        Decoration("fan", 1080, 470, 1.1),
+        Decoration("shell", 2330, 470, 1.2),
+        Decoration("coral", 3900, 470, 1.3),
+        Decoration("coral-arch", 680, 470, 1.3),
+        Decoration("reef-fan", 1450, 470, 1.4),
+        Decoration("shell-bed", 2380, 270, 1.3),
+        Decoration("coral-tower", 3300, 470, 1.5),
+        Decoration("bubble-column", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 280, 0),
+        EnemySpawnPoint(1100, 270, 1),
+        EnemySpawnPoint(2450, 285, 2),
+        EnemySpawnPoint(4500, 325, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(1800, 420, platforms)
+    collectibles = [
+        Collectible("sea-berry-2-1", "powerup", 960, 270, "sea-berry"),
+        Collectible("golden-krill-2-2", "powerup", 2050, 325, "golden-krill"),
+        Collectible("bubble-shell-2-3", "powerup", 3500, 415, "bubble-shell"),
+        Collectible("life-2-4", "life", 3990, 410),
+        Collectible("checkpoint-2-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-2", "badge", 2020, 384),
+        # The source adds Double Shot on the nearest solid floor to x=2400.
+        Collectible("double-shot-2", "powerup", 2400, 444, "double-shot"),
+    ]
+    return CampaignLevel(
+        number=2, id="level-02", name="Coral Coast — Dive 2",
+        world_id="coral-coast", world_name="Coral Coast",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#0b7189", "#43c6ac"),
+        theme=(("terrain", "#a94f54"), ("trim", "#ffb36b"),
+               ("accent", "#ff6f91"), ("detail", "#ffe0a8"), ("style", "coral")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=tuple(collectibles),
+    )
+
+
+def _create_coral_level_three() -> CampaignLevel:
+    """Static authored Coral Coast Dive 3 approach and guardian arena."""
+    platforms = (
+        Platform(0, 480, 850, 80, False, "boss-approach"),
+        Platform(1010, 480, 990, 80, False, "reef-run"),
+        Platform(2160, 480, 980, 80, False, "arena-west"),
+        Platform(3300, 480, 1500, 80, False, "boss-arena"),
+        Platform(600, 429, 180, 18, True, "coral-stair-a"),
+        Platform(970, 411, 180, 18, True, "coral-stair-b"),
+        Platform(1390, 430, 210, 18, True, "reef-spine"),
+        Platform(1800, 408, 190, 18, True, "reef-spine-2"),
+        Platform(2260, 429, 220, 18, True, "arena-ledge"),
+        Platform(2770, 411, 200, 18, True, "arena-pillar"),
+        Platform(3200, 427, 190, 18, True, "arena-step"),
+        Platform(3880, 411, 250, 18, True, "boss-overlook"),
+        Platform(4310, 429, 220, 18, True, "boss-platform"),
+    )
+    hazards = (
+        Hazard("arena-urchins", "spikes", 760, 458, 80, 22),
+        Hazard("reef-vent", "vent", 2030, 420, 90, 60),
+        Hazard("boss-urchins", "spikes", 3900, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("coral", 400, 470, 1.3),
+        Decoration("fan", 1300, 470, 1.4),
+        Decoration("coral", 2800, 470, 1.5),
+        Decoration("shell", 4500, 470, 1.4),
+        Decoration("coral-arch", 680, 470, 1.3),
+        Decoration("reef-fan", 1450, 470, 1.4),
+        Decoration("shell-bed", 2380, 270, 1.3),
+        Decoration("coral-tower", 3300, 470, 1.5),
+        Decoration("bubble-column", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 335, 0),
+        EnemySpawnPoint(1600, 360, 1),
+        EnemySpawnPoint(2800, 305, 2),
+        EnemySpawnPoint(4400, 350, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2150, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-3-1", "powerup", 680, 345, "sea-berry"),
+        Collectible("golden-krill-3-2", "powerup", 1900, 280, "golden-krill"),
+        Collectible("bubble-shell-3-3", "powerup", 3030, 345, "bubble-shell"),
+        Collectible("life-3-4", "life", 4440, 410),
+        Collectible("checkpoint-3-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-3", "badge", 2355, 391),
+    )
+    return CampaignLevel(
+        number=3, id="level-03", name="Coral Coast — Dive 3",
+        world_id="coral-coast", world_name="Coral Coast",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#0b7189", "#43c6ac"),
+        theme=(("terrain", "#a94f54"), ("trim", "#ffb36b"),
+               ("accent", "#ff6f91"), ("detail", "#ffe0a8"), ("style", "coral")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="coral-warden",
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return a fresh immutable campaign level; currently level 1 is ported."""
-    if number != 1:
+    """Return a fresh authored campaign layout for the currently ported levels 1–3."""
+    if number not in (1, 2, 3):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
+    if number == 2:
+        return _create_coral_level_two()
+    if number == 3:
+        return _create_coral_level_three()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
