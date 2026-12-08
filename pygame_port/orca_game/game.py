@@ -1,4 +1,4 @@
-"""Pygame application state, gameplay and first migrated campaign level."""
+"""Pygame application state, gameplay and migrated Coral Coast stages."""
 
 from __future__ import annotations
 
