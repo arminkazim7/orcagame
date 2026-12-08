@@ -40,6 +40,10 @@ class Player:
     current_surf_multiplier: float = 1.0
     is_surfing_current: bool = False
     animation_state: str = "idle"
+    invulnerability_seconds: float = 0.0
+    protection_hits: int = 0
+    active_power_up: str | None = None
+    double_shot: bool = False
 
     @property
     def width(self) -> float:
