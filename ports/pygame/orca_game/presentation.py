@@ -38,6 +38,7 @@ class Presentation:
             "reduced_motion": False,
             "touch_controls": False,
             "sonar_hints": True,
+            "local_coop": False,
         }
         self.option_index = 0
         self.options_return_mode = "title"
@@ -47,6 +48,7 @@ class Presentation:
             ("reduced_motion", "Reduced motion effects"),
             ("touch_controls", "On-screen touch controls"),
             ("sonar_hints", "Extra sonar guidance"),
+            ("local_coop", "Local co-op (two players)"),
         )
         self._last_deaths = 0
         self._touches: dict[object, str] = {}
@@ -61,8 +63,10 @@ class Presentation:
         return self.difficulties[self.difficulty_index]
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
-        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus)
+        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
         game.select_character(self.character)
+        if game.partner is not None:
+            game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
         game.profile_name = self.profile_name
         game.accessibility = dict(self.options)
         self.mode = "playing"
@@ -359,7 +363,7 @@ class Presentation:
             centred(f"Profile: {self.profile_name}  ·  {self.character.title()}", 245, small, muted)
             centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
-            centred("O  ·  ACCESSIBILITY & OPTIONS", 420, font)
+            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
