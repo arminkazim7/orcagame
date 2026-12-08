@@ -9,7 +9,7 @@
   <div id="game-ui"></div>
   <div class="scene-tools"><button data-screen="menu">Menu</button><button data-screen="map">Map</button><button data-screen="hud">HUD</button><button data-screen="pause">Pause</button><button data-screen="recovery">Recovery</button><button data-screen="victory">Victory</button><button data-screen="mobile">Touch controls</button></div>
   <script type="module">
-    import { createGameRuntime } from '../src/main.js';
+    import { createGameRuntime } from '../../src/main.js';
     const root=document.querySelector('#game-ui');
     const runtime=createGameRuntime({uiRoot:root,audioEnabled:true,onStartLevel:level=>console.info('Level start requested:',level),onInput:action=>console.info('UI intent:',action)});
     runtime.ui.showMainMenu();
