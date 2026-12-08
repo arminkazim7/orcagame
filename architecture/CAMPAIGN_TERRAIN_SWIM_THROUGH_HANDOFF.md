@@ -75,3 +75,13 @@ This change removes the static raised platforms authored for jump-and-run traver
 - Updated the Bioluminescence design document to point to `project/VERIFICATION_PLAN.md`.
 - The original root-level file was deleted after the new copy and reference update were committed.
 - Verification: the GitHub operations completed successfully; no application tests were run because this was a documentation-only relocation.
+
+
+## Follow-up: remove obsolete scripts folder
+
+- Date: 2026-12-08
+- Deleted `scripts/apply-bonus-bosses.mjs`. It was a one-off, marker-based migration script for wiring the Echo-boss rules into the source, not a runtime or build script.
+- Confirmed the migration's resulting implementation is already present in `src/enemies/bonusBosses.js`, `src/enemies/bosses.js` and `src/enemies/index.js`.
+- Repository code search found no other references to the migration script; `src/package.json` defines the current test, check and build commands independently.
+- The now-empty `scripts/` directory is removed from the repository automatically with its only tracked file.
+- Verification: the script deletion and this handoff update were committed to `main`. No application tests or build were run because this was removal of an unused maintenance script.
