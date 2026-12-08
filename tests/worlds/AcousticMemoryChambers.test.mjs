@@ -144,6 +144,35 @@ test('console playback replays saved traces in sequence and reveals the optional
   assert.equal(h.puzzles.acousticMemoryPlayback, null);
 });
 
+test('missing a required material return keeps the hidden cache locked', () => {
+  const base = chamberConfig();
+  const config = {
+    ...base,
+    echoSurfaces: [
+      ...base.echoSurfaces,
+      { id: 'memory-blocking-wall', x: 350, y: 0, w: 40, h: 240, material: 'absorbing' }
+    ]
+  };
+  const h = harness(config);
+  pulse(h, 80);
+  pulse(h, 320);
+  assert.ok(h.puzzles.acousticMemoryRecords.every(record =>
+    !record.echoes.some(echo => echo.surfaceId === 'memory-east-hollow')));
+  approachConsole(h);
+  h.tick(150);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.acousticMemorySolved').length, 0);
+  assert.equal(h.puzzles.devices.find(device => device.id === 'memory-cache').revealMs, 0);
+});
+
+test('console refuses replay until its minimum pulse count is met', () => {
+  const h = harness();
+  pulse(h, 80);
+  approachConsole(h);
+  assert.equal(h.puzzles.acousticMemoryPlayback, null);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.acousticMemoryPlaybackStarted').length, 0);
+  assert.match(h.events.find(event => event.name === 'puzzle.hint').payload.message, /at least 2 sonar pulses/);
+});
+
 test('recordings from one position do not solve the chamber', () => {
   const h = harness();
   pulse(h, 80);
@@ -202,6 +231,7 @@ test('recording and playback are transient and clear on validated puzzle restore
   assert.deepEqual(h.puzzles.acousticMemoryRecords, []);
   assert.equal(h.puzzles.acousticMemoryPlayback, null);
   assert.deepEqual(h.puzzles.acousticMemoryWaves, []);
+  assert.equal(h.puzzles.echoTraces.some(trace => trace.memoryReplay === true), false);
   assert.equal(h.puzzles.states.get('memory-cache'), false);
 });
 
