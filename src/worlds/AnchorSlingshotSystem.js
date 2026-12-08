@@ -35,6 +35,7 @@ export class AnchorSlingshotSystem {
   update(dt, slots = [], anchors = []) {
     this.validate(anchors);
     const results = [];
+    const frameMs = Number.isFinite(dt) ? clamp(dt, 0, 0.05) * 1000 : 0;
     for (const slot of slots) {
       const player = slot?.player;
       if (!player) continue;
@@ -51,7 +52,7 @@ export class AnchorSlingshotSystem {
           this.states.delete(player);
           continue;
         }
-        state.elapsedMs += clamp(dt, 0, 0.05) * 1000;
+        state.elapsedMs += frameMs;
         if (!isInteractHeld(slot.input) || state.elapsedMs >= (anchor.maxHoldMs ?? 2600)) {
           const liveFlowX = Number.isFinite(player.currentFlowX) ? player.currentFlowX : 0;
           const liveFlowY = Number.isFinite(player.currentFlowY) ? player.currentFlowY : 0;
@@ -77,7 +78,7 @@ export class AnchorSlingshotSystem {
       }
 
       if (state?.launchMs > 0) {
-        state.launchMs = Math.max(0, state.launchMs - clamp(dt, 0, 0.05) * 1000);
+        state.launchMs = Math.max(0, state.launchMs - frameMs);
         player.isSlingshotting = state.launchMs > 0;
       } else {
         player.isSlingshotting = false;
