@@ -276,6 +276,7 @@ class Presentation:
             elif 355 <= y < 420:
                 self.mode = "character"
             elif y >= 420:
+                self.options_return_mode = "title"
                 self.mode = "options"
         elif self.mode == "worlds":
             if y > 390:
@@ -315,7 +316,15 @@ class Presentation:
                 if game is not None and not game.is_bonus and game.world.number < 21:
                     return self.begin(level=game.world.number + 1)
                 self.mode = "worlds"
-        elif self.mode in ("pause", "recovery"):
+        elif self.mode == "pause":
+            if 290 <= y <= 350:
+                self.options_return_mode = "pause"
+                self.mode = "options"
+            elif y > 390:
+                self.mode = "title"
+            elif y > 320:
+                self.mode = "playing"
+        elif self.mode == "recovery":
             if y > 390:
                 self.mode = "title"
             elif y > 320:
