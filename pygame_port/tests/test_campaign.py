@@ -66,3 +66,49 @@ def test_player_receives_nine_hundred_milliseconds_start_invulnerability():
     from orca_game.game import Game
 
     assert Game().player.invulnerability_seconds == pytest.approx(0.9)
+
+
+def test_coral_coast_level_two_static_layout_matches_source_catalogue():
+    level = create_campaign_level(2)
+
+    assert level.id == "level-02"
+    assert level.name == "Coral Coast — Dive 2"
+    assert level.width == 4_800
+    assert len(level.platforms) == 13
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert level.platforms[0].id == "lagoon-start"
+    assert level.platforms[8].id == "sandy-ledge"
+    assert level.platforms[8].y == 422
+    assert level.hazards[1].id == "jelly-current"
+    assert (level.enemy_spawn_points[2].x, level.enemy_spawn_points[2].y, level.enemy_spawn_points[2].platform_index) == (2450, 285, 2)
+
+    items = {item.id: item for item in level.collectibles}
+    assert (items["checkpoint-2-5"].x, items["checkpoint-2-5"].y) == (1828, 465)
+    assert (items["badge-2"].x, items["badge-2"].y) == (2020, 384)
+    assert (items["double-shot-2"].x, items["double-shot-2"].y) == (2400, 444)
+
+
+def test_coral_coast_level_three_includes_authored_guardian_arena():
+    level = create_campaign_level(3)
+
+    assert level.id == "level-03"
+    assert level.name == "Coral Coast — Dive 3"
+    assert len(level.platforms) == 13
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert level.boss_id == "coral-warden"
+    assert level.platforms[3].id == "boss-arena"
+    assert (level.platforms[3].x, level.platforms[3].width) == (3300, 1500)
+    assert (level.hazards[2].id, level.hazards[2].x) == ("boss-urchins", 3900)
+
+    items = {item.id: item for item in level.collectibles}
+    assert (items["checkpoint-3-5"].x, items["checkpoint-3-5"].y) == (2168, 465)
+    assert (items["badge-3"].x, items["badge-3"].y) == (2355, 391)
+
+
+def test_campaign_layout_import_stops_at_the_three_migrated_coral_levels():
+    with pytest.raises(NotImplementedError, match="has not been migrated"):
+        create_campaign_level(4)
