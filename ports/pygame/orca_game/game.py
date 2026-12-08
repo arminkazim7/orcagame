@@ -18,6 +18,7 @@ from .level_seven import LevelSevenPuzzle
 from .level_eight import LevelEightPuzzle
 from .level_nine import LevelNinePuzzle
 from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
+from .level_eleven import LevelElevenPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -33,8 +34,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–10 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–11 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -51,7 +52,8 @@ class Game:
             else LevelSevenPuzzle() if level_number == 7
             else LevelEightPuzzle() if level_number == 8
             else LevelNinePuzzle() if level_number == 9
-            else LevelTenPuzzle()
+            else LevelTenPuzzle() if level_number == 10
+            else LevelElevenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -102,6 +104,8 @@ class Game:
             if level_number == 9
             else "Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate. Hold E at a root anchor and release to launch."
             if level_number == 10
+            else "Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold back the mooncap frond, then command the spore sprite to wake the central bloom."
+            if level_number == 11
             else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
@@ -155,7 +159,12 @@ class Game:
             previous_progress = self.puzzle.progress
             self.puzzle.update_companion(dt, self.player)
             if self.puzzle.progress != previous_progress and self.puzzle.completed:
-                self._set_message("All three root gates are open. Swim to the exit.", 5.0)
+                message = ("All three root gates are open. Swim to the exit."
+                           if self.world.number == 10 else
+                           "The central bloom awakens. Swim to the exit.")
+                self._set_message(message, 5.0)
+        if hasattr(self.puzzle, "update_school"):
+            self.puzzle.update_school(dt)
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 
@@ -301,6 +310,8 @@ class Game:
                     if self.world.number == 9
                     else "All three root gates are open. Swim to the exit."
                     if self.world.number == 10
+                    else "The central bloom awakens. Swim to the exit."
+                    if self.world.number == 11
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)
