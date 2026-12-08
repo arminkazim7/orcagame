@@ -15,9 +15,10 @@ The raised platforms were part of the old jump-and-run design and are no longer 
 3. Updated `createLevel()` in `src/worlds/levels.js` to expose only solid bottom terrain in campaign runtime geometry.
 4. Remapped enemy spawn-point platform indices to the nearest retained floor and clamped their X positions into supported floor sections.
 5. Moved authored pickups, checkpoints and badges onto the retained floor sections so they are not left floating at former ledge heights.
-6. Kept temporary puzzle-created platforms (for example, Seedshot's timed coral shelf) intact; these are puzzle mechanics, not obsolete traversal ledges.
-7. Replaced the old jump-reachability tests with checks that campaign levels contain only bottom terrain and that pickups/enemy spawns remain supported. Updated the final-arena platform-count expectation.
-8. Removed empty array slots left during static platform deletion.
+6. Relocated enemy spawns to retained floors while maintaining at least 250 px clearance from non-receiver puzzle devices; moved pickups away from floor hazards.
+7. Kept temporary puzzle-created platforms (for example, Seedshot's timed coral shelf) intact; these are puzzle mechanics, not obsolete traversal ledges.
+8. Replaced the old jump-reachability tests with checks that campaign levels contain only bottom terrain and that pickups/enemy spawns remain supported. Updated the final-arena platform-count expectation.
+9. Removed empty array slots left during static platform deletion.
 
 ## Files changed
 
@@ -26,9 +27,12 @@ The raised platforms were part of the old jump-and-run design and are no longer 
 - `tests/worlds/levels.test.mjs`
 - `tests/worlds/PuzzleLevels.test.mjs`
 
+Latest implementation commits: `ec90791`, `3f22544`, `8f62d27`, `49d122e`, `861ad89`, `8971f26`, `e42b0d5`, `8886fb6`, `cccb9d3`, `e59e78a`, `73417a0`.
+
 ## Verification
 
-- Static source review: confirmed there are no remaining authored `p(...)` platform calls in `level-data.js`.
+- Static source review: confirmed there are no remaining authored `p(...)` platform calls or empty platform-array slots in `level-data.js`.
+- Static geometry review: all 21 levels retain four bottom-floor sections; pickup positions were checked against hazards, and enemy spawn candidates were checked against puzzle-device clearance.
 - Test files updated, but tests have **not** been executed in this environment.
 - Do not claim the build or tests pass until run locally.
 
