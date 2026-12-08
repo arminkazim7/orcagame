@@ -20,7 +20,7 @@ Open the relevant page:
 | Save/load | `/tests/manual/save/` | Browser JSON save export and file-picker import |
 | UI | `/tests/manual/ui/` | Main menu, map, HUD, pause, recovery, victory and touch controls |
 
-The production game is launched from the repository root at `/index.html`. The build script bundles that same entry point into `dist/orca-adventure.html`.
+The former root-level demo scenes are now grouped directly under this directory: `/tests/manual/index.html`, `/tests/manual/orca-adventure.html`, and the `test-scene*/` pages. They are supplemental harnesses, not a second production entry point.\n\nThe production game is launched from the repository root at `/index.html`. The build script bundles that same entry point into `dist/orca-adventure.html`.
 
 ## Automated coverage
 
