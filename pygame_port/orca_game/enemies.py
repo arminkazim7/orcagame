@@ -155,7 +155,7 @@ class WalkerSystem:
 
             enemy.x += enemy.direction * enemy.speed * dt
 
-            if enemy.touch_cooldown > 0 or player.invulnerability_seconds > 0:
+            if enemy.touch_cooldown > 0:
                 continue
             if not _overlaps(
                 enemy.x, enemy.y, enemy.width, enemy.height,
@@ -174,7 +174,7 @@ class WalkerSystem:
                 player.vy = -300.0
                 player.grounded = False
                 events.append(("stomp", enemy))
-            else:
+            elif player.invulnerability_seconds <= 0:
                 enemy.touch_cooldown = self.CONTACT_GRACE_SECONDS
                 events.append(("contact", enemy))
 
