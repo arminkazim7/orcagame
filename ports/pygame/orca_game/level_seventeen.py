@@ -241,11 +241,16 @@ class LevelSeventeenPuzzle:
                 self._fire_pressure_burst(player)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
-        if player and self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
-            overlaps = (player.x < self.core.x + 28 and player.x + player.width > self.core.x - 28
-                        and player.y < self.core.y + 23 and player.y + player.height > self.core.y - 23)
-            if overlaps and player.center_x < self.core.x and player.vx > 0:
-                self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.15))
+        # The three authored current corridors accelerate players directly.
+        current_regions = (
+            (self.states["west-basalt-baffle"] == 2, 1320, 280, 560, 180, 95, -8),
+            (self.phase_active, 2440, 280, 440, 180, 105, 0),
+            (self.states["east-basalt-baffle"] == 3, 3340, 280, 560, 180, 90, 8),
+        )
+        for active, x, y, width, height, vx, vy in current_regions:
+            if active and player and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
+                player.vx = max(-300.0, min(300.0, player.vx + vx * step))
+                player.vy = max(-260.0, min(260.0, player.vy + vy * step))
 
         # The active smoker pulse lane also pushes its explicitly linked core.
         if (self.phase_active and self.states["west-basalt-baffle"] == 2
@@ -254,16 +259,12 @@ class LevelSeventeenPuzzle:
                 and self.core.y + 23 > 280 and self.core.y - 23 < 460):
             self.core_vx = max(-220.0, min(220.0, self.core_vx + 105.0 * step))
 
-        if player:
-            current_regions = (
-                (self.states["west-basalt-baffle"] == 2, 1320, 280, 560, 180, 95, -8),
-                (self.phase_active, 2440, 280, 440, 180, 105, 0),
-                (self.states["east-basalt-baffle"] == 3, 3340, 280, 560, 180, 90, 8),
-            )
-            for active, x, y, width, height, vx, vy in current_regions:
-                if active and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
-                    player.vx = max(-300.0, min(300.0, player.vx + vx * step))
-                    player.vy = max(-260.0, min(260.0, player.vy + vy * step))
+        # The player can also shove the core while swimming into it from the left.
+        if player and self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
+            overlaps = (player.x < self.core.x + 28 and player.x + player.width > self.core.x - 28
+                        and player.y < self.core.y + 23 and player.y + player.height > self.core.y - 23)
+            if overlaps and player.center_x < self.core.x and player.vx > 0:
+                self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.15))
 
         if self.core_vx or self.core_vy:
             next_x = self.core.x + self.core_vx * step
