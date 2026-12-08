@@ -136,6 +136,12 @@ export class AnchorSlingshotSystem {
     ctx.restore();
   }
 
+  clearPlayer(player) {
+    if (!player) return;
+    this.#clearPlayer(player);
+    this.states.delete(player);
+  }
+
   clear(players = []) {
     for (const player of players) this.#clearPlayer(player);
     this.states = new WeakMap();
