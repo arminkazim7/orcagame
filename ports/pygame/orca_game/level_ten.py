@@ -152,6 +152,9 @@ class LevelTenPuzzle:
         elif device.id=="side-root-switch":
             self.states[device.id]=True; self.sequence_progress=2
             self.last_hint="The side-root switch activates. Ask the kelp sprite to open the heart root gate."
+        elif device.id=="heart-root-gate":
+            self.states[device.id]=True
+            self.last_hint="The heart root gate opens. All three root gates are open."
         return self.last_hint
 
     def update_companion(self,dt:float,player:Player)->None:
