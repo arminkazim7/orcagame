@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–11 across four named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), and Level 11 is Kelp Forest — Dive 2 (Spore Gardens). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–12 across four named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), and Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
