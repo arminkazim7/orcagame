@@ -303,7 +303,13 @@ class Renderer:
             (255, 235, 190),
         )
         message = self.small_font.render(game.status_message, True, (226, 245, 237))
+        character = self.small_font.render(
+            f"{game.player.character_type.upper()}  ·  1–4 TO CHANGE",
+            True,
+            (180, 239, 222),
+        )
         screen.blit(title, (22, 18))
+        screen.blit(character, (self.width - character.get_width() - 22, 20))
         screen.blit(subtitle, (23, 45))
         screen.blit(status, (22, 70))
         screen.blit(message, (22, 94))
