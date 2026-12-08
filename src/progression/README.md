@@ -23,6 +23,6 @@ npm run check
 npm run build
 ```
 
-The test runner executes the repository-level `tests/` suite. The integrated browser demonstration is `../../demo/test-sceneprogression/index.html`; serve the repository over HTTP rather than opening ES modules with `file://`.
+The test runner executes the repository-level `tests/` suite. The integrated browser demonstration is `../../tests/manual/progression/index.html`; serve the repository over HTTP rather than opening ES modules with `file://`.
 
 Passing automated checks does not replace browser acceptance. See [`../../architecture/INTEGRATION_STATUS.md`](../../architecture/INTEGRATION_STATUS.md) for current integration status and remaining release gates.
