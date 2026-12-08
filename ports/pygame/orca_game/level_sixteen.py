@@ -108,8 +108,6 @@ class LevelSixteenPuzzle:
                 continue
             if key == "north-pressure-core" and self.states[key] == 1:
                 continue
-            if key == "north-station-valve" and self.states[key]:
-                continue
             if key == "lower-lock-valve" and self.states[key]:
                 continue
             if key == "north-deflector" and self.states[key] == 2:
@@ -135,10 +133,13 @@ class LevelSixteenPuzzle:
             self.last_hint = self._blocked_hint(key)
             return self.last_hint
         if key == "north-station-valve":
-            self.states[key] = True
-            if self.pressure_cooldown_seconds <= 0:
+            self.states[key] = not bool(self.states[key])
+            if self.states[key] and self.pressure_cooldown_seconds <= 0:
                 self.pressure_warning_seconds = 0.35
-            self.last_hint = "NORTH STATION OPEN — pressure warning. Clear the emitter lane."
+            elif not self.states[key]:
+                self.pressure_warning_seconds = 0.0
+            self.last_hint = ("NORTH STATION OPEN — pressure warning. Clear the emitter lane."
+                              if self.states[key] else "NORTH STATION CLOSED — the pressure basin is settling.")
         elif key == "north-deflector":
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = "North pressure deflector aligned." if self.states[key] == 2 else f"Deflector orientation {self.states[key]}; align it to 2."
