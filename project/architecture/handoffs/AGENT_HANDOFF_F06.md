@@ -1,7 +1,7 @@
 # F-06 Ecosystem Puzzles Handoff
 
 - Agent number and module: F-06 first-slice implementation; environmental puzzle runtime and Anemone Gardens level data
-- Source files created/modified: `src/worlds/puzzle-data.js`, `tests/worlds/PuzzleSystem.test.mjs`, `docs/FEATURE_BACKLOG.md`, `docs/level-design/PUZZLE_RUNTIME.md`, `architecture/INTEGRATION_STATUS.md`
+- Source files created/modified: `src/worlds/puzzle-data.js`, `tests/worlds/PuzzleSystem.test.mjs`, `docs/FEATURE_BACKLOG.md`, `docs/level-design/PUZZLE_RUNTIME.md`, `project/architecture/INTEGRATION_STATUS.md`
 - Public API (exports, args, return values, events): No public API changes. Reuses `PuzzleSystem` school whistle attraction, creature-aware pressure plates, existing gate conditions and existing `puzzle.schoolCalled` / `puzzle.plateActivated` events.
 - Dependencies and expected interfaces: Existing Orca Voice whistle input; data-authored glowfish school route; plate `acceptCreatures` and `latch`; level gate condition evaluation.
 - State fields read: Existing school runtime position/call-follow state; puzzle device states; plate occupancy and hold timers.
