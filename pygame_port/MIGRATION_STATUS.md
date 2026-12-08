@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 1 — simulation foundation and swimming practice area  
+**Current slice:** 1 — simulation foundation and Coral Coast level-one layout  
 **Reference implementation:** `src/` JavaScript browser game
 
 ## Implemented
@@ -13,12 +13,13 @@
 - [x] Swimming acceleration, drag, directional flow bonus and facing.
 - [x] Solid and one-way platform collision.
 - [x] Camera follow and world-edge clamping.
-- [x] Procedural practice-area rendering and orca placeholder artwork.
+- [x] Procedural rendering of Coral Coast — Dive 1 terrain, hazards, decorations, collectibles and exit marker.
+- [x] Port the authored Level 1 platform, hazard, decoration, spawn and pickup coordinates, including derived checkpoint and badge positions.
 - [x] Headless pytest coverage for current simulation primitives.
 
 ## Not yet ported
 
-- [ ] Authored campaign level catalogue (21 levels, seven worlds).
+- [ ] Remaining 20 authored campaign level layouts (Level 1 static geometry/data is ported; runtime interactions are still pending).
 - [ ] Orca/Raccoon/Octopus/Fox animation sheets and palette selection.
 - [ ] Projectiles and combat.
 - [ ] Fifteen regular enemy types and encounter lifecycle.
