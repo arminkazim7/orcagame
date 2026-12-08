@@ -287,12 +287,12 @@ class Renderer:
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
         subtitle = self.small_font.render(
-            f"{game.world.world_name} — Dive {game.world.number}",
+            f"{game.world.world_name} — Dive {game.world.number}   |   Character: {game.player.character_type.title()}",
             True,
             (225, 242, 229),
         )
         controls = self.small_font.render(
-            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   ESC: quit",
+            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   1-4: character   ESC: quit",
             True,
             (207, 236, 235),
         )
