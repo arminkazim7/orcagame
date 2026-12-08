@@ -81,7 +81,7 @@ def test_smoker_phase_timing_and_middle_current_follow_authored_cycle():
     puzzle.update_currents(player)
     assert player.current_flow_x == 0
 
-    puzzle.update(2.4)
+    puzzle.update(2.5)
     assert puzzle.phase_active_now
 
 
