@@ -173,6 +173,23 @@ test('console refuses replay until its minimum pulse count is met', () => {
   assert.match(h.events.find(event => event.name === 'puzzle.hint').payload.message, /at least 2 sonar pulses/);
 });
 
+test('large updates never collapse several recorded pulses into one replay frame', () => {
+  const h = harness();
+  pulse(h, 80);
+  pulse(h, 200);
+  pulse(h, 350);
+  approachConsole(h);
+  const replayEvents = () => h.events.filter(event => event.name === 'puzzle.acousticMemoryPulseReplayed');
+  assert.equal(replayEvents().length, 1, 'the first pulse begins playback');
+  h.puzzles.update(2, [h.actor]);
+  assert.equal(replayEvents().length, 2, 'a long update emits only one additional pulse');
+  h.puzzles.update(0.01, [h.actor]);
+  assert.equal(replayEvents().length, 2, 'the next pulse still respects its replay interval');
+  h.puzzles.update(0.7, [h.actor]);
+  assert.equal(replayEvents().length, 3, 'the third pulse emits after the interval');
+  assert.deepEqual(replayEvents().map(event => event.payload.pulseIndex), [0, 1, 2]);
+});
+
 test('recordings from one position do not solve the chamber', () => {
   const h = harness();
   pulse(h, 80);
