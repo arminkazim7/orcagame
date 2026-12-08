@@ -558,3 +558,28 @@ F-02   ...
 9. Verify levels outside the Arctic campaign and all bonus stages do not activate the W-5 system. Check meter contrast, warning readability, and HUD overlap at supported viewport sizes.
 
 **Pass criteria:** All five breathing holes are reachable from the authored route; no player is damaged before the grace period expires; a breathing hole reliably cancels depletion; solo/co-op behavior and portable-save restoration are deterministic.
+
+## W-6 — Crush depth and pressure domes
+
+**Scope:** Hadal Depths campaign Levels 16–18 only. The entry dome is powered from level start; later domes are activated by the linked puzzle devices. Pressure bursts remain independent puzzle forces.
+
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/PressureDomeSystem.test.mjs tests/integration/pressure-domes.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** pressure exposure increases only inside the authored deep band and outside powered domes; puzzle-powered domes protect only after their condition is met; co-op slots remain independent; versioned pressure state validates before restore; legacy snapshots without pressure state start at zero exposure.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Start Levels 16, 17 and 18 in solo mode; swim into the deep band near the start | A clearly marked entry dome is powered; exposure is stable inside it and begins rising outside it |
+| 2 | Leave a powered dome and remain in the deep band | Exposure rises, the warning appears at 60%, and the player receives a visible five-second grace period at maximum exposure before periodic damage |
+| 3 | Return to a powered dome before or during grace | Exposure falls; once it drops below maximum, grace and damage timers clear and no pressure damage is applied inside the dome |
+| 4 | Reach the first puzzle-linked dome while its linked device is inactive | The dome is visibly offline and does not protect the player |
+| 5 | Complete the linked puzzle prerequisite | The dome powers on with a distinct visual state; entering it reduces exposure |
+| 6 | Repeat the route through all authored domes in each Hadal level | Every dome is reachable from the preceding safe area within the exposure/grace budget; required puzzle interactions remain possible |
+| 7 | Repeat in local co-op with players separated | Each player has an independent exposure meter and recovery state; one player's dome entry does not clear the other's exposure |
+| 8 | Trigger respawn/checkpoint recovery and restore a mid-level save | The respawning player resets to zero exposure; a saved exposure/grace state restores correctly; legacy snapshots without pressure data start safe |
+| 9 | Start Levels 15 and 19 and an Echo Trial | No crush-depth meter, dome visuals or pressure damage appear outside Levels 16–18 |
+
+**Edge cases.** Test entering a dome at maximum exposure, leaving before exposure has fully recovered, a linked device changing state while a player is inside the dome, co-op partner removal/rejoin, a large frame step, and an invalid saved exposure value. Confirm pressure burst emitters still propel players/objects and interrupt only their authored targets; they must not alter crush-depth exposure.
+
+**Pass criteria:** Every mandatory route between domes is traversable without unavoidable damage; offline domes never provide protection; powered domes visibly and mechanically reduce exposure; no pressure exposure leaks into other realms or bonus stages; solo/co-op and save/restore behaviour are deterministic. Keep W-6 **In progress** until all browser steps and the same-SHA automated gate pass.
+

@@ -3,6 +3,8 @@
  * Level data supplies the zone bounds and breathable pockets; this system owns
  * only the air budget, warning/grace timers and recovery cadence.
  */
+import { intersectsRect, validateSurvivalBounds } from './SurvivalZoneGeometry.js';
+
 export const BREATH_SYSTEM_VERSION = 1;
 export const DEFAULT_BREATH_SETTINGS = Object.freeze({
   maxAir: 100,
@@ -14,12 +16,9 @@ export const DEFAULT_BREATH_SETTINGS = Object.freeze({
 });
 
 const finite = value => Number.isFinite(value);
-const intersects = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x &&
-  a.y < b.y + b.h && a.y + a.h > b.y;
 
 function validateConfig(config) {
-  if (!config || !config.bounds || ![config.bounds.x, config.bounds.y, config.bounds.w, config.bounds.h].every(finite) ||
-      config.bounds.w <= 0 || config.bounds.h <= 0 || !Array.isArray(config.holes) || config.holes.length < 1 ||
+  if (!config || !Array.isArray(config.holes) || config.holes.length < 1 ||
       config.holes.length > 32) throw new TypeError('Invalid breath survival zone configuration');
   const ids = new Set();
   for (const hole of config.holes) {
@@ -37,7 +36,7 @@ function validateConfig(config) {
     settings.graceMs < 1000 || settings.damageIntervalMs < 1000) {
     throw new TypeError('Invalid breath survival settings');
   }
-  return { bounds: { ...config.bounds }, holes: config.holes.map(hole => ({ ...hole })),
+  return { bounds: validateSurvivalBounds(config.bounds, 'breath survival zone'), holes: config.holes.map(hole => ({ ...hole })),
     settings, label: String(config.label ?? 'UNDER-ICE AIR ZONE').slice(0, 60) };
 }
 
@@ -74,8 +73,8 @@ export class BreathSystem {
     const state = this.#state(playerIndex);
     const settings = this.config.settings;
     const bounds = { x: player.x, y: player.y, w: player.width, h: player.height };
-    const inZone = intersects(bounds, this.config.bounds);
-    const hole = inZone ? this.config.holes.find(item => intersects(bounds, item)) ?? null : null;
+    const inZone = intersectsRect(bounds, this.config.bounds);
+    const hole = inZone ? this.config.holes.find(item => intersectsRect(bounds, item)) ?? null : null;
     const previousWarning = state.warning;
     const previousAir = state.air;
 

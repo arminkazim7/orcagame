@@ -15,6 +15,8 @@ W-5 introduces an optional under-ice survival zone in the Arctic Ice Shelf realm
 - Versioned snapshot data is validated before restore. Levels without survival configuration are unaffected.
 - Respawn and level changes reset transient air state; a portable save preserves the current air budget and grace timers.
 
+The rectangle intersection and safe-pocket lookup now use the shared `SurvivalZoneGeometry` primitive, also used by W-6. Breath drain/refill and pressure exposure remain separate resource rules.
+
 ### Acceptance still required
 
 1. Author and visually mark several reachable breathing holes in each Arctic level, including a safe first hole near the start.
