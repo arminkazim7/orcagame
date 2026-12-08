@@ -44,12 +44,14 @@ def test_required_root_sequence_gates_hidden_runes_east_weight_and_prism():
     puzzle = LevelTwentyPuzzle()
     assert puzzle.progress == (0, len(LEVEL_TWENTY_REQUIRED))
 
-    puzzle.interact(at(850, 345))
-    assert puzzle.states["west-root-weight"] == 1
-    assert puzzle.states["west-root-plate"] is True
-
     puzzle.interact(at(2200, 340))
     assert puzzle.states["root-current-valve"] is True
+    puzzle.interact(at(1100, 220))
+    assert puzzle.states["yggdrasil-gravity-anchor"] == 1
+    for _ in range(20):
+        puzzle.update_environment(Player(x=1800, y=300), 0.1)
+    assert puzzle.states["west-root-weight"] == 1
+    assert puzzle.states["west-root-plate"] is True
     assert puzzle.interact(at(2300, 330))
     assert puzzle.states["hidden-root-rune-a"] is False
     puzzle.sonar(at(2300, 330))
@@ -60,13 +62,11 @@ def test_required_root_sequence_gates_hidden_runes_east_weight_and_prism():
     puzzle.interact(at(2650, 330))
     assert puzzle.states["hidden-root-rune-b"] is True
 
-    puzzle.interact(at(1100, 220))
-    assert puzzle.states["yggdrasil-gravity-anchor"] == 1
     puzzle.interact(at(3100, 220))
     puzzle.interact(at(3100, 220))
     assert puzzle.states["yggdrasil-repel-anchor"] == 2
-
-    puzzle.interact(at(3300, 345))
+    for _ in range(15):
+        puzzle.update_environment(Player(x=4000, y=300), 0.1)
     assert puzzle.states["east-root-weight"] == 1
     assert puzzle.states["east-root-plate"] is True
     puzzle.interact(at(4150, 335))
