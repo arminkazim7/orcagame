@@ -91,7 +91,7 @@ Browsers may block audio until a user gesture. The module does not try to bypass
 
 ## Integration note
 
-The shared event names are defined in `architecture/INTERFACES.md`. Bonus Life is a separate `bonusLife.collected` event, not a `powerup.collected` subtype. The integrated runtime is the authoritative example of event wiring.
+The shared event names are defined in `project/architecture/INTERFACES.md`. Bonus Life is a separate `bonusLife.collected` event, not a `powerup.collected` subtype. The integrated runtime is the authoritative example of event wiring.
 
 
 ## Adaptive level song (F-02)
