@@ -988,8 +988,25 @@ export const PUZZLE_LEVELS = Object.freeze({
   19: {
     id: 'rune-fjords', title: 'Restore the Three Fjord Runes', sonarRange: 900,
     sequence: ['shore-rune', 'tide-rune', 'sky-rune'],
+    shade: { deviceIds: ['shade-memory-sigil'] },
     devices: [
       device('shore-rune', 'activate', 700, 335, 'Shore rune'),
+      device('shade-memory-sigil', 'activate', 1120, 245, 'Norn memory sigil', {
+        hidden: true, shadeInteractable: true,
+        requiresDevices: [{ deviceId: 'shore-rune', value: true }],
+        blockedHint: 'Restore the shore rune before recording the memory sigil.'
+      }),
+      device('shade-memory-plate', 'plate', 1320, 355, 'Norn memory plate', {
+        w: 116, h: 48, acceptPlayer: false, acceptShade: true
+      }),
+      device('shade-secret-switch', 'activate', 1570, 330, 'Open the Norn memory cache', {
+        requiresDevices: [{ deviceId: 'shade-memory-plate', value: true }],
+        blockedHint: 'Replay your shade on the memory plate to open this cache.'
+      }),
+      device('shade-memory-cache', 'activate', 1740, 330, 'Norn memory cache', {
+        hidden: true, requiresDevices: [{ deviceId: 'shade-secret-switch', value: true }],
+        blockedHint: 'Open the Norn memory cache first.'
+      }),
       device('tide-rune', 'activate', 2150, 335, 'Tide rune', {
         requiresDevices: [{ deviceId: 'shore-rune', value: true }],
         blockedHint: 'Restore the shore rune before activating the tide rune.'
@@ -1006,6 +1023,10 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('fjord-prism', 'receiver', 4650, 330, 'Fjord prism', { external: true })
     ],
+    gates: [{
+      id: 'norns-shade-cache-gate', x: 1660, y: 170, w: 52, h: 185,
+      when: { deviceId: 'shade-memory-plate', value: true }
+    }],
     lightNetwork: {
       sources: [{ id: 'fjord-lantern', x: 3650, y: 205, direction: { x: 600, y: 125 }, maxDistance: 1300 }],
       mirrors: [{ deviceId: 'fjord-gate', x: 4250, y: 330, radius: 26, normals: beamNormals(1, { x: -0.103, y: 0.995 }) }],
