@@ -547,6 +547,10 @@ F-02   ...
 
 **Scope:** Main Arctic Ice Shelf campaign Levels 13–15. Echo Trial bonus stages are intentionally excluded from this first slice.
 
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/BreathSystem.test.mjs tests/integration/breath-survival.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** five breathing shafts exist and are contained by each Arctic level's survival bounds; other campaign/bonus levels remain unaffected; air drains/refills at authored rates; warning, grace and damage cadence are consistent; co-op players remain independent; recovery resets transient state; valid portable saves restore; legacy saves default to full air; invalid geometry and inconsistent snapshots are rejected before world mutation.
+
+**Browser steps**
+
 1. Start Levels 13, 14 and 15 in solo mode. Confirm the AIR meter begins full and the five surface breathing shafts are visible and reachable.
 2. Swim below the ice away from a shaft. Confirm air drains at the authored rate and the low-air warning appears at 30%.
 3. Enter a breathing shaft near the surface. Confirm air refills, the warning clears and no depletion damage can occur while inside the safe pocket.
@@ -557,7 +561,11 @@ F-02   ...
 8. Export/save and restore a mid-level state. Confirm each saved air value and grace timer is restored; legacy W-5 snapshots without a breath payload initialize to full air.
 9. Verify levels outside the Arctic campaign and all bonus stages do not activate the W-5 system. Check meter contrast, warning readability, and HUD overlap at supported viewport sizes.
 
-**Pass criteria:** All five breathing holes are reachable from the authored route; no player is damaged before the grace period expires; a breathing hole reliably cancels depletion; solo/co-op behavior and portable-save restoration are deterministic.
+**Edge cases.** Test each playable character against the same route timing; pause/resume during low-air and grace states; enter a shaft on the exact frame air reaches zero; leave and re-enter a shaft repeatedly; remove/rejoin a co-op player; load a legacy save without breath data; reject snapshots with warning/timer contradictions. Check the AIR HUD at supported viewport sizes and under Achromatopsia/Deuteranopia emulation.
+
+**Evidence.** Capture one solo Level 13 sequence from full air through refill and one co-op sequence showing independent meters. Record browser/OS, viewport/DPR, character choices, console output and exact commit SHA.
+
+**Pass criteria:** All five breathing holes are reachable from the authored route; no player is damaged before the grace period expires; a breathing hole reliably cancels depletion; solo/co-op behavior and portable-save restoration are deterministic. Mark W-5 **Done** only after every browser step, edge case and the same-SHA automated/Actions gate pass.
 
 ## W-6 — Crush depth and pressure domes
 
