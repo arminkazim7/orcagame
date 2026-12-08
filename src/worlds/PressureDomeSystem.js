@@ -82,8 +82,6 @@ export class PressureDomeSystem {
 
     if (!inZone || dome) {
       state.exposure = Math.max(0, state.exposure - this.config.settings.recoveryPerSecond * dt);
-      state.graceRemainingMs = 0;
-      state.damageCooldownMs = 0;
     } else {
       state.exposure = Math.min(this.config.settings.maxExposure,
         state.exposure + this.config.settings.exposurePerSecond * dt);
