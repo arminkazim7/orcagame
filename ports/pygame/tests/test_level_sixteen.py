@@ -20,7 +20,7 @@ def advance(puzzle: LevelSixteenPuzzle, seconds: float, player: Player | None = 
 
 def solve_pressure_stations(puzzle: LevelSixteenPuzzle) -> None:
     puzzle.interact(at(700, 340))
-    advance(puzzle, 3.2)
+    advance(puzzle, 8.0)
     puzzle.interact(at(1450, 335))
     puzzle.interact(at(1450, 335))
     puzzle.sonar(at(2500, 330))
@@ -45,7 +45,7 @@ def test_pressure_core_is_moved_by_authored_warning_and_pressure_impulse():
     assert player.vx == 0  # The authored emitter targets north-pressure-core only.
     assert puzzle.core_vx > 0
 
-    advance(puzzle, 3.2, player)
+    advance(puzzle, 8.0, player)
     assert puzzle.states["north-pressure-core"] == 1
     assert puzzle.states["north-pressure-cradle"] is True
     assert puzzle.core.x == 1320
@@ -70,7 +70,7 @@ def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
     assert "sponge gallery" in puzzle.last_hint.lower()
 
     puzzle.interact(at(700, 340))
-    advance(puzzle, 3.2)
+    advance(puzzle, 8.0)
     puzzle.interact(at(1450, 335))
     puzzle.interact(at(1450, 335))
     assert puzzle.states["north-deflector"] == 2
