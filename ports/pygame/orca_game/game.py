@@ -121,7 +121,7 @@ class Game:
         self.checkpoint: tuple[float, float] | None = None
 
         self.status_message = (
-            "Restore the Tidal Chorus, light the Coral Echo Prism and balance the gravity pearl."
+            f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
             if self.is_bonus
             else "Awaken all six reef devices to open the exit."
             if level_number == 1
