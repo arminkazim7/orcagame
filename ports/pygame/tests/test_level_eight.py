@@ -36,7 +36,7 @@ def test_level_eight_four_device_objective_uses_authored_target_positions():
     assert puzzle.progress == (4, 4)
 
 
-def test_rotating_devices_cycle_modulo_four_and_stop_at_target():
+def test_rotating_devices_advance_through_orientations_and_lock_at_target():
     puzzle = LevelEightPuzzle()
     player = player_at(2180, 340)
 
