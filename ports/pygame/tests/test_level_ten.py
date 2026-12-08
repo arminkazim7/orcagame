@@ -159,7 +159,7 @@ def test_non_environment_levels_keep_normal_swimming_velocity_during_update():
     from orca_game.game import Game
 
     game = Game(level_number=2)
-    game.input.press("right")
+    game.input.press_key("right")
     game.update(1 / 60)
 
     assert game.player.vx > 0
