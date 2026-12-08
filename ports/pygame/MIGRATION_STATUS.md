@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 10 — seven playable campaign stages, original character/enemy/guardian art, two campaign guardian encounters  
+**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements levels 1–7 across the first three worlds, with original character/enemy/guardian art and two campaign guardian encounters.  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -9,7 +9,7 @@
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
-- [x] Keyboard action mapping and F1–F7 stage shortcuts.
+- [x] Keyboard action mapping and F1–F7 level shortcuts (each function key selects the correspondingly numbered level).
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
@@ -43,7 +43,7 @@
 
 - [ ] Remaining 14 regular campaign levels (levels 8–21), their puzzle/environment mechanics and encounter integration.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
-- [ ] Five remaining campaign guardian stage integrations.
+- [ ] Five remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
 - [ ] Primordial Convergence finale and combined multi-phase rules.
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
@@ -75,7 +75,7 @@ py -m pytest
 py main.py
 ~~~
 
-Keyboard shortcuts: `1–4` select character, `F1–F6` start stages, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
+Keyboard shortcuts: `1–4` select character, `F1–F7` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
 
 Browser package:
 
