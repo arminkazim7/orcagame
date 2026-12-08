@@ -154,3 +154,36 @@ def test_boss_defeat_animation_emits_event_after_source_duration():
 
     assert any(event == "defeated" for event, _ in events)
     assert system.defeated
+
+
+
+def test_boss_consumes_seedshots_while_shielded_without_taking_damage():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    shot = Projectile(boss.center_x, boss.center_y, 0, damage=5)
+
+    system.update(
+        1 / 60,
+        Player(x=100, y=100),
+        [shot],
+        boss_vulnerable=False,
+    )
+
+    assert boss.health == boss.max_health
+    assert not shot.alive
+
+
+def test_boss_accepts_seedshots_during_sonar_exposure_window():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    shot = Projectile(boss.center_x, boss.center_y, 0, damage=5)
+
+    system.update(
+        1 / 60,
+        Player(x=100, y=100),
+        [shot],
+        boss_vulnerable=True,
+    )
+
+    assert boss.health == boss.max_health - 5
+    assert not shot.alive
