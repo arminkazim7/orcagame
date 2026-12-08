@@ -8,9 +8,10 @@ from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState
 from .enemies import WalkerSystem
+from .flyers import FlyerSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .puzzle import LevelOnePuzzle
+from .puzzle import LevelOnePuzzle, LevelTwoPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprites import SUPPORTED_CHARACTERS
 
@@ -25,14 +26,23 @@ def _overlaps(
 class Game:
     """Owns the migrated campaign slice, gameplay state, simulation and camera."""
 
-    def __init__(self) -> None:
-        self.world: CampaignLevel = create_campaign_level(1)
+    def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
+        if level_number not in (1, 2):
+            raise NotImplementedError("The Python runtime currently plays Coral Coast levels 1 and 2 only")
+        self.world: CampaignLevel = create_campaign_level(level_number)
+        self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
         self.input = InputState()
         self.physics = SwimPhysics()
-        self.puzzle = LevelOnePuzzle()
-        self.walkers = WalkerSystem(self.world, difficulty="easy")
+        if level_number == 1:
+            self.puzzle = LevelOnePuzzle()
+            self.walkers = WalkerSystem(self.world, difficulty=difficulty)
+            self.flyers = None
+        else:
+            self.puzzle = LevelTwoPuzzle()
+            self.walkers = None
+            self.flyers = FlyerSystem(self.world, difficulty=difficulty)
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
             viewport_height=WINDOW_HEIGHT,
@@ -52,7 +62,11 @@ class Game:
         self.collected_ids: set[str] = set()
         self.checkpoint: tuple[float, float] | None = None
 
-        self.status_message = "Awaken all six reef devices to open the exit."
+        self.status_message = (
+            "Awaken all six reef devices to open the exit."
+            if level_number == 1
+            else "Follow the anemone sequence and move the pearl shell onto its plate."
+        )
         self.status_remaining = 0.0
         self.interact_was_held = False
         self.shoot_cooldown = 0.0
@@ -110,12 +124,20 @@ class Game:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
 
-        for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
-            if event == "stomp":
-                self.score += 250
-                self._set_message("Reef crawler stomped. +250 points.")
-            elif event == "contact":
-                self._take_damage("reef crawler")
+        if self.walkers is not None:
+            for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
+                if event == "stomp":
+                    self.score += 250
+                    self._set_message("Reef crawler stomped. +250 points.")
+                elif event == "contact":
+                    self._take_damage("reef crawler")
+        elif self.flyers is not None:
+            for event, enemy in self.flyers.update(dt, self.player):
+                if event == "stomp":
+                    self.score += 250
+                    self._set_message("Reef flyer stomped. +250 points.")
+                elif event == "contact":
+                    self._take_damage("reef flyer")
 
         self._update_shooting(dt)
         self._update_projectiles(dt)
@@ -130,6 +152,8 @@ class Game:
         self.status_remaining = duration
 
     def _sync_puzzle_geometry(self) -> None:
+        if self.world.number != 1:
+            return
         has_gate = self._closed_gate in self.active_platforms
         if self.puzzle.states["bubble-vent"] and has_gate:
             self.active_platforms.remove(self._closed_gate)
@@ -190,14 +214,18 @@ class Game:
                 projectile.alive = False
                 continue
 
-            hit, defeated = self.walkers.hit_by_projectile(
+            enemies = self.walkers if self.walkers is not None else self.flyers
+            if enemies is None:
+                continue
+            hit, defeated = enemies.hit_by_projectile(
                 projectile.x, projectile.y, projectile.radius
             )
             if hit:
                 projectile.alive = False
                 if defeated:
                     self.score += 250
-                    self._set_message("Reef crawler defeated. +250 points.")
+                    enemy_name = "Reef crawler" if self.walkers is not None else "Reef flyer"
+                    self._set_message(f"{enemy_name} defeated. +250 points.")
 
         self.projectiles = [item for item in self.projectiles if item.alive]
 
