@@ -54,9 +54,14 @@ class CharacterSpriteSheets:
         expected = (COLUMNS * FRAME_WIDTH, int(manifest["rows"]) * FRAME_HEIGHT)
         try:
             load_sized_svg = getattr(pygame.image, "load_sized_svg", None)
-            if load_sized_svg is not None:
-                sheet = load_sized_svg(str(path), expected)
-            else:
+            try:
+                if load_sized_svg is not None:
+                    sheet = load_sized_svg(str(path), expected)
+                else:
+                    sheet = pygame.image.load(str(path))
+            except (AttributeError, NotImplementedError, pygame.error):
+                # Preserve compatibility with pygame-ce builds that expose SVG
+                # through image.load but not the explicit sized-SVG helper.
                 sheet = pygame.image.load(str(path))
 
             if sheet.get_width() < expected[0] or sheet.get_height() < expected[1]:
