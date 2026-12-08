@@ -1339,6 +1339,20 @@ class Renderer:
                 (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 22)),
             )
 
+        if game.is_bonus and boss.bonus:
+            if game.bonus_stage == 2:
+                for marker in boss.bonus.get("markers", ()):
+                    if marker.get("done"):
+                        continue
+                    mx, my = game.camera.world_to_screen(marker["x"], marker["y"])
+                    pygame.draw.circle(screen, (255, 215, 150), (round(mx), round(my)), 18, width=2)
+                    pygame.draw.circle(screen, (255, 244, 215), (round(mx), round(my)), 4)
+            elif game.bonus_stage == 3:
+                decoy = boss.bonus.get("decoy")
+                if decoy:
+                    dx, dy = game.camera.world_to_screen(decoy["x"], decoy["y"])
+                    pygame.draw.circle(screen, (207, 151, 244), (round(dx), round(dy)), 34, width=2)
+                    pygame.draw.circle(screen, (238, 215, 255), (round(dx), round(dy)), 7)
         bar_width = 250
         bar_height = 13
         bar_x = self.width - bar_width - 24
