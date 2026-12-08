@@ -36,9 +36,7 @@ def test_player_seedshot_damages_coral_warden_and_enters_second_phase():
 
 def test_coral_warden_fireball_uses_the_shared_player_damage_rules():
     game = Game(level_number=3)
-    game.boss_encounter = __import__("orca_game.bosses", fromlist=["BossEncounter"]).BossEncounter(
-        game.boss_arena
-    )
+    game.boss_encounter = BossEncounter(game.boss_arena)
     game.player.x, game.player.y = 3400, 400
     game.player.invulnerability_seconds = 0
     game.boss_encounter.projectiles.append(
@@ -69,3 +67,28 @@ def test_level_three_exit_stays_locked_until_coral_warden_is_defeated():
     game.boss_defeated = True
     game._check_exit()
     assert game.level_complete
+
+
+def test_bubble_shell_absorbs_a_two_damage_coral_warden_fireball():
+    game = Game(level_number=3)
+    game.boss_encounter = BossEncounter(game.boss_arena)
+    game.player.x, game.player.y = 3400, 400
+    game.player.invulnerability_seconds = 0
+    game.player.protection_hits = 1
+    game.player.active_power_up = "bubble-shell"
+    game.boss_encounter.projectiles.append(
+        BossProjectile(
+            x=game.player.center_x,
+            y=game.player.center_y,
+            vx=0,
+            vy=0,
+            gravity=0,
+        )
+    )
+
+    game.update(1 / 60)
+
+    assert game.lives == 3
+    assert game.player.protection_hits == 0
+    assert game.player.invulnerability_seconds > 0
+    assert not game.boss_encounter.projectiles
