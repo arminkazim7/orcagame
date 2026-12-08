@@ -577,21 +577,24 @@ class Game:
         self.projectiles = [item for item in self.projectiles if item.alive]
 
     def _collect_items(self) -> None:
-        player = self.player
+        players = [self.player] + ([self.partner] if self.partner is not None else [])
         for item in self.world.collectibles:
             if item.id in self.collected_ids:
                 continue
-            if not _overlaps(player.x, player.y, player.width, player.height, item.x, item.y, 30, 30):
+            collector = next((
+                player for player in players
+                if _overlaps(player.x, player.y, player.width, player.height, item.x, item.y, 30, 30)
+            ), None)
+            if collector is None:
                 continue
-
             self.collected_ids.add(item.id)
             if item.kind == "powerup":
-                self._apply_power_up(item.power_up or "")
+                self._apply_power_up(item.power_up or "", collector)
             elif item.kind == "life":
                 self.lives = min(99, self.lives + 1)
                 self._set_message("Bonus life collected.")
             elif item.kind == "checkpoint":
-                self.checkpoint = (item.x, item.y - player.height)
+                self.checkpoint = (item.x, item.y - collector.height)
                 self._set_message("Checkpoint activated.")
             elif item.kind == "badge":
                 self.badges.add(self.world.number)
@@ -603,18 +606,22 @@ class Game:
         player.size_scale = max(0.65, min(2.25, float(scale)))
         player.y = feet - player.height
 
-    def _apply_power_up(self, power_up: str) -> None:
-        player = self.player
+    def _apply_power_up(self, power_up: str, player: Player | None = None) -> None:
+        player = player or self.player
         current = player.active_power_up
 
         if power_up == "sea-berry":
             if current != "golden-krill":
-                self._set_size(1.4)
+                feet = player.y + player.height
+                player.size_scale = 1.4
+                player.y = feet - player.height
                 player.jump_scale = 1.0
                 player.active_power_up = "sea-berry"
             player.double_shot = False
         elif power_up == "golden-krill":
-            self._set_size(1.8)
+            feet = player.y + player.height
+            player.size_scale = 1.8
+            player.y = feet - player.height
             player.jump_scale = 1.35
             player.active_power_up = "golden-krill"
             player.double_shot = False
@@ -654,23 +661,24 @@ class Game:
         return True
 
     def _apply_light_hazards(self) -> None:
-        """Apply damage from any active harmful light-beam segment."""
-        player = self.player
-        if player.invulnerability_seconds > 0:
-            return
-        for segment in getattr(self.puzzle, "beam_segments", ()):
-            if not segment.get("harmful"):
+        """Apply damage from active harmful light-beam segments to both divers."""
+        players = [self.player] + ([self.partner] if self.partner is not None else [])
+        for player in players:
+            if player.invulnerability_seconds > 0:
                 continue
-            x1, y1 = segment["from"]
-            x2, y2 = segment["to"]
-            padding = max(0.0, float(segment.get("width", 0.0))) / 2
-            left = min(x1, x2) - padding
-            top = min(y1, y2) - padding
-            width = abs(x2 - x1) + padding * 2
-            height = abs(y2 - y1) + padding * 2
-            if _overlaps(player.x, player.y, player.width, player.height, left, top, width, height):
-                self._take_damage(f"{segment.get('source', 'light beam')} hazard")
-                break
+            for segment in getattr(self.puzzle, "beam_segments", ()):
+                if not segment.get("harmful"):
+                    continue
+                x1, y1 = segment["from"]
+                x2, y2 = segment["to"]
+                padding = max(0.0, float(segment.get("width", 0.0))) / 2
+                left = min(x1, x2) - padding
+                top = min(y1, y2) - padding
+                width = abs(x2 - x1) + padding * 2
+                height = abs(y2 - y1) + padding * 2
+                if _overlaps(player.x, player.y, player.width, player.height, left, top, width, height):
+                    self._take_damage(f"{segment.get('source', 'light beam')} hazard", player)
+                    break
 
     def _apply_hazards(self) -> None:
         players = [self.player] + ([self.partner] if self.partner is not None else [])
