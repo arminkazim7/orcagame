@@ -70,6 +70,7 @@ class Renderer:
         self._draw_devices(screen, game)
         self._draw_level_ten_living_systems(screen, game)
         self._draw_level_eleven_living_systems(screen, game)
+        self._draw_level_twelve_living_systems(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -429,6 +430,12 @@ class Renderer:
             "kelp-fan": (119, 214, 154),
             "side-root-switch": (188, 224, 145),
             "heart-root-gate": (232, 199, 128),
+            "tide-valve": (111, 220, 232),
+            "tide-deflector": (165, 236, 208),
+            "spore-pillar-a": (236, 188, 112),
+            "spore-pillar-b": (115, 213, 192),
+            "spore-pillar-c": (181, 154, 231),
+            "root-current-switch": (171, 224, 147),
         }
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
@@ -604,6 +611,26 @@ class Renderer:
                 for rib in (-12, 0, 12):
                     pygame.draw.line(screen, (142, 106, 92), (round(x + rib * 0.65), round(y - 10)), (round(x + rib), round(y + 9)), 2)
                 pygame.draw.circle(screen, (255, 249, 226), (round(x), round(y - 1)), 4)
+            elif device.id == "tide-deflector":
+                mirror = (round(x), round(y))
+                pygame.draw.circle(screen, (19, 52, 62), mirror, 27)
+                pygame.draw.circle(screen, (177, 225, 209) if active == 1 else (112, 157, 150), mirror, 21, width=3)
+                angle = int(active) * math.pi / 4
+                dx, dy = math.cos(angle) * 17, math.sin(angle) * 17
+                pygame.draw.line(screen, (226, 255, 215), (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 6)
+                label = self.small_font.render(f"ORIENT {int(active)}", True, (235, 250, 221))
+                screen.blit(label, (round(x - label.get_width()/2), round(y + 32)))
+            elif device.id == "root-seed-stone":
+                stone = pygame.Rect(round(x - 26), round(y - 21), 52, 42)
+                pygame.draw.rect(screen, (49, 80, 65), stone.inflate(10, 8), border_radius=8)
+                pygame.draw.rect(screen, (143, 177, 119), stone, border_radius=6)
+                pygame.draw.line(screen, (211, 232, 174), stone.topleft, stone.bottomright, 3)
+                pygame.draw.line(screen, (211, 232, 174), stone.topright, stone.bottomleft, 2)
+            elif device.id == "root-cradle":
+                plate = pygame.Rect(round(x - 52), round(y - 16), 104, 32)
+                pygame.draw.rect(screen, (24, 58, 50), plate.inflate(8, 8), border_radius=8)
+                pygame.draw.rect(screen, (166, 230, 153) if active else (106, 148, 112), plate, width=3, border_radius=6)
+                pygame.draw.arc(screen, (226, 245, 186), plate.inflate(-18, -8), math.pi, math.tau, 3)
             elif device.id == "kelp-fan":
                 fan = (round(x), round(y))
                 pygame.draw.circle(screen, (17, 58, 60), fan, 29)
@@ -755,6 +782,43 @@ class Renderer:
         pygame.draw.circle(screen, (255, 255, 224), (companion_centre[0] + 5, companion_centre[1] - 3), 3)
         label = self.small_font.render(f"SPORE SPRITE · {puzzle.companion_mode.upper()}", True, (245, 238, 210))
         screen.blit(label, (companion_centre[0] - label.get_width() // 2, companion_centre[1] - 31))
+
+    def _draw_level_twelve_living_systems(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the cathedral sprite, root anchors and the two conditional currents."""
+        if game.world.number != 12:
+            return
+        from .level_twelve import CATHEDRAL_ANCHORS, CATHEDRAL_CURRENTS
+
+        puzzle = game.puzzle
+        camera = game.camera
+        for current in CATHEDRAL_CURRENTS:
+            if not puzzle.states[current.device_id]:
+                continue
+            left, top = camera.world_to_screen(current.x, current.y + current.height / 2)
+            right, _ = camera.world_to_screen(current.x + current.width, current.y + current.height / 2)
+            for arrow_x in range(max(0, round(left) + 22), min(self.width, round(right)), 76):
+                y = round(top)
+                tip = arrow_x + 25
+                pygame.draw.line(screen, (177, 248, 174), (arrow_x, y), (tip, y), 2)
+                pygame.draw.line(screen, (177, 248, 174), (tip, y), (tip - 8, y - 6), 2)
+                pygame.draw.line(screen, (177, 248, 174), (tip, y), (tip - 8, y + 6), 2)
+
+        for anchor in CATHEDRAL_ANCHORS:
+            x, y = camera.world_to_screen(anchor.x, anchor.y)
+            centre = (round(x), round(y))
+            held = puzzle.anchor_held is not None and puzzle.anchor_held.id == anchor.id
+            pygame.draw.circle(screen, (35, 62, 49), centre, 19)
+            pygame.draw.circle(screen, (224, 247, 158) if held else (142, 205, 119), centre, 13, width=3)
+            pygame.draw.circle(screen, (246, 255, 197), centre, 5)
+
+        cx, cy = camera.world_to_screen(puzzle.companion_x, puzzle.companion_y)
+        centre = (round(cx), round(cy))
+        glow = (245, 220, 145) if puzzle.companion_mode == "assist" else (196, 184, 255)
+        pygame.draw.circle(screen, (45, 54, 80), centre, 18)
+        pygame.draw.ellipse(screen, glow, pygame.Rect(centre[0] - 13, centre[1] - 9, 26, 18))
+        pygame.draw.circle(screen, (255, 255, 224), (centre[0] + 5, centre[1] - 3), 3)
+        label = self.small_font.render(f"KELP SPRITE · {puzzle.companion_mode.upper()}", True, (245, 238, 210))
+        screen.blit(label, (centre[0] - label.get_width() // 2, centre[1] - 31))
 
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:
