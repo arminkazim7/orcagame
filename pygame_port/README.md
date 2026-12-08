@@ -1,28 +1,35 @@
 # Orca Adventure — Python/Pygame migration
 
-This directory contains a separate Python implementation of Orca Adventure. The original JavaScript browser game remains the reference implementation and is not modified by the migration.
+This is a separate Python implementation of Orca Adventure. The original JavaScript browser game remains intact and is still the reference implementation.
 
 ## Current migration slice
 
-The first slice provides a runnable Python scene using the authored geometry for Coral Coast — Dive 1 with:
+The Python build now starts directly in the authored **Coral Coast — Dive 1** level. It includes:
 
-- A Pygame / pygame-ce application loop.
-- The existing game's buoyant swimming model: horizontal and vertical acceleration, water drag, current-alignment speed bonus, and bounded physics steps.
-- One-way and solid platform collision.
-- A lead camera using the existing 960 × 540 logical view and the authored 4,800-unit campaign level width.
-- Basic procedural orca artwork, level-one terrain, hazard/decor placement and collectible markers.
-- Headless unit tests for input mapping, movement, collision and camera behaviour.
+- A Pygame CE application loop with a Pygbag-compatible asynchronous frame loop.
+- The original Orca classic SVG sprite sheet from the JavaScript game: 4 columns × 7 animation rows, including idle, swimming, up/down swimming, attack and hurt.
+- The source game's buoyant swimming model, water drag, current alignment and fixed 1/60-second simulation steps.
+- The authored Level 1 platforms, hazards, decorations, collectibles, checkpoint, badge and exit coordinates.
+- Level 1's six required coral devices, activation prerequisites, bubble-vent seal, currents and optional timed seedshot shelf.
+- Seedshot firing, power-up effects, one-hit protection, hazard damage, lives, checkpoint recovery and exit gating.
+- Headless pytest coverage for the pure Python simulation and gameplay rules.
 
-**This is not yet a full game port.** Only Level 1's static authored layout has been migrated; the remaining 20 campaign levels, enemies, bosses, puzzle systems, co-op, progression, saves, full character animation, menus and synthesized audio remain outstanding. Level 1 hazard, collectible, checkpoint and exit markers are currently visual only; their gameplay interactions are not yet wired.
+The Orca character itself is **not drawn with a procedural placeholder**. The Pygame renderer loads and animates the original repository sprite sheet. If SVG loading fails on a particular Pygame build, the renderer displays an explicit asset-load warning rather than drawing a substitute blob.
+
+## What is not ported yet
+
+This remains an early migration, not a feature-complete game. The other 20 campaign levels, remaining seven-world environment systems, regular enemies and AI, bosses and Echo stages, the Convergence finale, co-op, character selection, Raccoon/Octopus/Fox sprites, full puzzle runtime, score/progression/unlock persistence, save/load, full menus/HUD, synthesized music and the other audio systems are still outstanding. Level 1's regular enemy encounters are not yet active. Its optional seedshot bud and basic six-device puzzle are implemented, but not every advanced source mechanic.
+
+The browser build and sprite rendering still need to be tested in a real desktop Pygame installation and through Pygbag/WebAssembly.
 
 ## Requirements
 
 - Python 3.10 or newer
-- pygame-ce
+- pygame-ce 2.5.8 or newer
 - pytest for tests
 - pygbag for browser packaging
 
-Install the Python dependencies from this directory:
+Install from this directory:
 
 ```powershell
 py -m pip install -e ".[test,web]"
@@ -43,7 +50,11 @@ Controls:
 | Swim left / right | A / D or ← / → |
 | Swim upward | W, Space or ↑ |
 | Swim downward | S or ↓ |
+| Interact with coral devices | E |
+| Fire seedshots | F or X |
 | Quit | Esc |
+
+Awaken the outer coral bud first. Use E near the nearby coral devices to activate the six required devices. Shoot the optional seedshot bud after awakening the outer bud. Swim to the right-hand exit after the six required devices are active.
 
 ## Run tests
 
@@ -53,11 +64,11 @@ From this directory:
 py -m pytest
 ```
 
-The current tests exercise the simulation modules without opening a Pygame window.
+The test suite imports the pure simulation modules without opening a display window. Tests for the Pygame SVG rasterizer itself still require a real Pygame run.
 
 ## Build and run in a browser
 
-Pygbag packages pygame-ce games for modern browsers using WebAssembly. Its game loop must be asynchronous and yield with `await asyncio.sleep(0)` each frame; the app entry point follows that requirement.
+Pygbag packages pygame-ce games for modern browsers using WebAssembly. Its instructions require an asynchronous `main()` game loop and an `await asyncio.sleep(0)` yield inside each frame; both are implemented in `orca_game/app.py`.
 
 From this directory:
 
@@ -65,15 +76,16 @@ From this directory:
 py -m pygbag .
 ```
 
-Then open the local address reported by Pygbag (normally `http://localhost:8000`). The first browser build may download the WebAssembly runtime. No Node.js or npm is required for this packaging step.
+Open the local address reported by Pygbag (normally `http://localhost:8000`). Pygbag requires every asset to be inside the project folder; the Orca SVG sheet is under `pygame_port/assets/`. The first browser run may need to download the WebAssembly runtime.
 
 References:
-- [Pygbag project and usage](https://pygame-web.github.io/wiki/pygbag/)
+- [Pygbag quick start and asset requirements](https://pygame-web.github.io/wiki/pygbag/)
+- [pygame-ce image loading and SVG rasterization](https://pyga.me/docs/ref/image.html)
 - [pygame-ce project](https://github.com/pygame-community/pygame-ce)
 
 ## Migration principles
 
-1. Preserve original game behaviour and stable identifiers where practical.
+1. Preserve original game behaviour, data and stable identifiers where practical.
 2. Keep the JavaScript game playable until the Python version has passed feature-parity checks.
 3. Port game systems in small, testable slices.
 4. Reuse original artwork and authored level data; convert asset formats only when required by the Python/browser runtime.
