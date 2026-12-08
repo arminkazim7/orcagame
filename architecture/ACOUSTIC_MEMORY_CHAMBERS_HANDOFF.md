@@ -4,7 +4,7 @@
 - Base: `main`
 - Feature status: First optional Level 7 implementation slice authored; verification pending.
 - Required campaign status: Unchanged. The memory cache is optional and is not included in Level 7 required devices.
-- Pull request: [Draft PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86) — open, unmerged, mergeable. Repository review checkpoint: PR head `f81b83b2440c3ebf0613e88c3f8e7f7433ada376` (2026-12-08). Refresh the PR head before any further edits. Do not merge until local automated and browser verification gates pass. Per user preference, do not use GitHub Actions; record local command results instead.
+- Pull request: [Draft PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86) — open, unmerged, mergeable. Repository review checkpoint: PR head `3dfc2ee6d81867ab0e9caf16cc052f016aa5cc4c` (2026-12-08; documentation checkpoint). Refresh the PR head before any further edits. Do not merge until local automated and browser verification gates pass. Per user preference, do not use GitHub Actions; record local command results instead.
 
 ## Completed steps
 
@@ -31,7 +31,16 @@
 - Modified `architecture/INTEGRATION_STATUS.md`
 - Modified `VERIFICATION_PLAN.md`
 - Modified `README.md` (Deep Sea Trench world description)
-- This handoff file is maintained as the resumption point.
+- `architecture/ACOUSTIC_MEMORY_CHAMBERS_HANDOFF.md` — current resumption point.
+
+## Review checkpoint (2026-12-08)
+
+- Inspected the current PR head `f81b83b` across `PuzzleSystem`, Level 7 puzzle data, composition-root audio handlers, renderer, tests and authored documentation.
+- Confirmed the console/chamber boundary and replay waves/traces are rendered by `PuzzleSystem.render`; replay uses copied records and emits distinct acoustic-memory events rather than calling live sonar propagation.
+- Confirmed the memory cache is not in the Level 7 required-device list and its post-completion interaction has a regression test.
+- No code blocker was established by static review. This is not a substitute for executing the test suite or playing the level.
+- Attempted to obtain a local checkout for test execution; the clone failed because this environment could not resolve `github.com`. No tests, checks, build or browser acceptance are claimed.
+- Updated the feature brief and verification plan to use local test/check/build only. GitHub Actions are intentionally excluded per user preference.
 
 ## Public API and events
 
