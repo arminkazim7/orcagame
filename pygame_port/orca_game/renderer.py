@@ -256,7 +256,10 @@ class Renderer:
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
         x, y = game.camera.world_to_screen(player.x, player.y)
-        if self.orca_sprites.draw(screen, player, x, y, game.elapsed_seconds):
+        if self.orca_sprites.draw(
+            screen, player, x, y, game.elapsed_seconds,
+            shooting=game.input.is_down("shoot"),
+        ):
             return
 
         # Never substitute a generic ellipse/blob when artwork is unavailable.
