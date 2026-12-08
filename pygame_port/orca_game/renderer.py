@@ -9,7 +9,7 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
-from .enemy_sprites import FlyerSpriteSheet, WalkerSpriteSheet
+from .enemy_sprites import EnemySpriteSheets
 from .sprites import CharacterSpriteSheets
 
 
@@ -25,8 +25,7 @@ class Renderer:
         self.font = pygame.font.Font(None, 25)
         self.small_font = pygame.font.Font(None, 20)
         self.character_sprites = CharacterSpriteSheets()
-        self.walker_sprites = WalkerSpriteSheet()
-        self.flyer_sprites = FlyerSpriteSheet()
+        self.enemy_sprites = EnemySpriteSheets()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
         rng = random.Random(21)
@@ -262,7 +261,7 @@ class Renderer:
         if game.walkers is None:
             return
         for enemy in game.walkers.living():
-            if self.walker_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
+            if self.enemy_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
                 continue
             warning = self.small_font.render("WALKER SPRITES FAILED TO LOAD", True, (255, 224, 168))
             screen.blit(
@@ -274,7 +273,7 @@ class Renderer:
         if game.flyers is None:
             return
         for enemy in game.flyers.living():
-            if self.flyer_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
+            if self.enemy_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
                 continue
             warning = self.small_font.render("FLYER SPRITES FAILED TO LOAD", True, (255, 224, 168))
             screen.blit(
