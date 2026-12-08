@@ -65,3 +65,47 @@ def test_presentation_option_enables_coop_for_new_stages():
     assert game.partner is not None
     assert game.profile_name == ui.profile_name
     pygame.quit()
+
+
+def test_both_divers_must_reach_exit_to_complete_together():
+    from types import SimpleNamespace
+
+    game = Game(level_number=1, coop=True)
+    partner = game.partner
+    assert partner is not None
+    game.puzzle = SimpleNamespace(completed=True, progress=(1, 1))
+    x, y, width, height = game.world.exit_bounds
+    game.player.x, game.player.y = x, y
+    partner.x, partner.y = 20, 20
+    game._check_exit()
+    assert not game.level_complete
+    assert "Both divers" in game.status_message
+
+    partner.x, partner.y = x + 5, y
+    game._check_exit()
+    assert game.level_complete
+
+
+def test_partner_interacts_with_shared_puzzle_as_partner_actor():
+    from types import SimpleNamespace
+
+    game = Game(level_number=1, coop=True)
+    partner = game.partner
+    assert partner is not None
+    calls = []
+    class PuzzleStub:
+        progress = (0, 1)
+        completed = False
+        last_interaction_id = None
+        last_hint = ""
+        def nearest(self, actor):
+            calls.append(("nearest", actor))
+        def interact(self, actor):
+            calls.append(("interact", actor))
+            return "Partner interaction received."
+
+    game.puzzle = PuzzleStub()
+    game.partner_input.press_key("right shift")
+    game._try_interact(partner, game.partner_input, False)
+    assert ("interact", partner) in calls
+    assert game.status_message == "Partner interaction received."
