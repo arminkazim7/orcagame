@@ -74,3 +74,4 @@ class Projectile:
     vy: float = 0.0
     radius: float = 5.0
     alive: bool = True
+    damage: int = 1
