@@ -234,6 +234,6 @@ The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not autho
 
 ## Experimental Python/Pygame port
 
-A separate early-stage Python migration now lives in [`pygame_port/`](pygame_port/README.md). Its first slice includes buoyant swimming physics, platform collision, camera follow and the authored static layout data for Coral Coast — Dive 1, with pytest tests that do not require Node.js.
+A separate early-stage Python migration now lives in [`pygame_port/`](pygame_port/README.md). It uses the original Orca classic animated SVG sprite sheet, Pygame CE, the source game's buoyant swimming physics and a playable first slice of Coral Coast — Dive 1, including its basic coral-device puzzle, seedshots, pickups, hazards, lives and checkpoints. Its automated tests use pytest and do not require Node.js.
 
-The Python version is **not feature-complete** and does not replace the browser game. The existing JavaScript implementation remains the gameplay reference while campaign levels, enemies, bosses, puzzles, progression, co-op, saves, UI and audio are migrated in later slices.
+The Python version is **not feature-complete** and does not replace the browser game. The existing JavaScript implementation remains the gameplay reference while the remaining campaign levels, enemies, bosses, advanced puzzles, co-op, saves, full UI and audio are migrated. Desktop and browser acceptance are still outstanding.
