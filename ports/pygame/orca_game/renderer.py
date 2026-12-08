@@ -59,7 +59,8 @@ class Renderer:
             self._background_key = game.world.background
         assert self.background is not None
         screen.blit(self.background, (0, 0))
-        self._draw_bubbles(screen, game.elapsed_seconds, game.camera.x)
+        if not getattr(game, "accessibility", {}).get("reduced_motion", False):
+            self._draw_bubbles(screen, game.elapsed_seconds, game.camera.x)
         self._draw_decorations(screen, game)
         self._draw_platforms(screen, game)
         self._draw_hazards(screen, game)
@@ -1460,40 +1461,44 @@ class Renderer:
             screen.blit(warning, (round(x), round(y - 18)))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
-        title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
-        subtitle = self.small_font.render(
-            (f"BONUS CAMPAIGN — ECHO {game.bonus_stage}   |   Character: {game.player.character_type.title()}" if game.is_bonus else f"{game.world.world_name} — Dive {(game.world.number - 1) % 3 + 1}   |   Level {game.world.number}   |   Character: {game.player.character_type.title()}"),
-            True,
-            (225, 242, 229),
+        settings = getattr(game, "accessibility", {})
+        scale = 1.28 if settings.get("large_text") else 1.0
+        high = settings.get("high_contrast", False)
+        font = pygame.font.Font(None, round(25 * scale))
+        small = pygame.font.Font(None, round(20 * scale))
+        primary = (255, 255, 255) if high else (235, 250, 246)
+        secondary = (255, 245, 90) if high else (225, 242, 229)
+        muted = (255, 255, 255) if high else (207, 236, 235)
+        title = font.render("ORCA ADVENTURE", True, primary)
+        profile = getattr(game, "profile_name", "")
+        subtitle_text = (
+            f"BONUS CAMPAIGN — ECHO {game.bonus_stage}"
+            if game.is_bonus else f"{game.world.world_name} — Stage {game.world.number}"
         )
-        control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   B: Echo 1   ESC: quit"
-        if game.is_bonus:
-            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  B/N/M Echo 1–3  G/H/J/K Echo 4–7  ESC quit"
-        if game.world.number == 19:
-            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  R record/stop  T replay  ESC quit"
-        elif game.world.number == 20:
-            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  F20 select level  ESC quit"
-        elif game.world.number == 21:
-            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  F21 select level  ESC quit"
-        controls = self.small_font.render(control_text, True, (207, 236, 235))
+        subtitle_text += f"   ·   {game.player.character_type.title()}"
+        if profile:
+            subtitle_text += f"   ·   {profile}"
+        subtitle = small.render(subtitle_text, True, secondary)
         solved, total = game.puzzle.progress
-        status = self.small_font.render(
-            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else "") + (f"   Pressure: {round(game.pressure_depth.exposure)}%" if game.pressure_depth is not None else "") + (f"   Shade: {game.shade.mode.upper()}" if game.shade is not None else ""),
-            True,
-            (255, 235, 190),
+        status_text = (
+            f"Lives {game.lives}   Score {game.score}   Badges {len(game.badges)}/21   "
+            f"Objectives {solved}/{total}"
         )
-        message = self.small_font.render(game.status_message, True, (226, 245, 237))
-        character = self.small_font.render(
-            f"{game.player.character_type.upper()}  ·  1–4 TO CHANGE",
-            True,
-            (180, 239, 222),
-        )
-        screen.blit(title, (22, 18))
-        screen.blit(character, (self.width - character.get_width() - 22, 20))
-        screen.blit(subtitle, (23, 45))
-        screen.blit(status, (22, 70))
-        screen.blit(message, (22, 94))
-        screen.blit(controls, (22, self.height - 30))
+        if game.world.number == 13:
+            status_text += f"   Air {round(game.puzzle.air)}%"
+        if game.pressure_depth is not None:
+            status_text += f"   Pressure {round(game.pressure_depth.exposure)}%"
+        if game.shade is not None:
+            status_text += f"   Shade {game.shade.mode.upper()}"
+        status = small.render(status_text, True, secondary)
+        message = small.render(game.status_message, True, primary)
+        controls_text = "A/D move  W/S swim  F/X shoot  Q sonar  E interact  P pause  F2 options"
+        controls = small.render(controls_text, True, muted)
+        screen.blit(title, (22, 14))
+        screen.blit(subtitle, (22, 43))
+        screen.blit(status, (22, 68))
+        screen.blit(message, (22, 93))
+        screen.blit(controls, (22, self.height - controls.get_height() - 12))
 
     def _draw_completion(self, screen: pygame.Surface, game: Game) -> None:
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
