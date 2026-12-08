@@ -1718,22 +1718,25 @@ export class PuzzleSystem {
         !actor || ![actor.x, actor.y, actor.width, actor.height].every(Number.isFinite)) return false;
     const item = this.deviceById.get(deviceId);
     if (!item || item.shadeInteractable !== true || item.type !== 'activate' ||
-        item.pushable || item.external || this.states.get(deviceId) === true ||
+        item.pushable || item.external ||
         this.#unmetRequirement(item) || (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0))) {
       return false;
     }
     const order = this.config.sequence ?? [];
-    if (order.includes(deviceId) && order[this.sequenceProgress] !== deviceId) return false;
+    const wasActive = this.states.get(deviceId) === true;
+    if (!wasActive && order.includes(deviceId) && order[this.sequenceProgress] !== deviceId) return false;
     const position = this.#position(item);
     const radius = this.config.interactionRadius ?? 112;
     const actorX = actor.x + actor.width / 2, actorY = actor.y + actor.height / 2;
     if (Math.hypot(position.x - actorX, position.y - actorY) > radius) return false;
-    if (order.includes(deviceId)) this.sequenceProgress += 1;
-    this.states.set(deviceId, true);
+    if (!wasActive) {
+      if (order.includes(deviceId)) this.sequenceProgress += 1;
+      this.states.set(deviceId, true);
+      this.events?.emit?.('puzzle.deviceChanged', {
+        puzzleId: this.config.id, deviceId, state: true, source: 'norns-shade', playerIndex: ownerIndex
+      });
+    }
     item.pulseMs = 1250;
-    this.events?.emit?.('puzzle.deviceChanged', {
-      puzzleId: this.config.id, deviceId, state: true, source: 'norns-shade', playerIndex: ownerIndex
-    });
     this.events?.emit?.('puzzle.shadeInteracted', {
       puzzleId: this.config.id, deviceId, playerIndex: ownerIndex
     });
