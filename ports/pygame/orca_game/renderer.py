@@ -633,6 +633,8 @@ class Renderer:
                 world_x, world_y = game.puzzle.west_weight_position
             elif device.id == "east-root-weight":
                 world_x, world_y = game.puzzle.east_weight_position
+            elif device.id == "root-anchor":
+                world_x, world_y = game.puzzle.root_anchor_position
             else:
                 world_x, world_y = device.x, device.y
             x, y = camera.world_to_screen(world_x, world_y)
@@ -1305,6 +1307,8 @@ class Renderer:
             control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  R record/stop  T replay  ESC quit"
         elif game.world.number == 20:
             control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  F20 select level  ESC quit"
+        elif game.world.number == 21:
+            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  F21 select level  ESC quit"
         controls = self.small_font.render(control_text, True, (207, 236, 235))
         solved, total = game.puzzle.progress
         status = self.small_font.render(
