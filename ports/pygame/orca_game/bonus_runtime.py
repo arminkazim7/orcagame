@@ -120,6 +120,8 @@ class EchoTidalChorusPuzzle:
         self._refresh_plates()
 
     def _requirements_met(self, device: dict) -> bool:
+        if device.get("requiresSequence") and self.sequence_index < len(self.sequence):
+            return False
         for req in device.get("requiresDevices", ()):
             if self.states.get(req["deviceId"]) != req["value"]:
                 return False
