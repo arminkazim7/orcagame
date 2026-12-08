@@ -112,8 +112,8 @@ This change removes the static raised platforms authored for jump-and-run traver
 ## Follow-up: organise architecture handoffs and clarify project documentation
 
 - Date: 2026-12-08
-- Kept `project/` and `architecture/` as separate top-level areas because they serve different purposes: project scope, rules and acceptance live in `project/`; technical contracts and integration status remain in `architecture/`.
-- Created `architecture/handoffs/` and moved all seven handoff/template documents there. The architecture root now contains only its shared technical references and this current terrain handoff.
+- Kept `project/` and `project/architecture/` as separate top-level areas because they serve different purposes: project scope, rules and acceptance live in `project/`; technical contracts and integration status remain in `project/architecture/`.
+- Created `project/architecture/handoffs/` and moved all seven handoff/template documents there. The architecture root now contains only its shared technical references and this current terrain handoff.
 - Updated the root README repository guide, `AGENTS.md` template reference, `project/PROJECT_STRUCTURE.txt`, and the acoustic-memory handoff's verification-plan path.
 - Verification: checked the GitHub tree and confirmed the handoff folder contains the moved documents. Documentation-only change; application tests, syntax checks, build and browser acceptance were not run.
 
@@ -125,3 +125,13 @@ This change removes the static raised platforms authored for jump-and-run traver
 - Kept the root `AGENTS.md` in place as the repository-wide entry point for coding-agent instructions.
 - Updated the README, root agent instructions, project structure map and architecture integration status to use the new location and explain the distinction.
 - Verification: the GitHub tree was checked after the move; all eleven destination files are present and the old root `agents/` directory is absent. Documentation-only relocation; application tests and build were not run.
+
+
+## Follow-up: consolidate project and architecture documentation
+
+- Date: 2026-12-08
+- Moved the complete architecture documentation tree from the repository root into `project/architecture/`, preserving the existing files and handoff subdirectory.
+- `project/agents/` remains alongside it for specialist role briefs. The project directory now groups project rules, acceptance criteria, verification, agent briefs, technical contracts, integration status and handoffs.
+- Kept root `AGENTS.md` as the repository-wide instruction entry point.
+- Updated repository guidance, source documentation, specialist references and this handoff to use the consolidated paths.
+- Verification: the GitHub tree was checked for the new paths and the old root architecture directory. Documentation-only relocation; application tests and build were not run.
