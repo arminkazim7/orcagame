@@ -59,13 +59,13 @@
 - [ ] Complete Level 10–16 end-to-end playthroughs and source-parity reviews.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Source-parity and end-to-end verification for all seven campaign guardian encounters.
-- [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
-- [ ] Primordial Convergence finale and combined multi-phase rules.
+- [x] Seven empowered Echo guardian rule engines and distinct encounters are connected to the Pygame runtime; complete visual/source-parity acceptance remains pending.
+- [x] Primordial Convergence finale is integrated as bonus stage 8 with its fragment/light/gravity puzzle and combined multi-phase guardian cycle; full gameplay acceptance remains pending.
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
 - [ ] Remaining advanced puzzle/environment runtimes: bioluminescence, pressure domes, gravity systems, additional companion systems, shades, Tide Trials and other systems. Level 7 acoustic memory is only partially ported: material-return capture is simplified and no synthesized replay audio or co-op pulse attribution exists.
 - [ ] Full character palette variants, profile customization and character-specific victory effects.
-- [ ] Local co-op with two players.
-- [ ] Complete score/progression/unlock manager and campaign completion persistence.
+- [x] Initial local two-player keyboard co-op is integrated; special mechanics and parity gaps remain documented.
+- [ ] Complete score/progression/unlock manager and campaign completion persistence. The seven-Echo unlock for Convergence currently lasts only for the active presentation session.
 - [ ] Validated save/load and migration of existing save format.
 - [ ] Full menus, character selection screen, world atlas, profile, recovery/victory screens, touch controls and accessibility.
 - [ ] Synthesized music, adaptive motifs and complete sound-effect system.
