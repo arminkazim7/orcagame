@@ -11,7 +11,7 @@ from .enemies import WalkerSystem
 from .bosses import BossSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle
+from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprites import SUPPORTED_CHARACTERS
 
@@ -27,8 +27,8 @@ class Game:
     """Owns the migrated campaign slice, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3):
-            raise NotImplementedError("The Python runtime currently plays Coral Coast levels 1–3 only")
+        if level_number not in (1, 2, 3, 4):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–4 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -38,7 +38,8 @@ class Game:
         self.puzzle = (
             LevelOnePuzzle() if level_number == 1
             else LevelTwoPuzzle() if level_number == 2
-            else LevelThreePuzzle()
+            else LevelThreePuzzle() if level_number == 3
+            else LevelFourPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -76,6 +77,8 @@ class Game:
             else "Follow the anemone sequence and move the pearl shell onto its plate."
             if level_number == 2
             else "Restore the Tide Heart and Glow Heart. Use Q to reveal the hidden echo shell."
+            if level_number == 3
+            else "Move the iron relic into its cradle, then align all three guardian mirrors."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
@@ -166,6 +169,7 @@ class Game:
                 self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
         self.projectiles = [item for item in self.projectiles if item.alive]
         self._apply_hazards()
+        self._apply_light_hazards()
         self._check_void_fall()
         self._collect_items()
         self._check_exit()
@@ -229,6 +233,8 @@ class Game:
                     else "The garden lantern is lit. Swim to the exit."
                     if self.world.number == 2
                     else "The three reef hearts are restored. Enter the Coral Warden arena."
+                    if self.world.number == 3
+                    else "The three guardian mirrors are aligned. Swim to the vault exit."
                 )
                 self._set_message(message, 5.0)
         self.interact_was_held = held
@@ -356,6 +362,25 @@ class Game:
         if self.lives <= 0:
             self._recover_at_checkpoint()
         return True
+
+    def _apply_light_hazards(self) -> None:
+        """Apply damage from any active harmful light-beam segment."""
+        player = self.player
+        if player.invulnerability_seconds > 0:
+            return
+        for segment in getattr(self.puzzle, "beam_segments", ()):
+            if not segment.get("harmful"):
+                continue
+            x1, y1 = segment["from"]
+            x2, y2 = segment["to"]
+            padding = max(0.0, float(segment.get("width", 0.0))) / 2
+            left = min(x1, x2) - padding
+            top = min(y1, y2) - padding
+            width = abs(x2 - x1) + padding * 2
+            height = abs(y2 - y1) + padding * 2
+            if _overlaps(player.x, player.y, player.width, player.height, left, top, width, height):
+                self._take_damage(f"{segment.get('source', 'light beam')} hazard")
+                break
 
     def _apply_hazards(self) -> None:
         player = self.player
