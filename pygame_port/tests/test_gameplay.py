@@ -58,7 +58,7 @@ def test_last_life_recovery_restores_three_lives_at_checkpoint():
     game.lives = 1
     game.player.active_power_up = "sea-berry"
     game.player.size_scale = 1.4
-    game.player.protection_hits = 1
+    game.player.protection_hits = 0
 
     game._take_damage("test hazard")
 
