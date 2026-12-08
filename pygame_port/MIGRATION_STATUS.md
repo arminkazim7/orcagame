@@ -13,6 +13,7 @@
 - [x] Swimming acceleration, drag, directional flow bonus and facing.
 - [x] Solid and one-way platform collision.
 - [x] Camera follow and world-edge clamping.
+- [x] Fixed 1/60-second simulation substeps matching the current JavaScript runtime.
 - [x] Procedural rendering of Coral Coast — Dive 1 terrain, hazards, decorations, collectibles and exit marker.
 - [x] Port the authored Level 1 platform, hazard, decoration, spawn and pickup coordinates, including derived checkpoint and badge positions.
 - [x] Headless pytest coverage for current simulation primitives.
@@ -34,6 +35,6 @@
 
 ## Verification record
 
-- A temporary local headless validation copy covering the current model, physics, input, camera, Level 1 layout and game-start tests passed: `python -m pytest -q` — **19 passed**.
+- A temporary local headless validation copy covering the current model, physics, input, camera, Level 1 layout and game-start tests passed: `python -m pytest -q` — **20 passed**.
 - This was a temporary copy in the available runtime, not a direct test run from the GitHub branch. The committed test suite, Pygame rendering, desktop launch and Pygbag browser build remain unverified.
 - The validation environment had pytest but no pygame-ce package and could not clone the branch from GitHub. Browser playtesting is a separate acceptance gate and must not be inferred from unit-test success.
