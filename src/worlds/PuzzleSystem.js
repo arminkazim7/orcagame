@@ -2012,9 +2012,13 @@ export class PuzzleSystem {
     const player = actor.player, index = actor.index ?? 0;
     if (!player) return false;
     const existing = this.kelpAnchorHolds.get(index);
-    if (existing && (player.alive === false || player.kelpAnchorId !== existing.id)) {
+    if (player.alive === false) {
       this.kelpAnchorHolds.delete(index);
-      if (player.kelpAnchorId === existing.id) player.kelpAnchorId = null;
+      player.kelpAnchorId = null;
+      return false;
+    }
+    if (existing && player.kelpAnchorId !== existing.id) {
+      this.kelpAnchorHolds.delete(index);
       return false;
     }
     if (existing) {
