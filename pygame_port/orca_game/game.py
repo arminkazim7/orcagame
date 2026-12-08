@@ -125,6 +125,7 @@ class Game:
             self.active_platforms.remove(self._seedshot_shelf)
 
     def _try_interact(self) -> None:
+        self.puzzle.nearest(self.player)
         held = self.input.is_down("interact")
         if held and not self.interact_was_held:
             before = self.puzzle.progress
@@ -213,8 +214,7 @@ class Game:
                 player.active_power_up = "bubble-shell"
         elif power_up == "double-shot":
             player.double_shot = True
-            if current not in ("sea-berry", "golden-krill"):
-                player.active_power_up = "double-shot"
+            player.active_power_up = "double-shot"
         else:
             return
 
