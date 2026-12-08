@@ -23,7 +23,7 @@ test('a recorded shade can hold the optional plate while a live player opens the
       { id: 'memory-plate', type: 'plate', x: 100, y: 100, w: 100, h: 40, acceptPlayer: false, acceptShade: true },
       { id: 'memory-switch', type: 'activate', x: 300, y: 100, requiresDevices: [{ deviceId: 'memory-plate', value: true }] }
     ],
-    required: []
+    required: [{ deviceId: 'memory-switch', value: true }]
   });
   const shade = new NornsShadeSystem();
   assert.equal(shade.startRecording(swimmer(80)), true);
@@ -54,7 +54,7 @@ test('shade replay rejects unapproved devices, unmet prerequisites and out-of-ra
       { id: 'approved-switch', type: 'activate', x: 300, y: 100, shadeInteractable: true,
         requiresDevices: [{ deviceId: 'gate', value: true }] }
     ],
-    required: []
+    required: [{ deviceId: 'approved-switch', value: true }]
   });
   assert.equal(puzzle.interactFromShade('approved-switch', swimmer(280, 90)), false);
   puzzle.states.set('gate', true);
