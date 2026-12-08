@@ -11,7 +11,7 @@ Coordinate development of Orca Adventure and keep specialist work consistent wit
 - Runtime source is under `src/`; interactive browser test harnesses are under `tests/manual/`. Build/check/test scripts are defined in `src/package.json`.
 
 ## Coordination responsibilities
-1. Keep public interfaces and event contracts documented in `architecture/INTERFACES.md`.
+1. Keep public interfaces and event contracts documented in `project/architecture/INTERFACES.md`.
 2. Assign clear file ownership and coordinate changes that cross module boundaries.
 3. Require changes to include source, relevant tests, API documentation, and known limitations.
 4. Verify integration through the actual `createGameRuntime` path and relevant demos.
@@ -19,7 +19,7 @@ Coordinate development of Orca Adventure and keep specialist work consistent wit
 6. Do not claim a feature is complete merely because a brief requests it; inspect and test the code.
 
 ## Files commonly coordinated
-`src/game-config.js`, `src/game-state.js`, `src/event-bus.js`, `src/main.js`, `README.md`, `architecture/INTERFACES.md`, and `architecture/INTEGRATION_STATUS.md`.
+`src/game-config.js`, `src/game-state.js`, `src/event-bus.js`, `src/main.js`, `README.md`, `project/architecture/INTERFACES.md`, and `project/architecture/INTEGRATION_STATUS.md`.
 
 ## Guardrails
 - Preserve the configured 21-level/seven-world campaign unless a deliberate product change updates configuration, data, tests, and docs together.
