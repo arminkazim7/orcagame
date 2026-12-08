@@ -2,31 +2,34 @@ orca-adventure/
 ├── index.html                         # Browser game entry point
 ├── README.md                          # Player guide and repository overview
 ├── AGENTS.md                          # Working rules for coding agents
+├── docs/                              # Gameplay, API and level-design documentation
 ├── project/
 │   ├── ACCEPTANCE_CHECKLIST.md         # Release acceptance criteria
 │   ├── PROJECT_STRUCTURE.txt           # This repository map
 │   ├── REMAINING_GAMEPLAY_WORK.md      # Outstanding gameplay scope
 │   ├── UNIVERSAL_AGENT_RULES.md        # Cross-agent project rules
 │   ├── VERIFICATION_PLAN.md            # Local test and acceptance plan
-│   ├── agents/                          # Specialist role briefs and level-design instructions
-│   └── architecture/                    # Technical contracts, integration status and handoffs
-├── docs/
-│   ├── *_API.md                         # Module/API documentation
-│   └── level-design/                    # Level and mechanic design notes
-├── src/
-│   ├── main.js                          # Composition root and game loop
-│   ├── browser-entry.js                 # Browser bootstrap
-│   ├── build.mjs                        # Standalone build
-│   ├── check-all.mjs                    # Source/test syntax check
-│   ├── engine/                          # Simulation and rendering engine
+│   ├── agents/                         # Specialist role briefs
+│   ├── architecture/                   # Technical contracts and integration status
+│   │   └── handoffs/                   # Resumable task and feature handoffs
+│   ├── deployment/                     # Docker, Fly.io and Nginx deployment config
+│   └── tools/                          # Repository maintenance and migration helpers
+├── ports/
+│   └── pygame/                         # Independent Python/Pygame implementation
+├── src/                                # Production JavaScript browser game
+│   ├── main.js                         # Composition root and game loop
+│   ├── browser-entry.js                # Browser bootstrap
+│   ├── build.mjs                       # Standalone build
+│   ├── check-all.mjs                   # Source/test syntax check
+│   ├── engine/                         # Simulation and rendering engine
 │   ├── player/                          # Orca and co-op player logic
 │   ├── enemies/                         # Enemies, bosses and encounters
 │   ├── worlds/                          # Levels, puzzles and world systems
 │   ├── progression/                     # Lives, checkpoints, score and rewards
 │   ├── audio/                           # Audio manager and music
-│   ├── save/                            # Save/load and validation
-│   ├── ui/                              # Menus, HUD and world map
-│   └── assets/                          # Original sprite sheets and templates
+│   ├── save/                             # Save/load and validation
+│   ├── ui/                               # Menus, HUD and world map
+│   └── assets/                           # Original sprite sheets and templates
 ├── tests/
 │   ├── engine/                          # Engine tests
 │   ├── player/                          # Player and physics tests
@@ -34,13 +37,15 @@ orca-adventure/
 │   ├── worlds/                          # Level and puzzle tests
 │   ├── integration/                     # Cross-system tests
 │   ├── save/                            # Save/load tests
-│   └── manual/                          # Browser-based manual test harnesses
+│   └── manual/                          # Browser test harnesses and isolated scenes
 └── dist/                                # Generated build output (not source of truth)
 
 Directory responsibilities:
-- project/ contains project rules, acceptance criteria, verification plans, specialist briefs and technical architecture.
+- project/ contains project rules, acceptance criteria, specialist briefs, technical architecture, deployment config and maintenance tools.
 - project/agents/ contains specialist role briefs and level-design instructions.
-- project/architecture/ answers how systems fit together and what contracts they share.
+- project/architecture/ defines shared contracts and integration boundaries.
 - project/architecture/handoffs/ records task state, verification gaps and precise resumption steps.
+- project/deployment/ contains the browser game's container and hosting configuration; deploy from the repository root with `fly deploy --config project/deployment/fly.toml`.
+- ports/pygame/ is a separate Python implementation; it does not replace the JavaScript game in src/.
 - docs/ explains gameplay, APIs and authored mechanics.
 - tests/ contains automated regression tests and manual browser harnesses.
