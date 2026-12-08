@@ -443,7 +443,12 @@ class Renderer:
             active = game.puzzle.states[device.id]
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            world_x, world_y = game.puzzle.crystal_position if device.id == "rift-resonant-crystal" else (device.x, device.y)
+            if device.id == "rift-resonant-crystal":
+                world_x, world_y = game.puzzle.crystal_position
+            elif device.id == "root-seed-stone":
+                world_x, world_y = game.puzzle.seed_stone_position
+            else:
+                world_x, world_y = device.x, device.y
             x, y = camera.world_to_screen(world_x, world_y)
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
