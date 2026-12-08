@@ -55,9 +55,13 @@ class Renderer:
         self._draw_platforms(screen, game)
         self._draw_hazards(screen, game)
         self._draw_collectibles(screen, game)
+        self._draw_devices(screen, game)
+        self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_player(screen, game)
         self._draw_hud(screen, game)
+        if game.level_complete:
+            self._draw_completion(screen, game)
 
     def _draw_bubbles(self, screen: pygame.Surface, elapsed: float, camera_x: float) -> None:
         for world_x, base_y, radius, phase in self.bubbles:
@@ -120,12 +124,17 @@ class Renderer:
         camera = game.camera
         terrain = _hex_colour(dict(game.world.theme)["terrain"])
         trim = _hex_colour(dict(game.world.theme)["trim"])
-        for platform in game.world.platforms:
+        for platform in game.active_platforms:
             x, y = camera.world_to_screen(platform.x, platform.y)
             if x + platform.width < 0 or x > self.width:
                 continue
             rect = pygame.Rect(round(x), round(y), round(platform.width), round(platform.height))
-            if platform.one_way:
+            if platform.id == "upper-reef-seal":
+                pygame.draw.rect(screen, (18, 54, 80), rect, border_radius=7)
+                pygame.draw.rect(screen, (112, 221, 225), rect, width=3, border_radius=7)
+                for offset in range(12, rect.height, 26):
+                    pygame.draw.line(screen, (65, 155, 181), (rect.left + 8, rect.top + offset), (rect.right - 8, rect.top + offset), 3)
+            elif platform.one_way:
                 pygame.draw.rect(screen, terrain, rect, border_radius=8)
                 pygame.draw.line(screen, trim, rect.topleft, rect.topright, 4)
                 pygame.draw.circle(screen, (255, 224, 168), (rect.left + 18, rect.top + 8), 3)
@@ -176,6 +185,8 @@ class Renderer:
             "badge": (255, 232, 151),
         }
         for item in game.world.collectibles:
+            if item.id in game.collected_ids:
+                continue
             x, y = game.camera.world_to_screen(item.x, item.y)
             if x < -30 or x > self.width + 30 or y < -30 or y > self.height + 30:
                 continue
@@ -191,9 +202,56 @@ class Renderer:
         rect = pygame.Rect(round(screen_x), round(screen_y), round(width), round(height))
         if rect.right < 0 or rect.left > self.width:
             return
-        pygame.draw.rect(screen, (15, 70, 87), rect, border_radius=28)
-        pygame.draw.rect(screen, (159, 245, 220), rect, width=4, border_radius=28)
+        open_gate = game.puzzle.completed
+        fill = (20, 109, 94) if open_gate else (35, 67, 87)
+        trim = (159, 245, 220) if open_gate else (116, 161, 181)
+        pygame.draw.rect(screen, fill, rect, border_radius=28)
+        pygame.draw.rect(screen, trim, rect, width=4, border_radius=28)
         pygame.draw.ellipse(screen, (211, 255, 234), rect.inflate(-18, -22), width=2)
+        if not open_gate:
+            lock = self.small_font.render("SEALED", True, (216, 233, 239))
+            screen.blit(lock, (rect.centerx - lock.get_width() // 2, rect.centery - 8))
+
+    def _draw_devices(self, screen: pygame.Surface, game: Game) -> None:
+        camera = game.camera
+        active_colours = {
+            "outer-bud": (255, 193, 145),
+            "bubble-vent": (129, 231, 218),
+            "seedshot-bud": (151, 238, 195),
+            "shell-organism": (249, 218, 153),
+            "nursery-bud": (143, 226, 190),
+            "reef-anemone": (208, 170, 255),
+            "gate-bud": (255, 165, 143),
+        }
+        for device in game.puzzle.devices:
+            active = game.puzzle.states[device.id]
+            if device.shootable and not game.puzzle.states["outer-bud"] and not active:
+                continue
+            x, y = camera.world_to_screen(device.x, device.y)
+            if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
+                continue
+
+            base = active_colours[device.id] if active else (117, 165, 172)
+            pygame.draw.circle(screen, (13, 57, 73), (round(x), round(y)), 26)
+            pygame.draw.circle(screen, base, (round(x), round(y)), 18, width=3)
+            for petal in range(5):
+                angle = petal * math.tau / 5 - math.pi / 2
+                px = round(x + math.cos(angle) * 13)
+                py = round(y + math.sin(angle) * 13)
+                pygame.draw.circle(screen, base, (px, py), 5 if active else 4)
+            pygame.draw.circle(screen, (255, 242, 210), (round(x), round(y)), 5)
+
+            if game.puzzle.nearby and game.puzzle.nearby.id == device.id:
+                label = self.small_font.render(device.label, True, (243, 252, 240))
+                screen.blit(label, (round(x - label.get_width() / 2), round(y - 43)))
+                prompt = self.small_font.render("E  INTERACT", True, (255, 224, 168))
+                screen.blit(prompt, (round(x - prompt.get_width() / 2), round(y + 29)))
+
+    def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
+        for projectile in game.projectiles:
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            pygame.draw.circle(screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3))
+            pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
 
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
@@ -217,12 +275,24 @@ class Renderer:
             True,
             (207, 236, 235),
         )
+        solved, total = game.puzzle.progress
         status = self.small_font.render(
-            f"Lives: {game.lives}   Score: {game.score}   {game.status_message}",
+            f"Lives: {game.lives}   Badges: {len(game.badges)}/21   Reef devices: {solved}/{total}",
             True,
             (255, 235, 190),
         )
+        message = self.small_font.render(game.status_message, True, (226, 245, 237))
         screen.blit(title, (22, 18))
         screen.blit(subtitle, (23, 45))
         screen.blit(status, (22, 70))
+        screen.blit(message, (22, 94))
         screen.blit(controls, (22, self.height - 30))
+
+    def _draw_completion(self, screen: pygame.Surface, game: Game) -> None:
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((2, 20, 34, 185))
+        screen.blit(overlay, (0, 0))
+        title = self.font.render("CORAL COAST — DIVE 1 COMPLETE", True, (239, 255, 244))
+        sub = self.small_font.render("The Python migration now has a playable first-level objective.", True, (191, 231, 221))
+        screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2 - 22))
+        screen.blit(sub, (self.width // 2 - sub.get_width() // 2, self.height // 2 + 12))
