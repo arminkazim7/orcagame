@@ -67,6 +67,80 @@ function drawSonarEdgeIndicators(world, ctx) {
   }
 }
 
+
+function drawBreathingHoles(ctx, zone) {
+  if (!zone) return;
+  for (const hole of zone.holes) {
+    const cx = hole.x + hole.w / 2;
+    ctx.save();
+    ctx.shadowColor = '#a8f3ff';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = 'rgba(125,224,255,.12)';
+    ctx.fillRect(cx - 16, hole.y + hole.h - 4, 32, 235);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#d8fbff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(cx, hole.y + 8, hole.w * .43, 15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(161,238,255,.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, hole.y + 8, hole.w * .34, 9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let bubble = 0; bubble < 4; bubble += 1) {
+      const bx = cx + Math.sin(bubble * 1.7) * 13;
+      const by = hole.y + 38 + bubble * 42;
+      ctx.beginPath();
+      ctx.arc(bx, by, 3 + bubble % 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#effcff';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('AIR', cx, hole.y - 12);
+    ctx.restore();
+  }
+}
+
+function drawBreathHud(world, ctx) {
+  const breath = world.breath;
+  if (!breath?.enabled) return;
+  const players = world.players ?? [world.player];
+  const width = 190, height = 13;
+  players.forEach((player, index) => {
+    const state = breath.getPlayerState(index);
+    const air = state?.air ?? breath.config.settings.maxAir;
+    const ratio = Math.max(0, Math.min(1, air / breath.config.settings.maxAir));
+    const x = GAME_CONFIG.canvas.width - width - 22;
+    const y = GAME_CONFIG.canvas.height - 32 - index * 30;
+    ctx.save();
+    ctx.fillStyle = 'rgba(3,18,34,.82)';
+    ctx.fillRect(x - 9, y - 16, width + 18, 27);
+    ctx.fillStyle = '#eafaff';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`AIR P${index + 1}`, x, y - 5);
+    ctx.fillStyle = 'rgba(255,255,255,.2)';
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = state?.warning || air <= 0 ? '#ff8b79' : '#74d9f3';
+    ctx.fillRect(x, y, width * ratio, height);
+    ctx.strokeStyle = '#eafaff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, width, height);
+    if (state?.depleted) {
+      ctx.fillStyle = '#ffe0d7';
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.fillText(state.graceRemainingMs > 0 ? `FIND AIR — ${Math.ceil(state.graceRemainingMs / 1000)}s GRACE` : 'NO AIR', x, y - 5);
+    } else if (state?.warning) {
+      ctx.fillStyle = '#ffe0d7';
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.fillText('LOW AIR — FIND A SHAFT', x, y - 5);
+    }
+    ctx.restore();
+  });
+}
+
 /** Canvas y where the puzzle panel starts, just under the DOM HUD. */
 const PUZZLE_PANEL_TOP = 42;
 
@@ -273,6 +347,7 @@ export class LevelRenderer {
         ctx.fillRect(platform.x + 5, platform.y + 6, Math.max(0, platform.w - 10), 3);
       }
     }
+    drawBreathingHoles(ctx, level.breathZone);
     for (const decoration of level.decorations ?? []) this.#drawDecoration(ctx, decoration, theme);
     world.puzzles?.render?.(ctx);
     world.lightBeams?.render?.(ctx);
@@ -291,6 +366,7 @@ export class LevelRenderer {
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
     ctx.restore();
     world.bioluminescence?.render(ctx, world.cameraX, world.cameraY, level.hazards);
+    drawBreathHud(world, ctx);
     if (world.puzzles?.config) {
       const progress = world.puzzles.getProgress();
       // The DOM HUD (stats, buttons) covers the top of the canvas, so the puzzle panel sits below it.

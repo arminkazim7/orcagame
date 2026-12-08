@@ -92,7 +92,19 @@ export function createLevel(levelNumber) {
     world, worldIndex: worldIndex + 1, width: levelWidth,
     height: GAME_CONFIG.physics.worldHeight, upperBound: GAME_CONFIG.physics.upperBound, gravity: GAME_CONFIG.physics.gravity,
     platforms, hazards, decorations, enemySpawnPoints,
-    collectibles, start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
+    collectibles,
+    ...(number >= 13 && number <= 15 ? {
+      breathZone: {
+        label: 'ARCTIC UNDER-ICE AIR',
+        bounds: { x: 0, y: 70, w: levelWidth, h: GAME_CONFIG.physics.groundY - 70 },
+        holes: [480, 1510, 2580, 3690, 4470].map((x, index) => ({
+          id: `arctic-breathing-hole-${number}-${index + 1}`,
+          x: Math.max(0, Math.min(levelWidth - 190, x - 95)), y: 70, w: 190, h: 180
+        })),
+        settings: { maxAir: 100, drainPerSecond: 4, refillPerSecond: 40, warningAt: 30, graceMs: 5000, damageIntervalMs: 2500 }
+      }
+    } : {}),
+    start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
     exit: { x: levelWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
     puzzle: PUZZLE_LEVELS[number] ?? null,
     bioluminescence: worldIndex === 2 ? {
@@ -152,6 +164,7 @@ export function createBonusLevel(index) {
     bonusIndex: n,
     name: source.world.name + ' — Echo ' + n,
     puzzle: structuredClone(BONUS_PUZZLE_LEVELS[n]),
+    breathZone: null, // W-5 is authored for the main Arctic campaign route only.
     collectibles: source.collectibles.filter(item => item.type !== 'badge').map(item => ({...item,id:'bonus-' + n + '-' + item.id})),
     hazards: source.hazards.map((item,i) => ({...item,id:'bonus-' + n + '-' + item.id,x:item.x+(i%2===0?180:0)})),
     platforms: source.platforms.map((item,i) => ({...item,y:item.oneWay?Math.max(300,item.y+(i%2?12:-10)):item.y})),

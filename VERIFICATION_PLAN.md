@@ -542,3 +542,19 @@ F-02   ...
 1. `FEATURE_BACKLOG.md` links F-01, F-03 and F-04 to pull requests under `github.com/testuserforme123777-byte/orcagame`, while F-02 links to `github.com/arminkazim7/orcagame`. Confirm the numbered PRs exist in the intended repository and make the links consistent.
 2. The F-03 section text and the Summary table disagree on status (see F-03 above).
 3. The Gravity wells entry says no Actions run was reported for the merged head. Step 0.5 must produce a green run for the verified SHA.
+
+## W-5 — Breath / survival zones
+
+**Scope:** Main Arctic Ice Shelf campaign Levels 13–15. Echo Trial bonus stages are intentionally excluded from this first slice.
+
+1. Start Levels 13, 14 and 15 in solo mode. Confirm the AIR meter begins full and the five surface breathing shafts are visible and reachable.
+2. Swim below the ice away from a shaft. Confirm air drains at the authored rate and the low-air warning appears at 30%.
+3. Enter a breathing shaft near the surface. Confirm air refills, the warning clears and no depletion damage can occur while inside the safe pocket.
+4. Remain outside a shaft until air reaches zero. Confirm the five-second grace period is visible, then damage occurs at the configured 2.5-second interval.
+5. Enter a shaft during the grace period. Confirm air begins refilling and both grace and damage timers clear.
+6. Repeat in local co-op. Confirm each player has an independent air meter, can refill independently, and one player's depleted air does not change the other's supply.
+7. Trigger a respawn/checkpoint recovery. Confirm that player's air resets to full and no stale depletion timer remains.
+8. Export/save and restore a mid-level state. Confirm each saved air value and grace timer is restored; legacy W-5 snapshots without a breath payload initialize to full air.
+9. Verify levels outside the Arctic campaign and all bonus stages do not activate the W-5 system. Check meter contrast, warning readability, and HUD overlap at supported viewport sizes.
+
+**Pass criteria:** All five breathing holes are reachable from the authored route; no player is damaged before the grace period expires; a breathing hole reliably cancels depletion; solo/co-op behavior and portable-save restoration are deterministic.
