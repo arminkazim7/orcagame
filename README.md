@@ -234,6 +234,6 @@ The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not autho
 
 ## Experimental Python/Pygame port
 
-A separate early-stage Python migration now lives in [`pygame_port/`](pygame_port/README.md). It uses the original Orca, Raccoon, Octopus and Fox SVG sprite sheets, plus the reef-walker sheet, with Pygame CE, buoyant swimming physics and a playable slice of Coral Coast — Dive 1. The slice includes its coral-device puzzle, four walker enemies, seedshots, pickups, hazards, lives and checkpoints. Press 1–4 to select the original character sprites. Its automated tests use pytest and do not require Node.js.
+A separate early-stage Python migration now lives in [`pygame_port/`](pygame_port/README.md). It uses the original Orca, Raccoon, Octopus and Fox SVG sprite sheets, plus all 15 original enemy sprite sheets, with the walker currently the only enemy AI ported, with Pygame CE, buoyant swimming physics and a playable slice of Coral Coast — Dive 1. The slice includes its coral-device puzzle, four walker enemies, seedshots, pickups, hazards, lives and checkpoints. Press 1–4 to select the original character sprites. Its automated tests use pytest and do not require Node.js.
 
 The Python version is **not feature-complete** and does not replace the browser game. The existing JavaScript implementation remains the gameplay reference while the remaining campaign levels, other enemy types, bosses, advanced puzzles, co-op, saves, full UI and audio are migrated. Desktop and browser acceptance are still outstanding.
