@@ -74,3 +74,40 @@ test('invalid breathing holes and unsafe survival settings are rejected', () => 
   assert.throws(() => new BreathSystem({ ...config, holes: [] }), /Invalid breath survival zone/);
   assert.throws(() => new BreathSystem({ ...config, settings: { graceMs: 10 } }), /Invalid breath survival settings/);
 });
+
+
+test('breathing holes must be fully contained by the authored survival bounds', () => {
+  assert.throws(() => new BreathSystem({
+    ...config,
+    holes: [{ id: 'outside', x: 470, y: 70, w: 30, h: 40 }]
+  }), /Invalid breathing-hole definition/);
+  assert.throws(() => new BreathSystem({
+    ...config,
+    holes: [{ id: 'above', x: 20, y: 60, w: 30, h: 40 }]
+  }), /Invalid breathing-hole definition/);
+});
+
+test('snapshot validation rejects inconsistent warning and depletion timers', () => {
+  const breath = new BreathSystem(config);
+  const player = swimmer(100);
+  breath.update(0, player, 7.1);
+  const warningSnapshot = breath.serialize();
+  assert.equal(warningSnapshot.players[0].warning, true);
+  assert.throws(() => breath.restore({
+    ...warningSnapshot,
+    players: [{ ...warningSnapshot.players[0], warning: false }]
+  }), /Invalid breath survival player state/);
+
+  breath.update(0, player, 3);
+  const depletedSnapshot = breath.serialize();
+  assert.equal(depletedSnapshot.players[0].air, 0);
+  assert.equal(depletedSnapshot.players[0].graceRemainingMs, 5000);
+  assert.throws(() => breath.restore({
+    ...depletedSnapshot,
+    players: [{ ...depletedSnapshot.players[0], damageCooldownMs: 1000 }]
+  }), /Invalid breath survival player state/);
+  assert.throws(() => breath.restore({
+    ...depletedSnapshot,
+    players: [{ ...depletedSnapshot.players[0], graceRemainingMs: 0, damageCooldownMs: 0 }]
+  }), /Invalid breath survival player state/);
+});
