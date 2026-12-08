@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { NornsShadeSystem } from '../../src/worlds/NornsShadeSystem.js';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
+import { createGameRuntime } from '../../src/main.js';
 
 const swimmer = (x, y = 90) => ({ x, y, width: 40, height: 20 });
 
@@ -84,4 +85,85 @@ test('normal player interactions emit the device ID needed for bounded trace rec
     puzzleId: 'norns-shade-recording-test', deviceId: 'memory-sigil', playerIndex: 1
   });
   assert.equal(puzzle.states.get('memory-sigil'), true);
+});
+
+
+test('runtime binds independent solo and co-op shade controls and restores both player traces', async () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.progression.unlockAllLevels();
+    game.setPlayerCount(2);
+    game.startLevel(19);
+    game.world.fallRecoveryMs = 10000;
+    game.player.x = 120; game.player.y = 160;
+    game.player2.x = 260; game.player2.y = 160;
+
+    const step = () => game.world.update(0.05, game.state, game.events, game.input);
+    const setBoth = (action, pressed) => {
+      game.input.setControl(action, pressed);
+      game.input2.setControl(action, pressed);
+    };
+
+    setBoth('shadeRecord', true);
+    step();
+    setBoth('shadeRecord', false);
+    for (let frame = 0; frame < 5; frame += 1) step();
+    setBoth('shadeRecord', true);
+    step();
+    setBoth('shadeRecord', false);
+
+    assert.equal(game.world.shades[0].hasTrace, true, 'player 1 records through its own input slot');
+    assert.equal(game.world.shades[1].hasTrace, true, 'player 2 records through its own input slot');
+    assert.notDeepEqual(game.world.shades[0].frames, game.world.shades[1].frames,
+      'each player stores their own world-space movement');
+
+    setBoth('shadePlay', true);
+    step();
+    setBoth('shadePlay', false);
+    assert.equal(game.world.shades[0].isPlaying, true);
+    assert.equal(game.world.shades[1].isPlaying, true);
+
+    const save = game.saves.createSave();
+    assert.equal(save.gameplayState.world.shadeTraces.length, 2);
+    game.world.shades[0].clear();
+    game.world.shades[1].clear();
+    const restored = await game.saves.loadSave(JSON.stringify(save));
+    assert.equal(restored.loaded, true, restored.errors?.join('; '));
+    assert.equal(game.world.shades[0].isPlaying, true, 'player 1 playback restarts after restore');
+    assert.equal(game.world.shades[1].isPlaying, true, 'player 2 playback restarts after restore');
+
+    const legacySave = game.saves.createSave();
+    delete legacySave.gameplayState.world.shadeTraces;
+    const legacyRestored = await game.saves.loadSave(JSON.stringify(legacySave));
+    assert.equal(legacyRestored.loaded, true, legacyRestored.errors?.join('; '));
+    assert.equal(game.world.shades[0].hasTrace, false, 'legacy saves without shade data remain loadable');
+    assert.equal(game.world.shades[1].hasTrace, false, 'legacy co-op saves start without stale shades');
+  } finally {
+    game.dispose();
+  }
+});
+
+test('invalid saved shade interactions are rejected before active level state changes', () => {
+  const { createGameRuntime } = requireRuntimeForShadeTests();
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.progression.unlockAllLevels();
+    game.startLevel(19);
+    const save = game.saves.createSave();
+    const trace = {
+      version: 1,
+      frames: [
+        { t: 0, x: 10, y: 10, w: 40, h: 20, interactDeviceId: null },
+        { t: 50, x: 20, y: 10, w: 40, h: 20, interactDeviceId: 'not-allowlisted' }
+      ]
+    };
+    save.gameplayState.world.shadeTraces = [trace];
+    const before = game.world.level.number;
+    const result = game.saves.applySave(save);
+    assert.equal(result.applied, false);
+    assert.equal(game.world.level.number, before);
+    assert.equal(game.world.shades[0].hasTrace, false);
+  } finally {
+    game.dispose();
+  }
 });
