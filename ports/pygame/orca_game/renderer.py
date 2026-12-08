@@ -437,7 +437,8 @@ class Renderer:
             "tide-deflector": (165, 236, 208),
             "west-floe": (190, 231, 247), "middle-floe": (190, 231, 247), "east-floe": (190, 231, 247),
             "west-current-valve": (126, 222, 236), "middle-current-valve": (126, 222, 236), "east-current-valve": (126, 222, 236),
-            "refraction-mirror": (192, 230, 250),
+            "refraction-mirror": (192, 230, 250), "ice-cyan-receiver": (98, 231, 255), "ice-amber-receiver": (255, 180, 94),
+            "west-mooring": (150, 231, 207), "middle-mooring": (150, 231, 207), "east-mooring": (150, 231, 207),
             "spore-pillar-a": (236, 188, 112),
             "spore-pillar-b": (115, 213, 192),
             "spore-pillar-c": (181, 154, 231),
@@ -457,7 +458,12 @@ class Renderer:
             active = game.puzzle.states[device.id]
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            if device.id in ("west-floe", "middle-floe", "east-floe"):
+            if device.id in ("west-mooring", "middle-mooring", "east-mooring"):
+                plate = pygame.Rect(round(x - 48), round(y - 12), 96, 24)
+                pygame.draw.rect(screen, (19, 50, 67), plate.inflate(8, 8), border_radius=6)
+                pygame.draw.rect(screen, (140, 235, 206) if active else (142, 175, 188), plate, width=3, border_radius=5)
+                pygame.draw.arc(screen, (225, 247, 232), plate.inflate(-12, -6), math.pi, math.tau, 3)
+            elif device.id in ("west-floe", "middle-floe", "east-floe"):
                 floe = pygame.Rect(round(x - 29), round(y - 24), 58, 48)
                 pygame.draw.ellipse(screen, (24, 66, 91), floe.inflate(12, 10))
                 pygame.draw.polygon(screen, (172, 224, 242), [(floe.left, floe.top + 10), (floe.left + 10, floe.top), (floe.right - 8, floe.top + 4), (floe.right, floe.bottom - 12), (floe.left + 12, floe.bottom)])
@@ -471,6 +477,12 @@ class Renderer:
                 for spoke in range(4):
                     angle = spoke * math.pi / 2 + math.pi / 4
                     pygame.draw.line(screen, colour, wheel, (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 3)
+            elif device.id in ("ice-cyan-receiver", "ice-amber-receiver"):
+                receiver = (round(x), round(y))
+                colour = (98, 231, 255) if device.id == "ice-cyan-receiver" else (255, 180, 94)
+                pygame.draw.circle(screen, (18, 49, 66), receiver, 25)
+                pygame.draw.circle(screen, colour if active else (112, 149, 166), receiver, 18, width=4)
+                pygame.draw.circle(screen, colour, receiver, 6)
             elif device.id == "refraction-mirror":
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (22, 53, 69), centre, 25)
