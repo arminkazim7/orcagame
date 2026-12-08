@@ -2936,6 +2936,24 @@ export class PuzzleSystem {
 
   render(ctx) {
     if (!this.config) return;
+    for (const anchor of this.kelpAnchors) {
+      const held = [...this.kelpAnchorHolds.values()].some(item => item.id === anchor.id);
+      const color = held ? '#d9ffad' : '#9be8bd';
+      ctx.save();
+      ctx.globalAlpha = held ? 0.98 : 0.72;
+      ctx.strokeStyle = color; ctx.fillStyle = 'rgba(5,35,30,.82)';
+      ctx.lineWidth = 3; ctx.shadowColor = color; ctx.shadowBlur = held ? 18 : 8;
+      ctx.beginPath(); ctx.arc(anchor.x, anchor.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(anchor.x - 4, anchor.y + 8);
+      ctx.quadraticCurveTo(anchor.x - 18, anchor.y + 20, anchor.x - 10, anchor.y + 30);
+      ctx.moveTo(anchor.x + 4, anchor.y + 8);
+      ctx.quadraticCurveTo(anchor.x + 18, anchor.y + 20, anchor.x + 10, anchor.y + 30);
+      ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#f1fff5';
+      ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(held ? 'RELEASE E' : 'HOLD E', anchor.x, anchor.y - 22);
+      ctx.restore();
+    }
     for (const wave of this.callWaves) {
       const progress = 1 - wave.remainingMs / wave.durationMs;
       const radius = 18 + progress * 230;
