@@ -130,3 +130,15 @@ test('darkness mask uses logical dimensions and restores source-over before each
   assert.equal(blendAtFill, 'source-over');
   assert.equal(draws.length, 2);
 });
+
+
+test('non-finite lantern and spore tuning falls back to safe bounded defaults', () => {
+  const system = new BioluminescenceSystem();
+  const player = { x: 0, y: 0, width: 40, height: 30, alive: true };
+  const sources = system.update({
+    enabled: true, ambientAlpha: Number.NaN, playerRadius: Number.NaN, sporeRadius: Infinity
+  }, [player], [{ x: 80, y: 20, kind: 'seedshot', alive: true }], []);
+  assert.equal(system.ambientAlpha, 0.66);
+  assert.equal(sources[0].radius, 176);
+  assert.equal(sources[1].radius, 92);
+});
