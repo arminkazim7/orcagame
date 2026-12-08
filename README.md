@@ -229,6 +229,6 @@ Automated Node tests live in `tests/`; interactive browser harnesses are grouped
 - `architecture/` — technical contracts (`INTERFACES.md`), integration state (`INTEGRATION_STATUS.md`) and technical design decisions
 - `architecture/handoffs/` — resumable feature and specialist handoffs, including the handoff template
 - `docs/` — player guide, API references, feature notes and level-design documentation
-- `agents/` — original specialist work briefs, retained as historical planning material
+- `project/agents/` — specialist role briefs and level-design instructions
 
 Keep project planning and acceptance criteria in `project/`; keep technical architecture and integration contracts in `architecture/`. Use the latest relevant handoff in `architecture/handoffs/` to resume work, and use `architecture/INTEGRATION_STATUS.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
