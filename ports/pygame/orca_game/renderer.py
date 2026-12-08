@@ -376,8 +376,9 @@ class Renderer:
         rect = pygame.Rect(round(screen_x), round(screen_y), round(width), round(height))
         if rect.right < 0 or rect.left > self.width:
             return
+        guardian_defeated = (game.bonus_encounter is not None and game.bonus_encounter.defeated) if game.is_bonus else game.bosses.defeated
         open_gate = game.puzzle.completed and (
-            not game.world.boss_id or game.bosses.defeated
+            (game.is_bonus and guardian_defeated) or (not game.is_bonus and (not game.world.boss_id or guardian_defeated))
         )
         fill = (20, 109, 94) if open_gate else (35, 67, 87)
         trim = (159, 245, 220) if open_gate else (116, 161, 181)
