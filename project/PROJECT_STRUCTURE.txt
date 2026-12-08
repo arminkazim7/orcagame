@@ -8,7 +8,8 @@ orca-adventure/
 │   ├── REMAINING_GAMEPLAY_WORK.md      # Outstanding gameplay scope
 │   ├── UNIVERSAL_AGENT_RULES.md        # Cross-agent project rules
 │   ├── VERIFICATION_PLAN.md            # Local test and acceptance plan
-│   └── agents/                          # Specialist role briefs and level-design instructions
+│   ├── agents/                          # Specialist role briefs and level-design instructions
+│   └── architecture/                    # Technical contracts, integration status and handoffs
 ├── docs/
 │   ├── *_API.md                         # Module/API documentation
 │   └── level-design/                    # Level and mechanic design notes
