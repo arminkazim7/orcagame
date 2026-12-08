@@ -231,3 +231,9 @@ Tests live in the repository-level `tests/` directory. Run `npm run build` from 
 - `project/` — project-wide rules and acceptance checklist
 
 The `src/AGENT_*_HANDOFF.md` files are historical specialist handoffs, not authoritative current status. Use `architecture/INTEGRATION_STATUS.md`, the source code and the latest CI run for current integration state. Keep documentation aligned with implementation and tests.
+
+## Experimental Python/Pygame port
+
+A separate early-stage Python migration now lives in [`pygame_port/`](pygame_port/README.md). It contains a Pygame CE runtime foundation, buoyant swimming physics, platform collision, camera follow and a practice scene, with pytest tests that do not require Node.js.
+
+The Python version is **not feature-complete** and does not replace the browser game. The existing JavaScript implementation remains the gameplay reference while campaign levels, enemies, bosses, puzzles, progression, co-op, saves, UI and audio are migrated in later slices.
