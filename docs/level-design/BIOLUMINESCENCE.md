@@ -26,4 +26,4 @@ The effect is visual only: it does not change collision, hazard activation, sona
 - Check that faint hazard silhouettes remain readable for colour-blind players and at low brightness.
 - Test solo and local co-op, including two players illuminating separate areas and removal of a defeated player's lantern.
 - Automated coverage: `tests/worlds/BioluminescenceSystem.test.mjs` verifies deterministic bounded visibility, solid/non-blocking occlusion, source caps, co-op light priority, overlapping lantern rendering, logical-resolution mask sizing and hazard silhouette outlines. `tests/integration/bioluminescence.test.mjs` verifies live Level 7 integration, Trench-only activation/cleanup and independent co-op lantern ownership.
-- Run focused tests, full `npm test`, `npm run check`, `npm run build`, same-SHA Actions and the browser acceptance steps in `VERIFICATION_PLAN.md` before changing the backlog status to Done.
+- Run focused tests, full `npm test`, `npm run check`, `npm run build`, same-SHA Actions and the browser acceptance steps in `project/VERIFICATION_PLAN.md` before changing the backlog status to Done.
