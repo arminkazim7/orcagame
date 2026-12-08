@@ -130,6 +130,10 @@ test('campaign levels contain only bottom terrain and keep pickups and enemy spa
       const floor = level.platforms.find(platform => item.x + 30 > platform.x && item.x < platform.x + platform.w);
       assert.ok(floor, `level ${level.number} collectible ${item.id} sits above bottom terrain`);
       assert.equal(item.y, floor.y - (item.type === 'checkpoint' ? 15 : 38));
+      assert.equal(level.hazards.some(hazard =>
+        item.x + 30 > hazard.x && item.x < hazard.x + hazard.w &&
+        item.y + 30 > hazard.y && item.y < hazard.y + hazard.h
+      ), false, `level ${level.number} collectible ${item.id} should not overlap a floor hazard`);
     }
   }
 });
