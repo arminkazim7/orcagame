@@ -160,3 +160,12 @@ The generator rejects candidates that fail layout validation or fall outside the
 Tide Trials launch through the normal WorldSystem simulation in a separate arena. Completion does not award campaign progression or overwrite campaign saves. The pause menu omits Save Game while a daily arena is active. The UI offers daily tier cards, share-code entry and a completion screen that displays the code. See docs/level-design/TIDE_TRIALS_API.md for the generator API.
 
 Automated tests, build, CI and browser/co-op acceptance remain pending; implementation status must remain verification pending until those gates are recorded.
+
+
+## W-3 bioluminescence
+
+Deep Sea Trench levels 7–9 may author a visual-only `bioluminescence` profile. The runtime rebuilds a bounded source list from living player lanterns, up to eight authored glowfish/crystal/sponge lights, and active Seedshot projectiles acting as moving glow-spores. Two source slots are reserved for living co-op players before scenery lights; the total source budget is twelve and radii/ambient opacity are clamped.
+
+A reusable logical-resolution darkness mask cuts soft visibility windows using deterministic visibility polygons. Solid platform rectangles occlude the light; platforms marked `blocksLight: false` do not. The mask resets its blend mode each frame and uses the game's logical canvas dimensions so high-DPI backing-store scaling does not stretch it. Unlit hazard rectangles are redrawn as faint outlines, retaining a shape cue independent of colour.
+
+The system is presentation-only: it does not alter collision, hazard activation, sonar, puzzle state or save data. Levels outside the authored Deep Sea Trench profile do not receive a darkness overlay. Focused tests cover occlusion, source caps, co-op light priority and repeated/high-DPI mask rendering; browser performance, accessibility and solo/co-op visual acceptance remain outstanding.

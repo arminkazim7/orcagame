@@ -95,6 +95,26 @@ export function createLevel(levelNumber) {
     collectibles, start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
     exit: { x: levelWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
     puzzle: PUZZLE_LEVELS[number] ?? null,
+    bioluminescence: worldIndex === 2 ? {
+      enabled: true, ambientAlpha: 0.72, playerRadius: 184, sporeRadius: 96,
+      sources: ({
+        7: [
+          { id: 'trench-glowfish-west', x: 520, y: 300, radius: 138, kind: 'glowfish' },
+          { id: 'trench-glowfish-east', x: 2360, y: 270, radius: 152, kind: 'glowfish' },
+          { id: 'trench-glow-sponge', x: 4210, y: 250, radius: 116, kind: 'sponge' }
+        ],
+        8: [
+          { id: 'abyss-glowfish-west', x: 960, y: 315, radius: 142, kind: 'glowfish' },
+          { id: 'abyss-glow-crystal', x: 2300, y: 300, radius: 126, kind: 'crystal' },
+          { id: 'abyss-glow-sponge', x: 4200, y: 250, radius: 118, kind: 'sponge' }
+        ],
+        9: [
+          { id: 'rift-glowfish-west', x: 1250, y: 315, radius: 144, kind: 'glowfish' },
+          { id: 'rift-glow-crystal', x: 2460, y: 280, radius: 132, kind: 'crystal' },
+          { id: 'rift-glowfish-east', x: 3830, y: 300, radius: 148, kind: 'glowfish' }
+        ]
+      })[number]
+    } : null,
     boss: number % 3 === 0 ? { world: worldIndex + 1, id: world.bossId,
       arena: { x: bossFloor.x, y: GAME_CONFIG.physics.groundY, w: bossFloor.w, h: 210 } } : null,
     background: world.palette, theme: WORLD_THEMES[world.id]
