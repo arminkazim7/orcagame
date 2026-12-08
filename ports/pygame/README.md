@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The campaign contains **8 worlds**. The Python build currently supports **playable levels 1–20 across the seven named regular worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), Levels 16–18 are Hadal Depths — Dives 1–3, Level 19 begins Nordic Realms — Dive 1 (Rune Fjords), and Level 20 continues Nordic Realms — Dive 2 (Roots of Yggdrasil). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The campaign contains **8 worlds**. The Python build currently supports **playable levels 1–21 across the seven named regular worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), Levels 16–18 are Hadal Depths — Dives 1–3, Level 19 begins Nordic Realms — Dive 1 (Rune Fjords), and Level 20 continues Nordic Realms — Dive 2 (Roots of Yggdrasil), and Level 21 completes Nordic Realms — Dive 3 (Ragnarok Sanctum). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -26,7 +26,7 @@ The campaign contains **8 worlds**. The Python build currently supports **playab
 | F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |
 | F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
 | F18 | Hadal Depths — Dive 3 | Navigate crush-depth exposure and defeat the Hadal Sovereign at the Pressure Throne |
-| F19 | Nordic Realms — Dive 1 | Restore the shore, tide and sky runes; align the fjord gate and route its light to the prism |\n| F20 | Nordic Realms — Dive 2 | Reconnect both World Tree roots, restore hidden runes and focus the mirror into the prism |
+| F19 | Nordic Realms — Dive 1 | Restore the shore, tide and sky runes; align the fjord gate and route its light to the prism |\n| F20 | Nordic Realms — Dive 2 | Reconnect both World Tree roots, restore hidden runes and focus the mirror into the prism |\n| F21 | Nordic Realms — Dive 3 (Ragnarok Sanctum) | Restore the three fjord runes, draw the World Root into its cradle, align the sanctum wheel, awaken the aurora seal and defeat Frost Jötunn |
 
 Level 18 has no authored `PUZZLE_LEVELS[18]` entry in the JavaScript catalogue; the Python port keeps its puzzle empty and ports the pressure-depth survival domes plus the authored Hadal Sovereign boss encounter. The three conditional domes remain unpowered until their referenced device states exist in source data. Level 19's optional Norn's Shade cache is playable in solo mode with **R** to record/stop and **T** to replay; its trace is transient and is not yet integrated with save/load or co-op ownership.
 
@@ -44,7 +44,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–19.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–21.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -181,7 +181,13 @@ The optional Norn's Shade cache is separate from the required rune route. After 
 
 Reconnect the western root weight with its cradle, then open the World Tree current. Use **Q** to reveal the two hidden root runes and activate them in order. Tune the western gravity anchor to attract (one **E** press) and the eastern repel anchor to repel (two **E** presses). Restore the eastern root weight to its cradle, then rotate the World Tree mirror twice to orientation 2 so the lantern beam reaches the root prism. The current corridors and western player gravity field are conditional on the current valve. The western attractor and eastern repeller move their linked root weights continuously into the authored cradles; the swimmer is also affected by the western polarity field.
 
-## Run tests
+
+### Level 21 — Ragnarok Sanctum
+
+Activate the first and second fjord runes in order, then use **Q** near the third rune to reveal it before interacting. Restore all three runes, set the sanctum gravity anchor to **attract (+)** and open the World Root current. The root is pulled continuously into its cradle. Once it is seated, rotate the Ragnarok wheel twice to orientation 2; its beam lights the sanctum prism. Use **Q** near the hidden aurora receiver to reveal it, then interact to awaken the aurora seal. Enter the final arena and use **Q** near the Frost Jötunn rune station to expose its heart for a short attack window. The station has a recharge period between exposures.
+
+The optional solo sanctum release opens the local cache. The Pygame port currently models this solo interaction; the source game's two-player dawn/dusk duet is not available until local co-op is ported.
+\n## Run tests
 
 From this directory:
 
