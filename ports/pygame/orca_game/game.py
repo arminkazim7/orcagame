@@ -27,6 +27,7 @@ from .level_sixteen import LevelSixteenPuzzle
 from .level_seventeen import LevelSeventeenPuzzle
 from .level_eighteen import LevelEighteenPuzzle, PressureDepthSystem
 from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
+from .level_twenty import LevelTwentyPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -42,8 +43,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–19 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–20 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -69,6 +70,7 @@ class Game:
             else LevelSeventeenPuzzle() if level_number == 17
             else LevelEighteenPuzzle() if level_number == 18
             else LevelNineteenPuzzle() if level_number == 19
+            else LevelTwentyPuzzle() if level_number == 20
             else LevelTenPuzzle()
         )
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
@@ -133,6 +135,7 @@ class Game:
             else "Reveal the smoker receiver, align both basalt baffles, fire the pressure burst to seat the core, then stabilize the regulator." if level_number == 17
             else "Cross the Hadal pressure field using safe domes, then defeat the Hadal Sovereign at the Pressure Throne." if level_number == 18
             else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
+            else "Reconnect both World Tree roots, open the current, restore the hidden runes, tune the polarity anchors and focus the mirror into the prism." if level_number == 20
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
         )
         self.status_remaining = 0.0
@@ -418,6 +421,7 @@ class Game:
                     else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
                     else "The Black Smoker Fields are stabilized. Swim to the exit." if self.world.number == 17
                     else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
+                    else "The World Tree roots are reconnected. Swim to the exit." if self.world.number == 20
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
