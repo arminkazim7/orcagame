@@ -613,7 +613,7 @@ class Renderer:
                 for rib in (-12, 0, 12):
                     pygame.draw.line(screen, (142, 106, 92), (round(x + rib * 0.65), round(y - 10)), (round(x + rib), round(y + 9)), 2)
                 pygame.draw.circle(screen, (255, 249, 226), (round(x), round(y - 1)), 4)
-            elif device.id == "kelp-fan":
+            elif device.id in ("kelp-fan", "crosswind-fan"):
                 fan = (round(x), round(y))
                 pygame.draw.circle(screen, (17, 58, 60), fan, 29)
                 pygame.draw.circle(screen, (151, 221, 159) if active == 1 else (100, 145, 127), fan, 23, width=3)
