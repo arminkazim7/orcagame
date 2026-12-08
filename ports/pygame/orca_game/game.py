@@ -121,6 +121,7 @@ class Game:
             else "Align the shore mirror to split cyan and amber light, route the blue beam to the frost receiver, then activate it to unlock the aurora mirror. Watch your air and surface at the five under-ice breathing holes."
             if level_number == 13
             else "Restore the low, vault and crown aurora beacons in order. Use sonar to reveal the hidden archive receiver, align the prism wheel and expose the Ice Leviathan heart." if level_number == 15
+            else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current. The refraction mirror is optional."
         )
         self.status_remaining = 0.0
