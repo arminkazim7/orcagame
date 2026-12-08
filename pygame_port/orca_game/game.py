@@ -14,6 +14,7 @@ from .physics import SwimPhysics
 from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle
 from .level_five import LevelFivePuzzle
 from .level_six import LevelSixPuzzle
+from .level_seven import LevelSevenPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -29,8 +30,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–6 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–7 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
