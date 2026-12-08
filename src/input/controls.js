@@ -14,7 +14,7 @@ export const PREVENT_DEFAULT_CODES = new Set(['Space', 'ArrowLeft', 'ArrowRight'
 /** Printed key names, for menus and hints. */
 export const CONTROL_HINTS = Object.freeze({
   solo: 'Arrows / A-D · Space / W: swim up · S: swim down · X: shoot · E: interact · Q: sonar · C: whistle · V: low pulse · B: contact call · R: record shade · T: play shade',
-  players: ['Player 1: A / D move · W or Space: swim up · S: down · F: shoot · E: interact · Q: sonar · C: whistle · V: low pulse · R: record shade · T: play shade', 'Player 2: ← / → move · ↑: swim up · ↓: down · Enter: shoot · Num 0: interact · Num .: sonar · Num *: whistle · Num +: low pulse · Num −: contact call']
+  players: ['Player 1: A / D move · W or Space: swim up · S: down · F: shoot · E: interact · Q: sonar · C: whistle · V: low pulse · R: record shade · T: play shade', 'Player 2: ← / → move · ↑: swim up · ↓: down · Enter: shoot · Num 0: interact · Num .: sonar · Num *: whistle · Num +: low pulse · Num −: contact call · Num /: record shade · Num 5: play shade']
 });
 
 const KEY_FALLBACK = { ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ' ': 'Space', Enter: 'Enter', '/': 'Slash', a: 'KeyA', A: 'KeyA', d: 'KeyD', D: 'KeyD', w: 'KeyW', W: 'KeyW', s: 'KeyS', S: 'KeyS', x: 'KeyX', X: 'KeyX', f: 'KeyF', F: 'KeyF', e: 'KeyE', E: 'KeyE', q: 'KeyQ', Q: 'KeyQ', c: 'KeyC', C: 'KeyC', v: 'KeyV', V: 'KeyV', b: 'KeyB', B: 'KeyB', '*': 'NumpadMultiply', '+': 'NumpadAdd', '-': 'NumpadSubtract' };
