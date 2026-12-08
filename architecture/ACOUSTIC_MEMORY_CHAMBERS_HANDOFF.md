@@ -4,13 +4,13 @@
 - Base: `main`
 - Feature status: First optional Level 7 implementation slice authored; verification pending.
 - Required campaign status: Unchanged. The memory cache is optional and is not included in Level 7 required devices.
-- Pull request: Not created at the time of this handoff.
+- Pull request: Draft PR will be linked here once opened. Do not merge until automated and browser verification gates pass.
 
 ## Completed steps
 
 | Step | Scope | Status |
 |---|---|---|
-| 1 | Extend PuzzleSystem with bounded in-chamber sonar recording, multi-origin pulse metadata, ordered visual replay, memory-only solution check and cancellation | Implemented; regression coverage authored; execution pending |
+| 1 | Extend PuzzleSystem with bounded in-chamber sonar recording, multi-origin pulse metadata, ordered visual replay, memory-only solution check, cancellation and one-per-update replay timing | Implemented; regression coverage authored for large-dt timing; execution pending |
 | 2 | Author optional Level 7 Echo Caverns memory chamber, required material surfaces and locked cache | Implemented; level-authoring regression test authored |
 | 3 | Integrate replay audio through existing AudioManager sonar pings/call-response and Sound Radar setting | Implemented; audio integration test authored |
 | 4 | Update mechanic brief, puzzle runtime contract, World 3 / Level 7 design, mechanic backlog, event contract and verification plan | Documented |
@@ -27,7 +27,9 @@
 - Modified `docs/level-design/FIRST_THREE_STAGES.md`
 - Modified `docs/level-design/MECHANIC_BACKLOG.md`
 - Modified `architecture/INTERFACES.md`
+- Modified `architecture/INTEGRATION_STATUS.md`
 - Modified `VERIFICATION_PLAN.md`
+- Modified `README.md` (Deep Sea Trench world description)
 - This handoff file is maintained as the resumption point.
 
 ## Public API and events
@@ -75,8 +77,9 @@ node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambe
 2. Run `cd src && npm test`, `npm run check`, and `npm run build`; ensure Actions are green for the exact PR head SHA.
 3. Browser-test Level 7 reachability and chamber prompt; record from two distinct positions; confirm correct/failing solution cases; test playback order and E cancellation.
 4. Test co-op recording from both players, audio panning and Sound Radar mute; verify that no replay creates live sonar/device side effects.
-5. Test save/restore during recording/playback and activate the revealed cache; finish the main three-beacon objective without using the optional chamber.
-6. Only after verification should the backlog concept be promoted to an implemented/verified status. Do not mark the feature Done or make it mandatory yet.
+5. The latest authored regression also checks that a large update does not emit multiple queued memory pulses in one frame.
+6. Test save/restore during recording/playback and activate the revealed cache; finish the main three-beacon objective without using the optional chamber.
+7. Only after verification should the backlog concept be promoted to an implemented/verified status. Do not mark the feature Done or make it mandatory yet.
 
 ## Resume instructions
 
