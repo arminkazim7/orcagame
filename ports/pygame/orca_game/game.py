@@ -174,7 +174,12 @@ class Game:
 
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
-        self.puzzle.update(dt)
+        if self.world.number in (16, 17):
+            self.puzzle.update(dt, self.player)
+            if getattr(self.puzzle, "thermal_warning", ""):
+                self._set_message(self.puzzle.thermal_warning, 2.4)
+        else:
+            self.puzzle.update(dt)
         if self.world.number == 13:
             air_damage_due = self.puzzle.update_breath(self.player, dt)
             if self.puzzle.air <= self.puzzle.air_warning_at and not self.puzzle.air_warning_shown:
