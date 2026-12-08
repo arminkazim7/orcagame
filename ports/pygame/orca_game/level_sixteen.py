@@ -137,7 +137,7 @@ class LevelSixteenPuzzle:
             return self.last_hint
         if key == "north-station-valve":
             self.states[key] = not bool(self.states[key])
-            if self.states[key] and self.pressure_cooldown_seconds <= 0:
+            if self.states[key] and self.pressure_cooldown_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.35
             elif not self.states[key]:
                 self.pressure_warning_seconds = 0.0
@@ -210,10 +210,14 @@ class LevelSixteenPuzzle:
     def update(self, delta_time: float, player: Player | None = None) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
+        if self.pressure_cooldown_seconds <= 1e-9:
+            self.pressure_cooldown_seconds = 0.0
         if self.pressure_warning_seconds > 0:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
-            if self.pressure_warning_seconds == 0 and self.states["north-station-valve"]:
-                self._fire_pressure_burst(player)
+            if self.pressure_warning_seconds <= 1e-9:
+                self.pressure_warning_seconds = 0.0
+                if self.states["north-station-valve"]:
+                    self._fire_pressure_burst(player)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         # Apply the three authored current corridors to players and the linked pushable core.
