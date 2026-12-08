@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–15 across five named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), and Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–17 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), and Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -19,7 +19,7 @@ The Python build currently supports **playable levels 1–15 across five named w
 | F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
 | F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
-| F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |
+| F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |\n| F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -35,7 +35,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–15.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–17.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -151,7 +151,7 @@ Restore the low, vault and crown aurora beacons in order. Align the prism wheel 
 
 Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port currently models the core as an authored stop-to-stop interaction; continuous pressure-emitter impulses and full basin buoyancy are not yet simulated.
 
-## Run tests
+### Level 17 — Hadal Depths: Black Smoker Fields\n\nUse **Q** near the western sponge garden to reveal and activate the hidden smoker receiver. Turn the western basalt baffle to orientation 2, then open the burst valve. The pressure emitter sends a timed +X pulse through the smoker lane; interact with the core to seat it immediately, or let the pulse carry it to the cradle. The smoker plume cycles every 4.2 seconds (1.8 seconds surging), so watch the hot plume and the valve-driven cooling flow. Once the core is seated, align the eastern baffle to orientation 3 and activate the regulator.\n\n## Run tests
 
 From this directory:
 
