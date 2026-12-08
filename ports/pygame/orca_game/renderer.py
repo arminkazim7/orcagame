@@ -215,6 +215,12 @@ class Renderer:
                 (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
                 (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
             ]
+        elif hasattr(puzzle, "states") and "north-station-valve" in puzzle.states:
+            regions = [
+                (puzzle.states["north-deflector"] == 2, 820, 280, 820, 180, 1),
+                (puzzle.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 1),
+                (puzzle.states["lower-lock-valve"], 3000, 280, 900, 180, 1),
+            ]
         elif hasattr(puzzle, "states") and "west-current-valve" in puzzle.states:
             regions = [(puzzle.states["west-current-valve"], 1280, 285, 340, 175, 1), (puzzle.states["middle-current-valve"], 2580, 285, 240, 175, 1), (puzzle.states["east-current-valve"], 4180, 285, 420, 175, 1)]
         elif hasattr(puzzle, "states") and "kelp-fan" in puzzle.states:
@@ -455,6 +461,10 @@ class Renderer:
             "low-beacon": (151, 231, 255), "vault-beacon": (176, 222, 255),
             "crown-beacon": (218, 198, 255), "hidden-archive-receiver": (229, 248, 255),
             "prism-wheel": (190, 219, 255), "vault-frost-relay": (160, 235, 255),
+            "north-station-valve": (92, 213, 226), "north-pressure-core": (115, 224, 206),
+            "north-pressure-cradle": (140, 238, 216), "north-deflector": (105, 204, 235),
+            "hidden-sponge-receiver": (167, 245, 214), "lower-lock-valve": (86, 199, 222),
+            "transit-relief-wheel": (123, 221, 235),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds

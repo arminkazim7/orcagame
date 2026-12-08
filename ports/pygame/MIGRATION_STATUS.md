@@ -40,6 +40,8 @@
 - [x] Level 14 — Drifting Ice Fields: ordered western/middle/eastern floe moorings, dependent crossing-current valves, three current corridors, optional refraction mirror and dynamic floe collision platforms. Floes currently use authored two-stop interaction rather than continuous rigid-body simulation.
 - [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8–14 puzzle-runtime integration tests, Level 10 companion/kelp/anchor/current and Level 11 spore-school/companion/anchor/current coverage and static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
 
+- [x] Level 16 — Hadal Depths: north pressure station valve/core/cradle, orientation-2 deflector, sonar-revealed sponge gallery receiver, lower transit lock and orientation-1 relief wheel. Pressure-reactive core motion is represented by authored stop interaction; continuous pressure-pulse/object physics and the full water-volume buoyancy model remain pending.
+
 ## Known simplifications
 
 - Level 2 pearl shell, Level 4–6 magnetic/pushable objects, and the Level 9 resonant crystal advance between authored stops when the player interacts; continuous rigid-body/magnetic-field object physics is not yet implemented.
@@ -49,7 +51,7 @@
 ## Not yet ported
 
 - [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.
-- [ ] Complete Level 10–15 end-to-end playthroughs and source-parity reviews.
+- [ ] Complete Level 10–16 end-to-end playthroughs and source-parity reviews.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Four remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
@@ -66,7 +68,7 @@
 
 ## Verification record
 
-- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–15 layout/puzzle integration and guardian weakness timing.
+- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–16 layout/puzzle integration and guardian weakness timing.
 - **The current committed pytest suite has not been run directly from this branch.**
 - The earlier 20-check temporary harness result covered the first migration slice only. It is not evidence that the later enemy, sprite, puzzle or boss code has passed.
 - Desktop Pygame launch, actual SVG rasterization, visual playtesting, Pygbag packaging and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
@@ -83,7 +85,7 @@ py -m pytest
 py main.py
 ~~~
 
-Keyboard shortcuts: `1–4` select character, `F1–F13` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
+Keyboard shortcuts: `1–4` select character, `F1–F16` (where supported by the keyboard/SDL) start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
 
 Browser package:
 

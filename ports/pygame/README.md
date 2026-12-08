@@ -147,6 +147,10 @@ Push each floe into its mooring, then open its crossing-current valve. The seque
 
 Restore the low, vault and crown aurora beacons in order. Align the prism wheel to orientation 2, use sonar near the final chamber to reveal the hidden archive receiver, then activate it after both cyan and amber prisms light. Once the vault is restored, use sonar near the Ice Leviathan core station to expose its heart before firing. The frost pocket currently tracks exposure and recovery but does not yet reproduce the source thermal-control damage/relay model or boss-station safe-state timing.
 
+### Level 16 — Hadal Depths
+
+Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port currently models the core as an authored stop-to-stop interaction; continuous pressure-emitter impulses and full basin buoyancy are not yet simulated.
+
 ## Run tests
 
 From this directory:

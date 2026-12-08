@@ -878,9 +878,56 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
 
 
 
+
+def _create_hadal_depths_level_sixteen() -> CampaignLevel:
+    """Static authored Hadal Depths Dive 1 layout from AUTHORED_LEVELS[15]."""
+    platforms = (
+        Platform(0, 480, 720, 80, False, "hadal-entry"),
+        Platform(880, 480, 900, 80, False, "vent-field"),
+        Platform(1940, 480, 900, 80, False, "abyssal-shelf"),
+        Platform(3000, 480, 1800, 80, False, "trench-floor"),
+    )
+    hazards = (
+        Hazard("hadal-vent-a", "vent", 650, 420, 90, 60),
+        Hazard("hadal-spines", "spikes", 1450, 458, 100, 22),
+        Hazard("hadal-vent-b", "vent", 2860, 420, 100, 60),
+    )
+    decorations = (
+        Decoration("crystal", 220, 470, 1.6), Decoration("angler", 1030, 300, 1.3),
+        Decoration("vent", 2290, 470, 1.4), Decoration("crystal", 3900, 470, 1.8),
+        Decoration("vent-stack", 680, 470, 1.3), Decoration("hadal-chimney", 1450, 470, 1.4),
+        Decoration("biolume-pillar", 2380, 270, 1.3), Decoration("pressure-rift", 3300, 470, 1.5),
+        Decoration("glow-sponge", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(1000, 260, 1), EnemySpawnPoint(1800, 250, 1),
+        EnemySpawnPoint(3200, 320, 3), EnemySpawnPoint(4550, 300, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2040, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-16-1", "powerup", 760, 260, "sea-berry"),
+        Collectible("golden-krill-16-2", "powerup", 1860, 300, "golden-krill"),
+        Collectible("bubble-shell-16-3", "powerup", 3260, 340, "bubble-shell"),
+        Collectible("life-16-4", "life", 4000, 410),
+        Collectible("checkpoint-16-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-16", "badge", 2355, 442),
+    )
+    return CampaignLevel(
+        number=16, id="level-16", name="Hadal Depths — Dive 1",
+        world_id="hadal-depths", world_name="Hadal Depths",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#061b3a", "#176b83"),
+        theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
+               ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for campaign levels 1–15."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+    """Return fresh authored layout data for campaign levels 1–16."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -910,6 +957,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_arctic_ice_shelf_level_fourteen()
     if number == 15:
         return _create_arctic_ice_shelf_level_fifteen()
+    if number == 16:
+        return _create_hadal_depths_level_sixteen()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (

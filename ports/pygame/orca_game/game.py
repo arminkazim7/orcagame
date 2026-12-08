@@ -23,6 +23,7 @@ from .level_twelve import LevelTwelvePuzzle
 from .level_thirteen import LevelThirteenPuzzle
 from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .level_fifteen import LevelFifteenPuzzle
+from .level_sixteen import LevelSixteenPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -38,8 +39,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–15 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–16 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -61,6 +62,7 @@ class Game:
             else LevelThirteenPuzzle() if level_number == 13
             else LevelFourteenPuzzle() if level_number == 14
             else LevelFifteenPuzzle() if level_number == 15
+            else LevelSixteenPuzzle() if level_number == 16
             else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
@@ -119,6 +121,7 @@ class Game:
             else "Align the shore mirror to split cyan and amber light, route the blue beam to the frost receiver, then activate it to unlock the aurora mirror. Watch your air and surface at the five under-ice breathing holes."
             if level_number == 13
             else "Restore the low, vault and crown aurora beacons in order. Use sonar to reveal the hidden archive receiver, align the prism wheel and expose the Ice Leviathan heart." if level_number == 15
+            else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current. The refraction mirror is optional."
         )
         self.status_remaining = 0.0
@@ -351,6 +354,7 @@ class Game:
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian." if self.world.number == 12
                     else "The Frozen Labyrinth's aurora route is lit. Swim to the exit." if self.world.number == 13
                     else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
+                    else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
