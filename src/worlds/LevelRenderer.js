@@ -243,7 +243,7 @@ function drawShadeHud(world, ctx) {
   activeSlots.forEach((player, index) => {
     const shade = world.shades[index];
     const status = shade?.isRecording ? 'RECORDING' : shade?.isPlaying ? 'PLAYING'
-      : shade?.actor ? 'HOLDING' : shade?.hasTrace ? 'READY' : 'EMPTY';
+      : shade?.actor ? 'RESTING' : shade?.hasTrace ? 'READY' : 'EMPTY';
     ctx.fillStyle = shade?.isRecording ? '#ffca87' : shade?.isPlaying ? '#9ceeff'
       : shade?.actor ? '#c8b3ff' : '#c1d5e0';
     ctx.fillText(`SHADE P${index + 1}  ·  ${status}`, x, y + index * rowHeight);
