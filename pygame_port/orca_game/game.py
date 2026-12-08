@@ -12,6 +12,7 @@ from .bosses import BossSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
 from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle
+from .level_five import LevelFivePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprites import SUPPORTED_CHARACTERS
 
@@ -27,8 +28,8 @@ class Game:
     """Owns the migrated campaign slice, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–4 only")
+        if level_number not in (1, 2, 3, 4, 5):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–5 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -39,7 +40,8 @@ class Game:
             LevelOnePuzzle() if level_number == 1
             else LevelTwoPuzzle() if level_number == 2
             else LevelThreePuzzle() if level_number == 3
-            else LevelFourPuzzle()
+            else LevelFourPuzzle() if level_number == 4
+            else LevelFivePuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -79,6 +81,8 @@ class Game:
             else "Restore the Tide Heart and Glow Heart. Use Q to reveal the hidden echo shell."
             if level_number == 3
             else "Move the iron relic into its cradle, then align all three guardian mirrors."
+            if level_number == 4
+            else "Open the reservoir and west-current valves, repel the relic, then power the archive lift."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
@@ -240,6 +244,8 @@ class Game:
                     else "The three reef hearts are restored. Enter the Coral Warden arena."
                     if self.world.number == 3
                     else "The three guardian mirrors are aligned. Swim to the vault exit."
+                    if self.world.number == 4
+                    else "The archive lift is powered. Swim to the exit."
                 )
                 self._set_message(message, 5.0)
         self.interact_was_held = held
