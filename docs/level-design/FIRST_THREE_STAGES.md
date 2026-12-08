@@ -182,9 +182,10 @@
 **Combined mechanic set — existing mechanics plus proposed addition**
 
 - **Existing:** radial sonar pulses; temporary reveals of hidden devices and geometry; echo receivers; movable resonant crystals; sound-blocking stone; light beacons; safe and unsafe current lanes.
+- **Optional addition — Acoustic Memory Chambers (Level 7 first slice):** record a bounded set of sonar pulses inside a marked chamber, then replay their captured echoes from the original player positions. Comparing required stone/hollow returns from separated origins reveals an optional memory cache. It reuses the existing acoustic material profiles and never participates in mandatory campaign completion.
 - **New addition — Advanced Echo Navigation (implementation in progress):** sonar communicates spatial material signatures, not just hidden-object proximity. Solid stone returns a sharp, short echo; hollow chambers return a longer resonant echo; sound-absorbing rock attenuates or blocks the pulse. Authored resonant crystals relay pulses around dead zones to linked receivers. Feedback uses pulse shape, timing, spatial trace and audio/text cues, never colour alone.
 - **How they combine:** the player first uses the familiar sonar reveal to locate a safe test surface, then compares echo signatures to identify hollow routes and acoustic dead zones. Moving a resonant crystal changes the pulse path to remote receivers; current lanes and light beacons orient the player after the route is mapped.
-- **Level rollout:** Level 7 teaches sharp versus resonant returns and one crystal relay in a safe, low-hazard cavern. Level 8 combines attenuating basalt, two relay placements and the existing repeating vent phase to map and route three vent channels. Level 9 chains multiple relays and receiver feedback to locate the Echo Anchor; the boss arena retains the existing sonar weak-point window until dedicated boss-station hooks exist.
+- **Level rollout:** Level 7 teaches sharp versus resonant returns and one crystal relay in a safe, low-hazard cavern, then offers an optional acoustic memory chamber and hidden cache. Level 8 combines attenuating basalt, two relay placements and the existing repeating vent phase to map and route three vent channels. Level 9 chains multiple relays and receiver feedback to locate the Echo Anchor; the boss arena retains the existing sonar weak-point window until dedicated boss-station hooks exist.
 - **Implementation requirements:** data-authored acoustic surfaces and material signatures; bounded deterministic pulse propagation with occlusion/attenuation and predictable response timing; movable relay crystals with explicit receiver links; short-lived world-space echo traces; distinct audio and non-colour visual cues; tests for occlusion, relay placement, range, reveal expiry, save/restore and performance. Preserve the existing sonar reveal behaviour and unlimited/generous pulse availability.
 
 
@@ -201,13 +202,13 @@
 
 **Puzzle chain:** pulse sonar at the safe Cavern Mouth surface → compare the sharp stone return with the longer hollow-chamber ring → follow the hollow return to the Resonance Gallery → move the resonant crystal into the marked relay socket to route a pulse around sound-blocking stone → use the three receiver responses to activate the beacons → the beacons illuminate the exit corridor.
 
-**Optional secret:** A hidden echo pattern points to a concealed collectible alcove. The pattern is environmental, not a text prompt.
+**Optional secret:** The Echo Memory Chamber near the crystal arch stores the last four sonar pulses taken inside its bounds. Record from at least two positions, then use Interact at the console to replay their material returns in sequence. Matching the stone and hollow signatures from separated origins reveals the memory cache for a short window; the cache is optional and does not gate the three-beacon objective. The visual console and chamber boundary are the teaching cue; the nearby prompt explains Q recording and E playback.
 
 **Hazards/enemies:** Enemies are silhouettes that become visible during sonar pulses. One slow ambush creature appears only after the player has learned the pulse rhythm.
 
 **Recovery/readability:** Sonar is unlimited or has a very generous recharge. Revealed geometry remains outlined briefly; receiver activation is persistent.
 
-**Runtime dependencies:** Existing sonar input/reveal layer plus acoustic surface profiles, bounded echo traces, resonant relay state and linked receivers — **Zone 3 implementation in progress; full verification pending**.
+**Runtime dependencies:** Existing sonar input/reveal layer plus acoustic surface profiles, bounded echo traces, resonant relay state and linked receivers. Optional Level 7 acoustic memory reuses surface traces, with transient bounded recording and visual-only playback; focused tests are authored, execution and browser acceptance remain pending.
 
 ### Level 8 — Vent Labyrinth
 **Role:** Combine sound/perception with current manipulation and object routing.
