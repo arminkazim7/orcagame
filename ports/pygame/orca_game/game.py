@@ -42,7 +42,7 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19):
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19):
             raise NotImplementedError("The Python runtime currently plays campaign levels 1–19 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
