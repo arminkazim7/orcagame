@@ -1,0 +1,72 @@
+"""Pure character sprite metadata shared by rendering and tests."""
+
+from __future__ import annotations
+
+import math
+
+FRAME_WIDTH = 384
+FRAME_HEIGHT = 256
+COLUMNS = 4
+FPS = 8
+
+CHARACTER_SHEETS = {
+    "orca": {
+        "rows": 7,
+        "states": {"idle": 0, "swim": 1, "swimUp": 2, "swimDown": 3, "attack": 4, "hurt": 5, "victory": 6},
+        "fallbacks": {"jump": "swimUp", "fall": "swimDown"},
+    },
+    "raccoon": {
+        "rows": 6,
+        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
+        "fallbacks": {"swimUp": "jump", "swimDown": "fall", "victory": "idle"},
+    },
+    "octopus": {
+        "rows": 6,
+        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
+        "fallbacks": {"swimUp": "jump", "swimDown": "fall", "victory": "idle"},
+    },
+    "fox": {
+        "rows": 6,
+        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
+        "fallbacks": {"swimUp": "jump", "swimDown": "fall", "victory": "idle"},
+    },
+}
+
+
+def resolve_character_state(character_type: str, state: str) -> str:
+    """Resolve a semantic movement state to a row present in the character sheet."""
+    manifest = CHARACTER_SHEETS.get(character_type)
+    if manifest is None:
+        raise ValueError(f"Unknown playable character: {character_type}")
+    if state in manifest["states"]:
+        return state
+    fallback = manifest["fallbacks"].get(state)
+    if fallback in manifest["states"]:
+        return fallback
+    return "idle"
+
+
+def frame_index(animation_time: float, fps: int = FPS) -> int:
+    """Return a deterministic looping 0..3 animation frame."""
+    return math.floor(max(0.0, animation_time) * fps) % COLUMNS
+
+
+def animation_state(player, shooting: bool = False) -> str:
+    """Choose the matching sprite row from the player's actual movement."""
+    if player.invulnerability_seconds > 0:
+        return "hurt"
+    if shooting:
+        return "attack"
+    if player.character_type == "orca":
+        if player.vy < -12:
+            return "swimUp"
+        if player.vy > 12:
+            return "swimDown"
+    else:
+        if player.vy < -18:
+            return "jump"
+        if player.vy > 18:
+            return "fall"
+    if abs(player.vx) > 12:
+        return "swim"
+    return "idle"
