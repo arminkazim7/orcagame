@@ -19,7 +19,7 @@
 <div class="stats" id="stats"></div>
 <pre id="log" aria-live="polite">Ready.</pre>
 <script type="module">
-import { PowerUpManager, LifeManager, ScoreManager, CheckpointManager, ProgressionManager } from '../src/progression/index.js';
+import { PowerUpManager, LifeManager, ScoreManager, CheckpointManager, ProgressionManager } from '../../src/progression/index.js';
 class Bus { constructor(){this.map=new Map()} on(k,f){this.map.set(k,[...(this.map.get(k)||[]),f])} emit(k,v){for(const f of this.map.get(k)||[])f(v)} }
 const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d'),log=document.querySelector('#log'),stats=document.querySelector('#stats');
 const player={x:110,y:120,vx:0,vy:0,sizeScale:1,jumpScale:1,protectionHits:0,applyPowerUp(id){const e={'sea-berry':[1.4,1],'golden-krill':[1.8,1.35],'bubble-shell':[1,1]}[id];this.activePowerUp=id;this.setSize(e[0]);this.setJumpStrength(e[1]);this.protectionHits=1},setSize(v){this.sizeScale=v},setJumpStrength(v){this.jumpScale=v},clearPowerUp(){this.activePowerUp=null;this.protectionHits=0;this.setSize(1);this.setJumpStrength(1)},recover(){this.clearPowerUp();this.vx=this.vy=0}};
