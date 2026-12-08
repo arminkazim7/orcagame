@@ -60,8 +60,7 @@ class Renderer:
         self._draw_devices(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
-        self._draw_walkers(screen, game)
-        self._draw_flyers(screen, game)
+        self._draw_enemies(screen, game)
         self._draw_player(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
@@ -267,10 +266,7 @@ class Renderer:
             pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
 
         # Different migrated encounter systems may own their own hostile bolts.
-        for encounter in (game.walkers, game.flyers):
-            if encounter is None:
-                continue
-            for projectile in getattr(encounter, "projectiles", ()):
+        for projectile in game.walkers.projectiles:
                 x, y = game.camera.world_to_screen(projectile.x, projectile.y)
                 colour = getattr(projectile, "colour", (255, 111, 111))
                 pygame.draw.circle(
@@ -284,9 +280,7 @@ class Renderer:
                     max(1, round(projectile.radius * 0.45)),
                 )
 
-    def _draw_walkers(self, screen: pygame.Surface, game: Game) -> None:
-        if game.walkers is None:
-            return
+    def _draw_enemies(self, screen: pygame.Surface, game: Game) -> None:
         for enemy in game.walkers.living():
             if self.enemy_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
                 continue
@@ -295,18 +289,6 @@ class Renderer:
                 True,
                 (255, 224, 168),
             )
-            screen.blit(
-                warning,
-                (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
-            )
-
-    def _draw_flyers(self, screen: pygame.Surface, game: Game) -> None:
-        if game.flyers is None:
-            return
-        for enemy in game.flyers.living():
-            if self.enemy_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
-                continue
-            warning = self.small_font.render("FLYER SPRITES FAILED TO LOAD", True, (255, 224, 168))
             screen.blit(
                 warning,
                 (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
