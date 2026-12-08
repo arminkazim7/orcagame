@@ -49,8 +49,8 @@ class Game:
         self.is_bonus = bonus_stage is not None
         self.bonus_stage = bonus_stage
         if self.is_bonus:
-            if bonus_stage not in (1, 2, 3):
-                raise NotImplementedError("Pygame currently enables Echo stages 1–3")
+            if bonus_stage not in (1, 2, 3, 4, 5, 6, 7):
+                raise NotImplementedError("Pygame currently enables Echo stages 1–7")
             self.world = create_echo_world(bonus_stage)
             level_number = self.world.number
         else:
