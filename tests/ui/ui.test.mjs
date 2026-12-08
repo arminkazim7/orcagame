@@ -39,6 +39,24 @@ test('all level briefings feature the wider playable cast alongside Koa',()=>{
 });
 
 test('main menu exposes adventure, map, save/load and settings actions',()=>{const {root,ui}=fixture();ui.showMainMenu();for(const x of ['Start Adventure','World Map','Load Save','Save Game','Settings'])assert.ok(root.innerHTML.includes(x));});
+test('controls page explains sonar scanning and lists the keyboard bindings for both players',()=>{
+  const {root,ui}=fixture();
+  ui.showMainMenu();
+  assert.match(root.innerHTML,/data-action="controls"/);
+  ui.showControls();
+  for(const label of ['Scan animals and guardians','Pulse sonar','Q','Numpad .','Expedition Journal','Player 1','Player 2','Shoot Seedshot','Interact']) assert.ok(root.innerHTML.includes(label),`controls page includes ${label}`);
+  assert.match(root.innerHTML,/data-action="back"/);
+});
+test('controls page is accessible from the pause menu and Back returns to pause',()=>{
+  const {root,runtime,ui}=fixture();
+  ui.showPauseMenu();
+  assert.match(root.innerHTML,/data-action="controls"/);
+  root.listeners.click({target:{closest:()=>({dataset:{action:'controls'}})}});
+  assert.match(root.innerHTML,/Scan animals and guardians/);
+  root.listeners.click({target:{closest:()=>({dataset:{action:'back'}})}});
+  assert.match(root.innerHTML,/Paused/);
+  assert.equal(runtime.state.gameplay.paused,true);
+});
 test('character setup renders name, palette, difficulty and orca preview canvas',()=>{const {root,ui}=fixture();ui.showCharacterSetup();for(const x of ['name="name"','name="colour"','name="difficulty"','data-preview'])assert.ok(root.innerHTML.includes(x));});
 test('world map renders all twenty-one level nodes and seven boss markers',()=>{const {root,ui}=fixture();ui.showWorldMap();assert.equal((root.innerHTML.match(/class="map-node/g)||[]).length,21);assert.equal((root.innerHTML.match(/class="map-boss/g)||[]).length,7);});
 test('Expedition Atlas links to a Journal and the Journal shows locked and discovered field notes', () => {
