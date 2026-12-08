@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BioluminescenceSystem, traceLightVisibility } from '../../src/worlds/BioluminescenceSystem.js';
 import { createLevel } from '../../src/worlds/levels.js';
+import { GAME_CONFIG } from '../../src/game-config.js';
 
 test('unoccluded lights reveal a bounded circular visibility region', () => {
   const polygon = traceLightVisibility({ x: 100, y: 80, radius: 140 });
@@ -96,7 +97,6 @@ test('co-op lanterns keep reserved source slots ahead of a crowded authored ligh
 });
 
 test('darkness mask uses logical dimensions and restores source-over before each frame', () => {
-  const { GAME_CONFIG } = await import('../../src/game-config.js');
   const system = new BioluminescenceSystem();
   system.update({ enabled: true, sources: [{ x: 100, y: 100, radius: 90 }] });
   let blendAtFill = null;
