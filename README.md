@@ -9,7 +9,6 @@ A browser-based underwater platform adventure built with HTML5 Canvas and JavaSc
 - [Campaign and level guide](#campaign-and-level-guide)
 - [Enemies and guardians](#enemies-and-guardians)
 - [Collectibles and power-ups](#collectibles-and-power-ups)
-- [Bonus campaign](#bonus-campaign)
 - [Tide Trials](#tide-trials)
 - [Badges, profile and world map](#badges-profile-and-world-map)
 
@@ -65,7 +64,7 @@ Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyb
 
 This section is the single player-facing reference for the complete campaign: all 21 regular levels, all seven Echo Trials, their puzzle objectives, optional discoveries, guardian rules and the final Convergence. The separate files under `docs/level-design/` remain implementation/design notes rather than alternate player guides.
 
-The main campaign contains **21 levels across seven worlds**, with three levels in each realm. Every level has its own authored route, puzzle objective and optional discoveries. Each world ends with its guardian encounter.
+The main campaign contains **21 levels across seven worlds**, with three levels in each realm. Every level has its own authored route, puzzle objective and optional discoveries. Each world ends with its guardian encounter. Completing all 21 level badges unlocks the **bonus stages**, which are described later in this same guide.
 
 | World | Realm | What to expect |
 |---:|---|---|
@@ -117,7 +116,9 @@ The campaign introduces mechanics gradually and then combines them in later leve
 
 If a mechanism does not respond, look for a nearby clue, a missing prerequisite or a linked object that has not reached its marked cradle. Puzzle progress is designed to be readable from changes in the environment.
 
-### Bonus stages — The Seven Echoes
+### Bonus stages
+
+#### The Seven Echoes
 
 Collect **all 21 level badges** to unlock **The Seven Echoes**, a seven-stage guardian rematch gauntlet. Each echo is an empowered alternate form of one of the realm guardians. Every trial adds a distinct fight rule, a readable telegraph and a phase-two escalation; the table below is the player-facing reference for all seven encounters.
 
@@ -149,7 +150,7 @@ Each Echo Trial has one dedicated rune anchor and one marked puzzle object. Inte
 
 Each echo stage has a dedicated layered backdrop inspired by its matching realm. The echo fights attack more frequently as their health drops. Bonus completion is tracked separately from the main 21-level campaign, cleared echoes remain replayable, and bonus stages do not award duplicate campaign badges.
 
-### Ultimate finale — The Convergence
+#### The Convergence
 
 Defeat **all seven** guardian echoes to unlock **The Convergence — Heart of All Realms**. Its route combines Nordic and hadal arenas with shifting realm fragments, cross-current hazards and a final arena at a luminous rift. The final boss, **The Primordial Convergence**, combines the silhouettes, colours and signature attacks of the seven original guardians and their empowered echoes. Its multi-phase cycle mixes arcing volleys, shard fans, telegraphed charges, thorn and pressure rings, repositioning and a crossfire finale.
 
