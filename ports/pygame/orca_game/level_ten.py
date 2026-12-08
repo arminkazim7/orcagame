@@ -187,8 +187,20 @@ class LevelTenPuzzle:
                 player.vx=player.vy=0.0
                 return True
             player.kelp_anchor_id=None
-            player.vx=anchor.launch_speed*anchor.direction_x
-            player.vy=anchor.launch_speed*anchor.direction_y
+            flow_x=flow_y=0.0
+            for current in LEVEL_TEN_CURRENTS:
+                if self.states[current.device_id] != current.active_value:
+                    continue
+                if current.x <= anchor.x <= current.x+current.width and current.y <= anchor.y <= current.y+current.height:
+                    flow_x += current.vx
+                    flow_y += current.vy
+            magnitude=math.hypot(flow_x,flow_y)
+            if magnitude < 1:
+                flow_x,flow_y=anchor.direction_x,anchor.direction_y
+                magnitude=math.hypot(flow_x,flow_y) or 1.0
+            player.vx=max(-320.0,min(320.0,flow_x/magnitude*anchor.launch_speed))
+            player.vy=max(-320.0,min(320.0,flow_y/magnitude*anchor.launch_speed))
+            player.kelp_anchor_launch_impulse=True
             self.anchor_held=None; self.last_hint="Released from the root anchor."
             return True
         if not held:return False
@@ -202,17 +214,17 @@ class LevelTenPuzzle:
 
     def update_currents(self,player:Player)->None:
         player.current_flow_x=player.current_flow_y=0.0; player.current_surf_multiplier=1.0
-        if self.anchor_held is not None:return
+        if self.anchor_held is not None or player.kelp_anchor_launch_impulse:return
         for current in LEVEL_TEN_CURRENTS:
             if self.states[current.device_id]!=current.active_value:continue
-            if current.x<=player.center_x<=current.x+current.width and current.y<=player.center_y<=current.y+current.height:
+            if player.x < current.x+current.width and player.x+player.width > current.x and player.y < current.y+current.height and player.y+player.height > current.y:
                 player.current_flow_x=current.vx; player.current_flow_y=current.vy; break
 
     def update_environment(self,player:Player,dt:float)->None:
         if self.anchor_held is not None:return
         if player.current_flow_x or player.current_flow_y:
-            player.vx=max(-260.0,min(260.0,player.vx+player.current_flow_x*dt*0.45))
-            player.vy=max(-220.0,min(220.0,player.vy+player.current_flow_y*dt*0.45))
+            player.vx=max(-300.0,min(300.0,player.vx+player.current_flow_x*dt))
+            player.vy=max(-260.0,min(260.0,player.vy+player.current_flow_y*dt))
         contacts=set()
         for field in LEVEL_TEN_FIELDS:
             growth=self.fields[field.id]
