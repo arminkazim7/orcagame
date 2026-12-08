@@ -9,6 +9,7 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
+from .enemy_sprites import WalkerSpriteSheet
 from .sprites import OrcaSpriteSheet
 
 
@@ -24,6 +25,7 @@ class Renderer:
         self.font = pygame.font.Font(None, 25)
         self.small_font = pygame.font.Font(None, 20)
         self.orca_sprites = OrcaSpriteSheet()
+        self.walker_sprites = WalkerSpriteSheet()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
         rng = random.Random(21)
@@ -58,6 +60,7 @@ class Renderer:
         self._draw_devices(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
+        self._draw_walkers(screen, game)
         self._draw_player(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
@@ -253,6 +256,16 @@ class Renderer:
             pygame.draw.circle(screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3))
             pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
 
+    def _draw_walkers(self, screen: pygame.Surface, game: Game) -> None:
+        for enemy in game.walkers.living():
+            if self.walker_sprites.draw(screen, enemy, game.camera.x, game.camera.y):
+                continue
+            warning = self.small_font.render("WALKER SPRITES FAILED TO LOAD", True, (255, 224, 168))
+            screen.blit(
+                warning,
+                (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
+            )
+
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
         x, y = game.camera.world_to_screen(player.x, player.y)
@@ -280,7 +293,7 @@ class Renderer:
         )
         solved, total = game.puzzle.progress
         status = self.small_font.render(
-            f"Lives: {game.lives}   Badges: {len(game.badges)}/21   Reef devices: {solved}/{total}",
+            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Reef devices: {solved}/{total}",
             True,
             (255, 235, 190),
         )
