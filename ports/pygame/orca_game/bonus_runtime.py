@@ -1,4 +1,4 @@
-"""Runtime adapters for the first three playable Echo bonus stages.
+"""Runtime adapters for the seven Echo stages and the Convergence finale.
 
 The adapter deliberately keeps the original bonus rule engine as the source of
 truth while translating its plain-data world and projectile APIs to Pygame.
