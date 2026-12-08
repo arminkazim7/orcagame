@@ -26,6 +26,7 @@ from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
 from .level_seventeen import LevelSeventeenPuzzle
 from .level_eighteen import LevelEighteenPuzzle, PressureDepthSystem
+from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -41,8 +42,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–18 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–19 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -67,9 +68,11 @@ class Game:
             else LevelSixteenPuzzle() if level_number == 16
             else LevelSeventeenPuzzle() if level_number == 17
             else LevelEighteenPuzzle() if level_number == 18
+            else LevelNineteenPuzzle() if level_number == 19
             else LevelTenPuzzle()
         )
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
+        self.shade = NornsShadeSystem() if level_number == 19 else None
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
         self.bosses = BossSystem()
@@ -129,7 +132,8 @@ class Game:
             else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
             else "Reveal the smoker receiver, align both basalt baffles, fire the pressure burst to seat the core, then stabilize the regulator." if level_number == 17
             else "Cross the Hadal pressure field using safe domes, then defeat the Hadal Sovereign at the Pressure Throne." if level_number == 18
-            else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current. The refraction mirror is optional."
+            else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
+            else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
@@ -141,6 +145,7 @@ class Game:
 
         self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
+        self._norns_gate = Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
         self.active_platforms = list(self.world.platforms)
         self._kelp_gate_platforms = {
             field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
@@ -148,6 +153,27 @@ class Game:
         } if level_number == 10 else {}
         self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
         self._sync_puzzle_geometry()
+
+    def toggle_shade_recording(self) -> bool:
+        """Start or stop the Level 19 Norn shade trace."""
+        if self.shade is None:
+            return False
+        if self.shade.is_recording:
+            recorded = self.shade.stop_recording()
+            self._set_message("Norn's Shade trace saved. Press T to replay." if recorded else "Trace too short — record a longer route.")
+            return recorded
+        started = self.shade.start_recording(self.player)
+        if started:
+            self._set_message("Recording Norn's Shade. Press R again to stop; interact with the memory sigil during the route.")
+        return started
+
+    def play_shade(self) -> bool:
+        """Replay the latest bounded Norn shade trace."""
+        if self.shade is None:
+            return False
+        started = self.shade.start_playback()
+        self._set_message("Norn's Shade is replaying." if started else "Record and stop a route before replaying Norn's Shade.")
+        return started
 
     def select_character(self, character_type: str) -> None:
         """Switch the current player to an existing authored character sheet."""
@@ -184,6 +210,9 @@ class Game:
                 self._set_message(self.puzzle.thermal_warning, 2.4)
         else:
             self.puzzle.update(dt)
+        if self.shade is not None:
+            self.shade.update(dt, self.puzzle.interact_from_shade)
+            self.puzzle.update_shade_occupancy(self.shade.actor)
         if self.world.number == 13:
             air_damage_due = self.puzzle.update_breath(self.player, dt)
             if self.puzzle.air <= self.puzzle.air_warning_at and not self.puzzle.air_warning_shown:
@@ -244,6 +273,8 @@ class Game:
         self._update_projectiles(dt)
         self._try_sonar()
         self._try_interact()
+        if self.shade is not None and self.shade.is_recording:
+            self.shade.record(dt, self.player)
         self._start_boss_if_ready()
         boss_events = self.bosses.update(
             dt,
@@ -286,6 +317,14 @@ class Game:
                 platform = Platform(x - floe.width / 2, y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id)
                 self._ice_floe_platforms[floe.id] = platform
                 self.active_platforms.append(platform)
+            return
+        if self.world.number == 19:
+            gate_present = self._norns_gate in self.active_platforms
+            gate_blocked = not self.puzzle.states["shade-memory-plate"]
+            if gate_blocked and not gate_present:
+                self.active_platforms.append(self._norns_gate)
+            elif not gate_blocked and gate_present:
+                self.active_platforms.remove(self._norns_gate)
             return
         if self.world.number == 10:
             for field_id, platform in self._kelp_gate_platforms.items():
@@ -347,6 +386,9 @@ class Game:
             before = self.puzzle.progress
             message = self.puzzle.interact(self.player)
             after = self.puzzle.progress
+            interaction_id = getattr(self.puzzle, "last_interaction_id", None)
+            if self.shade is not None and self.shade.is_recording and interaction_id:
+                self.shade.record_interaction(interaction_id)
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (
