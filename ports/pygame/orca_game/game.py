@@ -24,6 +24,7 @@ from .level_thirteen import LevelThirteenPuzzle
 from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
+from .level_seventeen import LevelSeventeenPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -39,8 +40,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–16 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–17 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -63,6 +64,7 @@ class Game:
             else LevelFourteenPuzzle() if level_number == 14
             else LevelFifteenPuzzle() if level_number == 15
             else LevelSixteenPuzzle() if level_number == 16
+            else LevelSeventeenPuzzle() if level_number == 17
             else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
@@ -203,7 +205,9 @@ class Game:
             self.player.vx = 0.0
             self.player.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
-            self.puzzle.update_environment(self.player, dt)
+            environmental_damage = self.puzzle.update_environment(self.player, dt)
+            if self.world.number == 17 and environmental_damage:
+                self._take_damage("smoker thermal exposure")
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
@@ -355,6 +359,7 @@ class Game:
                     else "The Frozen Labyrinth's aurora route is lit. Swim to the exit." if self.world.number == 13
                     else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
                     else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
+                    else "The three Hadal smoker vents are stabilized. Swim to the exit." if self.world.number == 17
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
