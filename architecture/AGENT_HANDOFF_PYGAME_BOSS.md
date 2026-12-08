@@ -1,0 +1,51 @@
+# Python/Pygame Port — Coral Warden Slice Handoff
+
+- Agent number and module: Python migration, slice 7 — Coral Warden guardian and original boss sprite integration.
+- Source files created/modified:
+  - `pygame_port/assets/bosses/coral-warden/sheet.svg` — original source sheet copied from `src/assets/bosses/coral-warden/sheet.svg`.
+  - `pygame_port/orca_game/bosses.py` — isolated, Pygame-independent Coral Warden simulation.
+  - `pygame_port/orca_game/boss_sprites.py` — 4-column × 6-row SVG loader, frame selection, facing flip and scaled-frame cache.
+  - `pygame_port/orca_game/puzzle.py` — `NoPuzzle` adapter for a boss-only level.
+  - `pygame_port/orca_game/game.py` — Level 3 startup, arena trigger, boss updates, player-shot collision, boss damage and exit lock.
+  - `pygame_port/orca_game/renderer.py` — original boss sprites, fireballs, health/phase bar, guardian objective and locked exit.
+  - `pygame_port/orca_game/app.py` — F3 launches Coral Coast — Dive 3.
+  - `pygame_port/tests/test_boss.py`, `test_boss_sprites.py`, `test_boss_gameplay.py`, `test_no_puzzle.py`; updated `test_campaign.py`.
+  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+- Public API (exports, args, return values, events):
+  - `BossEncounter(arena, difficulty="easy")` creates the Coral Warden in an authored arena.
+  - `hit_by_projectile(x, y, radius=5, damage=1)` returns true for an intersecting player seedshot and updates HP / phase / defeated state.
+  - `update(delta_time, player)` returns `"contact"`, `"projectile"` and the one-time `"defeated"` event as gameplay strings.
+  - `combat_state()` returns `move`, `telegraph`, `attack` or `defeated` for the boss sprite row resolver.
+  - `BossSpriteSheets.draw(surface, encounter, camera_x, camera_y)` draws the original SVG sheet and returns false with a stored error if it could not be loaded.
+- Boss behaviour ported from the source definition:
+  - 96 × 92 hitbox, 40 px/s patrol, 32 Easy health / 64 Hard health.
+  - 2.2-second attack interval, source-tuned aimed lobbed fireballs (two in phase 1, three in phase 2), 2 damage per fireball and 900 gravity.
+  - Phase 2 starts at half health; the attack interval shortens to 65%.
+  - Body contact and fireball collisions use the shared Python player damage / protection path.
+  - Defeat state sinks for 1.4 seconds; only then does the guardian unlock Level 3's exit.
+- Dependencies and expected interfaces:
+  - Existing pygame-ce package for drawing and SVG rasterization.
+  - Pygame-free boss simulation depends only on the existing `Player` data model.
+  - Boss sheet uses the source 2048 × 3072 SVG canvas, 4 columns × 6 rows, 512 × 512 frame grid.
+- Test command:
+  - From `pygame_port/`: `py -m pytest`.
+- Tests actually executed:
+  - A temporary headless validation copy of `bosses.py`, the shared `Player` model and the corresponding boss simulation tests was run with `python -m pytest -q tests/test_boss.py`: **7 passed**.
+  - The temporary validation copy is separate from the GitHub checkout. The committed full project suite was not executed.
+- Passed / failed / not run:
+  - Passed: 7 isolated boss simulation checks covering health difficulty, phase transition, phase-specific volleys, fireball collision, defeat timing and invalid difficulty.
+  - Not run: committed `py -m pytest`, actual Pygame SVG rasterization, desktop stage playthrough, Pygbag packaging and browser playthrough.
+  - Reason: pygame-ce is not installed in the available local runtime, and dependency installation was unavailable. No GitHub Actions were used.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented):
+  - Implemented and isolated-tested: Pygame-independent Coral Warden health, phase, patrol, fireball and defeat simulation.
+  - Implemented but untested in Pygame: loading and drawing the original boss sheet and Level 3 integration.
+  - Partial overall game port: only the Coral Warden from the seven campaign guardians is playable; Echo guardians and the finale remain outstanding.
+- Known issues and limitations:
+  - The original character/enemy/boss SVG sheets must still be verified through actual pygame-ce rasterization on desktop and Pygbag.
+  - This is a staged migration. Remaining 18 campaign levels, six campaign bosses, all seven Echo guardians, the Convergence finale, co-op, save/load, advanced puzzle systems, full menu/audio work are not ported.
+  - Level 2's pearl shell still uses two E-key stops rather than a full pushable-object simulation; optional Level 2 content remains unported.
+  - Visual balance of the 1.6× Coral Warden sprite scale and boss combat difficulty needs browser/desktop playtesting.
+- Integration notes and initialization order:
+  - Work is isolated on `feature/pygame-coral-warden`; the original JavaScript game remains unchanged.
+  - F1/F2/F3 launch Coral Coast Dives 1/2/3.
+  - No GitHub Actions workflow was added, changed or used.
