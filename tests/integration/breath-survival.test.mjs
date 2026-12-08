@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
-import { createLevel } from '../../src/worlds/levels.js';
+import { createLevel, createBonusLevel } from '../../src/worlds/levels.js';
 
 test('Arctic campaign levels author reachable breathing holes while other realms stay unaffected', () => {
   for (const number of [13, 14, 15]) {
@@ -12,6 +12,7 @@ test('Arctic campaign levels author reachable breathing holes while other realms
   }
   assert.equal(createLevel(12).breathZone, undefined);
   assert.equal(createLevel(16).breathZone, undefined);
+  assert.equal(createBonusLevel(5).breathZone, null);
 });
 
 test('world updates air independently for two co-op players and refills at a breathing hole', () => {
