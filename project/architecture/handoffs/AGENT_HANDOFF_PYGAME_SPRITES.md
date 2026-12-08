@@ -2,13 +2,13 @@
 
 - Agent number and module: Python migration, original player sprite rendering.
 - Source files created/modified:
-  - `pygame_port/orca_game/sprite_manifest.py`
-  - `pygame_port/orca_game/sprites.py`
-  - `pygame_port/orca_game/renderer.py`
-  - `pygame_port/orca_game/models.py` (deduplicated player/projectile fields)
-  - `pygame_port/orca_game/game.py` (restored six-stage campaign controller after an incompatible simplified controller edit; game imports pure sprite metadata rather than importing Pygame)
-  - `pygame_port/tests/test_character_sprite_loading.py`
-  - `pygame_port/orca_game/combat.py` was removed because it duplicated pickup, damage, life and checkpoint behaviour already owned by the campaign `Game` controller.
+  - `ports/pygame/orca_game/sprite_manifest.py`
+  - `ports/pygame/orca_game/sprites.py`
+  - `ports/pygame/orca_game/renderer.py`
+  - `ports/pygame/orca_game/models.py` (deduplicated player/projectile fields)
+  - `ports/pygame/orca_game/game.py` (restored six-stage campaign controller after an incompatible simplified controller edit; game imports pure sprite metadata rather than importing Pygame)
+  - `ports/pygame/tests/test_character_sprite_loading.py`
+  - `ports/pygame/orca_game/combat.py` was removed because it duplicated pickup, damage, life and checkpoint behaviour already owned by the campaign `Game` controller.
 - Public API:
   - `CharacterSpriteSheets.ready(character_type)` loads/caches the original classic SVG sheet and splits all 4×rows frames.
   - `CharacterSpriteSheets.error_for(character_type)` describes load failures.
@@ -16,7 +16,7 @@
   - `SUPPORTED_CHARACTERS` lists Orca, Raccoon, Octopus and Fox.
   - `animation_state(player, character_type, shooting=False)` selects the source animation row.
 - Art reuse:
-  - Uses the original files in `pygame_port/assets/characters/{orca,raccoon,octopus,fox}/sheet-classic.svg`; no replacement or newly fabricated character silhouette is used.
+  - Uses the original files in `ports/pygame/assets/characters/{orca,raccoon,octopus,fox}/sheet-classic.svg`; no replacement or newly fabricated character silhouette is used.
   - Orca uses its seven authored rows (idle, swim, swimUp, swimDown, attack, hurt, victory). The other three use their six authored rows (idle, swim, jump, fall, attack, hurt).
   - Pygame CE rasterizes the SVG source through `pygame.image.load_sized_svg`, with `pygame.image.load` fallback for builds without the sized helper.
   - The renderer displays an explicit asset-load warning rather than a procedural body if the source sheet cannot be loaded.
@@ -33,5 +33,5 @@
 - Requirement status: implemented, verification pending.
 - Integration and campaign preservation:
   - The existing six-stage controller (Levels 1–6), puzzle systems, enemy encounters, Coral Warden/Ruin Colossus encounters and progression behaviour remain in `game.py`.
-  - The current Python project remains in `pygame_port/` on `feature/pygame-port`; the original JavaScript browser game is unchanged.
+  - The current Python project remains in `ports/pygame/` on `feature/pygame-port`; the original JavaScript browser game is unchanged.
 - Known limitation: only the classic character palette sheets are packaged for the Python port at this stage. Additional palette selection, character-specific victory effects and complete parity checks are still outstanding.
