@@ -261,7 +261,7 @@ class LevelSeventeenPuzzle:
                 and self.states["smoker-burst-valve"]
                 and self.core.x + 28 > 2440 and self.core.x - 28 < 2880
                 and self.core.y + 23 > 280 and self.core.y - 23 < 460):
-            self.core_vx = max(-220.0, min(220.0, self.core_vx + 105.0 * step))
+            self.core_vx = max(-360.0, min(360.0, self.core_vx + 105.0 * step))
 
         # The player can also shove the core while swimming into it from the left.
         if player and self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
