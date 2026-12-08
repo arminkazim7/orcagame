@@ -8,6 +8,7 @@ from typing import Final
 import pygame
 
 from .models import Player
+from .svg_spritesheet import load_svg_sprite_frames
 from .sprite_manifest import (
     CHARACTER_SHEETS,
     FRAME_WIDTH,
@@ -51,37 +52,17 @@ class CharacterSpriteSheets:
             self.errors[character_type] = f"Missing original character sheet: {path}"
             return False
 
-        expected = (COLUMNS * FRAME_WIDTH, int(manifest["rows"]) * FRAME_HEIGHT)
+        rows = int(manifest["rows"])
         try:
-            load_sized_svg = getattr(pygame.image, "load_sized_svg", None)
-            try:
-                if load_sized_svg is not None:
-                    sheet = load_sized_svg(str(path), expected)
-                else:
-                    sheet = pygame.image.load(str(path))
-            except (AttributeError, NotImplementedError, pygame.error):
-                # Preserve compatibility with pygame-ce builds that expose SVG
-                # through image.load but not the explicit sized-SVG helper.
-                sheet = pygame.image.load(str(path))
-
-            if sheet.get_width() < expected[0] or sheet.get_height() < expected[1]:
-                raise pygame.error(
-                    f"rasterized size {sheet.get_width()}×{sheet.get_height()}, "
-                    f"expected at least {expected[0]}×{expected[1]}"
-                )
-
-            sheet = sheet.convert_alpha()
-            rows = int(manifest["rows"])
+            frames = load_svg_sprite_frames(
+                path,
+                columns=COLUMNS,
+                rows=rows,
+                frame_size=(FRAME_WIDTH, FRAME_HEIGHT),
+            )
             self._frames[character_type] = tuple(
                 tuple(
-                    sheet.subsurface(
-                        pygame.Rect(
-                            column * FRAME_WIDTH,
-                            row * FRAME_HEIGHT,
-                            FRAME_WIDTH,
-                            FRAME_HEIGHT,
-                        )
-                    ).copy()
+                    frames[row * COLUMNS + column]
                     for column in range(COLUMNS)
                 )
                 for row in range(rows)
