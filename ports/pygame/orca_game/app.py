@@ -11,6 +11,17 @@ from .renderer import Renderer
 from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 
 
+LEVEL_KEYS = {
+    pygame.K_F1: 1,
+    pygame.K_F2: 2,
+    pygame.K_F3: 3,
+    pygame.K_F4: 4,
+    pygame.K_F5: 5,
+    pygame.K_F6: 6,
+    pygame.K_F7: 7,
+}
+
+
 async def main() -> None:
     pygame.init()
     pygame.display.set_caption("Orca Adventure — Python Migration")
@@ -32,18 +43,8 @@ async def main() -> None:
                 }
                 if event.key == pygame.K_ESCAPE:
                     game.stop()
-                elif event.key == pygame.K_F1:
-                    game = Game(level_number=1)
-                elif event.key == pygame.K_F2:
-                    game = Game(level_number=2)
-                elif event.key == pygame.K_F3:
-                    game = Game(level_number=3)
-                elif event.key == pygame.K_F4:
-                    game = Game(level_number=4)
-                elif event.key == pygame.K_F5:
-                    game = Game(level_number=5)
-                elif event.key == pygame.K_F6:
-                    game = Game(level_number=6)
+                elif event.key in LEVEL_KEYS:
+                    game = Game(level_number=LEVEL_KEYS[event.key])
                 elif event.key in character_keys:
                     game.select_character(character_keys[event.key])
                 else:
