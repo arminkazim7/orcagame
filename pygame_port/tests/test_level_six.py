@@ -145,3 +145,29 @@ def test_pressure_valves_activate_separate_authored_current_fields(
 def test_campaign_level_seven_remains_explicitly_unported():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
         create_campaign_level(7)
+
+
+def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():
+    game = Game(level_number=6)
+    _complete_sanctuary(game.puzzle)
+    game.player.x = 3_120
+
+    game._start_boss_if_ready()
+
+    assert game.boss_started is True
+    assert game.bosses.boss is not None
+    assert game.bosses.boss.id == "ruin-colossus"
+    assert game.bosses.boss.health == 42
+
+
+def test_game_sonar_opens_ruin_colossus_weak_point_window():
+    game = Game(level_number=6)
+    _complete_sanctuary(game.puzzle)
+    game.player.x = 3_120
+    game._start_boss_if_ready()
+
+    game.input.set_control("sonar", True)
+    game._try_sonar()
+
+    assert game.puzzle.is_boss_vulnerable()
+    assert "COLOSSUS RUNE CORE EXPOSED" in game.status_message
