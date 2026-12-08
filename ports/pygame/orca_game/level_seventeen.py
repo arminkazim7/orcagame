@@ -117,8 +117,6 @@ class LevelSeventeenPuzzle:
                 continue
             if device.id == "smoker-core" and self.states["smoker-core"] == 1:
                 continue
-            if device.id == "smoker-burst-valve" and self.states["smoker-burst-valve"]:
-                continue
             if device.id == "smoker-regulator" and self.states["smoker-regulator"]:
                 continue
             if device.id == "west-basalt-baffle" and self.states[device.id] == 2:
@@ -149,10 +147,13 @@ class LevelSeventeenPuzzle:
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = "Western basalt baffle aligned." if self.states[key] == 2 else f"Western baffle orientation {self.states[key]}; align it to 2."
         elif key == "smoker-burst-valve":
-            self.states[key] = True
-            if self.pressure_cooldown_seconds <= 0:
+            self.states[key] = not bool(self.states[key])
+            if self.states[key] and self.pressure_cooldown_seconds <= 0:
                 self.pressure_warning_seconds = 0.35
-            self.last_hint = "SMOKER PRESSURE WARNING — clear the pulse lane."
+            elif not self.states[key]:
+                self.pressure_warning_seconds = 0.0
+            self.last_hint = ("SMOKER PRESSURE WARNING — clear the pulse lane."
+                              if self.states[key] else "SMOKER BURST VALVE CLOSED — the pulse lane is quiet.")
         elif key == "east-basalt-baffle":
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = "Eastern basalt baffle aligned." if self.states[key] == 3 else f"Eastern baffle orientation {self.states[key]}; align it to 3."
