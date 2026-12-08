@@ -3688,7 +3688,7 @@ export class PuzzleSystem {
       ctx.save(); ctx.fillStyle = '#e8fff3'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(`E  COMMAND: ${labels[this.nearbyCompanion.mode] ?? 'FOLLOW'}`, this.nearbyCompanion.x, this.nearbyCompanion.y - 34); ctx.restore();
     }
-    if (!this.completed && this.nearby && this.#visible(this.nearby)) {
+    if ((!this.completed || this.nearby?.acousticMemoryConsole) && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
       const prompt = this.nearby.acousticMemoryConsole
