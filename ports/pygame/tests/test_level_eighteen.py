@@ -9,6 +9,7 @@ from orca_game.level_eighteen import (
 )
 from orca_game.models import Player
 from orca_game.world import create_campaign_level
+import pytest
 
 
 def test_level_eighteen_matches_authored_pressure_throne_layout():
@@ -105,12 +106,16 @@ def test_pressure_depth_warns_then_observes_grace_before_damage():
     assert full["damage"] is False
     assert full["grace_remaining"] == 5.0
 
-    grace = system.update(exposed_player, 5.0, {})
+    grace = system.update(exposed_player, 4.99, {})
     assert grace["damage"] is False
-    assert grace["grace_remaining"] == 0
+    assert grace["grace_remaining"] == pytest.approx(0.01)
 
-    damage = system.update(exposed_player, 2.5, {})
-    assert damage["damage"] is True
+    first_damage = system.update(exposed_player, 0.01, {})
+    assert first_damage["damage"] is True
+    assert first_damage["grace_remaining"] == 0
+
+    next_damage = system.update(exposed_player, 2.5, {})
+    assert next_damage["damage"] is True
 
 
 def test_level_eighteen_pressure_runtime_is_wired_into_game_steps():
