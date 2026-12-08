@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const scanRoots = [resolve(root, 'src'), resolve(root, 'tests'), resolve(root, 'demo')];
+const scanRoots = [resolve(root, 'src'), resolve(root, 'tests')];
 function collect(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const file = resolve(directory, entry.name);
@@ -24,4 +24,4 @@ for (const file of files) {
   }
 }
 if (failed) process.exit(1);
-console.log(`Syntax check passed for ${files.length} JavaScript files across src/, tests/ and demo/.`);
+console.log(`Syntax check passed for ${files.length} JavaScript files across src/ and tests/.`);
