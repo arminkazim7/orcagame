@@ -127,6 +127,8 @@ test('world runtime attaches and releases independently for co-op players', asyn
     assert.equal(first.isAnchored, false);
     assert.ok(Math.hypot(first.vx, first.vy) > 100);
 
+    first.x = target.x - first.width / 2;
+    first.y = target.y - first.height / 2;
     game.input.setControl('interact', true);
     game.world.update(1 / 60, game.state, game.events, game.input);
     assert.equal(first.isAnchored, true);
