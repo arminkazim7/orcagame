@@ -1,23 +1,34 @@
-"""Pygame application state and frame orchestration."""
+"""Pygame application state, gameplay and first migrated campaign level."""
 
 from __future__ import annotations
 
+import math
+
 from .camera import Camera
-from .config import SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
+from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH, WORLD_HEIGHT
 from .controls import InputState
-from .models import Player
+from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .world import create_campaign_level
+from .puzzle import LevelOnePuzzle
+from .world import CampaignLevel, create_campaign_level
+
+
+def _overlaps(
+    ax: float, ay: float, aw: float, ah: float,
+    bx: float, by: float, bw: float, bh: float,
+) -> bool:
+    return ax < bx + bw and ax + aw > bx and ay < by + bh and ay + ah > by
 
 
 class Game:
-    """Owns the migrated campaign slice, player simulation and camera."""
+    """Owns the migrated campaign slice, gameplay state, simulation and camera."""
 
     def __init__(self) -> None:
-        self.world = create_campaign_level(1)
+        self.world: CampaignLevel = create_campaign_level(1)
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.input = InputState()
         self.physics = SwimPhysics()
+        self.puzzle = LevelOnePuzzle()
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
             viewport_height=WINDOW_HEIGHT,
@@ -25,20 +36,274 @@ class Game:
             world_height=self.world.height,
         )
         self.camera.follow(self.player)
+
         self.elapsed_seconds = 0.0
         self.running = True
+        self.level_complete = False
+
+        self.lives = 3
+        self.score = 0
+        self.deaths = 0
+        self.badges: set[int] = set()
+        self.collected_ids: set[str] = set()
+        self.checkpoint: tuple[float, float] | None = None
+
+        self.status_message = "Awaken all six reef devices to open the exit."
+        self.status_remaining = 0.0
+        self.interact_was_held = False
+        self.shoot_cooldown = 0.0
+        self.projectiles: list[Projectile] = []
+        self.freeze_seconds = 0.0
+        self.fall_recovery_seconds = 0.0
+
+        self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
+        self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
+        self.active_platforms = list(self.world.platforms)
+        self._sync_puzzle_geometry()
 
     def update(self, delta_time: float) -> None:
-        if not self.running:
+        """Advance the world with fixed 1/60-second simulation steps."""
+        if not self.running or self.level_complete:
             return
+
         dt = max(0.0, min(float(delta_time), 1.0 / 15.0))
         self.elapsed_seconds += dt
+        self.status_remaining = max(0.0, self.status_remaining - dt)
+        self.shoot_cooldown = max(0.0, self.shoot_cooldown - dt)
+        self.freeze_seconds = max(0.0, self.freeze_seconds - dt)
+        self.fall_recovery_seconds = max(0.0, self.fall_recovery_seconds - dt)
+
         remaining = dt
-        while remaining > 1e-9:
+        while remaining > 1e-9 and not self.level_complete:
             step = min(remaining, SIMULATION_STEP)
-            self.physics.update(self.player, step, self.input, self.world.platforms)
+            self._step(step)
             remaining -= step
+
         self.camera.follow(self.player)
+
+    def _step(self, dt: float) -> None:
+        self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
+        self.puzzle.update(dt)
+        self._sync_puzzle_geometry()
+        self.puzzle.update_currents(self.player)
+
+        if self.freeze_seconds <= 0:
+            self.physics.update(self.player, dt, self.input, self.active_platforms)
+        else:
+            self.player.vx = 0.0
+            self.player.vy = 0.0
+
+        # Match the source runtime's authored vertical ceiling and level bounds.
+        self.player.y = max(48.0, self.player.y)
+        if self.player.vy < 0 and self.player.y <= 48:
+            self.player.vy = 0.0
+        self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
+
+        self._update_shooting(dt)
+        self._update_projectiles(dt)
+        self._try_interact()
+        self._collect_items()
+        self._apply_hazards()
+        self._check_void_fall()
+        self._check_exit()
+
+    def _set_message(self, message: str, duration: float = 2.4) -> None:
+        self.status_message = message
+        self.status_remaining = duration
+
+    def _sync_puzzle_geometry(self) -> None:
+        has_gate = self._closed_gate in self.active_platforms
+        if self.puzzle.states["bubble-vent"] and has_gate:
+            self.active_platforms.remove(self._closed_gate)
+        elif not self.puzzle.states["bubble-vent"] and not has_gate:
+            self.active_platforms.append(self._closed_gate)
+
+        has_shelf = self._seedshot_shelf in self.active_platforms
+        if self.puzzle.states["seedshot-bud"] and not has_shelf:
+            self.active_platforms.append(self._seedshot_shelf)
+        elif not self.puzzle.states["seedshot-bud"] and has_shelf:
+            self.active_platforms.remove(self._seedshot_shelf)
+
+    def _try_interact(self) -> None:
+        held = self.input.is_down("interact")
+        if held and not self.interact_was_held:
+            before = self.puzzle.progress
+            message = self.puzzle.interact(self.player)
+            after = self.puzzle.progress
+            self._set_message(message)
+            if after != before and self.puzzle.completed:
+                self._set_message("The reef gate is awake. Swim to the exit.", 5.0)
+        self.interact_was_held = held
+
+    def _update_shooting(self, dt: float) -> None:
+        if not self.input.is_down("shoot") or self.shoot_cooldown > 0:
+            return
+        self.shoot_cooldown = 0.22
+        x = self.player.x + self.player.width + 2 if self.player.facing > 0 else self.player.x - 10
+        y = self.player.y + self.player.height * 0.48
+        if self.player.double_shot:
+            self.projectiles.append(Projectile(x, y - 3, 560 * self.player.facing, -65))
+            self.projectiles.append(Projectile(x, y + 3, 560 * self.player.facing, 65))
+        else:
+            self.projectiles.append(Projectile(x, y, 560 * self.player.facing))
+
+    def _update_projectiles(self, dt: float) -> None:
+        for projectile in self.projectiles:
+            projectile.x += projectile.vx * dt
+            projectile.y += projectile.vy * dt
+            if projectile.x < 0 or projectile.x > self.world.width:
+                projectile.alive = False
+                continue
+
+            device = next(
+                (
+                    item for item in self.puzzle.devices
+                    if item.shootable
+                    and math.hypot(projectile.x - item.x, projectile.y - item.y) <= 32
+                ),
+                None,
+            )
+            if device:
+                if self.puzzle.activate_seedshot_bud():
+                    self._set_message(self.puzzle.last_hint)
+                elif self.puzzle.last_hint:
+                    self._set_message(self.puzzle.last_hint)
+                projectile.alive = False
+
+        self.projectiles = [item for item in self.projectiles if item.alive]
+
+    def _collect_items(self) -> None:
+        player = self.player
+        for item in self.world.collectibles:
+            if item.id in self.collected_ids:
+                continue
+            if not _overlaps(player.x, player.y, player.width, player.height, item.x, item.y, 30, 30):
+                continue
+
+            self.collected_ids.add(item.id)
+            if item.kind == "powerup":
+                self._apply_power_up(item.power_up or "")
+            elif item.kind == "life":
+                self.lives = min(99, self.lives + 1)
+                self._set_message("Bonus life collected.")
+            elif item.kind == "checkpoint":
+                self.checkpoint = (item.x, item.y - player.height)
+                self._set_message("Checkpoint activated.")
+            elif item.kind == "badge":
+                self.badges.add(self.world.number)
+                self._set_message("Coral Coast badge collected.")
+
+    def _apply_power_up(self, power_up: str) -> None:
+        player = self.player
+        current = player.active_power_up
+
+        if power_up == "sea-berry":
+            if current != "golden-krill":
+                player.size_scale = 1.4
+                player.jump_scale = 1.0
+                player.active_power_up = "sea-berry"
+            player.double_shot = False
+        elif power_up == "golden-krill":
+            player.size_scale = 1.8
+            player.jump_scale = 1.35
+            player.active_power_up = "golden-krill"
+            player.double_shot = False
+        elif power_up == "bubble-shell":
+            if current not in ("sea-berry", "golden-krill", "double-shot"):
+                player.active_power_up = "bubble-shell"
+        elif power_up == "double-shot":
+            player.double_shot = True
+            if current not in ("sea-berry", "golden-krill"):
+                player.active_power_up = "double-shot"
+        else:
+            return
+
+        # Every power-up grants or refreshes one independent protection hit.
+        player.protection_hits = 1
+        self._set_message(f"{power_up.replace('-', ' ').title()} collected.")
+
+    def _take_damage(self, source: str) -> bool:
+        player = self.player
+        if player.invulnerability_seconds > 0:
+            return False
+
+        if player.protection_hits > 0:
+            player.protection_hits -= 1
+            player.invulnerability_seconds = 0.65
+            if player.protection_hits == 0 and player.active_power_up == "bubble-shell":
+                player.active_power_up = None
+            self._set_message("Bubble protection absorbed the hit.")
+            return False
+
+        player.invulnerability_seconds = 1.1
+        player.vy = -230.0
+        player.vx = -player.facing * 110.0
+        self.lives -= 1
+        self._set_message(f"Hit by {source}. Lives remaining: {self.lives}.")
+        if self.lives <= 0:
+            self._recover_at_checkpoint()
+        return True
+
+    def _apply_hazards(self) -> None:
+        player = self.player
+        if player.invulnerability_seconds > 0:
+            return
+        for hazard in self.world.hazards:
+            if _overlaps(
+                player.x, player.y, player.width, player.height,
+                hazard.x, hazard.y, hazard.width, hazard.height,
+            ):
+                self._take_damage(hazard.id)
+                break
+
+    def _clear_power_up(self) -> None:
+        self.player.size_scale = 1.0
+        self.player.jump_scale = 1.0
+        self.player.protection_hits = 0
+        self.player.active_power_up = None
+        self.player.double_shot = False
+
+    def _respawn(self, position: tuple[float, float], *, invulnerability: float, freeze: float) -> None:
+        self.player.x, self.player.y = position
+        self.player.vx = 0.0
+        self.player.vy = 0.0
+        self.player.grounded = False
+        self.player.invulnerability_seconds = invulnerability
+        self.freeze_seconds = freeze
+
+    def _recover_at_checkpoint(self) -> None:
+        self.deaths += 1
+        self.lives = 3
+        self._clear_power_up()
+        destination = self.checkpoint or self.world.start
+        self._respawn(destination, invulnerability=1.5, freeze=0.75)
+        self.projectiles.clear()
+        self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
+
+    def _check_void_fall(self) -> None:
+        if self.player.y <= GROUND_Y + 120 or self.fall_recovery_seconds > 0:
+            return
+        self.lives -= 1
+        self.fall_recovery_seconds = 0.6
+        if self.lives <= 0:
+            self._recover_at_checkpoint()
+            return
+        self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
+        self._set_message(f"Fell into the deep. Lives remaining: {self.lives}.")
+
+    def _check_exit(self) -> None:
+        x, y, width, height = self.world.exit_bounds
+        if not _overlaps(
+            self.player.x, self.player.y, self.player.width, self.player.height,
+            x, y, width, height,
+        ):
+            return
+        if not self.puzzle.completed:
+            solved, total = self.puzzle.progress
+            self._set_message(f"The reef seal is closed. Awaken the devices first ({solved}/{total}).")
+            return
+        self.level_complete = True
+        self._set_message("Coral Coast — Dive 1 complete.", 60.0)
 
     def stop(self) -> None:
         self.running = False
