@@ -155,6 +155,7 @@ class LevelTwentyOnePuzzle:
             self.last_hint = f"Ragnarok wheel rotated to orientation {self.states[key]}."
         elif key == "sanctum-solo-switch":
             self.states["sanctum-duet-cache"] = True
+            self.revealed.add("sanctum-duet-cache")
             self.last_hint = "The optional sanctum cache opens."
         self._refresh_derived()
         return self.last_hint
