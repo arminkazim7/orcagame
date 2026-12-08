@@ -29,7 +29,7 @@
 - Test command:
   - `py -m pytest` from `pygame_port/`.
 - Tests actually executed:
-  - A temporary headless validation copy of the migrated model, physics, camera, controls and Level 1 data modules was created in the available local runtime. The equivalent 17 test cases passed with `python -m pytest -q`.
+  - A temporary headless validation copy of the migrated model, physics, camera, controls and Level 1 data modules was created in the available local runtime. The equivalent 19 test cases passed with `python -m pytest -q`.
   - The temporary validation copy is not the GitHub checkout. The committed test suite has not yet been executed directly from the branch.
 - Passed / failed / not run:
   - Passed: 19 focused headless validation checks in the temporary local harness.
