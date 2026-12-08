@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build has two interactive stages from the authored **Coral Coast** campaign. It includes:
+The Python build has three interactive stages from the authored campaign plus the first Sunken Ruins stage. It includes:
 
 - A Pygame CE application loop with a Pygbag-compatible asynchronous frame loop.
 - The four original playable-character SVG sprite sheets: Orca, Raccoon, Octopus and Fox. The sheets' original idle, movement, attack and hurt rows are used.
@@ -14,13 +14,14 @@ The Python build has two interactive stages from the authored **Coral Coast** ca
 - Static authored geometry for Coral Coast — Dives 1, 2 and 3, including platforms, hazards, decorations, spawn points, pickups, derived checkpoints/badges and Level 3's coral-warden arena ID.
 - **Dive 1:** four original reef walkers, six required coral devices, the bubble-vent seal, currents, optional seedshot shelf, seedshots, pickups, power-ups, hazard damage, lives, checkpoint recovery and an exit gated by the puzzle.
 - **Dive 2:** four original reef flyers, the ordered blue/crosscurrent/hollow anemone sequence, the movable pearl shell with its two stops, the pressure plate, lantern unlock and the authored current field.
-- **Dive 3:** static authored layout data only. Its Coral Warden guardian ID and arena are recorded but the level is not yet playable.
+- **Dive 3:** the three reef hearts, sonar reveal for the hidden echo shell, restored current field, original Coral Warden boss sprite and full guardian encounter.
+- **Sunken Ruins — Dive 1:** authored temple layout, original enemy sheets, magnetic iron relic/cradle, three optical mirror paths, three required receivers, optional sentinel deflector/sensor, movable shield and harmful statue-eye light beam.
 
 Character and enemy artwork is loaded from the original project SVG sprite sheets. The characters and the two active enemy types do not use procedural blob substitutes. If an SVG fails to rasterize, the renderer displays an explicit asset-load warning rather than drawing replacement artwork.
 
 ## What is not ported yet
 
-This remains an early migration, not a feature-complete game. The remaining 18 campaign levels, the other 13 enemy types' movement and special attacks, bosses and Echo stages, the Convergence finale, co-op, full character profile/palette customization, the complete puzzle/environment runtimes, campaign progression and unlock persistence, validated save/load, full menus/HUD, synthesized music and the other audio systems are still outstanding.
+This remains an early migration, not a feature-complete game. The remaining 18 campaign levels, the other 13 enemy types' movement and special attacks, six remaining regular levels in World 2, the other worlds and Echo stages, the Convergence finale, co-op, full character profile/palette customization, advanced puzzle/environment runtimes, campaign progression and unlock persistence, validated save/load, full menus/HUD, synthesized music and the other audio systems are still outstanding.
 
 Level 2's optional whistle-resonance crystal, glowfish-school cooperation route and harmony duet/cache are not yet implemented. Its required six-part route is implemented as a simplified Pygame interaction, with the shell moved in two E-key steps instead of the full physical pushable-object simulation. The remaining enemy sheets are packaged and the renderer can select their animation rows, but those 13 enemy AI/attack behaviours are not yet ported.
 
@@ -68,6 +69,18 @@ Awaken the outer coral bud first. Use E near the nearby coral devices to activat
 ### Dive 2 — Anemone Gardens
 
 Activate the three anemones in order: blue basin, crosscurrent, then hollow. Near the pearl shell, press E twice to move it through its two stops and seat it on the pressure plate. Then light the garden lantern with E. Seedshots and stomps defeat the four reef flyers.
+
+
+
+### Dive 3 — Heart of the Reef
+
+Restore the Tide Heart and Glow Heart, then use **Q** to reveal the hidden echo shell. Activate the shell and the Root Heart to open the route to the Coral Warden. The guardian has a dedicated original sprite sheet and its own attack pattern.
+
+### Sunken Ruins — Dive 1: Forgotten Entrance
+
+Activate the forecourt magnetic coil with **E**, then approach the iron relic and press **E** to seat it in the cradle. Rotate the forecourt mirror once, the gallery mirror three times, and the guardian mirror twice. The three lantern beams must reach their matching receivers before the vault exit opens.
+
+The red vertical statue-eye beam is harmful. The optional iron shield can be moved with **E** to expose the beam; the optional sentry deflector can also be aligned to its sensor.
 
 ## Run tests
 
