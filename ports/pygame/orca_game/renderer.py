@@ -85,6 +85,8 @@ class Renderer:
         self._draw_enemies(screen, game)
         self._draw_boss(screen, game)
         self._draw_player(screen, game)
+        if game.partner is not None:
+            self._draw_partner(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
             self._draw_completion(screen, game)
@@ -1460,6 +1462,20 @@ class Renderer:
             )
             screen.blit(warning, (round(x), round(y - 18)))
 
+    def _draw_partner(self, screen: pygame.Surface, game: Game) -> None:
+        player = game.partner
+        if player is None:
+            return
+        x, y = game.camera.world_to_screen(player.x, player.y)
+        if not self.character_sprites.draw(
+            screen, player, screen_x=x, screen_y=y,
+            animation_time=game.elapsed_seconds,
+            shooting=game.partner_input.is_down("shoot"),
+        ):
+            pygame.draw.ellipse(screen, (255, 215, 120), (round(x), round(y), round(player.width), round(player.height)))
+        label = self.small_font.render("P2", True, (255, 235, 155))
+        screen.blit(label, (round(x + player.width / 2 - label.get_width() / 2), round(y - 17)))
+
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         settings = getattr(game, "accessibility", {})
         scale = 1.28 if settings.get("large_text") else 1.0
@@ -1475,7 +1491,9 @@ class Renderer:
             f"BONUS CAMPAIGN — ECHO {game.bonus_stage}"
             if game.is_bonus else f"{game.world.world_name} — Stage {game.world.number}"
         )
-        subtitle_text += f"   ·   {game.player.character_type.title()}"
+        subtitle_text += f"   ·   P1 {game.player.character_type.title()}"
+        if game.partner is not None:
+            subtitle_text += f"   ·   P2 {game.partner.character_type.title()}"
         if profile:
             subtitle_text += f"   ·   {profile}"
         subtitle = small.render(subtitle_text, True, secondary)
@@ -1492,7 +1510,10 @@ class Renderer:
             status_text += f"   Shade {game.shade.mode.upper()}"
         status = small.render(status_text, True, secondary)
         message = small.render(game.status_message, True, primary)
-        controls_text = "A/D move  W/S swim  F/X shoot  Q sonar  E interact  P pause  O options"
+        controls_text = "P1 WASD / F shoot / E interact / Q sonar"
+        if game.partner is not None:
+            controls_text += "   ·   P2 Arrows / RCtrl shoot / RShift interact / RAlt sonar"
+        controls_text += "   ·   P pause / O options"
         controls = small.render(controls_text, True, muted)
         screen.blit(title, (22, 14))
         screen.blit(subtitle, (22, 43))
