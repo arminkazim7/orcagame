@@ -64,6 +64,15 @@ def test_optional_refraction_mirror_does_not_gate_campaign_completion():
     assert puzzle.states["refraction-mirror"] == 0
 
 
+def test_optional_refraction_mirror_lights_both_authored_colour_receivers():
+    puzzle = LevelFourteenPuzzle()
+    puzzle.interact(at(3000, 300))
+    assert puzzle.states["refraction-mirror"] == 1
+    assert puzzle.states["ice-cyan-receiver"] is True
+    assert puzzle.states["ice-amber-receiver"] is True
+    assert len(puzzle.beam_segments) == 4
+
+
 def test_level_fourteen_layout_and_runtime_selection():
     level = create_campaign_level(14)
     game = Game(level_number=14)
