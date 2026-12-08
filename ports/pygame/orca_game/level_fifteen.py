@@ -29,6 +29,8 @@ class LevelFifteenPuzzle:
     interaction_radius = 112.0
     sonar_range = 900.0
     boss_weakness_window_seconds = 1.9
+    boss_station_position = (4480.0, 330.0)
+    boss_station_radius = 132.0
     frost_bounds = (2760.0, 250.0, 520.0, 205.0)
     frost_max_exposure_seconds = 9.0
     frost_recovery_seconds = 5.0
@@ -130,11 +132,11 @@ class LevelFifteenPuzzle:
         if distance <= self.sonar_range and not self.states["hidden-archive-receiver"]:
             self.revealed.add("hidden-archive-receiver")
             self.last_hint = "SONAR REVEAL — Hidden aurora archive receiver detected."
-        elif self.completed:
+        elif self.completed and math.hypot(player.center_x - self.boss_station_position[0], player.center_y - self.boss_station_position[1]) <= self.boss_station_radius:
             self.boss_window_seconds = self.boss_weakness_window_seconds
             self.last_hint = "ICE LEVIATHAN HEART EXPOSED — FIRE!"
         else:
-            self.last_hint = "Sonar traces the aurora vault and its hidden archive."
+            self.last_hint = "Sonar traces the aurora vault. Approach the Ice Leviathan core station to expose its heart."
         return tuple(self.revealed)
 
     @staticmethod
