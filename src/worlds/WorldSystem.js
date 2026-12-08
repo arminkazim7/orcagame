@@ -283,6 +283,7 @@ export class WorldSystem {
     player.vx = 0; player.vy = 0; player.grounded = true;
     player.physics.resetTransientState?.(player);
     this.breath.reset(slot.index);
+    this.pressureDepth.reset(slot.index);
     player.setInvulnerable(TUNING.voidFall.invulnerableMs);
     slot.fall = TUNING.voidFall.freezeMs;
   }
