@@ -149,5 +149,12 @@ class BossSpriteSheets:
 
         centre_x = (boss.center_x if hasattr(boss, "center_x") else boss.x + boss.w / 2) - camera_x
         centre_y = (boss.center_y if hasattr(boss, "center_y") else boss.y + boss.h / 2) - camera_y
-        target.blit(frame, (round(centre_x - size / 2), round(centre_y - size / 2)))
+        alpha = float(boss.bonus.get("alpha", 1.0)) if getattr(boss, "bonus", None) and boss.id == "abyss-emperor-void" else 1.0
+        if alpha < 0.999:
+            visible_frame = frame.copy()
+            visible_frame.set_alpha(max(12, min(255, round(255 * alpha))))
+            frame_to_draw = visible_frame
+        else:
+            frame_to_draw = frame
+        target.blit(frame_to_draw, (round(centre_x - size / 2), round(centre_y - size / 2)))
         return True
