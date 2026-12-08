@@ -977,9 +977,61 @@ def _create_hadal_depths_level_seventeen() -> CampaignLevel:
     )
 
 
+def _create_hadal_depths_level_eighteen() -> CampaignLevel:
+    """Authored Hadal Depths Dive 3 approach and Hadal Sovereign arena."""
+    platforms = (
+        Platform(0, 480, 800, 80, False, "abyss-threshold"),
+        Platform(960, 480, 900, 80, False, "biolume-cavern"),
+        Platform(2020, 480, 900, 80, False, "leviathan-rise"),
+        Platform(3080, 480, 1720, 80, False, "hadal-throne"),
+    )
+    hazards = (
+        Hazard("throne-vent-a", "vent", 720, 420, 90, 60),
+        Hazard("throne-spines", "spikes", 1900, 458, 100, 22),
+        Hazard("throne-vent-b", "vent", 2900, 420, 100, 60),
+    )
+    decorations = (
+        Decoration("angler", 350, 300, 1.5),
+        Decoration("crystal", 1280, 470, 1.7),
+        Decoration("vent", 2440, 470, 1.6),
+        Decoration("angler", 3900, 280, 1.6),
+        Decoration("vent-stack", 680, 470, 1.3),
+        Decoration("hadal-chimney", 1450, 470, 1.4),
+        Decoration("biolume-pillar", 2380, 270, 1.3),
+        Decoration("pressure-rift", 3300, 470, 1.5),
+        Decoration("glow-sponge", 4200, 250, 1.2),
+    )
+    # Match createLevel() nearest supported-floor projection for enemy spawns.
+    spawns = (
+        EnemySpawnPoint(1100, 340, 1),
+        EnemySpawnPoint(1810, 260, 1),
+        EnemySpawnPoint(3300, 270, 3),
+        EnemySpawnPoint(4550, 315, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-18-1", "powerup", 700, 442, "sea-berry"),
+        Collectible("golden-krill-18-2", "powerup", 2050, 442, "golden-krill"),
+        Collectible("bubble-shell-18-3", "powerup", 3260, 442, "bubble-shell"),
+        Collectible("life-18-4", "life", 4010, 442),
+        Collectible("checkpoint-18-5", "checkpoint", 2180, 465),
+        Collectible("badge-18", "badge", 2455, 442),
+    )
+    return CampaignLevel(
+        number=18, id="level-18", name="Hadal Depths — Dive 3",
+        world_id="hadal-depths", world_name="Hadal Depths",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#061b3a", "#176b83"),
+        theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
+               ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="hadal-sovereign",
+    )
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for campaign levels 1–17."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
+    """Return fresh authored layout data for campaign levels 1–18."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -1013,6 +1065,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_hadal_depths_level_sixteen()
     if number == 17:
         return _create_hadal_depths_level_seventeen()
+    if number == 18:
+        return _create_hadal_depths_level_eighteen()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
