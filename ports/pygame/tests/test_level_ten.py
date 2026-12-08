@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import pytest
 
 from orca_game.level_ten import (
@@ -124,11 +125,14 @@ def test_root_anchors_hold_and_launch_the_player_on_release():
     assert player.vx == 0
     assert player.vy == 0
 
+    puzzle.states["kelp-fan"] = 1
     assert puzzle.update_anchor(player, False)
     assert puzzle.anchor_held is None
     assert player.kelp_anchor_id is None
-    assert player.vx == pytest.approx(260)
-    assert player.vy == pytest.approx(-26)
+    magnitude = math.hypot(105, -18)
+    assert player.vx == pytest.approx(260 * 105 / magnitude)
+    assert player.vy == pytest.approx(260 * -18 / magnitude)
+    assert player.kelp_anchor_launch_impulse is True
 
 
 def test_level_ten_runtime_composes_layout_puzzle_and_f10_selection():
@@ -148,3 +152,14 @@ def test_level_ten_runtime_composes_layout_puzzle_and_f10_selection():
     for _ in range(12):
         game.update(0.1)
     assert not any(platform.id == "kelp-gate-fan-root-gate" for platform in game.active_platforms)
+
+
+
+def test_non_environment_levels_keep_normal_swimming_velocity_during_update():
+    from orca_game.game import Game
+
+    game = Game(level_number=2)
+    game.input.press("right")
+    game.update(1 / 60)
+
+    assert game.player.vx > 0
