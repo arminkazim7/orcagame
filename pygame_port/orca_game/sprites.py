@@ -79,9 +79,11 @@ class OrcaSpriteSheet:
         return bool(self.frames)
 
     @staticmethod
-    def state_for(player: Player) -> str:
+    def state_for(player: Player, shooting: bool = False) -> str:
         if player.invulnerability_seconds > 0:
             return "hurt"
+        if shooting:
+            return "attack"
         if abs(player.vy) > 12:
             return "swimUp" if player.vy < 0 else "swimDown"
         if abs(player.vx) > 12:
@@ -95,12 +97,14 @@ class OrcaSpriteSheet:
         screen_x: float,
         screen_y: float,
         animation_time: float,
+        *,
+        shooting: bool = False,
     ) -> bool:
         """Draw the current frame at the player's world-size rectangle."""
         if not self.ready:
             return False
 
-        state = self.state_for(player)
+        state = self.state_for(player, shooting)
         row = STATE_ROWS[state]
         column = int(max(0.0, animation_time) * FPS) % COLUMNS
         width = max(1, round(player.width))
