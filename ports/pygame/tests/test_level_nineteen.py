@@ -38,7 +38,7 @@ def test_level_nineteen_matches_authored_rune_fjords_layout():
     ]
     assert len(level.decorations) == 9
     assert [(p.x, p.y, p.platform_index) for p in level.enemy_spawn_points] == [
-        (1000, 255, 1), (1690, 260, 1), (2980, 330, 3), (4550, 310, 3)
+        (450, 255, 0), (2400, 260, 2), (3100, 330, 3), (4550, 310, 3)
     ]
     items = {item.id: item for item in level.collectibles}
     assert set(items) == {
