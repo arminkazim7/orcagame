@@ -1,3 +1,5 @@
+import { GAME_CONFIG } from '../game-config.js';
+
 const MAX_ANCHORS = 12;
 const MAX_LAUNCH_SPEED = 380;
 const MAX_HOLD_MS = 5000;
@@ -125,7 +127,7 @@ export class AnchorSlingshotSystem {
       ctx.font = 'bold 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#eaffd8';
-      ctx.fillText('ANCHORED · RELEASE E TO SLINGSHOT', GAME_CANVAS_WIDTH / 2, GAME_CANVAS_HEIGHT - 24);
+      ctx.fillText('ANCHORED · RELEASE E TO SLINGSHOT', GAME_CONFIG.canvas.width / 2, GAME_CONFIG.canvas.height - 24);
     }
     ctx.restore();
   }
@@ -140,6 +142,3 @@ export class AnchorSlingshotSystem {
     player.isSlingshotting = false;
   }
 }
-
-const GAME_CANVAS_WIDTH = 960;
-const GAME_CANVAS_HEIGHT = 540;
