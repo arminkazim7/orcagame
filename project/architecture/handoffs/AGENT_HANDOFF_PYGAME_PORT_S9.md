@@ -2,15 +2,15 @@
 
 - Agent number and module: Python migration, campaign levels 4–6.
 - Source files created/modified:
-  - `pygame_port/orca_game/world.py` — authored layouts for Sunken Ruins Dives 1–3.
-  - `pygame_port/orca_game/puzzle.py` — Level 4 mirror/receiver and magnetic-relic puzzle.
-  - `pygame_port/orca_game/level_five.py` — Level 5 sluice/current/magnetic relic/archive-weight puzzle.
-  - `pygame_port/orca_game/level_six.py` — Level 6 magnetic-core/mirror/valve puzzle and timed boss weakness.
-  - `pygame_port/orca_game/game.py` — Level 4–6 composition, current/hazard integration and Ruin Colossus encounter wiring.
-  - `pygame_port/orca_game/renderer.py` — mirror beams, currents, sluices, magnetic controls, relic/core, weights, cradles and pressure valves.
-  - `pygame_port/orca_game/app.py` — F4/F5/F6 level shortcuts.
-  - `pygame_port/tests/test_level_four.py`, `test_level_five.py`, `test_level_six.py`.
-  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`.
+  - `ports/pygame/orca_game/world.py` — authored layouts for Sunken Ruins Dives 1–3.
+  - `ports/pygame/orca_game/puzzle.py` — Level 4 mirror/receiver and magnetic-relic puzzle.
+  - `ports/pygame/orca_game/level_five.py` — Level 5 sluice/current/magnetic relic/archive-weight puzzle.
+  - `ports/pygame/orca_game/level_six.py` — Level 6 magnetic-core/mirror/valve puzzle and timed boss weakness.
+  - `ports/pygame/orca_game/game.py` — Level 4–6 composition, current/hazard integration and Ruin Colossus encounter wiring.
+  - `ports/pygame/orca_game/renderer.py` — mirror beams, currents, sluices, magnetic controls, relic/core, weights, cradles and pressure valves.
+  - `ports/pygame/orca_game/app.py` — F4/F5/F6 level shortcuts.
+  - `ports/pygame/tests/test_level_four.py`, `test_level_five.py`, `test_level_six.py`.
+  - `ports/pygame/README.md`, `ports/pygame/MIGRATION_STATUS.md`.
 - Public API (exports, args, return values, events):
   - `create_campaign_level(4|5|6)` returns immutable authored campaign layout metadata.
   - `LevelFourPuzzle`, `LevelFivePuzzle` and `LevelSixPuzzle` expose `devices`, `states`, `progress`, `completed`, `nearest(player)`, `interact(player)`, `update(dt)` and `update_currents(player)`.
@@ -25,13 +25,13 @@
 - State fields this module may mutate:
   - Player current-flow vector; puzzle device states and movable-object stop indices; puzzle beam records; timed Ruin Colossus weakness window; Game's active boss state.
 - Setup and usage instructions:
-  - From `pygame_port/`: `py -m pip install -e ".[test,web]"`
+  - From `ports/pygame/`: `py -m pip install -e ".[test,web]"`
   - Tests: `py -m pytest`
   - Desktop: `py main.py`
   - Browser: `py -m pygbag .`
   - F4 starts Sunken Ruins Dive 1; F5 starts Dive 2; F6 starts Dive 3.
 - Test command:
-  - `py -m pytest` from `pygame_port/`.
+  - `py -m pytest` from `ports/pygame/`.
 - Tests actually executed:
   - No committed pytest test has been executed in this environment.
   - New regression coverage is committed for each level's authored geometry, pickups/checkpoints/badges, puzzle prerequisite sequence, currents, beam reflection/damage, boss spawn and weak-point timing.
@@ -53,6 +53,6 @@
   - Beam tracing for Level 4 and Level 6 currently covers the authored core routes; it is not a general port of every JavaScript LightBeamSystem blocker/mirror feature.
   - Pygame CE SVG rasterization and display rendering have not been verified visually in this environment.
 - Integration notes and initialization order:
-  - All new work remains under `pygame_port/`; the original JavaScript game and existing browser build remain the source of truth.
+  - All new work remains under `ports/pygame/`; the original JavaScript game and existing browser build remain the source of truth.
   - `Game._step` updates the active puzzle, currents, physics, interactions, boss, hazards and exit gating in the same fixed-step loop.
   - Level 6 boss damage is gated through `LevelSixPuzzle.is_boss_vulnerable()`; Q pulses the sonar and opens the temporary vulnerability window only after all required sanctuary states are active.
