@@ -104,3 +104,15 @@ def test_surf_speed_bonus_only_applies_when_swimming_with_current():
     player = Player(current_flow_x=1, current_surf_multiplier=1.3)
     physics.update(player, 1 / 30, Controls({"left"}))
     assert not player.is_surfing_current
+
+
+def test_solid_platform_blocks_horizontal_swimming():
+    platform = Platform(300, 400, 120, 80)
+    player = Player(x=200, y=410)
+    physics = SwimPhysics()
+
+    for _ in range(90):
+        physics.update(player, 1 / 60, Controls({"right"}), [platform])
+
+    assert player.x == pytest.approx(platform.x - player.width)
+    assert player.vx == 0
