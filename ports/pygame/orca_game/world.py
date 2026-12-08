@@ -951,8 +951,8 @@ def _create_hadal_depths_level_seventeen() -> CampaignLevel:
         Decoration("glow-sponge", 4200, 250, 1.2),
     )
     spawns = (
-        EnemySpawnPoint(1200, 330, 6),
-        EnemySpawnPoint(2000, 255, 8),
+        EnemySpawnPoint(1200, 330, 1),
+        EnemySpawnPoint(2000, 255, 2),
         EnemySpawnPoint(3200, 265, 3),
         EnemySpawnPoint(4550, 300, 3),
     )
