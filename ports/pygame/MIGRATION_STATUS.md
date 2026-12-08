@@ -51,6 +51,8 @@
 - Level 5 and Level 6 current zones apply the authored player flow after their corresponding sluice/valve is opened.
 - Level 6's authored static layout has no one-way platforms. Its badge has been placed on the broad solid colossus-court floor to preserve a reachable campaign badge.
 
+- [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, optional solo cache release, Frost Jötunn guardian and timed rune-heart weakness station. The source dawn/dusk co-op duet remains deferred until local co-op is ported.
+
 ## Not yet ported
 
 - [x] Level 20 — Roots of Yggdrasil: authored Nordic Realms Dive 2 geometry, twin root weights and pressure cradles, ordered sonar-revealed runes, polarity anchors, conditional current corridors, player gravity field and mirror-to-prism completion route. The linked root weights move continuously under their authored attractor/repeller fields; the western polarity field also affects the swimmer.\n- [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.
