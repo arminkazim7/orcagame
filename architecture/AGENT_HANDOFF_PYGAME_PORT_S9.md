@@ -1,0 +1,58 @@
+# Python/Pygame Port — Sunken Ruins Slices 2–4 Handoff
+
+- Agent number and module: Python migration, campaign levels 4–6.
+- Source files created/modified:
+  - `pygame_port/orca_game/world.py` — authored layouts for Sunken Ruins Dives 1–3.
+  - `pygame_port/orca_game/puzzle.py` — Level 4 mirror/receiver and magnetic-relic puzzle.
+  - `pygame_port/orca_game/level_five.py` — Level 5 sluice/current/magnetic relic/archive-weight puzzle.
+  - `pygame_port/orca_game/level_six.py` — Level 6 magnetic-core/mirror/valve puzzle and timed boss weakness.
+  - `pygame_port/orca_game/game.py` — Level 4–6 composition, current/hazard integration and Ruin Colossus encounter wiring.
+  - `pygame_port/orca_game/renderer.py` — mirror beams, currents, sluices, magnetic controls, relic/core, weights, cradles and pressure valves.
+  - `pygame_port/orca_game/app.py` — F4/F5/F6 level shortcuts.
+  - `pygame_port/tests/test_level_four.py`, `test_level_five.py`, `test_level_six.py`.
+  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`.
+- Public API (exports, args, return values, events):
+  - `create_campaign_level(4|5|6)` returns immutable authored campaign layout metadata.
+  - `LevelFourPuzzle`, `LevelFivePuzzle` and `LevelSixPuzzle` expose `devices`, `states`, `progress`, `completed`, `nearest(player)`, `interact(player)`, `update(dt)` and `update_currents(player)`.
+  - `LevelSixPuzzle` additionally exposes `sonar(player)` and `is_boss_vulnerable()`; the latter returns true only during the 1.8-second exposure window after the full sanctuary puzzle is complete.
+  - `Game(level_number=4|5|6)` composes the corresponding world and puzzle; Level 6 connects the source boss ID `ruin-colossus` to the shared boss system.
+  - No JavaScript APIs or save format are changed.
+- Dependencies and expected interfaces:
+  - Python 3.10+, pygame-ce, pytest; Pygbag for web packaging.
+  - Simulation/puzzle modules are designed to remain usable without creating a Pygame window.
+- State fields read:
+  - Player position/centre/flow state; authored platform, hazard and spawn records; puzzle device states; boss vulnerability timer.
+- State fields this module may mutate:
+  - Player current-flow vector; puzzle device states and movable-object stop indices; puzzle beam records; timed Ruin Colossus weakness window; Game's active boss state.
+- Setup and usage instructions:
+  - From `pygame_port/`: `py -m pip install -e ".[test,web]"`
+  - Tests: `py -m pytest`
+  - Desktop: `py main.py`
+  - Browser: `py -m pygbag .`
+  - F4 starts Sunken Ruins Dive 1; F5 starts Dive 2; F6 starts Dive 3.
+- Test command:
+  - `py -m pytest` from `pygame_port/`.
+- Tests actually executed:
+  - No committed pytest test has been executed in this environment.
+  - New regression coverage is committed for each level's authored geometry, pickups/checkpoints/badges, puzzle prerequisite sequence, currents, beam reflection/damage, boss spawn and weak-point timing.
+- Passed / failed / not run:
+  - Not run: committed `py -m pytest`, Pygame desktop launch, real SVG rasterization, visual playtesting, Pygbag packaging and browser execution.
+  - Reason: pygame-ce is not installed in the available runtime and the environment could not resolve `github.com` to clone the branch for local test execution.
+  - No GitHub Actions workflow was run.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented):
+  - Implemented but unverified: static layouts and primary puzzle/encounter logic for Sunken Ruins Dives 1–3.
+  - Level 4: three reflected guardian lantern paths, three receivers, magnet/relic cradle, optional sentinel deflector and shield, harmful exposed statue-eye beam.
+  - Level 5: reservoir and west-current sluices, 3-position polarity, gated iron relic/cradle, east waterwheel sluice, two-step archive weight/pressure plate and four player-current fields.
+  - Level 6: sanctuary weight/pressure plate, west attractor/east repeller, magnetic core moved to both cradles, mirror/prism path, two pressure valves/current regions, Ruin Colossus encounter and sonar-gated 1.8-second weak point.
+  - Original player/enemy/guardian SVG sprites continue to be loaded from the migrated asset bundle. The player renderer does not use a procedural blob fallback.
+  - Not implemented: continuous rigid-body/magnetic force simulation for movable objects; the current port uses authored stop positions and E interactions.
+  - Remaining campaign levels 7–21, other guardian integrations, Echo encounters, Convergence, full progression/save, co-op, full UI/audio remain outstanding.
+- Known issues and limitations:
+  - Level 4/5/6 movable objects snap between authored stops on E rather than following full continuous magnetic/physics forces.
+  - Level 6 source layout has no one-way ledges; a reachable badge is placed on its broad solid floor instead of applying the source's middle-one-way-platform placement formula.
+  - Beam tracing for Level 4 and Level 6 currently covers the authored core routes; it is not a general port of every JavaScript LightBeamSystem blocker/mirror feature.
+  - Pygame CE SVG rasterization and display rendering have not been verified visually in this environment.
+- Integration notes and initialization order:
+  - All new work remains under `pygame_port/`; the original JavaScript game and existing browser build remain the source of truth.
+  - `Game._step` updates the active puzzle, currents, physics, interactions, boss, hazards and exit gating in the same fixed-step loop.
+  - Level 6 boss damage is gated through `LevelSixPuzzle.is_boss_vulnerable()`; Q pulses the sonar and opens the temporary vulnerability window only after all required sanctuary states are active.
