@@ -97,3 +97,8 @@ Browser package:
 ~~~powershell
 py -m pygbag .
 ~~~
+
+
+## Bonus-content port boundary
+
+The repository now has a separately packaged `orca_bonus` Python module for the seven Echo level builders, seven Echo guardian rule engines and the Primordial Convergence arena/attack cycle (see PR #131). This is a standalone data/encounter port and is **not yet integrated into the Pygame `Game` loop, puzzle interactions, renderer, level selection or progression**. Therefore the Pygame acceptance items for Echo encounters and the Convergence finale remain unchecked until that runtime integration and its tests are complete.
