@@ -34,6 +34,7 @@ class LevelEighteenPuzzle:
     boss_station_radius = 132.0
     boss_station_cooldown_seconds = 3.0
     pressure_cooldown_seconds_max = 1.4
+    pressure_emitter_origin = (3000.0, 340.0)
     water_volume = (2200.0, 250.0, 850.0, 220.0)
 
     def __init__(self) -> None:
@@ -231,7 +232,7 @@ class LevelEighteenPuzzle:
         player.vx *= damping
         player.vy *= damping
 
-    def update(self, delta_time: float) -> None:
+    def update(self, delta_time: float, player: Player | None = None) -> None:
         dt = max(0.0, delta_time)
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
         self.boss_station_cooldown = max(0.0, self.boss_station_cooldown - dt)
@@ -239,5 +240,29 @@ class LevelEighteenPuzzle:
         if self.states["pressure-coil"] and self.pressure_cooldown_seconds <= 0:
             self.pressure_pulse_seconds = 0.28
             self.pressure_cooldown_seconds = self.pressure_cooldown_seconds_max
+            if player is not None:
+                self._apply_pressure_impulse(player)
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - dt)
         self._refresh_light_network()
+
+    @staticmethod
+    def _inside_cone(
+        origin: tuple[float, float], target: tuple[float, float],
+        direction: tuple[float, float], radius: float, half_angle: float,
+    ) -> bool:
+        dx, dy = target[0] - origin[0], target[1] - origin[1]
+        distance = math.hypot(dx, dy)
+        if distance > radius or distance < 1e-6:
+            return False
+        dot = (dx * direction[0] + dy * direction[1]) / distance
+        return dot >= math.cos(half_angle)
+
+    def _apply_pressure_impulse(self, player: Player) -> None:
+        # Source emitter: upward impulse; the authored relay turns part of it east.
+        centre = (player.center_x, player.center_y)
+        origin = self.pressure_emitter_origin
+        if self._inside_cone(origin, centre, (0.0, -1.0), 760.0, 0.52):
+            player.vy = max(-360.0, min(360.0, player.vy - 190.0))
+        relay_origin = (3000.0, 280.0)
+        if self._inside_cone(relay_origin, centre, (1.0, 0.0), 620.0, 0.8):
+            player.vx = max(-360.0, min(360.0, player.vx + 190.0 * 0.82))
