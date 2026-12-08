@@ -257,6 +257,21 @@ class Renderer:
             pygame.draw.circle(screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3))
             pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
 
+        for projectile in game.walkers.projectiles:
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            pygame.draw.circle(
+                screen,
+                projectile.colour,
+                (round(x), round(y)),
+                round(projectile.radius + 2),
+            )
+            pygame.draw.circle(
+                screen,
+                (245, 255, 255),
+                (round(x - 1), round(y - 1)),
+                max(1, round(projectile.radius * 0.45)),
+            )
+
     def _draw_walkers(self, screen: pygame.Surface, game: Game) -> None:
         if game.walkers is None:
             return
