@@ -181,7 +181,7 @@ def test_kelp_forest_level_eleven_static_layout_matches_authored_source():
     assert [hazard.id for hazard in level.hazards] == ["thorns-a", "spore-bloom", "thorns-b"]
     assert len(level.decorations) == 9
     assert [(point.x, point.platform_index) for point in level.enemy_spawn_points] == [
-        (800, 1), (1400, 1), (3300, 3), (4500, 3)
+        (800, 1), (1430, 1), (3300, 3), (4500, 3)
     ]
     items = {item.id: item for item in level.collectibles}
     assert set(items) == {
@@ -190,6 +190,10 @@ def test_kelp_forest_level_eleven_static_layout_matches_authored_source():
     }
     assert (items["checkpoint-11-5"].x, items["checkpoint-11-5"].y) == (2050, 465)
     assert (items["double-shot-11"].x, items["double-shot-11"].y) == (2400, 444)
+    assert (items["sea-berry-11-1"].x, items["sea-berry-11-1"].y) == (782, 442)
+    assert (items["golden-krill-11-2"].x, items["golden-krill-11-2"].y) == (1940, 442)
+    assert (items["bubble-shell-11-3"].x, items["bubble-shell-11-3"].y) == (3500, 442)
+    assert (items["life-11-4"].x, items["life-11-4"].y) == (4020, 442)
     assert (items["badge-11"].x, items["badge-11"].y) == (2305, 442)
 
 
