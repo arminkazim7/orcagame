@@ -1,4 +1,8 @@
+import { GAME_CONFIG } from '../game-config.js';
+
 const MAX_LIGHTS = 12;
+const MAX_PLAYER_LIGHTS = 2;
+const MAX_AUTHORED_LIGHTS = 8;
 const MAX_RADIUS = 280;
 const EPSILON = 1e-6;
 
@@ -75,19 +79,23 @@ export class BioluminescenceSystem {
     }
     this.ambientAlpha = Math.max(0, Math.min(0.82, Number(config.ambientAlpha ?? 0.66)));
     const sources = [];
-    for (const light of config.sources ?? []) {
-      if (validLight(light) && sources.length < MAX_LIGHTS) {
-        sources.push({ ...light, radius: Math.min(MAX_RADIUS, light.radius) });
-      }
-    }
+    // Reserve slots for both co-op players before authored scenery lights.
     for (const player of players) {
-      if (sources.length >= MAX_LIGHTS) break;
+      if (sources.length >= MAX_PLAYER_LIGHTS) break;
       if (!player?.alive) continue;
       sources.push({
         id: `player-lantern-${sources.length}`,
         x: player.x + player.width / 2, y: player.y + player.height / 2,
         radius: Math.min(MAX_RADIUS, config.playerRadius ?? 176), kind: 'lantern'
       });
+    }
+    let authoredCount = 0;
+    for (const light of config.sources ?? []) {
+      if (authoredCount >= MAX_AUTHORED_LIGHTS || sources.length >= MAX_LIGHTS) break;
+      if (validLight(light)) {
+        sources.push({ ...light, radius: Math.min(MAX_RADIUS, light.radius) });
+        authoredCount += 1;
+      }
     }
     for (const projectile of projectiles) {
       if (sources.length >= MAX_LIGHTS) break;
@@ -108,8 +116,12 @@ export class BioluminescenceSystem {
     const canvas = ctx.canvas;
     if (!this.maskCanvas) this.maskCanvas = canvas.ownerDocument.createElement('canvas');
     const mask = this.maskCanvas;
-    if (mask.width !== canvas.width) mask.width = canvas.width;
-    if (mask.height !== canvas.height) mask.height = canvas.height;
+    // LevelRenderer draws in logical canvas coordinates even when the backing
+    // store is enlarged for device-pixel-ratio rendering.
+    const width = GAME_CONFIG.canvas.width;
+    const height = GAME_CONFIG.canvas.height;
+    if (mask.width !== width) mask.width = width;
+    if (mask.height !== height) mask.height = height;
     const layer = mask.getContext('2d');
     if (!layer) return false;
     layer.fillStyle = `rgba(1, 7, 24, ${this.ambientAlpha})`;
