@@ -27,11 +27,11 @@
 - Modified `docs/level-design/PUZZLE_RUNTIME.md`
 - Modified `docs/level-design/FIRST_THREE_STAGES.md`
 - Modified `docs/level-design/MECHANIC_BACKLOG.md`
-- Modified `architecture/INTERFACES.md`
-- Modified `architecture/INTEGRATION_STATUS.md`
+- Modified `project/architecture/INTERFACES.md`
+- Modified `project/architecture/INTEGRATION_STATUS.md`
 - Modified `project/VERIFICATION_PLAN.md`
 - Modified `README.md` (Deep Sea Trench world description)
-- `architecture/handoffs/ACOUSTIC_MEMORY_CHAMBERS_HANDOFF.md` — current resumption point.
+- `project/architecture/handoffs/ACOUSTIC_MEMORY_CHAMBERS_HANDOFF.md` — current resumption point.
 
 ## Review checkpoint (2026-12-08)
 
