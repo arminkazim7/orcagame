@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
+import { createLevel } from '../../src/worlds/levels.js';
 
 function chamberConfig(overrides = {}) {
   const config = {
@@ -70,6 +72,18 @@ function approachConsole(h) {
   h.controls.interact = false;
   h.tick();
 }
+
+test('Level 7 authors the memory chamber as an optional cache outside its required objective', () => {
+  const config = PUZZLE_LEVELS[7];
+  const level = createLevel(7);
+  assert.equal(config.acousticMemory.id, 'echo-cavern-memory');
+  assert.equal(level.puzzle.acousticMemory.id, 'echo-cavern-memory');
+  assert.ok(config.devices.some(device => device.id === 'memory-cache' &&
+    device.hidden === true && device.memoryLocked === true && device.optionalOnRestore === true));
+  assert.equal(config.required.some(item => item.deviceId === 'memory-cache'), false);
+  assert.deepEqual(config.acousticMemory.solution.requiredSurfaceIds,
+    ['memory-west-stone', 'memory-east-hollow']);
+});
 
 test('acoustic memory records world-space pulse origins, player slots and material echoes inside its bounds', () => {
   const h = harness();
