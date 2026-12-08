@@ -238,6 +238,26 @@ def test_convergence_encounter_uses_primordial_rule_engine():
     assert encounter.boss.bonus["mode"]
 
 
+def test_convergence_puzzle_requires_fragments_light_and_balanced_shard():
+    puzzle = EchoPuzzle(8)
+    player = Player()
+    for device_id in ("convergence-shard-a", "convergence-shard-b", "convergence-shard-c", "convergence-shard-d"):
+        _interact_device(puzzle, player, device_id)
+    _interact_device(puzzle, player, "convergence-west-mirror")
+    assert puzzle.activate_projectile(1500, 330)
+    assert puzzle.states["convergence-west-prism"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "convergence-east-mirror")
+    assert puzzle.activate_projectile(4600, 330)
+    assert puzzle.states["convergence-east-prism"] is True
+    _interact_device(puzzle, player, "convergence-heart")
+    _interact_device(puzzle, player, "convergence-gravity-anchor")
+    _interact_device(puzzle, player, "convergence-gravity-shard")
+    assert puzzle.states["convergence-gravity-cradle"] is True
+    assert puzzle.progress == (12, 12)
+    assert puzzle.completed
+
+
 def test_presentation_locks_convergence_until_all_echoes_are_cleared():
     from orca_game.presentation import Presentation
 
