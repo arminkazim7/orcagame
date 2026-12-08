@@ -212,6 +212,12 @@ class Renderer:
                 (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
                 (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
             ]
+        elif hasattr(puzzle, "states") and "kelp-fan" in puzzle.states:
+            regions = [
+                (puzzle.states["kelp-fan"] == 1, 920, 270, 720, 190, 1),
+                (puzzle.states["kelp-fan"] == 1, 1640, 270, 520, 190, 1),
+                (puzzle.states["side-root-switch"], 2400, 270, 1320, 190, 1),
+            ]
         elif hasattr(puzzle, "states") and "shell-plate" in puzzle.states and puzzle.states["shell-plate"]:
             regions = [(3140, 330, 330, 140, 1)]
         for region in regions:
