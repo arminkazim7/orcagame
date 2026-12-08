@@ -30,6 +30,7 @@ LEVEL_KEYS = {
     **({pygame.K_F16: 16} if hasattr(pygame, "K_F16") else {}),
     **({pygame.K_F17: 17} if hasattr(pygame, "K_F17") else {}),
     **({pygame.K_F18: 18} if hasattr(pygame, "K_F18") else {}),
+    **({pygame.K_F19: 19} if hasattr(pygame, "K_F19") else {}),
 }
 
 
@@ -56,6 +57,10 @@ async def main() -> None:
                     game.stop()
                 elif event.key in LEVEL_KEYS:
                     game = Game(level_number=LEVEL_KEYS[event.key])
+                elif event.key == pygame.K_r:
+                    game.toggle_shade_recording()
+                elif event.key == pygame.K_t:
+                    game.play_shade()
                 elif event.key in character_keys:
                     game.select_character(character_keys[event.key])
                 else:
