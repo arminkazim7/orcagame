@@ -638,6 +638,8 @@ export class PuzzleSystem {
     this.iceFloes = [];
     this.iceFloeById = new Map();
     this.iceFloeMotion = new Map();
+    this.kelpAnchorHolds = new Map();
+    this.kelpAnchors = [];
   }
 
   start(config = null) {
@@ -654,6 +656,8 @@ export class PuzzleSystem {
     this.waterObjectVelocities = new Map();
     this.waterSurfaceLevels = new Map();
     this.iceFloeMotion = new Map();
+    this.kelpAnchorHolds.clear();
+    this.kelpAnchors = config?.anchors ?? [];
     this.thermalExposure = new Map();
     this.kelpContacts = new Set();
     this.callWhistleHeld.clear();
@@ -827,6 +831,18 @@ export class PuzzleSystem {
     )) {
       throw new TypeError('Invalid current field definition');
     }
+    const anchors = config?.anchors ?? [];
+    const anchorIds = new Set();
+    if (!Array.isArray(anchors) || anchors.length > 12 || anchors.some(anchor => {
+      const invalid = !anchor || typeof anchor !== 'object' || typeof anchor.id !== 'string' || !anchor.id ||
+        anchorIds.has(anchor.id) || ![anchor.x, anchor.y].every(Number.isFinite) ||
+        !Number.isFinite(anchor.radius ?? 64) || (anchor.radius ?? 64) < 28 || (anchor.radius ?? 64) > 110 ||
+        !Number.isFinite(anchor.launchSpeed ?? 230) || (anchor.launchSpeed ?? 230) < 80 || (anchor.launchSpeed ?? 230) > 320 ||
+        (anchor.direction != null && (!Number.isFinite(anchor.direction.x) || !Number.isFinite(anchor.direction.y) ||
+          Math.hypot(anchor.direction.x, anchor.direction.y) < 0.1 || Math.hypot(anchor.direction.x, anchor.direction.y) > 1.01));
+      if (!invalid) anchorIds.add(anchor.id);
+      return invalid;
+    })) throw new TypeError('Invalid kelp anchor definition');
     const deviceById = this.deviceById;
     const growths = config?.growths ?? [];
     const growthIds = new Set();
@@ -1238,8 +1254,9 @@ export class PuzzleSystem {
         if (d < currentD) this.nearby = candidate;
       }
       const held = Boolean(input.isDown?.('interact') ?? input.interact);
+      const anchorClaimed = this.#updateKelpAnchor(actor, held);
       const wasHeld = this.interactHeld.get(index) ?? false;
-      if (held && !wasHeld) {
+      if (held && !wasHeld && !anchorClaimed) {
         if (stationCandidate) this.#activateBossStation(player, index, bossState);
         else if (companion) this.#commandCompanion(companion, index);
         else if (!this.completed) this.#interact(player, actors);
@@ -1991,6 +2008,56 @@ export class PuzzleSystem {
     else this.states.set(item.id, nearest);
   }
 
+  #updateKelpAnchor(actor, held) {
+    const player = actor.player, index = actor.index ?? 0;
+    if (!player) return false;
+    const existing = this.kelpAnchorHolds.get(index);
+    if (existing) {
+      if (held) {
+        player.x = existing.x - player.width / 2;
+        player.y = existing.y - player.height / 2;
+        player.vx = 0; player.vy = 0;
+        return true;
+      }
+      const flow = { x: 0, y: 0 };
+      for (const current of this.config.currents ?? []) {
+        if (!this.#conditionMet(current.when) || existing.x < current.x || existing.x > current.x + current.w ||
+            existing.y < current.y || existing.y > current.y + current.h) continue;
+        flow.x += current.vx ?? 0;
+        flow.y += current.vy ?? 0;
+      }
+      if (Math.hypot(flow.x, flow.y) < 1 && existing.direction) {
+        flow.x = existing.direction.x; flow.y = existing.direction.y;
+      }
+      const magnitude = Math.hypot(flow.x, flow.y) || 1;
+      const speed = existing.launchSpeed ?? 230;
+      player.vx = Math.max(-320, Math.min(320, flow.x / magnitude * speed));
+      player.vy = Math.max(-320, Math.min(320, flow.y / magnitude * speed));
+      player.kelpAnchorId = null;
+      this.kelpAnchorHolds.delete(index);
+      this.events?.emit?.('player.kelpAnchorReleased', {
+        puzzleId: this.config.id, anchorId: existing.id, playerIndex: index,
+        vx: player.vx, vy: player.vy
+      });
+      return true;
+    }
+    if (!held) return false;
+    const centre = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
+    const anchor = this.kelpAnchors
+      .filter(item => Math.hypot(centre.x - item.x, centre.y - item.y) <= (item.radius ?? 64))
+      .sort((a, b) => Math.hypot(centre.x - a.x, centre.y - a.y) - Math.hypot(centre.x - b.x, centre.y - b.y))[0];
+    if (!anchor) return false;
+    this.kelpAnchorHolds.set(index, anchor);
+    player.kelpAnchorId = anchor.id;
+    player.x = anchor.x - player.width / 2;
+    player.y = anchor.y - player.height / 2;
+    player.vx = 0; player.vy = 0;
+    this.events?.emit?.('player.kelpAnchorGrabbed', {
+      puzzleId: this.config.id, anchorId: anchor.id, playerIndex: index
+    });
+    return true;
+  }
+
   #applyCurrents(dt, actors) {
     // Flow is derived every frame, so leaving a zone or changing a valve cannot
     // leave a stale surfing bonus on a player.
@@ -2000,13 +2067,14 @@ export class PuzzleSystem {
       player.currentFlowX = 0;
       player.currentFlowY = 0;
       player.currentSurfMultiplier = 1;
+      if (player.kelpAnchorId) continue;
     }
 
     for (const current of this.config.currents ?? []) {
       if (!this.#conditionMet(current.when)) continue;
       for (const actor of actors) {
         const player = actor.player;
-        if (!player) continue;
+        if (!player || player.kelpAnchorId) continue;
         const overlaps = player.x < current.x + current.w && player.x + player.width > current.x &&
           player.y < current.y + current.h && player.y + player.height > current.y;
         if (!overlaps) continue;
