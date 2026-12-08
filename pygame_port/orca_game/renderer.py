@@ -235,15 +235,24 @@ class Renderer:
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            base = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
-            pygame.draw.circle(screen, (13, 57, 73), (round(x), round(y)), 26)
-            pygame.draw.circle(screen, base, (round(x), round(y)), 18, width=3)
-            for petal in range(5):
-                angle = petal * math.tau / 5 - math.pi / 2
-                px = round(x + math.cos(angle) * 13)
-                py = round(y + math.sin(angle) * 13)
-                pygame.draw.circle(screen, base, (px, py), 5 if active else 4)
-            pygame.draw.circle(screen, (255, 242, 210), (round(x), round(y)), 5)
+            if device.id == "garden-shell-weight":
+                shell_rect = pygame.Rect(round(x - 24), round(y - 16), 48, 32)
+                pygame.draw.ellipse(screen, (14, 54, 74), shell_rect.inflate(10, 8))
+                pygame.draw.ellipse(screen, (218, 191, 151), shell_rect)
+                pygame.draw.arc(screen, (255, 239, 207), shell_rect.inflate(-6, -4), math.pi, math.tau, 3)
+                for rib in (-12, 0, 12):
+                    pygame.draw.line(screen, (142, 106, 92), (round(x + rib * 0.65), round(y - 10)), (round(x + rib), round(y + 9)), 2)
+                pygame.draw.circle(screen, (255, 249, 226), (round(x), round(y - 1)), 4)
+            else:
+                base = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
+                pygame.draw.circle(screen, (13, 57, 73), (round(x), round(y)), 26)
+                pygame.draw.circle(screen, base, (round(x), round(y)), 18, width=3)
+                for petal in range(5):
+                    angle = petal * math.tau / 5 - math.pi / 2
+                    px = round(x + math.cos(angle) * 13)
+                    py = round(y + math.sin(angle) * 13)
+                    pygame.draw.circle(screen, base, (px, py), 5 if active else 4)
+                pygame.draw.circle(screen, (255, 242, 210), (round(x), round(y)), 5)
 
             if game.puzzle.nearby and game.puzzle.nearby.id == device.id:
                 label = self.small_font.render(device.label, True, (243, 252, 240))
@@ -256,21 +265,6 @@ class Renderer:
             x, y = game.camera.world_to_screen(projectile.x, projectile.y)
             pygame.draw.circle(screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3))
             pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
-
-        for projectile in game.walkers.projectiles:
-            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
-            pygame.draw.circle(
-                screen,
-                projectile.colour,
-                (round(x), round(y)),
-                round(projectile.radius + 2),
-            )
-            pygame.draw.circle(
-                screen,
-                (245, 255, 255),
-                (round(x - 1), round(y - 1)),
-                max(1, round(projectile.radius * 0.45)),
-            )
 
     def _draw_walkers(self, screen: pygame.Surface, game: Game) -> None:
         if game.walkers is None:
