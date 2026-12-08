@@ -56,6 +56,8 @@ def test_kelp_sprite_cycles_follow_wait_assist_and_opens_heart_root():
 
     for _ in range(220):
         puzzle.update_companion(0.1, player)
+        # Keep the player within the authored 1,450px companion recovery radius.
+        player.x = max(0.0, puzzle.companion_x - 500 - player.width / 2)
         if puzzle.completed:
             break
 
