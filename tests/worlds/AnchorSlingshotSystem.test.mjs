@@ -126,6 +126,12 @@ test('world runtime attaches and releases independently for co-op players', asyn
     game.world.update(1 / 60, game.state, game.events, game.input);
     assert.equal(first.isAnchored, false);
     assert.ok(Math.hypot(first.vx, first.vy) > 100);
+
+    game.input.setControl('interact', true);
+    game.world.update(1 / 60, game.state, game.events, game.input);
+    assert.equal(first.isAnchored, true);
+    game.events.emit('player.damaged', { playerIndex: 0, applied: true, source: 'test' });
+    assert.equal(first.isAnchored, false, 'applied damage detaches through the world event path');
   } finally {
     game.dispose();
     game.world.encounters.clearEnemies();
