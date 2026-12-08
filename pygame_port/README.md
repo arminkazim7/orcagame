@@ -100,7 +100,6 @@ Controls:
 | Sunken Ruins — Dive 2 | F5 |
 | Sunken Ruins — Dive 3 | F6 |
 | Deep Sea Trench — Echo Caverns | F7 |
-| Deep Sea Trench — Echo Caverns | F7 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
