@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–9 across the first three worlds, with original character/enemy/guardian art and three campaign guardian encounters.  
+**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–9 across the first three worlds, with Level 10 static layout data ported as the first Kelp Forest slice, with original character/enemy/guardian art and three campaign guardian encounters.  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -34,7 +34,8 @@
 - [x] Level 8 Vent Labyrinth: four authored device states, three conditional current corridors, sonar range/material returns, revealed echo-surface rendering, and F8 runtime selection.
 - [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge.
 - [x] Level 9 — Rift Below: three rift anchors, sonar-revealed hidden current anchor, resonant crystal relay, stone/hollow/absorbing echo returns, Abyss Emperor arena and 1,500 ms sonar weakness window.
-- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8/9 puzzle-runtime integration tests and static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
+- [x] Level 10 authored static layout: Kelp Forest floor segments, thorn/spore hazards, nine decorations, four enemy spawn points, five authored pickups/checkpoint placements and campaign badge. Puzzle/runtime not yet selectable.
+- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8/9 puzzle-runtime integration tests and static layout metadata; Level 10 static layout regression coverage, boss patterns, and Level 3/6 boss weak-point rules.
 
 ## Known simplifications
 
@@ -44,7 +45,7 @@
 
 ## Not yet ported
 
-- [ ] Complete Level 8 and Level 9 end-to-end acceptance/source-parity review, then port levels 10–21 and their authored gameplay/environment mechanics.
+- [ ] Implement the Level 10 Tangled Forest puzzle runtime: seedling bud, gated kelp fan, side-root switch, companion-assisted heart root gate, kelp growth/entanglement, root anchors and conditional currents. Then integrate level selection and acceptance before levels 11–21.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Five remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
