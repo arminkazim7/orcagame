@@ -16,6 +16,7 @@ from .level_eighteen import PRESSURE_DOMES
 from .level_seven import ECHO_SURFACES
 from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 from .level_nine import LEVEL_NINE_ECHO_SURFACES
+from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES, FJORD_GRAVITY_FIELD, SHADE_MEMORY_PLATE
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -66,6 +67,7 @@ class Renderer:
         self._draw_pressure_domes(screen, game)
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
+        self._draw_norns_shade(screen, game)
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
@@ -438,6 +440,50 @@ class Renderer:
             px, py = game.camera.world_to_screen(ox, oy)
             pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), 42, width=2)
 
+    def _draw_norns_shade(self, screen: pygame.Surface, game: Game) -> None:
+        """Render Level 19's sonar returns, gravity rune field and translucent shade."""
+        if game.world.number != 19:
+            return
+        puzzle = game.puzzle
+        camera = game.camera
+        material_colours = {
+            "stone": (174, 190, 213), "crystal": (182, 222, 255),
+            "soft": (197, 165, 211), "absorbing": (105, 117, 145),
+        }
+        signatures = {"stone": "SHARP", "crystal": "FACETED", "soft": "MUFFLED", "absorbing": "DAMPED"}
+        for surface in LEVEL_NINETEEN_ECHO_SURFACES:
+            if surface.id not in puzzle.revealed_surfaces:
+                continue
+            sx, sy = camera.world_to_screen(surface.x, surface.y)
+            rect = pygame.Rect(round(sx), round(sy), round(surface.width), round(surface.height))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            colour = material_colours[surface.material]
+            pygame.draw.rect(screen, (14, 30, 55), rect, border_radius=6)
+            pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            label = self.small_font.render(signatures[surface.material], True, (233, 244, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 19))
+
+        polarity = int(puzzle.states["fjord-gravity-anchor"])
+        if puzzle.states["tide-rune"] and polarity in (1, 2):
+            gx, gy, radius, _strength, _stop = FJORD_GRAVITY_FIELD
+            sx, sy = camera.world_to_screen(gx, gy)
+            colour = (120, 213, 255) if polarity == 1 else (255, 183, 142)
+            pygame.draw.circle(screen, colour, (round(sx), round(sy)), round(radius), width=1)
+            pygame.draw.circle(screen, colour, (round(sx), round(sy)), 18, width=3)
+
+        actor = game.shade.actor if game.shade is not None else None
+        if actor is not None:
+            sx, sy = camera.world_to_screen(float(actor["x"]), float(actor["y"]))
+            rect = pygame.Rect(round(sx), round(sy), round(float(actor["width"])), round(float(actor["height"])))
+            layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+            pygame.draw.ellipse(layer, (174, 196, 255, 82), layer.get_rect())
+            pygame.draw.ellipse(layer, (225, 235, 255, 190), layer.get_rect(), width=2)
+            pygame.draw.ellipse(layer, (231, 238, 255, 100), layer.get_rect().inflate(-12, -10), width=1)
+            screen.blit(layer, rect.topleft)
+            label = self.small_font.render("NORN'S SHADE", True, (224, 234, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 18))
+
     def _draw_vent_echoes(self, screen: pygame.Surface, game: Game) -> None:
         """Render Level 8 sonar surfaces once the player has revealed them."""
         puzzle = game.puzzle
@@ -534,6 +580,11 @@ class Renderer:
             "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
             "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
             "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
+            "shore-rune": (225, 205, 151), "tide-rune": (114, 216, 232),
+            "sky-rune": (194, 214, 255), "fjord-gravity-anchor": (171, 194, 255),
+            "fjord-gate": (197, 224, 247), "fjord-prism": (135, 228, 255),
+            "shade-memory-sigil": (211, 180, 255), "shade-memory-plate": (198, 184, 255),
+            "shade-secret-switch": (255, 219, 163), "shade-memory-cache": (236, 214, 166),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
@@ -642,7 +693,46 @@ class Renderer:
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            if device.id == "rift-resonant-crystal":
+            if device.id == "shade-memory-plate":
+                px, py, pw, ph = SHADE_MEMORY_PLATE
+                plate = pygame.Rect(round(x), round(y), round(pw), round(ph))
+                pygame.draw.rect(screen, (26, 38, 70), plate.inflate(10, 8), border_radius=7)
+                pygame.draw.rect(screen, (206, 192, 255) if active else (117, 139, 173), plate, width=3, border_radius=6)
+                pygame.draw.arc(screen, (240, 233, 255), plate.inflate(-12, -8), math.pi, math.tau, 3)
+            elif device.id in ("shore-rune", "tide-rune", "sky-rune"):
+                rune = (round(x), round(y))
+                pygame.draw.circle(screen, (20, 42, 66), rune, 27)
+                pygame.draw.polygon(screen, active_colours.get(device.id, (200, 220, 245)) if active else (115, 145, 171), [
+                    (rune[0], rune[1] - 22), (rune[0] + 18, rune[1]),
+                    (rune[0], rune[1] + 22), (rune[0] - 18, rune[1]),
+                ], width=4)
+                pygame.draw.line(screen, (239, 248, 255), (rune[0] - 8, rune[1]), (rune[0] + 8, rune[1]), 2)
+            elif device.id == "fjord-gravity-anchor":
+                coil = (round(x), round(y))
+                polarity = int(active)
+                coil_colour = ((151, 181, 190), (111, 220, 255), (255, 180, 111))[polarity]
+                pygame.draw.circle(screen, (18, 49, 66), coil, 28)
+                pygame.draw.circle(screen, coil_colour, coil, 22, width=4)
+                pygame.draw.circle(screen, coil_colour, coil, 13, width=2)
+                sign = ("○", "+", "−")[polarity]
+                label = self.font.render(sign, True, (245, 251, 237))
+                screen.blit(label, (coil[0] - label.get_width() // 2, coil[1] - label.get_height() // 2))
+            elif device.id == "fjord-gate":
+                mirror = (round(x), round(y))
+                pygame.draw.circle(screen, (22, 53, 69), mirror, 25)
+                pygame.draw.circle(screen, (174, 213, 242) if active == 1 else (112, 149, 166), mirror, 19, width=4)
+                angle = int(active) * math.pi / 4
+                dx, dy = math.cos(angle) * 15, math.sin(angle) * 15
+                pygame.draw.line(screen, (241, 247, 255), (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 4)
+            elif device.id == "fjord-prism":
+                prism = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 50, 67), prism, 25)
+                pygame.draw.polygon(screen, (150, 224, 255) if active else (106, 151, 174), [
+                    (prism[0], prism[1] - 20), (prism[0] + 16, prism[1] - 2),
+                    (prism[0] + 8, prism[1] + 18), (prism[0] - 8, prism[1] + 18),
+                    (prism[0] - 16, prism[1] - 2),
+                ])
+            elif device.id == "rift-resonant-crystal":
                 crystal = pygame.Rect(round(x - 24), round(y - 19), 48, 38)
                 pygame.draw.ellipse(screen, (22, 30, 65), crystal.inflate(14, 12))
                 pygame.draw.polygon(screen, (143, 111, 216), [
@@ -1154,14 +1244,13 @@ class Renderer:
             True,
             (225, 242, 229),
         )
-        controls = self.small_font.render(
-            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit",
-            True,
-            (207, 236, 235),
-        )
+        control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit"
+        if game.world.number == 19:
+            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  R record/stop  T replay  ESC quit"
+        controls = self.small_font.render(control_text, True, (207, 236, 235))
         solved, total = game.puzzle.progress
         status = self.small_font.render(
-            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else "") + (f"   Pressure: {round(game.pressure_depth.exposure)}%" if game.pressure_depth is not None else ""),
+            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else "") + (f"   Pressure: {round(game.pressure_depth.exposure)}%" if game.pressure_depth is not None else "") + (f"   Shade: {game.shade.mode.upper()}" if game.shade is not None else ""),
             True,
             (255, 235, 190),
         )
