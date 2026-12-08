@@ -25,7 +25,10 @@ function validateConfig(config) {
   const ids = new Set();
   const domes = config.domes.map(dome => {
     if (!dome || typeof dome.id !== 'string' || !dome.id || ids.has(dome.id) || !isFiniteRect(dome) ||
-        (dome.when && (typeof dome.when.deviceId !== 'string' || !dome.when.deviceId ||
+        dome.x < bounds.x || dome.y < bounds.y || dome.x + dome.w > bounds.x + bounds.w ||
+        dome.y + dome.h > bounds.y + bounds.h ||
+        (dome.when && (typeof dome.when !== 'object' || Array.isArray(dome.when) ||
+          typeof dome.when.deviceId !== 'string' || !dome.when.deviceId ||
           !['boolean', 'number', 'string'].includes(typeof dome.when.value)))) {
       throw new TypeError('Invalid pressure dome definition');
     }
@@ -143,7 +146,13 @@ export class PressureDomeSystem {
           state.graceRemainingMs < 0 || state.graceRemainingMs > this.config.settings.graceMs ||
           !finite(state.damageCooldownMs) || state.damageCooldownMs < 0 ||
           state.damageCooldownMs > this.config.settings.damageIntervalMs ||
-          typeof state.warning !== 'boolean') throw new TypeError('Invalid pressure survival player state');
+          typeof state.warning !== 'boolean' ||
+          state.warning !== (state.exposure >= this.config.settings.warningAt) ||
+          (state.exposure < this.config.settings.maxExposure &&
+            (state.graceRemainingMs > 0 || state.damageCooldownMs > 0)) ||
+          (state.graceRemainingMs > 0 && state.damageCooldownMs > 0) ||
+          (state.exposure >= this.config.settings.maxExposure && state.graceRemainingMs === 0 && state.damageCooldownMs === 0))
+        throw new TypeError('Invalid pressure survival player state');
       indices.add(state.playerIndex);
     }
     return true;
