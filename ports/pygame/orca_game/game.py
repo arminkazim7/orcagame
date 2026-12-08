@@ -152,7 +152,10 @@ class Game:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
         self.puzzle.update(dt)
         if hasattr(self.puzzle, "update_companion"):
+            previous_progress = self.puzzle.progress
             self.puzzle.update_companion(dt, self.player)
+            if self.puzzle.progress != previous_progress and self.puzzle.completed:
+                self._set_message("All three root gates are open. Swim to the exit.", 5.0)
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 
