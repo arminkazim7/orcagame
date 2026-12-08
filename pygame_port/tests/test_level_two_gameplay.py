@@ -45,8 +45,11 @@ def test_level_two_seedshots_damage_flyers_and_award_score():
     assert game.score == 250
 
 
-def test_game_starts_only_the_two_levels_with_playable_encounter_content():
-    import pytest
+def test_game_starts_level_three_with_the_four_heart_puzzle_and_coral_warden():
+    game = Game(level_number=3)
 
-    with pytest.raises(NotImplementedError, match="only"):
-        Game(level_number=3)
+    assert game.world.number == 3
+    assert game.puzzle.progress == (0, 4)
+    assert game.world.boss_id == "coral-warden"
+    assert game.bosses.boss is None
+    assert game.boss_arena == (3300, 480, 1500, 210)
