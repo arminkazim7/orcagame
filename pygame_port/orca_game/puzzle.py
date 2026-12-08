@@ -336,7 +336,7 @@ class NoPuzzle:
     def update(self, delta_time: float) -> None:
         del delta_time
 
-    def nearest(self, player: Player) -> None:
+    def nearest(self, player: Player) -> PuzzleDevice | None:
         del player
         self.nearby = None
         return None
