@@ -182,7 +182,11 @@ class Game:
             or self.player.x + self.player.width < self.boss_trigger_x
         ):
             return
-        self.boss_encounter = BossEncounter(self.boss_arena, difficulty=self.difficulty)
+        self.boss_encounter = BossEncounter(
+            self.boss_arena,
+            difficulty=self.difficulty,
+            world_bounds=(self.world.width, self.world.height),
+        )
         self._set_message("The Coral Warden emerges. Use seedshots to defeat it.", 5.0)
 
     def _set_message(self, message: str, duration: float = 2.4) -> None:
