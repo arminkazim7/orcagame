@@ -8,6 +8,8 @@ const EPSILON = 1e-6;
 
 const validLight = light => light && Number.isFinite(light.x) && Number.isFinite(light.y) &&
   Number.isFinite(light.radius) && light.radius > 0;
+const boundedRadius = (value, fallback, maximum) =>
+  Math.max(1, Math.min(maximum, Number.isFinite(value) ? value : fallback));
 
 function rayRectDistance(origin, direction, rect, maximum) {
   let near = 0, far = maximum;
@@ -77,7 +79,8 @@ export class BioluminescenceSystem {
       this.ambientAlpha = 0;
       return this.sources;
     }
-    this.ambientAlpha = Math.max(0, Math.min(0.82, Number(config.ambientAlpha ?? 0.66)));
+    const requestedAmbient = Number.isFinite(config.ambientAlpha) ? config.ambientAlpha : 0.66;
+    this.ambientAlpha = Math.max(0, Math.min(0.82, requestedAmbient));
     const sources = [];
     // Reserve slots for both co-op players before authored scenery lights.
     for (const player of players) {
@@ -86,7 +89,7 @@ export class BioluminescenceSystem {
       sources.push({
         id: `player-lantern-${sources.length}`,
         x: player.x + player.width / 2, y: player.y + player.height / 2,
-        radius: Math.min(MAX_RADIUS, config.playerRadius ?? 176), kind: 'lantern'
+        radius: boundedRadius(config.playerRadius, 176, MAX_RADIUS), kind: 'lantern'
       });
     }
     let authoredCount = 0;
@@ -102,7 +105,7 @@ export class BioluminescenceSystem {
       if (!projectile || projectile.kind !== 'seedshot' || projectile.consumed || projectile.alive === false) continue;
       sources.push({
         id: `glow-spore-${sources.length}`, x: projectile.x, y: projectile.y,
-        radius: Math.min(112, config.sporeRadius ?? 92), kind: 'spore'
+        radius: boundedRadius(config.sporeRadius, 92, 112), kind: 'spore'
       });
     }
     this.sources = sources;
