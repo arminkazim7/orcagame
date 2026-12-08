@@ -9,10 +9,6 @@ orca-adventure/
 │   ├── UNIVERSAL_AGENT_RULES.md        # Cross-agent project rules
 │   ├── VERIFICATION_PLAN.md            # Local test and acceptance plan
 │   └── agents/                          # Specialist role briefs and level-design instructions
-├── architecture/
-│   ├── INTERFACES.md                   # Shared technical contracts
-│   ├── INTEGRATION_STATUS.md            # Integrated feature status
-│   └── handoffs/                        # Resumable feature/specialist handoffs
 ├── docs/
 │   ├── *_API.md                         # Module/API documentation
 │   └── level-design/                    # Level and mechanic design notes
@@ -41,8 +37,9 @@ orca-adventure/
 └── dist/                                # Generated build output (not source of truth)
 
 Directory responsibilities:
-- project/ answers what the project requires and how it is accepted or verified; project/agents/ contains specialist role briefs.
-- architecture/ answers how systems fit together and what contracts they share.
-- architecture/handoffs/ records task state, verification gaps and precise resumption steps.
+- project/ contains project rules, acceptance criteria, verification plans, specialist briefs and technical architecture.
+- project/agents/ contains specialist role briefs and level-design instructions.
+- project/architecture/ answers how systems fit together and what contracts they share.
+- project/architecture/handoffs/ records task state, verification gaps and precise resumption steps.
 - docs/ explains gameplay, APIs and authored mechanics.
 - tests/ contains automated regression tests and manual browser harnesses.
