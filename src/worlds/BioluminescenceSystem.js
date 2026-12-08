@@ -1,4 +1,4 @@
-const MAX_LIGHTS = 32;
+const MAX_LIGHTS = 12;
 const MAX_RADIUS = 280;
 const EPSILON = 1e-6;
 
@@ -62,6 +62,7 @@ export class BioluminescenceSystem {
     this.sources = [];
     this.obstacles = [];
     this.ambientAlpha = 0;
+    this.maskCanvas = null;
   }
 
   update(config, players = [], projectiles = [], obstacles = []) {
@@ -105,9 +106,10 @@ export class BioluminescenceSystem {
   render(ctx, cameraX = 0, cameraY = 0, hazards = []) {
     if (!this.ambientAlpha || !this.sources.length || !ctx?.canvas?.ownerDocument?.createElement) return false;
     const canvas = ctx.canvas;
-    const mask = canvas.ownerDocument.createElement('canvas');
-    mask.width = canvas.width;
-    mask.height = canvas.height;
+    if (!this.maskCanvas) this.maskCanvas = canvas.ownerDocument.createElement('canvas');
+    const mask = this.maskCanvas;
+    if (mask.width !== canvas.width) mask.width = canvas.width;
+    if (mask.height !== canvas.height) mask.height = canvas.height;
     const layer = mask.getContext('2d');
     if (!layer) return false;
     layer.fillStyle = `rgba(1, 7, 24, ${this.ambientAlpha})`;
