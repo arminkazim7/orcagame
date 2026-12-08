@@ -60,6 +60,12 @@ def test_required_root_sequence_gates_hidden_runes_east_weight_and_prism():
     puzzle.interact(at(2650, 330))
     assert puzzle.states["hidden-root-rune-b"] is True
 
+    puzzle.interact(at(1100, 220))
+    assert puzzle.states["yggdrasil-gravity-anchor"] == 1
+    puzzle.interact(at(3100, 220))
+    puzzle.interact(at(3100, 220))
+    assert puzzle.states["yggdrasil-repel-anchor"] == 2
+
     puzzle.interact(at(3300, 345))
     assert puzzle.states["east-root-weight"] == 1
     assert puzzle.states["east-root-plate"] is True
