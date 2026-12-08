@@ -108,3 +108,14 @@ def test_memory_recording_buffer_is_bounded_to_four_pulses():
 
     assert puzzle.recording_count == 4
     assert puzzle.recordings[0]["origin"][0] == pytest.approx(2333)
+
+
+
+def test_game_composes_level_seven_with_the_echo_caverns_puzzle():
+    from orca_game.game import Game
+
+    game = Game(level_number=7)
+
+    assert game.world.number == 7
+    assert isinstance(game.puzzle, LevelSevenPuzzle)
+    assert game.world.boss_id is None
