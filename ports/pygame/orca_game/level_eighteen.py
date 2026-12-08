@@ -119,7 +119,10 @@ class PressureDepthSystem:
         else:
             self.exposure = min(PRESSURE_MAX_EXPOSURE, self.exposure + PRESSURE_EXPOSURE_PER_SECOND * dt)
             if self.exposure >= PRESSURE_MAX_EXPOSURE:
-                if self.grace_remaining > 0:
+                if previous_exposure < PRESSURE_MAX_EXPOSURE:
+                    self.grace_remaining = PRESSURE_GRACE_SECONDS
+                    self.damage_cooldown = 0.0
+                elif self.grace_remaining > 0:
                     self.grace_remaining = max(0.0, self.grace_remaining - dt)
                 else:
                     self.damage_cooldown -= dt
@@ -129,9 +132,6 @@ class PressureDepthSystem:
 
         if self.exposure < PRESSURE_MAX_EXPOSURE:
             self.grace_remaining = 0.0
-            self.damage_cooldown = 0.0
-        elif previous_exposure < PRESSURE_MAX_EXPOSURE:
-            self.grace_remaining = PRESSURE_GRACE_SECONDS
             self.damage_cooldown = 0.0
 
         self.warning = self.exposure >= PRESSURE_WARNING_AT
