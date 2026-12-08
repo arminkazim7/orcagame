@@ -21,6 +21,7 @@ from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
 from .level_thirteen import LevelThirteenPuzzle
+from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -36,8 +37,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–13 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–14 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -57,6 +58,7 @@ class Game:
             else LevelElevenPuzzle() if level_number == 11
             else LevelTwelvePuzzle() if level_number == 12
             else LevelThirteenPuzzle() if level_number == 13
+            else LevelFourteenPuzzle() if level_number == 14
             else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
@@ -114,7 +116,7 @@ class Game:
             if level_number == 12
             else "Align the shore mirror to split cyan and amber light, route the blue beam to the frost receiver, then activate it to unlock the aurora mirror. Watch your air and surface at the five under-ice breathing holes."
             if level_number == 13
-            else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
+            else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current. The refraction mirror is optional."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
@@ -131,6 +133,7 @@ class Game:
             field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
             for field in LEVEL_TEN_FIELDS if field.gate is not None
         } if level_number == 10 else {}
+        self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
         self._sync_puzzle_geometry()
 
     def select_character(self, character_type: str) -> None:
@@ -249,6 +252,16 @@ class Game:
         self.status_remaining = duration
 
     def _sync_puzzle_geometry(self) -> None:
+        if self.world.number == 14:
+            for floe in FLOES:
+                old_platform = self._ice_floe_platforms[floe.id]
+                if old_platform in self.active_platforms:
+                    self.active_platforms.remove(old_platform)
+                x, y = self.puzzle.floe_position(floe.id)
+                platform = Platform(x - floe.width / 2, y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id)
+                self._ice_floe_platforms[floe.id] = platform
+                self.active_platforms.append(platform)
+            return
         if self.world.number == 10:
             for field_id, platform in self._kelp_gate_platforms.items():
                 blocked = self.puzzle.gate_blocked(field_id)
