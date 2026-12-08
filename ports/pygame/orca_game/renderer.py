@@ -12,6 +12,7 @@ from .game import Game
 from .sprites import CharacterSpriteSheets
 from .enemy_sprites import EnemySpriteSheets
 from .boss_sprites import BossSpriteSheets
+from .level_eighteen import PRESSURE_DOMES
 from .level_seven import ECHO_SURFACES
 from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 from .level_nine import LEVEL_NINE_ECHO_SURFACES
@@ -62,6 +63,7 @@ class Renderer:
         self._draw_platforms(screen, game)
         self._draw_hazards(screen, game)
         self._draw_currents(screen, game)
+        self._draw_pressure_domes(screen, game)
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
         self._draw_vent_echoes(screen, game)
@@ -80,6 +82,22 @@ class Renderer:
         self._draw_hud(screen, game)
         if game.level_complete:
             self._draw_completion(screen, game)
+
+    def _draw_pressure_domes(self, screen: pygame.Surface, game: Game) -> None:
+        if game.world.number != 18:
+            return
+        states = game.puzzle.states
+        for dome in PRESSURE_DOMES:
+            powered = dome.device_id is None or states.get(dome.device_id) == dome.device_value
+            x, y = game.camera.world_to_screen(dome.x, dome.y)
+            rect = pygame.Rect(round(x), round(y), round(dome.width), round(dome.height))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            colour = (104, 239, 223) if powered else (76, 115, 142)
+            fill = pygame.Surface(rect.size, pygame.SRCALPHA)
+            fill.fill((*colour, 22 if powered else 9))
+            screen.blit(fill, rect.topleft)
+            pygame.draw.ellipse(screen, colour, rect, width=2)
 
     def _draw_bubbles(self, screen: pygame.Surface, elapsed: float, camera_x: float) -> None:
         for world_x, base_y, radius, phase in self.bubbles:
@@ -1132,7 +1150,7 @@ class Renderer:
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
         subtitle = self.small_font.render(
-            f"{game.world.world_name} — Dive {game.world.number}   |   Character: {game.player.character_type.title()}",
+            f"{game.world.world_name} — Dive {(game.world.number - 1) % 3 + 1}   |   Level {game.world.number}   |   Character: {game.player.character_type.title()}",
             True,
             (225, 242, 229),
         )
@@ -1143,7 +1161,7 @@ class Renderer:
         )
         solved, total = game.puzzle.progress
         status = self.small_font.render(
-            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else ""),
+            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else "") + (f"   Pressure: {round(game.pressure_depth.exposure)}%" if game.pressure_depth is not None else ""),
             True,
             (255, 235, 190),
         )
@@ -1165,7 +1183,7 @@ class Renderer:
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
         title = self.font.render(
-            f"{game.world.world_name.upper()} — DIVE {game.world.number} COMPLETE",
+            f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE",
             True,
             (239, 255, 244),
         )

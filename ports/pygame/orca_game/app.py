@@ -29,6 +29,7 @@ LEVEL_KEYS = {
     pygame.K_F15: 15,
     **({pygame.K_F16: 16} if hasattr(pygame, "K_F16") else {}),
     **({pygame.K_F17: 17} if hasattr(pygame, "K_F17") else {}),
+    **({pygame.K_F18: 18} if hasattr(pygame, "K_F18") else {}),
 }
 
 

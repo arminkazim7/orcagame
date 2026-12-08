@@ -24,6 +24,7 @@ class BossDefinition:
     projectile_damage: int
     projectile_gravity: float
     projectile_speed: float
+    pressure_interruptible: bool = False
 
 
 BOSS_DEFINITIONS = {
@@ -49,7 +50,7 @@ BOSS_DEFINITIONS = {
     ),
     "hadal-sovereign": BossDefinition(
         "hadal-sovereign", "Hadal Sovereign", 6, 116, 62, 88, 52, 1.9,
-        "dash-charge", (101, 240, 223), 2, 150, 360,
+        "dash-charge", (101, 240, 223), 2, 150, 360, True,
     ),
     "frost-jotunn": BossDefinition(
         "frost-jotunn", "Frost Jötunn", 7, 108, 116, 96, 28, 2.1,
