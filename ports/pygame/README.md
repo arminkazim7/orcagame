@@ -119,7 +119,8 @@ Controls:
 | Kelp Forest — Level 11: Spore Gardens | F11 |
 | Kelp Forest — Level 12: Kelp Cathedral | F12 |
 | Arctic Ice Shelf — Level 13: Frozen Labyrinth | F13 |
-| Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |\n| Arctic Ice Shelf — Level 15: Aurora Vault | F15 |
+| Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
+| Arctic Ice Shelf — Level 15: Aurora Vault | F15 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -142,7 +143,11 @@ Wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-r
 
 Push each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. In this Python slice the floes move between authored stops; continuous buoyancy, angular drift and water-volume physics are not yet reproduced.
 
-### Level 15 — Aurora Vault\n\nRestore the low, vault and crown aurora beacons in order. Align the prism wheel to orientation 2, use sonar near the final chamber to reveal the hidden archive receiver, then activate it after both cyan and amber prisms light. Once the vault is restored, use sonar near the Ice Leviathan core station to expose its heart before firing. The frost pocket currently tracks exposure and recovery but does not yet reproduce the source thermal-control damage/relay model or boss-station safe-state timing.\n\n## Run tests
+### Level 15 — Aurora Vault
+
+Restore the low, vault and crown aurora beacons in order. Align the prism wheel to orientation 2, use sonar near the final chamber to reveal the hidden archive receiver, then activate it after both cyan and amber prisms light. Once the vault is restored, use sonar near the Ice Leviathan core station to expose its heart before firing. The frost pocket currently tracks exposure and recovery but does not yet reproduce the source thermal-control damage/relay model or boss-station safe-state timing.
+
+## Run tests
 
 From this directory:
 
