@@ -122,7 +122,7 @@ class Presentation:
                 elif key == pygame.K_c:
                     self.mode = "character"
                 elif key == pygame.K_o:
-                    self.options_return_mode = "pause"
+                    self.options_return_mode = "title"
                     self.mode = "options"
             elif self.mode == "worlds":
                 if key in (pygame.K_LEFT, pygame.K_a):
@@ -138,6 +138,7 @@ class Presentation:
                 elif key == pygame.K_c:
                     self.mode = "character"
                 elif key == pygame.K_o:
+                    self.options_return_mode = "worlds"
                     self.mode = "options"
                 elif key == pygame.K_ESCAPE:
                     self.mode = "title"
@@ -185,7 +186,7 @@ class Presentation:
                         name = self.option_names[self.option_index][0]
                         self.options[name] = not self.options[name]
                 elif key == pygame.K_ESCAPE:
-                    self.mode = "title"
+                    self.mode = self.options_return_mode
             elif self.mode == "playing":
                 if key == pygame.K_ESCAPE or key == pygame.K_p:
                     self.mode = "pause"
