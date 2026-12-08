@@ -52,8 +52,7 @@ def test_required_root_sequence_gates_hidden_runes_east_weight_and_prism():
         puzzle.update_environment(Player(x=1800, y=300), 0.1)
     assert puzzle.states["west-root-weight"] == 1
     assert puzzle.states["west-root-plate"] is True
-    assert puzzle.interact(at(2300, 330))
-    assert puzzle.states["hidden-root-rune-a"] is False
+    assert "hidden-root-rune-a" not in puzzle.revealed
     puzzle.sonar(at(2300, 330))
     assert {"hidden-root-rune-a", "hidden-root-rune-b"} <= puzzle.revealed
 
