@@ -16,7 +16,7 @@ Or on macOS/Linux:
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000/demo/orca-adventure.html`.
+Open `http://localhost:8000/index.html`.
 
 ## Verify and build
 
