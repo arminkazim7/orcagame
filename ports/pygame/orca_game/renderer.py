@@ -1492,7 +1492,7 @@ class Renderer:
             status_text += f"   Shade {game.shade.mode.upper()}"
         status = small.render(status_text, True, secondary)
         message = small.render(game.status_message, True, primary)
-        controls_text = "A/D move  W/S swim  F/X shoot  Q sonar  E interact  P pause  F2 options"
+        controls_text = "A/D move  W/S swim  F/X shoot  Q sonar  E interact  P pause  O options"
         controls = small.render(controls_text, True, muted)
         screen.blit(title, (22, 14))
         screen.blit(subtitle, (22, 43))
