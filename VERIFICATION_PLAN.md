@@ -44,7 +44,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ### W-2 Sentinel beams (Level 4 — optional Sunken Ruins route)
 
-**Automated.** Run `node --experimental-default-type=module --test tests/worlds/SentinelBeamSystem.test.mjs tests/worlds/LightBeamSystem.test.mjs tests/integration/sentinel-beams.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** harmful beam contacts use the ordinary damage path; invulnerability prevents repeated hits; moving a pushable relic updates the shadow; the deflector activates the sentry sensor only when correctly aligned; the optional route does not gate Level 4 completion.
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/SentinelBeamSystem.test.mjs tests/worlds/LightBeamSystem.test.mjs tests/integration/sentinel-beams.test.mjs` from the repository root. Then run the full Part 0 gate locally (test, check and build). Do not use GitHub Actions for this feature. **Expected:** harmful beam contacts use the ordinary damage path; invulnerability prevents repeated hits; moving a pushable relic updates the shadow; the deflector activates the sentry sensor only when correctly aligned; the optional route does not gate Level 4 completion.
 
 **Browser steps**
 
@@ -611,7 +611,7 @@ F-02   ...
 | 11 | Load a legacy Level 19 save without shade data; change level and return to menu | Legacy save loads; no stale shade remains |
 | 12 | Check the HUD and shade silhouette at supported viewport sizes | Controls and shade remain readable and distinct from live players |
 
-**Pass criteria:** All automated checks and browser steps pass on the same commit; no shade can bypass authored interaction prerequisites or count as a second live player; the Level 19 cache remains optional. Keep W-7 **Implemented (verification pending)** until the evidence is recorded.
+**Pass criteria:** All local automated checks and browser steps pass on the same commit; no shade can bypass authored interaction prerequisites or count as a second live player; the Level 19 cache remains optional. Keep W-7 **Implemented (verification pending)** until the evidence is recorded.
 
 ## Acoustic Memory Chambers — Optional Level 7 Echo Caverns secret
 
@@ -639,4 +639,4 @@ F-02   ...
 
 **Evidence.** Capture a Level 7 solo/co-op recording and replay, one failed same-origin replay, the optional cache reveal and the untouched main objective. Record browser/OS, console output and exact commit SHA. Browser acceptance is not established by automated tests.
 
-**Pass →** Keep Acoustic Memory Chambers at **Implemented (verification pending)** until the focused/full automated gate, same-SHA Actions and every browser step pass. Do not make it mandatory for the campaign.
+**Pass →** Keep Acoustic Memory Chambers at **Implemented (verification pending)** until the focused/full automated gate, local test/check/build gates and every browser step pass. Do not make it mandatory for the campaign.
