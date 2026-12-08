@@ -22,7 +22,7 @@ if (!js) throw new Error('esbuild did not produce the browser JavaScript bundle'
 
 const inlineScript = `<script type="module">\n${js}\n</script>`;
 const htmlWithScript = sourceHtml.replace(
-  '<script type="module" src="../src/browser-entry.js"></script>',
+  '<script type="module" src="./src/browser-entry.js"></script>',
   inlineScript
 );
 if (htmlWithScript === sourceHtml) throw new Error('Browser entry script placeholder was not found');
