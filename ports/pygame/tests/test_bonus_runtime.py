@@ -1,5 +1,6 @@
 from orca_game.bonus_runtime import EchoEncounter, EchoTidalChorusPuzzle, create_echo_world
 from orca_game.models import Player, Projectile
+from orca_game.game import Game
 
 
 def test_echo_world_is_separate_from_numbered_campaign():
@@ -34,3 +35,11 @@ def test_echo_guardian_rule_engine_runs_with_pygame_models():
     encounter.update(1 / 60, player, [shot], 4800, 840)
     assert encounter.boss.id == "coral-warden-ascendant"
     assert encounter.boss.health <= encounter.boss.max_health
+
+
+def test_game_selects_echo_one_without_replacing_campaign():
+    game = Game(bonus_stage=1)
+    assert game.is_bonus is True
+    assert game.world.id == "bonus-01"
+    assert game.puzzle.completed is False
+    assert game.boss_started is False
