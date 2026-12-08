@@ -164,9 +164,44 @@ def test_level_eight_is_available_to_the_runtime():
     assert isinstance(game.puzzle, LevelEightPuzzle)
 
 
-def test_campaign_layout_import_stops_after_level_ten():
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(11)
+def test_kelp_forest_level_eleven_static_layout_matches_authored_source():
+    level = create_campaign_level(11)
+
+    assert level.id == "level-11"
+    assert level.name == "Kelp Forest — Dive 2"
+    assert level.world_id == "kelp-forest"
+    assert level.world_name == "Kelp Forest"
+    assert level.width == 4_800
+    assert [platform.id for platform in level.platforms] == [
+        "fern-bank", "root-crossing", "green-basin", "canopy-exit"
+    ]
+    assert [(platform.x, platform.width) for platform in level.platforms] == [
+        (0, 610), (770, 940), (1870, 900), (2930, 1870)
+    ]
+    assert [hazard.id for hazard in level.hazards] == ["thorns-a", "spore-bloom", "thorns-b"]
+    assert len(level.decorations) == 9
+    assert [(point.x, point.platform_index) for point in level.enemy_spawn_points] == [
+        (800, 1), (1400, 1), (3300, 3), (4500, 3)
+    ]
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-11-1", "golden-krill-11-2", "bubble-shell-11-3",
+        "life-11-4", "checkpoint-11-5", "double-shot-11", "badge-11"
+    }
+    assert (items["checkpoint-11-5"].x, items["checkpoint-11-5"].y) == (2050, 465)
+    assert (items["double-shot-11"].x, items["double-shot-11"].y) == (2400, 444)
+    assert (items["badge-11"].x, items["badge-11"].y) == (2305, 442)
+
+
+def test_level_eleven_is_available_to_the_runtime():
+    from orca_game.game import Game
+    from orca_game.level_eleven import LevelElevenPuzzle
+
+    game = Game(level_number=11)
+
+    assert game.world.number == 11
+    assert game.world.world_id == "kelp-forest"
+    assert isinstance(game.puzzle, LevelElevenPuzzle)
 
 
 def test_kelp_forest_level_ten_static_layout_matches_authored_source():
