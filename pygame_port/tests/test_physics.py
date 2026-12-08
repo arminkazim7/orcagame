@@ -94,7 +94,12 @@ def test_surf_speed_bonus_only_applies_when_swimming_with_current():
 
     physics.update(player, 1 / 30, Controls({"right"}))
     assert player.is_surfing_current
-    assert player.vx == pytest.approx(60.0 * 1.3)
+    # Acceleration is unchanged by the speed multiplier; the faster target is reached over time.
+    assert player.vx == pytest.approx(60.0)
+
+    for _ in range(20):
+        physics.update(player, 1 / 30, Controls({"right"}))
+    assert player.vx == pytest.approx(250.0 * 1.3)
 
     player = Player(current_flow_x=1, current_surf_multiplier=1.3)
     physics.update(player, 1 / 30, Controls({"left"}))
