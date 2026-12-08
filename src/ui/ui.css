@@ -224,3 +224,15 @@
 .tide-trial-code{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;color:#d9f4ff}
 .tide-trial-code code{padding:5px 8px;border-radius:6px;background:rgba(1,12,28,.65);letter-spacing:.08em}
 @media(max-width:760px){.tide-trial-grid{grid-template-columns:1fr}}
+
+/* Keyboard reference page */
+.controls-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:1rem; margin:1rem 0; }
+.controls-section, .controls-callout { padding:1rem; border:1px solid rgba(160,220,235,.22); border-radius:12px; background:rgba(5,35,55,.42); }
+.controls-section h2 { margin:0 0 .65rem; }
+.controls-table { width:100%; border-collapse:collapse; text-align:left; }
+.controls-table th, .controls-table td { padding:.45rem .35rem; border-bottom:1px solid rgba(160,220,235,.14); }
+.controls-table th { font-weight:600; }
+.controls-table td { text-align:right; }
+.controls-callout { margin:1rem 0; border-color:rgba(120,220,220,.45); }
+.controls-callout p { margin:.45rem 0 0; }
+.controls-page kbd, .controls-callout kbd, .controls-table kbd { display:inline-block; padding:.12rem .4rem; border:1px solid rgba(220,245,255,.35); border-radius:5px; background:rgba(220,245,255,.1); font:inherit; }
