@@ -55,13 +55,31 @@ export function createLevel(levelNumber) {
   // Campaign routes are swim-through spaces: retain only the authored bottom terrain.
   const platforms = layout.platforms.filter(platform => platform && !platform.oneWay);
   const { hazards, decorations, pickups } = layout;
-  const nearestFloor = authoredX => platforms.reduce((best, platform) => {
-    const x = Math.max(platform.x + 12, Math.min(platform.x + platform.w - 42, authoredX));
-    const distance = Math.abs(x - authoredX);
-    return !best || distance < best.distance ? { platform, x, distance } : best;
-  }, null);
+  const puzzle = PUZZLE_LEVELS[number] ?? null;
+  const occupiedPuzzleDevices = (puzzle?.devices ?? []).filter(device => device.type !== 'receiver');
+  const nearestFloor = (authoredX, minimumDeviceClearance = 0, enemySpawn = false) => {
+    const inset = enemySpawn ? 20 : 12;
+    const trailingInset = enemySpawn ? 50 : 42;
+    const candidates = [];
+    for (const platform of platforms) {
+      const minX = platform.x + inset;
+      const maxX = platform.x + platform.w - trailingInset;
+      const preferredX = Math.max(minX, Math.min(maxX, authoredX));
+      const addCandidate = x => {
+        const clearance = occupiedPuzzleDevices.length
+          ? Math.min(...occupiedPuzzleDevices.map(device => Math.abs(x - device.x)))
+          : Infinity;
+        candidates.push({ platform, x, distance: Math.abs(x - authoredX), clearance });
+      };
+      addCandidate(preferredX);
+      for (let x = minX; x <= maxX; x += 20) addCandidate(x);
+    }
+    const safe = candidates.filter(candidate => candidate.clearance >= minimumDeviceClearance);
+    const pool = safe.length ? safe : candidates;
+    return pool.sort((a, b) => a.distance - b.distance || b.clearance - a.clearance)[0];
+  };
   const enemySpawnPoints = layout.enemySpawnPoints.map(point => {
-    const support = nearestFloor(point.x);
+    const support = nearestFloor(point.x, 250, true);
     return { ...point, x: support.x, platform: platforms.indexOf(support.platform) };
   });
   const collectibles = pickups.map(([authoredX, _authoredY, type], index) => {
@@ -136,7 +154,7 @@ export function createLevel(levelNumber) {
     } : {}),
     start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
     exit: { x: levelWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
-    puzzle: PUZZLE_LEVELS[number] ?? null,
+    puzzle,
     bioluminescence: worldIndex === 2 ? {
       enabled: true, ambientAlpha: 0.72, playerRadius: 184, sporeRadius: 96,
       sources: ({
