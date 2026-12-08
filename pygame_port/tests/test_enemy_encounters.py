@@ -1,5 +1,6 @@
 from dataclasses import replace
 import random
+import math
 
 import pytest
 
@@ -180,3 +181,92 @@ def test_bubble_mine_burst_enters_attack_animation_state():
 
     assert mine.burstTimer > 0
     assert len(system.projectiles) == 6
+
+def make_enemy_system():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    platform = system.level.platforms[0]
+    player = Player(x=220, y=300)
+    return system, platform, player
+
+
+def test_piranha_enters_short_targeted_bite_when_player_is_nearby():
+    system, platform, player = make_enemy_system()
+    enemy = system._create_enemy("piranha", 100, 180, 300, platform)
+    enemy.biteCooldown = 0
+
+    system._update_attacks(enemy, 1 / 60, player)
+
+    assert enemy.biteState == "bite"
+    assert enemy.biteTimer == pytest.approx(0.24)
+    assert math.hypot(enemy.biteVx, enemy.biteVy) > 0
+
+
+def test_swordfish_and_barracuda_enter_telegraphed_targeted_attacks():
+    system, platform, player = make_enemy_system()
+    swordfish = system._create_enemy("swordfish", 101, 180, 300, platform)
+    barracuda = system._create_enemy("barracuda", 102, 180, 300, platform)
+    swordfish.chargeCooldown = 0
+    barracuda.chaseCooldown = 0
+
+    system._update_attacks(swordfish, 1 / 60, player)
+    system._update_attacks(barracuda, 1 / 60, player)
+
+    assert swordfish.chargeState == "windup"
+    assert swordfish.chargeTimer == pytest.approx(0.42)
+    assert barracuda.chaseState == "windup"
+    assert barracuda.chaseTimer == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize(
+    ("enemy_type", "timer_name", "cooldown_name", "expected_projectiles"),
+    [
+        ("electricRay", "fireTimer", "fireCooldown", 1),
+        ("lionfish", "spineTimer", "spineCooldown", 3),
+        ("lanternfish", "lureTimer", "lureCooldown", 1),
+        ("bubbleMine", "burstCooldown", "burstCooldown", 6),
+        ("shooter", "fireTimer", "fireCooldown", 1),
+    ],
+)
+def test_ranged_enemy_attacks_spawn_their_source_projectile_patterns(
+    enemy_type, timer_name, cooldown_name, expected_projectiles
+):
+    system, platform, player = make_enemy_system()
+    enemy = system._create_enemy(enemy_type, 200, 180, 300, platform)
+    setattr(enemy, timer_name, 0)
+    if enemy_type == "bubbleMine":
+        enemy.burstCooldown = 0
+
+    system._update_attacks(enemy, 1 / 60, player)
+
+    assert len(system.projectiles) == expected_projectiles
+
+
+def test_frost_wisp_blink_spawns_three_aimed_ice_shards_after_teleport():
+    system, platform, player = make_enemy_system()
+    enemy = system._create_enemy("frostWisp", 201, 180, 300, platform)
+    enemy.blinkCooldown = 0
+
+    system._update_aerial_enemy(enemy, 1 / 60, player)
+    assert enemy.blinkState == "vanish"
+
+    enemy.blinkTimer = 0
+    system._update_aerial_enemy(enemy, 1 / 60, player)
+    assert enemy.shardTimer is not None
+
+    enemy.shardTimer = 0
+    system._update_attacks(enemy, 1 / 60, player)
+    assert len(system.projectiles) == 3
+
+
+def test_lionfish_and_lanternfish_cooldowns_only_decrement_once_per_update():
+    system, platform, player = make_enemy_system()
+    lionfish = system._create_enemy("lionfish", 301, 180, 300, platform)
+    lanternfish = system._create_enemy("lanternfish", 302, 180, 300, platform)
+    lionfish.spineTimer = 0.5
+    lanternfish.lureTimer = 0.5
+
+    system._update_attacks(lionfish, 0.1, player)
+    system._update_attacks(lanternfish, 0.1, player)
+
+    assert lionfish.spineTimer == pytest.approx(0.4)
+    assert lanternfish.lureTimer == pytest.approx(0.4)
