@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .camera import Camera
-from .config import WINDOW_HEIGHT, WINDOW_WIDTH
+from .config import SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState
 from .models import Player
 from .physics import SwimPhysics
@@ -33,7 +33,11 @@ class Game:
             return
         dt = max(0.0, min(float(delta_time), 1.0 / 15.0))
         self.elapsed_seconds += dt
-        self.physics.update(self.player, dt, self.input, self.world.platforms)
+        remaining = dt
+        while remaining > 1e-9:
+            step = min(remaining, SIMULATION_STEP)
+            self.physics.update(self.player, step, self.input, self.world.platforms)
+            remaining -= step
         self.camera.follow(self.player)
 
     def stop(self) -> None:
