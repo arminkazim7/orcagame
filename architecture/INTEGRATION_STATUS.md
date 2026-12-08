@@ -51,6 +51,7 @@ The tests live in the repository-level `tests/` directory and are run by `src/ru
 - `architecture/INTERFACES.md` defines the current shared contracts; implementation details in source are authoritative where the application has evolved.
 - `src/main.js` and `src/worlds/WorldSystem.js` are the integrated runtime path. The standalone `src/engine/` modules are reusable engine code and are not necessarily the active campaign loop, camera or collision implementation.
 - Performance work should be measurement-led: capture update/render timings on representative large levels before adding spatial indexing or other complexity.
+- W-4 Anchor and Slingshot adds data-authored, per-player kelp grips to Kelp Forest Levels 10–12. Holding Interact pins a player and suppresses current force; release applies a bounded impulse along the active flow, with transient state cleared on physics reset/recovery. Focused regression tests are authored but not yet executed; collision, save/restore and browser/co-op acceptance remain pending.
 - Agent briefs under `agents/` are work specifications, not a record of completed implementation.
 - `docs/` describes public APIs; update it when signatures, defaults, schema versions, paths or behavior change.
 - Handoff files under `src/` record earlier specialist snapshots. Treat them as historical unless explicitly refreshed against current source and tests.
