@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–9 across the first three worlds**. Level 10's authored Kelp Forest layout is ported as data only; its puzzle and runtime are not yet playable. A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–10 across four named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -16,7 +16,7 @@ The Python build currently supports **playable levels 1–9 across the first thr
 | F6 | Sunken Ruins — Dive 3 | Move the magnetic core between cradles, focus the prism and defeat Ruin Colossus |
 | F7 | Deep Sea Trench — Echo Caverns | Reveal and activate three echo beacons; the acoustic memory chamber is an optional secret |
 | F8 | Deep Sea Trench — Dive 2 (Vent Labyrinth) | Rotate the basalt baffles and final deflector, activate the crystal regulator, and use sonar to inspect echo materials |
-| F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |
+| F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |\n| F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Layout data ported; puzzle/runtime not yet selectable |
 
 This remains an incremental port, not a feature-complete replacement.
@@ -33,7 +33,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–10 (Level 10 layout only).
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–10.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -41,7 +41,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 6 includes the sanctuary weight/pressure plate, attractor and repeller controls, a magnetic core with west/east cradle stops, the observatory mirror/prism path, two pressure valves and two current regions.
 - Level 7 adds the authored Echo Caverns layout, three sonar-revealed beacons, a resonant crystal relay, and an optional acoustic-memory console. Q records up to four sonar origins inside the chamber; E at the console replays them, and sufficiently separated stone/hollow returns reveal a temporary optional cache.
 - Level 8 adds the authored Deep Sea Trench layout, four-device Vent Labyrinth objective, three conditional currents, Q-triggered sonar material returns and revealed surface rendering. Press F8 to play.
-- Level 9 adds the authored Rift Below layout, three-anchor objective, sonar-revealed hidden anchor, resonant-crystal relay, material-tagged echo surfaces and Abyss Emperor encounter. Press F9 to play.
+- Level 9 adds the authored Rift Below layout, three-anchor objective, sonar-revealed hidden anchor, resonant-crystal relay, material-tagged echo surfaces and Abyss Emperor encounter. Press F9 to play.\n- Level 10 adds the Tangled Forest objective: wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, and command the kelp sprite through follow → wait → assist to open the heart root gate. Growing kelp can entangle the player; root anchors hold while E is pressed and launch on release. Press F10 to play.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
@@ -52,7 +52,7 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 ## What is not ported yet
 
-- Complete Level 8/9 end-to-end acceptance and source-parity review; implement Level 10's Tangled Forest devices, companion, growing kelp fields, root anchors and conditional currents; then continue with levels 11–21.
+- Complete Level 8–10 end-to-end acceptance and source-parity review, then continue with levels 11–21.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.
@@ -110,7 +110,7 @@ Controls:
 | Sunken Ruins — Level 6 | F6 |
 | Deep Sea Trench — Level 7: Echo Caverns | F7 |
 | Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
-| Deep Sea Trench — Level 9: Rift Below | F9 |
+| Deep Sea Trench — Level 9: Rift Below | F9 |\n| Kelp Forest — Level 10: Tangled Forest | F10 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
