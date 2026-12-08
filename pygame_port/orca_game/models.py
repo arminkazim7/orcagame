@@ -41,10 +41,6 @@ class Player:
     is_surfing_current: bool = False
     animation_state: str = "idle"
     animation_time: float = 0.0
-    invulnerability_ms: float = 0.0
-    protection_hits: int = 0
-    active_power_up: str | None = None
-    double_shot: bool = False
     invulnerability_seconds: float = 0.0
     protection_hits: int = 0
     active_power_up: str | None = None
