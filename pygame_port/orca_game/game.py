@@ -102,9 +102,9 @@ class Game:
         self._update_shooting(dt)
         self._update_projectiles(dt)
         self._try_interact()
-        self._collect_items()
         self._apply_hazards()
         self._check_void_fall()
+        self._collect_items()
         self._check_exit()
 
     def _set_message(self, message: str, duration: float = 2.4) -> None:
