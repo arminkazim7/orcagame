@@ -95,3 +95,14 @@ This change removes the static raised platforms authored for jump-and-run traver
 - Repository search found no remaining active references to `deploy/nginx.conf`; the only match was in the historical deleted Dockerfile.
 - The now-empty `deploy/` directory is removed from the repository automatically.
 - Verification: GitHub accepted the file deletion and this handoff update. No application tests or build were run because this was removal of an unused deployment configuration file.
+
+
+## Follow-up: consolidate browser demos with the test suite
+
+- Date: 2026-12-08
+- Moved the standalone engine, player, progression, save/load and UI browser harnesses from `demo/` into `tests/manual/`, grouped by subsystem.
+- Moved the reusable engine demo scene into `tests/manual/engine/DemoScene.js`; the automated engine demo test now imports that location.
+- Moved the production game launcher from `demo/orca-adventure.html` to the repository-root `index.html`. Updated its browser-entry module path and changed the build script to use the root entry point.
+- Updated the automated test import, syntax-check roots, README files, agent instructions, engine/progression documentation and verification plan to use the new paths.
+- Manual browser harnesses remain separate from automated Node tests, but are now grouped under the single `tests/` tree. `npm test` still discovers only `.test.js` and `.test.mjs` files.
+- Verification status: files and references were reorganized; tests, syntax check, build and browser smoke tests have not yet been run.
