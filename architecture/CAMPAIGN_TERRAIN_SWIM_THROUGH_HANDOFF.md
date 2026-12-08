@@ -1,0 +1,55 @@
+# Campaign Terrain: Swim-Through Layout — Handoff
+
+- Date: 2026-12-08
+- Branch: `main`
+- Status: Static authored jump-and-run ledges removed from all 21 campaign layouts. Local verification is still pending.
+
+## User request
+
+The raised platforms were part of the old jump-and-run design and are no longer useful. Keep the bottom terrain/floor layer and remove the old elevated platforms.
+
+## Completed
+
+1. Removed all 190 static `p(...)` jump-platform entries from `src/worlds/level-data.js`.
+2. Kept each level's authored bottom-floor sections, including the gaps and world-specific floor geometry.
+3. Updated `createLevel()` in `src/worlds/levels.js` to expose only solid bottom terrain in campaign runtime geometry.
+4. Remapped enemy spawn-point platform indices to the nearest retained floor and clamped their X positions into supported floor sections.
+5. Moved authored pickups, checkpoints and badges onto the retained floor sections so they are not left floating at former ledge heights.
+6. Kept temporary puzzle-created platforms (for example, Seedshot's timed coral shelf) intact; these are puzzle mechanics, not obsolete traversal ledges.
+7. Replaced the old jump-reachability tests with checks that campaign levels contain only bottom terrain and that pickups/enemy spawns remain supported. Updated the final-arena platform-count expectation.
+8. Removed empty array slots left during static platform deletion.
+
+## Files changed
+
+- `src/worlds/level-data.js`
+- `src/worlds/levels.js`
+- `tests/worlds/levels.test.mjs`
+- `tests/worlds/PuzzleLevels.test.mjs`
+
+## Verification
+
+- Static source review: confirmed there are no remaining authored `p(...)` platform calls in `level-data.js`.
+- Test files updated, but tests have **not** been executed in this environment.
+- Do not claim the build or tests pass until run locally.
+
+Run from the repository root:
+
+```sh
+cd src
+node --experimental-default-type=module --test ../tests/worlds/levels.test.mjs ../tests/worlds/PuzzleLevels.test.mjs
+npm test
+npm run check
+npm run build
+```
+
+## Next step
+
+Run the focused tests first. Fix any failures caused by changed terrain geometry. Then open the game and inspect representative levels from each world, checking enemy positions, checkpoint/pickup height, boss arenas, and any puzzle that intentionally creates temporary platforms. Verify that the retained bottom-floor gaps still behave as designed.
+
+## Important scope distinction
+
+This change removes the static raised platforms authored for jump-and-run traversal. It does not remove:
+- bottom floor sections or their gaps;
+- temporary platforms created by puzzle mechanics;
+- solid puzzle gates and other authored collision objects;
+- decorations, hazards, puzzle devices, enemies or bosses.
