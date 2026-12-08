@@ -70,3 +70,15 @@ test('key codes fall back to the key name for synthetic events', () => {
   assert.equal(codeForEvent({ key: 'Enter' }), 'Enter');
   assert.equal(codeForEvent({ key: '?' }), '');
 });
+
+
+test('Norn shade record/play controls are isolated between solo and co-op players', () => {
+  assert.deepEqual(resolveKey('KeyR', 1), [{ slot: 0, action: 'shadeRecord' }]);
+  assert.deepEqual(resolveKey('KeyT', 1), [{ slot: 0, action: 'shadePlay' }]);
+  assert.deepEqual(resolveKey('KeyR', 2), [{ slot: 0, action: 'shadeRecord' }]);
+  assert.deepEqual(resolveKey('KeyT', 2), [{ slot: 0, action: 'shadePlay' }]);
+  assert.deepEqual(resolveKey('NumpadDivide', 2), [{ slot: 1, action: 'shadeRecord' }]);
+  assert.deepEqual(resolveKey('Numpad5', 2), [{ slot: 1, action: 'shadePlay' }]);
+  assert.deepEqual(resolveKey('NumpadDivide', 1), []);
+  assert.deepEqual(resolveKey('Numpad5', 1), []);
+});
