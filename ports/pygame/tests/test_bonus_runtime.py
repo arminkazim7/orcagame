@@ -36,7 +36,7 @@ def test_echo_two_foundry_requires_both_weights_and_prism_route():
     assert puzzle.states["foundry-seal-prism"] is False
     assert puzzle.activate_projectile(4620, 330)
     assert puzzle.states["foundry-seal-prism"] is True
-    player.x = 2900
+    player.x, player.y = 2900, 196
     puzzle.interact(player)
     puzzle.interact(player)
     assert puzzle.progress == (9, 9)
