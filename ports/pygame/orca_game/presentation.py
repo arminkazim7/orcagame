@@ -191,10 +191,12 @@ class Presentation:
                 if key == pygame.K_ESCAPE or key == pygame.K_p:
                     self.mode = "pause"
                     game.input.release_all()
+                    self._touches.clear()
                 elif key == pygame.K_o:
                     self.options_return_mode = "playing"
                     self.mode = "options"
                     game.input.release_all()
+                    self._touches.clear()
             elif self.mode == "pause":
                 if key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
@@ -255,9 +257,11 @@ class Presentation:
         width, height = pygame.display.get_window_size()
         buttons = (
             (74, height - 72, "a"), (174, height - 72, "d"),
+            (width - 305, height - 72, "s"),
             (width - 205, height - 72, "w"),
             (width - 105, height - 72, "x"),
             (width - 155, height - 152, "e"),
+            (274, height - 72, "q"),
         )
         for bx, by, key in buttons:
             if (x - bx) ** 2 + (y - by) ** 2 <= 42 ** 2:
@@ -408,8 +412,9 @@ class Presentation:
         layer = pygame.Surface((width, height), pygame.SRCALPHA)
         buttons = (
             (74, height - 72, "◀"), (174, height - 72, "▶"),
-            (width - 205, height - 72, "▲"), (width - 105, height - 72, "●"),
-            (width - 155, height - 152, "E"),
+            (274, height - 72, "Q"),
+            (width - 305, height - 72, "▼"), (width - 205, height - 72, "▲"),
+            (width - 105, height - 72, "●"), (width - 155, height - 152, "E"),
         )
         for x, y, label in buttons:
             pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), 37)
