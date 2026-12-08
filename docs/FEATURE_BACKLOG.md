@@ -14,7 +14,7 @@ The game already has a strong base: a data-driven puzzle runtime, sonar as a cor
 2. Open an issue or PR that names the item ID (for example `F-01`) and set its status to **In progress** in this file, with the PR link.
 3. Build the **first slice** listed for the item before anything else. Ship slices, not whole features.
 4. Meet the cross-cutting rules below and the item's acceptance criteria.
-5. In the same PR, update this file, the owning API doc, `docs/level-design/PUZZLE_RUNTIME.md` if puzzles are involved, and `architecture/INTEGRATION_STATUS.md`.
+5. In the same PR, update this file, the owning API doc, `docs/level-design/PUZZLE_RUNTIME.md` if puzzles are involved, and `project/architecture/INTEGRATION_STATUS.md`.
 6. Mark an item **Implemented (verification pending)** when the planned runtime scope is implemented and regression coverage is present, but tests/build/browser acceptance have not all been verified. Mark it **Done** only when code, tests, save/restore, feedback (visual **and** audio), and a recorded browser check are complete.
 
 ### Status and sizing
@@ -273,5 +273,5 @@ F-05 The Surface <─ dynamic water level (MECHANIC_BACKLOG)  ─> W-5, W-6 surv
 - Do not mark an item implemented because a document or level references it; require the planned runtime scope and regression coverage.
 - Use **Implemented (verification pending)** while automated suites/build and/or browser acceptance remain outstanding. Reserve **Done** for code, tests, save/restore, visible and audio feedback, and a recorded browser check that are all complete.
 - Prefer small, generic, data-driven primitives with strict definition validation.
-- Update this file, the owning API doc and `architecture/INTEGRATION_STATUS.md` in the same PR as the work.
+- Update this file, the owning API doc and `project/architecture/INTEGRATION_STATUS.md` in the same PR as the work.
 - New mandatory mechanics must be taught in a safe space before they are combined with hazards or boss combat.
