@@ -138,10 +138,12 @@ def test_game_requires_sonar_exposure_before_coral_warden_takes_seedshot_damage(
     boss = game.bosses.boss
     assert boss is not None
 
-    game.projectiles.append(Projectile(boss.center_x, boss.center_y, 0))
+    blocked_shot = Projectile(boss.center_x, boss.center_y, 0)
+    game.projectiles.append(blocked_shot)
     game._step(1 / 60)
     assert boss.health == boss.max_health
-    assert not game.projectiles[0].alive
+    assert not blocked_shot.alive
+    assert not game.projectiles
 
     game.input.press_key("q")
     game._try_sonar()
