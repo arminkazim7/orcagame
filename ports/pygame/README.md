@@ -116,7 +116,7 @@ Controls:
 | Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
 | Deep Sea Trench — Level 9: Rift Below | F9 |
 | Kelp Forest — Level 10: Tangled Forest | F10 |
-| Kelp Forest — Level 11: Spore Gardens | F11 |
+| Kelp Forest — Level 11: Spore Gardens | F11 |\n| Kelp Forest — Level 12: Kelp Cathedral | F12 |\n| Arctic Ice Shelf — Level 13: Frozen Labyrinth | F13 |\n| Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -135,7 +135,7 @@ Set the western coil to attract, then move the magnetic core into the western cr
 
 Wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, then swim near the kelp sprite and press **E** twice to command it from follow to wait to assist. Keep pace with it as it travels to the heart root gate. Growing kelp can slow and entangle you. Hold **E** at either root anchor and release to launch along its current.
 
-## Run tests
+### Level 14 — Drifting Ice Fields\n\nPush each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. In this Python slice the floes move between authored stops; continuous buoyancy, angular drift and water-volume physics are not yet reproduced.\n\n## Run tests
 
 From this directory:
 
