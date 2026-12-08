@@ -108,7 +108,7 @@ export function createLevel(levelNumber) {
       ],
       12: [
         { id: 'heart-anchor-west', x: 860, y: 310, radius: 86, flowX: 250, flowY: -125, launchSpeed: 340, maxHoldMs: 2600 },
-        { id: 'heart-anchor-mid', x: 2400, y: 280, radius: 86, flowX: 275, flowY: -105, launchSpeed: 350, maxHoldMs: 2600 },
+        { id: 'heart-anchor-mid', x: 2430, y: 260, radius: 86, flowX: 275, flowY: -105, launchSpeed: 350, maxHoldMs: 2600 },
         { id: 'heart-anchor-east', x: 3650, y: 305, radius: 86, flowX: 285, flowY: -90, launchSpeed: 350, maxHoldMs: 2600 }
       ]
     })[number] ?? [],
