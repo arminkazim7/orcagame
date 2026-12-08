@@ -8,17 +8,26 @@ FRAME_WIDTH = 384
 FRAME_HEIGHT = 256
 COLUMNS = 4
 FPS = 8
+SUPPORTED_CHARACTERS = ("orca", "raccoon", "octopus", "fox")
 
 CHARACTER_SHEETS = {
     "orca": {
         "rows": 7,
         "states": {"idle": 0, "swim": 1, "swimUp": 2, "swimDown": 3, "attack": 4, "hurt": 5, "victory": 6},
         "fallbacks": {"jump": "swimUp", "fall": "swimDown"},
+        "fps": 8,
+        "attack_fps": 8,
     },
     "raccoon": {
         "rows": 6,
         "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
         "fallbacks": {"swimUp": "jump", "swimDown": "fall", "victory": "idle"},
+        "fps": 7,
+        "attack_fps": 10,
+        "fps": 7,
+        "attack_fps": 12,
+        "fps": 7,
+        "attack_fps": 10,
     },
     "octopus": {
         "rows": 6,
@@ -53,10 +62,10 @@ def frame_index(animation_time: float, fps: int = FPS) -> int:
 
 def animation_state(player, shooting: bool = False) -> str:
     """Choose the matching sprite row from the player's actual movement."""
-    if player.invulnerability_seconds > 0:
-        return "hurt"
     if shooting:
         return "attack"
+    if player.invulnerability_seconds > 0:
+        return "hurt"
     if player.character_type == "orca":
         if player.vy < -12:
             return "swimUp"
