@@ -580,6 +580,11 @@ class Renderer:
             "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
             "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
             "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
+            "shore-rune": (225, 205, 151), "tide-rune": (114, 216, 232),
+            "sky-rune": (194, 214, 255), "fjord-gravity-anchor": (171, 194, 255),
+            "fjord-gate": (197, 224, 247), "fjord-prism": (135, 228, 255),
+            "shade-memory-sigil": (211, 180, 255), "shade-memory-plate": (198, 184, 255),
+            "shade-secret-switch": (255, 219, 163), "shade-memory-cache": (236, 214, 166),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
@@ -688,7 +693,46 @@ class Renderer:
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            if device.id == "rift-resonant-crystal":
+            if device.id == "shade-memory-plate":
+                px, py, pw, ph = SHADE_MEMORY_PLATE
+                plate = pygame.Rect(round(x - pw / 2), round(y - ph / 2), round(pw), round(ph))
+                pygame.draw.rect(screen, (26, 38, 70), plate.inflate(10, 8), border_radius=7)
+                pygame.draw.rect(screen, (206, 192, 255) if active else (117, 139, 173), plate, width=3, border_radius=6)
+                pygame.draw.arc(screen, (240, 233, 255), plate.inflate(-12, -8), math.pi, math.tau, 3)
+            elif device.id in ("shore-rune", "tide-rune", "sky-rune"):
+                rune = (round(x), round(y))
+                pygame.draw.circle(screen, (20, 42, 66), rune, 27)
+                pygame.draw.polygon(screen, colour if active else (115, 145, 171), [
+                    (rune[0], rune[1] - 22), (rune[0] + 18, rune[1]),
+                    (rune[0], rune[1] + 22), (rune[0] - 18, rune[1]),
+                ], width=4)
+                pygame.draw.line(screen, (239, 248, 255), (rune[0] - 8, rune[1]), (rune[0] + 8, rune[1]), 2)
+            elif device.id == "fjord-gravity-anchor":
+                coil = (round(x), round(y))
+                polarity = int(active)
+                coil_colour = ((151, 181, 190), (111, 220, 255), (255, 180, 111))[polarity]
+                pygame.draw.circle(screen, (18, 49, 66), coil, 28)
+                pygame.draw.circle(screen, coil_colour, coil, 22, width=4)
+                pygame.draw.circle(screen, coil_colour, coil, 13, width=2)
+                sign = ("○", "+", "−")[polarity]
+                label = self.font.render(sign, True, (245, 251, 237))
+                screen.blit(label, (coil[0] - label.get_width() // 2, coil[1] - label.get_height() // 2))
+            elif device.id == "fjord-gate":
+                mirror = (round(x), round(y))
+                pygame.draw.circle(screen, (22, 53, 69), mirror, 25)
+                pygame.draw.circle(screen, (174, 213, 242) if active == 1 else (112, 149, 166), mirror, 19, width=4)
+                angle = int(active) * math.pi / 4
+                dx, dy = math.cos(angle) * 15, math.sin(angle) * 15
+                pygame.draw.line(screen, (241, 247, 255), (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 4)
+            elif device.id == "fjord-prism":
+                prism = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 50, 67), prism, 25)
+                pygame.draw.polygon(screen, (150, 224, 255) if active else (106, 151, 174), [
+                    (prism[0], prism[1] - 20), (prism[0] + 16, prism[1] - 2),
+                    (prism[0] + 8, prism[1] + 18), (prism[0] - 8, prism[1] + 18),
+                    (prism[0] - 16, prism[1] - 2),
+                ])
+            elif device.id == "rift-resonant-crystal":
                 crystal = pygame.Rect(round(x - 24), round(y - 19), 48, 38)
                 pygame.draw.ellipse(screen, (22, 30, 65), crystal.inflate(14, 12))
                 pygame.draw.polygon(screen, (143, 111, 216), [
