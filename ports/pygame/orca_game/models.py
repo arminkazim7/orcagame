@@ -46,6 +46,7 @@ class Player:
     protection_hits: int = 0
     active_power_up: str | None = None
     double_shot: bool = False
+    kelp_anchor_id: str | None = None
 
     @property
     def width(self) -> float:
