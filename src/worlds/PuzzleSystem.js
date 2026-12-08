@@ -2026,8 +2026,9 @@ export class PuzzleSystem {
         flow.x += current.vx ?? 0;
         flow.y += current.vy ?? 0;
       }
-      if (Math.hypot(flow.x, flow.y) < 1 && existing.direction) {
-        flow.x = existing.direction.x; flow.y = existing.direction.y;
+      if (Math.hypot(flow.x, flow.y) < 1) {
+        flow.x = existing.direction?.x ?? player.facing ?? 1;
+        flow.y = existing.direction?.y ?? 0;
       }
       const magnitude = Math.hypot(flow.x, flow.y) || 1;
       const speed = existing.launchSpeed ?? 230;
