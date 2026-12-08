@@ -161,7 +161,10 @@ class Game:
         self.puzzle.update(dt)
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
+            previous_hint = self.puzzle.last_hint
             self.puzzle.update_companion(dt, self.player)
+            if self.world.number == 12 and self.puzzle.last_hint != previous_hint:
+                self._set_message(self.puzzle.last_hint)
             if self.puzzle.progress != previous_progress and self.puzzle.completed:
                 message = (
                     "All three root gates are open. Swim to the exit." if self.world.number == 10
