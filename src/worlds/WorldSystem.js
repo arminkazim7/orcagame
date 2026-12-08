@@ -461,6 +461,7 @@ export class WorldSystem {
   }
 
   #updateBreath(slot, dt) {
+    if (!slot.player.alive) return;
     const result = this.breath.update(slot.index, slot.player, dt);
     if (!result) return;
     if (result.warningStarted) this.events.emit('player.breathWarning', { playerIndex: slot.index, air: result.air });
