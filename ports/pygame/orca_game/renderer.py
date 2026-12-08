@@ -215,6 +215,8 @@ class Renderer:
                 (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
                 (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
             ]
+        elif hasattr(puzzle, "states") and "west-current-valve" in puzzle.states:
+            regions = [(puzzle.states["west-current-valve"], 1280, 285, 340, 175, 1), (puzzle.states["middle-current-valve"], 2580, 285, 240, 175, 1), (puzzle.states["east-current-valve"], 4180, 285, 420, 175, 1)]
         elif hasattr(puzzle, "states") and "kelp-fan" in puzzle.states:
             regions = [
                 (puzzle.states["kelp-fan"] == 1, 920, 270, 720, 190, 1),
@@ -433,6 +435,9 @@ class Renderer:
             "heart-root-gate": (232, 199, 128),
             "tide-valve": (111, 220, 232),
             "tide-deflector": (165, 236, 208),
+            "west-floe": (190, 231, 247), "middle-floe": (190, 231, 247), "east-floe": (190, 231, 247),
+            "west-current-valve": (126, 222, 236), "middle-current-valve": (126, 222, 236), "east-current-valve": (126, 222, 236),
+            "refraction-mirror": (192, 230, 250),
             "spore-pillar-a": (236, 188, 112),
             "spore-pillar-b": (115, 213, 192),
             "spore-pillar-c": (181, 154, 231),
@@ -452,7 +457,27 @@ class Renderer:
             active = game.puzzle.states[device.id]
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            if device.id == "rift-resonant-crystal":
+            if device.id in ("west-floe", "middle-floe", "east-floe"):
+                floe = pygame.Rect(round(x - 29), round(y - 24), 58, 48)
+                pygame.draw.ellipse(screen, (24, 66, 91), floe.inflate(12, 10))
+                pygame.draw.polygon(screen, (172, 224, 242), [(floe.left, floe.top + 10), (floe.left + 10, floe.top), (floe.right - 8, floe.top + 4), (floe.right, floe.bottom - 12), (floe.left + 12, floe.bottom)])
+                pygame.draw.polygon(screen, (231, 250, 255), [(floe.left + 10, floe.top + 5), (floe.right - 8, floe.top + 8), (floe.left + 24, floe.top + 18)], width=2)
+            elif device.id in ("west-current-valve", "middle-current-valve", "east-current-valve"):
+                wheel = (round(x), round(y))
+                colour = (130, 231, 220) if active else (171, 197, 211)
+                pygame.draw.circle(screen, (18, 49, 66), wheel, 25)
+                pygame.draw.circle(screen, colour, wheel, 19, width=4)
+                pygame.draw.circle(screen, colour, wheel, 5)
+                for spoke in range(4):
+                    angle = spoke * math.pi / 2 + math.pi / 4
+                    pygame.draw.line(screen, colour, wheel, (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 3)
+            elif device.id == "refraction-mirror":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (22, 53, 69), centre, 25)
+                pygame.draw.circle(screen, (173, 221, 240), centre, 19, width=4)
+                angle = int(active) * math.pi / 4
+                pygame.draw.line(screen, (255, 239, 191), (round(x - math.cos(angle) * 15), round(y - math.sin(angle) * 15)), (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 4)
+            elif device.id == "rift-resonant-crystal":
                 world_x, world_y = game.puzzle.crystal_position
             elif device.id == "root-seed-stone":
                 world_x, world_y = game.puzzle.seed_stone_position
