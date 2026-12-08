@@ -14,6 +14,7 @@ class Platform:
     width: float
     height: float
     one_way: bool = False
+    id: str = ""
 
     def __post_init__(self) -> None:
         if self.width <= 0 or self.height <= 0:
