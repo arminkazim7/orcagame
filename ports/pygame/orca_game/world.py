@@ -1011,6 +1011,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_arctic_ice_shelf_level_fifteen()
     if number == 16:
         return _create_hadal_depths_level_sixteen()
+    if number == 17:
+        return _create_hadal_depths_level_seventeen()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
