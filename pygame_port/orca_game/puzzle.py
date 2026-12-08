@@ -444,3 +444,336 @@ class LevelThreePuzzle:
     def activate_seedshot_bud(self) -> bool:
         self.last_hint = "The reef hearts respond to interaction, not seedshots."
         return False
+
+
+# Sunken Ruins — Dive 1 (Forgotten Entrance)
+SUNKEN_RUINS_REQUIRED = (
+    ("forecourt-magnet", 1),
+    ("forecourt-iron-relic", 1),
+    ("forecourt-magnetic-cradle", True),
+    ("forecourt-mirror", 1),
+    ("gallery-mirror", 3),
+    ("court-mirror", 2),
+    ("forecourt-prism", True),
+    ("gallery-prism", True),
+    ("guardian-prism", True),
+)
+
+_FORECOURT_NORMALS = (
+    (1.0, 0.0),
+    (-0.089, 0.996),
+    (0.707, 0.707),
+    (0.707, -0.707),
+)
+_GALLERY_NORMALS = (
+    (1.0, 0.0),
+    (0.707, 0.707),
+    (0.707, -0.707),
+    (-0.089, 0.996),
+)
+_COURT_NORMALS = (
+    (1.0, 0.0),
+    (0.707, 0.707),
+    (-0.089, 0.996),
+    (0.707, -0.707),
+)
+_SENTINEL_NORMALS = (
+    (1.0, 0.0),
+    (math.sqrt(0.5), -math.sqrt(0.5)),
+    (0.0, 1.0),
+    (math.sqrt(0.5), math.sqrt(0.5)),
+)
+
+
+def _ray_circle_distance(
+    ox: float, oy: float, dx: float, dy: float,
+    cx: float, cy: float, radius: float, maximum: float,
+) -> float | None:
+    """Return the first positive ray/circle contact distance."""
+    vx, vy = cx - ox, cy - oy
+    projection = vx * dx + vy * dy
+    if projection < 0:
+        return None
+    perpendicular_sq = vx * vx + vy * vy - projection * projection
+    radius_sq = radius * radius
+    if perpendicular_sq > radius_sq:
+        return None
+    half_chord = math.sqrt(max(0.0, radius_sq - perpendicular_sq))
+    distance = projection - half_chord
+    if distance <= 1e-4:
+        distance = projection + half_chord
+    return distance if 1e-4 < distance <= maximum else None
+
+
+def _ray_rect_distance(
+    ox: float, oy: float, dx: float, dy: float,
+    rect: tuple[float, float, float, float], maximum: float,
+) -> float | None:
+    """Slab intersection for a ray against an axis-aligned rectangle."""
+    x, y, width, height = rect
+    low, high = 0.0, maximum
+    for origin, direction, minimum, maximum_edge in (
+        (ox, dx, x, x + width),
+        (oy, dy, y, y + height),
+    ):
+        if abs(direction) < 1e-9:
+            if origin < minimum or origin > maximum_edge:
+                return None
+            continue
+        first = (minimum - origin) / direction
+        second = (maximum_edge - origin) / direction
+        low = max(low, min(first, second))
+        high = min(high, max(first, second))
+        if high < low:
+            return None
+    return low if 1e-4 < low <= maximum else None
+
+
+class LevelFourPuzzle:
+    """Mirror, receiver and magnetic-relic puzzle for Sunken Ruins — Dive 1.
+
+    The three required lantern paths use the authored source positions, mirror
+    normals and receiver locations. The optional sentinel lamp and shield are
+    represented too; moving the shield exposes its vertical harmful beam.
+    """
+
+    interaction_radius = 112.0
+    max_bounces = 2
+
+    _MIRRORS = {
+        "forecourt-mirror": (760.0, 340.0, _FORECOURT_NORMALS),
+        "gallery-mirror": (2180.0, 340.0, _GALLERY_NORMALS),
+        "court-mirror": (3630.0, 340.0, _COURT_NORMALS),
+        "sentinel-deflector": (3650.0, 280.0, _SENTINEL_NORMALS),
+    }
+    _RECEIVERS = {
+        "forecourt-prism": (1450.0, 340.0, 28.0),
+        "gallery-prism": (2870.0, 340.0, 28.0),
+        "guardian-prism": (4320.0, 340.0, 28.0),
+        "sentinel-sensor": (3650.0, 430.0, 28.0),
+    }
+    _SOURCES = (
+        ("forecourt-lantern", 180.0, 235.0, 580.0, 105.0, 1800.0, "#ffcf82", False, 4.0),
+        ("gallery-lantern", 1600.0, 235.0, 580.0, 105.0, 1800.0, "#d9e8ff", False, 4.0),
+        ("court-lantern", 3050.0, 235.0, 580.0, 105.0, 1800.0, "#ffe4a3", False, 4.0),
+        ("statue-eye-beam", 3000.0, 150.0, 0.0, 1.0, 380.0, "#ff625d", True, 18.0),
+        ("sentinel-lamp", 3100.0, 280.0, 1.0, 0.0, 900.0, "#9feaff", False, 4.0),
+    )
+
+    def __init__(self) -> None:
+        self.states: dict[str, bool | int] = {
+            "forecourt-magnet": 0,
+            "forecourt-iron-relic": 0,
+            "forecourt-magnetic-cradle": False,
+            "forecourt-mirror": 0,
+            "gallery-mirror": 0,
+            "court-mirror": 0,
+            "forecourt-prism": False,
+            "gallery-prism": False,
+            "guardian-prism": False,
+            "sentinel-shield": 0,
+            "sentinel-deflector": 0,
+            "sentinel-sensor": False,
+        }
+        self.relic_x = 2050.0
+        self.shield_x = 3000.0
+        self.nearby: PuzzleDevice | None = None
+        self.last_hint = ""
+        self.beam_segments: list[dict[str, object]] = []
+        self.devices = self._make_devices()
+        self.update(0.0)
+
+    def _make_devices(self) -> tuple[PuzzleDevice, ...]:
+        return (
+            PuzzleDevice("forecourt-mirror", 760, 340, "Forecourt statue mirror"),
+            PuzzleDevice("gallery-mirror", 2180, 340, "Gallery mirror"),
+            PuzzleDevice("court-mirror", 3630, 340, "Guardian statue mirror"),
+            PuzzleDevice("forecourt-magnet", 1100, 230, "Switch the forecourt magnetic coil"),
+            PuzzleDevice("forecourt-iron-relic", self.relic_x, 420, "Guide the iron relic to the cradle"),
+            PuzzleDevice("forecourt-magnetic-cradle", 1650, 420, "Forecourt iron cradle"),
+            PuzzleDevice("forecourt-prism", 1450, 340, "Forecourt light receiver"),
+            PuzzleDevice("gallery-prism", 2870, 340, "Gallery light receiver"),
+            PuzzleDevice("guardian-prism", 4320, 340, "Guardian light receiver"),
+            PuzzleDevice("sentinel-shield", self.shield_x, 320, "Slide the iron shield"),
+            PuzzleDevice("sentinel-deflector", 3650, 280, "Aim the optional sentry deflector"),
+            PuzzleDevice("sentinel-sensor", 3650, 430, "Optional sentry sensor"),
+        )
+
+    @property
+    def completed(self) -> bool:
+        return all(self.states[key] == expected for key, expected in SUNKEN_RUINS_REQUIRED)
+
+    @property
+    def progress(self) -> tuple[int, int]:
+        complete = sum(self.states[key] == expected for key, expected in SUNKEN_RUINS_REQUIRED)
+        return complete, len(SUNKEN_RUINS_REQUIRED)
+
+    def update_currents(self, player: Player) -> None:
+        player.current_flow_x = 0.0
+        player.current_flow_y = 0.0
+        player.current_surf_multiplier = 1.0
+
+    def _interactive(self, device: PuzzleDevice) -> bool:
+        key = device.id
+        if key in self._RECEIVERS or key == "forecourt-magnetic-cradle":
+            return False
+        if key == "forecourt-magnet":
+            return self.states[key] != 1
+        if key == "forecourt-iron-relic":
+            return self.states[key] != 1
+        if key == "sentinel-shield":
+            return self.states[key] != 1
+        if key in ("forecourt-mirror", "gallery-mirror", "court-mirror"):
+            target = {"forecourt-mirror": 1, "gallery-mirror": 3, "court-mirror": 2}[key]
+            return self.states[key] != target
+        if key == "sentinel-deflector":
+            return self.states[key] != 1
+        return False
+
+    def nearest(self, player: Player) -> PuzzleDevice | None:
+        candidates = [device for device in self.devices if self._interactive(device)]
+        best: PuzzleDevice | None = None
+        best_distance = self.interaction_radius
+        for device in candidates:
+            distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
+            if distance <= best_distance:
+                best = device
+                best_distance = distance
+        self.nearby = best
+        return best
+
+    def interact(self, player: Player) -> str:
+        device = self.nearest(player)
+        if device is None:
+            self.last_hint = "Swim closer to a mirror, magnetic coil or movable relic."
+            return self.last_hint
+
+        key = device.id
+        if key == "forecourt-magnet":
+            self.states[key] = 1
+            self.last_hint = "The forecourt magnetic coil is attracting the iron relic."
+        elif key == "forecourt-iron-relic":
+            if self.states["forecourt-magnet"] != 1:
+                self.last_hint = "Switch on the forecourt magnetic coil before moving the iron relic."
+                return self.last_hint
+            self.relic_x = 1650.0
+            self.states[key] = 1
+            self.states["forecourt-magnetic-cradle"] = True
+            self.last_hint = "The iron relic is seated in the magnetic cradle."
+        elif key in ("forecourt-mirror", "gallery-mirror", "court-mirror"):
+            if key == "forecourt-mirror" and not self.states["forecourt-magnetic-cradle"]:
+                self.last_hint = "Use the magnetic coil to seat the iron relic in the forecourt cradle first."
+                return self.last_hint
+            self.states[key] = (int(self.states[key]) + 1) % 4
+            self.last_hint = f"{device.label} rotated to position {self.states[key]}."
+        elif key == "sentinel-shield":
+            self.shield_x = 3200.0
+            self.states[key] = 1
+            self.last_hint = "The iron shield has moved. The statue eye beam is exposed."
+        elif key == "sentinel-deflector":
+            self.states[key] = (int(self.states[key]) + 1) % 4
+            self.last_hint = f"Sentinel deflector aligned to position {self.states[key]}."
+
+        self.update(0.0)
+        return self.last_hint
+
+    def _trace_source(
+        self,
+        *,
+        source_id: str,
+        origin_x: float,
+        origin_y: float,
+        direction_x: float,
+        direction_y: float,
+        maximum: float,
+        colour: str,
+        harmful: bool,
+        width: float,
+    ) -> None:
+        length = math.hypot(direction_x, direction_y)
+        if length <= 1e-9 or maximum <= 0:
+            return
+        dx, dy = direction_x / length, direction_y / length
+        ox, oy = origin_x, origin_y
+        remaining = maximum
+        last_mirror: str | None = None
+
+        for _ in range(self.max_bounces + 1):
+            nearest: tuple[float, str, str] | None = None
+            for mirror_id, (mx, my, _normals) in self._MIRRORS.items():
+                if mirror_id == last_mirror:
+                    continue
+                distance = _ray_circle_distance(ox, oy, dx, dy, mx, my, 26.0, remaining)
+                if distance is not None and (nearest is None or distance < nearest[0]):
+                    nearest = (distance, "mirror", mirror_id)
+
+            for receiver_id, (rx, ry, radius) in self._RECEIVERS.items():
+                if self.states[receiver_id]:
+                    continue
+                distance = _ray_circle_distance(ox, oy, dx, dy, rx, ry, radius, remaining)
+                if distance is not None and (nearest is None or distance < nearest[0]):
+                    nearest = (distance, "receiver", receiver_id)
+
+            shield_y = 320.0
+            obstacle_distance = _ray_rect_distance(
+                ox, oy, dx, dy,
+                (self.shield_x, shield_y, 64.0, 48.0),
+                remaining,
+            )
+            if obstacle_distance is not None and (
+                nearest is None or obstacle_distance < nearest[0]
+            ):
+                nearest = (obstacle_distance, "obstacle", "sentinel-shield")
+
+            travel = nearest[0] if nearest else remaining
+            end_x, end_y = ox + dx * travel, oy + dy * travel
+            self.beam_segments.append({
+                "source": source_id,
+                "from": (ox, oy),
+                "to": (end_x, end_y),
+                "colour": colour,
+                "harmful": harmful,
+                "width": width,
+                "hit_type": nearest[1] if nearest else "range",
+                "hit_id": nearest[2] if nearest else None,
+            })
+            remaining -= travel
+
+            if nearest is None or nearest[1] in ("obstacle", "receiver"):
+                if nearest and nearest[1] == "receiver":
+                    self.states[nearest[2]] = True
+                break
+
+            mirror_id = nearest[2]
+            _mx, _my, normals = self._MIRRORS[mirror_id]
+            normal = normals[int(self.states[mirror_id]) % len(normals)]
+            nx, ny = normal
+            normal_length = math.hypot(nx, ny) or 1.0
+            nx, ny = nx / normal_length, ny / normal_length
+            dot = dx * nx + dy * ny
+            dx, dy = dx - 2 * dot * nx, dy - 2 * dot * ny
+            direction_length = math.hypot(dx, dy) or 1.0
+            dx, dy = dx / direction_length, dy / direction_length
+            ox, oy = end_x + dx * 0.05, end_y + dy * 0.05
+            remaining = max(0.0, remaining - 0.05)
+            last_mirror = mirror_id
+
+    def update(self, delta_time: float) -> None:
+        del delta_time
+        # Receiver state is derived from the beam graph; it is never latched.
+        for receiver_id in self._RECEIVERS:
+            self.states[receiver_id] = False
+        self.beam_segments = []
+        for source in self._SOURCES:
+            source_id, x, y, dx, dy, distance, colour, harmful, width = source
+            self._trace_source(
+                source_id=source_id,
+                origin_x=x,
+                origin_y=y,
+                direction_x=dx,
+                direction_y=dy,
+                maximum=distance,
+                colour=colour,
+                harmful=harmful,
+                width=width,
+            )
