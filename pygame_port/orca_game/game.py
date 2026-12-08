@@ -80,7 +80,7 @@ class Game:
         self._sync_puzzle_geometry()
 
     def select_character(self, character_type: str) -> None:
-        """Switch the practice player to an existing authored character sheet."""
+        """Switch the current player to an existing authored character sheet."""
         if character_type not in SUPPORTED_CHARACTERS:
             raise ValueError(f"Unknown character type: {character_type}")
         self.player.character_type = character_type
@@ -175,7 +175,12 @@ class Game:
             after = self.puzzle.progress
             self._set_message(message)
             if after != before and self.puzzle.completed:
-                self._set_message("The reef gate is awake. Swim to the exit.", 5.0)
+                message = (
+                    "The reef gate is awake. Swim to the exit."
+                    if self.world.number == 1
+                    else "The garden lantern is lit. Swim to the exit."
+                )
+                self._set_message(message, 5.0)
         self.interact_was_held = held
 
     def _update_shooting(self, dt: float) -> None:
@@ -384,10 +389,10 @@ class Game:
             return
         if not self.puzzle.completed:
             solved, total = self.puzzle.progress
-            self._set_message(f"The reef seal is closed. Awaken the devices first ({solved}/{total}).")
+            self._set_message(f"The route is still sealed. Complete the puzzle objectives ({solved}/{total}).")
             return
         self.level_complete = True
-        self._set_message("Coral Coast — Dive 1 complete.", 60.0)
+        self._set_message(f"{self.world.world_name} — Dive {self.world.number} complete.", 60.0)
 
     def stop(self) -> None:
         self.running = False
