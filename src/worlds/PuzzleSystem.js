@@ -616,6 +616,7 @@ export class PuzzleSystem {
     this.harmonyCallHistory = [];
     this.harmonyGates = [];
     this.nearby = null;
+    this.shadeDeviceIds = new Set();
     this.elapsedMs = 0;
     this.shootableTimers = new Map();
     this.growths = [];
@@ -671,6 +672,16 @@ export class PuzzleSystem {
     this.devices = (config?.devices ?? []).map(item => ({ ...item, revealMs: 0, pulseMs: 0 }));
     this.states = new Map(this.devices.map(item => [item.id, defaultDeviceState(item)]));
     this.deviceById = new Map(this.devices.map(item => [item.id, item]));
+    const shadeConfig = config?.shade;
+    const shadeDeviceIds = shadeConfig?.deviceIds ?? [];
+    if (shadeConfig != null && (!shadeConfig || typeof shadeConfig !== 'object' ||
+        !Array.isArray(shadeDeviceIds) || shadeDeviceIds.length > 12 ||
+        new Set(shadeDeviceIds).size !== shadeDeviceIds.length ||
+        shadeDeviceIds.some(id => typeof id !== 'string' || !this.deviceById.get(id)?.shadeInteractable ||
+          !['activate'].includes(this.deviceById.get(id).type)))) {
+      throw new TypeError('Invalid Norn shade interaction definition');
+    }
+    this.shadeDeviceIds = new Set(shadeDeviceIds);
     if (this.devices.some(item => item.shootable === true && (
       item.type !== 'activate' || item.pushable || item.external ||
       !Number.isFinite(item.shootRadius ?? 28) || (item.shootRadius ?? 28) < 12 || (item.shootRadius ?? 28) > 80 ||
@@ -989,6 +1000,7 @@ export class PuzzleSystem {
           (plate.acceptPushable != null && typeof plate.acceptPushable !== 'boolean') ||
           (plate.acceptEnemies != null && typeof plate.acceptEnemies !== 'boolean') ||
           (plate.acceptCreatures != null && typeof plate.acceptCreatures !== 'boolean') ||
+          (plate.acceptShade != null && typeof plate.acceptShade !== 'boolean') ||
           (plate.acceptedTags != null && (!Array.isArray(plate.acceptedTags) || plate.acceptedTags.some(tag => typeof tag !== 'string' || !tag))) ||
           (plate.holdMs != null && (!Number.isFinite(plate.holdMs) || plate.holdMs < 0 || plate.holdMs > 10000)) ||
           (plate.latch != null && typeof plate.latch !== 'boolean')) {
@@ -1674,6 +1686,10 @@ export class PuzzleSystem {
       return;
     }
     const previousState = this.states.get(item.id);
+    const actorIndex = actors.find(actor => actor?.player === player)?.index ?? 0;
+    this.events?.emit?.('puzzle.deviceInteracted', {
+      puzzleId: this.config.id, deviceId: item.id, playerIndex: actorIndex
+    });
     const order = this.config.sequence ?? [];
     if (order.includes(item.id)) {
       const expected = order[this.sequenceProgress];
@@ -1694,6 +1710,32 @@ export class PuzzleSystem {
     this.events?.emit?.('puzzle.deviceChanged', { puzzleId: this.config.id, deviceId: item.id, state: this.states.get(item.id) });
     if (this.states.get(item.id) === true && previousState !== true) this.#triggerPressureEmitters(item.id, actors);
     this.#refreshCompletion(true);
+  }
+
+  /** Apply only an authored, allowlisted activation recorded by a shade. */
+  interactFromShade(deviceId, actor, ownerIndex = 0) {
+    if (!this.config || this.completed || !this.shadeDeviceIds.has(deviceId) ||
+        !actor || ![actor.x, actor.y, actor.width, actor.height].every(Number.isFinite)) return false;
+    const item = this.deviceById.get(deviceId);
+    if (!item || item.shadeInteractable !== true || item.type !== 'activate' ||
+        item.pushable || item.external || this.states.get(deviceId) === true ||
+        this.#unmetRequirement(item) || (item.requiresSequence && this.sequenceProgress < (this.config.sequence?.length ?? 0))) {
+      return false;
+    }
+    const position = this.#position(item);
+    const radius = this.config.interactionRadius ?? 112;
+    const actorX = actor.x + actor.width / 2, actorY = actor.y + actor.height / 2;
+    if (Math.hypot(position.x - actorX, position.y - actorY) > radius) return false;
+    this.states.set(deviceId, true);
+    item.pulseMs = 1250;
+    this.events?.emit?.('puzzle.deviceChanged', {
+      puzzleId: this.config.id, deviceId, state: true, source: 'norns-shade', playerIndex: ownerIndex
+    });
+    this.events?.emit?.('puzzle.shadeInteracted', {
+      puzzleId: this.config.id, deviceId, playerIndex: ownerIndex
+    });
+    this.#refreshCompletion(true);
+    return true;
   }
 
   #insidePressureCone(emitter, target) {
@@ -2633,6 +2675,16 @@ export class PuzzleSystem {
           const enemyWidth = enemy.w ?? 30, enemyHeight = enemy.h ?? 24;
           if (enemy.x < left + width && enemy.x + enemyWidth > left &&
               enemy.y < top + height && enemy.y + enemyHeight > top) occupants.push(`enemy:${enemy.id}`);
+        }
+      }
+      if (plate.acceptShade) {
+        for (const actor of actors) {
+          const shade = actor?.shadeActor;
+          if (!shade || ![shade.x, shade.y, shade.width, shade.height].every(Number.isFinite)) continue;
+          if (shade.x < left + width && shade.x + shade.width > left &&
+              shade.y < top + height && shade.y + shade.height > top) {
+            occupants.push(`shade:${actor.ownerIndex ?? 0}`);
+          }
         }
       }
       if (plate.acceptCreatures) {
