@@ -11,6 +11,7 @@ from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
 from .enemy_sprites import EnemySpriteSheets
 from .sprites import CharacterSpriteSheets
+from .boss_sprites import BossSpriteSheets
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -26,6 +27,7 @@ class Renderer:
         self.small_font = pygame.font.Font(None, 20)
         self.character_sprites = CharacterSpriteSheets()
         self.enemy_sprites = EnemySpriteSheets()
+        self.boss_sprites = BossSpriteSheets()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
         rng = random.Random(21)
@@ -61,6 +63,7 @@ class Renderer:
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
+        self._draw_boss(screen, game)
         self._draw_player(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
@@ -205,7 +208,9 @@ class Renderer:
         rect = pygame.Rect(round(screen_x), round(screen_y), round(width), round(height))
         if rect.right < 0 or rect.left > self.width:
             return
-        open_gate = game.puzzle.completed
+        open_gate = game.puzzle.completed and (
+            not game.world.boss_id or game.bosses.defeated
+        )
         fill = (20, 109, 94) if open_gate else (35, 67, 87)
         trim = (159, 245, 220) if open_gate else (116, 161, 181)
         pygame.draw.rect(screen, fill, rect, border_radius=28)
@@ -225,8 +230,14 @@ class Renderer:
             "nursery-bud": (143, 226, 190),
             "reef-anemone": (208, 170, 255),
             "gate-bud": (255, 165, 143),
+            "tide-heart": (109, 220, 232),
+            "glow-heart": (255, 208, 126),
+            "deep-echo-shell": (191, 176, 255),
+            "root-heart": (149, 222, 160),
         }
         for device in game.puzzle.devices:
+            if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
+                continue
             active = game.puzzle.states[device.id]
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
@@ -262,23 +273,36 @@ class Renderer:
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:
             x, y = game.camera.world_to_screen(projectile.x, projectile.y)
-            pygame.draw.circle(screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3))
-            pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
+            pygame.draw.circle(
+                screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3)
+            )
+            pygame.draw.circle(
+                screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius)
+            )
 
-        # Different migrated encounter systems may own their own hostile bolts.
         for projectile in game.walkers.projectiles:
-                x, y = game.camera.world_to_screen(projectile.x, projectile.y)
-                colour = getattr(projectile, "colour", (255, 111, 111))
-                pygame.draw.circle(
-                    screen, colour,
-                    (round(x), round(y)),
-                    round(projectile.radius + 2),
-                )
-                pygame.draw.circle(
-                    screen, (245, 255, 255),
-                    (round(x - 1), round(y - 1)),
-                    max(1, round(projectile.radius * 0.45)),
-                )
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            colour = getattr(projectile, "colour", (255, 111, 111))
+            pygame.draw.circle(
+                screen, colour, (round(x), round(y)), round(projectile.radius + 2)
+            )
+            pygame.draw.circle(
+                screen, (245, 255, 255), (round(x - 1), round(y - 1)),
+                max(1, round(projectile.radius * 0.45)),
+            )
+
+        for projectile in game.bosses.projectiles:
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            pygame.draw.circle(
+                screen, projectile.colour,
+                (round(x), round(y)),
+                round(projectile.radius + 4),
+            )
+            pygame.draw.circle(
+                screen, (255, 249, 235),
+                (round(x - 1), round(y - 1)),
+                max(2, round(projectile.radius * 0.55)),
+            )
 
     def _draw_enemies(self, screen: pygame.Surface, game: Game) -> None:
         for enemy in game.walkers.living():
@@ -292,6 +316,50 @@ class Renderer:
             screen.blit(
                 warning,
                 (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
+            )
+
+    def _draw_boss(self, screen: pygame.Surface, game: Game) -> None:
+        boss = game.bosses.boss
+        if boss is None:
+            return
+
+        if not self.boss_sprites.draw(screen, boss, game.camera.x, game.camera.y):
+            warning = self.small_font.render(
+                f"{boss.id.upper()} SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
+            screen.blit(
+                warning,
+                (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 22)),
+            )
+
+        bar_width = 250
+        bar_height = 13
+        bar_x = self.width - bar_width - 24
+        bar_y = 56
+        pygame.draw.rect(
+            screen, (9, 34, 52),
+            pygame.Rect(bar_x - 8, bar_y - 19, bar_width + 16, 49),
+            border_radius=8,
+        )
+        label = self.small_font.render(
+            f"{boss.name}  ·  PHASE {boss.phase}",
+            True,
+            (250, 244, 224),
+        )
+        screen.blit(label, (bar_x, bar_y - 16))
+        pygame.draw.rect(
+            screen, (52, 70, 83),
+            pygame.Rect(bar_x, bar_y, bar_width, bar_height),
+            border_radius=6,
+        )
+        ratio = max(0.0, min(1.0, boss.health / boss.max_health))
+        if ratio > 0:
+            pygame.draw.rect(
+                screen, (232, 101, 82),
+                pygame.Rect(bar_x, bar_y, round(bar_width * ratio), bar_height),
+                border_radius=6,
             )
 
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
@@ -320,7 +388,7 @@ class Renderer:
             (225, 242, 229),
         )
         controls = self.small_font.render(
-            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   1-4: character   F1/F2: stage   ESC: quit",
+            "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit",
             True,
             (207, 236, 235),
         )
@@ -347,7 +415,15 @@ class Renderer:
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
-        title = self.font.render("CORAL COAST — DIVE 1 COMPLETE", True, (239, 255, 244))
-        sub = self.small_font.render(f"{game.world.world_name} — Dive {game.world.number} objective complete.", True, (191, 231, 221))
+        title = self.font.render(
+            f"{game.world.world_name.upper()} — DIVE {game.world.number} COMPLETE",
+            True,
+            (239, 255, 244),
+        )
+        sub = self.small_font.render(
+            f"{game.world.name if hasattr(game.world, 'name') else game.world.world_name} objective complete.",
+            True,
+            (191, 231, 221),
+        )
         screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2 - 22))
         screen.blit(sub, (self.width // 2 - sub.get_width() // 2, self.height // 2 + 12))
