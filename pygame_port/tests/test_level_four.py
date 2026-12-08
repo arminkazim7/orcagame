@@ -152,6 +152,9 @@ def test_sentinel_lamp_can_be_aimed_into_its_optional_sensor():
     assert puzzle.states["sentinel-sensor"] is True
 
 
-def test_campaign_level_five_remains_explicitly_unported():
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(5)
+def test_sunken_ruins_level_five_is_available_after_static_layout_port():
+    level = create_campaign_level(5)
+
+    assert level.id == "level-05"
+    assert level.world_id == "sunken-ruins"
+    assert level.name == "Sunken Ruins — Dive 2"
