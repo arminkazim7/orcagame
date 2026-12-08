@@ -128,7 +128,7 @@ def test_level_two_pearl_shell_cannot_move_until_crosscurrent_is_awake():
     puzzle.interact(player)
     assert puzzle.shell_position == 2
     assert puzzle.states["shell-plate"]
-    assert puzzle.progress == (2, 6)
+    assert puzzle.progress == (3, 6)
 
 
 def test_level_two_garden_lantern_requires_sequence_and_shell_plate():
