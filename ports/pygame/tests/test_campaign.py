@@ -154,11 +154,14 @@ def test_deep_sea_trench_level_eight_static_layout_matches_authored_source():
     assert (items["badge-8"].x, items["badge-8"].y) == (2255, 442)
 
 
-def test_level_eight_layout_does_not_claim_runtime_playability():
+def test_level_eight_is_available_to_the_runtime():
     from orca_game.game import Game
+    from orca_game.level_eight import LevelEightPuzzle
 
-    with pytest.raises(NotImplementedError, match="levels 1–7 only"):
-        Game(level_number=8)
+    game = Game(level_number=8)
+
+    assert game.world.number == 8
+    assert isinstance(game.puzzle, LevelEightPuzzle)
 
 
 def test_campaign_layout_import_stops_after_level_eight():
