@@ -134,7 +134,7 @@ From this directory:
 py -m pygbag .
 ~~~
 
-Open the local address reported by Pygbag (normally `http://localhost:8000`). All source sprite sheets used by this Python port are stored under `pygame_port/assets/`; no remote runtime asset requests are used. The first browser run may need to download the WebAssembly runtime.
+Open the local address reported by Pygbag (normally `http://localhost:8000`). All source sprite sheets used by this Python port are stored under `ports/pygame/assets/`; no remote runtime asset requests are used. The first browser run may need to download the WebAssembly runtime.
 
 References:
 - [Pygbag quick start and asset requirements](https://pygame-web.github.io/wiki/pygbag/)
