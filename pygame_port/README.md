@@ -4,27 +4,60 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build now has **five playable campaign stages** across the first two worlds. It remains an incremental port, not a feature-complete replacement.
+The Python build has **six playable campaign stages** across the first two worlds:
 
-- **Actual character art:** Orca, Raccoon, Octopus and Fox use their original classic SVG sprite sheets and animation rows. Press **1–4** to switch characters. The player renderer does not draw a procedural blob as a substitute.
-- **Regular enemies:** all 15 original enemy SVG sheets are packaged. The shared renderer selects their idle, move, telegraph, attack and hurt rows. Initial movement/attack implementations are present for all 15 types, but still need full source-parity verification.
-- **Boss art:** all seven original main-campaign guardian sheets, all seven empowered Echo guardian sheets and the Primordial Convergence sheet are packaged. The common loader uses their original six animation rows. The other six campaign guardians have combat definitions/patterns, but only Coral Warden is currently attached to a playable campaign stage; Echo rules and the Convergence combat remain outstanding.
-- **Core engine:** Pygame CE runtime, Pygbag-compatible async game loop, source buoyant swimming physics, water drag, current alignment, solid/one-way collision, 60 Hz simulation substeps and camera follow.
-- **Dive 1 — The Living Reef:** four reef walkers, six required coral devices, bubble-vent seal, currents, optional seedshot shelf, seedshots, power-ups, hazards, lives, checkpoint recovery and puzzle-gated exit.
-- **Dive 2 — Anemone Gardens:** four reef flyers, the required anemone sequence, two-stop pearl-shell route, pressure plate, lantern unlock and current field. The shell movement is currently a simplified two-step E interaction rather than full physical pushable-object simulation.
-- **Dive 3 — Heart of the Reef:** four required hearts, sonar reveal of the hidden echo shell, current field and the Coral Warden arena. After restoring all four hearts, pulse **Q** to expose the guardian's core for 2.2 seconds. Seedshots cannot damage the guardian while it is shielded. Defeating Coral Warden unlocks the exit after its defeat animation.
-- **Dive 4 — Forgotten Entrance:** restore the forecourt iron relic to its magnetic cradle, align three statue mirrors so their lantern beams reach the receivers, and optionally move the sentinel shield and aim its deflector. The exposed statue-eye beam damages the player.
-- **Dive 5 — Flooded Archives:** open the reservoir and west-current sluices, set the magnetic polarity to repel, guide the iron relic to its cradle, open the east waterwheel sluice, then move the archive weight through its two stops into the pressure cradle.
+| Shortcut | Stage | Main objective |
+|---|---|---|
+| F1 | Coral Coast — Dive 1 | Awaken the reef devices and open the reef gate |
+| F2 | Coral Coast — Dive 2 | Activate the anemones, move the pearl shell and light the garden lantern |
+| F3 | Coral Coast — Dive 3 | Restore the four reef hearts and defeat Coral Warden |
+| F4 | Sunken Ruins — Dive 1 | Seat the iron relic and align three mirror/receiver paths |
+| F5 | Sunken Ruins — Dive 2 | Open the sluices, route currents and power the archive lift |
+| F6 | Sunken Ruins — Dive 3 | Move the magnetic core between cradles, focus the prism and defeat Ruin Colossus |
 
-The Level 4 and Level 5 relic/weight interactions currently advance objects between authored positions on E presses. The source magnetic fields/current forces are represented as gates and player current zones, not yet as continuous physical forces on the objects.
+This remains an incremental port, not a feature-complete replacement.
 
-All character, enemy and main-guardian art is loaded from the original project SVG sprite sheets. If a sheet fails to rasterize, the renderer displays an explicit asset-load warning rather than drawing a generic replacement.
+### Original artwork
+
+- Orca, Raccoon, Octopus and Fox are rendered from the project's original classic SVG sprite sheets, using the authored animation rows. Press **1–4** to switch characters.
+- All 15 regular enemy SVG sheets are packaged and the renderer selects idle, move, telegraph, attack and hurt rows.
+- All seven main-campaign guardian sheets, seven empowered Echo sheets and the Primordial Convergence sheet are packaged. The currently playable guardians use their original sheets.
+- Player and enemy rendering does **not** substitute a procedural blob when artwork fails. The sprite loader reports the missing/failed asset instead.
+
+### Ported game systems
+
+- Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
+- The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
+- Solid and one-way platform collision, camera follow and level-boundary clamping.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and stage themes for campaign levels 1–6.
+- Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
+- Coral Warden and Ruin Colossus have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Coral Warden has a 2.2-second sonar weakness window; Ruin Colossus has a 1.8-second sonar weakness window.
+- Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
+- Level 5 includes reservoir and west-current sluices, three-state magnetic polarity, a gated iron relic/cradle, east waterwheel sluice, a two-step archive weight/pressure cradle and four current regions.
+- Level 6 includes the sanctuary weight/pressure plate, attractor and repeller controls, a magnetic core with west/east cradle stops, the observatory mirror/prism path, two pressure valves and two current regions.
+- Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
+
+### Known simplifications
+
+The Level 2 pearl shell, Level 4/5 iron relics and archive weight, and Level 6 magnetic core currently advance between authored stop positions when the player presses **E**. The puzzle prerequisites and state changes are implemented, but continuous object physics under magnetic fields/current forces are not yet ported.
+
+Level 6's badge is placed on its broad solid floor because the source Level 6 layout has no one-way platform from which the shared badge-placement rule can derive a position. This keeps the required campaign reward reachable.
 
 ## What is not ported yet
 
-The remaining 16 campaign levels (6–21), the other six campaign guardian stage integrations, all seven Echo guardian rule sets, the Convergence finale, the full optional routes in Level 2, advanced environmental/puzzle systems, local co-op, full progression/unlocks, validated save/load, full menus, palette customization and audio are still outstanding.
+- The remaining 15 regular campaign levels (levels 7–21) and their authored layout/puzzle/environment interactions.
+- Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
+- The other five campaign guardian stage integrations.
+- Seven empowered Echo boss rule engines and their encounters.
+- The Primordial Convergence finale.
+- Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, companions, acoustic memory, shades and Tide Trials).
+- Local two-player co-op.
+- Complete score/progression/unlock manager and campaign completion persistence.
+- Validated save/load and migration of the existing save format.
+- Full menus, character selection screen, world atlas, profile, recovery/victory screens, touch controls and accessibility.
+- Non-classic character palette variants and complete synthesized music/adaptive audio.
 
-The enemy AI and boss attack implementations have not yet been run through the committed pytest suite or compared in real gameplay against the JavaScript game. Treat them as implemented migration work that is awaiting verification, not as release-accepted behaviour.
+The new Python runtime and its tests have **not** yet been run in a real local Pygame installation. The game remains a migration branch and has not replaced the JavaScript release.
 
 ## Requirements
 
@@ -55,35 +88,28 @@ Controls:
 | Swim upward | W, Space or ↑ |
 | Swim downward | S or ↓ |
 | Interact with puzzle devices | E |
-| Pulse sonar / expose Coral Warden core | Q |
+| Pulse sonar / expose guardian weak point | Q |
 | Fire seedshots | F or X |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
-| Start Coral Coast — Dive 1 | F1 |
-| Start Coral Coast — Dive 2 | F2 |
-| Start Coral Coast — Dive 3 | F3 |
-| Start Sunken Ruins — Dive 1 | F4 |
-| Start Sunken Ruins — Dive 2 | F5 |
+| Coral Coast — Dive 1 | F1 |
+| Coral Coast — Dive 2 | F2 |
+| Coral Coast — Dive 3 | F3 |
+| Sunken Ruins — Dive 1 | F4 |
+| Sunken Ruins — Dive 2 | F5 |
+| Sunken Ruins — Dive 3 | F6 |
 | Quit | Esc |
 
-### Dive 1 — The Living Reef
+### Level 4 — Forgotten Entrance
 
-Awaken the outer coral bud first. Use E near the nearby coral devices to activate the six required devices. Shoot the optional seedshot bud after awakening the outer bud. Seedshots damage the reef walkers; it takes two hits to defeat one. You can also stomp a walker by swimming downward onto it. Swim to the right-hand exit after the six required coral devices are active.
+Switch on the forecourt magnetic coil, then guide the iron relic to its cradle. Rotate the forecourt, gallery and court mirrors to route each lantern beam into its matching prism. The statue-eye beam is harmful while the sentinel shield blocks it; E moves the shield away. The optional sentinel deflector can also be aligned to its sensor.
 
-### Dive 2 — Anemone Gardens
+### Level 5 — Flooded Archives
 
-Activate the three anemones in order: blue basin, crosscurrent, then hollow. Near the pearl shell, press E twice to move it through its two stops and seat it on the pressure plate. Then light the garden lantern with E. Seedshots and stomps defeat the four reef flyers.
+Open the reservoir sluice, then the west current valve. Set the archive magnetic polarity to repel (two E presses). Guide the iron relic to its magnetic cradle. This unlocks the east waterwheel sluice. Finally, press E twice near the stone weight to move it through the two stops into the archive pressure cradle.
 
-### Dive 3 — Heart of the Reef
+### Level 6 — Colossus Sanctuary
 
-Restore the Tide Heart and Glow Heart. Pulse Q to find the hidden echo shell, restore it, then restore the Root Heart. When all four hearts are active, enter the guardian arena. Coral Warden is shielded until a sonar pulse exposes its core; fire seedshots during the 2.2-second exposure window. The exit remains locked until the guardian's defeat animation has finished.
-
-### Dive 4 — Forgotten Entrance
-
-Use E to switch on the forecourt magnetic coil, then guide the iron relic to its cradle. Rotate the forecourt, gallery and court mirrors to route each lantern beam into its matching prism. The statue-eye beam is harmful while the sentinel shield blocks it; E moves the shield away. The optional sentinel deflector can also be aligned to its sensor.
-
-### Dive 5 — Flooded Archives
-
-Open the reservoir sluice, then the west current valve. Set the archive magnetic polarity to **repel** (two E presses). Guide the iron relic to its magnetic cradle. This unlocks the east waterwheel sluice. Finally, press E twice near the stone weight to move it through the two stops into the archive pressure cradle. Complete all eight required states and swim to the exit.
+Set the western coil to attract, then move the magnetic core into the western cradle. Set the eastern coil to repel (two E presses) and move the core into the eastern cradle. Rotate the observatory mirror twice to focus the lantern onto the Colossus prism. Open both pressure valves. When all eleven required states are complete, enter the guardian arena. Pulse **Q** to expose Ruin Colossus's rune core for 1.8 seconds, then fire seedshots while it is exposed.
 
 ## Run tests
 
@@ -93,7 +119,7 @@ From this directory:
 py -m pytest
 ~~~
 
-The tests cover pure simulation, authored geometry, puzzle logic, encounters and asset-sheet structure. The committed suite includes headless SDL tests that rasterize selected original SVG sprite sheets. Actual desktop display, full stage playtesting and browser acceptance remain separate verification steps.
+The tests cover simulation, authored geometry, puzzle logic, encounter rules and sprite-sheet structure. The committed suite includes headless SDL tests that rasterize selected original SVG sprite sheets. Actual desktop display, complete stage playtesting and browser acceptance are separate verification steps.
 
 ## Build and run in a browser
 
