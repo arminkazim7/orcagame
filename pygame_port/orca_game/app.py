@@ -32,6 +32,10 @@ async def main() -> None:
                 }
                 if event.key == pygame.K_ESCAPE:
                     game.stop()
+                elif event.key == pygame.K_F1:
+                    game = Game(level_number=1)
+                elif event.key == pygame.K_F2:
+                    game = Game(level_number=2)
                 elif event.key in character_keys:
                     game.select_character(character_keys[event.key])
                 else:
