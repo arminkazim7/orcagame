@@ -157,7 +157,9 @@ Restore the low, vault and crown aurora beacons in order. Align the prism wheel 
 ### Level 16 — Hadal Depths
 
 Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port currently models the core as an authored stop-to-stop interaction; continuous pressure-emitter impulses and full basin buoyancy are not yet simulated. 
-### Level 17 — Midnight Rift\n\nSwim across the midnight rift, sponge garden and vent chasm while avoiding the rift current, glass spikes and smoker blast. The JavaScript `puzzle-data.js` contains no Level 17 device puzzle, so this port deliberately does not reuse the Level 16 pressure-station objective or another level's puzzle. Reach the abyss gate to complete the course.
+### Level 17 — Midnight Rift
+
+Swim across the midnight rift, sponge garden and vent chasm while avoiding the rift current, glass spikes and smoker blast. The JavaScript `puzzle-data.js` contains no Level 17 device puzzle, so this port deliberately does not reuse the Level 16 pressure-station objective or another level's puzzle. Reach the abyss gate to complete the course.
 
 ## Run tests
 
