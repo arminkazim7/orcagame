@@ -1629,7 +1629,10 @@ export class PuzzleSystem {
     const pulses = this.acousticMemoryRecords.map(record => ({
       ...record, echoes: record.echoes.map(echo => ({ ...echo }))
     }));
-    this.acousticMemoryPlayback = { actorIndex, pulses, elapsedMs: 0, nextIndex: 0 };
+    this.acousticMemoryPlayback = {
+      actorIndex, pulses, elapsedMs: 0, nextIndex: 0,
+      nextPulseAtMs: 0, lastPulseAtMs: null
+    };
     this.acousticMemoryWaves.length = 0;
     this.events?.emit?.('puzzle.acousticMemoryPlaybackStarted', {
       puzzleId: this.config.id, memoryId: this.acousticMemoryConfig.id,
@@ -1652,8 +1655,7 @@ export class PuzzleSystem {
       .map(wave => ({ ...wave, remainingMs: wave.remainingMs - dt * 1000 }))
       .filter(wave => wave.remainingMs > 0);
     const interval = memory.replayIntervalMs ?? 650;
-    while (playback.nextIndex < playback.pulses.length &&
-        playback.elapsedMs >= playback.nextIndex * interval) {
+    if (playback.nextIndex < playback.pulses.length && playback.elapsedMs >= playback.nextPulseAtMs) {
       const pulseIndex = playback.nextIndex;
       const pulse = playback.pulses[pulseIndex];
       this.acousticMemoryWaves.push({
@@ -1673,10 +1675,13 @@ export class PuzzleSystem {
         playerIndex: pulse.playerIndex, originX: pulse.x, originY: pulse.y,
         range: pulse.range, echoCount: pulse.echoes.length
       });
+      playback.lastPulseAtMs = playback.elapsedMs;
+      playback.nextPulseAtMs = playback.elapsedMs + interval;
       playback.nextIndex += 1;
     }
-    const playbackDuration = Math.max(0, playback.pulses.length - 1) * interval + 1250;
-    if (playback.nextIndex >= playback.pulses.length && playback.elapsedMs >= playbackDuration) {
+    if (playback.nextIndex >= playback.pulses.length &&
+        Number.isFinite(playback.lastPulseAtMs) &&
+        playback.elapsedMs >= playback.lastPulseAtMs + 1250) {
       const solved = this.#evaluateAcousticMemory(playback.pulses);
       this.events?.emit?.('puzzle.acousticMemoryPlaybackCompleted', {
         puzzleId: this.config.id, memoryId: memory.id, solved,
