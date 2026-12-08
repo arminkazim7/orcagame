@@ -1409,7 +1409,7 @@ class Renderer:
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
         title = self.font.render(
-            (f"ECHO {game.bonus_stage} — {game.world.name.upper()} COMPLETE" if game.is_bonus else f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE"),
+            (f"ECHO {game.bonus_stage} — {game.world.world_name.upper()} COMPLETE" if game.is_bonus else f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE"),
             True,
             (239, 255, 244),
         )
