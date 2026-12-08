@@ -7,15 +7,15 @@ from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState
 from .models import Player
 from .physics import SwimPhysics
-from .world import PracticeWorld
+from .world import create_campaign_level
 
 
 class Game:
-    """Owns the practice world, player, simulation and camera."""
+    """Owns the migrated campaign slice, player simulation and camera."""
 
     def __init__(self) -> None:
-        self.world = PracticeWorld()
-        self.player = Player()
+        self.world = create_campaign_level(1)
+        self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.input = InputState()
         self.physics = SwimPhysics()
         self.camera = Camera(
