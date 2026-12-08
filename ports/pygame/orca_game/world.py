@@ -644,16 +644,16 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
     )
     spawns = (
         EnemySpawnPoint(800, 355, 1),
-        EnemySpawnPoint(1400, 270, 1),
+        EnemySpawnPoint(1430, 270, 1),
         EnemySpawnPoint(3300, 350, 3),
         EnemySpawnPoint(4500, 275, 3),
     )
     checkpoint_x, checkpoint_y = _checkpoint_position(2050, 420, platforms)
     collectibles = (
-        Collectible("sea-berry-11-1", "powerup", 670, 315, "sea-berry"),
-        Collectible("golden-krill-11-2", "powerup", 1940, 275, "golden-krill"),
-        Collectible("bubble-shell-11-3", "powerup", 3500, 345, "bubble-shell"),
-        Collectible("life-11-4", "life", 4020, 410),
+        Collectible("sea-berry-11-1", "powerup", 782, 442, "sea-berry"),
+        Collectible("golden-krill-11-2", "powerup", 1940, 442, "golden-krill"),
+        Collectible("bubble-shell-11-3", "powerup", 3500, 442, "bubble-shell"),
+        Collectible("life-11-4", "life", 4020, 442),
         Collectible("checkpoint-11-5", "checkpoint", checkpoint_x, checkpoint_y),
         Collectible("double-shot-11", "powerup", 2400, 444, "double-shot"),
         Collectible("badge-11", "badge", 2305, 442),
