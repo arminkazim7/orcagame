@@ -37,6 +37,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 5 includes reservoir and west-current sluices, three-state magnetic polarity, a gated iron relic/cradle, east waterwheel sluice, a two-step archive weight/pressure cradle and four current regions.
 - Level 6 includes the sanctuary weight/pressure plate, attractor and repeller controls, a magnetic core with west/east cradle stops, the observatory mirror/prism path, two pressure valves and two current regions.
 - Level 7 adds the authored Echo Caverns layout, three sonar-revealed beacons, a resonant crystal relay, and an optional acoustic-memory console. Q records up to four sonar origins inside the chamber; E at the console replays them, and sufficiently separated stone/hollow returns reveal a temporary optional cache.
+- Level 8's authored Deep Sea Trench static layout is ported as data (four floor segments, hazards, decorations, enemy spawns and pickups); its Vent Labyrinth puzzle/runtime is not implemented, so the level is not selectable or playable yet.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
@@ -47,7 +48,7 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 ## What is not ported yet
 
-- The remaining 14 regular campaign levels (levels 8–21) and their authored layout/puzzle/environment interactions.
+- Level 8's Vent Labyrinth puzzle/runtime (basalt baffles, crystal regulator, vent deflector, currents and sonar echo surfaces), then levels 9–21 and their authored layout/puzzle/environment interactions.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.

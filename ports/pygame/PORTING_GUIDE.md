@@ -12,7 +12,7 @@ Use these terms consistently:
 
 Do not use “stage” as a synonym for a world or level. Do not infer the number of worlds from the number of implemented Python levels. A level number is not a world number.
 
-The current Python slice implements levels 1–7: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and the first Deep Sea Trench level (level 7). Continue in campaign order and keep each level assigned to its owning world.
+The Python runtime currently plays levels 1–7: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and the first Deep Sea Trench level (level 7). Level 8's authored static layout data has since been ported, but its puzzle/runtime is not implemented and it is not playable. Continue in campaign order and keep each level assigned to its owning world.
 
 **Campaign catalogue reconciliation:** the current JavaScript `src/game-config.js` lists seven named world records and 21 regular campaign levels, while the confirmed product structure is eight worlds. Treat eight worlds as the product requirement. Before implementing world-atlas navigation, world unlock progression or final-world navigation, reconcile the missing eighth world with canonical design/source material. Do not invent its name, level range, guardian or unlock rule. Keep the discrepancy visible until resolved.
 
@@ -136,6 +136,6 @@ Acceptance has separate gates: **automated tests**, **desktop visual/play test**
 
 ## 9. Current baseline and next work
 
-At the time this guide was written, Python supports levels 1–7: Coral Coast 1–3, Sunken Ruins 4–6 and Deep Sea Trench 7 (Echo Caverns). Levels 8 onward are not available in the Python runtime. The port includes player movement, core combat, 15 regular enemy implementations, two guardian encounters, original character/enemy/guardian art and level-specific puzzle slices. Advanced environmental systems, progression/persistence, menus, local co-op and full source-parity tuning remain incomplete.
+At the time of this update, Python supports playable levels 1–7: Coral Coast 1–3, Sunken Ruins 4–6 and Deep Sea Trench 7 (Echo Caverns). Level 8 (Deep Sea Trench — Dive 2) has authored static layout data in Python, but its puzzle/runtime is not integrated and it is not playable. Levels 9–21 are not available in the Python runtime. The port includes player movement, core combat, 15 regular enemy implementations, two guardian encounters, original character/enemy/guardian art and level-specific puzzle slices. Advanced environmental systems, progression/persistence, menus, local co-op and full source-parity tuning remain incomplete.
 
 The next implementation unit should be the next unported level in campaign order, with its source data, puzzle rules and tests. Do not prioritize world-atlas or unlock UI until the campaign catalogue and eight-world metadata are reconciled.
