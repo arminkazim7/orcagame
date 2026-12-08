@@ -20,7 +20,11 @@ The Python build currently supports **playable levels 1–17 across six named wo
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
 | F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
 | F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |
-| F13 | Arctic Ice Shelf — Dive 1 (Frozen Labyrinth) | Route cyan and amber light to the frost receiver and surface at breathing holes |\n| F14 | Arctic Ice Shelf — Dive 2 (Drifting Ice Fields) | Moor three floes and open their crossing currents |\n| F15 | Arctic Ice Shelf — Dive 3 (Aurora Vault) | Restore the aurora beacons, prism route and Ice Leviathan encounter |\n| F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |\n| F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
+| F13 | Arctic Ice Shelf — Dive 1 (Frozen Labyrinth) | Route cyan and amber light to the frost receiver and surface at breathing holes |
+| F14 | Arctic Ice Shelf — Dive 2 (Drifting Ice Fields) | Moor three floes and open their crossing currents |
+| F15 | Arctic Ice Shelf — Dive 3 (Aurora Vault) | Restore the aurora beacons, prism route and Ice Leviathan encounter |
+| F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |
+| F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -121,7 +125,9 @@ Controls:
 | Kelp Forest — Level 12: Kelp Cathedral | F12 |
 | Arctic Ice Shelf — Level 13: Frozen Labyrinth | F13 |
 | Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
-| Arctic Ice Shelf — Level 15: Aurora Vault | F15 |\n| Hadal Depths — Level 16: Pressure Stations | F16 (where supported) |\n| Hadal Depths — Level 17: Midnight Rift | F17 (where supported) |
+| Arctic Ice Shelf — Level 15: Aurora Vault | F15 |
+| Hadal Depths — Level 16: Pressure Stations | F16 (where supported) |
+| Hadal Depths — Level 17: Midnight Rift | F17 (where supported) |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -150,7 +156,8 @@ Restore the low, vault and crown aurora beacons in order. Align the prism wheel 
 
 ### Level 16 — Hadal Depths
 
-Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port currently models the core as an authored stop-to-stop interaction; continuous pressure-emitter impulses and full basin buoyancy are not yet simulated. The core is advanced between its authored stops when interacted with, rather than by a continuous pressure-reactive rigid-body simulation.\n\n### Level 17 — Midnight Rift\n\nSwim across the midnight rift, sponge garden and vent chasm while avoiding the rift current, glass spikes and smoker blast. The JavaScript `puzzle-data.js` contains no Level 17 device puzzle, so this port deliberately does not reuse the Level 16 pressure-station objective or another level's puzzle. Reach the abyss gate to complete the course.
+Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port currently models the core as an authored stop-to-stop interaction; continuous pressure-emitter impulses and full basin buoyancy are not yet simulated. 
+### Level 17 — Midnight Rift\n\nSwim across the midnight rift, sponge garden and vent chasm while avoiding the rift current, glass spikes and smoker blast. The JavaScript `puzzle-data.js` contains no Level 17 device puzzle, so this port deliberately does not reuse the Level 16 pressure-station objective or another level's puzzle. Reach the abyss gate to complete the course.
 
 ## Run tests
 
