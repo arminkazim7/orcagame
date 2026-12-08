@@ -729,9 +729,61 @@ def _create_kelp_forest_level_twelve() -> CampaignLevel:
     )
 
 
+def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
+    """Static authored Arctic Ice Shelf level 13 layout from AUTHORED_LEVELS[12]."""
+    platforms = (
+        Platform(0, 480, 700, 80, False, "ice-shore"),
+        Platform(860, 480, 850, 80, False, "floe-one"),
+        Platform(1870, 480, 900, 80, False, "floe-two"),
+        Platform(2930, 480, 1870, 80, False, "shelf-end"),
+    )
+    hazards = (
+        Hazard("ice-spikes-a", "spikes", 590, 458, 90, 22),
+        Hazard("frost-vent", "vent", 1430, 420, 80, 60),
+        Hazard("ice-spikes-b", "spikes", 2730, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("iceberg", 230, 470, 1.4),
+        Decoration("snowflake", 1110, 220, 1.2),
+        Decoration("iceberg", 2380, 470, 1.5),
+        Decoration("seal", 3760, 430, 1.2),
+        Decoration("ice-arch", 680, 470, 1.3),
+        Decoration("glacier-spire", 1450, 470, 1.4),
+        Decoration("frozen-cave", 2380, 270, 1.3),
+        Decoration("ice-crystal", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(970, 250, 1),
+        EnemySpawnPoint(1880, 260, 2),
+        EnemySpawnPoint(3100, 340, 3),
+        EnemySpawnPoint(4300, 315, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-13-1", "powerup", 872, 442, "sea-berry"),
+        Collectible("golden-krill-13-2", "powerup", 1940, 442, "golden-krill"),
+        Collectible("bubble-shell-13-3", "powerup", 3450, 442, "bubble-shell"),
+        Collectible("life-13-4", "life", 3990, 442),
+        Collectible("checkpoint-13-5", "checkpoint", 2030, 465),
+        Collectible("badge-13", "badge", 2305, 442),
+    )
+    return CampaignLevel(
+        number=13, id="level-13", name="Arctic Ice Shelf — Dive 1",
+        world_id="arctic-ice-shelf", world_name="Arctic Ice Shelf",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#2b6f9c", "#bde0fe"),
+        theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
+               ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for campaign levels 1–12."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
+    """Return fresh authored layout data for campaign levels 1–13."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -755,6 +807,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_kelp_forest_level_eleven()
     if number == 12:
         return _create_kelp_forest_level_twelve()
+    if number == 13:
+        return _create_arctic_ice_shelf_level_thirteen()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
