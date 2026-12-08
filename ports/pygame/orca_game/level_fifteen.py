@@ -163,9 +163,6 @@ class LevelFifteenPuzzle:
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if self.states["vault-beacon"] and self.frost_bounds[0] <= player.center_x <= self.frost_bounds[0] + self.frost_bounds[2]:
-            if self.frost_bounds[1] <= player.center_y <= self.frost_bounds[1] + self.frost_bounds[3]:
-                player.current_flow_x = -24.0
 
     def update_environment(self, player: Player, delta_time: float) -> None:
         """Track exposure/recovery in the authored frost pocket; shared thermal damage is pending."""
