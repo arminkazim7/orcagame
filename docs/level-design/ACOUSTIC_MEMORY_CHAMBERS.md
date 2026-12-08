@@ -79,4 +79,4 @@ Run from the repository root:
 node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambers.test.mjs tests/integration/acoustic-memory-audio.test.mjs tests/worlds/PuzzleSystem.test.mjs tests/worlds/PuzzleLevels.test.mjs
 ```
 
-Then run the full project test, check and build gates, require green Actions for the exact PR head SHA, and complete the browser cases in `VERIFICATION_PLAN.md`. These checks have not yet been executed for this branch. In particular, reachability, visual readability, audio timing/mix, co-op replay, cancellation and save/restore still require browser acceptance.
+Then run the full project test, check and build gates locally, and complete the browser cases in `VERIFICATION_PLAN.md`. GitHub Actions are intentionally not part of this workflow. These checks have not yet been executed for this branch. In particular, reachability, visual readability, audio timing/mix, co-op replay, cancellation and save/restore still require browser acceptance.
