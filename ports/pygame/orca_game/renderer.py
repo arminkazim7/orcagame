@@ -695,7 +695,7 @@ class Renderer:
 
             if device.id == "shade-memory-plate":
                 px, py, pw, ph = SHADE_MEMORY_PLATE
-                plate = pygame.Rect(round(x - pw / 2), round(y - ph / 2), round(pw), round(ph))
+                plate = pygame.Rect(round(x), round(y), round(pw), round(ph))
                 pygame.draw.rect(screen, (26, 38, 70), plate.inflate(10, 8), border_radius=7)
                 pygame.draw.rect(screen, (206, 192, 255) if active else (117, 139, 173), plate, width=3, border_radius=6)
                 pygame.draw.arc(screen, (240, 233, 255), plate.inflate(-12, -8), math.pi, math.tau, 3)
@@ -1246,7 +1246,7 @@ class Renderer:
         )
         control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit"
         if game.world.number == 19:
-            control_text += "   R: record/stop shade   T: replay shade"
+            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  R record/stop  T replay  ESC quit"
         controls = self.small_font.render(control_text, True, (207, 236, 235))
         solved, total = game.puzzle.progress
         status = self.small_font.render(
