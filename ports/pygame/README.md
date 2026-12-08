@@ -4,9 +4,9 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build has **seven playable campaign stages** across the first three worlds:
+The Python build currently supports **levels 1–7 across the first three worlds**. A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
-| Shortcut | Stage | Main objective |
+| Shortcut | World — Level | Main objective |
 |---|---|---|
 | F1 | Coral Coast — Dive 1 | Awaken the reef devices and open the reef gate |
 | F2 | Coral Coast — Dive 2 | Activate the anemones, move the pearl shell and light the garden lantern |
@@ -30,7 +30,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and stage themes for campaign levels 1–7.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–7.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden and Ruin Colossus have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Coral Warden has a 2.2-second sonar weakness window; Ruin Colossus has a 1.8-second sonar weakness window.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -49,7 +49,7 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 - The remaining 14 regular campaign levels (levels 8–21) and their authored layout/puzzle/environment interactions.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
-- The other five campaign guardian stage integrations.
+- The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.
 - The Primordial Convergence finale.
 - Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, companions beyond the Level 7 chamber slice, shades and Tide Trials).
@@ -60,6 +60,10 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 - Non-classic character palette variants and complete synthesized music/adaptive audio.
 
 The new Python runtime and its tests have **not** yet been run in a real local Pygame installation. The game remains a migration branch and has not replaced the JavaScript release.
+
+## Porting guide
+
+See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workflow, campaign terminology, architecture map, implementation rules, asset guidance, test requirements and pull-request checklist.
 
 ## Requirements
 
@@ -93,13 +97,13 @@ Controls:
 | Pulse sonar / expose guardian weak point | Q |
 | Fire seedshots | F or X |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
-| Coral Coast — Dive 1 | F1 |
-| Coral Coast — Dive 2 | F2 |
-| Coral Coast — Dive 3 | F3 |
-| Sunken Ruins — Dive 1 | F4 |
-| Sunken Ruins — Dive 2 | F5 |
-| Sunken Ruins — Dive 3 | F6 |
-| Deep Sea Trench — Echo Caverns | F7 |
+| Coral Coast — Level 1 | F1 |
+| Coral Coast — Level 2 | F2 |
+| Coral Coast — Level 3 | F3 |
+| Sunken Ruins — Level 4 | F4 |
+| Sunken Ruins — Level 5 | F5 |
+| Sunken Ruins — Level 6 | F6 |
+| Deep Sea Trench — Level 7: Echo Caverns | F7 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -122,7 +126,7 @@ From this directory:
 py -m pytest
 ~~~
 
-The tests cover simulation, authored geometry, puzzle logic, encounter rules and sprite-sheet structure. The committed suite includes headless SDL tests that rasterize selected original SVG sprite sheets. Actual desktop display, complete stage playtesting and browser acceptance are separate verification steps.
+The tests cover simulation, authored geometry, puzzle logic, encounter rules and sprite-sheet structure. The committed suite includes headless SDL tests that rasterize selected original SVG sprite sheets. Actual desktop display, complete level playtesting and browser acceptance are separate verification steps.
 
 ## Build and run in a browser
 
