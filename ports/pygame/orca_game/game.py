@@ -104,14 +104,13 @@ class Game:
             if level_number == 9
             else "Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate. Hold E at a root anchor and release to launch."
             if level_number == 10
-            else "Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command the spore sprite to wake the central bloom. C whistles to call the glowfish; hold and release E at the spore anchor."
+            else "Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command the spore sprite to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor."
             if level_number == 11
             else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
         self.sonar_was_held = False
-        self.call_whistle_was_held = False
         self.shoot_cooldown = 0.0
         self.projectiles: list[Projectile] = []
         self.freeze_seconds = 0.0
@@ -163,7 +162,6 @@ class Game:
                 message = "All three root gates are open. Swim to the exit." if self.world.number == 10 else "The Mooncap Bloom is awake. Swim to the exit."
                 self._set_message(message, 5.0)
         if self.world.number == 11:
-            self.puzzle.update_school_follow(dt, self.player)
             self.puzzle.update_entities_current(dt)
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
@@ -195,7 +193,6 @@ class Game:
         self._update_shooting(dt)
         self._update_projectiles(dt)
         self._try_sonar()
-        self._try_call_whistle()
         self._try_interact()
         self._start_boss_if_ready()
         boss_events = self.bosses.update(
@@ -277,12 +274,6 @@ class Game:
         return self.walkers.spawn_minion(
             enemy_type, x, y, (arena_x + 8, arena_x + arena_width - 8)
         )
-
-    def _try_call_whistle(self) -> None:
-        held = self.input.is_down("call_whistle")
-        if held and not self.call_whistle_was_held and self.world.number == 11:
-            self._set_message(self.puzzle.call_whistle(self.player))
-        self.call_whistle_was_held = held
 
     def _try_interact(self) -> None:
         held = self.input.is_down("interact")
