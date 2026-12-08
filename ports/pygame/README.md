@@ -59,6 +59,8 @@ This remains an incremental port, not a feature-complete replacement.
 
 ### Known simplifications
 
+- Level 18's Hadal Sovereign station uses the authored 1.7-second sonar window and 3-second cooldown, but source `recovery` safe-state gating (minimum 500 ms) is not yet reproduced. Its two optical paths use authored beam segments, not a general-purpose ray tracer.
+
 The Level 2 pearl shell, Level 4/5 iron relics and archive weight, Level 6 magnetic core, and Level 9 resonant crystal currently advance between authored stop positions when the player presses **E**. The puzzle prerequisites and state changes are implemented, but continuous object physics under magnetic fields/current forces are not yet ported.
 
 Level 6's badge is placed on its broad solid floor because the source Level 6 layout has no one-way platform from which the shared badge-placement rule can derive a position. This keeps the required campaign reward reachable.
