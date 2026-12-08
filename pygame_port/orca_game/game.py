@@ -44,7 +44,8 @@ class Game:
             else LevelThreePuzzle() if level_number == 3
             else LevelFourPuzzle() if level_number == 4
             else LevelFivePuzzle() if level_number == 5
-            else LevelSixPuzzle()
+            else LevelSixPuzzle() if level_number == 6
+            else LevelSevenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -253,6 +254,8 @@ class Game:
                     else "The archive lift is powered. Swim to the exit."
                     if self.world.number == 5
                     else "The Colossus Sanctuary is powered. Swim to the guardian arena."
+                    if self.world.number == 6
+                    else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)
         self.interact_was_held = held
