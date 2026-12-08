@@ -2,10 +2,10 @@
 
 - Agent number and module: Python migration, slice 2 (original Orca sprites, Level 1 puzzle and basic gameplay).
 - Source files created/modified:
-  - `pygame_port/assets/characters/orca/sheet-classic.svg` (copied unchanged from the JavaScript asset).
-  - `pygame_port/orca_game/sprites.py`, `models.py`, `puzzle.py`, `game.py`, `renderer.py`.
-  - `pygame_port/tests/test_puzzle.py`, `test_gameplay.py`, `test_sprites.py`; expanded prior gameplay tests.
-  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+  - `ports/pygame/assets/characters/orca/sheet-classic.svg` (copied unchanged from the JavaScript asset).
+  - `ports/pygame/orca_game/sprites.py`, `models.py`, `puzzle.py`, `game.py`, `renderer.py`.
+  - `ports/pygame/tests/test_puzzle.py`, `test_gameplay.py`, `test_sprites.py`; expanded prior gameplay tests.
+  - `ports/pygame/README.md`, `ports/pygame/MIGRATION_STATUS.md`, root `README.md`.
 - Public API (exports, args, return values, events):
   - `OrcaSpriteSheet(path=SPRITE_PATH)` loads the original 4 × 7 Orca SVG sheet, extracts the 28 frames, and draws a state-appropriate frame. `draw(..., shooting=False)` selects the attack row while shooting.
   - `LevelOnePuzzle` owns the six required Level 1 device states, prerequisite checks, four current fields and the optional temporary seedshot bud.
@@ -15,18 +15,18 @@
   - Python 3.10+ and pygame-ce 2.5.8+ for the game.
   - pytest for automated tests; pygbag for browser packaging.
   - Pygame renderer and SVG loader are separate from pure simulation and data modules where practical.
-  - The sprite asset is stored inside `pygame_port/assets/` so Pygbag includes it in the application package.
+  - The sprite asset is stored inside `ports/pygame/assets/` so Pygbag includes it in the application package.
 - State fields read:
   - Player coordinates, dimensions, velocities, facing, current flow and surf multiplier; shield/power-up state; held input actions; authored platform, hazard, decoration, device and collectible definitions.
 - State fields this module may mutate:
   - Player movement and animation selection; current field force; projectiles; power-up and protection state; lives, deaths, collected IDs, badge set, checkpoint, puzzle states, active platform list, level completion and status text.
 - Setup and usage instructions:
-  - From `pygame_port/`: `py -m pip install -e ".[test,web]"`
+  - From `ports/pygame/`: `py -m pip install -e ".[test,web]"`
   - Desktop: `py main.py`
   - Tests: `py -m pytest`
   - Browser: `py -m pygbag .`
 - Test command:
-  - `py -m pytest` from `pygame_port/`.
+  - `py -m pytest` from `ports/pygame/`.
 - Tests actually executed:
   - No new tests in this slice have been run directly from the branch. Tests for the sprite sheet, puzzle logic, pickups, hazards, checkpoint recovery and exit gating were added but remain unverified in a local installation.
   - The earlier first-slice 20-check temporary harness result does not cover this slice and must not be used as evidence for it.
@@ -45,7 +45,7 @@
   - SVG rasterization depends on the SDL_image/NanoSVG support included with the installed pygame-ce build. The renderer shows an explicit warning if the sprite cannot be loaded; it does not draw a placeholder Orca.
   - Desktop and WebAssembly performance, visual sizing, sprite cropping and gameplay tuning all require playtesting.
 - Integration notes and initialization order:
-  - All new work remains under `pygame_port/`; the original JavaScript game under `src/` is unchanged.
+  - All new work remains under `ports/pygame/`; the original JavaScript game under `src/` is unchanged.
   - Pygbag's documented requirements are an `async def main()` loop and `await asyncio.sleep(0)` during each frame; implemented in `orca_game/app.py`.
-  - Pygbag requires assets to live inside the game project folder; the Orca SVG has been copied to `pygame_port/assets/characters/orca/`.
+  - Pygbag requires assets to live inside the game project folder; the Orca SVG has been copied to `ports/pygame/assets/characters/orca/`.
   - Individual campaign levels use 4,800 world units; the global 24,000-unit physics bound is not a single level's playable width.
