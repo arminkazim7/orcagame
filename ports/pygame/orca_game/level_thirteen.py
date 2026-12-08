@@ -23,11 +23,11 @@ LEVEL_THIRTEEN_REQUIRED = (
 )
 
 BREATH_HOLES = (
-    (290.0, 70.0, 190.0, 180.0),
-    (1320.0, 70.0, 190.0, 180.0),
-    (2390.0, 70.0, 190.0, 180.0),
-    (3500.0, 70.0, 190.0, 180.0),
-    (4280.0, 70.0, 190.0, 180.0),
+    (385.0, 70.0, 190.0, 180.0),
+    (1415.0, 70.0, 190.0, 180.0),
+    (2485.0, 70.0, 190.0, 180.0),
+    (3595.0, 70.0, 190.0, 180.0),
+    (4375.0, 70.0, 190.0, 180.0),
 )
 
 @dataclass(frozen=True, slots=True)
@@ -73,10 +73,10 @@ class LevelThirteenPuzzle:
             PuzzleDevice("blue-mirror", 2130, 335, "Blue cavern mirror"),
             PuzzleDevice("hidden-frost-receiver", 2820, 330, "Hidden frost receiver", hidden=True),
             PuzzleDevice("aurora-mirror", 3980, 335, "Aurora mirror"),
-            PuzzleDevice("shore-prism", 2100, 220, "Cyan shore prism", hidden=True),
-            PuzzleDevice("shore-ice-prism", 2100, 460, "Amber shore prism", hidden=True),
-            PuzzleDevice("frost-prism", 2920, 335, "Frost prism", hidden=True),
-            PuzzleDevice("aurora-prism", 4500, 335, "Aurora prism", hidden=True),
+            PuzzleDevice("shore-prism", 2100, 220, "Cyan shore prism"),
+            PuzzleDevice("shore-ice-prism", 2100, 460, "Amber shore prism"),
+            PuzzleDevice("frost-prism", 2920, 335, "Frost prism"),
+            PuzzleDevice("aurora-prism", 4500, 335, "Aurora prism"),
         )
         self.revealed: set[str] = set()
         self.nearby: PuzzleDevice | None = None
