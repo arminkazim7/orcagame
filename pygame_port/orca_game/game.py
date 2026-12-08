@@ -1,4 +1,4 @@
-"""Pygame application state, gameplay and first migrated campaign level."""
+"""Pygame application state and gameplay for the migrated campaign stages."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def _overlaps(
 
 
 class Game:
-    """Owns the migrated campaign slice, gameplay state, simulation and camera."""
+    """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
         if level_number not in (1, 2, 3, 4, 5):
