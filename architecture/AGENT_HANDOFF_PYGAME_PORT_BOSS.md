@@ -1,0 +1,32 @@
+# Python/Pygame Port — Coral Warden and Guardian Art Handoff
+
+- Branch: `feature/pygame-port`.
+- Scope: Coral Coast Dive 3 puzzle, Coral Warden campaign encounter, guardian sprite assets and timed sonar weak-point.
+- Source files changed:
+  - `pygame_port/orca_game/puzzle.py`: Level 3 four-heart puzzle, sonar reveal and timed guardian vulnerability.
+  - `pygame_port/orca_game/bosses.py`: seven campaign guardian definitions, phase health, five attack families, projectile damage and defeat lifecycle.
+  - `pygame_port/orca_game/boss_sprites.py`: lazy loader and state-local animation timing for guardian sprites; manifest includes seven main bosses, seven empowered Echo guardians and Convergence.
+  - `pygame_port/orca_game/game.py`: Level 3 puzzle, Coral Warden spawn, damage gating, defeat/exit progression.
+  - `pygame_port/orca_game/renderer.py`: original guardian sprite, health/phase bar, shielded/exposed HUD message and boss projectile drawing.
+  - `pygame_port/orca_game/app.py`: F3 starts Coral Coast Dive 3.
+  - Original boss sheets in `pygame_port/assets/bosses/`: 7 campaign bosses + 7 Echo bosses + Primordial Convergence.
+  - Level 3 and boss regression tests under `pygame_port/tests/`.
+  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+- Source behaviour retained:
+  - Level 3 devices/coordinates: Tide Heart (820,260), Glow Heart (2250,390), hidden Deep Echo Shell (3200,340), Root Heart (3650,265); hidden shell requires the Tide and Glow Hearts; Root Heart requires the shell.
+  - Sonar radius 800; after puzzle completion a sonar pulse opens the Coral Warden core for 2200 ms.
+  - Coral Warden: 96 × 92, 32 easy HP, 64 hard HP, walk speed 40, 2.2 s normal attack interval, fire-lob projectiles with source colour/damage/gravity/speed.
+  - Boss defeat animation is 1.4 seconds; exit remains locked until the defeat event has been emitted after that interval.
+  - The shared boss system contains initial implementations for all seven main guardian patterns and easy/hard health tuning.
+- Verification:
+  - Regression tests have been added for the four-heart sequence, sonar reveal, window duration, blocked/exposed damage, all seven boss definitions/pattern families, guardian art structure and actual Coral Warden SVG rasterization.
+  - The committed tests have **not** been run from this branch in the current environment. pygame-ce is unavailable in this execution environment; actual SVG rasterization, desktop display and Pygbag browser execution remain unverified.
+  - No GitHub Actions workflow was triggered.
+- Not implemented:
+  - Only Coral Warden is attached to a playable stage.
+  - The other six campaign guardians' stage integration, seven Echo boss rule engines, Convergence multi-phase finale, other 18 campaign levels, co-op, save/load, full UI/audio remain.
+- Run locally from `pygame_port/`:
+  - `py -m pip install -e ".[test,web]"`
+  - `py -m pytest`
+  - `py main.py` (F3 starts Dive 3)
+  - `py -m pygbag .`

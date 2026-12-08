@@ -1,0 +1,24 @@
+# Sound Radar Integration Handoff
+
+- Agent number and module: Cross-cutting F-03 Sound Radar integration (audio, UI and runtime event path)
+- Source files created/modified:
+  - Created `tests/integration/sound-radar.test.mjs`
+  - Updated `docs/FEATURE_BACKLOG.md`
+  - Updated `docs/AUDIO_API.md`
+  - Updated `architecture/INTEGRATION_STATUS.md`
+  - Updated `project/ACCEPTANCE_CHECKLIST.md`
+- Public API (exports, args, return values, events): No public API changes. The test drives the existing `createGameRuntime()` and `puzzle.sonarTarget` event.
+- Dependencies and expected interfaces: Existing AudioManager, EventBus, UIManager and world sonar target payload.
+- State fields read: `settings.soundRadarEnabled`, `settings.sonarCaptionsEnabled`, AudioManager sound-enabled state.
+- State fields this module may mutate: Tests only toggle the existing in-memory settings and audio mute flag; no persistent schema change.
+- Setup and usage instructions: Run the focused test from repository root with `node --experimental-default-type=module --test tests/integration/sound-radar.test.mjs`.
+- Test command: Focused integration test, then `npm test`, `npm run check`, and `npm run build` from `src/`.
+- Tests actually executed: None in this environment. The GitHub repository was accessed through the repository connector; there is no checked-out working tree available for running Node or browser tests.
+- Passed / failed / not run: Not run. No claim of passing.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented): Sound Radar runtime already merged in PRs #51–#53. This change adds deterministic composition-root regression coverage for left/right stereo pan and independent radar/caption/effects-mute settings; test is authored but unexecuted. Manual browser acceptance remains outstanding.
+- Known issues and limitations:
+  - Real browser audio unlock and stereo direction have not been listened to.
+  - Levels 7–9 have not been played through with headphones/speakers, Sound Radar disabled, captions-only, or sound effects muted.
+  - Co-op sonar from both player positions and colour-independent visual accessibility still need browser acceptance.
+  - GitHub Actions status for the current main commit was not reported by the repository workflow endpoint.
+- Integration notes and initialization order: No runtime wiring changed. The new test injects a deterministic Web Audio stub before constructing `createGameRuntime()`, then emits the existing `puzzle.sonarTarget` event through the shared bus. Save schema remains unchanged.

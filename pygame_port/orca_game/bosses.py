@@ -1,0 +1,464 @@
+"""Campaign guardian encounters ported from src/enemies/bosses.js."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from collections.abc import Callable, Iterable
+
+from .models import Player, Projectile
+
+
+@dataclass(frozen=True, slots=True)
+class BossDefinition:
+    id: str
+    name: str
+    world: int
+    width: float
+    height: float
+    easy_health: int
+    walk_speed: float
+    attack_interval: float
+    pattern: str
+    projectile_colour: tuple[int, int, int]
+    projectile_damage: int
+    projectile_gravity: float
+    projectile_speed: float
+
+
+BOSS_DEFINITIONS = {
+    "coral-warden": BossDefinition(
+        "coral-warden", "Coral Warden", 1, 96, 92, 32, 40, 2.2,
+        "fire-lob", (255, 112, 67), 2, 900, 260,
+    ),
+    "ruin-colossus": BossDefinition(
+        "ruin-colossus", "Ruin Colossus", 2, 84, 100, 42, 30, 2.6,
+        "ice-spread", (159, 216, 255), 1, 0, 320,
+    ),
+    "abyss-emperor": BossDefinition(
+        "abyss-emperor", "Abyss Emperor", 3, 110, 54, 52, 55, 3.0,
+        "dash-charge", (255, 245, 157), 1, 300, 340,
+    ),
+    "kelp-guardian": BossDefinition(
+        "kelp-guardian", "Kelp Guardian", 4, 90, 104, 62, 35, 2.4,
+        "radial-summon", (187, 143, 206), 1, 0, 240,
+    ),
+    "ice-leviathan": BossDefinition(
+        "ice-leviathan", "Ice Leviathan", 5, 100, 110, 76, 45, 2.0,
+        "teleport-barrage", (195, 155, 211), 2, 0, 280,
+    ),
+    "hadal-sovereign": BossDefinition(
+        "hadal-sovereign", "Hadal Sovereign", 6, 116, 62, 88, 52, 1.9,
+        "dash-charge", (101, 240, 223), 2, 150, 360,
+    ),
+    "frost-jotunn": BossDefinition(
+        "frost-jotunn", "Frost Jötunn", 7, 108, 116, 96, 28, 2.1,
+        "ice-spread", (199, 241, 255), 2, 0, 350,
+    ),
+}
+
+BOSS_DEFEAT_DURATION = 1.4
+HARD_HEALTH_MULTIPLIER = 2
+
+
+@dataclass(slots=True)
+class BossProjectile:
+    x: float
+    y: float
+    vx: float
+    vy: float
+    damage: int
+    gravity: float
+    colour: tuple[int, int, int]
+    radius: float = 7.0
+    ttl: float = 5.0
+    alive: bool = True
+
+
+@dataclass(slots=True)
+class Boss:
+    definition: BossDefinition
+    arena: tuple[float, float, float, float]
+    difficulty: str
+    x: float
+    y: float
+    health: int
+    max_health: int
+    attack_timer: float
+    direction: int = -1
+    vx: float = 0.0
+    phase: int = 1
+    attack_count: int = 0
+    dash_state: dict[str, float | str | bool] | None = None
+    hit_flash: float = 0.0
+    animation_time: float = 0.0
+    defeated: bool = False
+    defeat_timer: float = 0.0
+    defeat_event_sent: bool = False
+    minions_spawned: int = 0
+    id: str = ""
+
+    def __post_init__(self) -> None:
+        self.id = self.definition.id
+
+    @property
+    def name(self) -> str:
+        return self.definition.name
+
+    @property
+    def w(self) -> float:
+        return self.definition.width
+
+    @property
+    def h(self) -> float:
+        return self.definition.height
+
+    @property
+    def dir(self) -> int:
+        return self.direction
+
+    @property
+    def center_x(self) -> float:
+        return self.x + self.w / 2
+
+    @property
+    def center_y(self) -> float:
+        return self.y + self.h / 2
+
+
+def _overlaps(
+    ax: float, ay: float, aw: float, ah: float,
+    bx: float, by: float, bw: float, bh: float,
+) -> bool:
+    return ax < bx + bw and ax + aw > bx and ay < by + bh and ay + ah > by
+
+
+def _unit_sign(value: float) -> int:
+    return 1 if value >= 0 else -1
+
+
+class BossSystem:
+    """One active campaign boss, plus its projectiles and defeat lifecycle."""
+
+    def __init__(self) -> None:
+        self.boss: Boss | None = None
+        self.projectiles: list[BossProjectile] = []
+        self.last_defeated_id: str | None = None
+
+    def spawn(
+        self,
+        boss_id: str,
+        difficulty: str,
+        arena: tuple[float, float, float, float],
+    ) -> Boss:
+        if difficulty not in ("easy", "hard"):
+            raise ValueError(f"Unknown difficulty: {difficulty}")
+        definition = BOSS_DEFINITIONS.get(boss_id)
+        if definition is None:
+            raise ValueError(f"Unknown campaign boss ID: {boss_id}")
+        if len(arena) != 4 or arena[2] <= definition.width or arena[3] <= 0:
+            raise ValueError("Boss arena must have positive dimensions larger than the boss")
+
+        max_health = definition.easy_health * (2 if difficulty == "hard" else 1)
+        x, y, width, height = arena
+        boss = Boss(
+            definition=definition,
+            arena=arena,
+            difficulty=difficulty,
+            x=x + width / 2 - definition.width / 2,
+            y=y - definition.height,
+            health=max_health,
+            max_health=max_health,
+            attack_timer=definition.attack_interval * 0.6,
+        )
+        self.boss = boss
+        self.projectiles.clear()
+        self.last_defeated_id = None
+        return boss
+
+    @property
+    def defeated(self) -> bool:
+        return bool(self.boss and self.boss.defeated and self.boss.defeat_event_sent)
+
+    def damage(self, amount: int, *, source: str = "player-projectile") -> bool:
+        """Apply integer damage; return true only when the hit begins the defeat animation."""
+        boss = self.boss
+        if boss is None or boss.defeated:
+            return False
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+            raise ValueError("Boss damage must be a positive integer")
+
+        boss.health = max(0, boss.health - amount)
+        boss.hit_flash = 0.12
+        if boss.health <= boss.max_health / 2:
+            boss.phase = 2
+        if boss.health == 0:
+            boss.defeated = True
+            boss.defeat_timer = BOSS_DEFEAT_DURATION
+            boss.vx = 0.0
+            boss.dash_state = None
+            self.last_defeated_id = boss.id
+            return True
+        return False
+
+    def update(
+        self,
+        delta_time: float,
+        player: Player,
+        player_projectiles: Iterable[Projectile] = (),
+        *,
+        world_width: float = 4_800,
+        world_height: float = 840,
+        spawn_minion: Callable[[str, float, float], object] | None = None,
+        boss_vulnerable: bool = True,
+    ) -> list[tuple[str, Boss]]:
+        """Advance the boss and projectiles; return projectile-hit/defeat events."""
+        boss = self.boss
+        if boss is None:
+            return []
+
+        dt = min(max(float(delta_time), 0.0), 1 / 30)
+        events: list[tuple[str, Boss]] = []
+        boss.animation_time += dt
+        boss.hit_flash = max(0.0, boss.hit_flash - dt)
+
+        if boss.defeated:
+            boss.defeat_timer -= dt
+            boss.y += 30 * dt
+            boss.x += math.sin(boss.defeat_timer * 40) * 2
+            if boss.defeat_timer <= 0 and not boss.defeat_event_sent:
+                boss.defeat_event_sent = True
+                events.append(("defeated", boss))
+            self._update_projectiles(dt, player, world_width, world_height, events)
+            return events
+
+        self._move_boss(boss, dt)
+        self._run_pattern(boss, dt, player, spawn_minion)
+
+        for projectile in player_projectiles:
+            if not projectile.alive:
+                continue
+            if _overlaps(
+                boss.x, boss.y, boss.w, boss.h,
+                projectile.x - projectile.radius, projectile.y - projectile.radius,
+                projectile.radius * 2, projectile.radius * 2,
+            ):
+                projectile.alive = False
+                # Source PuzzleSystem shields the guardian until a sonar pulse exposes its core.
+                if boss_vulnerable and self.damage(max(1, int(getattr(projectile, "damage", 1)))):
+                    events.append(("defeating", boss))
+
+        self._update_projectiles(dt, player, world_width, world_height, events)
+        return events
+
+    def _move_boss(self, boss: Boss, dt: float) -> None:
+        arena_x, _, arena_width, _ = boss.arena
+        if boss.dash_state is None:
+            boss.x += boss.definition.walk_speed * boss.direction * dt
+            if boss.x <= arena_x + 8:
+                boss.x = arena_x + 8
+                boss.direction = 1
+            if boss.x + boss.w >= arena_x + arena_width - 8:
+                boss.x = arena_x + arena_width - boss.w - 8
+                boss.direction = -1
+            return
+
+        phase = boss.dash_state.get("phase")
+        timer = float(boss.dash_state.get("timer", 0.0)) - dt
+        boss.dash_state["timer"] = timer
+        if phase == "dashing":
+            boss.x += boss.vx * dt
+            boss.x = max(
+                arena_x + 8,
+                min(boss.x, arena_x + arena_width - boss.w - 8),
+            )
+            if timer <= 0:
+                boss.vx = 0.0
+                boss.dash_state = None
+        elif phase == "telegraph" and boss.dash_state.get("auto") and timer <= 0:
+            boss.dash_state = {"phase": "dashing", "timer": 0.45}
+
+    def _fire(
+        self,
+        boss: Boss,
+        x: float,
+        y: float,
+        vx: float,
+        vy: float,
+        *,
+        damage: int | None = None,
+        gravity: float | None = None,
+        colour: tuple[int, int, int] | None = None,
+        radius: float = 7.0,
+        ttl: float = 5.0,
+    ) -> None:
+        definition = boss.definition
+        self.projectiles.append(
+            BossProjectile(
+                x=x,
+                y=y,
+                vx=vx,
+                vy=vy,
+                damage=definition.projectile_damage if damage is None else damage,
+                gravity=definition.projectile_gravity if gravity is None else gravity,
+                colour=definition.projectile_colour if colour is None else colour,
+                radius=radius,
+                ttl=ttl,
+            )
+        )
+
+    def _run_pattern(
+        self,
+        boss: Boss,
+        dt: float,
+        player: Player,
+        spawn_minion: Callable[[str, float, float], object] | None,
+    ) -> None:
+        scale = 0.65 if boss.phase == 2 else 1.0
+        boss.attack_timer -= dt
+        if boss.attack_timer > 0:
+            return
+        boss.attack_timer = boss.definition.attack_interval * scale
+
+        px, py = player.center_x, player.center_y
+        cx, cy = boss.center_x, boss.center_y
+        definition = boss.definition
+        pattern = definition.pattern
+
+        if pattern == "fire-lob":
+            count = 3 if boss.phase == 2 else 2
+            for index in range(count):
+                dx = px - cx + (index - 1) * 40
+                dy = py - cy
+                self._fire(
+                    boss, cx, boss.y,
+                    dx * 0.6,
+                    -abs(dy) * 0.5 - 140,
+                    radius=7,
+                    ttl=6,
+                )
+
+        elif pattern == "ice-spread":
+            base_angle = math.atan2(py - cy, px - cx)
+            for index in range(-2, 3):
+                angle = base_angle + index * 0.22
+                self._fire(
+                    boss, cx, cy,
+                    math.cos(angle) * definition.projectile_speed,
+                    math.sin(angle) * definition.projectile_speed,
+                    gravity=0,
+                    ttl=5,
+                )
+
+        elif pattern == "dash-charge":
+            if boss.dash_state is None:
+                self._fire(
+                    boss, cx, cy,
+                    _unit_sign(px - cx) * definition.projectile_speed,
+                    0,
+                    ttl=5,
+                )
+                boss.dash_state = {"phase": "telegraph", "timer": 0.5}
+            elif boss.dash_state.get("phase") == "telegraph":
+                boss.vx = _unit_sign(px - cx) * 420
+                boss.dash_state = {"phase": "dashing", "timer": 0.7}
+                self._fire(
+                    boss,
+                    cx,
+                    boss.y + boss.h,
+                    0,
+                    definition.projectile_speed * 0.5,
+                    damage=1,
+                    ttl=4,
+                )
+            else:
+                boss.vx = 0
+                boss.dash_state = None
+
+        elif pattern == "radial-summon":
+            boss.attack_count += 1
+            if boss.minions_spawned < 3 and boss.attack_count % 3 == 0:
+                if spawn_minion:
+                    minion_x = boss.x - 60 if boss.attack_count % 2 == 0 else boss.x + boss.w + 34
+                    spawn_minion("walker", minion_x, boss.y - 24)
+                boss.minions_spawned += 1
+                return
+
+            count = 10 if boss.phase == 2 else 8
+            for index in range(count):
+                angle = math.tau * index / count
+                self._fire(
+                    boss, cx, cy,
+                    math.cos(angle) * definition.projectile_speed,
+                    math.sin(angle) * definition.projectile_speed,
+                    gravity=0,
+                    ttl=5,
+                )
+
+        elif pattern == "teleport-barrage":
+            hops = 2 if boss.phase == 2 else 1
+            arena_x, _, arena_width, _ = boss.arena
+            for hop in range(hops):
+                boss.x = min(
+                    max(px - boss.w / 2, arena_x + 10),
+                    arena_x + arena_width - boss.w - 10,
+                )
+                cx = boss.center_x
+                for index in range(12):
+                    angle = math.tau * index / 12 + hop * 0.26
+                    self._fire(
+                        boss, cx, cy,
+                        math.cos(angle) * definition.projectile_speed,
+                        math.sin(angle) * definition.projectile_speed,
+                        gravity=0,
+                        ttl=5,
+                    )
+        else:
+            raise ValueError(f"Unsupported campaign boss pattern: {pattern}")
+
+    def _update_projectiles(
+        self,
+        dt: float,
+        player: Player,
+        world_width: float,
+        world_height: float,
+        events: list[tuple[str, Boss]],
+    ) -> None:
+        boss = self.boss
+        if boss is None:
+            return
+
+        for projectile in self.projectiles:
+            if not projectile.alive:
+                continue
+            projectile.vy += projectile.gravity * dt
+            projectile.x += projectile.vx * dt
+            projectile.y += projectile.vy * dt
+            projectile.ttl -= dt
+
+            if (
+                projectile.ttl <= 0
+                or projectile.x < -50
+                or projectile.x > world_width + 50
+                or projectile.y < -100
+                or projectile.y > world_height + 50
+            ):
+                projectile.alive = False
+                continue
+
+            if player.invulnerability_seconds > 0:
+                continue
+            if _overlaps(
+                player.x, player.y, player.width, player.height,
+                projectile.x - projectile.radius, projectile.y - projectile.radius,
+                projectile.radius * 2, projectile.radius * 2,
+            ):
+                projectile.alive = False
+                events.append(("projectile", boss))
+
+        self.projectiles = [item for item in self.projectiles if item.alive]
+
+    def clear(self) -> None:
+        self.boss = None
+        self.projectiles.clear()
+        self.last_defeated_id = None

@@ -1,0 +1,547 @@
+"""Authored campaign layout data translated from src/worlds/level-data.js.
+
+Campaign layouts are ported individually. Unsupported levels fail explicitly
+rather than silently presenting another stage's geometry as campaign content.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .config import GROUND_Y, WORLD_HEIGHT, WORLD_WIDTH
+from .models import Platform
+
+
+@dataclass(frozen=True, slots=True)
+class Hazard:
+    id: str
+    kind: str
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+@dataclass(frozen=True, slots=True)
+class Decoration:
+    kind: str
+    x: float
+    y: float
+    scale: float = 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class EnemySpawnPoint:
+    x: float
+    y: float
+    platform_index: int
+
+
+@dataclass(frozen=True, slots=True)
+class Collectible:
+    id: str
+    kind: str
+    x: float
+    y: float
+    power_up: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CampaignLevel:
+    number: int
+    id: str
+    name: str
+    world_id: str
+    world_name: str
+    width: int
+    height: int
+    start: tuple[float, float]
+    exit_bounds: tuple[float, float, float, float]
+    background: tuple[str, str]
+    theme: tuple[tuple[str, str], ...]
+    platforms: tuple[Platform, ...]
+    hazards: tuple[Hazard, ...]
+    decorations: tuple[Decoration, ...]
+    enemy_spawn_points: tuple[EnemySpawnPoint, ...]
+    collectibles: tuple[Collectible, ...]
+    boss_id: str | None = None
+
+
+def _checkpoint_position(
+    authored_x: float,
+    authored_y: float,
+    platforms: tuple[Platform, ...],
+) -> tuple[float, float]:
+    candidates = []
+    for platform in platforms:
+        supported_x = max(platform.x + 8, min(platform.x + platform.width - 38, authored_x))
+        distance = abs(supported_x - authored_x) + abs(platform.y - authored_y) * 0.05
+        candidates.append((distance, platform, supported_x))
+    _, support, supported_x = min(candidates, key=lambda candidate: candidate[0])
+    return supported_x, support.y - 15
+
+
+def _create_coral_level_two() -> CampaignLevel:
+    """Static authored Coral Coast Dive 2 layout from AUTHORED_LEVELS[1]."""
+    platforms = (
+        Platform(0, 480, 620, 80, False, "lagoon-start"),
+        Platform(780, 480, 880, 80, False, "lagoon-mid"),
+        Platform(1820, 480, 840, 80, False, "reef-bed"),
+        Platform(2820, 480, 1980, 80, False, "lagoon-end"),
+        Platform(430, 410, 180, 18, True, "bubble-step"),
+        Platform(780, 405, 170, 18, True, "pink-coral"),
+        Platform(1190, 430, 220, 18, True, "shell-ridge"),
+        Platform(1580, 401, 180, 18, True, "reef-crown"),
+        Platform(1940, 422, 190, 18, True, "sandy-ledge"),
+        Platform(2440, 406, 210, 18, True, "coral-fork"),
+        Platform(2870, 429, 180, 18, True, "tide-pillar"),
+        Platform(3230, 401, 210, 18, True, "reef-crown-2"),
+        Platform(4140, 419, 240, 18, True, "exit-shelf"),
+    )
+    hazards = (
+        Hazard("urchin-field", "spikes", 520, 458, 80, 22),
+        Hazard("jelly-current", "vent", 1730, 420, 70, 60),
+        Hazard("sharp-shells", "spikes", 2730, 458, 110, 22),
+    )
+    decorations = (
+        Decoration("coral", 240, 470, 1.4),
+        Decoration("fan", 1080, 470, 1.1),
+        Decoration("shell", 2330, 470, 1.2),
+        Decoration("coral", 3900, 470, 1.3),
+        Decoration("coral-arch", 680, 470, 1.3),
+        Decoration("reef-fan", 1450, 470, 1.4),
+        Decoration("shell-bed", 2380, 270, 1.3),
+        Decoration("coral-tower", 3300, 470, 1.5),
+        Decoration("bubble-column", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 280, 0),
+        EnemySpawnPoint(1100, 270, 1),
+        EnemySpawnPoint(2450, 285, 2),
+        EnemySpawnPoint(4500, 325, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(1800, 420, platforms)
+    collectibles = [
+        Collectible("sea-berry-2-1", "powerup", 960, 270, "sea-berry"),
+        Collectible("golden-krill-2-2", "powerup", 2050, 325, "golden-krill"),
+        Collectible("bubble-shell-2-3", "powerup", 3500, 415, "bubble-shell"),
+        Collectible("life-2-4", "life", 3990, 410),
+        Collectible("checkpoint-2-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-2", "badge", 2020, 384),
+        # The source adds Double Shot on the nearest solid floor to x=2400.
+        Collectible("double-shot-2", "powerup", 2400, 444, "double-shot"),
+    ]
+    return CampaignLevel(
+        number=2, id="level-02", name="Coral Coast — Dive 2",
+        world_id="coral-coast", world_name="Coral Coast",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#0b7189", "#43c6ac"),
+        theme=(("terrain", "#a94f54"), ("trim", "#ffb36b"),
+               ("accent", "#ff6f91"), ("detail", "#ffe0a8"), ("style", "coral")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=tuple(collectibles),
+    )
+
+
+def _create_coral_level_three() -> CampaignLevel:
+    """Static authored Coral Coast Dive 3 approach and guardian arena."""
+    platforms = (
+        Platform(0, 480, 850, 80, False, "boss-approach"),
+        Platform(1010, 480, 990, 80, False, "reef-run"),
+        Platform(2160, 480, 980, 80, False, "arena-west"),
+        Platform(3300, 480, 1500, 80, False, "boss-arena"),
+        Platform(600, 429, 180, 18, True, "coral-stair-a"),
+        Platform(970, 411, 180, 18, True, "coral-stair-b"),
+        Platform(1390, 430, 210, 18, True, "reef-spine"),
+        Platform(1800, 408, 190, 18, True, "reef-spine-2"),
+        Platform(2260, 429, 220, 18, True, "arena-ledge"),
+        Platform(2770, 411, 200, 18, True, "arena-pillar"),
+        Platform(3200, 427, 190, 18, True, "arena-step"),
+        Platform(3880, 411, 250, 18, True, "boss-overlook"),
+        Platform(4310, 429, 220, 18, True, "boss-platform"),
+    )
+    hazards = (
+        Hazard("arena-urchins", "spikes", 760, 458, 80, 22),
+        Hazard("reef-vent", "vent", 2030, 420, 90, 60),
+        Hazard("boss-urchins", "spikes", 3900, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("coral", 400, 470, 1.3),
+        Decoration("fan", 1300, 470, 1.4),
+        Decoration("coral", 2800, 470, 1.5),
+        Decoration("shell", 4500, 470, 1.4),
+        Decoration("coral-arch", 680, 470, 1.3),
+        Decoration("reef-fan", 1450, 470, 1.4),
+        Decoration("shell-bed", 2380, 270, 1.3),
+        Decoration("coral-tower", 3300, 470, 1.5),
+        Decoration("bubble-column", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 335, 0),
+        EnemySpawnPoint(1600, 360, 1),
+        EnemySpawnPoint(2800, 305, 2),
+        EnemySpawnPoint(4400, 350, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2150, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-3-1", "powerup", 680, 345, "sea-berry"),
+        Collectible("golden-krill-3-2", "powerup", 1900, 280, "golden-krill"),
+        Collectible("bubble-shell-3-3", "powerup", 3030, 345, "bubble-shell"),
+        Collectible("life-3-4", "life", 4440, 410),
+        Collectible("checkpoint-3-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-3", "badge", 2355, 391),
+    )
+    return CampaignLevel(
+        number=3, id="level-03", name="Coral Coast — Dive 3",
+        world_id="coral-coast", world_name="Coral Coast",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#0b7189", "#43c6ac"),
+        theme=(("terrain", "#a94f54"), ("trim", "#ffb36b"),
+               ("accent", "#ff6f91"), ("detail", "#ffe0a8"), ("style", "coral")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="coral-warden",
+    )
+
+
+def _create_sunken_ruins_level_four() -> CampaignLevel:
+    """Static authored Sunken Ruins Dive 1 layout from AUTHORED_LEVELS[3]."""
+    platforms = (
+        Platform(0, 480, 720, 80, False, "ruin-forecourt"),
+        Platform(880, 480, 850, 80, False, "broken-causeway"),
+        Platform(1890, 480, 940, 80, False, "temple-court"),
+        Platform(2990, 480, 1810, 80, False, "vault-floor"),
+        Platform(410, 430, 220, 18, True, "fallen-column"),
+        Platform(820, 408, 180, 18, True, "stone-stair"),
+        Platform(1230, 429, 190, 18, True, "tablet"),
+        Platform(1610, 400, 230, 18, True, "architrave"),
+        Platform(2030, 424, 170, 18, True, "broken-pillar"),
+        Platform(2510, 408, 220, 18, True, "statue-hand"),
+        Platform(2940, 430, 190, 18, True, "temple-step"),
+        Platform(3330, 401, 230, 18, True, "vault-arch"),
+        Platform(4090, 422, 230, 18, True, "vault-ledge"),
+    )
+    hazards = (
+        Hazard("floor-spikes", "spikes", 650, 458, 70, 22),
+        Hazard("sand-trap", "vent", 1440, 420, 80, 60),
+        Hazard("dart-trap", "spikes", 2780, 458, 120, 22),
+    )
+    decorations = (
+        Decoration("pillar", 260, 470, 1.3),
+        Decoration("urn", 1130, 470, 1.0),
+        Decoration("statue", 2360, 470, 1.3),
+        Decoration("pillar", 3750, 470, 1.5),
+        Decoration("ruin-arch", 680, 470, 1.3),
+        Decoration("broken-column", 1450, 470, 1.4),
+        Decoration("mosaic", 2380, 270, 1.3),
+        Decoration("statue", 3300, 470, 1.5),
+        Decoration("sunken-vault", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(350, 270, 0),
+        EnemySpawnPoint(1400, 255, 1),
+        EnemySpawnPoint(2550, 280, 2),
+        EnemySpawnPoint(4400, 335, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2060, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-4-1", "powerup", 540, 350, "sea-berry"),
+        Collectible("golden-krill-4-2", "powerup", 1850, 255, "golden-krill"),
+        Collectible("bubble-shell-4-3", "powerup", 3130, 350, "bubble-shell"),
+        Collectible("life-4-4", "life", 3960, 410),
+        Collectible("checkpoint-4-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-4", "badge", 2100, 386),
+    )
+    return CampaignLevel(
+        number=4, id="level-04", name="Sunken Ruins — Dive 1",
+        world_id="sunken-ruins", world_name="Sunken Ruins",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#725a3a", "#d6b36a"),
+        theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
+               ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+
+def _create_sunken_ruins_level_five() -> CampaignLevel:
+    """Static authored Sunken Ruins Dive 2 layout from AUTHORED_LEVELS[4]."""
+    platforms = (
+        Platform(0, 480, 590, 80, False, "gallery-west"),
+        Platform(750, 480, 970, 80, False, "gallery-centre"),
+        Platform(1880, 480, 810, 80, False, "collapsed-hall"),
+        Platform(2850, 480, 1950, 80, False, "gallery-east"),
+        Platform(350, 417, 180, 18, True, "mosaic-step"),
+        Platform(740, 435, 170, 18, True, "column-cap"),
+        Platform(1170, 408, 210, 18, True, "frieze"),
+        Platform(1580, 430, 190, 18, True, "statue-base"),
+        Platform(1950, 398, 180, 18, True, "broken-roof"),
+        Platform(2440, 424, 220, 18, True, "sarcophagus"),
+        Platform(2860, 406, 190, 18, True, "stair-fragment"),
+        Platform(3230, 429, 210, 18, True, "archway"),
+        Platform(4140, 408, 230, 18, True, "treasure-ledge"),
+    )
+    hazards = (
+        Hazard("cracked-floor", "spikes", 480, 458, 90, 22),
+        Hazard("falling-sand", "vent", 1780, 420, 80, 60),
+        Hazard("broken-stone", "spikes", 2600, 458, 90, 22),
+    )
+    decorations = (
+        Decoration("urn", 200, 470, 1.1),
+        Decoration("pillar", 1020, 470, 1.4),
+        Decoration("statue", 2300, 470, 1.2),
+        Decoration("urn", 3700, 470, 1.2),
+        Decoration("ruin-arch", 680, 470, 1.3),
+        Decoration("broken-column", 1450, 470, 1.4),
+        Decoration("mosaic", 2380, 270, 1.3),
+        Decoration("statue", 3300, 470, 1.5),
+        Decoration("sunken-vault", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 355, 0),
+        EnemySpawnPoint(1300, 350, 1),
+        EnemySpawnPoint(2350, 270, 2),
+        EnemySpawnPoint(3500, 285, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(1900, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-5-1", "powerup", 900, 365, "sea-berry"),
+        Collectible("golden-krill-5-2", "powerup", 2010, 255, "golden-krill"),
+        Collectible("bubble-shell-5-3", "powerup", 3400, 345, "bubble-shell"),
+        Collectible("life-5-4", "life", 4020, 410),
+        Collectible("checkpoint-5-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-5", "badge", 2025, 360),
+        Collectible("double-shot-5", "powerup", 2400, 444, "double-shot"),
+    )
+    return CampaignLevel(
+        number=5, id="level-05", name="Sunken Ruins — Dive 2",
+        world_id="sunken-ruins", world_name="Sunken Ruins",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#725a3a", "#d6b36a"),
+        theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
+               ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+
+def _create_sunken_ruins_level_six() -> CampaignLevel:
+    """Static authored Sunken Ruins Dive 3 layout and Ruin Colossus arena."""
+    platforms = (
+        Platform(0, 480, 820, 80, False, "temple-steps"),
+        Platform(980, 480, 900, 80, False, "sunken-plaza"),
+        Platform(2040, 480, 900, 80, False, "colossus-court"),
+        Platform(3100, 480, 1700, 80, False, "boss-sanctum"),
+    )
+    hazards = (
+        Hazard("sun-darts", "spikes", 740, 458, 90, 22),
+        Hazard("sand-jet", "vent", 1900, 420, 80, 60),
+        Hazard("sanctum-trap", "spikes", 2880, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("pillar", 300, 470, 1.4),
+        Decoration("statue", 1250, 470, 1.5),
+        Decoration("urn", 2510, 470, 1.2),
+        Decoration("pillar", 3900, 470, 1.5),
+        Decoration("ruin-arch", 680, 470, 1.3),
+        Decoration("broken-column", 1450, 470, 1.4),
+        Decoration("mosaic", 2380, 270, 1.3),
+        Decoration("statue", 3300, 470, 1.5),
+        Decoration("sunken-vault", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(350, 350, 0),
+        EnemySpawnPoint(1500, 345, 1),
+        EnemySpawnPoint(2600, 275, 2),
+        EnemySpawnPoint(4450, 330, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2150, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-6-1", "powerup", 650, 355, "sea-berry"),
+        Collectible("golden-krill-6-2", "powerup", 2030, 265, "golden-krill"),
+        Collectible("bubble-shell-6-3", "powerup", 3220, 350, "bubble-shell"),
+        Collectible("life-6-4", "life", 4000, 410),
+        Collectible("checkpoint-6-5", "checkpoint", checkpoint_x, checkpoint_y),
+        # Source level six has no one-way ledges; place its badge on the
+        # broad colossus-court support so the required reward remains reachable.
+        Collectible("badge-6", "badge", 2350, 442),
+    )
+    return CampaignLevel(
+        number=6, id="level-06", name="Sunken Ruins — Dive 3",
+        world_id="sunken-ruins", world_name="Sunken Ruins",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#725a3a", "#d6b36a"),
+        theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
+               ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="ruin-colossus",
+    )
+
+
+
+def _create_deep_trench_level_seven() -> CampaignLevel:
+    """Static authored Deep Sea Trench Dive 1 layout from AUTHORED_LEVELS[6]."""
+    platforms = (
+        Platform(0, 480, 690, 80, False, "trench-rim"),
+        Platform(850, 480, 790, 80, False, "abyss-island"),
+        Platform(1800, 480, 850, 80, False, "blackwater-rock"),
+        Platform(2810, 480, 1990, 80, False, "deep-shelf"),
+        Platform(420, 414, 180, 18, True, "rim-crystal-ledge"),
+        Platform(920, 402, 190, 18, True, "abyss-step"),
+        Platform(1280, 420, 190, 18, True, "spine-shelf"),
+        Platform(1680, 390, 180, 18, True, "resonance-approach"),
+        Platform(2050, 410, 210, 18, True, "memory-chamber-west"),
+        Platform(2460, 400, 210, 18, True, "memory-chamber-east"),
+        Platform(2940, 420, 190, 18, True, "deep-shelf-step"),
+        Platform(3380, 402, 220, 18, True, "angler-ledge"),
+        Platform(4140, 410, 240, 18, True, "vault-ledge"),
+    )
+    hazards = (
+        Hazard("vent-1", "vent", 610, 420, 80, 60),
+        Hazard("void-spines", "spikes", 1360, 458, 100, 22),
+        Hazard("vent-2", "vent", 3000, 420, 90, 60),
+    )
+    decorations = (
+        Decoration("crystal", 240, 470, 1.3),
+        Decoration("vent", 1130, 470, 1.1),
+        Decoration("crystal", 2320, 470, 1.5),
+        Decoration("angler", 3750, 330, 1.3),
+        Decoration("rift-spire", 680, 470, 1.3),
+        Decoration("abyss-crystal", 1450, 470, 1.4),
+        Decoration("rift-portal", 2380, 270, 1.3),
+        Decoration("trench-rock", 3300, 470, 1.5),
+        Decoration("angler-lantern", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 250, 0),
+        EnemySpawnPoint(1300, 250, 1),
+        EnemySpawnPoint(2600, 335, 2),
+        EnemySpawnPoint(4400, 310, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(1960, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-7-1", "powerup", 900, 260, "sea-berry"),
+        Collectible("golden-krill-7-2", "powerup", 1880, 320, "golden-krill"),
+        Collectible("bubble-shell-7-3", "powerup", 3420, 315, "bubble-shell"),
+        Collectible("life-7-4", "life", 4010, 410),
+        Collectible("checkpoint-7-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-7", "badge", 1980, 392),
+    )
+    return CampaignLevel(
+        number=7, id="level-07", name="Deep Sea Trench — Echo Caverns",
+        world_id="deep-sea-trench", world_name="Deep Sea Trench",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#090f32", "#33265f"),
+        theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
+               ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+def create_campaign_level(number: int = 1) -> CampaignLevel:
+    """Return a fresh authored campaign layout for the currently ported levels 1–7."""
+    if number not in (1, 2, 3, 4, 5, 6, 7):
+        raise NotImplementedError(
+            f"Campaign level {number} has not been migrated to Python yet"
+        )
+    if number == 2:
+        return _create_coral_level_two()
+    if number == 3:
+        return _create_coral_level_three()
+    if number == 4:
+        return _create_sunken_ruins_level_four()
+    if number == 5:
+        return _create_sunken_ruins_level_five()
+    if number == 6:
+        return _create_sunken_ruins_level_six()
+
+    # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
+    platforms = (
+        Platform(0, 480, 760, 80, False, "reef-west"),
+        Platform(920, 480, 950, 80, False, "reef-east"),
+        Platform(2030, 480, 930, 80, False, "sandbar"),
+        Platform(3120, 480, 1680, 80, False, "reef-gate"),
+        Platform(520, 430, 190, 18, True, "coral-arch"),
+        Platform(900, 414, 170, 18, True, "shell-step"),
+        Platform(1320, 432, 220, 18, True, "reef-ledge"),
+        Platform(1740, 411, 190, 18, True, "anemone-rise"),
+        Platform(2130, 430, 210, 18, True, "coral-shelf"),
+        Platform(2660, 416, 190, 18, True, "fan-step"),
+        Platform(3090, 430, 220, 18, True, "reef-bridge"),
+        Platform(3970, 417, 220, 18, True, "gate-step"),
+        Platform(1540, 350, 190, 18, True, "bubble-perch"),
+        Platform(1580, 280, 210, 18, True, "upper-reef-crown"),
+    )
+    hazards = (
+        Hazard("urchins-1", "spikes", 690, 458, 70, 22),
+        Hazard("urchins-2", "spikes", 2510, 458, 90, 22),
+    )
+    decorations = (
+        Decoration("coral", 350, 470, 1.2),
+        Decoration("coral", 1510, 470, 1.0),
+        Decoration("fan", 2900, 470, 1.3),
+        Decoration("shell", 4200, 470, 1.0),
+        Decoration("coral-arch", 680, 470, 1.3),
+        Decoration("reef-fan", 1450, 470, 1.4),
+        Decoration("shell-bed", 2380, 270, 1.3),
+        Decoration("coral-tower", 3300, 470, 1.5),
+        Decoration("bubble-column", 4200, 250, 1.2),
+    )
+    enemy_spawn_points = (
+        EnemySpawnPoint(300, 360, 0),
+        EnemySpawnPoint(1100, 365, 1),
+        EnemySpawnPoint(2600, 315, 2),
+        EnemySpawnPoint(4500, 320, 3),
+    )
+
+    checkpoint_x, checkpoint_y = _checkpoint_position(2200, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-1-1", "powerup", 520, 350, "sea-berry"),
+        Collectible("golden-krill-1-2", "powerup", 1660, 250, "golden-krill"),
+        Collectible("bubble-shell-1-3", "powerup", 3270, 345, "bubble-shell"),
+        Collectible("life-1-4", "life", 4200, 410),
+        Collectible("checkpoint-1-5", "checkpoint", checkpoint_x, checkpoint_y),
+        # levels.js selects the middle one-way platform for the campaign badge.
+        Collectible("badge-1", "badge", 2740, 378),
+    )
+
+    return CampaignLevel(
+        number=1,
+        id="level-01",
+        name="Coral Coast — Dive 1",
+        world_id="coral-coast",
+        world_name="Coral Coast",
+        width=4_800,
+        height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#0b7189", "#43c6ac"),
+        theme=(
+            ("terrain", "#a94f54"),
+            ("trim", "#ffb36b"),
+            ("accent", "#ff6f91"),
+            ("detail", "#ffe0a8"),
+            ("style", "coral"),
+        ),
+        platforms=platforms,
+        hazards=hazards,
+        decorations=decorations,
+        enemy_spawn_points=enemy_spawn_points,
+        collectibles=collectibles,
+    )

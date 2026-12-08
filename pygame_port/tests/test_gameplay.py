@@ -1,0 +1,159 @@
+from orca_game.game import Game
+
+
+def test_level_one_starts_with_closed_upper_reef_seal():
+    game = Game()
+
+    assert any(platform.id == "upper-reef-seal" for platform in game.active_platforms)
+    game.puzzle.states["bubble-vent"] = True
+    game._sync_puzzle_geometry()
+    assert all(platform.id != "upper-reef-seal" for platform in game.active_platforms)
+
+
+def test_powerup_pickup_applies_original_sea_berry_effect():
+    game = Game()
+    game.player.x, game.player.y = 520, 350
+
+    game._collect_items()
+
+    assert game.player.size_scale == 1.4
+    assert game.player.jump_scale == 1.0
+    assert game.player.protection_hits == 1
+    assert "sea-berry-1-1" in game.collected_ids
+
+
+def test_life_and_checkpoint_pickups_update_game_state():
+    game = Game()
+    game.lives = 2
+    life = next(item for item in game.world.collectibles if item.kind == "life")
+    game.player.x, game.player.y = life.x, life.y
+    game._collect_items()
+    assert game.lives == 3
+
+    checkpoint = next(item for item in game.world.collectibles if item.kind == "checkpoint")
+    game.player.x, game.player.y = checkpoint.x, checkpoint.y
+    game._collect_items()
+    assert game.checkpoint == (checkpoint.x, checkpoint.y - game.player.height)
+
+
+def test_hazard_uses_bubble_protection_before_consuming_a_life():
+    game = Game()
+    game.player.x, game.player.y = 690, 430
+    game.player.protection_hits = 1
+    game.player.active_power_up = "bubble-shell"
+
+    game._apply_hazards()
+    assert game.lives == 3
+    assert game.player.protection_hits == 0
+    assert game.player.invulnerability_seconds > 0
+
+    game.player.invulnerability_seconds = 0
+    game._apply_hazards()
+    assert game.lives == 2
+
+
+def test_last_life_recovery_restores_three_lives_at_checkpoint():
+    game = Game()
+    game.checkpoint = (2200, 372)
+    game.lives = 1
+    game.player.active_power_up = "sea-berry"
+    game.player.size_scale = 1.4
+    game.player.protection_hits = 0
+
+    game._take_damage("test hazard")
+
+    assert game.lives == 3
+    assert game.deaths == 1
+    assert (game.player.x, game.player.y) == (2200, 430 - game.player.height)
+    assert game.player.grounded
+    assert game.player.size_scale == 1.0
+    assert game.player.protection_hits == 0
+
+
+def test_exit_does_not_complete_until_all_required_puzzle_devices_are_awake():
+    game = Game()
+    x, y, _, _ = game.world.exit_bounds
+    game.player.x, game.player.y = x, y
+
+    game._check_exit()
+    assert not game.level_complete
+
+    for device_id in ("outer-bud", "bubble-vent", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud"):
+        game.puzzle.states[device_id] = True
+    game._check_exit()
+
+    assert game.level_complete
+
+
+def test_shooting_uses_seedshot_projectiles_and_double_shot_pair():
+    game = Game()
+    game.input.press_key("f")
+    game.player.double_shot = True
+
+    game._update_shooting(1 / 60)
+
+    assert len(game.projectiles) == 2
+    assert game.projectiles[0].vx == 560
+    assert game.projectiles[1].vx == 560
+
+
+def test_size_powerups_preserve_player_feet_position():
+    game = Game()
+    game.player.y = 400
+    original_feet = game.player.y + game.player.height
+
+    game._apply_power_up("sea-berry")
+    assert game.player.y + game.player.height == original_feet
+
+    game._apply_power_up("golden-krill")
+    assert game.player.y + game.player.height == original_feet
+
+    game._clear_power_up()
+    assert game.player.y + game.player.height == original_feet
+    assert game.player.height == 43
+
+
+
+def test_enemy_projectile_hits_player_and_uses_shared_damage_rules():
+    from orca_game.enemies import EnemyProjectile
+
+    game = Game()
+    game.player.invulnerability_seconds = 0
+    game.walkers.projectiles.append(
+        EnemyProjectile(
+            x=game.player.center_x,
+            y=game.player.center_y,
+            vx=0,
+            vy=0,
+        )
+    )
+
+    game.update(1 / 60)
+
+    assert game.lives == 2
+    assert game.player.invulnerability_seconds > 0
+    assert not game.walkers.projectiles
+
+
+def test_enemy_projectile_is_absorbed_by_bubble_shell_without_losing_life():
+    from orca_game.enemies import EnemyProjectile
+
+    game = Game()
+    game.player.invulnerability_seconds = 0
+    game.player.protection_hits = 1
+    game.player.active_power_up = "bubble-shell"
+    game.walkers.projectiles.append(
+        EnemyProjectile(
+            x=game.player.center_x,
+            y=game.player.center_y,
+            vx=0,
+            vy=0,
+        )
+    )
+
+    game.update(1 / 60)
+
+    assert game.lives == 3
+    assert game.player.protection_hits == 0
+    assert game.player.invulnerability_seconds > 0
+    assert not game.walkers.projectiles

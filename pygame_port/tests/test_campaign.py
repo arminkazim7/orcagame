@@ -1,0 +1,128 @@
+import pytest
+
+from orca_game.world import create_campaign_level
+
+
+def test_level_one_matches_authored_coral_coast_geometry():
+    level = create_campaign_level(1)
+
+    assert level.id == "level-01"
+    assert level.name == "Coral Coast — Dive 1"
+    assert level.width == 4_800
+    assert len(level.platforms) == 14
+    assert len(level.hazards) == 2
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+
+    assert level.platforms[0].id == "reef-west"
+    assert level.platforms[0].one_way is False
+    assert level.platforms[4].id == "coral-arch"
+    assert level.platforms[4].one_way is True
+    assert level.hazards[0].id == "urchins-1"
+
+
+def test_level_one_pickups_checkpoint_and_badge_positions_are_ported():
+    level = create_campaign_level(1)
+    by_id = {item.id: item for item in level.collectibles}
+
+    assert len(by_id) == 6
+    assert (by_id["sea-berry-1-1"].x, by_id["sea-berry-1-1"].y) == (520, 350)
+    assert (by_id["checkpoint-1-5"].x, by_id["checkpoint-1-5"].y) == (2200, 415)
+    assert (by_id["badge-1"].x, by_id["badge-1"].y) == (2740, 378)
+    assert by_id["golden-krill-1-2"].power_up == "golden-krill"
+
+
+def test_first_three_authored_coral_coast_levels_are_available():
+    level_two = create_campaign_level(2)
+    level_three = create_campaign_level(3)
+
+    assert level_two.id == "level-02"
+    assert level_three.id == "level-03"
+    assert level_three.boss_id == "coral-warden"
+
+
+def test_game_uses_level_one_start_and_world_width():
+    from orca_game.game import Game
+
+    game = Game()
+
+    assert (game.player.x, game.player.y) == (80, 432)
+    assert game.camera.world_width == 4_800
+
+
+def test_game_update_uses_fixed_sixty_hertz_substeps():
+    from orca_game.game import Game
+
+    one_frame = Game()
+    four_frames = Game()
+    one_frame.input.press_key("d")
+    four_frames.input.press_key("d")
+
+    one_frame.update(1 / 15)
+    for _ in range(4):
+        four_frames.update(1 / 60)
+
+    assert one_frame.player.x == pytest.approx(four_frames.player.x)
+    assert one_frame.player.vx == pytest.approx(four_frames.player.vx)
+
+
+def test_player_receives_nine_hundred_milliseconds_start_invulnerability():
+    from orca_game.game import Game
+
+    assert Game().player.invulnerability_seconds == pytest.approx(0.9)
+
+
+def test_coral_coast_level_two_static_layout_matches_source_catalogue():
+    level = create_campaign_level(2)
+
+    assert level.id == "level-02"
+    assert level.name == "Coral Coast — Dive 2"
+    assert level.width == 4_800
+    assert len(level.platforms) == 13
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert level.platforms[0].id == "lagoon-start"
+    assert level.platforms[8].id == "sandy-ledge"
+    assert level.platforms[8].y == 422
+    assert level.hazards[1].id == "jelly-current"
+    assert (level.enemy_spawn_points[2].x, level.enemy_spawn_points[2].y, level.enemy_spawn_points[2].platform_index) == (2450, 285, 2)
+
+    items = {item.id: item for item in level.collectibles}
+    assert (items["checkpoint-2-5"].x, items["checkpoint-2-5"].y) == (1828, 465)
+    assert (items["badge-2"].x, items["badge-2"].y) == (2020, 384)
+    assert (items["double-shot-2"].x, items["double-shot-2"].y) == (2400, 444)
+
+
+def test_coral_coast_level_three_includes_authored_guardian_arena():
+    level = create_campaign_level(3)
+
+    assert level.id == "level-03"
+    assert level.name == "Coral Coast — Dive 3"
+    assert len(level.platforms) == 13
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert level.boss_id == "coral-warden"
+    assert level.platforms[3].id == "boss-arena"
+    assert (level.platforms[3].x, level.platforms[3].width) == (3300, 1500)
+    assert (level.hazards[2].id, level.hazards[2].x) == ("boss-urchins", 3900)
+
+    items = {item.id: item for item in level.collectibles}
+    assert (items["checkpoint-3-5"].x, items["checkpoint-3-5"].y) == (2168, 465)
+    assert (items["badge-3"].x, items["badge-3"].y) == (2355, 391)
+
+
+def test_sunken_ruins_campaign_levels_four_and_five_are_available():
+    level_four = create_campaign_level(4)
+    level_five = create_campaign_level(5)
+
+    assert level_four.id == "level-04"
+    assert level_four.world_id == "sunken-ruins"
+    assert level_five.id == "level-05"
+    assert level_five.world_id == "sunken-ruins"
+
+
+def test_campaign_layout_import_stops_after_echo_caverns():
+    with pytest.raises(NotImplementedError, match="has not been migrated"):
+        create_campaign_level(8)

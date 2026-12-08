@@ -1,0 +1,26 @@
+"""Ported baseline configuration from src/game-config.js and OrcaPhysics.js."""
+
+WINDOW_WIDTH = 960
+WINDOW_HEIGHT = 540
+TARGET_FPS = 60
+
+WORLD_WIDTH = 4_800
+WORLD_HEIGHT = 840
+GROUND_Y = 480
+LEVEL_START_X = 80
+LEVEL_START_Y = GROUND_Y - 48
+
+# Values match the current JavaScript OrcaPhysics implementation.
+PLAYER_WIDTH = 66
+PLAYER_HEIGHT = 43
+MOVE_SPEED = 250.0
+ACCELERATION = 1_800.0
+SWIM_SPEED = 230.0
+SWIM_ACCELERATION = 1_400.0
+WATER_DRAG = 8.0
+MAX_PHYSICS_STEP = 1.0 / 30.0
+SIMULATION_STEP = 1.0 / 60.0
+
+CAMERA_LEAD = 0.36
+BACKGROUND_TOP = (5, 37, 67)
+BACKGROUND_BOTTOM = (5, 91, 116)

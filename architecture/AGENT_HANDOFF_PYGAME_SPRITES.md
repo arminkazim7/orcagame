@@ -1,0 +1,37 @@
+# Python/Pygame Port — Original Character Sprite Integration
+
+- Agent number and module: Python migration, original player sprite rendering.
+- Source files created/modified:
+  - `pygame_port/orca_game/sprite_manifest.py`
+  - `pygame_port/orca_game/sprites.py`
+  - `pygame_port/orca_game/renderer.py`
+  - `pygame_port/orca_game/models.py` (deduplicated player/projectile fields)
+  - `pygame_port/orca_game/game.py` (restored six-stage campaign controller after an incompatible simplified controller edit; game imports pure sprite metadata rather than importing Pygame)
+  - `pygame_port/tests/test_character_sprite_loading.py`
+  - `pygame_port/orca_game/combat.py` was removed because it duplicated pickup, damage, life and checkpoint behaviour already owned by the campaign `Game` controller.
+- Public API:
+  - `CharacterSpriteSheets.ready(character_type)` loads/caches the original classic SVG sheet and splits all 4×rows frames.
+  - `CharacterSpriteSheets.error_for(character_type)` describes load failures.
+  - `CharacterSpriteSheets.draw(target, player, screen_x, screen_y, animation_time, shooting=False)` renders one animated source-art frame and returns whether the sheet was drawn.
+  - `SUPPORTED_CHARACTERS` lists Orca, Raccoon, Octopus and Fox.
+  - `animation_state(player, character_type, shooting=False)` selects the source animation row.
+- Art reuse:
+  - Uses the original files in `pygame_port/assets/characters/{orca,raccoon,octopus,fox}/sheet-classic.svg`; no replacement or newly fabricated character silhouette is used.
+  - Orca uses its seven authored rows (idle, swim, swimUp, swimDown, attack, hurt, victory). The other three use their six authored rows (idle, swim, jump, fall, attack, hurt).
+  - Pygame CE rasterizes the SVG source through `pygame.image.load_sized_svg`, with `pygame.image.load` fallback for builds without the sized helper.
+  - The renderer displays an explicit asset-load warning rather than a procedural body if the source sheet cannot be loaded.
+  - The renderer continues using the existing source-art loaders for all 15 enemies and all campaign/Echo/finale guardians.
+- Dependencies and expected interfaces:
+  - pygame-ce 2.5.8+ with SDL_image SVG support; pytest for tests; pygbag for browser packaging.
+  - The game controller is still independent of Pygame and imports only pure sprite metadata.
+- Tests added/updated:
+  - Existing tests validate sheet dimensions, state mappings, SVG loading and frame slicing.
+  - Added a regression test that rasterizes and draws all four source sheets to an alpha surface and asserts non-empty visible pixels.
+- Tests actually executed:
+  - Not run in this environment. pygame-ce is not installed and network access to install it is unavailable.
+  - The committed SDL rasterization tests, full pytest suite, desktop rendering and Pygbag/browser build remain unverified.
+- Requirement status: implemented, verification pending.
+- Integration and campaign preservation:
+  - The existing six-stage controller (Levels 1–6), puzzle systems, enemy encounters, Coral Warden/Ruin Colossus encounters and progression behaviour remain in `game.py`.
+  - The current Python project remains in `pygame_port/` on `feature/pygame-port`; the original JavaScript browser game is unchanged.
+- Known limitation: only the classic character palette sheets are packaged for the Python port at this stage. Additional palette selection, character-specific victory effects and complete parity checks are still outstanding.
