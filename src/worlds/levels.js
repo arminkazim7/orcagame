@@ -104,6 +104,33 @@ export function createLevel(levelNumber) {
         settings: { maxAir: 100, drainPerSecond: 4, refillPerSecond: 40, warningAt: 30, graceMs: 5000, damageIntervalMs: 2500 }
       }
     } : {}),
+    ...(number >= 16 && number <= 18 ? {
+      pressureZone: {
+        label: 'HADAL CRUSH DEPTH',
+        bounds: { x: 0, y: 70, w: levelWidth, h: GAME_CONFIG.physics.groundY - 70 },
+        domes: ({
+          16: [
+            { id: 'hadal-16-entry-dome', x: 80, y: 220, w: 260, h: 170 },
+            { id: 'hadal-16-gallery-dome', x: 1320, y: 220, w: 260, h: 170, when: { deviceId: 'north-deflector', value: 2 } },
+            { id: 'hadal-16-sponge-dome', x: 2470, y: 220, w: 260, h: 170, when: { deviceId: 'hidden-sponge-receiver', value: true } },
+            { id: 'hadal-16-transit-dome', x: 3500, y: 220, w: 260, h: 170, when: { deviceId: 'lower-lock-valve', value: true } }
+          ],
+          17: [
+            { id: 'hadal-17-entry-dome', x: 80, y: 220, w: 260, h: 170 },
+            { id: 'hadal-17-west-dome', x: 650, y: 220, w: 260, h: 170, when: { deviceId: 'hidden-smoker-receiver', value: true } },
+            { id: 'hadal-17-smoker-dome', x: 2050, y: 220, w: 260, h: 170, when: { deviceId: 'smoker-burst-valve', value: true } },
+            { id: 'hadal-17-east-dome', x: 3500, y: 220, w: 260, h: 170, when: { deviceId: 'east-basalt-baffle', value: 3 } }
+          ],
+          18: [
+            { id: 'hadal-18-entry-dome', x: 80, y: 220, w: 260, h: 170 },
+            { id: 'hadal-18-intake-dome', x: 1320, y: 220, w: 260, h: 170, when: { deviceId: 'intake-deflector', value: 2 } },
+            { id: 'hadal-18-coil-dome', x: 2870, y: 220, w: 260, h: 170, when: { deviceId: 'pressure-coil', value: true } },
+            { id: 'hadal-18-engine-dome', x: 4100, y: 220, w: 260, h: 170, when: { deviceId: 'engine-heart', value: true } }
+          ]
+        })[number],
+        settings: { maxExposure: 100, exposurePerSecond: 16, recoveryPerSecond: 32, warningAt: 60, graceMs: 5000, damageIntervalMs: 2500 }
+      }
+    } : {}),
     start: { x: 80, y: GAME_CONFIG.physics.groundY - 48 },
     exit: { x: levelWidth - 110, y: GAME_CONFIG.physics.groundY - 90, w: 70, h: 90 },
     puzzle: PUZZLE_LEVELS[number] ?? null,
