@@ -361,6 +361,15 @@ class Renderer:
                 pygame.Rect(bar_x, bar_y, round(bar_width * ratio), bar_height),
                 border_radius=6,
             )
+        vulnerable = (
+            game.puzzle.is_boss_vulnerable()
+            if hasattr(game.puzzle, "is_boss_vulnerable")
+            else True
+        )
+        hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
+        hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
+        hint_surface = self.small_font.render(hint, True, hint_colour)
+        screen.blit(hint_surface, (bar_x, bar_y + 19))
 
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
