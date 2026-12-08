@@ -1212,7 +1212,7 @@ export class PuzzleSystem {
         !Number.isInteger(acousticMemory.maxPulses ?? 4) || (acousticMemory.maxPulses ?? 4) < 2 || (acousticMemory.maxPulses ?? 4) > 5 ||
         !Number.isFinite(acousticMemory.replayIntervalMs ?? 650) || (acousticMemory.replayIntervalMs ?? 650) < 250 || (acousticMemory.replayIntervalMs ?? 650) > 2000 ||
         !Number.isInteger(acousticMemory.maxEchoesPerPulse ?? 24) || (acousticMemory.maxEchoesPerPulse ?? 24) < 1 || (acousticMemory.maxEchoesPerPulse ?? 24) > 32 ||
-        !solution || !revealDevice || revealDevice.type !== 'activate' || revealDevice.hidden !== true || revealDevice.external === true ||
+        !solution || !revealDevice || revealDevice.type !== 'activate' || revealDevice.hidden !== true || revealDevice.memoryLocked !== true || revealDevice.external === true ||
         !Array.isArray(requiredSurfaceIds) || requiredSurfaceIds.length < 1 || requiredSurfaceIds.length > 8 ||
         new Set(requiredSurfaceIds).size !== requiredSurfaceIds.length ||
         requiredSurfaceIds.some(id => !memorySurfaceIds.has(id)) ||
@@ -1323,7 +1323,7 @@ export class PuzzleSystem {
       if (held && !wasHeld && !anchorClaimed) {
         if (stationCandidate) this.#activateBossStation(player, index, bossState);
         else if (companion) this.#commandCompanion(companion, index);
-        else if (candidate?.acousticMemoryConsole) this.#startAcousticMemoryPlayback(index);
+        else if (candidate?.acousticMemoryConsole) this.#toggleAcousticMemoryPlayback(index);
         else if (!this.completed) this.#interact(player, actors);
       }
       this.interactHeld.set(index, held);
@@ -1589,7 +1589,7 @@ export class PuzzleSystem {
 
   #acousticMemoryConsoleCandidate(player) {
     const memory = this.acousticMemoryConfig;
-    if (!memory || this.acousticMemoryPlayback) return null;
+    if (!memory) return null;
     const console = memory.console;
     const candidate = {
       id: `${memory.id}-console`,
@@ -1600,6 +1600,20 @@ export class PuzzleSystem {
     };
     return distance({ x: player.x, y: player.y, w: player.width, h: player.height }, candidate) <= candidate.radius
       ? candidate : null;
+  }
+
+  #toggleAcousticMemoryPlayback(actorIndex = 0) {
+    if (this.acousticMemoryPlayback) {
+      const memoryId = this.acousticMemoryConfig?.id;
+      this.acousticMemoryPlayback = null;
+      this.acousticMemoryWaves.length = 0;
+      this.echoTraces = this.echoTraces.filter(trace => trace.memoryReplay !== true);
+      this.events?.emit?.('puzzle.acousticMemoryPlaybackCancelled', {
+        puzzleId: this.config.id, memoryId, actorIndex
+      });
+      return true;
+    }
+    return this.#startAcousticMemoryPlayback(actorIndex);
   }
 
   #startAcousticMemoryPlayback(actorIndex = 0) {
@@ -2014,14 +2028,15 @@ export class PuzzleSystem {
     const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
     const memory = this.acousticMemoryConfig;
     const memoryBounds = memory?.bounds;
-    const memoryRecord = memoryBounds && origin.x >= memoryBounds.x && origin.x <= memoryBounds.x + memoryBounds.w &&
+    const memoryRecord = memory && !this.acousticMemoryPlayback && memoryBounds && origin.x >= memoryBounds.x && origin.x <= memoryBounds.x + memoryBounds.w &&
       origin.y >= memoryBounds.y && origin.y <= memoryBounds.y + memoryBounds.h
       ? { playerIndex, x: origin.x, y: origin.y, range, recordedAtMs: this.elapsedMs, echoes: [] }
       : null;
     this.events?.emit?.('player.sonarPulse', { puzzleId: this.config.id, playerIndex, originX: origin.x, originY: origin.y, range });
     for (const item of this.devices) {
       const target = this.#position(item);
-      if (!item.hidden || distance({ x: player.x, y: player.y, w: player.width, h: player.height }, target) > range ||
+      if (!item.hidden || (item.memoryLocked && (item.revealMs ?? 0) <= 0) ||
+          distance({ x: player.x, y: player.y, w: player.width, h: player.height }, target) > range ||
           this.#echoBlocked(origin, target, null)) continue;
       const transmission = this.#echoAttenuation(origin, target, null);
       if (transmission < 0.16) continue;
@@ -3675,9 +3690,11 @@ export class PuzzleSystem {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
       const prompt = this.nearby.acousticMemoryConsole
-        ? (this.acousticMemoryRecords.length
-          ? `E  REPLAY ECHO MEMORY · ${this.acousticMemoryRecords.length}/${this.acousticMemoryConfig.maxPulses ?? 4}`
-          : 'Q  RECORD SONAR · E  REPLAY MEMORY')
+        ? (this.acousticMemoryPlayback
+          ? 'E  STOP MEMORY PLAYBACK'
+          : this.acousticMemoryRecords.length
+            ? `E  REPLAY ECHO MEMORY · ${this.acousticMemoryRecords.length}/${this.acousticMemoryConfig.maxPulses ?? 4}`
+            : 'Q  RECORD SONAR · E  REPLAY MEMORY')
         : this.nearby.pushable ? 'SWIM TO PUSH'
           : this.nearby.type === 'polarity' ? 'E  CHANGE POLARITY' : 'E  INTERACT';
       ctx.fillText(prompt, position.x, position.y - 52); ctx.restore();
