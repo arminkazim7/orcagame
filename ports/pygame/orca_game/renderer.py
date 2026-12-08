@@ -220,6 +220,32 @@ class Renderer:
         """Show active water-current corridors without obscuring the level art."""
         puzzle = game.puzzle
         regions = []
+        if game.is_bonus:
+            for current in puzzle.definition.get("currents", ()):
+                condition = current.get("when", {})
+                active = True
+                if "deviceId" in condition:
+                    active = puzzle.states.get(condition["deviceId"]) == condition.get("value")
+                if "phaseId" in condition:
+                    active = puzzle.phase_active == bool(condition.get("active"))
+                if not active:
+                    continue
+                sx, sy = game.camera.world_to_screen(current["x"], current["y"])
+                rect = pygame.Rect(round(sx), round(sy), round(current["w"]), round(current["h"]))
+                if rect.right < 0 or rect.left > self.width:
+                    continue
+                overlay = pygame.Surface(rect.size, pygame.SRCALPHA)
+                overlay.fill((95, 220, 220, 18))
+                screen.blit(overlay, rect.topleft)
+                pygame.draw.rect(screen, (95, 220, 220), rect, width=2, border_radius=8)
+                direction = 1 if current["vx"] >= 0 else -1
+                for index in range(4):
+                    ax = rect.left + 35 + index * max(1, (rect.width - 70) // 3)
+                    tip = ax + direction * 13
+                    pygame.draw.line(screen, (151, 238, 225), (ax-direction*9, rect.centery), (tip, rect.centery), 2)
+                    pygame.draw.line(screen, (151, 238, 225), (tip, rect.centery), (tip-direction*7, rect.centery-6), 2)
+                    pygame.draw.line(screen, (151, 238, 225), (tip, rect.centery), (tip-direction*7, rect.centery+6), 2)
+            return
         if hasattr(puzzle, "states") and "engine-valve-a" in puzzle.states:
             regions = [
                 (puzzle.states["engine-valve-a"], 3220, 280, 500, 175, 1),
