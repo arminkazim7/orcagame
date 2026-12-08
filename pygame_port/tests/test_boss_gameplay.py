@@ -1,4 +1,4 @@
-from orca_game.bosses import BossProjectile
+from orca_game.bosses import BossEncounter, BossProjectile
 from orca_game.game import Game
 from orca_game.models import Projectile
 
@@ -19,9 +19,7 @@ def test_coral_warden_starts_only_after_player_reaches_the_authored_arena():
 
 def test_player_seedshot_damages_coral_warden_and_enters_second_phase():
     game = Game(level_number=3)
-    game.boss_encounter = __import__("orca_game.bosses", fromlist=["BossEncounter"]).BossEncounter(
-        game.boss_arena
-    )
+    game.boss_encounter = BossEncounter(game.boss_arena)
     boss = game.boss_encounter.boss
     boss.health = 2
     boss.max_health = 32
