@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements levels 1–7 across the first three worlds, with original character/enemy/guardian art and two campaign guardian encounters.  
+**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–8 across the first three worlds, with original character/enemy/guardian art and two campaign guardian encounters.  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -9,7 +9,7 @@
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
-- [x] Keyboard action mapping and F1–F7 level shortcuts (each function key selects the correspondingly numbered level).
+- [x] Keyboard action mapping and F1–F8 level shortcuts (each function key selects the correspondingly numbered level).
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
@@ -31,8 +31,9 @@
 - [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.
 - [x] Level 7 — Echo Caverns: authored Deep Sea Trench layout, three sonar-revealed beacons, resonant crystal relay, collectibles, checkpoint and exit gating.
 - [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse recording, material-tagged stone/hollow returns, ordered replay/cancel, two-origin solution and temporary reveal of an optional memory cache. Recording and playback are transient and do not alter the campaign save model.
-- [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge. This is data-only; Level 8 is not selectable or playable yet.
-- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 puzzle sequences, Level 8 static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
+- [x] Level 8 Vent Labyrinth: four authored device states, three conditional current corridors, sonar range/material returns, revealed echo-surface rendering, and F8 runtime selection.
+- [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge.
+- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8 puzzle/runtime integration tests and static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
 
 ## Known simplifications
 
@@ -42,7 +43,7 @@
 
 ## Not yet ported
 
-- [ ] Level 8 puzzle/runtime integration (Vent Labyrinth: basalt baffles, crystal regulator, vent deflector, currents and sonar echo surfaces), then levels 9–21 and their authored gameplay/environment mechanics.
+- [ ] Complete Level 8 end-to-end acceptance and source-parity review, then port levels 9–21 and their authored gameplay/environment mechanics.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Five remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.

@@ -15,6 +15,7 @@ from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourP
 from .level_five import LevelFivePuzzle
 from .level_six import LevelSixPuzzle
 from .level_seven import LevelSevenPuzzle
+from .level_eight import LevelEightPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -30,8 +31,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–7 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–8 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -45,7 +46,8 @@ class Game:
             else LevelFourPuzzle() if level_number == 4
             else LevelFivePuzzle() if level_number == 5
             else LevelSixPuzzle() if level_number == 6
-            else LevelSevenPuzzle()
+            else LevelSevenPuzzle() if level_number == 7
+            else LevelEightPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -90,6 +92,8 @@ class Game:
             if level_number == 5
             else "Seat the magnetic core in both cradles, focus the mirror, then open both pressure valves."
             if level_number == 6
+            else "Use sonar to read the absorbing, hollow and stone returns; align both baffles, activate the regulator and set the final deflector."
+            if level_number == 8
             else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
@@ -257,6 +261,8 @@ class Game:
                     if self.world.number == 5
                     else "The Colossus Sanctuary is powered. Swim to the guardian arena."
                     if self.world.number == 6
+                    else "The rift gate is stabilized. Swim to the exit."
+                    if self.world.number == 8
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)

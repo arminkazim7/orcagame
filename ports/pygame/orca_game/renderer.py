@@ -13,6 +13,7 @@ from .sprites import CharacterSpriteSheets
 from .enemy_sprites import EnemySpriteSheets
 from .boss_sprites import BossSpriteSheets
 from .level_seven import ECHO_SURFACES
+from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -62,6 +63,7 @@ class Renderer:
         self._draw_currents(screen, game)
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
+        self._draw_vent_echoes(screen, game)
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
         self._draw_projectiles(screen, game)
@@ -200,6 +202,12 @@ class Renderer:
                 (puzzle.states["west-current-gate"], 1950, 285, 760, 170, -1),
                 (puzzle.states["east-waterwheel-gate"], 2850, 285, 720, 170, 1),
                 (puzzle.states["east-waterwheel-gate"], 4000, 280, 280, 175, 1),
+            ]
+        elif hasattr(puzzle, "states") and "basalt-baffle-a" in puzzle.states:
+            regions = [
+                (puzzle.states["basalt-baffle-a"] == 1, 560, 280, 850, 180, 1),
+                (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
+                (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
             ]
         elif hasattr(puzzle, "states") and "shell-plate" in puzzle.states and puzzle.states["shell-plate"]:
             regions = [(3140, 330, 330, 140, 1)]
@@ -344,6 +352,30 @@ class Renderer:
             ox, oy, _radius = puzzle.playback_wave
             px, py = game.camera.world_to_screen(ox, oy)
             pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), 42, width=2)
+
+    def _draw_vent_echoes(self, screen: pygame.Surface, game: Game) -> None:
+        """Render Level 8 sonar surfaces once the player has revealed them."""
+        puzzle = game.puzzle
+        revealed = getattr(puzzle, "revealed_surfaces", set())
+        if not revealed:
+            return
+        colours = {
+            "absorbing": (116, 132, 157),
+            "hollow": (207, 165, 255),
+            "stone": (174, 190, 213),
+        }
+        for surface in LEVEL_EIGHT_ECHO_SURFACES:
+            if surface.id not in revealed:
+                continue
+            x, y = game.camera.world_to_screen(surface.x, surface.y)
+            rect = pygame.Rect(round(x), round(y), round(surface.width), round(surface.height))
+            if rect.right < 0 or rect.left > self.width:
+                continue
+            colour = colours[surface.material]
+            pygame.draw.rect(screen, (17, 24, 55), rect, border_radius=6)
+            pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            label = self.small_font.render(surface.material.upper(), True, (230, 225, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
 
     def _draw_devices(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
@@ -521,6 +553,17 @@ class Renderer:
                 for rib in (-12, 0, 12):
                     pygame.draw.line(screen, (142, 106, 92), (round(x + rib * 0.65), round(y - 10)), (round(x + rib), round(y + 9)), 2)
                 pygame.draw.circle(screen, (255, 249, 226), (round(x), round(y - 1)), 4)
+            elif device.id in ("basalt-baffle-a", "basalt-baffle-b", "rift-vent"):
+                mirror = (round(x), round(y))
+                orientation = int(active) % 4
+                pygame.draw.circle(screen, (19, 39, 68), mirror, 27)
+                pygame.draw.circle(screen, (177, 190, 211), mirror, 21, width=3)
+                angle = orientation * math.pi / 4
+                dx, dy = math.cos(angle) * 17, math.sin(angle) * 17
+                pygame.draw.line(screen, (191, 231, 245), (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 6)
+                pygame.draw.circle(screen, (255, 239, 191), mirror, 4)
+                position = self.small_font.render(str(orientation), True, (245, 248, 255))
+                screen.blit(position, (round(x + 25), round(y - 30)))
             else:
                 base = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
                 pygame.draw.circle(screen, (13, 57, 73), (round(x), round(y)), 26)
