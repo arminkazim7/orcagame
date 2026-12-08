@@ -24,6 +24,7 @@ export class Orca {
     this.sizeScale = 1; this.jumpScale = 1;
     this.vx = 0; this.vy = 0; this.facing = 1; this.grounded = false;
     this.currentFlowX = 0; this.currentFlowY = 0;
+    this.currentVectorX = 0; this.currentVectorY = 0;
     this.currentSurfMultiplier = 1; this.isSurfingCurrent = false;
     this.isAnchored = false; this.isSlingshotting = false;
     this.name = options.name ?? 'Orca'; this.color = options.color ?? 'classic'; this.characterType = options.characterType ?? 'orca';
