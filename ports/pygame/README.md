@@ -25,7 +25,8 @@ The campaign contains **8 worlds**. The Python build currently supports **playab
 | F15 | Arctic Ice Shelf — Dive 3 (Aurora Vault) | Restore the aurora beacons, prism route and Ice Leviathan encounter |
 | F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |
 | F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
-| F18 | Hadal Depths — Dive 3 | Navigate crush-depth exposure and defeat the Hadal Sovereign at the Pressure Throne |\n| F19 | Nordic Realms — Dive 1 | Restore the shore, tide and sky runes; align the fjord gate and route its light to the prism |
+| F18 | Hadal Depths — Dive 3 | Navigate crush-depth exposure and defeat the Hadal Sovereign at the Pressure Throne |
+| F19 | Nordic Realms — Dive 1 | Restore the shore, tide and sky runes; align the fjord gate and route its light to the prism |
 
 Level 18 has no authored `PUZZLE_LEVELS[18]` entry in the JavaScript catalogue; the Python port keeps its puzzle empty and ports the pressure-depth survival domes plus the authored Hadal Sovereign boss encounter. The three conditional domes remain unpowered until their referenced device states exist in source data. Level 19's optional Norn's Shade cache is playable in solo mode with **R** to record/stop and **T** to replay; its trace is transient and is not yet integrated with save/load or co-op ownership.
 
@@ -55,7 +56,8 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 10 adds the Tangled Forest objective: wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, and command the kelp sprite through follow → wait → assist to open the heart root gate. Growing kelp can entangle the player; root anchors hold while E is pressed and launch on release. Press F10 to play.
 - Level 11 adds Spore Gardens: ring the amber, teal and violet bells in order, align the crosswind fan, fold back the Mooncap Frond, then command the spore sprite to assist the central bloom. The optional garden lure attracts the glowfish school along its authored route; the crosswind moves the school and sprite as a weighted group. A hold/release anchor provides a launch through the current. Press F11 to play.
 - Level 16 adds the Hadal north-station valve, warning-and-repeat pressure emitter, bounded pressure-reactive core and linked cradle, rising buoyant basin, orientation-gated deflector, sonar-revealed sponge receiver and three conditional current corridors. Press F16 to play.
-- Level 17 adds the Black Smoker Fields sequence: sonar-revealed receiver, ordered west/east basalt baffles, one-shot pressure burst and moving core/cradle; its 4.2-second SURGE/QUIET phase, thermal relay/exposure fields and three conditional currents. Press F17 to play.\n- Level 19 adds Rune Fjords: ordered shore/tide/sky runes, a reflected fjord-gate beam and prism receiver, the tide current, optional player gravity well, and four sonar material returns. The optional Norn's Shade cache uses an 8-second / 160-sample / 24-interaction-bounded solo trace; a replayed shade can activate only the allowlisted memory sigil and hold the shade-only plate while the live player opens the cache. Press F19 to play.
+- Level 17 adds the Black Smoker Fields sequence: sonar-revealed receiver, ordered west/east basalt baffles, one-shot pressure burst and moving core/cradle; its 4.2-second SURGE/QUIET phase, thermal relay/exposure fields and three conditional currents. Press F17 to play.
+- Level 19 adds Rune Fjords: ordered shore/tide/sky runes, a reflected fjord-gate beam and prism receiver, the tide current, optional player gravity well, and four sonar material returns. The optional Norn's Shade cache uses an 8-second / 160-sample / 24-interaction-bounded solo trace; a replayed shade can activate only the allowlisted memory sigil and hold the shade-only plate while the live player opens the cache. Press F19 to play.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
@@ -114,7 +116,9 @@ Controls:
 | Swim downward | S or ↓ |
 | Interact with puzzle devices | E |
 | Pulse sonar / expose guardian weak point | Q |
-| Fire seedshots | F or X |\n| Record / stop Norn's Shade (Level 19) | R |\n| Replay Norn's Shade (Level 19) | T |
+| Fire seedshots | F or X |
+| Record / stop Norn's Shade (Level 19) | R |
+| Replay Norn's Shade (Level 19) | T |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
 | Coral Coast — Level 1 | F1 |
 | Coral Coast — Level 2 | F2 |
@@ -132,7 +136,8 @@ Controls:
 | Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
 | Arctic Ice Shelf — Level 15: Aurora Vault | F15 |
 | Hadal Depths — Level 16: Pressure Stations | F16 (where supported) |
-| Hadal Depths — Level 17: Black Smoker Fields | F17 (where supported) |\n| Nordic Realms — Level 19: Rune Fjords | F19 (where supported) |
+| Hadal Depths — Level 17: Black Smoker Fields | F17 (where supported) |
+| Nordic Realms — Level 19: Rune Fjords | F19 (where supported) |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
