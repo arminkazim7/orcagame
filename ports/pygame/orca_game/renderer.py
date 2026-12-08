@@ -71,11 +71,14 @@ class Renderer:
         self._draw_vent_echoes(screen, game)
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
-        self._draw_devices(screen, game)
-        self._draw_level_ten_living_systems(screen, game)
-        self._draw_level_eleven_living_systems(screen, game)
-        self._draw_level_twelve_living_systems(screen, game)
-        self._draw_level_thirteen_air_holes(screen, game)
+        if game.is_bonus:
+            self._draw_bonus_puzzle(screen, game)
+        else:
+            self._draw_devices(screen, game)
+            self._draw_level_ten_living_systems(screen, game)
+            self._draw_level_eleven_living_systems(screen, game)
+            self._draw_level_twelve_living_systems(screen, game)
+            self._draw_level_thirteen_air_holes(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -1199,7 +1202,8 @@ class Renderer:
                 max(1, round(projectile.radius * 0.45)),
             )
 
-        for projectile in game.bosses.projectiles:
+        bonus_projectiles = game.bonus_encounter.projectiles if game.is_bonus and game.bonus_encounter else ()
+        for projectile in (*game.bosses.projectiles, *bonus_projectiles):
             x, y = game.camera.world_to_screen(projectile.x, projectile.y)
             pygame.draw.circle(
                 screen, projectile.colour,
@@ -1226,14 +1230,76 @@ class Renderer:
                 (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
             )
 
+    def _draw_bonus_puzzle(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the Echo 1 chorus devices and gravity pearl."""
+        puzzle, camera = game.puzzle, game.camera
+        for device in puzzle.devices:
+            x, y = camera.world_to_screen(device.x, device.y)
+            centre = (round(x), round(y))
+            active = bool(puzzle.states[device.id])
+            colour = (255, 190, 132) if active else (117, 177, 190)
+            if device.id.startswith("echo-pearl"):
+                pygame.draw.circle(screen, (24, 53, 78), centre, 19)
+                pygame.draw.circle(screen, colour, centre, 13, width=4)
+                pygame.draw.circle(screen, (244, 255, 247), centre, 4)
+            elif "mirror" in device.id:
+                pygame.draw.circle(screen, (22, 53, 69), centre, 25)
+                pygame.draw.circle(screen, colour, centre, 19, width=4)
+                angle = int(puzzle.states[device.id]) * math.pi / 4
+                pygame.draw.line(screen, (255, 239, 191),
+                    (round(x-math.cos(angle)*15), round(y-math.sin(angle)*15)),
+                    (round(x+math.cos(angle)*15), round(y+math.sin(angle)*15)), 4)
+            elif "gravity-anchor" in device.id:
+                pygame.draw.circle(screen, (18, 49, 66), centre, 27)
+                pygame.draw.circle(screen, colour, centre, 21, width=4)
+                sign = ("○", "+", "−")[int(puzzle.states[device.id]) % 3]
+                label = self.font.render(sign, True, (245, 251, 237))
+                screen.blit(label, (centre[0]-label.get_width()//2, centre[1]-label.get_height()//2))
+            elif "prism" in device.id:
+                pygame.draw.polygon(screen, colour, [(centre[0], centre[1]-22),
+                    (centre[0]+17, centre[1]), (centre[0], centre[1]+22),
+                    (centre[0]-17, centre[1])], width=4)
+            elif "vane" in device.id:
+                pygame.draw.circle(screen, (24, 55, 70), centre, 22)
+                pygame.draw.circle(screen, colour, centre, 17, width=3)
+                for angle in (0, math.pi/2, math.pi, math.pi*1.5):
+                    pygame.draw.line(screen, colour, centre,
+                        (round(x+math.cos(angle)*15), round(y+math.sin(angle)*15)), 3)
+            elif "cradle" in device.id:
+                rect = pygame.Rect(centre[0]-52, centre[1]-25, 104, 50)
+                pygame.draw.rect(screen, (20, 49, 66), rect, border_radius=6)
+                pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            label = self.small_font.render(device.id.replace("-", " ").upper(), True, (226, 245, 237))
+            screen.blit(label, (centre[0]-label.get_width()//2, centre[1]+27))
+        pearl_x, pearl_y = (1050, 345) if puzzle.states["tidal-gravity-pearl"] else (700, 345)
+        px, py = camera.world_to_screen(pearl_x, pearl_y)
+        pearl = pygame.Rect(round(px-25), round(py-18), 50, 36)
+        pygame.draw.ellipse(screen, (29, 59, 75), pearl)
+        pygame.draw.ellipse(screen, (238, 203, 151), pearl.inflate(-12, -10), width=3)
+        if puzzle.states["tidal-vane"] == 1:
+            start = camera.world_to_screen(2940, 370)
+            end = camera.world_to_screen(3550, 370)
+            pygame.draw.line(screen, (119, 239, 223), (round(start[0]), round(start[1])),
+                             (round(end[0]), round(end[1])), 3)
+
     def _draw_boss(self, screen: pygame.Surface, game: Game) -> None:
-        boss = game.bosses.boss
-        if boss is None:
-            return
+        if game.is_bonus:
+            encounter = game.bonus_encounter
+            if encounter is None:
+                return
+            boss = encounter.boss
+            boss_name, boss_id = boss.defn["name"], boss.id
+            boss_health, boss_max = boss.health, boss.max_health
+        else:
+            boss = game.bosses.boss
+            if boss is None:
+                return
+            boss_name, boss_id = boss.name, boss.id
+            boss_health, boss_max = boss.health, boss.max_health
 
         if not self.boss_sprites.draw(screen, boss, game.camera.x, game.camera.y):
             warning = self.small_font.render(
-                f"{boss.id.upper()} SPRITES FAILED TO LOAD",
+                f"{boss_id.upper()} SPRITES FAILED TO LOAD",
                 True,
                 (255, 224, 168),
             )
@@ -1252,7 +1318,7 @@ class Renderer:
             border_radius=8,
         )
         label = self.small_font.render(
-            f"{boss.name}  ·  PHASE {boss.phase}",
+            f"{boss_name}  ·  PHASE {boss.phase}",
             True,
             (250, 244, 224),
         )
@@ -1262,20 +1328,21 @@ class Renderer:
             pygame.Rect(bar_x, bar_y, bar_width, bar_height),
             border_radius=6,
         )
-        ratio = max(0.0, min(1.0, boss.health / boss.max_health))
+        ratio = max(0.0, min(1.0, boss_health / boss_max))
         if ratio > 0:
             pygame.draw.rect(
                 screen, (232, 101, 82),
                 pygame.Rect(bar_x, bar_y, round(bar_width * ratio), bar_height),
                 border_radius=6,
             )
-        vulnerable = (
-            game.puzzle.is_boss_vulnerable()
-            if hasattr(game.puzzle, "is_boss_vulnerable")
-            else True
-        )
-        hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
-        hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
+        if game.is_bonus:
+            hud = game.bonus_encounter.hud()
+            hint, colour_hex = hud if hud else ("ECHO GUARDIAN", "#ffe39a")
+            hint_colour = tuple(int(colour_hex.lstrip("#")[i:i+2], 16) for i in (0, 2, 4))
+        else:
+            vulnerable = game.puzzle.is_boss_vulnerable() if hasattr(game.puzzle, "is_boss_vulnerable") else True
+            hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
+            hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
         hint_surface = self.small_font.render(hint, True, hint_colour)
         screen.blit(hint_surface, (bar_x, bar_y + 19))
 
@@ -1299,11 +1366,13 @@ class Renderer:
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
         subtitle = self.small_font.render(
-            f"{game.world.world_name} — Dive {(game.world.number - 1) % 3 + 1}   |   Level {game.world.number}   |   Character: {game.player.character_type.title()}",
+            (f"BONUS CAMPAIGN — ECHO {game.bonus_stage}   |   Character: {game.player.character_type.title()}" if game.is_bonus else f"{game.world.world_name} — Dive {(game.world.number - 1) % 3 + 1}   |   Level {game.world.number}   |   Character: {game.player.character_type.title()}"),
             True,
             (225, 242, 229),
         )
-        control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   ESC: quit"
+        control_text = "A/D or arrows: swim   W/Space/up: rise   S/down: dive   F/X: shoot   Q: sonar   E: interact   1-4: character   B: Echo 1   ESC: quit"
+        if game.is_bonus:
+            control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  B restart Echo 1  ESC quit"
         if game.world.number == 19:
             control_text = "A/D swim  W/Space rise  S dive  F/X shoot  Q sonar  E interact  R record/stop  T replay  ESC quit"
         elif game.world.number == 20:
@@ -1335,12 +1404,12 @@ class Renderer:
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
         title = self.font.render(
-            f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE",
+            ("ECHO 1 — TIDAL CHORUS COMPLETE" if game.is_bonus else f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE"),
             True,
             (239, 255, 244),
         )
         sub = self.small_font.render(
-            f"{game.world.name if hasattr(game.world, 'name') else game.world.world_name} objective complete.",
+            ("The Ascendant Warden has fallen. The first Echo is restored." if game.is_bonus else f"{game.world.name if hasattr(game.world, 'name') else game.world.world_name} objective complete."),
             True,
             (191, 231, 221),
         )
