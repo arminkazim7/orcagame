@@ -42,8 +42,7 @@ def test_spore_bells_require_the_authored_order_and_fan_dependencies():
 
 def test_wrong_spore_bell_resets_the_three_bell_sequence():
     puzzle = LevelElevenPuzzle()
-    puzzle.interact(at(520, 340))
-    puzzle.interact(at(520, 340))
+    puzzle.interact(at(1710, 330))
 
     assert puzzle.sequence_progress == 0
     assert all(puzzle.states[key] is False for key in (
