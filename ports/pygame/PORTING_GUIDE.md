@@ -35,7 +35,7 @@ Read the JavaScript implementation before translating a mechanic. Comments and c
 - `game.py`: active game state, update order, player/enemy/projectile interaction and level completion.
 - `world.py`: campaign-level data records and Python-authored layouts.
 - `models.py`, `physics.py`, `camera.py`, `controls.py`: data models, movement/collision, camera and normalized input.
-- `puzzle.py`, `level_five.py`, `level_six.py`, `level_seven.py`, `level_eight.py`, `level_nine.py`: puzzle/runtime logic for campaign levels 1–9. Level 10's `level_ten.py` is the next puzzle/runtime module.
+- `puzzle.py`, `level_five.py`, `level_six.py`, `level_seven.py`, `level_eight.py`, `level_nine.py`, `level_ten.py`: puzzle/runtime logic for campaign levels 1–10.
 - `enemies.py`, `bosses.py`: regular enemy and campaign guardian behavior.
 - `sprite_manifest.py`, `sprites.py`, `enemy_sprites.py`, `boss_sprites.py`: animation metadata and SVG sprite loading.
 - `renderer.py`: drawing and HUD.
@@ -136,6 +136,6 @@ Acceptance has separate gates: **automated tests**, **desktop visual/play test**
 
 ## 9. Current baseline and next work
 
-At the time of this update, Python supports playable levels 1–7: Coral Coast 1–3, Sunken Ruins 4–6 and Deep Sea Trench 7 (Echo Caverns). Level 8 (Deep Sea Trench — Dive 2) has authored static layout data in Python, but its puzzle/runtime is not integrated and it is not playable. Levels 9–21 are not available in the Python runtime. The port includes player movement, core combat, 15 regular enemy implementations, two guardian encounters, original character/enemy/guardian art and level-specific puzzle slices. Advanced environmental systems, progression/persistence, menus, local co-op and full source-parity tuning remain incomplete.
+At the time of this update, Python supports playable levels 1–10: Coral Coast 1–3, Sunken Ruins 4–6, Deep Sea Trench 7–9 and Kelp Forest 10. Level 10 includes the Tangled Forest device sequence, companion task, growing kelp fields, root anchors and conditional currents. Levels 11–21 are not available in the Python runtime. The port includes player movement, core combat, 15 regular enemy implementations, two guardian encounters, original character/enemy/guardian art and level-specific puzzle slices. Advanced environmental systems, progression/persistence, menus, local co-op and full source-parity tuning remain incomplete.
 
 The next implementation unit should be the next unported level in campaign order, with its source data, puzzle rules and tests. Do not prioritize world-atlas or unlock UI until the campaign catalogue and eight-world metadata are reconciled.
