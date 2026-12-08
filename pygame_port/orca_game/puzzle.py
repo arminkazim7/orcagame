@@ -158,3 +158,149 @@ class LevelOnePuzzle:
         if self.shootable_remaining == 0:
             self.states["seedshot-bud"] = False
 
+
+
+# Coral Coast — Dive 2 (Anemone Gardens)
+LEVEL_TWO_SEQUENCE = ("blue-anemone", "crosscurrent-anemone", "hollow-anemone")
+REQUIRED_LEVEL_TWO = (
+    "blue-anemone",
+    "crosscurrent-anemone",
+    "hollow-anemone",
+    "garden-lantern",
+    "garden-shell-weight",
+    "shell-plate",
+)
+LEVEL_TWO_DEVICES = (
+    PuzzleDevice("blue-anemone", 700, 390, "Blue basin anemone"),
+    PuzzleDevice("crosscurrent-anemone", 2100, 255, "Crosscurrent anemone"),
+    PuzzleDevice("hollow-anemone", 3300, 390, "Lantern hollow anemone"),
+    PuzzleDevice("shell-plate", 3070, 430, "Pearl-shell pressure plate"),
+    PuzzleDevice("garden-lantern", 4100, 270, "Light the garden lantern"),
+)
+LEVEL_TWO_CURRENT = CurrentField(3140, 330, 330, 140, 170, -90, 1.24, "shell-plate")
+
+
+class LevelTwoPuzzle:
+    """Port of the required Anemone Gardens sequence and shell-weight route.
+
+    Optional whistle resonance, glowfish-school cooperation and harmony-cache
+    interactions remain separate unported features; they do not block the main
+    six-part campaign objective.
+    """
+
+    interaction_radius = 112.0
+    shell_stops = ((2870.0, 430.0), (2970.0, 430.0), (3070.0, 430.0))
+
+    def __init__(self) -> None:
+        self.states: dict[str, bool | int] = {
+            "blue-anemone": False,
+            "crosscurrent-anemone": False,
+            "hollow-anemone": False,
+            "garden-lantern": False,
+            "garden-shell-weight": 0,
+            "shell-plate": False,
+        }
+        self.devices = LEVEL_TWO_DEVICES
+        self.sequence_index = 0
+        self.nearby: PuzzleDevice | None = None
+        self.last_hint = ""
+
+    @property
+    def shell_position(self) -> int:
+        return int(self.states["garden-shell-weight"])
+
+    @property
+    def completed(self) -> bool:
+        return (
+            self.sequence_index == len(LEVEL_TWO_SEQUENCE)
+            and bool(self.states["garden-lantern"])
+            and self.shell_position == 2
+            and bool(self.states["shell-plate"])
+        )
+
+    @property
+    def progress(self) -> tuple[int, int]:
+        complete = sum(bool(self.states[key]) for key in REQUIRED_LEVEL_TWO)
+        return complete, len(REQUIRED_LEVEL_TWO)
+
+    def update(self, delta_time: float) -> None:
+        del delta_time
+
+    def _shell_device(self) -> PuzzleDevice:
+        x, y = self.shell_stops[self.shell_position]
+        return PuzzleDevice("garden-shell-weight", x, y, "Push the pearl shell onto the reef plate")
+
+    def nearest(self, player: Player) -> PuzzleDevice | None:
+        candidates = [
+            device for device in self.devices
+            if device.id not in ("shell-plate",) and not bool(self.states[device.id])
+        ]
+        if self.states["crosscurrent-anemone"] and self.shell_position < 2:
+            candidates.append(self._shell_device())
+
+        best = None
+        best_distance = self.interaction_radius
+        for device in candidates:
+            distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
+            if distance <= best_distance:
+                best = device
+                best_distance = distance
+        self.nearby = best
+        return best
+
+    def interact(self, player: Player) -> str:
+        device = self.nearest(player)
+        if device is None:
+            self.last_hint = "Swim closer to an anemone or the pearl shell."
+            return self.last_hint
+
+        if device.id == "garden-shell-weight":
+            self.states["garden-shell-weight"] = min(2, self.shell_position + 1)
+            if self.shell_position == 2:
+                self.states["shell-plate"] = True
+                self.last_hint = "Pearl shell seated. The pressure plate is active."
+            else:
+                self.last_hint = f"Pearl shell moved to stop {self.shell_position + 1}/2."
+            return self.last_hint
+
+        if device.id in LEVEL_TWO_SEQUENCE:
+            expected = LEVEL_TWO_SEQUENCE[self.sequence_index] if self.sequence_index < len(LEVEL_TWO_SEQUENCE) else None
+            if device.id != expected:
+                self.last_hint = (
+                    "Wake the blue basin anemone first."
+                    if self.sequence_index == 0
+                    else "Follow the anemone sequence: blue basin, crosscurrent, then hollow."
+                )
+                return self.last_hint
+            self.states[device.id] = True
+            self.sequence_index += 1
+            self.last_hint = f"{device.label} awakened ({self.sequence_index}/3)."
+            return self.last_hint
+
+        if device.id == "garden-lantern":
+            if self.sequence_index < len(LEVEL_TWO_SEQUENCE):
+                self.last_hint = "Complete the three-anemone sequence first."
+                return self.last_hint
+            if not self.states["shell-plate"]:
+                self.last_hint = "Push the pearl shell onto its pressure plate first."
+                return self.last_hint
+            self.states["garden-lantern"] = True
+            self.last_hint = "Garden lantern lit. The route is complete."
+            return self.last_hint
+
+        return "This garden device cannot be activated yet."
+
+    def update_currents(self, player: Player) -> None:
+        player.current_flow_x = 0.0
+        player.current_flow_y = 0.0
+        player.current_surf_multiplier = 1.0
+        if not self.states["shell-plate"]:
+            return
+        current = LEVEL_TWO_CURRENT
+        if (
+            current.x <= player.center_x <= current.x + current.width
+            and current.y <= player.center_y <= current.y + current.height
+        ):
+            player.current_flow_x = current.vx
+            player.current_flow_y = current.vy
+            player.current_surf_multiplier = current.surf_multiplier
