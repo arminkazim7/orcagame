@@ -1671,7 +1671,7 @@ export class PuzzleSystem {
       this.events?.emit?.('puzzle.acousticMemoryPulseReplayed', {
         puzzleId: this.config.id, memoryId: memory.id, pulseIndex,
         playerIndex: pulse.playerIndex, originX: pulse.x, originY: pulse.y,
-        echoCount: pulse.echoes.length
+        range: pulse.range, echoCount: pulse.echoes.length
       });
       playback.nextIndex += 1;
     }
