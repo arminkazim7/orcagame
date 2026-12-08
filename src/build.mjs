@@ -2,7 +2,7 @@ import { build, transform } from 'esbuild';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const sourceHtml = await readFile(resolve('..', 'demo', 'orca-adventure.html'), 'utf8');
+const sourceHtml = await readFile(resolve('..', 'index.html'), 'utf8');
 const cssSource = await readFile(resolve('ui', 'ui.css'), 'utf8');
 const [bundle, css] = await Promise.all([
   build({
