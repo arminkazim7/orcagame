@@ -264,6 +264,7 @@ export class WorldSystem {
     player.vx = 0; player.vy = 0;
     player.grounded = Boolean(floor);
     player.physics.resetTransientState?.(player);
+    this.breath.reset(slot.index);
     player.setInvulnerable(invulnerableMs);
     slot.fall = freezeMs;
   }
@@ -276,6 +277,7 @@ export class WorldSystem {
     player.x = partner.player.x; player.y = partner.player.y;
     player.vx = 0; player.vy = 0; player.grounded = true;
     player.physics.resetTransientState?.(player);
+    this.breath.reset(slot.index);
     player.setInvulnerable(TUNING.voidFall.invulnerableMs);
     slot.fall = TUNING.voidFall.freezeMs;
   }
