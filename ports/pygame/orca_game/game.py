@@ -116,7 +116,7 @@ class Game:
             world_width=self.world.width,
             world_height=self.world.height,
         )
-        self.camera.follow(self.player)
+        self.camera.follow(self.player, self.partner)
 
         self.elapsed_seconds = 0.0
         self.running = True
