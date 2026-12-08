@@ -9,6 +9,7 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
+from .boss_sprites import BossSpriteSheets
 from .enemy_sprites import EnemySpriteSheets
 from .sprites import CharacterSpriteSheets
 
@@ -26,6 +27,7 @@ class Renderer:
         self.small_font = pygame.font.Font(None, 20)
         self.character_sprites = CharacterSpriteSheets()
         self.enemy_sprites = EnemySpriteSheets()
+        self.boss_sprites = BossSpriteSheets()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
         rng = random.Random(21)
@@ -61,6 +63,7 @@ class Renderer:
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
+        self._draw_boss(screen, game)
         self._draw_player(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
@@ -294,6 +297,83 @@ class Renderer:
                 (round(enemy.x - game.camera.x), round(enemy.y - game.camera.y - 16)),
             )
 
+    def _draw_boss(self, screen: pygame.Surface, game: Game) -> None:
+        encounter = game.boss_encounter
+        if encounter is None:
+            return
+
+        boss = encounter.boss
+        if not boss.defeated and not self.boss_sprites.draw(
+            screen, encounter, game.camera.x, game.camera.y
+        ):
+            warning = self.small_font.render(
+                "CORAL WARDEN SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
+            screen.blit(
+                warning,
+                (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 20)),
+            )
+        elif boss.defeated:
+            # The original sheet's defeat row is retained through the collapse animation.
+            if not self.boss_sprites.draw(
+                screen, encounter, game.camera.x, game.camera.y
+            ):
+                warning = self.small_font.render(
+                    "CORAL WARDEN SPRITES FAILED TO LOAD",
+                    True,
+                    (255, 224, 168),
+                )
+                screen.blit(
+                    warning,
+                    (round(boss.x - game.camera.x), round(boss.y - game.camera.y - 20)),
+                )
+
+        for projectile in encounter.projectiles:
+            x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+            pygame.draw.circle(
+                screen, projectile.colour,
+                (round(x), round(y)), round(projectile.radius + 3),
+            )
+            pygame.draw.circle(
+                screen, (255, 228, 194),
+                (round(x), round(y)), max(2, round(projectile.radius - 1)),
+            )
+
+    def _draw_boss_hud(self, screen: pygame.Surface, game: Game) -> None:
+        encounter = game.boss_encounter
+        if encounter is None:
+            return
+        boss = encounter.boss
+        label = self.small_font.render(
+            f"{boss.name}  ·  PHASE {boss.phase}",
+            True,
+            (255, 237, 211),
+        )
+        bar_width = min(360, self.width - 80)
+        bar_x = (self.width - bar_width) // 2
+        bar_y = 132
+        screen.blit(label, (self.width // 2 - label.get_width() // 2, bar_y - 23))
+        pygame.draw.rect(
+            screen, (31, 39, 57),
+            pygame.Rect(bar_x, bar_y, bar_width, 13),
+            border_radius=6,
+        )
+        fill_width = round(bar_width * encounter.health_ratio)
+        if fill_width > 0:
+            pygame.draw.rect(
+                screen, (210, 83, 73),
+                pygame.Rect(bar_x, bar_y, fill_width, 13),
+                border_radius=6,
+            )
+        pygame.draw.rect(
+            screen, (255, 217, 171),
+            pygame.Rect(bar_x, bar_y, bar_width, 13),
+            width=2,
+            border_radius=6,
+        )
+
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
         x, y = game.camera.world_to_screen(player.x, player.y)
@@ -341,13 +421,18 @@ class Renderer:
         screen.blit(subtitle, (23, 45))
         screen.blit(status, (22, 70))
         screen.blit(message, (22, 94))
+        self._draw_boss_hud(screen, game)
         screen.blit(controls, (22, self.height - 30))
 
     def _draw_completion(self, screen: pygame.Surface, game: Game) -> None:
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
-        title = self.font.render("CORAL COAST — DIVE 1 COMPLETE", True, (239, 255, 244))
+        title = self.font.render(
+            f"{game.world.world_name.upper()} — DIVE {game.world.number} COMPLETE",
+            True,
+            (239, 255, 244),
+        )
         sub = self.small_font.render(f"{game.world.world_name} — Dive {game.world.number} objective complete.", True, (191, 231, 221))
         screen.blit(title, (self.width // 2 - title.get_width() // 2, self.height // 2 - 22))
         screen.blit(sub, (self.width // 2 - sub.get_width() // 2, self.height // 2 + 12))
