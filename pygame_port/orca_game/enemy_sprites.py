@@ -182,3 +182,10 @@ class EnemySpriteSheets:
 
 # The original first-slice name remains an alias for callers that only use walkers.
 WalkerSpriteSheet = EnemySpriteSheets
+
+
+class FlyerSpriteSheet(WalkerSpriteSheet):
+    """Same original five-row enemy sprite template, using the authored flyer sheet."""
+
+    def __init__(self, path: Path = FLYER_SPRITE_PATH) -> None:
+        super().__init__(path=path)
