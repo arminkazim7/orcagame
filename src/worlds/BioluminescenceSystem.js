@@ -124,6 +124,9 @@ export class BioluminescenceSystem {
     if (mask.height !== height) mask.height = height;
     const layer = mask.getContext('2d');
     if (!layer) return false;
+    // Re-establish the base blend mode every frame; destination-out is only
+    // for cutting visibility windows from this frame's fresh darkness layer.
+    layer.globalCompositeOperation = 'source-over';
     layer.fillStyle = `rgba(1, 7, 24, ${this.ambientAlpha})`;
     layer.fillRect(0, 0, mask.width, mask.height);
     layer.globalCompositeOperation = 'destination-out';
