@@ -215,6 +215,12 @@ class Renderer:
                 (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
                 (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
             ]
+        elif hasattr(puzzle, "states") and "north-station-valve" in puzzle.states:
+            regions = [
+                (puzzle.states["north-deflector"] == 2, 820, 280, 820, 180, 1),
+                (puzzle.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 1),
+                (puzzle.states["lower-lock-valve"], 3000, 280, 900, 180, 1),
+            ]
         elif hasattr(puzzle, "states") and "west-current-valve" in puzzle.states:
             regions = [(puzzle.states["west-current-valve"], 1280, 285, 340, 175, 1), (puzzle.states["middle-current-valve"], 2580, 285, 240, 175, 1), (puzzle.states["east-current-valve"], 4180, 285, 420, 175, 1)]
         elif hasattr(puzzle, "states") and "kelp-fan" in puzzle.states:
