@@ -312,8 +312,9 @@ class WalkerSystem:
             return aerial(40, 18, 3, flyer_speed * 0.82, 8, 2.8, 70, 70,
                           lungeCooldown=1.2 + rng.random(), lungeRange=330)
         if enemy_type == "bubbleMine":
+            common["direction"] = 1
             return aerial(30, 28, 3, flyer_speed * 0.18, 7, 1.5, 30, 30,
-                          burstCooldown=1.5 + rng.random(), burstRange=300, direction=1)
+                          burstCooldown=1.5 + rng.random(), burstRange=300)
         if enemy_type == "frostWisp":
             return aerial(28, 34, 3, flyer_speed * 0.5, 12, 2.4, 60, 60,
                           blinkCooldown=2.8 + rng.random(), blinkRange=390)
@@ -321,10 +322,10 @@ class WalkerSystem:
         if enemy_type == "walker":
             return Walker(**common, width=26, height=24, hp=2, speed=settings["enemy_speed"])
         # Stationary shooter is a ground-based turret with a short patrol and lobbed shots.
+        common["patrol_min"] = platform.x
+        common["patrol_max"] = platform.x + platform.width - 24
         return Walker(
             **common,
-            patrol_min=platform.x,
-            patrol_max=platform.x + platform.width - 24,
             width=24,
             height=28,
             hp=3,
@@ -495,6 +496,7 @@ class WalkerSystem:
                     enemy.chaseState = "patrol"
                     enemy.chaseCooldown = 3.0
         elif enemy_type == "undertowEel":
+            enemy.lungeCooldown -= dt
             dx = player.center_x - enemy.center_x
             dy = player.center_y - enemy.center_y
             if enemy.lungeState == "cruise":
