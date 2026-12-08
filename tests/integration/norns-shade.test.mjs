@@ -212,3 +212,34 @@ test('real Level 19 input records and replays the authored memory sigil activati
     game.dispose();
   }
 });
+
+
+test('level transitions and returning to the menu clear live Norn shade actors', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.progression.unlockAllLevels();
+    game.startLevel(19);
+    const shade = game.world.shades[0];
+    shade.startRecording(swimmer(100));
+    shade.record(0.05, swimmer(120));
+    shade.stopRecording();
+    shade.startPlayback();
+    assert.ok(shade.actor);
+
+    game.startLevel(18);
+    assert.equal(game.world.shadesEnabled, false);
+    assert.equal(shade.actor, null);
+    assert.equal(shade.hasTrace, false);
+
+    game.startLevel(19);
+    shade.startRecording(swimmer(100));
+    shade.record(0.05, swimmer(120));
+    shade.stopRecording();
+    shade.startPlayback();
+    game.world.stop();
+    assert.equal(shade.actor, null);
+    assert.equal(shade.hasTrace, false);
+  } finally {
+    game.dispose();
+  }
+});
