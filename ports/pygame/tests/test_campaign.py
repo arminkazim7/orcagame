@@ -201,11 +201,12 @@ def test_kelp_forest_level_ten_static_layout_matches_authored_source():
     assert (items["badge-10"].x, items["badge-10"].y) == (2355, 442)
 
 
-def test_level_ten_layout_is_data_only_until_tangled_forest_runtime_is_ported():
-    from orca_game.game import Game
+def test_level_ten_layout_uses_authored_enemy_support_and_world_identity():
+    level = create_campaign_level(10)
 
-    with pytest.raises(NotImplementedError, match="levels 1–9 only"):
-        Game(level_number=10)
+    assert [(point.x, point.platform_index) for point in level.enemy_spawn_points] == [
+        (912, 1), (1700, 1), (2960, 3), (4250, 3)
+    ]
 
 
 
