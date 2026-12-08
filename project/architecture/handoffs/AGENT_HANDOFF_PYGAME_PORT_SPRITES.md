@@ -3,14 +3,14 @@
 - Agent number and module: Python migration, character sprite integration (continuation of the Level 1 port).
 - Branch: `feature/pygame-port`.
 - Source files created/modified:
-  - `pygame_port/orca_game/sprites.py` — shared lazy-loaded character sprite-sheet system.
-  - `pygame_port/orca_game/models.py` — selected character identifier on player state.
-  - `pygame_port/orca_game/game.py` — validated `select_character(character_type)` method.
-  - `pygame_port/orca_game/app.py` — number-key character selection.
-  - `pygame_port/orca_game/renderer.py` — shared character rendering, explicit missing-art warning and active-character HUD label.
-  - Original art copied unchanged into `pygame_port/assets/characters/{orca,raccoon,octopus,fox}/sheet-classic.svg`.
-  - `pygame_port/tests/test_character_selection.py`, `test_character_sprite_loading.py`, and expanded `test_sprites.py`.
-  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+  - `ports/pygame/orca_game/sprites.py` — shared lazy-loaded character sprite-sheet system.
+  - `ports/pygame/orca_game/models.py` — selected character identifier on player state.
+  - `ports/pygame/orca_game/game.py` — validated `select_character(character_type)` method.
+  - `ports/pygame/orca_game/app.py` — number-key character selection.
+  - `ports/pygame/orca_game/renderer.py` — shared character rendering, explicit missing-art warning and active-character HUD label.
+  - Original art copied unchanged into `ports/pygame/assets/characters/{orca,raccoon,octopus,fox}/sheet-classic.svg`.
+  - `ports/pygame/tests/test_character_selection.py`, `test_character_sprite_loading.py`, and expanded `test_sprites.py`.
+  - `ports/pygame/README.md`, `ports/pygame/MIGRATION_STATUS.md`, root `README.md`.
 - Public API (exports, args, return values, events):
   - `SUPPORTED_CHARACTERS` lists the four supported player character IDs.
   - `animation_state(player, character_type, shooting=False)` selects the authored animation row for each character.
@@ -42,6 +42,6 @@
   - Implemented: Orca, Raccoon, Octopus and Fox sprite-sheet integration; number-key selection; animation row mapping; asset structure and loader tests.
   - Still not implemented: other four palette variants and palette menu; distinct character balance/stat tuning; full menu-driven character selection; additional campaign levels and puzzle content; remaining enemy species and boss families; co-op; full progression and save/load; complete UI and audio.
 - Integration notes:
-  - All changes are under `pygame_port/` (plus migration documentation). The original JavaScript game and its source assets under `src/` remain untouched.
+  - All changes are under `ports/pygame/` (plus migration documentation). The original JavaScript game and its source assets under `src/` remain untouched.
   - Level 1 is still the only playable ported campaign stage. It already includes the first walker encounter, basic coral-device puzzle, seedshots, pickups, hazards, lives, checkpoints and exit gate from prior migration slices.
-  - On Windows, install from `pygame_port/` with `py -m pip install -e ".[test,web]"`; run `py -m pytest`, `py main.py` and `py -m pygbag .`.
+  - On Windows, install from `ports/pygame/` with `py -m pip install -e ".[test,web]"`; run `py -m pytest`, `py main.py` and `py -m pygbag .`.
