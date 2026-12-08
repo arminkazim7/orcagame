@@ -236,6 +236,9 @@ class LevelSeventeenPuzzle:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
             if self.pressure_warning_seconds == 0 and self.states["smoker-burst-valve"]:
                 self._fire_pressure_burst(player)
+        elif self.states["smoker-burst-valve"] and self.pressure_cooldown_seconds == 0:
+            # Keep the authored pressure emitter cycling while the valve is open.
+            self.pressure_warning_seconds = 0.35
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         if player and self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
