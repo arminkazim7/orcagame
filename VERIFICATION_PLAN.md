@@ -563,7 +563,7 @@ F-02   ...
 
 **Scope:** Hadal Depths campaign Levels 16–18 only. The entry dome is powered from level start; later domes are activated by the linked puzzle devices. Pressure bursts remain independent puzzle forces.
 
-**Automated.** Run `node --experimental-default-type=module --test tests/worlds/PressureDomeSystem.test.mjs tests/integration/pressure-domes.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** pressure exposure increases only inside the authored deep band and outside powered domes; puzzle-powered domes protect only after their condition is met; co-op slots remain independent; versioned pressure state validates before restore; legacy snapshots without pressure state start at zero exposure.
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/PressureDomeSystem.test.mjs tests/integration/pressure-domes.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** pressure exposure increases only inside the authored deep band and outside powered domes; all nine puzzle-linked domes across Levels 16–18 reference real puzzle devices and protect only when their exact authored condition is met; entering an active dome reduces exposure; co-op slots remain independent; dome geometry stays inside zone bounds; inconsistent versioned pressure snapshots are rejected before restore; legacy snapshots without pressure state start at zero exposure.
 
 **Browser steps**
 
