@@ -106,7 +106,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Local two-player co-op.
 - Complete score, unlock/progression, world-atlas and campaign-completion systems.
 - Validated save/load and migration of the existing JavaScript save format.
-- Full menus and presentation flows: title/world selection, character/profile customization, recovery/victory screens, touch controls and accessibility options.
+- Save-backed profiles, persistent unlock progression and platform-specific screen-reader narration remain future presentation work.
 - Full synthesized music, adaptive level motifs and sound-effect system.
 - Full source-vs-Python behavior/tuning review and acceptance of desktop and browser builds.
 
@@ -115,6 +115,16 @@ The Python port remains a separate implementation; the JavaScript browser game i
 ## Porting guide
 
 See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workflow, campaign terminology, architecture map, implementation rules, asset guidance, test requirements and pull-request checklist.
+
+### Menus, profiles and accessibility
+
+The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the seven Echo bonus encounters. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
+
+The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls and extra sonar guidance, plus Easy/Normal/Hard difficulty selection. Press **P** or **Esc** during play to pause; **F2** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
+
+Touch controls can be enabled in Options. They provide left/right movement, swim-up, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
+
+These profiles and preferences currently live for the active application session only; they are not yet serialized to disk or migrated from the JavaScript save format. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
 
 ## Requirements
 
@@ -150,6 +160,8 @@ Controls:
 | Record / stop Norn's Shade (Level 19) | R |
 | Replay Norn's Shade (Level 19) | T |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
+| Pause / resume | P or Esc |
+| Open options during play | F2 |
 | Select Echo 1–7 | B / N / M / G / H / J / K |
 | Coral Coast — Level 1 | F1 |
 | Coral Coast — Level 2 | F2 |
@@ -172,7 +184,9 @@ Controls:
 | Nordic Realms — Level 19: Rune Fjords | F19 (where supported) |
 | Nordic Realms — Level 20: Roots of Yggdrasil | F20 (where supported) |
 | Nordic Realms — Level 21: Ragnarok Sanctum | F21 (where supported) |
-| Quit | Esc |
+| Pause / resume | P or Esc |
+| Open options during play | F2 |
+| Quit (window close) | Close the window |
 
 ### Level 4 — Forgotten Entrance
 
