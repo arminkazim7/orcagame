@@ -48,3 +48,32 @@ def test_boss_runs_and_can_be_defeated(i, phase):
 def test_hard_health_is_double():
     arena = create_bonus_level(1)["boss"]["arena"]
     assert create_boss("coral-warden-ascendant", arena, "hard").max_health == 2 * create_boss("coral-warden-ascendant", arena).max_health
+
+
+
+def test_final_convergence_boss_has_complete_runtime():
+    final = create_final_level()
+    boss = create_boss(final["boss"]["id"], final["boss"]["arena"])
+    assert boss.max_health == 260
+    assert boss.bonus["mode"] == "cycle"
+    assert validate_bonus_state(boss, boss.bonus)
+
+    rng = random.Random(42)
+    fired = []
+    api = BossApi(lambda *args: fired.append(args), {"x": 3600, "y": 400, "w": 24, "h": 24},
+                  final["boss"]["arena"], rng.random)
+    for _ in range(600):
+        update_boss(boss, 1 / 60, api)
+        assert validate_bonus_state(boss, boss.bonus)
+    assert len(fired) >= 7
+
+    assert create_boss(final["boss"]["id"], final["boss"]["arena"], "hard").max_health == 520
+
+
+def test_final_puzzle_has_all_required_devices():
+    final = create_final_level()
+    puzzle = final["puzzle"]
+    device_ids = {device["id"] for device in puzzle["devices"]}
+    assert len(device_ids) == len(puzzle["devices"])
+    assert all(requirement["deviceId"] in device_ids for requirement in puzzle["required"])
+    assert puzzle["bossWeakness"]["windowMs"] == 1100
