@@ -44,3 +44,19 @@ def test_game_uses_level_one_start_and_world_width():
 
     assert (game.player.x, game.player.y) == (80, 432)
     assert game.camera.world_width == 4_800
+
+
+def test_game_update_uses_fixed_sixty_hertz_substeps():
+    from orca_game.game import Game
+
+    one_frame = Game()
+    four_frames = Game()
+    one_frame.input.press_key("d")
+    four_frames.input.press_key("d")
+
+    one_frame.update(1 / 15)
+    for _ in range(4):
+        four_frames.update(1 / 60)
+
+    assert one_frame.player.x == pytest.approx(four_frames.player.x)
+    assert one_frame.player.vx == pytest.approx(four_frames.player.vx)
