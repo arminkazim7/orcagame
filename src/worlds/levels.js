@@ -103,12 +103,12 @@ export function createLevel(levelNumber) {
       ],
       11: [
         { id: 'fern-anchor-west', x: 690, y: 308, radius: 86, flowX: 245, flowY: -135, launchSpeed: 340, maxHoldMs: 2600 },
-        { id: 'fern-anchor-mid', x: 2160, y: 294, radius: 86, flowX: 270, flowY: -110, launchSpeed: 350, maxHoldMs: 2600 },
-        { id: 'fern-anchor-east', x: 3600, y: 310, radius: 86, flowX: 280, flowY: -95, launchSpeed: 350, maxHoldMs: 2600 }
+        { id: 'fern-anchor-mid', x: 2500, y: 320, radius: 86, flowX: 270, flowY: -110, launchSpeed: 350, maxHoldMs: 2600 },
+        { id: 'fern-anchor-east', x: 4000, y: 250, radius: 86, flowX: 280, flowY: -95, launchSpeed: 350, maxHoldMs: 2600 }
       ],
       12: [
         { id: 'heart-anchor-west', x: 860, y: 310, radius: 86, flowX: 250, flowY: -125, launchSpeed: 340, maxHoldMs: 2600 },
-        { id: 'heart-anchor-mid', x: 2220, y: 292, radius: 86, flowX: 275, flowY: -105, launchSpeed: 350, maxHoldMs: 2600 },
+        { id: 'heart-anchor-mid', x: 2400, y: 280, radius: 86, flowX: 275, flowY: -105, launchSpeed: 350, maxHoldMs: 2600 },
         { id: 'heart-anchor-east', x: 3650, y: 305, radius: 86, flowX: 285, flowY: -90, launchSpeed: 350, maxHoldMs: 2600 }
       ]
     })[number] ?? [],
