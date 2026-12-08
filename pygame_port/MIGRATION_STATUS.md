@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 3 — original character/enemy sprites and Level 1 walker combat  
+**Current slice:** 4 — original four-character sprites, selection and Level 1 walker combat  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -16,10 +16,8 @@
 - [x] Lead camera and world-edge clamping.
 - [x] Fixed 1/60-second simulation substeps matching the current JavaScript runtime.
 - [x] Authored static geometry for Coral Coast — Dive 1: platforms, hazards, decorations, enemy spawn coordinates, pickups and exit.
-- [x] Original Orca classic SVG sprite sheet copied into the Python app and wired to idle/swim/up/down/attack/hurt/victory rows.
-- [x] Original Raccoon, Octopus and Fox classic SVG sprite sheets copied into the Python app with their authored idle/swim/jump/fall/attack/hurt rows.
-- [x] Shared lazy-loading character sprite renderer, frame scaling cache, facing flip, hurt blink and one-hit shield overlay.
-- [x] Keyboard character selection (1 Orca, 2 Raccoon, 3 Octopus, 4 Fox); all four use their actual authored artwork rather than a procedural body fallback.
+- [x] Four original playable-character SVG sheets (Orca, Raccoon, Octopus and Fox), with shared row/state mapping, lazy loading, frame scaling/caching and facing flips.
+- [x] Keyboard character selection (1–4) and selected-character HUD label.
 - [x] Original reef-walker SVG sprite sheet copied into the Python app and wired to move/hurt animation rows.
 - [x] Explicit asset-load failure feedback; no generic procedural Orca or walker replacement.
 - [x] Four Level 1 reef walkers spawn at the source-authored points and use the source's easy-mode speed and patrol bounds.
@@ -34,7 +32,7 @@
 - [x] Level 1 pickup handling for power-ups, bonus life, checkpoint and badge.
 - [x] Spike/vent contact damage, lives, void recovery and checkpoint support-surface respawn.
 - [x] Exit remains locked until the six required Level 1 devices are activated.
-- [x] Pytest coverage added for simulation, authored geometry, sprite sheet structure, walkers, puzzle sequence, pickups, hazards, recovery and exit gating.
+- [x] Pytest coverage added for simulation, authored geometry, all four character sheets, walker sheet, selection, walkers, puzzle sequence, pickups, hazards, recovery and exit gating.
 
 ## Not yet ported
 
@@ -42,7 +40,7 @@
 - [ ] Other 14 regular enemy types and their special movement/attack state machines.
 - [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence.
 - [ ] Remaining advanced puzzle and environmental runtimes (light beams, pressure domes, bioluminescence, breath survival, gravity, companions, shades, tide trials and other systems).
-- [ ] Character-specific physics/stats, full character-selection menu and all five colour palette variants.
+- [ ] Full character selection/profile customization, palettes and character-specific victory effects.
 - [ ] Local co-op with two players.
 - [ ] Full score/progression/unlock manager and campaign completion persistence.
 - [ ] Validated save/load and migration of the existing save format.
@@ -52,7 +50,7 @@
 
 ## Verification record
 
-- Tests have been added to `pygame_port/tests/`, including sheet-structure checks for each playable character and tests for character selection / animation-row selection.
+- Tests have been added to `pygame_port/tests/`.
 - **The current committed pytest suite has not been run directly from this branch.**
 - The earlier 20-check temporary harness result covered the first migration slice only; it is not evidence that the new sprite, puzzle, walker and gameplay code has passed.
 - Desktop Pygame startup, SVG rasterization, visual playtesting, Pygbag build and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
