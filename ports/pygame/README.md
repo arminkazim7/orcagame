@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–17 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), and Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–17 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), and Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault). Levels 16–18 are the Hadal Depths world; Level 16 is Dive 1 and Level 17 is Dive 2 (Black Smoker Fields). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -19,7 +19,8 @@ The Python build currently supports **playable levels 1–17 across six named wo
 | F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
 | F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
-| F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |\n| F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |
+| F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |
+| F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |\n| F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |
 
 This remains an incremental port, not a feature-complete replacement.
 
