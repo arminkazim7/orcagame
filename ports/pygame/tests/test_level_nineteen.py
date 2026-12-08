@@ -189,3 +189,38 @@ def test_level_nineteen_runtime_selects_runes_shade_and_optional_gate():
     assert game.play_shade()
     game.update(0.05)
     assert game.shade.is_playing or game.shade.mode == "ready"
+
+
+def test_norns_shade_enforces_eight_second_160_sample_and_24_interaction_caps():
+    shade = NornsShadeSystem()
+    player = at(1120, 245)
+
+    assert shade.start_recording(player)
+    accepted = []
+    for _ in range(160):
+        accepted.append(shade.record_interaction("shade-memory-sigil"))
+        shade.record(0.05, player)
+
+    assert shade.is_recording is False
+    assert shade.mode == "ready"
+    assert shade.recorded_ms == pytest.approx(8000)
+    assert len(shade.frames) == 160
+    assert sum(accepted) == 24
+    assert shade.interaction_count == 24
+
+
+def test_shade_interaction_rechecks_range_allowlist_and_completion():
+    puzzle = LevelNineteenPuzzle()
+    puzzle.states["shore-rune"] = True
+    far_actor = {"x": 4000, "y": 400, "width": 66, "height": 43}
+
+    assert puzzle.interact_from_shade("not-allowlisted", far_actor) is False
+    assert puzzle.interact_from_shade("shade-memory-sigil", far_actor) is False
+
+    near_actor = {"x": 1087, "y": 223, "width": 66, "height": 43}
+    assert puzzle.interact_from_shade("shade-memory-sigil", near_actor) is True
+    puzzle.states.update({
+        "tide-rune": True, "sky-rune": True, "fjord-gate": 1, "fjord-prism": True,
+    })
+    assert puzzle.completed
+    assert puzzle.interact_from_shade("shade-memory-sigil", near_actor) is False
