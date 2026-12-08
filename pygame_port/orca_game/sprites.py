@@ -16,6 +16,7 @@ from .sprite_manifest import (
     animation_state,
     frame_index,
     resolve_character_state,
+    SUPPORTED_CHARACTERS,
 )
 
 
@@ -90,7 +91,8 @@ class CharacterSpriteBank:
         semantic_state = animation_state(player, shooting)
         resolved_state = resolve_character_state(character_type, semantic_state)
         row = manifest["states"][resolved_state]
-        column = frame_index(animation_time)
+        fps = manifest.get("attack_fps", manifest["fps"]) if resolved_state == "attack" else manifest["fps"]
+        column = frame_index(animation_time, fps)
 
         width = max(1, round(player.width))
         height = max(1, round(player.height))
