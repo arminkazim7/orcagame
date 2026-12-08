@@ -60,10 +60,11 @@ def animation_state(player: Player, character_type: str, shooting: bool = False)
     manifest = CHARACTER_MANIFESTS.get(character_type, CHARACTER_MANIFESTS["orca"])
     states = manifest["states"]
 
-    if player.invulnerability_seconds > 0:
-        return "hurt"
+    # The source player selects attack before hurt when fire is held.
     if shooting and "attack" in states:
         return "attack"
+    if player.invulnerability_seconds > 0:
+        return "hurt"
 
     if character_type == "orca":
         if player.vy < -12:
