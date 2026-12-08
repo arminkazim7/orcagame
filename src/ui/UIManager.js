@@ -91,7 +91,7 @@ export class UIManager {
   }
   showMainMenu() {
     const players = this.#isCoop() ? 'Players: 2 (co-op)' : 'Players: 1';
-    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button('Tide Trials · Daily Puzzles','tide-trials')}${this.#button(players,'players')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}</div>${this.#coopPanel()}${this.#controlsHint()}`,'MAIN MENU');
+    return this.#shell('Orca Adventure', `<p class="orca-lead">A pixel-deep journey across seven underwater and mythic worlds.</p><div class="orca-actions">${this.#button('Start Adventure','setup','primary')}${this.#button('Tide Trials · Daily Puzzles','tide-trials')}${this.#button(players,'players')}${this.#button('World Map','map')}${this.#button('Load Save','load')}${this.#button('Save Game','save')}${this.#button('Settings','settings')}${this.#button('Controls','controls')}</div>${this.#coopPanel()}${this.#controlsHint()}`,'MAIN MENU');
   }
   showTideTrials() {
     try { this.dailyTideTrials = generateDailyTideTrials(); }
@@ -275,7 +275,42 @@ export class UIManager {
     }).join('');
     return this.#shell('Player Profile & Badge Collection',`<p class="orca-lead">Collect the unique emblem hidden in every level. ${owned.size}/${GAME_CONFIG.progression.totalLevels} collected.</p><div class="badge-grid">${cards}</div><div class="orca-actions">${this.#button(returnToDive?'Return to Dive':'World Map',returnToDive?'profile-back':'map')}</div>`,'PERSONAL COLLECTION');
   }
-  showPauseMenu() { this.runtime.state.gameplay.paused=true; this.runtime.audio?.pauseAudio?.(); const tideTrial=this.runtime.world?.level?.tideTrial===true; return this.#shell('Paused', `<p class="orca-lead">The current dive is suspended.</p><div class="orca-actions">${this.#button('Resume','resume','primary')}${this.#button('World Map','map')}${this.#button('Settings','settings')}${tideTrial?'':this.#button('Save Game','save')}${this.#button('Main Menu','menu')}</div>${this.#controlsHint()}`,'PAUSE'); }
+  showPauseMenu() { this.runtime.state.gameplay.paused=true; this.runtime.audio?.pauseAudio?.(); const tideTrial=this.runtime.world?.level?.tideTrial===true; return this.#shell('Paused', `<p class="orca-lead">The current dive is suspended.</p><div class="orca-actions">${this.#button('Resume','resume','primary')}${this.#button('World Map','map')}${this.#button('Settings','settings')}${this.#button('Controls','controls')}${tideTrial?'':this.#button('Save Game','save')}${this.#button('Main Menu','menu')}</div>${this.#controlsHint()}`,'PAUSE'); }
+  showControls() {
+    const coop = `
+      <section class="controls-section">
+        <h2>Player 1 · Keyboard</h2>
+        <table class="controls-table"><tbody>
+          <tr><th>Move</th><td>A / D</td></tr>
+          <tr><th>Swim up</th><td>W / Space</td></tr>
+          <tr><th>Swim down</th><td>S</td></tr>
+          <tr><th>Shoot Seedshot</th><td>F / X</td></tr>
+          <tr><th>Interact</th><td>E</td></tr>
+          <tr><th>Pulse sonar · scan creatures</th><td><kbd>Q</kbd></td></tr>
+          <tr><th>Whistle</th><td>C</td></tr>
+          <tr><th>Low pulse</th><td>V</td></tr>
+          <tr><th>Contact call</th><td>B</td></tr>
+        </tbody></table>
+      </section>
+      <section class="controls-section">
+        <h2>Player 2 · Keyboard</h2>
+        <table class="controls-table"><tbody>
+          <tr><th>Move</th><td>← / →</td></tr>
+          <tr><th>Swim up / down</th><td>↑ / ↓</td></tr>
+          <tr><th>Shoot Seedshot</th><td>Enter</td></tr>
+          <tr><th>Interact</th><td>Numpad 0</td></tr>
+          <tr><th>Pulse sonar · scan creatures</th><td><kbd>Numpad .</kbd></td></tr>
+          <tr><th>Whistle</th><td>Numpad *</td></tr>
+          <tr><th>Low pulse</th><td>Numpad +</td></tr>
+          <tr><th>Contact call</th><td>Numpad −</td></tr>
+        </tbody></table>
+      </section>`;
+    return this.#shell('Controls', `<p class="orca-lead">Keyboard reference for solo play and local co-op.</p>
+      <section class="controls-callout"><strong>Scan animals and guardians</strong><p>Press <kbd>Q</kbd> (Player 1) or <kbd>Numpad .</kbd> (Player 2) to send a pulse-sonar ping. Aim to be near an undiscovered creature to add it to the Expedition Journal. Guardians can be scanned during their active encounter.</p><p>Open <strong>Expedition Atlas → Expedition Journal</strong> to read the field notes you have collected.</p></section>
+      <div class="controls-grid">${coop}</div>
+      <p class="orca-hint">Solo play uses Player 1's keys. In two-player co-op, both players use their own key sets at the same time.</p>
+      <div class="orca-actions">${this.#button('Back','back')}</div>`, 'KEYBOARD REFERENCE');
+  }
   showSettings() { const a=this.runtime.audio, settings=this.runtime.state.settings; return this.#shell('Settings', `<div class="orca-form"><label class="orca-toggle">Music <input type="checkbox" name="music" ${a?.musicEnabled!==false?'checked':''}></label><label class="orca-toggle">Sound effects <input type="checkbox" name="sound" ${a?.soundEnabled!==false?'checked':''}></label><label class="orca-toggle">Sound Radar <input type="checkbox" name="soundRadarEnabled" ${settings.soundRadarEnabled!==false?'checked':''}></label><label class="orca-toggle">Sonar captions <input type="checkbox" name="sonarCaptionsEnabled" ${settings.sonarCaptionsEnabled!==false?'checked':''}></label><label class="orca-toggle">Show level introductions <input type="checkbox" name="showLevelIntroductions" ${this.showLevelIntroductions?'checked':''}></label><p class="orca-hint">Sound Radar gives positional sonar audio and off-screen direction markers. Captions show a short direction and distance cue for each sonar return. Both can be used independently.</p><p class="orca-hint">When level introductions are disabled, levels start immediately without their story introduction.</p><div class="orca-actions">${this.#button('Back','back')}</div></div>`,'AUDIO & ACCESSIBILITY'); }
   showLevelIntroduction(level) {
     const number=Number(level), story=LEVEL_INTRODUCTIONS[number-1];
@@ -353,7 +388,7 @@ export class UIManager {
     else if(a==='bonus-level') { const owned=new Set(this.runtime.profile?.badges??[]); if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>owned.has(n)))this.onStartBonusLevel?.(Number(b.dataset.bonusIndex)); }
     else if(a==='bonus-next') { const next=(this.runtime.world?.level?.bonusIndex??0)+1; if(next<=7)this.onStartBonusLevel?.(next); }
     else if(a==='final-stage') this.onStartFinalLevel?.();
-    else if(a==='settings') this.showSettings();
+    else if(a==='settings') this.showSettings();\n    else if(a==='controls') this.showControls();
     else if(a==='load') this.showLoadSave();
     else if(a==='save'){try{this.runtime.saves.downloadSave();}catch(error){this.#shell('Save Failed',`<p class="orca-lead">${esc(error.message)}</p>${this.#button('Back','menu')}`,'SAVE ERROR');}}
     else if(a==='profile'){this.runtime.state.gameplay.paused=true;this.showProfile({returnToDive:true});}
