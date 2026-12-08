@@ -32,3 +32,22 @@ def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_s
     assert len(sheets._frames[character]) == (7 if character == "orca" else 6)
     assert all(len(row) == 4 for row in sheets._frames[character])
     assert sheets._frames[character][0][0].get_size() == (384, 256)
+
+
+def test_all_original_character_sheets_draw_visible_art_pixels(pygame_surface):
+    from orca_game.models import Player
+
+    sheets = CharacterSpriteSheets()
+    for character in SUPPORTED_CHARACTERS:
+        target = pygame.Surface((180, 130), pygame.SRCALPHA)
+        player = Player(character_type=character)
+        assert sheets.draw(
+            target,
+            player,
+            screen_x=50,
+            screen_y=40,
+            animation_time=0.25,
+        )
+        visible = target.get_bounding_rect()
+        assert visible.width > 0, f"{character} sprite did not draw visible pixels"
+        assert visible.height > 0, f"{character} sprite did not draw visible pixels"
