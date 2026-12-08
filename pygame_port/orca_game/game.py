@@ -8,9 +8,10 @@ from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState
 from .enemies import WalkerSystem
+from .bosses import BossSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .puzzle import LevelOnePuzzle, LevelTwoPuzzle
+from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprites import SUPPORTED_CHARACTERS
 
@@ -26,17 +27,30 @@ class Game:
     """Owns the migrated campaign slice, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2):
-            raise NotImplementedError("The Python runtime currently plays Coral Coast levels 1 and 2 only")
+        if level_number not in (1, 2, 3):
+            raise NotImplementedError("The Python runtime currently plays Coral Coast levels 1–3 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
         self.input = InputState()
         self.physics = SwimPhysics()
-        self.puzzle = LevelOnePuzzle() if level_number == 1 else LevelTwoPuzzle()
+        self.puzzle = (
+            LevelOnePuzzle() if level_number == 1
+            else LevelTwoPuzzle() if level_number == 2
+            else LevelThreePuzzle()
+        )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
+        self.bosses = BossSystem()
+        self.boss_started = False
+        self.boss_arena: tuple[float, float, float, float] | None = None
+        if self.world.boss_id:
+            boss_floor = next(
+                platform for platform in reversed(self.world.platforms)
+                if not platform.one_way
+            )
+            self.boss_arena = (boss_floor.x, boss_floor.y, boss_floor.width, 210.0)
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
             viewport_height=WINDOW_HEIGHT,
@@ -60,9 +74,12 @@ class Game:
             "Awaken all six reef devices to open the exit."
             if level_number == 1
             else "Follow the anemone sequence and move the pearl shell onto its plate."
+            if level_number == 2
+            else "Restore the Tide Heart and Glow Heart. Use Q to reveal the hidden echo shell."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
+        self.sonar_was_held = False
         self.shoot_cooldown = 0.0
         self.projectiles: list[Projectile] = []
         self.freeze_seconds = 0.0
@@ -129,7 +146,25 @@ class Game:
 
         self._update_shooting(dt)
         self._update_projectiles(dt)
+        self._try_sonar()
         self._try_interact()
+        self._start_boss_if_ready()
+        boss_events = self.bosses.update(
+            dt,
+            self.player,
+            self.projectiles,
+            world_width=self.world.width,
+            world_height=self.world.height,
+            spawn_minion=self._spawn_boss_minion,
+        )
+        for event, boss in boss_events:
+            if event == "projectile":
+                self._take_damage(f"{boss.name} attack")
+            elif event == "defeating":
+                self._set_message(f"{boss.name} defeated. Guardian is falling.", 3.0)
+            elif event == "defeated":
+                self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
+        self.projectiles = [item for item in self.projectiles if item.alive]
         self._apply_hazards()
         self._check_void_fall()
         self._collect_items()
@@ -154,6 +189,31 @@ class Game:
         elif not self.puzzle.states["seedshot-bud"] and has_shelf:
             self.active_platforms.remove(self._seedshot_shelf)
 
+    def _try_sonar(self) -> None:
+        held = self.input.is_down("sonar")
+        if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
+            self.puzzle.sonar(self.player)
+            self._set_message(self.puzzle.last_hint)
+        self.sonar_was_held = held
+
+    def _start_boss_if_ready(self) -> None:
+        if self.boss_arena is None or self.boss_started or not self.puzzle.completed:
+            return
+        arena_x, _, _, _ = self.boss_arena
+        if self.player.x + self.player.width < arena_x:
+            return
+        self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
+        self.boss_started = True
+        self._set_message(f"{self.bosses.boss.name} has entered the arena.", 4.0)
+
+    def _spawn_boss_minion(self, enemy_type: str, x: float, y: float):
+        if self.boss_arena is None:
+            return None
+        arena_x, _, arena_width, _ = self.boss_arena
+        return self.walkers.spawn_minion(
+            enemy_type, x, y, (arena_x + 8, arena_x + arena_width - 8)
+        )
+
     def _try_interact(self) -> None:
         self.puzzle.nearest(self.player)
         held = self.input.is_down("interact")
@@ -167,6 +227,8 @@ class Game:
                     "The reef gate is awake. Swim to the exit."
                     if self.world.number == 1
                     else "The garden lantern is lit. Swim to the exit."
+                    if self.world.number == 2
+                    else "The three reef hearts are restored. Enter the Coral Warden arena."
                 )
                 self._set_message(message, 5.0)
         self.interact_was_held = held
@@ -374,6 +436,9 @@ class Game:
         if not self.puzzle.completed:
             solved, total = self.puzzle.progress
             self._set_message(f"The route is still sealed. Complete the puzzle objectives ({solved}/{total}).")
+            return
+        if self.world.boss_id and not self.bosses.defeated:
+            self._set_message("The guardian must be defeated before leaving the arena.")
             return
         self.level_complete = True
         self._set_message(f"{self.world.world_name} — Dive {self.world.number} complete.", 60.0)
