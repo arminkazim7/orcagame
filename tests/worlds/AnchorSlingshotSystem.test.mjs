@@ -52,7 +52,8 @@ test('an anchor auto-releases after its authored hold limit', () => {
   const p = player();
   const actor = slot(p, true);
   system.update(1 / 60, [actor], [anchor]);
-  const result = system.update(1.3, [actor], [anchor]);
+  let result = [];
+  for (let frame = 0; frame < 25; frame += 1) result = system.update(0.05, [actor], [anchor]);
   assert.equal(result[0].type, 'released');
   assert.equal(p.isAnchored, false);
   assert.ok(Math.hypot(p.vx, p.vy) <= 380);
