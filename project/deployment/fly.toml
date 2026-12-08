@@ -2,7 +2,7 @@ app = "orcagame"
 primary_region = "fra"
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = "project/deployment/Dockerfile"
 
 [http_service]
   internal_port = 8080
