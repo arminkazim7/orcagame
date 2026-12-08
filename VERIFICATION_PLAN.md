@@ -584,7 +584,6 @@ F-02   ...
 **Pass criteria:** Every mandatory route between domes is traversable without unavoidable damage; offline domes never provide protection; powered domes visibly and mechanically reduce exposure; no pressure exposure leaks into other realms or bonus stages; solo/co-op and save/restore behaviour are deterministic. Keep W-6 **In progress** until all browser steps and the same-SHA automated gate pass.
 
 
-
 ## W-7 — Norn's Shade
 
 **Automated.** Run `node --experimental-default-type=module --test tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`. Then run the full Part 0 gate (test, check, build and same-SHA Actions).
