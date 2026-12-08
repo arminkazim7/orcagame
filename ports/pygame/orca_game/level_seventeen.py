@@ -239,9 +239,6 @@ class LevelSeventeenPuzzle:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
             if self.pressure_warning_seconds == 0 and self.states["smoker-burst-valve"]:
                 self._fire_pressure_burst(player)
-        elif self.states["smoker-burst-valve"] and self.pressure_cooldown_seconds == 0:
-            # Keep the authored pressure emitter cycling while the valve is open.
-            self.pressure_warning_seconds = 0.35
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         if player and self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
@@ -249,6 +246,24 @@ class LevelSeventeenPuzzle:
                         and player.y < self.core.y + 23 and player.y + player.height > self.core.y - 23)
             if overlaps and player.center_x < self.core.x and player.vx > 0:
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.15))
+
+        # The active smoker pulse lane also pushes its explicitly linked core.
+        if (self.phase_active and self.states["west-basalt-baffle"] == 2
+                and self.states["smoker-burst-valve"]
+                and self.core.x + 28 > 2440 and self.core.x - 28 < 2880
+                and self.core.y + 23 > 280 and self.core.y - 23 < 460):
+            self.core_vx = max(-220.0, min(220.0, self.core_vx + 105.0 * step))
+
+        if player:
+            current_regions = (
+                (self.states["west-basalt-baffle"] == 2, 1320, 280, 560, 180, 95, -8),
+                (self.phase_active, 2440, 280, 440, 180, 105, 0),
+                (self.states["east-basalt-baffle"] == 3, 3340, 280, 560, 180, 90, 8),
+            )
+            for active, x, y, width, height, vx, vy in current_regions:
+                if active and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
+                    player.vx = max(-300.0, min(300.0, player.vx + vx * step))
+                    player.vy = max(-260.0, min(260.0, player.vy + vy * step))
 
         if self.core_vx or self.core_vy:
             next_x = self.core.x + self.core_vx * step
@@ -264,16 +279,7 @@ class LevelSeventeenPuzzle:
         self._update_thermal(step, player)
 
     def update_currents(self, player: Player) -> None:
+        # These authored lanes apply force directly; no surf bonus is defined.
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        regions = (
-            (self.states["west-basalt-baffle"] == 2, 1320, 280, 560, 180, 95, -8),
-            (self.phase_active, 2440, 280, 440, 180, 105, 0),
-            (self.states["east-basalt-baffle"] == 3, 3340, 280, 560, 180, 90, 8),
-        )
-        for active, x, y, width, height, vx, vy in regions:
-            if active and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
-                player.current_flow_x = vx
-                player.current_flow_y = vy
-                break
