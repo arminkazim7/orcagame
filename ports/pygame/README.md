@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–3 now have playable Pygame runtime slices; Echo 4–7 and Convergence remain unintegrated. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N** or **M** from the Pygame app to launch Echo 1, 2 or 3 respectively.
+The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–7 have playable Pygame runtime slices; the Primordial Convergence finale is now integrated as the eighth bonus-campaign stage. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N**, **M**, **G**, **H**, **J** or **K** from the Pygame app to launch Echo 1–7 respectively.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -44,7 +44,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Each Echo stage can be completed by restoring its puzzle, defeating its empowered guardian and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
 - These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
 
-**Still not integrated:** Echo 4–7 puzzle/runtime interactions and empowered guardian encounters, the Primordial Convergence arena and cycle, bonus-campaign unlock/progression/save state, and generalized bonus light/magnetic/phase systems. Their SVG artwork and standalone Python rules are data/assets, not evidence that these stages are playable. Desktop/browser playthrough and full test-suite results still need to be recorded.
+**Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters in a presentation session unlocks the Convergence finale in the stage selector. This unlock record is currently session-only; persistent save/load and cross-session progression remain outstanding. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
 
 ### Original artwork
 
