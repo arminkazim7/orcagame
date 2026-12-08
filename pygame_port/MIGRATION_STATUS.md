@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 2 — Orca sprites and interactive Coral Coast level one  
+**Current slice:** 3 — original character/enemy sprites and Level 1 walker combat  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -10,28 +10,33 @@
 - [x] Separate Python package and project metadata.
 - [x] Pygbag-compatible asynchronous application loop.
 - [x] Keyboard action mapping for the primary player controls.
-- [x] Player, platform and projectile data models.
+- [x] Player, platform, projectile and walker data models.
 - [x] Original buoyant swimming acceleration, drag, directional current bonus and facing.
 - [x] Solid and one-way platform collision.
 - [x] Lead camera and world-edge clamping.
 - [x] Fixed 1/60-second simulation substeps matching the current JavaScript runtime.
 - [x] Authored static geometry for Coral Coast — Dive 1: platforms, hazards, decorations, enemy spawn coordinates, pickups and exit.
 - [x] Original Orca classic SVG sprite sheet copied into the Python app and wired to idle/swim/up/down/attack/hurt rows.
-- [x] Explicit asset-load failure feedback; no generic procedural Orca replacement.
+- [x] Original reef-walker SVG sprite sheet copied into the Python app and wired to move/hurt animation rows.
+- [x] Explicit asset-load failure feedback; no generic procedural Orca or walker replacement.
+- [x] Four Level 1 reef walkers spawn at the source-authored points and use the source's easy-mode speed and patrol bounds.
+- [x] Walker gravity, platform landing, contact damage grace period, stomp defeat and two-hit seedshot defeat.
+- [x] Walker defeats and stomps award 250 points.
 - [x] Six required Level 1 coral devices and their prerequisite rules.
 - [x] Bubble-vent seal and the four authored Level 1 current fields.
 - [x] Optional shootable seedshot bud and temporary one-way shelf.
 - [x] Seedshot projectiles and Double Shot projectile pair.
 - [x] Power-up size/jump effects, one-hit protection and protection consumption.
+- [x] Size changes preserve the player's feet position.
 - [x] Level 1 pickup handling for power-ups, bonus life, checkpoint and badge.
 - [x] Spike/vent contact damage, lives, void recovery and checkpoint support-surface respawn.
 - [x] Exit remains locked until the six required Level 1 devices are activated.
-- [x] Pytest coverage added for current simulation, authored geometry, puzzle sequence, pickups, hazards, recovery, exit gating and packaged Orca SVG structure.
+- [x] Pytest coverage added for simulation, authored geometry, sprite sheet structure, walkers, puzzle sequence, pickups, hazards, recovery and exit gating.
 
 ## Not yet ported
 
 - [ ] Remaining 20 authored campaign level layouts and their level-specific interactions.
-- [ ] Regular enemy AI/encounters and all fifteen enemy types.
+- [ ] Other 14 regular enemy types and their special movement/attack state machines.
 - [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence.
 - [ ] Remaining advanced puzzle and environmental runtimes (light beams, pressure domes, bioluminescence, breath survival, gravity, companions, shades, tide trials and other systems).
 - [ ] Raccoon, Octopus and Fox playable characters, sprite sheets and palette selection.
@@ -46,7 +51,7 @@
 
 - Tests have been added to `pygame_port/tests/`.
 - **The current committed pytest suite has not been run directly from this branch.**
-- The earlier 20-check temporary harness result covered the first migration slice only; it is not evidence that the new sprite, puzzle and gameplay code has passed.
+- The earlier 20-check temporary harness result covered the first migration slice only; it is not evidence that the new sprite, puzzle, walker and gameplay code has passed.
 - Desktop Pygame startup, SVG rasterization, visual playtesting, Pygbag build and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
 - Do not mark browser or gameplay acceptance complete until the installed build has been run and checked.
 
