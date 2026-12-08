@@ -194,18 +194,24 @@ class Game:
                 self.badges.add(self.world.number)
                 self._set_message("Coral Coast badge collected.")
 
+    def _set_size(self, scale: float) -> None:
+        player = self.player
+        feet = player.y + player.height
+        player.size_scale = max(0.65, min(2.25, float(scale)))
+        player.y = feet - player.height
+
     def _apply_power_up(self, power_up: str) -> None:
         player = self.player
         current = player.active_power_up
 
         if power_up == "sea-berry":
             if current != "golden-krill":
-                player.size_scale = 1.4
+                self._set_size(1.4)
                 player.jump_scale = 1.0
                 player.active_power_up = "sea-berry"
             player.double_shot = False
         elif power_up == "golden-krill":
-            player.size_scale = 1.8
+            self._set_size(1.8)
             player.jump_scale = 1.35
             player.active_power_up = "golden-krill"
             player.double_shot = False
@@ -257,7 +263,7 @@ class Game:
                 break
 
     def _clear_power_up(self) -> None:
-        self.player.size_scale = 1.0
+        self._set_size(1.0)
         self.player.jump_scale = 1.0
         self.player.protection_hits = 0
         self.player.active_power_up = None
