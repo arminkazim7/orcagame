@@ -755,7 +755,7 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
     )
     spawns = (
         EnemySpawnPoint(970, 250, 1),
-        EnemySpawnPoint(1880, 260, 2),
+        EnemySpawnPoint(1660, 260, 1),
         EnemySpawnPoint(3100, 340, 3),
         EnemySpawnPoint(4300, 315, 3),
     )
