@@ -378,7 +378,11 @@ class Game:
         held = self.input.is_down("sonar")
         if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
             self.puzzle.sonar(self.player)
-            self._set_message(self.puzzle.last_hint)
+            hint = self.puzzle.last_hint
+            if getattr(self, "accessibility", {}).get("sonar_hints", True):
+                self._set_message(hint)
+            else:
+                self._set_message("Sonar pulse emitted.")
         self.sonar_was_held = held
 
     def _start_boss_if_ready(self) -> None:
