@@ -149,7 +149,10 @@ class Game:
                 if event == "contact":
                     self._take_damage("Coral Warden")
                 elif event == "projectile":
-                    self._take_damage("Coral Warden fireball")
+                    self._take_damage(
+                        "Coral Warden fireball",
+                        amount=BossEncounter.PROJECTILE_DAMAGE,
+                    )
                 elif event == "defeated":
                     self.boss_defeated = True
                     self._set_message("Coral Warden defeated. Swim to the exit.", 6.0)
@@ -337,8 +340,9 @@ class Game:
         player.protection_hits = 1
         self._set_message(f"{power_up.replace('-', ' ').title()} collected.")
 
-    def _take_damage(self, source: str) -> bool:
+    def _take_damage(self, source: str, amount: int = 1) -> bool:
         player = self.player
+        damage = max(1, int(amount))
         if player.invulnerability_seconds > 0:
             return False
 
@@ -353,8 +357,8 @@ class Game:
         player.invulnerability_seconds = 1.1
         player.vy = -230.0
         player.vx = -player.facing * 110.0
-        self.lives -= 1
-        self._set_message(f"Hit by {source}. Lives remaining: {self.lives}.")
+        self.lives = max(0, self.lives - damage)
+        self._set_message(f"Hit by {source} ({damage} damage). Lives remaining: {self.lives}.")
         if self.lives <= 0:
             self._recover_at_checkpoint()
         return True
