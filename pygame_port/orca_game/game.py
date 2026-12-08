@@ -8,7 +8,6 @@ from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState
 from .enemies import WalkerSystem
-from .flyers import FlyerSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
 from .puzzle import LevelOnePuzzle, LevelTwoPuzzle
@@ -35,14 +34,9 @@ class Game:
         self.player.invulnerability_seconds = 0.9
         self.input = InputState()
         self.physics = SwimPhysics()
-        if level_number == 1:
-            self.puzzle = LevelOnePuzzle()
-            self.walkers = WalkerSystem(self.world, difficulty=difficulty)
-            self.flyers = None
-        else:
-            self.puzzle = LevelTwoPuzzle()
-            self.walkers = None
-            self.flyers = FlyerSystem(self.world, difficulty=difficulty)
+        self.puzzle = LevelOnePuzzle() if level_number == 1 else LevelTwoPuzzle()
+        # One shared encounter system owns all fifteen regular enemy types.
+        self.walkers = WalkerSystem(self.world, difficulty=difficulty)
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
             viewport_height=WINDOW_HEIGHT,
@@ -124,22 +118,14 @@ class Game:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
 
-        if self.walkers is not None:
-            for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
-                if event == "stomp":
-                    self.score += 250
-                    self._set_message(f"{enemy.type.title()} defeated by a stomp. +250 points.")
-                elif event == "contact":
-                    self._take_damage(enemy.type)
-                elif event == "projectile":
-                    self._take_damage(f"{enemy.type} projectile")
-        elif self.flyers is not None:
-            for event, enemy in self.flyers.update(dt, self.player):
-                if event == "stomp":
-                    self.score += 250
-                    self._set_message("Reef flyer stomped. +250 points.")
-                elif event == "contact":
-                    self._take_damage("reef flyer")
+        for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
+            if event == "stomp":
+                self.score += 250
+                self._set_message(f"{enemy.type.title()} defeated by a stomp. +250 points.")
+            elif event == "contact":
+                self._take_damage(enemy.type)
+            elif event == "projectile":
+                self._take_damage(f"{enemy.type} projectile")
 
         self._update_shooting(dt)
         self._update_projectiles(dt)
@@ -221,18 +207,14 @@ class Game:
                 projectile.alive = False
                 continue
 
-            enemies = self.walkers if self.walkers is not None else self.flyers
-            if enemies is None:
-                continue
-            hit, defeated = enemies.hit_by_projectile(
+            hit, defeated = self.walkers.hit_by_projectile(
                 projectile.x, projectile.y, projectile.radius
             )
             if hit:
                 projectile.alive = False
                 if defeated:
                     self.score += 250
-                    enemy_name = "Reef crawler" if self.walkers is not None else "Reef flyer"
-                    self._set_message(f"{enemy_name} defeated. +250 points.")
+                    self._set_message("Enemy defeated. +250 points.")
 
         self.projectiles = [item for item in self.projectiles if item.alive]
 
