@@ -3,12 +3,12 @@
 - Agent number and module: Python migration, original enemy sprite integration (continuation of Level 1 gameplay).
 - Branch: `feature/pygame-port`.
 - Source files created/modified:
-  - `pygame_port/orca_game/enemy_sprites.py` — shared, lazy-loaded sprite-sheet system for all 15 standard enemy types.
-  - Original enemy SVG sheets copied unchanged under `pygame_port/assets/enemies/<type>/sheet.svg` for walker, flyer, shooter, angelfish, clownfish, piranha, swordfish, barracuda, razorfin, lionfish, lanternfish, electricRay, undertowEel, bubbleMine and frostWisp.
-  - `pygame_port/tests/test_enemy_sprites.py` — verifies all source sheets and their five-row template.
-  - `pygame_port/tests/test_enemy_sprite_loading.py` — tests rasterization/slicing under SDL's dummy video driver.
-  - `pygame_port/tests/test_enemy_animation_states.py` — exercises state-to-row mapping for attack/telegraph types.
-  - `pygame_port/MIGRATION_STATUS.md`, `pygame_port/README.md`, root `README.md`.
+  - `ports/pygame/orca_game/enemy_sprites.py` — shared, lazy-loaded sprite-sheet system for all 15 standard enemy types.
+  - Original enemy SVG sheets copied unchanged under `ports/pygame/assets/enemies/<type>/sheet.svg` for walker, flyer, shooter, angelfish, clownfish, piranha, swordfish, barracuda, razorfin, lionfish, lanternfish, electricRay, undertowEel, bubbleMine and frostWisp.
+  - `ports/pygame/tests/test_enemy_sprites.py` — verifies all source sheets and their five-row template.
+  - `ports/pygame/tests/test_enemy_sprite_loading.py` — tests rasterization/slicing under SDL's dummy video driver.
+  - `ports/pygame/tests/test_enemy_animation_states.py` — exercises state-to-row mapping for attack/telegraph types.
+  - `ports/pygame/MIGRATION_STATUS.md`, `ports/pygame/README.md`, root `README.md`.
 - Public API (exports, args, return values, events):
   - `ENEMY_TYPES` lists the 15 source enemy IDs.
   - `choose_enemy_state(enemy)` maps each type's attack fields/timers to `idle`, `move`, `telegraph`, `attack` or `hurt`.
@@ -17,7 +17,7 @@
 - Sprite behaviour:
   - All 15 sheets use the source 4-column × 5-row layout with 256 px frames.
   - The loader selects the enemy-specific attack/telegraph row, uses hurt while its hit flash is active, caches scaled frames and mirrors left-facing enemies.
-  - Source art is loaded from files local to `pygame_port/assets`, with no runtime network dependency.
+  - Source art is loaded from files local to `ports/pygame/assets`, with no runtime network dependency.
 - Dependencies:
   - Python 3.10+ and pygame-ce 2.5.8+.
   - Tests use pytest and SDL's dummy video driver for the actual SVG rasterization check.
@@ -36,4 +36,4 @@
   - The JavaScript game under `src/` and its source assets remain unchanged.
   - Existing walker gameplay uses `WalkerSpriteSheet` compatibility alias. Its `Walker` object defaults to the `walker` sprite ID.
   - The next runtime slice should port the remaining enemy state machines from `src/enemies/index.js` and `src/enemies/entities.js`, then connect these sprite rows to each enemy's live combat state.
-  - On Windows, from `pygame_port/`: `py -m pip install -e ".[test,web]"`, `py -m pytest`, `py main.py`, or `py -m pygbag .`.
+  - On Windows, from `ports/pygame/`: `py -m pip install -e ".[test,web]"`, `py -m pytest`, `py main.py`, or `py -m pygbag .`.
