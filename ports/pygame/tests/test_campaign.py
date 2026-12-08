@@ -164,9 +164,9 @@ def test_level_eight_is_available_to_the_runtime():
     assert isinstance(game.puzzle, LevelEightPuzzle)
 
 
-def test_campaign_layout_import_stops_after_level_fourteen():
+def test_campaign_layout_import_stops_after_level_fifteen():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(15)
+        create_campaign_level(16)
 
 
 def test_kelp_forest_level_ten_static_layout_matches_authored_source():
