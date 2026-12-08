@@ -54,9 +54,10 @@ def test_garden_lure_draws_the_glowfish_school_off_its_route():
     school_start = puzzle.school_position
     assert puzzle.interact(at(1180, 250)) == "The garden lure glows. The glowfish school turns toward it."
     assert puzzle.states["glowfish-lure"] is True
-    for _ in range(10):
+    for _ in range(60):
         puzzle.update(0.1)
     assert puzzle.school_position != school_start
+    assert puzzle.school_lure_satisfied is True
 
 
 def test_spore_sprite_assists_the_final_bloom_after_bells_and_frond():
