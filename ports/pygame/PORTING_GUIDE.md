@@ -12,7 +12,7 @@ Use these terms consistently:
 
 Do not use “stage” as a synonym for a world or level. Do not infer the number of worlds from the number of implemented Python levels. A level number is not a world number.
 
-The Python runtime currently plays levels 1–8: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and Deep Sea Trench levels 7–8. Level 8 includes its authored layout, Vent Labyrinth puzzle, conditional currents, sonar material returns, rendering and F8 selection. Complete end-to-end acceptance before proceeding to level 9.
+The Python runtime currently plays levels 1–9: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and Deep Sea Trench levels 7–9. Level 8 includes its Vent Labyrinth puzzle and conditional currents. Level 9 includes Rift Below, the hidden current anchor, resonant crystal relay, sonar material returns and Abyss Emperor encounter; F9 selects it. Complete end-to-end acceptance/source-parity review before proceeding to level 10.
 
 **Campaign catalogue reconciliation:** the current JavaScript `src/game-config.js` lists seven named world records and 21 regular campaign levels, while the confirmed product structure is eight worlds. Treat eight worlds as the product requirement. Before implementing world-atlas navigation, world unlock progression or final-world navigation, reconcile the missing eighth world with canonical design/source material. Do not invent its name, level range, guardian or unlock rule. Keep the discrepancy visible until resolved.
 
@@ -35,7 +35,7 @@ Read the JavaScript implementation before translating a mechanic. Comments and c
 - `game.py`: active game state, update order, player/enemy/projectile interaction and level completion.
 - `world.py`: campaign-level data records and Python-authored layouts.
 - `models.py`, `physics.py`, `camera.py`, `controls.py`: data models, movement/collision, camera and normalized input.
-- `puzzle.py`, `level_five.py`, `level_six.py`, `level_seven.py`, `level_eight.py`: puzzle/runtime logic for campaign levels 1–8.
+- `puzzle.py`, `level_five.py`, `level_six.py`, `level_seven.py`, `level_eight.py`, `level_nine.py`: puzzle/runtime logic for campaign levels 1–9.
 - `enemies.py`, `bosses.py`: regular enemy and campaign guardian behavior.
 - `sprite_manifest.py`, `sprites.py`, `enemy_sprites.py`, `boss_sprites.py`: animation metadata and SVG sprite loading.
 - `renderer.py`: drawing and HUD.

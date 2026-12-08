@@ -20,6 +20,7 @@ LEVEL_KEYS = {
     pygame.K_F6: 6,
     pygame.K_F7: 7,
     pygame.K_F8: 8,
+    pygame.K_F9: 9,
 }
 
 

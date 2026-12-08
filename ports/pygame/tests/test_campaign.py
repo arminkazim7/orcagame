@@ -164,6 +164,48 @@ def test_level_eight_is_available_to_the_runtime():
     assert isinstance(game.puzzle, LevelEightPuzzle)
 
 
-def test_campaign_layout_import_stops_after_level_eight():
+def test_campaign_layout_import_stops_after_level_nine():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(9)
+        create_campaign_level(10)
+
+
+
+def test_deep_sea_trench_level_nine_static_layout_matches_authored_source():
+    level = create_campaign_level(9)
+
+    assert level.id == "level-09"
+    assert level.name == "Deep Sea Trench — Dive 3"
+    assert level.world_id == "deep-sea-trench"
+    assert level.world_name == "Deep Sea Trench"
+    assert level.width == 4_800
+    assert len(level.platforms) == 4
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert [platform.id for platform in level.platforms] == [
+        "rift-edge", "rift-islands", "rift-bridge", "leviathan-floor"
+    ]
+    assert (level.platforms[2].x, level.platforms[2].width) == (1940, 900)
+    assert level.hazards[0].id == "rift-vent"
+    assert level.enemy_spawn_points[3].platform_index == 3
+    assert level.boss_id == "abyss-emperor"
+
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-9-1", "golden-krill-9-2", "bubble-shell-9-3",
+        "life-9-4", "checkpoint-9-5", "badge-9"
+    }
+    assert (items["checkpoint-9-5"].x, items["checkpoint-9-5"].y) == (2150, 465)
+    assert (items["badge-9"].x, items["badge-9"].y) == (2375, 442)
+
+
+def test_level_nine_is_available_to_runtime_with_abyss_emperor_arena():
+    from orca_game.game import Game
+    from orca_game.level_nine import LevelNinePuzzle
+
+    game = Game(level_number=9)
+
+    assert game.world.number == 9
+    assert isinstance(game.puzzle, LevelNinePuzzle)
+    assert game.world.boss_id == "abyss-emperor"
+    assert game.boss_arena == (3000, 480, 1800, 210)

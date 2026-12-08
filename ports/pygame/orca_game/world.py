@@ -509,9 +509,64 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
     )
 
 
+
+def _create_deep_trench_level_nine() -> CampaignLevel:
+    """Static authored Deep Sea Trench level 9 layout from AUTHORED_LEVELS[8]."""
+    platforms = (
+        Platform(0, 480, 760, 80, False, "rift-edge"),
+        Platform(920, 480, 860, 80, False, "rift-islands"),
+        Platform(1940, 480, 900, 80, False, "rift-bridge"),
+        Platform(3000, 480, 1800, 80, False, "leviathan-floor"),
+    )
+    hazards = (
+        Hazard("rift-vent", "vent", 680, 420, 90, 60),
+        Hazard("rift-spikes", "spikes", 1490, 458, 100, 22),
+        Hazard("rift-vent-2", "vent", 3130, 420, 90, 60),
+    )
+    decorations = (
+        Decoration("crystal", 250, 470, 1.4),
+        Decoration("angler", 1250, 315, 1.2),
+        Decoration("crystal", 2460, 470, 1.5),
+        Decoration("angler", 3830, 300, 1.4),
+        Decoration("rift-spire", 680, 470, 1.3),
+        Decoration("abyss-crystal", 1450, 470, 1.4),
+        Decoration("rift-portal", 2380, 270, 1.3),
+        Decoration("trench-rock", 3300, 470, 1.5),
+        Decoration("angler-lantern", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 335, 0),
+        EnemySpawnPoint(1400, 250, 1),
+        EnemySpawnPoint(2700, 275, 2),
+        EnemySpawnPoint(4450, 300, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2150, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-9-1", "powerup", 620, 345, "sea-berry"),
+        Collectible("golden-krill-9-2", "powerup", 1920, 245, "golden-krill"),
+        Collectible("bubble-shell-9-3", "powerup", 3260, 345, "bubble-shell"),
+        Collectible("life-9-4", "life", 3980, 410),
+        Collectible("checkpoint-9-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-9", "badge", 2375, 442),
+    )
+    return CampaignLevel(
+        number=9, id="level-09", name="Deep Sea Trench — Dive 3",
+        world_id="deep-sea-trench", world_name="Deep Sea Trench",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#21134a", "#7950a8"),
+        theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
+               ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="abyss-emperor",
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for levels 1–8; runtime play is still limited to 1–7."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8):
+    """Return fresh authored layout data for campaign levels 1–9."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -527,6 +582,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_sunken_ruins_level_six()
     if number == 8:
         return _create_deep_trench_level_eight()
+    if number == 9:
+        return _create_deep_trench_level_nine()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (

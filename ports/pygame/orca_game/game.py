@@ -16,6 +16,7 @@ from .level_five import LevelFivePuzzle
 from .level_six import LevelSixPuzzle
 from .level_seven import LevelSevenPuzzle
 from .level_eight import LevelEightPuzzle
+from .level_nine import LevelNinePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -31,8 +32,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–8 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–9 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -47,7 +48,8 @@ class Game:
             else LevelFivePuzzle() if level_number == 5
             else LevelSixPuzzle() if level_number == 6
             else LevelSevenPuzzle() if level_number == 7
-            else LevelEightPuzzle()
+            else LevelEightPuzzle() if level_number == 8
+            else LevelNinePuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -94,6 +96,8 @@ class Game:
             if level_number == 6
             else "Use sonar to read the absorbing, hollow and stone returns; align both baffles, activate the regulator and set the final deflector."
             if level_number == 8
+            else "Stabilize the three rift anchors. Use sonar to reveal the hidden current anchor and expose the Abyss Emperor core."
+            if level_number == 9
             else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
@@ -263,6 +267,8 @@ class Game:
                     if self.world.number == 6
                     else "The rift gate is stabilized. Swim to the exit."
                     if self.world.number == 8
+                    else "The rift anchors are stabilized. Enter the Abyss Emperor arena."
+                    if self.world.number == 9
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)
