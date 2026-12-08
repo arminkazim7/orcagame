@@ -1,9 +1,9 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 6 — original character/enemy sprites, interactive Coral Coast dives 1–2 and static dive 3 data  
+**Current slice:** 7 — original character/enemy sprites, interactive Coral Coast dives 1–3 and Coral Warden guardian  
 **Reference implementation:** src/ JavaScript browser game  
-**Migration branch:** feature/pygame-port
+**Migration branch:** feature/pygame-coral-warden
 
 ## Implemented
 
@@ -29,14 +29,19 @@
 - [x] Level 2 required blue/crosscurrent/hollow anemone sequence.
 - [x] Level 2 pearl-shell two-stop route, crosscurrent prerequisite, linked pressure plate, garden-lantern gate and authored current field.
 - [x] Level 2 exits remain locked until its six required puzzle conditions are satisfied.
-- [x] Original Orca, Raccoon, Octopus, Fox, Walker and Flyer art is wired to the Pygame renderer; no procedural blob replacement is drawn for these characters/enemies.
-- [x] Pytest coverage added for simulation, authored geometry, character/enemy sprite structure, selection, walkers, flyers, puzzle sequences, pickups, hazards, recovery and exit gating.
+- [x] Level 3 triggers the Coral Warden when the player reaches the authored boss arena.
+- [x] Coral Warden easy/hard health (32 / 64), patrol, two health phases, source-tuned fire-lob volley, two projectiles in phase one and three in phase two, player collision and defeat animation.
+- [x] Seedshots damage the Coral Warden and the Level 3 exit stays sealed until its defeat animation completes.
+- [x] Original Coral Warden four-column × six-row SVG sprite sheet wired to idle/move/telegraph/attack/hurt/defeat animation rows, facing flip and a health/phase HUD.
+- [x] F3 starts Coral Coast — Dive 3; F1 and F2 continue to start Dives 1 and 2.
+- [x] Original Orca, Raccoon, Octopus, Fox, Walker, Flyer and Coral Warden art is wired to the Pygame renderer; no procedural blob replacement is drawn for these characters, enemies or this guardian.
+- [x] Pytest coverage added for simulation, authored geometry, character/enemy/boss sprite structure, selection, walkers, flyers, puzzle sequences, pickups, hazards, recovery, boss phases/attacks/defeat and exit gating.
 
 ## Not yet ported
 
-- [ ] Remaining 18 authored campaign level layouts and interactions. Level 3 currently has static layout data only; the Level 3 Coral Warden boss encounter is not playable.
+- [ ] Remaining 18 authored campaign level layouts and interactions.
 - [ ] Other 13 regular enemy types' movement, attack, collision and encounter state machines; their original art and sprite-row selection are packaged.
-- [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence.
+- [ ] The other six campaign guardians, all seven empowered Echo guardians and final Convergence.
 - [ ] Level 2 optional features: whistle-resonance garden crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
 - [ ] Full pushable-object physics for the Level 2 pearl shell; current Pygame version moves it between the authored stops using E.
 - [ ] Remaining advanced puzzle and environmental runtimes (light beams, pressure domes, bioluminescence, breath survival, gravity, companions, shades, tide trials and other systems).
@@ -52,7 +57,7 @@
 
 - Tests have been added to pygame_port/tests/.
 - **The current committed pytest suite has not been run directly from this branch.**
-- The earlier 20-check temporary harness result covered the first migration slice only; it is not evidence that the later sprite, Level 1/2 puzzle, flyer or gameplay code has passed.
+- A temporary headless validation copy of `bosses.py`, the shared player model and its focused tests passed: `python -m pytest -q tests/test_boss.py` — **7 passed**. This verifies the isolated Coral Warden simulation only; it is not a run of the committed full project suite.
 - Desktop Pygame startup, SVG rasterization, visual playtesting, Pygbag build and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
 - Do not mark browser or gameplay acceptance complete until the installed build has been run and checked.
 
