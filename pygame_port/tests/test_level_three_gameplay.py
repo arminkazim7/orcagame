@@ -126,3 +126,28 @@ def test_coral_warden_projectile_uses_lives_and_bubble_protection():
     assert game.player.protection_hits == 0
     assert game.player.invulnerability_seconds > 0
     assert not game.bosses.projectiles
+
+
+
+def test_game_requires_sonar_exposure_before_coral_warden_takes_seedshot_damage():
+    game = Game(level_number=3)
+    for device_id in ("tide-heart", "glow-heart", "deep-echo-shell", "root-heart"):
+        game.puzzle.states[device_id] = True
+    game.player.x = 3_300
+    game._start_boss_if_ready()
+    boss = game.bosses.boss
+    assert boss is not None
+
+    game.projectiles.append(Projectile(boss.center_x, boss.center_y, 0))
+    game._step(1 / 60)
+    assert boss.health == boss.max_health
+    assert not game.projectiles[0].alive
+
+    game.input.press_key("q")
+    game._try_sonar()
+    assert game.puzzle.is_boss_vulnerable()
+    game.input.release_key("q")
+
+    game.projectiles.append(Projectile(boss.center_x, boss.center_y, 0))
+    game._step(1 / 60)
+    assert boss.health == boss.max_health - 1
