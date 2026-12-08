@@ -20,6 +20,10 @@ The Python build currently supports **playable levels 1–17 across six named wo
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
 | F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
 | F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |
+| F13 | Arctic Ice Shelf — Dive 1 (Frozen Labyrinth) | Route cyan and amber light, reveal the frost receiver and manage under-ice air |
+| F14 | Arctic Ice Shelf — Dive 2 (Drifting Ice Fields) | Moor three floes and open their crossing currents |
+| F15 | Arctic Ice Shelf — Dive 3 (Aurora Vault) | Restore the aurora beacons, reveal the archive and expose Ice Leviathan's heart |
+| F16 | Hadal Depths — Dive 1 | Equalize the pressure stations and open the lower transit lock |
 | F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |
 
 This remains an incremental port, not a feature-complete replacement.
