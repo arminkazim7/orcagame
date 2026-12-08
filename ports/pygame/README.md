@@ -127,7 +127,7 @@ Controls:
 | Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
 | Arctic Ice Shelf — Level 15: Aurora Vault | F15 |
 | Hadal Depths — Level 16: Pressure Stations | F16 (where supported) |
-| Hadal Depths — Level 17: Midnight Rift | F17 (where supported) |
+| Hadal Depths — Level 17: Black Smoker Fields | F17 (where supported) |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -157,7 +157,7 @@ Restore the low, vault and crown aurora beacons in order. Align the prism wheel 
 ### Level 16 — Hadal Depths
 
 Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port now schedules the authored warning, applies a directional pressure impulse to the player/core, advances the core within its bounds and models the rising basin's buoyancy/drag. Full collision-aware rigid-body pressure physics is still out of scope. 
-### Level 17 — Midnight Rift
+### Level 17 — Black Smoker Fields
 
 Use sonar near the start to reveal the hidden smoker receiver. Align the western basalt baffle to orientation 2, open the smoker burst valve, and let its warning resolve into a directional pressure pulse that propels the basalt core into its cradle. Align the eastern baffle to orientation 3 and stabilize the smoker regulator. The smoker plume cycles through SURGE/QUIET; its hot plume and the valve's cooling lane track thermal exposure and recovery. The three current corridors follow the baffles and pulse phase.
 
