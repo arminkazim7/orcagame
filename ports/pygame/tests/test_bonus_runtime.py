@@ -215,3 +215,38 @@ def test_echo_six_pressure_guardian_controls_its_own_exhaustion_window():
     puzzle.elapsed = 2.0
     puzzle.update(0.01)
     assert puzzle.is_boss_vulnerable()
+
+
+
+def test_convergence_world_and_puzzle_are_integrated_as_stage_eight():
+    from orca_game.bonus_runtime import EchoPuzzle
+
+    world = create_echo_world(8)
+    puzzle = EchoPuzzle(8)
+    assert world.id == "final-convergence"
+    assert world.number == 29
+    assert world.boss_id == "primordial-convergence"
+    assert puzzle.definition["id"] == "final-convergence-heart"
+    assert puzzle.progress == (0, 12)
+
+
+def test_convergence_encounter_uses_primordial_rule_engine():
+    encounter = EchoEncounter(8, (3300, 480, 1500, 250))
+    assert encounter.boss.id == "primordial-convergence"
+    assert encounter.name == "The Primordial Convergence"
+    encounter.update(1 / 60, Player(x=3500, y=400), [], 4800, 840)
+    assert encounter.boss.bonus["mode"]
+
+
+def test_presentation_locks_convergence_until_all_echoes_are_cleared():
+    from orca_game.presentation import Presentation
+
+    presentation = Presentation()
+    presentation.echo_mode = True
+    presentation.stage_index = 7
+    assert presentation._start_selected_stage() is None
+    presentation.echo_cleared.update(range(1, 8))
+    game = presentation._start_selected_stage()
+    assert game is not None
+    assert game.is_convergence
+    assert game.bonus_stage == 8
