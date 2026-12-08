@@ -218,7 +218,7 @@ npm run check
 npm run build
 ```
 
-Tests live in the repository-level `tests/` directory. Run `npm run build` from `src/`; the standalone HTML is written to `dist/orca-adventure.html` at the repository root, and CI uploads that file as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
+Automated Node tests live in `tests/`; interactive browser harnesses are grouped under `tests/manual/` and are documented in [`tests/manual/README.md`](tests/manual/README.md). Run `npm run build` from `src/`; the standalone HTML is written to `dist/orca-adventure.html` at the repository root, and CI uploads that file as an artifact. Browser playtesting is a separate acceptance requirement; passing automated tests alone does not establish visual or gameplay acceptance.
 
 ### Repository guide
 
