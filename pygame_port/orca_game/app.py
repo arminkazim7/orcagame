@@ -24,8 +24,16 @@ async def main() -> None:
             if event.type == pygame.QUIT:
                 game.stop()
             elif event.type == pygame.KEYDOWN:
+                character_keys = {
+                    pygame.K_1: "orca",
+                    pygame.K_2: "raccoon",
+                    pygame.K_3: "octopus",
+                    pygame.K_4: "fox",
+                }
                 if event.key == pygame.K_ESCAPE:
                     game.stop()
+                elif event.key in character_keys:
+                    game.select_character(character_keys[event.key])
                 else:
                     game.input.press_key(pygame.key.name(event.key))
             elif event.type == pygame.KEYUP:
