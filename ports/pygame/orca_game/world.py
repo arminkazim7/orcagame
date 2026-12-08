@@ -674,9 +674,64 @@ def _create_kelp_forest_level_eleven() -> CampaignLevel:
     )
 
 
+
+def _create_kelp_forest_level_twelve() -> CampaignLevel:
+    """Static authored Kelp Forest level 12 layout from AUTHORED_LEVELS[11]."""
+    platforms = (
+        Platform(0, 480, 820, 80, False, "grove-entry"),
+        Platform(980, 480, 890, 80, False, "living-bridge"),
+        Platform(2030, 480, 880, 80, False, "heart-clearing"),
+        Platform(3070, 480, 1730, 80, False, "boss-grove"),
+    )
+    hazards = (
+        Hazard("thorn-a", "spikes", 700, 458, 90, 22),
+        Hazard("spore-a", "vent", 1950, 420, 90, 60),
+        Hazard("thorn-b", "spikes", 2920, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("kelp", 250, 470, 1.8),
+        Decoration("flower", 1250, 470, 1.6),
+        Decoration("root-tree", 2450, 470, 1.8),
+        Decoration("kelp", 3850, 470, 1.9),
+        Decoration("kelp-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("leaf-canopy", 2380, 270, 1.3),
+        Decoration("vine-wall", 3300, 470, 1.5),
+        Decoration("forest-flower", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(730, 340, 0),
+        EnemySpawnPoint(1300, 255, 1),
+        EnemySpawnPoint(2860, 265, 2),
+        EnemySpawnPoint(4260, 330, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2200, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-12-1", "powerup", 760, 442, "sea-berry"),
+        Collectible("golden-krill-12-2", "powerup", 2040, 442, "golden-krill"),
+        Collectible("bubble-shell-12-3", "powerup", 3260, 442, "bubble-shell"),
+        Collectible("life-12-4", "life", 4010, 442),
+        Collectible("checkpoint-12-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-12", "badge", 2455, 442),
+    )
+    return CampaignLevel(
+        number=12, id="level-12", name="Kelp Forest — Dive 3",
+        world_id="kelp-forest", world_name="Kelp Forest",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#075b4a", "#52b788"),
+        theme=(("terrain", "#245b45"), ("trim", "#74b86a"),
+               ("accent", "#a5d66d"), ("detail", "#d5f0a4"), ("style", "kelp")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="kelp-guardian",
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for campaign levels 1–11."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
+    """Return fresh authored layout data for campaign levels 1–12."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -698,6 +753,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_kelp_forest_level_ten()
     if number == 11:
         return _create_kelp_forest_level_eleven()
+    if number == 12:
+        return _create_kelp_forest_level_twelve()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
