@@ -31,7 +31,9 @@ def test_pressure_core_requires_north_valve_and_seats_in_cradle():
     puzzle.interact(at(700, 340))
     puzzle.interact(at(1000, 340))
     assert puzzle.states["north-pressure-core"] == 1
-    assert puzzle.states["north-pressure-cradle"] is True\n    core = next(device for device in puzzle.devices if device.id == "north-pressure-core")\n    assert core.x == 1320
+    assert puzzle.states["north-pressure-cradle"] is True
+    core = next(device for device in puzzle.devices if device.id == "north-pressure-core")
+    assert core.x == 1320
 
 
 def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
