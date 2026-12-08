@@ -164,9 +164,48 @@ def test_level_eight_is_available_to_the_runtime():
     assert isinstance(game.puzzle, LevelEightPuzzle)
 
 
-def test_campaign_layout_import_stops_after_level_nine():
+def test_campaign_layout_import_stops_after_level_ten():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(10)
+        create_campaign_level(11)
+
+
+def test_kelp_forest_level_ten_static_layout_matches_authored_source():
+    level = create_campaign_level(10)
+
+    assert level.id == "level-10"
+    assert level.name == "Kelp Forest — Dive 1"
+    assert level.world_id == "kelp-forest"
+    assert level.world_name == "Kelp Forest"
+    assert level.width == 4_800
+    assert len(level.platforms) == 4
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert [platform.id for platform in level.platforms] == [
+        "kelp-bank", "kelp-clearing", "forest-floor", "grove-exit"
+    ]
+    assert [(platform.x, platform.width) for platform in level.platforms] == [
+        (0, 740), (900, 900), (1960, 820), (2940, 1860)
+    ]
+    assert [hazard.id for hazard in level.hazards] == [
+        "thorn-root", "spore-vent", "thorn-bed"
+    ]
+    assert [point.platform_index for point in level.enemy_spawn_points] == [1, 1, 3, 3]
+
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-10-1", "golden-krill-10-2", "bubble-shell-10-3",
+        "life-10-4", "checkpoint-10-5", "badge-10"
+    }
+    assert (items["checkpoint-10-5"].x, items["checkpoint-10-5"].y) == (2140, 465)
+    assert (items["badge-10"].x, items["badge-10"].y) == (2355, 442)
+
+
+def test_level_ten_layout_is_data_only_until_tangled_forest_runtime_is_ported():
+    from orca_game.game import Game
+
+    with pytest.raises(NotImplementedError, match="levels 1–9 only"):
+        Game(level_number=10)
 
 
 
