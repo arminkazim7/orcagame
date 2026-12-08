@@ -84,7 +84,7 @@ def test_kelp_fan_gate_and_side_root_field_grow_and_entangle():
     puzzle.states["side-root-switch"] = True
     puzzle.update(0.1)
     assert puzzle.fields["side-root-tangle"] > 0
-    player = at(2590, 360)
+    player = at(2590, 410)
     player.vx = 100
     puzzle.update_environment(player, 0.1)
     assert "side-root-tangle" in puzzle.kelp_contacts
