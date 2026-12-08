@@ -6,7 +6,7 @@
 - Dependencies and expected interfaces: `PuzzleSystem.update(dt, actors)`, actor entries with stable player indices and independent input objects, data-authored acoustic surfaces and echo traces.
 - State fields read: Per-player sonar-held state, shared acoustic surface definitions and transient echo traces.
 - State fields this module may mutate: Test-only `PuzzleSystem` state through the public update path; no production state changes.
-- Setup and usage instructions: Continue on branch `work/next-mechanics`. Read `AGENTS.md`, `architecture/INTERFACES.md`, and the focused tests before changing runtime code. Keep each follow-up in a separate commit.
+- Setup and usage instructions: Continue on branch `work/next-mechanics`. Read `AGENTS.md`, `project/architecture/INTERFACES.md`, and the focused tests before changing runtime code. Keep each follow-up in a separate commit.
 - Test command: Focused: `node --experimental-default-type=module --test tests/worlds/EchoNavigation.test.mjs` from the repository root. Full checks from `src/`: `npm test`, `npm run check`, then `npm install --no-audit --no-fund` and `npm run build`.
 - Tests actually executed: None. GitHub connector can inspect repository content but no local checkout is available in this environment.
 - Passed / failed / not run: The new synthetic-room and authored-Level 7–9 tests are committed but unexecuted. The latest main commit `169b36194cd946f31db40f1b081e259cd1bcb43a` had no Actions runs and no commit status checks when checked. No test, check, build or browser result is claimed.
