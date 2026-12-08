@@ -55,7 +55,7 @@ def choose_boss_animation(boss: Boss) -> tuple[str, float]:
     if 0 <= since_shot < 0.35:
         return "attack", since_shot
     if boss.attack_timer / interval < 0.25:
-        return "telegraph", boss.animation_time
+        return "telegraph", getattr(boss, "animation_time", 0.0)
     return (
         "move" if (boss.definition.walk_speed if hasattr(boss, "definition") else boss.defn.get("walkSpeed", 0)) > 0 else "idle",
         getattr(boss, "animation_time", 0.0),
