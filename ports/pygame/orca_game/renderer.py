@@ -215,6 +215,12 @@ class Renderer:
                 (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
                 (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
             ]
+        elif hasattr(puzzle, "states") and "smoker-burst-valve" in puzzle.states:
+            regions = [
+                (puzzle.states["west-basalt-baffle"] == 2, 1320, 280, 560, 180, 1),
+                (puzzle.phase_active, 2440, 280, 440, 180, 1),
+                (puzzle.states["east-basalt-baffle"] == 3, 3340, 280, 560, 180, 1),
+            ]
         elif hasattr(puzzle, "states") and "north-station-valve" in puzzle.states:
             regions = [
                 (puzzle.states["north-deflector"] == 2, 820, 280, 820, 180, 1),
@@ -252,6 +258,41 @@ class Renderer:
                 pygame.draw.line(screen, (151, 238, 225), (arrow_x - direction * 9, centre_y), (tip_x, centre_y), 2)
                 pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y - 6), 2)
                 pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y + 6), 2)
+
+        if hasattr(puzzle, "thermal_exposure") and "smoker-burst-valve" in getattr(puzzle, "states", {}):
+            thermal = (
+                (puzzle.phase_active, 2380, 270, 520, 185, (255, 113, 77), "HOT SMOKER PLUME"),
+                (puzzle.states["smoker-burst-valve"], 2940, 270, 430, 185, (105, 190, 238), "COOLING FLOW"),
+            )
+            for active, wx, wy, ww, wh, tint, label_text in thermal:
+                if not active:
+                    continue
+                sx, sy = game.camera.world_to_screen(wx, wy)
+                rect = pygame.Rect(round(sx), round(sy), round(ww), round(wh))
+                if rect.right < 0 or rect.left > self.width:
+                    continue
+                layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+                layer.fill((*tint, 24))
+                screen.blit(layer, rect.topleft)
+                pygame.draw.rect(screen, tint, rect, width=2, border_radius=8)
+                label = self.small_font.render(label_text, True, tint)
+                screen.blit(label, (rect.left + 8, rect.top + 7))
+
+        if hasattr(puzzle, "water_surface_y") and "north-station-valve" in getattr(puzzle, "states", {}):
+            sx, sy = game.camera.world_to_screen(920, puzzle.water_surface_y)
+            ex, _ = game.camera.world_to_screen(1440, puzzle.water_surface_y)
+            pygame.draw.line(screen, (110, 224, 238), (round(sx), round(sy)), (round(ex), round(sy)), 3)
+
+        warning = getattr(puzzle, "pressure_warning_seconds", 0.0)
+        pulse = getattr(puzzle, "pressure_pulse_seconds", 0.0)
+        if warning > 0 or pulse > 0:
+            origin = (2180, 345) if "smoker-burst-valve" in getattr(puzzle, "states", {}) else (700, 340)
+            ox, oy = game.camera.world_to_screen(*origin)
+            end_a = game.camera.world_to_screen(origin[0] + 700, origin[1] - 310)
+            end_b = game.camera.world_to_screen(origin[0] + 700, origin[1] + 310)
+            tint = (255, 179, 112) if warning > 0 else (140, 240, 218)
+            pygame.draw.line(screen, tint, (round(ox), round(oy)), (round(end_a[0]), round(end_a[1])), 2)
+            pygame.draw.line(screen, tint, (round(ox), round(oy)), (round(end_b[0]), round(end_b[1])), 2)
 
     def _draw_light_beams(self, screen: pygame.Surface, game: Game) -> None:
         """Draw the current optical paths, including the harmful red sentinel ray."""
@@ -465,6 +506,10 @@ class Renderer:
             "north-pressure-cradle": (140, 238, 216), "north-deflector": (105, 204, 235),
             "hidden-sponge-receiver": (167, 245, 214), "lower-lock-valve": (86, 199, 222),
             "transit-relief-wheel": (123, 221, 235),
+            "hidden-smoker-receiver": (174, 245, 220), "west-basalt-baffle": (126, 216, 226),
+            "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
+            "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
+            "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
@@ -517,6 +562,30 @@ class Renderer:
                 pygame.draw.circle(screen, (18, 49, 66), receiver, 25)
                 pygame.draw.circle(screen, colour if active else (112, 149, 166), receiver, 18, width=4)
                 pygame.draw.circle(screen, colour, receiver, 6)
+            elif device.id in ("north-pressure-core", "smoker-core"):
+                core = pygame.Rect(round(x - 27), round(y - 22), 54, 44)
+                pygame.draw.rect(screen, (17, 47, 66), core.inflate(10, 8), border_radius=8)
+                pygame.draw.rect(screen, (115, 224, 206) if active else (122, 161, 179), core, border_radius=6)
+                pygame.draw.rect(screen, (225, 251, 246), core, width=2, border_radius=6)
+                pygame.draw.line(screen, (20, 66, 83), (core.left + 9, core.centery), (core.right - 9, core.centery), 3)
+            elif device.id in ("west-basalt-baffle", "east-basalt-baffle", "north-deflector"):
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (16, 43, 62), centre, 25)
+                pygame.draw.circle(screen, colour, centre, 20, width=3)
+                angle = int(active) * math.pi / 4
+                pygame.draw.line(screen, (229, 248, 243), (round(x - math.cos(angle) * 16), round(y - math.sin(angle) * 16)), (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 5)
+            elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel"):
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 44, 62), centre, 25)
+                pygame.draw.circle(screen, colour if active else (126, 163, 179), centre, 19, width=4)
+                for spoke in range(4):
+                    angle = spoke * math.pi / 2 + math.pi / 4
+                    pygame.draw.line(screen, colour, centre, (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 3)
+            elif device.id in ("smoker-thermal-relay", "hidden-smoker-receiver", "smoker-regulator"):
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (16, 43, 62), centre, 23)
+                pygame.draw.circle(screen, colour if active else (112, 149, 166), centre, 17, width=4)
+                pygame.draw.circle(screen, (230, 252, 246), centre, 5)
             elif device.id == "refraction-mirror":
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (22, 53, 69), centre, 25)
