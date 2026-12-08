@@ -92,7 +92,7 @@ def test_sanctum_current_gravity_beam_and_frost_jotunn_weakness_window():
     puzzle.update_environment(gravity_player, 0.1)
     assert gravity_player.vx > before
 
-    puzzle.states["root-cradle"] = True
+    puzzle.root_anchor_x = 3400.0
     puzzle.states["sanctum-wheel"] = 2
     puzzle.update(0)
     assert len(puzzle.beam_segments) == 2
