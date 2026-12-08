@@ -281,9 +281,9 @@ class Presentation:
             if y > 390:
                 self.echo_mode = not self.echo_mode
                 self.stage_index = 0
-            elif x < 480:
+            elif x < 300:
                 self.world_index = (self.world_index - 1) % len(WORLDS)
-            elif x > 480:
+            elif x > 660:
                 self.world_index = (self.world_index + 1) % len(WORLDS)
             else:
                 self.mode = "stages"
@@ -308,7 +308,14 @@ class Presentation:
             else:
                 name = self.option_names[self.option_index][0]
                 self.options[name] = not self.options[name]
-        elif self.mode in ("pause", "recovery", "victory"):
+        elif self.mode == "victory":
+            if y > 390:
+                self.mode = "title"
+            elif y > 320:
+                if game is not None and not game.is_bonus and game.world.number < 21:
+                    return self.begin(level=game.world.number + 1)
+                self.mode = "worlds"
+        elif self.mode in ("pause", "recovery"):
             if y > 390:
                 self.mode = "title"
             elif y > 320:
