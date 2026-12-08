@@ -240,6 +240,15 @@ class EchoPuzzle:
         receiver = next((d for d in self.devices if d.shootable and math.hypot(d.x-x, d.y-y) <= 34), None)
         if receiver is None:
             return False
+        # The source light network only reaches its receiver after every authored
+        # mirror is in the matching orientation; seedshots cannot bypass that route.
+        for mirror in self.definition.get("lightNetwork", {}).get("mirrors", ()):
+            mirror_device = next((item for item in self.definition["devices"]
+                                  if item["id"] == mirror["deviceId"]), None)
+            target = int(mirror_device.get("target", 0)) if mirror_device else 0
+            if int(self.states.get(mirror["deviceId"], -1)) != target:
+                self.last_hint = "Align the light-network mirror before charging the prism."
+                return True
         self.states[receiver.id] = True
         self._refresh_plates()
         self.last_hint = f"{receiver.id.replace('-', ' ').title()} is lit."
