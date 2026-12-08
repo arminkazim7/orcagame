@@ -122,6 +122,8 @@ def test_authored_archive_current_fields_apply_only_when_their_gate_is_open(
     puzzle.update_currents(player)
     assert player.current_flow_x == 0
 
+    if gate == "east-waterwheel-gate":
+        puzzle.states["archive-magnetic-cradle"] = True
     _interact_at(puzzle, gate)
     puzzle.update_currents(player)
 
