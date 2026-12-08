@@ -271,10 +271,14 @@ def test_kelp_forest_level_eleven_static_layout_matches_authored_source():
     ]
     assert len(level.decorations) == 9
     assert [(point.x, point.y, point.platform_index) for point in level.enemy_spawn_points] == [
-        (800, 355, 1), (1400, 270, 1), (3300, 350, 3), (4500, 275, 3)
+        (800, 355, 1), (1430, 270, 1), (3300, 350, 3), (4500, 275, 3)
     ]
     items = {item.id: item for item in level.collectibles}
     assert set(items) == {
         "sea-berry-11-1", "golden-krill-11-2", "bubble-shell-11-3",
-        "life-11-4", "checkpoint-11-5",
+        "life-11-4", "checkpoint-11-5", "double-shot-11", "badge-11",
     }
+    assert (items["sea-berry-11-1"].x, items["sea-berry-11-1"].y) == (782, 442)
+    assert (items["checkpoint-11-5"].x, items["checkpoint-11-5"].y) == (2050, 465)
+    assert (items["double-shot-11"].x, items["double-shot-11"].y) == (2400, 444)
+    assert (items["badge-11"].x, items["badge-11"].y) == (2305, 442)
