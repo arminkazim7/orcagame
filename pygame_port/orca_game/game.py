@@ -12,6 +12,7 @@ from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
 from .puzzle import LevelOnePuzzle
 from .world import CampaignLevel, create_campaign_level
+from .sprites import SUPPORTED_CHARACTERS
 
 
 def _overlaps(
@@ -63,6 +64,13 @@ class Game:
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
         self.active_platforms = list(self.world.platforms)
         self._sync_puzzle_geometry()
+
+    def select_character(self, character_type: str) -> None:
+        """Switch the practice player to an existing authored character sheet."""
+        if character_type not in SUPPORTED_CHARACTERS:
+            raise ValueError(f"Unknown character type: {character_type}")
+        self.player.character_type = character_type
+        self._set_message(f"{character_type.title()} selected.")
 
     def update(self, delta_time: float) -> None:
         """Advance the world with fixed 1/60-second simulation steps."""
