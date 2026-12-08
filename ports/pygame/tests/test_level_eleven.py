@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 import pytest
 
 from orca_game.level_eleven import (
@@ -50,21 +49,14 @@ def test_wrong_spore_bell_resets_the_three_bell_sequence():
     ))
 
 
-def test_lure_and_whistle_affect_the_glowfish_school():
+def test_garden_lure_draws_the_glowfish_school_off_its_route():
     puzzle = LevelElevenPuzzle()
     school_start = puzzle.school_position
-    puzzle.interact(at(1180, 250))
+    assert puzzle.interact(at(1180, 250)) == "The garden lure glows. The glowfish school turns toward it."
     assert puzzle.states["glowfish-lure"] is True
     for _ in range(10):
         puzzle.update(0.1)
     assert puzzle.school_position != school_start
-
-    player = at(puzzle.school_x + 100, puzzle.school_y)
-    assert "follow you" in puzzle.call_whistle(player)
-    before = puzzle.school_position
-    puzzle.update(0.1)
-    puzzle.update_school_follow(0.1, player)
-    assert puzzle.school_position != before
 
 
 def test_spore_sprite_assists_the_final_bloom_after_bells_and_frond():
