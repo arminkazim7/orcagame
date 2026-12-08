@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 4 — original four-character sprites, selection and Level 1 walker combat  
+**Current slice:** 5 — four-character sprites, Level 1 combat and static Coral Coast levels 1–3  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -15,7 +15,7 @@
 - [x] Solid and one-way platform collision.
 - [x] Lead camera and world-edge clamping.
 - [x] Fixed 1/60-second simulation substeps matching the current JavaScript runtime.
-- [x] Authored static geometry for Coral Coast — Dive 1: platforms, hazards, decorations, enemy spawn coordinates, pickups and exit.
+- [x] Authored static geometry for Coral Coast — Dive 1, Dive 2 and Dive 3: platforms, hazards, decorations, enemy spawn coordinates, pickups, derived checkpoint/badge positions and the Dive 3 Coral Warden arena ID.
 - [x] Four original playable-character SVG sheets (Orca, Raccoon, Octopus and Fox), with shared row/state mapping, lazy loading, frame scaling/caching and facing flips.
 - [x] Keyboard character selection (1–4) and selected-character HUD label.
 - [x] Original reef-walker SVG sprite sheet copied into the Python app and wired to move/hurt animation rows.
@@ -36,9 +36,9 @@
 
 ## Not yet ported
 
-- [ ] Remaining 20 authored campaign level layouts and their level-specific interactions.
+- [ ] Remaining 18 authored campaign level layouts and all level-specific interactions. Coral Coast levels 2 and 3 are imported as static data only; the runtime still starts in and only plays level 1.
 - [ ] Other 14 regular enemy types and their special movement/attack state machines.
-- [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence.
+- [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence. Level 3's `coral-warden` boss ID and arena metadata are present, but the boss encounter is not ported.
 - [ ] Remaining advanced puzzle and environmental runtimes (light beams, pressure domes, bioluminescence, breath survival, gravity, companions, shades, tide trials and other systems).
 - [ ] Full character selection/profile customization, palettes and character-specific victory effects.
 - [ ] Local co-op with two players.
