@@ -158,11 +158,12 @@ class Game:
 
         if self.freeze_seconds <= 0:
             self.physics.update(self.player, dt, self.input, self.active_platforms)
-        if hasattr(self.puzzle, "update_environment"):
-            self.puzzle.update_environment(self.player, dt)
         else:
             self.player.vx = 0.0
             self.player.vy = 0.0
+        if hasattr(self.puzzle, "update_environment"):
+            self.puzzle.update_environment(self.player, dt)
+        self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
         self.player.y = max(48.0, self.player.y)
