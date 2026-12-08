@@ -33,7 +33,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–9.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–10 (Level 10 layout only).
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -52,7 +52,7 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 ## What is not ported yet
 
-- Complete Level 8/9 end-to-end acceptance and source-parity review, then levels 10–21 and their authored layout/puzzle/environment interactions.
+- Complete Level 8/9 end-to-end acceptance and source-parity review; implement Level 10's Tangled Forest devices, companion, growing kelp fields, root anchors and conditional currents; then continue with levels 11–21.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.
