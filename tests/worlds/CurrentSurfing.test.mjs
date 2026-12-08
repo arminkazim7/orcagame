@@ -165,3 +165,19 @@ test('current surfing HUD teaches how to ride the flow and steer against it', ()
     game.world.encounters.clearEnemies();
   }
 });
+
+
+test('ordinary current fields expose their live direction without granting a surf multiplier', () => {
+  const h = harness({
+    id: 'anchor-live-current-vector-test',
+    devices: [],
+    currents: [{ x: 0, y: 0, w: 100, h: 100, vx: 145, vy: -35 }],
+    required: []
+  });
+  h.tick();
+  assert.equal(h.player.currentVectorX, 145);
+  assert.equal(h.player.currentVectorY, -35);
+  assert.equal(h.player.currentFlowX, 0);
+  assert.equal(h.player.currentFlowY, 0);
+  assert.equal(h.player.currentSurfMultiplier, 1);
+});
