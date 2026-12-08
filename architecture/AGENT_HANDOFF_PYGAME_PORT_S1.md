@@ -1,0 +1,49 @@
+# Python/Pygame Port — Slice 1 Handoff
+
+- Agent number and module: Python migration, slice 1 (engine foundation and first campaign level data).
+- Source files created/modified:
+  - `pygame_port/pyproject.toml`, `pygame_port/main.py`
+  - `pygame_port/orca_game/__init__.py`, `config.py`, `models.py`, `controls.py`, `physics.py`, `camera.py`, `world.py`, `game.py`, `renderer.py`, `app.py`
+  - `pygame_port/tests/test_physics.py`, `test_camera.py`, `test_controls.py`, `test_campaign.py`
+  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`
+- Public API (exports, args, return values, events):
+  - `SwimPhysics.update(player, delta_time, controls, platforms=())` advances the buoyant player simulation and resolves horizontal / vertical platform contact.
+  - `InputState` tracks held keyboard keys and resolves them to game actions.
+  - `Camera.follow(player)` updates clamped world-space camera offsets.
+  - `create_campaign_level(1)` returns immutable Level 1 metadata. Other level numbers currently raise `NotImplementedError`.
+  - No event bus or portable save API has been ported in this slice.
+- Dependencies and expected interfaces:
+  - Runtime: Python 3.10+, pygame-ce.
+  - Tests: pytest.
+  - Browser packaging: pygbag.
+  - Simulation modules avoid importing Pygame so they can be tested headlessly.
+- State fields read:
+  - Player size / swim scaling, current flow and surf multiplier; held input actions; platform rectangles and one-way flags.
+- State fields this module may mutate:
+  - Player x/y, vx/vy, facing, grounded, current-surfing flag and animation state.
+- Setup and usage instructions:
+  - From `pygame_port/`: `py -m pip install -e ".[test,web]"`
+  - Desktop: `py main.py`
+  - Tests: `py -m pytest`
+  - Browser: `py -m pygbag .`
+- Test command:
+  - `py -m pytest` from `pygame_port/`.
+- Tests actually executed:
+  - A temporary headless validation copy of the migrated model, physics, camera, controls and Level 1 data modules was created in the available local runtime. The equivalent 17 test cases passed with `python -m pytest -q`.
+  - The temporary validation copy is not the GitHub checkout. The committed test suite has not yet been executed directly from the branch.
+- Passed / failed / not run:
+  - Passed: 17 focused headless validation checks in the temporary local harness.
+  - Not run: committed `py -m pytest` in the repository checkout; Pygame desktop launch/rendering; Pygbag build/browser run; full gameplay and visual acceptance.
+  - Reason: this environment could not clone the branch from GitHub and does not have pygame-ce installed.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented):
+  - Partial: separate Pygame application foundation, buoyant movement, platform collision, camera and the static authored data for Coral Coast — Dive 1.
+  - Not implemented: hazard damage, collectible pickup behaviour, checkpoint activation, exit completion, enemies, bosses, combat, puzzles, progression, co-op, save/load, full UI, audio and remaining 20 campaign levels / bonus stages / finale.
+- Known issues and limitations:
+  - The renderer uses procedural placeholder orca artwork; original SVG animation sheets have not been converted.
+  - Level 1 hazards, collectibles and exit are rendered as static markers only; their gameplay interactions are not wired.
+  - The prototype currently starts directly in Level 1 and has no menus.
+  - Desktop and browser rendering still require hands-on verification after installing the dependencies.
+- Integration notes and initialization order:
+  - The port lives entirely under `pygame_port/`; the JavaScript game under `src/` remains unchanged and is still the reference implementation.
+  - Pygbag requires the asynchronous frame loop to yield with `await asyncio.sleep(0)`; this is implemented in `orca_game/app.py`.
+  - Current Level 1 world width is 4,800 units, matching the authored level catalogue. The 24,000-unit value in global game physics is not the width of each regular campaign level.
