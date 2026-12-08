@@ -65,3 +65,13 @@ This change removes the static raised platforms authored for jump-and-run traver
 - Deleted root-level `Dockerfile` and `fly.toml` from `main` at the user's request.
 - This removes the repository's Docker image build recipe and Fly.io app/deployment configuration. It does not remove application source code or the existing `deploy/nginx.conf` file.
 - Verification: both file-deletion operations were accepted by GitHub. No application tests or build were run because this change only removes deployment configuration.
+
+
+## Follow-up: move verification plan into project folder
+
+- Date: 2026-12-08
+- Moved `VERIFICATION_PLAN.md` from the repository root to `project/VERIFICATION_PLAN.md`.
+- Updated the plan's relative links to the feature and mechanic backlogs so they resolve from the new location.
+- Updated the Bioluminescence design document to point to `project/VERIFICATION_PLAN.md`.
+- The original root-level file was deleted after the new copy and reference update were committed.
+- Verification: the GitHub operations completed successfully; no application tests were run because this was a documentation-only relocation.
