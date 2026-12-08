@@ -1149,7 +1149,7 @@ class Renderer:
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
         subtitle = self.small_font.render(
-            f"{game.world.world_name} — Dive {game.world.number}   |   Character: {game.player.character_type.title()}",
+            f"{game.world.world_name} — Dive {(game.world.number - 1) % 3 + 1}   |   Level {game.world.number}   |   Character: {game.player.character_type.title()}",
             True,
             (225, 242, 229),
         )
@@ -1182,7 +1182,7 @@ class Renderer:
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
         title = self.font.render(
-            f"{game.world.world_name.upper()} — DIVE {game.world.number} COMPLETE",
+            f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE",
             True,
             (239, 255, 244),
         )
