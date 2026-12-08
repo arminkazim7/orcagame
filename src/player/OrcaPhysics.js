@@ -49,11 +49,17 @@ export class OrcaPhysics {
       orca.currentFlowY = 0;
       orca.currentSurfMultiplier = 1;
       orca.isSurfingCurrent = false;
+      orca.kelpAnchorId = null;
     }
   }
 
   update(orca, deltaTime, input, platforms = [], hooks = {}) {
     const dt = Math.min(Math.max(deltaTime, 0), 1 / 30);
+    if (orca.kelpAnchorId) {
+      orca.vx = 0; orca.vy = 0; orca.isSurfingCurrent = false;
+      orca.animationState = 'idle';
+      return;
+    }
     const left = inputDown(input, PLAYER_CONTROLS.left, 'left');
     const right = inputDown(input, PLAYER_CONTROLS.right, 'right');
     const down = inputDown(input, PLAYER_CONTROLS.down, 'down');
