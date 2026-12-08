@@ -707,8 +707,8 @@ def _create_kelp_forest_level_twelve() -> CampaignLevel:
     )
     checkpoint_x, checkpoint_y = _checkpoint_position(2200, 420, platforms)
     collectibles = (
-        Collectible("sea-berry-12-1", "powerup", 760, 442, "sea-berry"),
-        Collectible("golden-krill-12-2", "powerup", 2040, 442, "golden-krill"),
+        Collectible("sea-berry-12-1", "powerup", 652, 442, "sea-berry"),
+        Collectible("golden-krill-12-2", "powerup", 2042, 442, "golden-krill"),
         Collectible("bubble-shell-12-3", "powerup", 3260, 442, "bubble-shell"),
         Collectible("life-12-4", "life", 4010, 442),
         Collectible("checkpoint-12-5", "checkpoint", checkpoint_x, checkpoint_y),
