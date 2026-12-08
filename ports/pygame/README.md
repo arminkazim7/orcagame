@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–17 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), and Levels 16–17 are Hadal Depths — Dives 1–2. A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–18 across six named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields), Level 15 is Arctic Ice Shelf — Dive 3 (Aurora Vault), and Levels 16–18 are Hadal Depths — Dives 1–3. A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -24,9 +24,9 @@ The Python build currently supports **playable levels 1–17 across six named wo
 | F14 | Arctic Ice Shelf — Dive 2 (Drifting Ice Fields) | Moor three floes and open their crossing currents |
 | F15 | Arctic Ice Shelf — Dive 3 (Aurora Vault) | Restore the aurora beacons, prism route and Ice Leviathan encounter |
 | F16 | Hadal Depths — Dive 1 | Equalize the north station, wake the sponge receiver and open transit |
-| F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |
+| F17 | Hadal Depths — Dive 2 | Cross the midnight rift, sponge garden and vent chasm to the abyss gate |\n| F18 | Hadal Depths — Dive 3 | Navigate crush-depth exposure and defeat the Hadal Sovereign at the Pressure Throne |
 
-This remains an incremental port, not a feature-complete replacement.
+Level 18 has no authored `PUZZLE_LEVELS[18]` entry in the JavaScript catalogue; the Python port keeps its puzzle empty and ports the pressure-depth survival domes plus the authored Hadal Sovereign boss encounter. The three conditional domes remain unpowered until their referenced device states exist in source data.\n\nThis remains an incremental port, not a feature-complete replacement.
 
 ### Original artwork
 
