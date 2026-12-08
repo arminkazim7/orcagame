@@ -13,7 +13,7 @@
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
-- [x] Authored static geometry and collectible/checkpoint/badge metadata for Coral Coast Dives 1–3, Sunken Ruins Dives 1–3, Deep Sea Trench Dives 1–3, and Kelp Forest Dives 1–2.
+- [x] Authored static geometry and collectible/checkpoint/badge metadata for Coral Coast Dives 1–3, Sunken Ruins Dives 1–3, Deep Sea Trench Dives 1–3, and Kelp Forest Dives 1–3.
 - [x] Original Orca, Raccoon, Octopus and Fox classic SVG sprite sheets; correct animation-row mapping, lazy loading, frame scaling/caching and facing flips.
 - [x] Number-key character selection (1–4); player renderer does not substitute a procedural blob when source art fails; it displays an asset error.
 - [x] All 15 original regular-enemy SVG sheets copied unchanged; shared four-column frame loader with per-enemy idle/move/telegraph/attack/hurt state selection.
@@ -63,7 +63,7 @@
 
 ## Verification record
 
-- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–11 layout/puzzle integration and guardian weakness timing.
+- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–12 layout/puzzle integration and guardian weakness timing.
 - **The current committed pytest suite has not been run directly from this branch.**
 - The earlier 20-check temporary harness result covered the first migration slice only. It is not evidence that the later enemy, sprite, puzzle or boss code has passed.
 - Desktop Pygame launch, actual SVG rasterization, visual playtesting, Pygbag packaging and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
