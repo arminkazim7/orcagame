@@ -117,6 +117,8 @@ class LevelElevenPuzzle:
         best = None
         best_distance = self.interaction_radius
         for device in self.devices:
+            if device.id in ("amber-spore-bell", "teal-spore-bell", "violet-spore-bell", "glowfish-lure", "central-bloom") and self.states[device.id] is True:
+                continue
             distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
             if distance <= best_distance:
                 best, best_distance = device, distance
