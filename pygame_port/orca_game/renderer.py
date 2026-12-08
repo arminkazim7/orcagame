@@ -9,7 +9,6 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
-from .sprite_sheet import OrcaSpriteSheet
 from .enemy_sprites import WalkerSpriteSheet
 from .sprites import OrcaSpriteSheet
 
@@ -25,7 +24,6 @@ class Renderer:
         self.height = height
         self.font = pygame.font.Font(None, 25)
         self.small_font = pygame.font.Font(None, 20)
-        self.orca_sprites = OrcaSpriteSheet()
         self.orca_sprites = OrcaSpriteSheet()
         self.walker_sprites = WalkerSpriteSheet()
         self._background_key: tuple[str, str] | None = None
@@ -271,14 +269,16 @@ class Renderer:
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         player = game.player
         x, y = game.camera.world_to_screen(player.x, player.y)
-        self.orca_sprites.draw(
+        if not self.orca_sprites.draw(
             screen,
             player,
             screen_x=x,
             screen_y=y,
             animation_time=game.elapsed_seconds,
             shooting=game.input.is_down("shoot"),
-        )
+        ):
+            warning = self.small_font.render("ORCA SPRITES FAILED TO LOAD", True, (255, 224, 168))
+            screen.blit(warning, (round(x), round(y - 18)))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
