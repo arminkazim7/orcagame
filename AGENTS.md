@@ -5,7 +5,7 @@ Orca Adventure is a browser underwater platform game: HTML5 Canvas, plain JavaSc
 ## 1. Source of truth (highest first)
 
 1. The code and the latest CI run on `main`.
-2. `architecture/INTEGRATION_STATUS.md` and `architecture/INTERFACES.md` for module contracts.
+2. `project/architecture/INTEGRATION_STATUS.md` and `project/architecture/INTERFACES.md` for module contracts.
 3. `docs/` (API docs, `docs/level-design/` for puzzle and level design, `docs/BOSS_SPRITES.md`, `docs/ENEMY_SPRITES.md`).
 4. `project/ACCEPTANCE_CHECKLIST.md` for what "done" means for release.
 5. `project/UNIVERSAL_AGENT_RULES.md` (written for the original multi-agent build; "work only on assigned files" and "lead architect" apply whenever a task names an owner).
@@ -39,7 +39,7 @@ CI (`.github/workflows/node-tests.yml`) runs test, check, install and build on e
 5. **Complete files, not fragments.** Do not leave TODO stubs or pseudocode in committed code.
 6. **Use the event bus** (`src/event-bus.js`) for cross-module communication. Do not reach into another module's private state.
 7. **Do not create competing versions of shared systems.** Extend `PuzzleSystem`, `LightBeamSystem`, `EncounterSystem`, `SaveManager` etc. rather than adding a parallel one.
-8. **Ask before changing public APIs** documented in `docs/*_API.md` or `architecture/INTERFACES.md`, and update those documents in the same change.
+8. **Ask before changing public APIs** documented in `docs/*_API.md` or `project/architecture/INTERFACES.md`, and update those documents in the same change.
 9. **Browser-only acceptance stays unchecked** in the acceptance checklist until someone has played it in a real browser. Passing tests is not visual or gameplay acceptance.
 
 ## 3a. Pitfalls this codebase has already hit
@@ -126,7 +126,7 @@ The canonical roadmap is `docs/level-design/MECHANIC_BACKLOG.md`.
 
 ## 10. Handoff report (end of every task)
 
-Use `architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum include:
+Use `project/architecture/handoffs/AGENT_HANDOFF_TEMPLATE.md`. At minimum include:
 
 - What was implemented, and which requirements were **not** implemented
 - Files changed and any public API changes
