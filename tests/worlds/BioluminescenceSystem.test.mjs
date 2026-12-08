@@ -61,7 +61,7 @@ test('light count and radius are capped and disabled levels clear their light st
     id: `light-${index}`, x: index * 10, y: 0, radius: 900, kind: 'glowfish'
   }));
   const result = system.update({ enabled: true, sources }, [], [], []);
-  assert.equal(result.length, 12);
+  assert.equal(result.length, 8, 'authored scenery lights are capped to leave player/spore slots');
   assert.equal(result[0].radius, 280);
   assert.deepEqual(system.update(null), []);
   assert.equal(system.ambientAlpha, 0);
