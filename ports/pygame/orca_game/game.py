@@ -155,6 +155,8 @@ class Game:
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
         self.puzzle.update(dt)
+        if hasattr(self.puzzle, "update_school"):
+            self.puzzle.update_school(dt)
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
             self.puzzle.update_companion(dt, self.player)
@@ -163,8 +165,6 @@ class Game:
                            if self.world.number == 10 else
                            "The central bloom awakens. Swim to the exit.")
                 self._set_message(message, 5.0)
-        if hasattr(self.puzzle, "update_school"):
-            self.puzzle.update_school(dt)
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 
