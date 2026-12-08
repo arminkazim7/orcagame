@@ -285,7 +285,7 @@ test('moving an authored pushable shadow blocker refreshes the harmful beam trac
   assert.equal(system.getHazardContacts({ x: 150, y: 90, w: 24, h: 20 }).length, 0,
     'the shadowed portion beyond the shield is safe');
 
-  const movedBlocker = { ...blockerAtStart, x: 220 };
+  const movedBlocker = { ...blockerAtStart, x: 220, y: 180 };
   result = system.update(new Map(), [movedBlocker]);
   assert.equal(result.segments[0].hitType, 'range');
   assert.equal(system.getHazardContacts({ x: 150, y: 90, w: 24, h: 20 }).length, 1,
