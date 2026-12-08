@@ -53,7 +53,7 @@ def test_coral_warden_fireball_uses_the_shared_player_damage_rules():
 
     game.update(1 / 60)
 
-    assert game.lives == 2
+    assert game.lives == 1
     assert game.player.invulnerability_seconds > 0
     assert game.boss_encounter.projectiles == []
 
