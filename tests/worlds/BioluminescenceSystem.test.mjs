@@ -46,8 +46,9 @@ test('player lanterns and live seedshots add bounded moving light sources', () =
     sources: [{ id: 'fish', x: 300, y: 100, radius: 130, kind: 'glowfish' }]
   }, [player], projectiles, []);
   assert.equal(sources.length, 3);
-  assert.equal(sources[1].kind, 'lantern');
-  assert.equal(sources[1].x, 50);
+  assert.equal(sources[0].kind, 'lantern');
+  assert.equal(sources[0].x, 50);
+  assert.equal(sources[1].kind, 'glowfish');
   assert.equal(sources[2].kind, 'spore');
   assert.equal(sources[2].radius, 90);
   assert.equal(system.ambientAlpha, 0.7);
@@ -69,4 +70,63 @@ test('render safely skips when a canvas scratch surface is unavailable', () => {
   const system = new BioluminescenceSystem();
   system.update({ enabled: true, sources: [{ x: 20, y: 20, radius: 80 }] });
   assert.equal(system.render({}), false);
+});
+
+
+test('co-op lanterns keep reserved source slots ahead of a crowded authored light field', () => {
+  const system = new BioluminescenceSystem();
+  const players = [
+    { x: 10, y: 20, width: 40, height: 30, alive: true },
+    { x: 310, y: 20, width: 40, height: 30, alive: true }
+  ];
+  const authored = Array.from({ length: 30 }, (_, index) => ({
+    id: `authored-${index}`, x: index * 12, y: 120, radius: 300, kind: 'crystal'
+  }));
+  const spores = Array.from({ length: 8 }, (_, index) => ({
+    x: index * 20, y: 220, kind: 'seedshot', alive: true
+  }));
+  const sources = system.update({
+    enabled: true, sources: authored, playerRadius: 170, sporeRadius: 100
+  }, players, spores, []);
+  assert.equal(sources.length, 12);
+  assert.deepEqual(sources.slice(0, 2).map(source => source.kind), ['lantern', 'lantern']);
+  assert.deepEqual(sources.slice(0, 2).map(source => source.x), [30, 330]);
+  assert.equal(sources.filter(source => source.kind === 'crystal').length, 8);
+  assert.equal(sources.filter(source => source.kind === 'spore').length, 2);
+});
+
+test('darkness mask uses logical dimensions and restores source-over before each frame', () => {
+  const { GAME_CONFIG } = await import('../../src/game-config.js');
+  const system = new BioluminescenceSystem();
+  system.update({ enabled: true, sources: [{ x: 100, y: 100, radius: 90 }] });
+  let blendAtFill = null;
+  let mask;
+  const gradient = { addColorStop() {} };
+  const layer = {
+    globalCompositeOperation: 'source-over',
+    fillRect() { blendAtFill = this.globalCompositeOperation; },
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, clip() {},
+    createRadialGradient() { return gradient; }, fill() {}, arc() {}
+  };
+  const draws = [];
+  const canvas = {
+    width: GAME_CONFIG.canvas.width * 2, height: GAME_CONFIG.canvas.height * 2,
+    ownerDocument: { createElement() {
+      mask = { width: 0, height: 0, getContext() { return layer; } };
+      return mask;
+    } }
+  };
+  const ctx = {
+    canvas, save() {}, restore() {}, drawImage(...args) { draws.push(args); }, strokeRect() {}
+  };
+  assert.equal(system.render(ctx), true);
+  assert.equal(mask.width, GAME_CONFIG.canvas.width);
+  assert.equal(mask.height, GAME_CONFIG.canvas.height);
+  assert.equal(blendAtFill, 'source-over');
+  assert.equal(draws.length, 1);
+  // A second frame must repaint darkness rather than erase the previous mask.
+  blendAtFill = null;
+  assert.equal(system.render(ctx), true);
+  assert.equal(blendAtFill, 'source-over');
+  assert.equal(draws.length, 2);
 });
