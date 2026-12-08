@@ -1,10 +1,4 @@
-"""Hadal Depths pressure-station puzzle for campaign level 16.
-
-Authored device IDs, dependencies, pressure emitter, basin, fields and currents
-follow src/worlds/puzzle-data.js. The pushable pressure core advances between
-its authored stops on interaction; continuous rigid-body pressure simulation
-remains a known simplification.
-"""
+"""Hadal Depths Dive 1: pressure-station puzzle and bounded pressure physics."""
 from __future__ import annotations
 
 import math
@@ -15,7 +9,7 @@ from .models import Player
 
 @dataclass(slots=True)
 class LevelSixteenDevice:
-    """Mutable world-space puzzle prop; the shared PuzzleDevice is immutable."""
+    """Mutable world-space puzzle prop; shared PuzzleDevice instances are frozen."""
 
     id: str
     x: float
@@ -23,6 +17,7 @@ class LevelSixteenDevice:
     label: str
     hidden: bool = False
     shootable: bool = False
+
 
 LEVEL_SIXTEEN_REQUIRED = (
     ("north-station-valve", True),
@@ -36,10 +31,12 @@ LEVEL_SIXTEEN_REQUIRED = (
 
 
 class LevelSixteenPuzzle:
-    """Equalize the north station, wake the sponge gallery and open transit."""
+    """Open the north station, propel its core into the cradle, then route transit."""
 
     interaction_radius = 112.0
     sonar_range = 900.0
+    emitter = (700.0, 340.0, 760.0, 0.48, 300.0)
+    water_volume = (920.0, 280.0, 520.0, 180.0)
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
@@ -63,7 +60,16 @@ class LevelSixteenPuzzle:
         self.revealed: set[str] = set()
         self.nearby: LevelSixteenDevice | None = None
         self.last_hint = ""
-        self.pressure_pulse_cooldown = 0.0
+        self.pressure_warning_seconds = 0.0
+        self.pressure_pulse_seconds = 0.0
+        self.pressure_cooldown_seconds = 0.0
+        self.core_vx = 0.0
+        self.core_vy = 0.0
+        self.water_surface_y = 395.0
+
+    @property
+    def core(self) -> LevelSixteenDevice:
+        return next(item for item in self.devices if item.id == "north-pressure-core")
 
     @property
     def completed(self) -> bool:
@@ -75,7 +81,6 @@ class LevelSixteenPuzzle:
 
     def _requirements_met(self, key: str) -> bool:
         dependencies = {
-            "north-pressure-core": ("north-station-valve", True),
             "north-deflector": ("north-pressure-cradle", True),
             "hidden-sponge-receiver": ("north-deflector", 2),
             "lower-lock-valve": ("hidden-sponge-receiver", True),
@@ -86,7 +91,6 @@ class LevelSixteenPuzzle:
 
     def _blocked_hint(self, key: str) -> str:
         return {
-            "north-pressure-core": "Open the north station valve to release a pressure burst.",
             "north-deflector": "Seat the pressure core in its cradle before turning the pressure deflector.",
             "hidden-sponge-receiver": "Align the north pressure deflector to send flow into the sponge gallery.",
             "lower-lock-valve": "Use sonar to find and activate the sponge gallery relay first.",
@@ -100,9 +104,9 @@ class LevelSixteenPuzzle:
             key = device.id
             if device.hidden and key not in self.revealed:
                 continue
-            if key == "north-pressure-core" and self.states[key] == 1:
-                continue
             if key == "north-pressure-cradle":
+                continue
+            if key == "north-pressure-core" and self.states[key] == 1:
                 continue
             if key == "north-station-valve" and self.states[key]:
                 continue
@@ -121,23 +125,20 @@ class LevelSixteenPuzzle:
     def interact(self, player: Player) -> str:
         device = self.nearest(player)
         if device is None:
-            self.last_hint = "Open the north valve, seat its pressure core, align the deflector, then wake the hidden sponge relay and open transit."
+            self.last_hint = "Open the north valve, let its pressure burst seat the core, align the deflector, then wake the hidden sponge relay and open transit."
             return self.last_hint
         key = device.id
+        if key == "north-pressure-core":
+            self.last_hint = "The core is pressure-reactive. Stand to its left and swim into it after opening the north valve."
+            return self.last_hint
         if not self._requirements_met(key):
             self.last_hint = self._blocked_hint(key)
             return self.last_hint
         if key == "north-station-valve":
             self.states[key] = True
-            self.last_hint = "NORTH STATION OPEN — pressure burst released."
-        elif key == "north-pressure-core":
-            # The source object has two authored stops (x=1000 and x=1320).
-            # This interaction models the pressure-reactive push as a bounded stop transition.
-            self.states[key] = 1
-            core = next(item for item in self.devices if item.id == "north-pressure-core")
-            core.x = 1320.0
-            self.states["north-pressure-cradle"] = True
-            self.last_hint = "Pressure burst carries the core into the north cradle."
+            if self.pressure_cooldown_seconds <= 0:
+                self.pressure_warning_seconds = 0.35
+            self.last_hint = "NORTH STATION OPEN — pressure warning. Clear the emitter lane."
         elif key == "north-deflector":
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = "North pressure deflector aligned." if self.states[key] == 2 else f"Deflector orientation {self.states[key]}; align it to 2."
@@ -157,11 +158,90 @@ class LevelSixteenPuzzle:
         if self.states["north-deflector"] == 2 and distance <= self.sonar_range and not self.states["hidden-sponge-receiver"]:
             self.revealed.add("hidden-sponge-receiver")
             self.last_hint = "SONAR REVEAL — Hidden sponge gallery receiver detected."
-        elif not self.states["north-deflector"] == 2:
+        elif self.states["north-deflector"] != 2:
             self.last_hint = "Sonar detects a sealed sponge gallery. Align the north pressure deflector first."
         else:
             self.last_hint = "Sonar traces the Hadal pressure network."
         return tuple(self.revealed)
+
+    @staticmethod
+    def _inside_cone(origin_x: float, origin_y: float, target_x: float, target_y: float,
+                     direction_x: float, direction_y: float, radius: float, half_angle: float) -> bool:
+        dx, dy = target_x - origin_x, target_y - origin_y
+        distance = math.hypot(dx, dy)
+        if distance > radius:
+            return False
+        return distance < 1 or (dx * direction_x + dy * direction_y) / distance >= math.cos(half_angle)
+
+    def _fire_pressure_burst(self, player: Player | None) -> None:
+        ox, oy, radius, half_angle, strength = self.emitter
+        self.pressure_pulse_seconds = 0.26
+        if player and self._inside_cone(ox, oy, player.center_x, player.center_y, 1, 0, radius, half_angle):
+            player.vx = max(-360.0, min(360.0, player.vx + strength))
+        if self._inside_cone(ox, oy, self.core.x, self.core.y, 1, 0, radius, half_angle):
+            self.core_vx = max(-360.0, min(360.0, self.core_vx + strength))
+        self.pressure_cooldown_seconds = 1.2
+        self.last_hint = "PRESSURE BURST — the north core is moving toward its cradle."
+
+    def _sync_cradle(self) -> None:
+        seated = self.core.x >= 1293 and abs(self.core.y - 340) <= 42
+        self.states["north-pressure-cradle"] = seated
+        self.states["north-pressure-core"] = 1 if seated else 0
+        if seated:
+            self.core.x = 1320.0
+            self.core_vx = self.core_vy = 0.0
+
+    def _apply_water(self, dt: float, player: Player | None) -> None:
+        x, y, width, height = self.water_volume
+        target_surface = 350.0 if self.states["north-station-valve"] else 395.0
+        self.water_surface_y += max(-75.0 * dt, min(75.0 * dt, target_surface - self.water_surface_y))
+        if player and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > self.water_surface_y:
+            submerged = max(0.0, min(1.0, (player.y + player.height - max(player.y, self.water_surface_y)) / player.height))
+            player.vy = max(-260.0, min(260.0, player.vy - 48.0 * submerged * dt))
+            damping = math.exp(-2.2 * submerged * dt)
+            player.vx *= damping
+            player.vy *= damping
+        if self.core.x + 27 > x and self.core.x - 27 < x + width and self.core.y + 22 > self.water_surface_y and self.core.y - 22 < y + height:
+            submerged = max(0.0, min(1.0, (self.core.y + 22 - max(self.core.y - 22, self.water_surface_y)) / 44.0))
+            self.core_vy = max(-180.0, min(180.0, self.core_vy - 48.0 * submerged * dt))
+            damping = math.exp(-2.2 * submerged * dt)
+            self.core_vx *= damping
+            self.core_vy *= damping
+
+    def update(self, delta_time: float, player: Player | None = None) -> None:
+        step = max(0.0, min(float(delta_time), 0.05))
+        self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
+        if self.pressure_warning_seconds > 0:
+            self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
+            if self.pressure_warning_seconds == 0 and self.states["north-station-valve"]:
+                self._fire_pressure_burst(player)
+        self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
+
+        # The player can also shove the explicitly pushable core while swimming into it.
+        if player and self.states["north-station-valve"] and self.states["north-pressure-core"] == 0:
+            overlaps = (player.x < self.core.x + 27 and player.x + player.width > self.core.x - 27
+                        and player.y < self.core.y + 22 and player.y + player.height > self.core.y - 22)
+            if overlaps and player.center_x < self.core.x and player.vx > 0:
+                self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.2))
+
+        self._apply_water(step, player)
+        if self.core_vx or self.core_vy:
+            next_x = self.core.x + self.core_vx * step
+            next_y = self.core.y + self.core_vy * step
+            self.core.x = max(1000.0, min(1320.0, next_x))
+            self.core.y = max(320.0, min(360.0, next_y))
+            damping = math.exp(-0.9 * step)
+            self.core_vx *= damping
+            self.core_vy *= damping
+            if self.core.x != next_x or self.core.y != next_y or math.hypot(self.core_vx, self.core_vy) < 8:
+                self.core_vx = self.core_vy = 0.0
+        self._sync_cradle()
+
+        # The authored sponge-gallery pressure field is a sustained player acceleration.
+        if player and self.states["hidden-sponge-receiver"]:
+            if player.x < 2720 and player.x + player.width > 1900 and player.y < 460 and player.y + player.height > 280:
+                player.vx = max(-300.0, min(300.0, player.vx + 92.0 * step))
+                player.vy = max(-260.0, min(260.0, player.vy - 12.0 * step))
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = 0.0
@@ -169,7 +249,7 @@ class LevelSixteenPuzzle:
         player.current_surf_multiplier = 1.0
         regions = (
             (self.states["north-deflector"] == 2, 820, 280, 820, 180, 120, 0),
-            (self.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 105, -12),
+            (self.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 105, 0),
             (self.states["lower-lock-valve"], 3000, 280, 900, 180, 115, 0),
         )
         for active, x, y, width, height, vx, vy in regions:
@@ -177,8 +257,3 @@ class LevelSixteenPuzzle:
                 player.current_flow_x = vx
                 player.current_flow_y = vy
                 break
-
-    def update(self, delta_time: float) -> None:
-        self.pressure_pulse_cooldown = max(0.0, self.pressure_pulse_cooldown - max(0.0, delta_time))
-        if self.states["north-station-valve"] and self.states["north-pressure-core"] == 0 and self.pressure_pulse_cooldown == 0:
-            self.pressure_pulse_cooldown = 1.2
