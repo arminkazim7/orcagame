@@ -90,7 +90,7 @@ class NornsShadeSystem:
     def _append(self, player: Player, interact_device_id: str | None = None, first: bool = False) -> None:
         if len(self.frames) >= SHADE_MAX_SAMPLES:
             return
-        timestamp = 0.0 if first else self.recorded_ms * 1000.0
+        timestamp = 0.0 if first else self.recorded_ms
         if self.frames and timestamp <= float(self.frames[-1]["t"]):
             timestamp = min(SHADE_MAX_DURATION_SECONDS * 1000.0, float(self.frames[-1]["t"]) + 1.0)
         if timestamp > SHADE_MAX_DURATION_SECONDS * 1000.0:
