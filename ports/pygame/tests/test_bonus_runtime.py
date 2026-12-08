@@ -4,7 +4,7 @@ from orca_game.models import Player, Projectile
 
 
 def test_echo_worlds_are_separate_from_numbered_campaign():
-    for stage in (1, 2, 3):
+    for stage in range(1, 8):
         world = create_echo_world(stage)
         assert world.number == 21 + stage
         assert world.id == f"bonus-{stage:02d}"
@@ -86,9 +86,15 @@ def test_echo_three_hidden_signatures_require_sonar_and_sequence():
 
 def test_echo_guardian_rule_engines_are_selected_by_stage():
     player = Player(x=3500, y=400)
-    for stage, expected in ((1, "coral-warden-ascendant"),
-                            (2, "ruin-colossus-echo"),
-                            (3, "abyss-emperor-void")):
+    for stage, expected in (
+        (1, "coral-warden-ascendant"),
+        (2, "ruin-colossus-echo"),
+        (3, "abyss-emperor-void"),
+        (4, "kelp-guardian-thorn"),
+        (5, "ice-leviathan-whiteout"),
+        (6, "hadal-sovereign-pressure"),
+        (7, "frost-jotunn-ragnarok"),
+    ):
         encounter = EchoEncounter(stage, (3300, 480, 1500, 210))
         shot = Projectile(encounter.boss.x + 10, encounter.boss.y + 10, 0)
         encounter.update(1 / 60, player, [shot], 4800, 840)
@@ -107,9 +113,105 @@ def test_echo_three_void_emperor_uses_weakness_window():
 
 
 def test_game_selects_echo_one_two_three_without_replacing_campaign():
-    for stage in (1, 2, 3):
+    for stage in range(1, 8):
         game = Game(bonus_stage=stage)
         assert game.is_bonus is True
         assert game.world.id == f"bonus-{stage:02d}"
         assert game.puzzle.completed is False
         assert game.boss_started is False
+
+
+def _interact_device(puzzle, player, device_id):
+    definition = next(item for item in puzzle.definition["devices"] if item["id"] == device_id)
+    player.x = float(definition["x"]) - player.width / 2
+    player.y = float(definition["y"]) - player.height / 2
+    return puzzle.interact(player)
+
+
+def test_echo_four_thornheart_sequence_seed_and_cradle():
+    puzzle = EchoPuzzle(4)
+    player = Player()
+    for device_id in ("thorn-bloom-a", "thorn-bloom-b", "thorn-bloom-c"):
+        _interact_device(puzzle, player, device_id)
+    assert puzzle.sequence_index == 3
+    for _ in range(2):
+        _interact_device(puzzle, player, "thornheart-fan")
+    _interact_device(puzzle, player, "thornheart-seed")
+    assert puzzle.states["thornheart-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "thornheart-gravity-anchor")
+    _interact_device(puzzle, player, "thornheart-seal")
+    assert puzzle.completed
+
+
+def test_echo_five_staged_prisms_only_need_their_upstream_mirrors():
+    puzzle = EchoPuzzle(5)
+    player = Player()
+    _interact_device(puzzle, player, "whiteout-mirror-a")
+    assert puzzle.activate_projectile(1450, 340)
+    assert puzzle.states["whiteout-prism-a"] is True
+
+    for _ in range(3):
+        _interact_device(puzzle, player, "whiteout-mirror-b")
+    assert puzzle.activate_projectile(2920, 335)
+    assert puzzle.states["whiteout-prism-b"] is True
+
+    player.x, player.y = 3367, 309
+    puzzle.sonar(player)
+    _interact_device(puzzle, player, "hidden-whiteout-shard")
+    for _ in range(2):
+        _interact_device(puzzle, player, "whiteout-gravity-anchor")
+    _interact_device(puzzle, player, "whiteout-ice-relic")
+    assert puzzle.states["whiteout-ice-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "whiteout-mirror-c")
+    assert puzzle.activate_projectile(4500, 335)
+    assert puzzle.states["whiteout-prism-c"] is True
+    assert puzzle.completed
+
+
+def test_echo_six_pressure_cycle_and_seal_route():
+    puzzle = EchoPuzzle(6)
+    player = Player()
+    _interact_device(puzzle, player, "deep-pressure-valve-a")
+    _interact_device(puzzle, player, "deep-pressure-valve-b")
+    _interact_device(puzzle, player, "deep-pressure-core")
+    assert puzzle.states["deep-pressure-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "pressure-gravity-anchor")
+    _interact_device(puzzle, player, "pressure-relief-wheel")
+    _interact_device(puzzle, player, "deep-pressure-seal")
+    puzzle.update(0.1)
+    assert puzzle.phase_active
+    assert puzzle.is_boss_vulnerable()
+    assert puzzle.completed
+
+
+def test_echo_seven_hidden_rune_root_and_aurora_seal():
+    puzzle = EchoPuzzle(7)
+    player = Player()
+    _interact_device(puzzle, player, "echo-rune-a")
+    _interact_device(puzzle, player, "echo-rune-b")
+    player.x, player.y = 2517, 314
+    puzzle.sonar(player)
+    _interact_device(puzzle, player, "echo-rune-c")
+    _interact_device(puzzle, player, "echo-root-valve")
+    _interact_device(puzzle, player, "echo-root-anchor")
+    assert puzzle.states["echo-root-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "ragnarok-echo-mirror")
+    assert puzzle.activate_projectile(4650, 330)
+    player.x, player.y = 3867, 309
+    puzzle.sonar(player)
+    _interact_device(puzzle, player, "hidden-aurora-seal")
+    assert puzzle.completed
+
+
+def test_echo_six_pressure_guardian_controls_its_own_exhaustion_window():
+    puzzle = EchoPuzzle(6)
+    puzzle.update(0.01)
+    assert puzzle.is_boss_vulnerable()
+    puzzle.states["pressure-gravity-anchor"] = 2
+    puzzle.elapsed = 2.0
+    puzzle.update(0.01)
+    assert puzzle.is_boss_vulnerable()
