@@ -211,6 +211,11 @@ class LevelEighteenPuzzle:
             if active and x <= player.center_x <= x + width and y <= player.center_y <= y + height:
                 player.current_flow_x += vx
                 player.current_flow_y += vy
+        # The source pressureFields overlap the two downstream current corridors.
+        if self.states["pressure-coil"] and 2200 <= player.center_x <= 3050 and 280 <= player.center_y <= 460:
+            player.current_flow_y -= 125.0
+        if self.states["light-coil"] == 3 and 3200 <= player.center_x <= 4050 and 280 <= player.center_y <= 460:
+            player.current_flow_x += 90.0
 
     def update_environment(self, player: Player, delta_time: float) -> None:
         dt = max(0.0, delta_time)
