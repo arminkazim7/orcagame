@@ -5,7 +5,7 @@ import pygame
 from orca_game.app import LEVEL_KEYS
 
 
-def test_function_keys_select_all_seven_playable_stages():
+def test_function_keys_select_first_seven_playable_levels():
     assert LEVEL_KEYS == {
         pygame.K_F1: 1,
         pygame.K_F2: 2,
