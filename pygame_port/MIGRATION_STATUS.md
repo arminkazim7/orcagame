@@ -21,7 +21,7 @@
 - [x] Level 1: four authored reef walkers, six-device coral sequence, gate seal, current fields, optional seedshot shelf, seedshots, pickups, power-ups, one-hit protection, hazards, lives, checkpoint recovery and puzzle-gated exit.
 - [x] Level 2: four authored reef flyers, ordered anemone puzzle, pearl-shell two-stop route, linked pressure plate, lantern unlock and current field.
 - [x] Level 3: four-heart Heart of the Reef sequence, sonar reveal of the hidden echo shell, current field and puzzle-gated Coral Warden arena.
-- [x] Original SVG sheets for all seven main campaign guardians; common six-row boss loader and animation state selection.
+- [x] Original SVG sheets for all seven main campaign guardians, all seven empowered Echo guardians and the Primordial Convergence; shared six-row boss loader and animation state selection.
 - [x] Main campaign guardian definitions, easy/hard health tuning, phase-two cadence, projectiles, and five attack families: fire-lob, ice-spread, dash-charge, radial-summon and teleport-barrage.
 - [x] Level 3 Coral Warden encounter is wired into the game: source dimensions/health, patrol, fire-lob, health/phase display, damage, defeat animation and exit lock until the defeat animation finishes.
 - [x] Source weak-point rule for Coral Warden: after all four hearts are restored, sonar exposes the core for 2,200 ms; shots are consumed but do not damage the boss while its core is shielded.
@@ -37,7 +37,7 @@
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
 - [ ] Full pushable-object physics for the Level 2 pearl shell; current Python route moves it between authored stops using E.
 - [ ] Remaining advanced puzzle/environment runtimes: light beams, pressure domes, bioluminescence, breath survival, gravity systems, companion systems, acoustic memory, shades, Tide Trials and other systems.
-- [ ] Remaining original boss artwork: seven empowered Echo guardians and the Convergence.
+- [ ] Runtime Echo-rule implementations and the Convergence finale; all 15 guardian/finale SVG sheets are now packaged.
 - [ ] All non-classic character palette variants, profile customization and character-specific victory effects.
 - [ ] Local co-op with two players.
 - [ ] Complete score/progression/unlock manager and campaign completion persistence.
