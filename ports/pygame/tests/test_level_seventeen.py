@@ -68,7 +68,7 @@ def test_level_seventeen_pressure_puzzle_sequence_and_completion():
     advance(puzzle, 0.35, burst_player)
     assert burst_player.vx > 0
     assert puzzle.core_vx > 0
-    advance(puzzle, 2.8, burst_player)
+    advance(puzzle, 3.0, burst_player)
     assert puzzle.states["smoker-core"] == 1
     assert puzzle.states["smoker-cradle"]
 
@@ -82,17 +82,20 @@ def test_level_seventeen_pressure_puzzle_sequence_and_completion():
     assert puzzle.progress == (len(LEVEL_SEVENTEEN_REQUIRED), len(LEVEL_SEVENTEEN_REQUIRED))
 
 
-def test_open_smoker_valve_repeats_pressure_emitter_after_cooldown():
+def test_smoker_emitter_is_one_shot_and_rearms_after_toggle_and_cooldown():
     puzzle = LevelSeventeenPuzzle()
+    puzzle.sonar(at(760, 335))
     puzzle.interact(at(760, 335))
-    puzzle.states["west-basalt-baffle"] = 2
+    puzzle.interact(at(1500, 335))
+    puzzle.interact(at(1500, 335))
     puzzle.interact(at(2180, 345))
     advance(puzzle, 0.35)
     assert puzzle.pressure_pulse_seconds > 0
+
+    puzzle.interact(at(2180, 345))
     advance(puzzle, 1.8)
+    puzzle.interact(at(2180, 345))
     assert puzzle.pressure_warning_seconds > 0
-    advance(puzzle, 0.35)
-    assert puzzle.pressure_pulse_seconds > 0
 
 
 def test_smoker_phase_currents_and_thermal_relay_follow_authored_timing():
@@ -101,8 +104,9 @@ def test_smoker_phase_currents_and_thermal_relay_follow_authored_timing():
 
     assert puzzle.phase_active
     puzzle.update_currents(player)
-    assert player.current_flow_x == 105
+    assert player.current_flow_x == 0
     puzzle.update(0.05, player)
+    assert player.vx > 0
     assert puzzle.states["smoker-thermal-relay"]
 
     advance(puzzle, 1.8, player)
@@ -117,7 +121,7 @@ def test_smoker_cooling_field_tracks_thermal_exposure_and_recovery():
 
     advance(puzzle, 11.1, player)
     assert puzzle.thermal_exposure["smoker-cooling-current"] >= 11.0
-    assert 'smoker-cooling-current' in puzzle.thermal_warned
+    assert "smoker-cooling-current" in puzzle.thermal_warned
 
     advance(puzzle, 5.1, Player(x=3600, y=300))
     assert puzzle.thermal_exposure["smoker-cooling-current"] == 0
