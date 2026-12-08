@@ -53,7 +53,7 @@ def test_coral_warden_fires_three_fireballs_in_phase_two():
 
 def test_coral_warden_projectile_hit_is_reported_once_and_removed():
     encounter = BossEncounter(ARENA)
-    player = Player(x=100, y=100)
+    player = Player(x=3400, y=350)
     encounter.projectiles.append(
         BossProjectile(
             x=player.center_x,
