@@ -104,5 +104,6 @@ This change removes the static raised platforms authored for jump-and-run traver
 - Moved the reusable engine demo scene into `tests/manual/engine/DemoScene.js`; the automated engine demo test now imports that location.
 - Moved the production game launcher from `demo/orca-adventure.html` to the repository-root `index.html`. Updated its browser-entry module path and changed the build script to use the root entry point.
 - Updated the automated test import, syntax-check roots, README files, agent instructions, engine/progression documentation and verification plan to use the new paths.
+- Added `tests/manual/README.md` as the index for the five interactive harnesses and moved the engine's automated regression test to `tests/engine/DemoScene.test.js`.
 - Manual browser harnesses remain separate from automated Node tests, but are now grouped under the single `tests/` tree. `npm test` still discovers only `.test.js` and `.test.mjs` files.
 - Verification status: files and references were reorganized; tests, syntax check, build and browser smoke tests have not yet been run.
