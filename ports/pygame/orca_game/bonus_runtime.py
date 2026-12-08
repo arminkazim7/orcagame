@@ -212,6 +212,9 @@ class EchoPuzzle:
         if not self._requirements_met(definition):
             self.last_hint = definition.get("blockedHint", "Another part of the chorus must be restored first.")
             return self.last_hint
+        if definition.get("external"):
+            self.last_hint = "Align the light route, then charge this prism with a seedshot."
+            return self.last_hint
         if device.id in self.sequence:
             expected = self.sequence[self.sequence_index] if self.sequence_index < len(self.sequence) else None
             if device.id != expected and not self.states[device.id]:
