@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameRuntime } from '../../src/main.js';
-import { createLevel } from '../../src/worlds/levels.js';
+import { createLevel, createBonusLevel } from '../../src/worlds/levels.js';
 
 test('Hadal campaign levels author powered pressure domes and other realms remain unaffected', () => {
   for (const number of [16, 17, 18]) {
@@ -13,6 +13,7 @@ test('Hadal campaign levels author powered pressure domes and other realms remai
   }
   assert.equal(createLevel(15).pressureZone, undefined);
   assert.equal(createLevel(19).pressureZone, undefined);
+  assert.equal(createBonusLevel(6).pressureZone, null);
 });
 
 test('world applies pressure exposure per player and honors powered puzzle domes', () => {
