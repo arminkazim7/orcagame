@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import pygame
+
+from orca_game.game import Game
+from orca_game.level_thirteen import (
+    BREATH_HOLES,
+    LEVEL_THIRTEEN_REQUIRED,
+    LevelThirteenPuzzle,
+)
+from orca_game.models import Player
+from orca_game.world import create_campaign_level
+from orca_game.app import LEVEL_KEYS
+
+
+def at(x: float, y: float) -> Player:
+    return Player(x=x - 33, y=y - 21.5)
+
+
+def test_shore_mirror_splits_the_beam_into_both_authored_wavelengths():
+    puzzle = LevelThirteenPuzzle()
+
+    puzzle.interact(at(700, 340))
+    puzzle.update(0.0)
+
+    assert puzzle.states["shore-mirror"] == 1
+    assert puzzle.states["shore-prism"] is True
+    assert puzzle.states["shore-ice-prism"] is True
+    assert {(beam["from"], beam["to"]) for beam in puzzle.beam_segments} >= {
+        ((1450.0, 340.0), (2100.0, 220.0)),
+        ((1450.0, 340.0), (2100.0, 460.0)),
+    }
+    reflected = puzzle._reflected_direction((520, 115), (-0.107, 0.994))
+    assert reflected[0] > 0.99
+    assert abs(reflected[1]) < 0.02
+
+
+def test_blue_and_aurora_mirrors_obey_the_authored_receiver_dependencies():
+    puzzle = LevelThirteenPuzzle()
+
+    puzzle.interact(at(2130, 335))
+    assert puzzle.states["blue-mirror"] == 0
+
+    puzzle.interact(at(700, 340))
+    puzzle.update(0.0)
+    for _ in range(3):
+        puzzle.interact(at(2130, 335))
+    puzzle.update(0.0)
+    assert puzzle.states["blue-mirror"] == 3
+    assert puzzle.states["frost-prism"] is True
+
+    player = at(2820, 330)
+    puzzle.sonar(player)
+    assert "hidden-frost-receiver" in puzzle.revealed
+    puzzle.interact(player)
+    assert puzzle.states["hidden-frost-receiver"] is True
+
+    puzzle.interact(at(3980, 335))
+    puzzle.interact(at(3980, 335))
+    puzzle.update(0.0)
+    assert puzzle.states["aurora-mirror"] == 2
+    assert puzzle.states["aurora-prism"] is True
+    assert puzzle.completed
+    assert puzzle.progress == (len(LEVEL_THIRTEEN_REQUIRED), len(LEVEL_THIRTEEN_REQUIRED))
+
+
+def test_under_ice_air_drains_refills_and_applies_grace_before_damage():
+    puzzle = LevelThirteenPuzzle()
+    submerged = at(100, 400)
+    breathing_hole = at(480, 160)
+
+    assert puzzle.update_breath(submerged, 10.0) is False
+    assert puzzle.air == 60.0
+    assert puzzle.update_breath(breathing_hole, 1.0) is False
+    assert puzzle.air == 100.0
+
+    puzzle.air = 0.0
+    puzzle.air_grace_remaining = 0.1
+    puzzle.air_damage_remaining = 0.1
+    assert puzzle.update_breath(submerged, 0.1) is False
+    assert puzzle.update_breath(submerged, 0.2) is True
+    assert puzzle.update_breath(breathing_hole, 0.1) is False
+    assert puzzle.air == 4.0
+    assert puzzle.air_grace_remaining == puzzle.air_grace_seconds
+
+
+def test_level_thirteen_authored_layout_runtime_and_f13_shortcut():
+    level = create_campaign_level(13)
+
+    assert level.id == "level-13"
+    assert level.name == "Arctic Ice Shelf — Dive 1"
+    assert level.world_id == "arctic-ice-shelf"
+    assert level.world_name == "Arctic Ice Shelf"
+    assert level.width == 4_800
+    assert [(p.id, p.x, p.width) for p in level.platforms] == [
+        ("ice-shore", 0, 700),
+        ("floe-one", 860, 850),
+        ("floe-two", 1870, 900),
+        ("shelf-end", 2930, 1870),
+    ]
+    assert [(h.id, h.x, h.y, h.width, h.height) for h in level.hazards] == [
+        ("ice-spikes-a", 590, 458, 90, 22),
+        ("frost-vent", 1430, 420, 80, 60),
+        ("ice-spikes-b", 2730, 458, 100, 22),
+    ]
+    assert [(p.x, p.platform_index) for p in level.enemy_spawn_points] == [
+        (970, 1), (1660, 1), (3100, 3), (4300, 3)
+    ]
+    items = {item.id: item for item in level.collectibles}
+    assert (items["sea-berry-13-1"].x, items["sea-berry-13-1"].y) == (872, 442)
+    assert (items["checkpoint-13-5"].x, items["checkpoint-13-5"].y) == (2030, 465)
+    assert (items["badge-13"].x, items["badge-13"].y) == (2305, 442)
+
+    game = Game(level_number=13)
+    assert game.world.number == 13
+    assert game.world.boss_id is None
+    assert isinstance(game.puzzle, LevelThirteenPuzzle)
+    assert len(BREATH_HOLES) == 5
+    assert LEVEL_KEYS[pygame.K_F13] == 13
