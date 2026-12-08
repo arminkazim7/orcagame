@@ -1,4 +1,4 @@
-"""Runtime adapter for the first playable Echo bonus stage.
+"""Runtime adapters for the first three playable Echo bonus stages.
 
 The adapter deliberately keeps the original bonus rule engine as the source of
 truth while translating its plain-data world and projectile APIs to Pygame.
