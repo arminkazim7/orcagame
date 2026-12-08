@@ -328,7 +328,7 @@ class Game:
                 self._set_message("Checkpoint activated.")
             elif item.kind == "badge":
                 self.badges.add(self.world.number)
-                self._set_message("Coral Coast badge collected.")
+                self._set_message(f"{self.world.world_name} badge collected.")
 
     def _set_size(self, scale: float) -> None:
         player = self.player
