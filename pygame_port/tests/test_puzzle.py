@@ -77,3 +77,97 @@ def test_optional_seedshot_bud_requires_outer_bud_and_expires_after_fourteen_sec
     assert puzzle.states["seedshot-bud"]
     puzzle.update(0.2)
     assert not puzzle.states["seedshot-bud"]
+
+
+def test_level_two_anemone_sequence_must_be_activated_in_order():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    player = Player(x=2100 - 33, y=255 - 21)
+
+    message = puzzle.interact(player)
+    assert not puzzle.states["crosscurrent-anemone"]
+    assert "blue basin" in message.lower()
+
+    player.x = 700 - 33
+    player.y = 390 - 21
+    puzzle.interact(player)
+    assert puzzle.states["blue-anemone"]
+
+    player.x = 2100 - 33
+    player.y = 255 - 21
+    puzzle.interact(player)
+    assert puzzle.states["crosscurrent-anemone"]
+
+    player.x = 3300 - 33
+    player.y = 390 - 21
+    puzzle.interact(player)
+    assert puzzle.states["hollow-anemone"]
+    assert puzzle.sequence_index == 3
+
+
+def test_level_two_pearl_shell_cannot_move_until_crosscurrent_is_awake():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    player = Player(x=2870 - 33, y=430 - 21)
+
+    assert puzzle.nearest(player) is None
+    puzzle.states["crosscurrent-anemone"] = True
+    puzzle.sequence_index = 2
+    device = puzzle.nearest(player)
+    assert device is not None
+    assert device.id == "garden-shell-weight"
+
+    puzzle.interact(player)
+    assert puzzle.shell_position == 1
+    assert not puzzle.states["shell-plate"]
+
+    player.x = 2970 - 33
+    player.y = 430 - 21
+    puzzle.interact(player)
+    assert puzzle.shell_position == 2
+    assert puzzle.states["shell-plate"]
+    assert puzzle.progress == (2, 6)
+
+
+def test_level_two_garden_lantern_requires_sequence_and_shell_plate():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    player = Player(x=4100 - 33, y=270 - 21)
+
+    puzzle.nearest(player)
+    message = puzzle.interact(player)
+    assert not puzzle.states["garden-lantern"]
+    assert "sequence" in message.lower()
+
+    for device_id in ("blue-anemone", "crosscurrent-anemone", "hollow-anemone"):
+        puzzle.states[device_id] = True
+    puzzle.sequence_index = 3
+
+    message = puzzle.interact(player)
+    assert not puzzle.states["garden-lantern"]
+    assert "pressure plate" in message.lower()
+
+    puzzle.states["garden-shell-weight"] = 2
+    puzzle.states["shell-plate"] = True
+    puzzle.interact(player)
+    assert puzzle.states["garden-lantern"]
+    assert puzzle.completed
+
+
+def test_level_two_shell_plate_activates_authored_surf_current():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    player = Player(x=3200, y=330)
+
+    puzzle.update_currents(player)
+    assert player.current_surf_multiplier == 1.0
+
+    puzzle.states["shell-plate"] = True
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 170
+    assert player.current_flow_y == -90
+    assert player.current_surf_multiplier == 1.24
