@@ -122,6 +122,8 @@ class LevelSixteenPuzzle:
             # The source object has two authored stops (x=1000 and x=1320).
             # This interaction models the pressure-reactive push as a bounded stop transition.
             self.states[key] = 1
+            core = next(item for item in self.devices if item.id == "north-pressure-core")
+            core.x = 1320.0
             self.states["north-pressure-cradle"] = True
             self.last_hint = "Pressure burst carries the core into the north cradle."
         elif key == "north-deflector":
