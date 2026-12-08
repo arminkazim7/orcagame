@@ -112,7 +112,12 @@ def test_level_two_pearl_shell_cannot_move_until_crosscurrent_is_awake():
     puzzle = LevelTwoPuzzle()
     player = Player(x=2870 - 33, y=430 - 21)
 
-    assert puzzle.nearest(player) is None
+    blocked = puzzle.nearest(player)
+    assert blocked is not None
+    assert blocked.id == "garden-shell-weight"
+    assert "crosscurrent anemone" in puzzle.interact(player).lower()
+    assert puzzle.shell_position == 0
+
     puzzle.states["crosscurrent-anemone"] = True
     puzzle.sequence_index = 2
     device = puzzle.nearest(player)
