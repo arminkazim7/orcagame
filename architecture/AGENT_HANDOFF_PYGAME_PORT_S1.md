@@ -32,7 +32,7 @@
   - A temporary headless validation copy of the migrated model, physics, camera, controls and Level 1 data modules was created in the available local runtime. The equivalent 17 test cases passed with `python -m pytest -q`.
   - The temporary validation copy is not the GitHub checkout. The committed test suite has not yet been executed directly from the branch.
 - Passed / failed / not run:
-  - Passed: 17 focused headless validation checks in the temporary local harness.
+  - Passed: 19 focused headless validation checks in the temporary local harness.
   - Not run: committed `py -m pytest` in the repository checkout; Pygame desktop launch/rendering; Pygbag build/browser run; full gameplay and visual acceptance.
   - Reason: this environment could not clone the branch from GitHub and does not have pygame-ce installed.
 - Requirement status (implemented and tested / implemented untested / partial / not implemented):
