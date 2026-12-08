@@ -91,3 +91,16 @@ def test_coral_warden_defeat_finishes_after_collapse_animation_once():
 def test_unknown_boss_difficulty_is_rejected():
     with pytest.raises(ValueError, match="Unknown difficulty"):
         BossEncounter(ARENA, difficulty="nightmare")
+
+
+def test_fireballs_are_culled_by_full_level_bounds_not_boss_arena_bounds():
+    encounter = BossEncounter(ARENA, world_bounds=(4_800, 840))
+    player = Player(x=3_000, y=300)
+    # This projectile is left of the guardian arena but still inside the authored level.
+    shot = BossProjectile(x=3_150, y=300, vx=0, vy=0, gravity=0)
+    encounter.projectiles.append(shot)
+
+    encounter.update(1 / 60, player)
+
+    assert shot in encounter.projectiles
+    assert shot.alive
