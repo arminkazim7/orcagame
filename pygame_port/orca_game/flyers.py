@@ -35,6 +35,7 @@ class Flyer:
     hit_flash: float = 0.0
     touch_cooldown: float = 0.0
     dead: bool = False
+    type: str = "flyer"
 
 
 class FlyerSystem:
