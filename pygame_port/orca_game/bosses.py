@@ -210,6 +210,7 @@ class BossSystem:
         world_width: float = 4_800,
         world_height: float = 840,
         spawn_minion: Callable[[str, float, float], object] | None = None,
+        boss_vulnerable: bool = True,
     ) -> list[tuple[str, Boss]]:
         """Advance the boss and projectiles; return projectile-hit/defeat events."""
         boss = self.boss
@@ -243,7 +244,8 @@ class BossSystem:
                 projectile.radius * 2, projectile.radius * 2,
             ):
                 projectile.alive = False
-                if self.damage(max(1, int(getattr(projectile, "damage", 1)))):
+                # Source PuzzleSystem shields the guardian until a sonar pulse exposes its core.
+                if boss_vulnerable and self.damage(max(1, int(getattr(projectile, "damage", 1)))):
                     events.append(("defeating", boss))
 
         self._update_projectiles(dt, player, world_width, world_height, events)
