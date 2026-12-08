@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–13 across five named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), and Level 13 begins the Arctic Ice Shelf with the Frozen Labyrinth optical puzzle and under-ice air system. A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–14 across five named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), Level 11 is Kelp Forest — Dive 2 (Spore Gardens), and Level 12 is Kelp Forest — Dive 3 (Kelp Cathedral), Level 13 is Arctic Ice Shelf — Dive 1 (Frozen Labyrinth), and Level 14 is Arctic Ice Shelf — Dive 2 (Drifting Ice Fields). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -35,7 +35,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–13.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–14.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -116,7 +116,10 @@ Controls:
 | Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
 | Deep Sea Trench — Level 9: Rift Below | F9 |
 | Kelp Forest — Level 10: Tangled Forest | F10 |
-| Kelp Forest — Level 11: Spore Gardens | F11 |\n| Kelp Forest — Level 12: Kelp Cathedral | F12 |\n| Arctic Ice Shelf — Level 13: Frozen Labyrinth | F13 |\n| Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
+| Kelp Forest — Level 11: Spore Gardens | F11 |
+| Kelp Forest — Level 12: Kelp Cathedral | F12 |
+| Arctic Ice Shelf — Level 13: Frozen Labyrinth | F13 |
+| Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -135,7 +138,11 @@ Set the western coil to attract, then move the magnetic core into the western cr
 
 Wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, then swim near the kelp sprite and press **E** twice to command it from follow to wait to assist. Keep pace with it as it travels to the heart root gate. Growing kelp can slow and entangle you. Hold **E** at either root anchor and release to launch along its current.
 
-### Level 14 — Drifting Ice Fields\n\nPush each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. In this Python slice the floes move between authored stops; continuous buoyancy, angular drift and water-volume physics are not yet reproduced.\n\n## Run tests
+### Level 14 — Drifting Ice Fields
+
+Push each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. In this Python slice the floes move between authored stops; continuous buoyancy, angular drift and water-volume physics are not yet reproduced.
+
+## Run tests
 
 From this directory:
 
