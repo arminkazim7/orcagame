@@ -1,0 +1,53 @@
+# Python/Pygame Port — Slice 4 Handoff
+
+- Agent number and module: Python migration, slice 4 (all playable character sprites and selection).
+- Source files created/modified:
+  - Copied original assets:
+    - `pygame_port/assets/characters/orca/sheet-classic.svg`
+    - `pygame_port/assets/characters/raccoon/sheet-classic.svg`
+    - `pygame_port/assets/characters/octopus/sheet-classic.svg`
+    - `pygame_port/assets/characters/fox/sheet-classic.svg`
+  - Shared sprite loader: `pygame_port/orca_game/sprites.py`.
+  - Player data/selection and app key handling: `pygame_port/orca_game/models.py`, `game.py`, `app.py`.
+  - Rendering and HUD: `pygame_port/orca_game/renderer.py`.
+  - Tests: `pygame_port/tests/test_character_selection.py`, `test_character_sprites.py`; expanded original animation tests.
+  - Documentation: `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+- Public API (exports, args, return values, events):
+  - `SUPPORTED_CHARACTERS` lists `orca`, `raccoon`, `octopus`, `fox`.
+  - `CharacterSpriteSheets.draw(target, player, screen_x, screen_y, animation_time, shooting=False)` selects and draws the source sheet frame for `player.character_type`.
+  - `animation_state(player, character_type, shooting=False)` maps movement to each sheet's animation rows.
+  - `Game.select_character(character_type)` validates and switches between the four character IDs.
+  - The Pygame app handles keys 1–4 to select Orca, Raccoon, Octopus or Fox.
+- Dependencies and expected interfaces:
+  - Runtime: Python 3.10+ and pygame-ce 2.5.8+.
+  - Tests: pytest. Browser package: pygbag.
+  - Assets use the original 4-column × (6 or 7) row 384×256 SVG sheet layout from `src/player/characterManifests.js`.
+- State fields read:
+  - `Player.character_type`, x/y/width/height, vx/vy/facing, invulnerability_seconds and current shooting state.
+- State fields this module may mutate:
+  - The selection method updates `Player.character_type`; sprite loader caches rasterized frame surfaces and scaled/flipped frames.
+- Setup and usage instructions:
+  - From `pygame_port/`: `py -m pip install -e ".[test,web]"`
+  - Desktop: `py main.py`; switch character with 1–4.
+  - Tests: `py -m pytest`.
+  - Browser: `py -m pygbag .`.
+- Test command:
+  - `py -m pytest` from `pygame_port/`.
+- Tests actually executed:
+  - No tests from this slice have been run directly from the branch. Tests for selection validation, animation row selection and all four original SVG layouts were added but remain unverified in a local Pygame installation.
+  - Previous 20-check temporary harness result does not cover this slice.
+- Passed / failed / not run:
+  - Implemented but untested: all four original character sprite loaders, shared row selection, keyboard switching and HUD label.
+  - Not run: committed `py -m pytest`; actual SVG rasterization and render; full Pygame desktop start; Pygbag build/browser run.
+  - Reason: pygame-ce is not installed in the available execution environment; cannot verify SDL_image/NanoSVG or browser rendering here.
+- Requirement status (implemented and tested / implemented untested / partial / not implemented):
+  - Partial: the four source character sheets are packaged and the renderer can select them, but only the classic palette is wired; character-specific profiles, victory pose effects, and animation pose transforms from the original JavaScript implementation remain unported.
+- Known issues and limitations:
+  - Character switching is currently via keys 1–4, not a menu.
+  - Only the classic palette sheet per character is included; other Orca colour palettes are not yet integrated.
+  - The shared renderer plays the source sheet's frame rows, but does not yet port the complete JavaScript `OrcaAnimation` victory pose/effect layer.
+  - Character artwork is unverified until tested with the installed pygame-ce SDL_image/NanoSVG build.
+- Integration notes and initialization order:
+  - All new work remains under `pygame_port/`; the original JS game is still untouched.
+  - The source's attack state takes precedence over hurt/invulnerability when shooting; the shared Python state selection has been aligned to that priority.
+  - Pygbag assets must stay under the project directory; all four sheets are copied under `pygame_port/assets/characters/`.
