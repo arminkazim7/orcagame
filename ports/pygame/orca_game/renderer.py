@@ -203,6 +203,12 @@ class Renderer:
                 (puzzle.states["east-waterwheel-gate"], 2850, 285, 720, 170, 1),
                 (puzzle.states["east-waterwheel-gate"], 4000, 280, 280, 175, 1),
             ]
+        elif hasattr(puzzle, "states") and "basalt-baffle-a" in puzzle.states:
+            regions = [
+                (puzzle.states["basalt-baffle-a"] == 1, 560, 280, 850, 180, 1),
+                (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
+                (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
+            ]
         elif hasattr(puzzle, "states") and "shell-plate" in puzzle.states and puzzle.states["shell-plate"]:
             regions = [(3140, 330, 330, 140, 1)]
         for region in regions:
