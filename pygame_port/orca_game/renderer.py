@@ -9,7 +9,7 @@ import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
-from .sprites import CharacterSpriteBank
+from .sprites import CharacterSpriteSheets
 from .enemy_sprites import EnemySpriteSheets
 from .boss_sprites import BossSpriteSheets
 
@@ -25,7 +25,7 @@ class Renderer:
         self.height = height
         self.font = pygame.font.Font(None, 25)
         self.small_font = pygame.font.Font(None, 20)
-        self.sprites = CharacterSpriteBank()
+        self.character_sprites = CharacterSpriteSheets()
         self.enemy_sprites = EnemySpriteSheets()
         self.boss_sprites = BossSpriteSheets()
         self._background_key: tuple[str, str] | None = None
@@ -583,14 +583,21 @@ class Renderer:
         screen.blit(hint_surface, (bar_x, bar_y + 19))
 
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
-        self.sprites.draw(
+        x, y = game.camera.world_to_screen(game.player.x, game.player.y)
+        if not self.character_sprites.draw(
             screen,
             game.player,
-            game.camera.x,
-            game.camera.y,
-            game.elapsed_seconds,
+            screen_x=x,
+            screen_y=y,
+            animation_time=game.elapsed_seconds,
             shooting=game.input.is_down("shoot"),
-        )
+        ):
+            warning = self.small_font.render(
+                f"{game.player.character_type.upper()} ORIGINAL SPRITES FAILED TO LOAD",
+                True,
+                (255, 224, 168),
+            )
+            screen.blit(warning, (round(x), round(y - 18)))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
