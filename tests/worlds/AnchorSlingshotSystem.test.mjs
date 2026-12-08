@@ -127,3 +127,17 @@ test('world runtime attaches and releases independently for co-op players', asyn
     game.world.encounters.clearEnemies();
   }
 });
+
+
+test('applied damage detaches a player and clears the transient anchor state', () => {
+  const system = new AnchorSlingshotSystem();
+  const p = player();
+  const actor = slot(p, true);
+  system.update(1 / 60, [actor], [anchor]);
+  assert.equal(p.isAnchored, true);
+  system.clearPlayer(p);
+  assert.equal(p.isAnchored, false);
+  assert.equal(p.isSlingshotting, false);
+  actor.input.interact = false;
+  assert.deepEqual(system.update(1 / 60, [actor], [anchor]), []);
+});
