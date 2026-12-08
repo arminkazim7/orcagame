@@ -11,7 +11,7 @@ from .enemies import Walker
 COLUMNS = 4
 ROWS = 5
 FRAME_SIZE = 256
-FPS = 8
+FPS_BY_STATE = {"move": 8, "hurt": 24}
 STATE_ROWS = {"idle": 0, "move": 1, "telegraph": 2, "attack": 3, "hurt": 4}
 SPRITE_PATH = (
     Path(__file__).resolve().parents[1]
@@ -71,7 +71,7 @@ class WalkerSpriteSheet:
 
         state = "hurt" if enemy.hit_flash > 0 else "move"
         row = STATE_ROWS[state]
-        column = int(max(0.0, enemy.elapsed) * FPS) % COLUMNS
+        column = int(max(0.0, enemy.elapsed) * FPS_BY_STATE[state]) % COLUMNS
         size = max(1, round(max(enemy.width, enemy.height) * 1.6))
         flipped = enemy.direction < 0
         key = (row, column, flipped)
