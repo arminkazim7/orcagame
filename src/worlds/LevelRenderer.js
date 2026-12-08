@@ -131,7 +131,7 @@ function drawBreathHud(world, ctx) {
     if (state?.depleted) {
       ctx.fillStyle = '#ffe0d7';
       ctx.font = 'bold 9px system-ui, sans-serif';
-      ctx.fillText(state.graceRemainingMs > 0 ? 'FIND AIR — GRACE' : 'NO AIR', x, y - 5);
+      ctx.fillText(state.graceRemainingMs > 0 ? `FIND AIR — ${Math.ceil(state.graceRemainingMs / 1000)}s GRACE` : 'NO AIR', x, y - 5);
     } else if (state?.warning) {
       ctx.fillStyle = '#ffe0d7';
       ctx.font = 'bold 9px system-ui, sans-serif';
