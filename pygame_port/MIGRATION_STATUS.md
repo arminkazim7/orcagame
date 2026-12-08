@@ -34,4 +34,6 @@
 
 ## Verification record
 
-Verification must be recorded with exact commands and observed results. Browser playtesting is a separate acceptance gate and must not be inferred from unit-test success.
+- A temporary local headless validation copy covering the current model, physics, input, camera, Level 1 layout and game-start tests passed: `python -m pytest -q` — **19 passed**.
+- This was a temporary copy in the available runtime, not a direct test run from the GitHub branch. The committed test suite, Pygame rendering, desktop launch and Pygbag browser build remain unverified.
+- The validation environment had pytest but no pygame-ce package and could not clone the branch from GitHub. Browser playtesting is a separate acceptance gate and must not be inferred from unit-test success.
