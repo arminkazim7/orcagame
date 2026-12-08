@@ -61,6 +61,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Authored campaign geometry, decorations, enemy spawns, pickups and world themes for regular campaign levels 1–21 across seven worlds.
 - All 15 regular enemy IDs have initial Python movement/attack implementations. Their timing, targeting and edge cases still need source-parity tuning.
 - All seven regular campaign guardians are registered in the Pygame boss system: Coral Warden (level 3), Ruin Colossus (6), Abyss Emperor (9), Kelp Guardian (12), Ice Leviathan (15), Hadal Sovereign (18) and Frost Jötunn (21). The shared runtime currently uses five broad attack families; exact per-boss source behavior and full encounter parity have not been accepted.
+- Echo 1–7 bonus stages are selectable separately from campaign levels. Each uses its authored puzzle data and empowered guardian rule engine, with Echo-specific boss telegraphs, vulnerability states and HUD cues. Echo stages use direct shortcuts rather than a persistent unlock progression.
 - Original classic character art for Orca, Raccoon, Octopus and Fox; original SVG sheets for all 15 regular enemies and all seven campaign guardians are packaged. Seven empowered Echo guardian sheets and the Convergence sheet are also present as assets, but are not active Pygame encounters.
 - Levels 1–3 include their authored core puzzle routes, combat, collectibles, power-ups, lives, hazards, checkpoints and exits. Level 2's optional whistle/glowfish/harmony side content is not complete.
 - Level 4 includes three reflected lantern-beam routes, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions; the exposed statue-eye beam damages the player.
@@ -94,7 +95,7 @@ This remains an incremental port, not a feature-complete replacement.
 
 ## What is not ported or not yet accepted
 
-- **Bonus-stage runtime integration:** the repository now has a standalone `orca_bonus` Python package for the seven Echo level builders, seven empowered guardian rule engines and the Primordial Convergence encounter. It is not connected to `ports/pygame/orca_game`: there is no bonus-stage selection/progression, Pygame puzzle/runtime integration, renderer/HUD or playable Echo/Convergence flow yet. Packaged SVG artwork does not make these encounters playable.
+- **Bonus progression and final encounter:** Echo 1–7 now have direct Pygame stage selection and their authored puzzle/device routes plus empowered guardian rule engines. There is not yet a campaign unlock chain, persistent bonus progression/save integration, or a playable Primordial Convergence finale. Packaged Convergence artwork and standalone rules are not a playable encounter.
 - Complete Level 1–21 end-to-end playthroughs and source-parity acceptance. Level data/runtime modules and regression tests exist, but that is not equivalent to verified gameplay acceptance.
 - Source-parity tuning of the 15 regular enemy AI implementations and the seven campaign guardian attack/phase/vulnerability implementations.
 - Level 2's optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
@@ -149,6 +150,7 @@ Controls:
 | Record / stop Norn's Shade (Level 19) | R |
 | Replay Norn's Shade (Level 19) | T |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
+| Select Echo 1–7 | B / N / M / G / H / J / K |
 | Coral Coast — Level 1 | F1 |
 | Coral Coast — Level 2 | F2 |
 | Coral Coast — Level 3 | F3 |
@@ -219,6 +221,20 @@ Reconnect the western root weight with its cradle, then open the World Tree curr
 Activate the first and second fjord runes in order, then use **Q** near the third rune to reveal it before interacting. Restore all three runes, set the sanctum gravity anchor to **attract (+)** and open the World Root current. The root is pulled continuously into its cradle. Once it is seated, rotate the Ragnarok wheel twice to orientation 2; its beam lights the sanctum prism. Use **Q** near the hidden aurora receiver to reveal it, then interact to awaken the aurora seal. Enter the final arena and use **Q** near the Frost Jötunn rune station to expose its heart for a short attack window. The station has a recharge period between exposures.
 
 The optional solo sanctum release opens the local cache. The Pygame port currently models this solo interaction; the source game's two-player dawn/dusk duet is not available until local co-op is ported.
+
+### Echo bonus stages
+
+The seven Echo stages are separate bonus encounters. Use **B**, **N**, **M**, **G**, **H**, **J** or **K** to enter Echo 1–7 directly.
+
+- **Echo 1 — Tidal Chorus:** restore the three pearls in order, aim the tidal vane and crown mirror, charge the coral prism, then set the gravity anchor and seat its pearl.
+- **Echo 2 — Echo Foundry:** seat both foundry weights, open the resonance bridge, strike the drum, align the seal mirror and charge the prism.
+- **Echo 3 — Void Crown:** use sonar to reveal and activate the three void signatures, then restore the heart anchor. The Void Emperor's veil opens only during its timed tide window.
+- **Echo 4 — Thornheart Circuit:** awaken the three thorn blooms in order, aim the fan, carry the seed to its cradle, set the gravity anchor and wake the seal. During the guardian fight, destroy its regrowing seedpods before they bloom and heal it.
+- **Echo 5 — Whiteout Prisms:** align each ice mirror and charge the three prisms in sequence, reveal the hidden shard with sonar, seat the ice relic and align the aurora crown. The Whiteout Leviathan rotates a mirror ward; attack from its flank.
+- **Echo 6 — Pressure Cycle:** open both pressure valves, ride the timed surge to seat the core, tune the gravity anchor, set the relief wheel and release the seal. The Pressure Sovereign's armour opens after its dash-and-mine sequence.
+- **Echo 7 — Ragnarok Seal:** restore the three runes in order (sonar reveals the final rune), open the root current, seat the root anchor, align the mirror, charge the prism and reveal the aurora seal. The empowered Jötunn shows a rune sequence; strike the runes in order to expose its heart.
+
+The Pygame implementation uses authored stop positions for movable objects and simplified current/light routing; it does not yet reproduce every continuous magnetic, optical or environmental simulation from the JavaScript reference. Echo selection is not yet tied to campaign unlocks or save data, and the Primordial Convergence finale remains outstanding.
 \n## Run tests
 
 From this directory:
