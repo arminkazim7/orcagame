@@ -17,6 +17,7 @@ class LevelSeventeenDevice:
     label: str
     hidden: bool = False
     external: bool = False
+    shootable: bool = False
 
 
 LEVEL_SEVENTEEN_REQUIRED = (
