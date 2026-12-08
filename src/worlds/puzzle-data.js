@@ -441,6 +441,10 @@ export const PUZZLE_LEVELS = Object.freeze({
         blockedHint: 'Open the kelp fan route and activate the side-root switch first.'
       })
     ],
+    anchors: [
+      { id: 'root-anchor-west', x: 1190, y: 350, radius: 68, launchSpeed: 260, direction: { x: 1, y: -0.1 } },
+      { id: 'root-anchor-east', x: 1840, y: 350, radius: 68, launchSpeed: 250, direction: { x: 1, y: 0.1 } }
+    ],
     currents: [
       { x: 920, y: 270, w: 720, h: 190, vx: 105, vy: -18, when: { deviceId: 'kelp-fan', value: 1 } },
       { x: 1640, y: 270, w: 520, h: 190, vx: 90, vy: 12, when: { deviceId: 'kelp-fan', value: 1 } },
@@ -513,6 +517,9 @@ export const PUZZLE_LEVELS = Object.freeze({
         { type: 'companion', id: 'spore-sprite', mass: 2.2, drag: 1.1 }
       ]
     }],
+    anchors: [
+      { id: 'spore-anchor-crosswind', x: 2300, y: 350, radius: 70, launchSpeed: 285, direction: { x: 1, y: 0 } }
+    ],
     currents: [
       {
         x: 1900, y: 270, w: 800, h: 190, vx: 125, vy: 0,
@@ -572,6 +579,10 @@ export const PUZZLE_LEVELS = Object.freeze({
       }],
       receivers: [{ id: 'tide-receiver', x: 1580, y: 330, radius: 28 }]
     },
+    anchors: [
+      { id: 'pillar-anchor-west', x: 1120, y: 350, radius: 66, launchSpeed: 270, direction: { x: 1, y: -0.07 } },
+      { id: 'pillar-anchor-east', x: 3300, y: 350, radius: 66, launchSpeed: 250, direction: { x: 1, y: 0 } }
+    ],
     currents: [
       { x: 620, y: 270, w: 1050, h: 190, vx: 115, vy: -8, when: { deviceId: 'tide-valve', value: true } },
       { x: 3120, y: 290, w: 390, h: 125, vx: 68, vy: 0, when: { deviceId: 'root-current-switch', value: true } }

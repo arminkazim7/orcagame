@@ -169,3 +169,12 @@ Deep Sea Trench levels 7–9 may author a visual-only `bioluminescence` profile.
 A reusable logical-resolution darkness mask cuts soft visibility windows using deterministic visibility polygons. Solid platform rectangles occlude the light; platforms marked `blocksLight: false` do not. The mask resets its blend mode each frame and uses the game's logical canvas dimensions so high-DPI backing-store scaling does not stretch it. Unlit hazard rectangles are redrawn as faint outlines, retaining a shape cue independent of colour.
 
 The system is presentation-only: it does not alter collision, hazard activation, sonar, puzzle state or save data. Levels outside the authored Deep Sea Trench profile do not receive a darkness overlay. Focused tests cover occlusion, source caps, co-op light priority and repeated/high-DPI mask rendering; browser performance, accessibility and solo/co-op visual acceptance remain outstanding.
+
+
+## W-4 kelp anchors and slingshot release
+
+Puzzle profiles may author up to twelve `anchors`, each with a unique id, world-space point, grab radius, launch speed and optional normalized fallback direction. Holding the Interact control while within an anchor radius attaches that player to the kelp stalk; the player is held at the anchor point and current forces are suppressed. Releasing Interact launches the player along the sum of active current vectors covering the anchor, falling back to the authored direction (or the player's facing) when no current is active. Launch speed is bounded by the anchor schema and the runtime velocity limits.
+
+Anchor ownership is per actor index, so co-op players can hold separate anchors independently. The mechanic emits `player.kelpAnchorGrabbed` and `player.kelpAnchorReleased`; visible stalk cues show HOLD INTERACT / RELEASE INTERACT. Anchor holds and launch impulses are transient: they are not serialized, and physics reset/recovery clears stale holds. Levels 10–12 author the first Kelp Forest route anchors; other levels remain unaffected.
+
+Focused tests cover current resistance, flow-aligned bounded release, per-player co-op ownership, invalid authored values, physics pinning, and campaign-level scope. Collision feel, fall/death recovery in browser, save/restore, touch/accessibility prompts and solo/co-op acceptance remain outstanding.
