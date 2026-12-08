@@ -228,6 +228,9 @@ def test_convergence_world_and_puzzle_are_integrated_as_stage_eight():
     assert world.boss_id == "primordial-convergence"
     assert puzzle.definition["id"] == "final-convergence-heart"
     assert puzzle.progress == (0, 12)
+    game = Game(bonus_stage=8)
+    assert game.is_convergence
+    assert game.world.boss_id == "primordial-convergence"
 
 
 def test_convergence_encounter_uses_primordial_rule_engine():
@@ -265,7 +268,12 @@ def test_presentation_locks_convergence_until_all_echoes_are_cleared():
     presentation.echo_mode = True
     presentation.stage_index = 7
     assert presentation._start_selected_stage() is None
-    presentation.echo_cleared.update(range(1, 8))
+    for stage in range(1, 8):
+        game = Game(bonus_stage=stage)
+        game.level_complete = True
+        presentation.mode = "playing"
+        presentation.observe(game)
+    assert presentation.echo_cleared == set(range(1, 8))
     game = presentation._start_selected_stage()
     assert game is not None
     assert game.is_convergence
