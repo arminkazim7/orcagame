@@ -69,6 +69,7 @@ class Renderer:
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
         self._draw_level_ten_living_systems(screen, game)
+        self._draw_level_eleven_living_systems(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -212,6 +213,8 @@ class Renderer:
                 (puzzle.states["basalt-baffle-b"] == 3, 1850, 280, 850, 180, -1),
                 (puzzle.states["crystal-regulator"], 3000, 280, 850, 180, 1),
             ]
+        elif hasattr(puzzle, "states") and "crosswind-fan" in puzzle.states:
+            regions = [(puzzle.states["crosswind-fan"] == 1, 1900, 270, 800, 190, 1)]
         elif hasattr(puzzle, "states") and "kelp-fan" in puzzle.states:
             regions = [
                 (puzzle.states["kelp-fan"] == 1, 920, 270, 720, 190, 1),
@@ -428,6 +431,13 @@ class Renderer:
             "kelp-fan": (119, 214, 154),
             "side-root-switch": (188, 224, 145),
             "heart-root-gate": (232, 199, 128),
+            "amber-spore-bell": (245, 177, 105),
+            "teal-spore-bell": (112, 220, 207),
+            "crosswind-fan": (143, 222, 174),
+            "violet-spore-bell": (190, 156, 239),
+            "glowfish-lure": (244, 218, 126),
+            "mooncap-frond": (164, 213, 139),
+            "central-bloom": (238, 198, 139),
         }
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
@@ -713,6 +723,43 @@ class Renderer:
         pygame.draw.circle(screen, (235, 255, 211), (centre[0]-5, centre[1]-3), 3)
         mode = self.small_font.render(f"KELP SPRITE · {puzzle.companion_mode.upper()}", True, (226, 255, 220))
         screen.blit(mode, (centre[0]-mode.get_width()//2, centre[1]-31))
+
+    def _draw_level_eleven_living_systems(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the glowfish school and the authored spore sprite companion."""
+        if game.world.number != 11:
+            return
+        puzzle = game.puzzle
+        camera = game.camera
+
+        # The route dots make the glowfish's authored device-to-device path legible.
+        route_points = [camera.world_to_screen(x, y) for x, y in puzzle.route]
+        for index, (x, y) in enumerate(route_points):
+            colour = (229, 207, 142) if index < puzzle.sequence_progress else (113, 170, 161)
+            pygame.draw.circle(screen, colour, (round(x), round(y)), 4)
+            if index:
+                previous = route_points[index - 1]
+                pygame.draw.line(screen, (111, 170, 153), (round(previous[0]), round(previous[1])),
+                                 (round(x), round(y)), 1)
+
+        sx, sy = camera.world_to_screen(puzzle.school_x, puzzle.school_y)
+        centre = (round(sx), round(sy))
+        pygame.draw.circle(screen, (18, 68, 78), centre, 19)
+        for offset in (-8, 0, 8):
+            pygame.draw.ellipse(screen, (120, 229, 222), pygame.Rect(centre[0] + offset - 5, centre[1] - 6, 11, 12))
+        pygame.draw.circle(screen, (246, 255, 213), (centre[0] + 4, centre[1] - 3), 2)
+        school_label = "GLOWFISH · LURE" if puzzle.school_following_lure else "GLOWFISH SCHOOL"
+        label = self.small_font.render(school_label, True, (221, 255, 239))
+        screen.blit(label, (centre[0] - label.get_width() // 2, centre[1] - 31))
+
+        cx, cy = camera.world_to_screen(puzzle.companion_x, puzzle.companion_y)
+        companion = (round(cx), round(cy))
+        glow = (196, 255, 186) if puzzle.companion_mode == "assist" else (143, 222, 190)
+        pygame.draw.circle(screen, (20, 66, 59), companion, 18)
+        pygame.draw.ellipse(screen, glow, pygame.Rect(companion[0] - 13, companion[1] - 9, 26, 18))
+        pygame.draw.circle(screen, (246, 255, 216), (companion[0] + 5, companion[1] - 3), 3)
+        pygame.draw.circle(screen, (246, 255, 216), (companion[0] - 5, companion[1] - 3), 3)
+        mode = self.small_font.render(f"SPORE SPRITE · {puzzle.companion_mode.upper()}", True, (228, 255, 218))
+        screen.blit(mode, (companion[0] - mode.get_width() // 2, companion[1] - 30))
 
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:
