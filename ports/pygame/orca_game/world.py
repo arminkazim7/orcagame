@@ -879,8 +879,8 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
 
 
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for campaign levels 1–15."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
+    """Return fresh authored layout data for campaign levels 1–16."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -910,6 +910,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_arctic_ice_shelf_level_fourteen()
     if number == 15:
         return _create_arctic_ice_shelf_level_fifteen()
+    if number == 16:
+        return _create_hadal_depths_level_sixteen()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
