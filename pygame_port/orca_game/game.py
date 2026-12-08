@@ -10,7 +10,8 @@ from .controls import InputState
 from .enemies import WalkerSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
-from .puzzle import LevelOnePuzzle, LevelTwoPuzzle
+from .bosses import BossEncounter
+from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, NoPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprites import SUPPORTED_CHARACTERS
 
@@ -26,15 +27,19 @@ class Game:
     """Owns the migrated campaign slice, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2):
-            raise NotImplementedError("The Python runtime currently plays Coral Coast levels 1 and 2 only")
+        if level_number not in (1, 2, 3):
+            raise NotImplementedError("The Python runtime currently plays Coral Coast levels 1–3 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
         self.input = InputState()
         self.physics = SwimPhysics()
-        self.puzzle = LevelOnePuzzle() if level_number == 1 else LevelTwoPuzzle()
+        self.puzzle = (
+            LevelOnePuzzle() if level_number == 1
+            else LevelTwoPuzzle() if level_number == 2
+            else NoPuzzle()
+        )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
         self.camera = Camera(
@@ -67,6 +72,24 @@ class Game:
         self.projectiles: list[Projectile] = []
         self.freeze_seconds = 0.0
         self.fall_recovery_seconds = 0.0
+
+        # The Coral Warden only enters after the player reaches its authored arena.
+        self.boss_encounter: BossEncounter | None = None
+        self.boss_defeated = False
+        self.boss_arena: tuple[float, float, float, float] | None = None
+        self.boss_trigger_x: float | None = None
+        if self.world.boss_id == BossEncounter.BOSS_ID:
+            arena_floor = next(
+                (platform for platform in reversed(self.world.platforms)
+                 if platform.id == "boss-arena"),
+                None,
+            )
+            if arena_floor is None:
+                raise ValueError("Coral Warden level is missing its authored boss-arena platform")
+            self.boss_arena = (
+                arena_floor.x, arena_floor.y, arena_floor.width, 210.0
+            )
+            self.boss_trigger_x = max(0.0, arena_floor.x - 480.0)
 
         self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
@@ -118,6 +141,17 @@ class Game:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
 
+        self._maybe_start_boss()
+        if self.boss_encounter is not None:
+            for event in self.boss_encounter.update(dt, self.player):
+                if event == "contact":
+                    self._take_damage("Coral Warden")
+                elif event == "projectile":
+                    self._take_damage("Coral Warden fireball")
+                elif event == "defeated":
+                    self.boss_defeated = True
+                    self._set_message("Coral Warden defeated. Swim to the exit.", 6.0)
+
         for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
             if event == "stomp":
                 self.score += 250
@@ -134,6 +168,17 @@ class Game:
         self._check_void_fall()
         self._collect_items()
         self._check_exit()
+
+    def _maybe_start_boss(self) -> None:
+        if (
+            self.boss_encounter is not None
+            or self.boss_arena is None
+            or self.boss_trigger_x is None
+            or self.player.x + self.player.width < self.boss_trigger_x
+        ):
+            return
+        self.boss_encounter = BossEncounter(self.boss_arena, difficulty=self.difficulty)
+        self._set_message("The Coral Warden emerges. Use seedshots to defeat it.", 5.0)
 
     def _set_message(self, message: str, duration: float = 2.4) -> None:
         self.status_message = message
@@ -205,6 +250,23 @@ class Game:
                 elif self.puzzle.last_hint:
                     self._set_message(self.puzzle.last_hint)
                 projectile.alive = False
+                continue
+
+            if (
+                self.boss_encounter is not None
+                and self.boss_encounter.hit_by_projectile(
+                    projectile.x, projectile.y, projectile.radius
+                )
+            ):
+                projectile.alive = False
+                if self.boss_encounter.boss.defeated:
+                    self._set_message("The Coral Warden has fallen. Hold position during its collapse.", 3.0)
+                else:
+                    self._set_message(
+                        f"Coral Warden hit. {self.boss_encounter.boss.health}/"
+                        f"{self.boss_encounter.boss.max_health} health remaining.",
+                        1.2,
+                    )
                 continue
 
             hit, defeated = self.walkers.hit_by_projectile(
@@ -370,6 +432,9 @@ class Game:
             self.player.x, self.player.y, self.player.width, self.player.height,
             x, y, width, height,
         ):
+            return
+        if self.world.boss_id and not self.boss_defeated:
+            self._set_message("The Coral Warden still guards this exit. Defeat it first.")
             return
         if not self.puzzle.completed:
             solved, total = self.puzzle.progress
