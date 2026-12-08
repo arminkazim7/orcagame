@@ -4,7 +4,7 @@
 - Base: `main`
 - Feature status: First optional Level 7 implementation slice authored; verification pending.
 - Required campaign status: Unchanged. The memory cache is optional and is not included in Level 7 required devices.
-- Pull request: Draft PR will be linked here once opened. Do not merge until automated and browser verification gates pass.
+- Pull request: [Draft PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86) — open, unmerged, mergeable. Latest checked head SHA at handoff update: `5358472f2789aba99c1df3a60156e1bd45b84aea`. No GitHub Actions run was available for that head SHA at the first check. Do not merge until automated and browser verification gates pass.
 
 ## Completed steps
 
@@ -67,7 +67,7 @@ node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambe
 - Tests actually executed: None in this environment.
 - Passed / failed / not run: Not run. No claim of passing.
 - Full test/check/build: Not run.
-- GitHub Actions for the eventual PR head SHA: Pending.
+- GitHub Actions for PR #86 head `5358472f2789aba99c1df3a60156e1bd45b84aea`: No run returned by the workflow endpoint at the first check; recheck after further commits.
 - Browser acceptance: Not run.
 - Audio: The existing synthesized call-response and sonar ping path is wired, but timing, pan and mix have not been listened to in a browser.
 
@@ -83,4 +83,4 @@ node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambe
 
 ## Resume instructions
 
-Fetch the latest `feature/acoustic-memory-chambers` branch first, then read this handoff and `docs/level-design/ACOUSTIC_MEMORY_CHAMBERS.md`. Begin with the focused test command above. Preserve the transient recording/save policy and optional Level 7 scope unless the user changes those requirements.
+Fetch the latest `feature/acoustic-memory-chambers` branch and [PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86) first, then read this handoff and `docs/level-design/ACOUSTIC_MEMORY_CHAMBERS.md`. Begin with the focused test command above. Preserve the transient recording/save policy and optional Level 7 scope unless the user changes those requirements.
