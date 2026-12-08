@@ -5,7 +5,7 @@
   - Created `tests/integration/sound-radar.test.mjs`
   - Updated `docs/FEATURE_BACKLOG.md`
   - Updated `docs/AUDIO_API.md`
-  - Updated `architecture/INTEGRATION_STATUS.md`
+  - Updated `project/architecture/INTEGRATION_STATUS.md`
   - Updated `project/ACCEPTANCE_CHECKLIST.md`
 - Public API (exports, args, return values, events): No public API changes. The test drives the existing `createGameRuntime()` and `puzzle.sonarTarget` event.
 - Dependencies and expected interfaces: Existing AudioManager, EventBus, UIManager and world sonar target payload.
