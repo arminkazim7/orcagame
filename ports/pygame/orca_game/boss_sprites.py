@@ -7,6 +7,7 @@ from pathlib import Path
 import pygame
 
 from .bosses import BOSS_DEFEAT_DURATION, BOSS_DEFINITIONS, Boss
+from .svg_spritesheet import load_svg_sprite_frames
 
 BOSS_IDS = tuple(BOSS_DEFINITIONS)
 ECHO_BOSS_IDS = (
@@ -89,29 +90,16 @@ class BossSpriteSheets:
             self.errors[boss_id] = f"Missing original boss sprite sheet: {path}"
             return False
 
-        expected = (COLUMNS * FRAME_SIZE, ROWS * FRAME_SIZE)
         try:
-            try:
-                sheet = pygame.image.load_sized_svg(str(path), expected).convert_alpha()
-            except (AttributeError, NotImplementedError, pygame.error):
-                sheet = pygame.image.load(str(path)).convert_alpha()
-
-            if sheet.get_width() < expected[0] or sheet.get_height() < expected[1]:
-                raise pygame.error(
-                    f"rasterized size {sheet.get_width()}×{sheet.get_height()}, "
-                    f"expected at least {expected[0]}×{expected[1]}"
-                )
-
+            frames = load_svg_sprite_frames(
+                path,
+                columns=COLUMNS,
+                rows=ROWS,
+                frame_size=(FRAME_SIZE, FRAME_SIZE),
+            )
             self._frames[boss_id] = tuple(
                 tuple(
-                    sheet.subsurface(
-                        pygame.Rect(
-                            column * FRAME_SIZE,
-                            row * FRAME_SIZE,
-                            FRAME_SIZE,
-                            FRAME_SIZE,
-                        )
-                    ).copy()
+                    frames[row * COLUMNS + column]
                     for column in range(COLUMNS)
                 )
                 for row in range(ROWS)
