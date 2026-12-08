@@ -60,3 +60,9 @@ def test_game_update_uses_fixed_sixty_hertz_substeps():
 
     assert one_frame.player.x == pytest.approx(four_frames.player.x)
     assert one_frame.player.vx == pytest.approx(four_frames.player.vx)
+
+
+def test_player_receives_nine_hundred_milliseconds_start_invulnerability():
+    from orca_game.game import Game
+
+    assert Game().player.invulnerability_seconds == pytest.approx(0.9)
