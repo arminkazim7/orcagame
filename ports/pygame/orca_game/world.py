@@ -1053,10 +1053,11 @@ def _create_nordic_realms_level_nineteen() -> CampaignLevel:
         Decoration("fjord-bridge", 3300, 470, 1.5),
         Decoration("aurora-ribbon", 4200, 250, 1.2),
     )
+    # Match createLevel() nearest-floor projection with 250px clearance from puzzle devices.
     spawns = (
-        EnemySpawnPoint(1000, 255, 1),
-        EnemySpawnPoint(1690, 260, 1),
-        EnemySpawnPoint(2980, 330, 3),
+        EnemySpawnPoint(450, 255, 0),
+        EnemySpawnPoint(2400, 260, 2),
+        EnemySpawnPoint(3100, 330, 3),
         EnemySpawnPoint(4550, 310, 3),
     )
     collectibles = (
