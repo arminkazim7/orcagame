@@ -14,7 +14,6 @@ export const DEFAULT_BREATH_SETTINGS = Object.freeze({
 });
 
 const finite = value => Number.isFinite(value);
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const intersects = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x &&
   a.y < b.y + b.h && a.y + a.h > b.y;
 
@@ -69,7 +68,7 @@ export class BreathSystem {
   }
 
   update(playerIndex, player, dt) {
-    if (!this.config || !Number.isInteger(playerIndex) || playerIndex < 0 ||
+    if (!this.config || !Number.isInteger(playerIndex) || playerIndex < 0 || playerIndex > 1 ||
         !player || ![player.x, player.y, player.width, player.height].every(finite) ||
         !finite(dt) || dt < 0) return null;
     const state = this.#state(playerIndex);
