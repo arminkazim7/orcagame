@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from orca_game.bosses import BOSS_DEFINITIONS
 from orca_game.game import Game
 from orca_game.level_eighteen import (
@@ -9,7 +11,6 @@ from orca_game.level_eighteen import (
 )
 from orca_game.models import Player
 from orca_game.world import create_campaign_level
-import pytest
 
 
 def test_level_eighteen_matches_authored_pressure_throne_layout():
