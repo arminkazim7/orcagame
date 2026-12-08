@@ -43,11 +43,15 @@ class OrcaSpriteSheet:
         self.path = Path(path)
         self.frames: tuple[tuple[pygame.Surface, ...], ...] = ()
         self.error: str | None = None
-        self._scaled: dict[tuple[int, int, int, bool], pygame.Surface] = {}
+        self._scaled: dict[tuple[int, int, int, int, bool], pygame.Surface] = {}
 
         try:
-            sheet = pygame.image.load(str(self.path)).convert_alpha()
             expected = (COLUMNS * FRAME_WIDTH, ROWS * FRAME_HEIGHT)
+            try:
+                sheet = pygame.image.load_sized_svg(str(self.path), expected).convert_alpha()
+            except (AttributeError, NotImplementedError, pygame.error):
+                # Older pygame-ce / SDL_image builds can still load SVG through image.load.
+                sheet = pygame.image.load(str(self.path)).convert_alpha()
             if sheet.get_width() < expected[0] or sheet.get_height() < expected[1]:
                 raise pygame.error(
                     f"sprite sheet is {sheet.get_width()}×{sheet.get_height()}, "
@@ -102,7 +106,7 @@ class OrcaSpriteSheet:
         width = max(1, round(player.width))
         height = max(1, round(player.height))
         flipped = player.facing < 0
-        key = (row, column, width * 10_000 + height, flipped)
+        key = (row, column, width, height, flipped)
 
         frame = self._scaled.get(key)
         if frame is None:
