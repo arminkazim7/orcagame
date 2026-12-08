@@ -52,9 +52,7 @@ def _colour(value: str) -> tuple[int, int, int]:
 
 
 def create_echo_world(index: int = 1) -> CampaignLevel:
-    """Convert Echo level-builder output to the Pygame world's typed records."""
-    if index != 1:
-        raise NotImplementedError("The first runtime slice currently enables Echo 1 only")
+    """Convert any Echo level-builder output to the Pygame world's typed records."""
     raw = create_bonus_level(index)
     world = raw["world"]
     platforms = tuple(
@@ -83,7 +81,7 @@ def create_echo_world(index: int = 1) -> CampaignLevel:
         for c in raw["collectibles"]
     )
     return CampaignLevel(
-        number=22, id=raw["id"], name=raw["name"],
+        number=21 + index, id=raw["id"], name=raw["name"],
         world_id=str(world["id"]), world_name=str(world["name"]),
         width=int(raw["width"]), height=int(raw["height"]),
         start=(float(raw["start"]["x"]), float(raw["start"]["y"])),
@@ -92,15 +90,17 @@ def create_echo_world(index: int = 1) -> CampaignLevel:
         background=tuple(raw["background"]),
         theme=tuple((str(k), str(v)) for k, v in raw["theme"].items()),
         platforms=platforms, hazards=hazards, decorations=decorations,
-        enemy_spawn_points=spawns, collectibles=collectibles, boss_id=None,
+        enemy_spawn_points=spawns, collectibles=collectibles, boss_id=str(raw["boss"]["id"]),
     )
 
 
-class EchoTidalChorusPuzzle:
-    """Interactive Pygame slice of Echo 1's authored device sequence and props."""
+class EchoPuzzle:
+    """Interactive adapter for the authored device/state objectives in an Echo stage."""
 
-    def __init__(self) -> None:
-        raw = create_bonus_level(1)["puzzle"]
+    def __init__(self, index: int) -> None:
+        self.index = index
+        self.level = create_bonus_level(index)
+        raw = self.level["puzzle"]
         self.definition = raw
         self.devices = [
             BonusDevice(str(d["id"]), float(d["x"]), float(d["y"]),
@@ -108,13 +108,19 @@ class EchoTidalChorusPuzzle:
             for d in raw["devices"]
         ]
         self.states: dict[str, Any] = {}
+        self.objects: dict[str, dict] = {}
         for d in raw["devices"]:
             self.states[d["id"]] = 0 if d["type"] in ("rotate", "polarity", "move") else False
-        self.states["tidal-gravity-cradle"] = False
+            if d["type"] == "move":
+                self.objects[d["id"]] = d
         self.sequence = list(raw.get("sequence", ()))
         self.sequence_index = 0
         self.selected: BonusDevice | None = None
-        self.last_hint = "Restore the three chorus pearls in order, tune the vane and mirror, then balance the gravity pearl."
+        self.last_hint = str(raw.get("title", "Restore the Echo devices.")) + "."
+        self.revealed: set[str] = set()
+        self.elapsed = 0.0
+        self.phase_active = False
+        self.boss_window = False
         self.last_interaction_id: str | None = None
         self.beam_segments: list[dict] = []
         self._refresh_plates()
@@ -131,7 +137,14 @@ class EchoTidalChorusPuzzle:
         for device in self.definition["devices"]:
             if device["type"] == "plate":
                 linked = device.get("linkedObject")
-                self.states[device["id"]] = bool(linked and self.states.get(linked) == 1)
+                self.states[device["id"]] = bool(linked and self.states.get(linked) == device.get("target", 1))
+            elif device["type"] == "move":
+                stops = device.get("stops", ())
+                state = int(self.states[device["id"]])
+                if stops and state < len(stops):
+                    device["x"], device["y"] = float(stops[state]["x"]), float(stops[state]["y"])
+                runtime_device = next(item for item in self.devices if item.id == device["id"])
+                runtime_device.x, runtime_device.y = float(device["x"]), float(device["y"])
 
     @property
     def progress(self) -> tuple[int, int]:
@@ -143,23 +156,41 @@ class EchoTidalChorusPuzzle:
     def completed(self) -> bool:
         return self.progress[0] == self.progress[1]
 
-    def update(self, _dt: float, *_args) -> None:
+    def update(self, dt: float, *_args) -> None:
+        self.elapsed += dt
+        phases = self.definition.get("phases", ())
+        if phases:
+            phase = phases[0]
+            period = float(phase["periodMs"]) / 1000
+            active = float(phase["activeMs"]) / 1000
+            self.phase_active = (self.elapsed + float(phase.get("offsetMs", 0)) / 1000) % period < active
+            self.boss_window = self.phase_active and self.states.get("void-heart-anchor", False)
+        else:
+            self.phase_active = False
+            self.boss_window = True
         self._refresh_plates()
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
-        if self.states["tidal-vane"] == 1 and 2940 <= player.center_x <= 3550 and 280 <= player.center_y <= 460:
-            player.current_flow_x = 105
-            player.current_flow_y = -10
-            player.is_surfing_current = True
-        else:
-            player.is_surfing_current = False
+        player.is_surfing_current = False
+        for current in self.definition.get("currents", ()):
+            when = current.get("when", {})
+            active = True
+            if "deviceId" in when:
+                active = self.states.get(when["deviceId"]) == when.get("value")
+            if "phaseId" in when:
+                active = self.phase_active == bool(when.get("active"))
+            if active and current["x"] <= player.center_x <= current["x"] + current["w"] and current["y"] <= player.center_y <= current["y"] + current["h"]:
+                player.current_flow_x = float(current["vx"])
+                player.current_flow_y = float(current["vy"])
+                player.is_surfing_current = True
+                break
 
     def nearest(self, player: Player) -> BonusDevice | None:
         candidates = [
             d for d in self.devices
-            if (not d.hidden or d.id in getattr(self, "revealed", set()))
+            if (not d.hidden or d.id in self.revealed)
             and math.hypot(d.x - player.center_x, d.y - player.center_y) <= 94
         ]
         self.selected = min(candidates, key=lambda d: math.hypot(d.x-player.center_x, d.y-player.center_y), default=None)
@@ -178,7 +209,7 @@ class EchoTidalChorusPuzzle:
         if device.id in self.sequence:
             expected = self.sequence[self.sequence_index] if self.sequence_index < len(self.sequence) else None
             if device.id != expected and not self.states[device.id]:
-                self.last_hint = "Follow the pearl chorus in order."
+                self.last_hint = "Follow the authored sequence in order."
                 return self.last_hint
             if device.id == expected:
                 self.sequence_index += 1
@@ -199,7 +230,7 @@ class EchoTidalChorusPuzzle:
         self._refresh_plates()
         self.last_hint = f"{definition['label']} — {'restored' if self.states[device.id] else 'adjusted'}."
         if self.completed:
-            self.last_hint = "The Tidal Chorus is restored. Swim to the Ascendant Warden arena."
+            self.last_hint = f"{self.definition.get('title', 'Echo route')} restored. Enter the guardian arena."
         return self.last_hint
 
     def activate_seedshot_bud(self) -> bool:
@@ -211,23 +242,30 @@ class EchoTidalChorusPuzzle:
             return False
         self.states[receiver.id] = True
         self._refresh_plates()
-        self.last_hint = "The Coral Echo Prism is lit."
+        self.last_hint = f"{receiver.id.replace('-', ' ').title()} is lit."
         return True
 
     def is_boss_vulnerable(self) -> bool:
-        return True
+        return self.boss_window
 
-    def sonar(self, _player: Player) -> None:
-        self.last_hint = "The chorus pearls, vane, crown mirror and gravity cradle answer your sonar."
+    def sonar(self, player: Player) -> None:
+        radius = float(self.definition.get("sonarRange", 820))
+        found = [d for d in self.devices if d.hidden and math.hypot(d.x-player.center_x, d.y-player.center_y) <= radius]
+        self.revealed.update(d.id for d in found)
+        self.last_hint = (f"Sonar reveals {len(found)} hidden Echo signature(s)." if found
+                          else "Sonar ripples through the Echo; search nearby for hidden signatures.")
+
 
 
 class EchoEncounter:
-    """Runs the original Echo boss rule engine against Pygame player/projectile state."""
+    """Runs any empowered Echo guardian rule engine against Pygame player/projectile state."""
 
-    def __init__(self, arena: tuple[float, float, float, float], difficulty: str = "easy") -> None:
+    def __init__(self, stage: int, arena: tuple[float, float, float, float], difficulty: str = "easy") -> None:
         x, y, w, h = arena
+        self.stage = stage
         self.arena = {"x": x, "y": y, "w": w, "h": h}
-        self.boss = create_boss("coral-warden-ascendant", self.arena, difficulty)
+        raw = create_bonus_level(stage)
+        self.boss = create_boss(str(raw["boss"]["id"]), self.arena, difficulty)
         self.projectiles: list[BonusProjectile] = []
 
     @property
@@ -238,7 +276,7 @@ class EchoEncounter:
     def name(self) -> str:
         return self.boss.defn["name"]
 
-    def update(self, dt: float, player: Player, shots: list[Projectile], world_width: float, world_height: float) -> list[str]:
+    def update(self, dt: float, player: Player, shots: list[Projectile], world_width: float, world_height: float, *, window_open: bool = True) -> list[str]:
         emitted: list[str] = []
         player_shots = [
             {"x": p.x, "y": p.y, "radius": p.radius, "damage": p.damage, "consumed": not p.alive}
@@ -256,7 +294,7 @@ class EchoEncounter:
         api = BossApi(
             fire_projectile=fire,
             player_bounds={"x": player.x, "y": player.y, "w": player.width, "h": player.height},
-            arena=self.arena, player_projectiles=player_shots, window_open=True,
+            arena=self.arena, player_projectiles=player_shots, window_open=window_open,
         )
         update_boss(self.boss, dt, api)
         shot_index = 0
