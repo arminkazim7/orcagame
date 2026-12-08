@@ -79,7 +79,7 @@ test('invalid breathing holes and unsafe survival settings are rejected', () => 
 test('breathing holes must be fully contained by the authored survival bounds', () => {
   assert.throws(() => new BreathSystem({
     ...config,
-    holes: [{ id: 'outside', x: 470, y: 70, w: 30, h: 40 }]
+    holes: [{ id: 'outside', x: 4790, y: 70, w: 30, h: 40 }]
   }), /Invalid breathing-hole definition/);
   assert.throws(() => new BreathSystem({
     ...config,
