@@ -208,9 +208,71 @@ def _create_coral_level_three() -> CampaignLevel:
     )
 
 
+def _create_sunken_ruins_level_four() -> CampaignLevel:
+    """Static authored Sunken Ruins Dive 1 layout from AUTHORED_LEVELS[3]."""
+    platforms = (
+        Platform(0, 480, 720, 80, False, "ruin-forecourt"),
+        Platform(880, 480, 850, 80, False, "broken-causeway"),
+        Platform(1890, 480, 940, 80, False, "temple-court"),
+        Platform(2990, 480, 1810, 80, False, "vault-floor"),
+        Platform(410, 430, 220, 18, True, "fallen-column"),
+        Platform(820, 408, 180, 18, True, "stone-stair"),
+        Platform(1230, 429, 190, 18, True, "tablet"),
+        Platform(1610, 400, 230, 18, True, "architrave"),
+        Platform(2030, 424, 170, 18, True, "broken-pillar"),
+        Platform(2510, 408, 220, 18, True, "statue-hand"),
+        Platform(2940, 430, 190, 18, True, "temple-step"),
+        Platform(3330, 401, 230, 18, True, "vault-arch"),
+        Platform(4090, 422, 230, 18, True, "vault-ledge"),
+    )
+    hazards = (
+        Hazard("floor-spikes", "spikes", 650, 458, 70, 22),
+        Hazard("sand-trap", "vent", 1440, 420, 80, 60),
+        Hazard("dart-trap", "spikes", 2780, 458, 120, 22),
+    )
+    decorations = (
+        Decoration("pillar", 260, 470, 1.3),
+        Decoration("urn", 1130, 470, 1.0),
+        Decoration("statue", 2360, 470, 1.3),
+        Decoration("pillar", 3750, 470, 1.5),
+        Decoration("ruin-arch", 680, 470, 1.3),
+        Decoration("broken-column", 1450, 470, 1.4),
+        Decoration("mosaic", 2380, 270, 1.3),
+        Decoration("statue", 3300, 470, 1.5),
+        Decoration("sunken-vault", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(350, 270, 0),
+        EnemySpawnPoint(1400, 255, 1),
+        EnemySpawnPoint(2550, 280, 2),
+        EnemySpawnPoint(4400, 335, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2060, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-4-1", "powerup", 540, 350, "sea-berry"),
+        Collectible("golden-krill-4-2", "powerup", 1850, 255, "golden-krill"),
+        Collectible("bubble-shell-4-3", "powerup", 3130, 350, "bubble-shell"),
+        Collectible("life-4-4", "life", 3960, 410),
+        Collectible("checkpoint-4-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-4", "badge", 2100, 386),
+    )
+    return CampaignLevel(
+        number=4, id="level-04", name="Sunken Ruins — Dive 1",
+        world_id="sunken-ruins", world_name="Sunken Ruins",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#725a3a", "#d6b36a"),
+        theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
+               ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return a fresh authored campaign layout for the currently ported levels 1–3."""
-    if number not in (1, 2, 3):
+    """Return a fresh authored campaign layout for the currently ported levels 1–4."""
+    if number not in (1, 2, 3, 4):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -218,6 +280,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_coral_level_two()
     if number == 3:
         return _create_coral_level_three()
+    if number == 4:
+        return _create_sunken_ruins_level_four()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
