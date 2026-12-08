@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 9 — six playable campaign stages, original character/enemy/guardian art, two campaign guardian encounters  
+**Current slice:** 10 — seven playable campaign stages, original character/enemy/guardian art, two campaign guardian encounters  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -9,7 +9,7 @@
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
-- [x] Keyboard action mapping and F1–F6 stage shortcuts.
+- [x] Keyboard action mapping and F1–F7 stage shortcuts.
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
@@ -28,8 +28,8 @@
 - [x] Level 4 — Forgotten Entrance: three statue-mirror beam paths, receivers, magnetic relic/cradle, optional sentinel shield/deflector and harmful statue-eye beam damage.
 - [x] Level 5 — Flooded Archives: reservoir and west-current sluices, three-state magnetic polarity, gated iron relic/cradle, east waterwheel sluice, two-step archive weight/pressure cradle and four authored current regions.
 - [x] Level 6 — Colossus Sanctuary: sanctuary weight/pressure plate, attractor and repeller coils, magnetic core moved through west/east cradles, observatory mirror/prism path, two pressure valves and two authored current regions.
-- [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.
-- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–6 puzzle sequences, boss patterns, and Level 3/6 boss weak-point rules.
+- [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.\n- [x] Level 7 — Echo Caverns: authored Deep Sea Trench layout, three sonar-revealed beacons, resonant crystal relay, collectibles, checkpoint and exit gating.\n- [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse recording, material-tagged stone/hollow returns, ordered replay/cancel, two-origin solution and temporary reveal of an optional memory cache. Recording and playback are transient and do not alter the campaign save model.
+- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 puzzle sequences, boss patterns, and Level 3/6 boss weak-point rules.
 
 ## Known simplifications
 
@@ -39,13 +39,13 @@
 
 ## Not yet ported
 
-- [ ] Remaining 15 regular campaign levels (levels 7–21), their puzzle/environment mechanics and encounter integration.
+- [ ] Remaining 14 regular campaign levels (levels 8–21), their puzzle/environment mechanics and encounter integration.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - [ ] Five remaining campaign guardian stage integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
 - [ ] Primordial Convergence finale and combined multi-phase rules.
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
-- [ ] Remaining advanced puzzle/environment runtimes: pressure domes, bioluminescence, breath survival, gravity systems, companion systems, acoustic memory, shades, Tide Trials and other systems.
+- [ ] Remaining advanced puzzle/environment runtimes: bioluminescence, pressure domes, breath survival, gravity systems, companion systems, shades, Tide Trials and other systems. Level 7 acoustic memory is only partially ported: material-return capture is simplified and no synthesized replay audio or co-op pulse attribution exists.
 - [ ] Full character palette variants, profile customization and character-specific victory effects.
 - [ ] Local co-op with two players.
 - [ ] Complete score/progression/unlock manager and campaign completion persistence.
@@ -56,7 +56,7 @@
 
 ## Verification record
 
-- Tests are committed under `pygame_port/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–6 layout/puzzle integration and guardian weakness timing.
+- Tests are committed under `pygame_port/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–7 layout/puzzle integration and guardian weakness timing.
 - **The current committed pytest suite has not been run directly from this branch.**
 - The earlier 20-check temporary harness result covered the first migration slice only. It is not evidence that the later enemy, sprite, puzzle or boss code has passed.
 - Desktop Pygame launch, actual SVG rasterization, visual playtesting, Pygbag packaging and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
