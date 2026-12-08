@@ -10,7 +10,7 @@ Orca Adventure is a browser underwater platform game: HTML5 Canvas, plain JavaSc
 4. `project/ACCEPTANCE_CHECKLIST.md` for what "done" means for release.
 5. `project/UNIVERSAL_AGENT_RULES.md` (written for the original multi-agent build; "work only on assigned files" and "lead architect" apply whenever a task names an owner).
 
-`agents/` and the `src/AGENT_*_HANDOFF.md` files are historical planning material. Do not treat them as current status.
+`project/agents/` contains specialist role briefs and level-design instructions. They define responsibilities and constraints; they are not evidence that requested features have been implemented. The `src/AGENT_*_HANDOFF.md` files are historical planning material, not current status.
 
 If documents disagree with the code, the code wins; then fix the document in the same change.
 
