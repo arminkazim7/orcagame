@@ -60,3 +60,15 @@ class Player:
     @property
     def center_y(self) -> float:
         return self.y + self.height / 2
+
+
+@dataclass(slots=True)
+class Projectile:
+    """Player seedshot projectile in world coordinates."""
+
+    x: float
+    y: float
+    vx: float
+    vy: float = 0.0
+    radius: float = 5.0
+    alive: bool = True
