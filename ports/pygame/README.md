@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build currently supports **playable levels 1–10 across four named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest). A world contains multiple levels; function-key shortcuts select levels, not worlds.
+The Python build currently supports **playable levels 1–11 across four named worlds**. Level 10 is Kelp Forest — Dive 1 (Tangled Forest), and Level 11 is Kelp Forest — Dive 2 (Spore Gardens). A world contains multiple levels; function-key shortcuts select levels, not worlds.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -18,6 +18,7 @@ The Python build currently supports **playable levels 1–10 across four named w
 | F8 | Deep Sea Trench — Dive 2 (Vent Labyrinth) | Rotate the basalt baffles and final deflector, activate the crystal regulator, and use sonar to inspect echo materials |
 | F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
+| F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -33,7 +34,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
 - The source game's buoyant swimming movement, acceleration, water drag, flow alignment and fixed 60 Hz simulation substeps.
 - Solid and one-way platform collision, camera follow and level-boundary clamping.
-- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–10.
+- Original authored geometry, hazards, decorations, enemy spawn positions, pickups, checkpoints and world themes for campaign levels 1–11.
 - Fifteen enemy types have initial Python movement/attack implementations. Source-parity tuning still needs verification.
 - Coral Warden, Ruin Colossus and Abyss Emperor have playable encounters, source health/attack definitions, phase handling, defeat animations and original guardian art. Their sonar weakness windows are 2.2, 1.8 and 1.5 seconds respectively.
 - Level 4 includes three required reflected lantern beams, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions. The exposed statue-eye beam damages the player.
@@ -43,6 +44,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 8 adds the authored Deep Sea Trench layout, four-device Vent Labyrinth objective, three conditional currents, Q-triggered sonar material returns and revealed surface rendering. Press F8 to play.
 - Level 9 adds the authored Rift Below layout, three-anchor objective, sonar-revealed hidden anchor, resonant-crystal relay, material-tagged echo surfaces and Abyss Emperor encounter. Press F9 to play.
 - Level 10 adds the Tangled Forest objective: wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, and command the kelp sprite through follow → wait → assist to open the heart root gate. Growing kelp can entangle the player; root anchors hold while E is pressed and launch on release. Press F10 to play.
+- Level 11 adds Spore Gardens: ring the amber, teal and violet bells in order, align the crosswind fan, fold back the Mooncap Frond, then command the spore sprite to assist the central bloom. The optional garden lure attracts the glowfish school along its authored route; the crosswind moves the school and sprite as a weighted group. A hold/release anchor provides a launch through the current. Press F11 to play.
 - Level 1–3 also include their current puzzle, combat, collectible, power-up, life, hazard and checkpoint mechanics.
 
 ### Known simplifications
@@ -53,12 +55,12 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 ## What is not ported yet
 
-- Complete Level 8–10 end-to-end acceptance and source-parity review, then continue with levels 11–21.
+- Complete Level 8–11 end-to-end acceptance and source-parity review, then continue with levels 12–21.
 - Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
 - The other five campaign guardian world integrations.
 - Seven empowered Echo boss rule engines and their encounters.
 - The Primordial Convergence finale.
-- Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, companions beyond the Level 7 chamber slice, shades and Tide Trials).
+- Optional routes in Level 2, full continuous magnetic/pushable-object physics and advanced environmental systems (pressure domes, bioluminescence, breath survival, gravity, additional companion systems beyond the Level 7, 10 and 11 ports, shades and Tide Trials).
 - Local two-player co-op.
 - Complete score/progression/unlock manager and campaign completion persistence.
 - Validated save/load and migration of the existing save format.
@@ -113,6 +115,7 @@ Controls:
 | Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
 | Deep Sea Trench — Level 9: Rift Below | F9 |
 | Kelp Forest — Level 10: Tangled Forest | F10 |
+| Kelp Forest — Level 11: Spore Gardens | F11 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
