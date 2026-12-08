@@ -1999,6 +1999,8 @@ export class PuzzleSystem {
       if (!player) continue;
       player.currentFlowX = 0;
       player.currentFlowY = 0;
+      player.currentVectorX = 0;
+      player.currentVectorY = 0;
       player.currentSurfMultiplier = 1;
     }
 
@@ -2010,6 +2012,8 @@ export class PuzzleSystem {
         const overlaps = player.x < current.x + current.w && player.x + player.width > current.x &&
           player.y < current.y + current.h && player.y + player.height > current.y;
         if (!overlaps) continue;
+        player.currentVectorX = Math.max(-320, Math.min(320, (player.currentVectorX ?? 0) + (current.vx ?? 0)));
+        player.currentVectorY = Math.max(-320, Math.min(320, (player.currentVectorY ?? 0) + (current.vy ?? 0)));
         player.vx = Math.max(-300, Math.min(300, player.vx + (current.vx ?? 0) * dt));
         player.vy = Math.max(-260, Math.min(260, player.vy + (current.vy ?? 0) * dt));
         if (current.surfMultiplier > 1) {
