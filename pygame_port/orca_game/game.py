@@ -7,6 +7,7 @@ import math
 from .camera import Camera
 from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState
+from .enemies import WalkerSystem
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
 from .puzzle import LevelOnePuzzle
@@ -29,6 +30,7 @@ class Game:
         self.input = InputState()
         self.physics = SwimPhysics()
         self.puzzle = LevelOnePuzzle()
+        self.walkers = WalkerSystem(self.world, difficulty="easy")
         self.camera = Camera(
             viewport_width=WINDOW_WIDTH,
             viewport_height=WINDOW_HEIGHT,
@@ -98,6 +100,13 @@ class Game:
         if self.player.vy < 0 and self.player.y <= 48:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
+
+        for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
+            if event == "stomp":
+                self.score += 250
+                self._set_message("Reef crawler stomped. +250 points.")
+            elif event == "contact":
+                self._take_damage("reef crawler")
 
         self._update_shooting(dt)
         self._update_projectiles(dt)
@@ -170,6 +179,16 @@ class Game:
                 elif self.puzzle.last_hint:
                     self._set_message(self.puzzle.last_hint)
                 projectile.alive = False
+                continue
+
+            hit, defeated = self.walkers.hit_by_projectile(
+                projectile.x, projectile.y, projectile.radius
+            )
+            if hit:
+                projectile.alive = False
+                if defeated:
+                    self.score += 250
+                    self._set_message("Reef crawler defeated. +250 points.")
 
         self.projectiles = [item for item in self.projectiles if item.alive]
 
