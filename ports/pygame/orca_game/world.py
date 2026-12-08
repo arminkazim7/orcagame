@@ -454,7 +454,6 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
     )
 
 
-
 def _create_deep_trench_level_eight() -> CampaignLevel:
     """Static authored Deep Sea Trench level 8 layout from AUTHORED_LEVELS[7]."""
     platforms = (
@@ -508,6 +507,7 @@ def _create_deep_trench_level_eight() -> CampaignLevel:
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=spawns, collectibles=collectibles,
     )
+
 
 def create_campaign_level(number: int = 1) -> CampaignLevel:
     """Return fresh authored layout data for levels 1–8; runtime play is still limited to 1–7."""
