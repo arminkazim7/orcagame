@@ -590,7 +590,7 @@ def _create_kelp_forest_level_ten() -> CampaignLevel:
         Decoration("forest-flower", 4200, 250, 1.2),
     )
     spawns = (
-        EnemySpawnPoint(912, 265, 1),
+        EnemySpawnPoint(920, 265, 1),
         EnemySpawnPoint(1700, 365, 1),
         EnemySpawnPoint(2960, 255, 3),
         EnemySpawnPoint(4250, 330, 3),
