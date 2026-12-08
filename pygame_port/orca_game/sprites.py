@@ -1,210 +1,13 @@
-"""Lazy-loaded original character sprite sheets for the Pygame port.
-
-All artwork comes from src/assets/characters and is kept as SVG in this package.
-Pygame CE rasterizes the authored 4-column sheets through SDL_image/NanoSVG.
-"""
+"""Animated original character sprite sheets; no procedural blob fallback."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Final
 
 import pygame
 
 from .models import Player
-
-COLUMNS: Final = 4
-FRAME_WIDTH: Final = 384
-FRAME_HEIGHT: Final = 256
-CLASSIC_PALETTE: Final = "classic"
-
-CHARACTER_MANIFESTS: Final = {
-    "orca": {
-        "rows": 7,
-        "states": {
-            "idle": 0,
-            "swim": 1,
-            "swimUp": 2,
-            "swimDown": 3,
-            "attack": 4,
-            "hurt": 5,
-            "victory": 6,
-        },
-        "fps": 8,
-    },
-    "raccoon": {
-        "rows": 6,
-        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
-        "fps": 7,
-        "attack_fps": 10,
-    },
-    "octopus": {
-        "rows": 6,
-        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
-        "fps": 7,
-        "attack_fps": 12,
-    },
-    "fox": {
-        "rows": 6,
-        "states": {"idle": 0, "swim": 1, "jump": 2, "fall": 3, "attack": 4, "hurt": 5},
-        "fps": 7,
-        "attack_fps": 10,
-    },
-}
-
-SUPPORTED_CHARACTERS: Final = tuple(CHARACTER_MANIFESTS)
-
-
-def animation_state(player: Player, character_type: str, shooting: bool = False) -> str:
-    """Map player movement to the row names used by each original sprite sheet."""
-    manifest = CHARACTER_MANIFESTS.get(character_type, CHARACTER_MANIFESTS["orca"])
-    states = manifest["states"]
-
-    # The source player selects attack before hurt when fire is held.
-    if shooting and "attack" in states:
-        return "attack"
-    if player.invulnerability_seconds > 0:
-        return "hurt"
-
-    if character_type == "orca":
-        if player.vy < -12:
-            return "swimUp"
-        if player.vy > 12:
-            return "swimDown"
-    else:
-        if player.vy < -12:
-            return "jump"
-        if player.vy > 12:
-            return "fall"
-
-    if abs(player.vx) > 12:
-        return "swim"
-    return "idle"
-
-
-class CharacterSpriteSheets:
-    """Load each character on demand and draw its authored animation frames."""
-
-    def __init__(self, asset_root: Path | None = None) -> None:
-        self.asset_root = asset_root or (
-            Path(__file__).resolve().parents[1] / "assets" / "characters"
-        )
-        self._frames: dict[str, tuple[tuple[pygame.Surface, ...], ...]] = {}
-        self.errors: dict[str, str] = {}
-        self._scaled: dict[tuple[str, int, int, int, int, bool], pygame.Surface] = {}
-
-    def _load(self, character_type: str) -> bool:
-        if character_type in self._frames:
-            return True
-        if character_type in self.errors:
-            return False
-        manifest = CHARACTER_MANIFESTS.get(character_type)
-        if manifest is None:
-            self.errors[character_type] = f"Unknown character sprite: {character_type}"
-            return False
-
-        path = self.asset_root / character_type / "sheet-classic.svg"
-        if not path.is_file():
-            self.errors[character_type] = f"Missing original character sheet: {path}"
-            return False
-
-        expected = (COLUMNS * FRAME_WIDTH, int(manifest["rows"]) * FRAME_HEIGHT)
-        try:
-            try:
-                sheet = pygame.image.load_sized_svg(str(path), expected).convert_alpha()
-            except (AttributeError, NotImplementedError, pygame.error):
-                # Fallback for pygame-ce builds that expose SVG through image.load only.
-                sheet = pygame.image.load(str(path)).convert_alpha()
-
-            if sheet.get_width() < expected[0] or sheet.get_height() < expected[1]:
-                raise pygame.error(
-                    f"rasterized size {sheet.get_width()}×{sheet.get_height()}, "
-                    f"expected at least {expected[0]}×{expected[1]}"
-                )
-
-            rows = int(manifest["rows"])
-            self._frames[character_type] = tuple(
-                tuple(
-                    sheet.subsurface(
-                        pygame.Rect(
-                            column * FRAME_WIDTH,
-                            row * FRAME_HEIGHT,
-                            FRAME_WIDTH,
-                            FRAME_HEIGHT,
-                        )
-                    ).copy()
-                    for column in range(COLUMNS)
-                )
-                for row in range(rows)
-            )
-            return True
-        except (OSError, pygame.error) as error:
-            self.errors[character_type] = f"Could not load {character_type} sprites from {path}: {error}"
-            return False
-
-    def ready(self, character_type: str) -> bool:
-        return self._load(character_type)
-
-    def error_for(self, character_type: str) -> str | None:
-        self._load(character_type)
-        return self.errors.get(character_type)
-
-    def draw(
-        self,
-        target: pygame.Surface,
-        player: Player,
-        screen_x: float,
-        screen_y: float,
-        animation_time: float,
-        *,
-        shooting: bool = False,
-    ) -> bool:
-        character_type = player.character_type
-        if not self._load(character_type):
-            return False
-
-        manifest = CHARACTER_MANIFESTS[character_type]
-        state = animation_state(player, character_type, shooting)
-        row = int(manifest["states"][state])
-        fps = int(manifest["attack_fps"] if state == "attack" else manifest["fps"])
-        column = int(max(0.0, animation_time) * fps) % COLUMNS
-        width = max(1, round(player.width))
-        height = max(1, round(player.height))
-        flipped = player.facing < 0
-        key = (character_type, row, column, width, height, flipped)
-
-        frame = self._scaled.get(key)
-        if frame is None:
-            source = self._frames[character_type][row][column]
-            frame = pygame.transform.smoothscale(source, (width, height))
-            if flipped:
-                frame = pygame.transform.flip(frame, True, False)
-            self._scaled[key] = frame
-
-        # Brief damage invulnerability blinks the sprite, matching the browser game.
-        if player.invulnerability_seconds > 0:
-            blink_phase = int(player.invulnerability_seconds * 1000 / 75) % 2
-            if blink_phase == 0:
-                return True
-
-        target.blit(frame, (round(screen_x), round(screen_y)))
-        if player.protection_hits > 0 or player.invulnerability_seconds > 0:
-            pygame.draw.ellipse(
-                target,
-                (125, 231, 255),
-                pygame.Rect(
-                    round(screen_x - width * 0.08),
-                    round(screen_y - height * 0.16),
-                    round(width * 1.16),
-                    round(height * 1.32),
-                ),
-                width=2,
-            )
-        return True
-
-
-# Backward-compatible name used by the first Orca-only migration slice.
-OrcaSpriteSheet = CharacterSpriteSheetsfrom .sprite_manifest import (
+from .sprite_manifest import (
     CHARACTER_SHEETS,
     FRAME_WIDTH,
     FRAME_HEIGHT,
@@ -214,3 +17,104 @@ OrcaSpriteSheet = CharacterSpriteSheetsfrom .sprite_manifest import (
     frame_index,
     resolve_character_state,
 )
+
+
+class CharacterSpriteBank:
+    """Load original SVG sprite sheets and cache cropped/scaled animation frames."""
+
+    def __init__(self) -> None:
+        self.asset_root = Path(__file__).resolve().parents[1] / "assets" / "characters"
+        self._sheets: dict[str, pygame.Surface] = {}
+        self._frames: dict[tuple[str, int, int], pygame.Surface] = {}
+        self._scaled: dict[tuple[str, int, int, int, int, bool], pygame.Surface] = {}
+
+    def _load_sheet(self, character_type: str) -> pygame.Surface:
+        cached = self._sheets.get(character_type)
+        if cached is not None:
+            return cached
+
+        manifest = CHARACTER_SHEETS.get(character_type)
+        if manifest is None:
+            raise ValueError(f"Unknown playable character: {character_type}")
+        path = self.asset_root / character_type / "sheet-classic.svg"
+        if not path.is_file():
+            raise FileNotFoundError(f"Original {character_type} sprite sheet is missing: {path}")
+
+        requested_size = (FRAME_WIDTH * COLUMNS, FRAME_HEIGHT * manifest["rows"])
+        try:
+            load_sized_svg = getattr(pygame.image, "load_sized_svg", None)
+            if load_sized_svg is not None:
+                sheet = load_sized_svg(str(path), requested_size)
+            else:
+                sheet = pygame.image.load(str(path))
+            if sheet.get_width() < requested_size[0] or sheet.get_height() < requested_size[1]:
+                raise pygame.error(
+                    f"rasterized size {sheet.get_width()}x{sheet.get_height()} "
+                    f"is smaller than expected {requested_size[0]}x{requested_size[1]}"
+                )
+            sheet = sheet.convert_alpha()
+        except (pygame.error, OSError) as exc:
+            raise RuntimeError(
+                f"Could not load original {character_type} SVG sprite sheet at {path}. "
+                "Install pygame-ce with SDL_image SVG support."
+            ) from exc
+
+        self._sheets[character_type] = sheet
+        return sheet
+
+    def _frame(self, character_type: str, row: int, column: int) -> pygame.Surface:
+        key = (character_type, row, column)
+        if key not in self._frames:
+            sheet = self._load_sheet(character_type)
+            rect = pygame.Rect(
+                column * FRAME_WIDTH,
+                row * FRAME_HEIGHT,
+                FRAME_WIDTH,
+                FRAME_HEIGHT,
+            )
+            self._frames[key] = sheet.subsurface(rect).copy()
+        return self._frames[key]
+
+    def draw(
+        self,
+        screen: pygame.Surface,
+        player: Player,
+        camera_x: float,
+        camera_y: float,
+        animation_time: float,
+        shooting: bool = False,
+    ) -> pygame.Rect:
+        """Draw one animated source-art frame and return its destination rectangle."""
+        character_type = player.character_type
+        manifest = CHARACTER_SHEETS[character_type]
+        semantic_state = animation_state(player, shooting)
+        resolved_state = resolve_character_state(character_type, semantic_state)
+        row = manifest["states"][resolved_state]
+        column = frame_index(animation_time)
+
+        width = max(1, round(player.width))
+        height = max(1, round(player.height))
+        flipped = player.facing < 0
+        key = (character_type, row, column, width, height, flipped)
+        sprite = self._scaled.get(key)
+        if sprite is None:
+            sprite = pygame.transform.smoothscale(
+                self._frame(character_type, row, column),
+                (width, height),
+            )
+            if flipped:
+                sprite = pygame.transform.flip(sprite, True, False)
+            self._scaled[key] = sprite
+
+        destination = pygame.Rect(
+            round(player.x - camera_x),
+            round(player.y - camera_y),
+            width,
+            height,
+        )
+        if player.invulnerability_seconds > 0 and int(player.invulnerability_seconds * 1000 / 75) % 2 == 0:
+            return destination
+        screen.blit(sprite, destination)
+        if player.protection_hits > 0:
+            pygame.draw.ellipse(screen, (125, 231, 255), destination.inflate(12, 8), width=2)
+        return destination
