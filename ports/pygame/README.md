@@ -61,7 +61,11 @@ Level 6's badge is placed on its broad solid floor because the source Level 6 la
 
 The new Python runtime and its tests have **not** yet been run in a real local Pygame installation. The game remains a migration branch and has not replaced the JavaScript release.
 
-## Porting guide\n\nSee [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workflow, campaign terminology, architecture map, implementation rules, asset guidance, test requirements and pull-request checklist.\n\n## Requirements
+## Porting guide
+
+See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workflow, campaign terminology, architecture map, implementation rules, asset guidance, test requirements and pull-request checklist.
+
+## Requirements
 
 - Python 3.10 or newer
 - pygame-ce 2.5.8 or newer
