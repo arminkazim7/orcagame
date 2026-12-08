@@ -187,7 +187,12 @@ class Renderer:
         """Show active water-current corridors without obscuring the level art."""
         puzzle = game.puzzle
         regions = []
-        if hasattr(puzzle, "states") and "reservoir-gate" in puzzle.states:
+        if hasattr(puzzle, "states") and "engine-valve-a" in puzzle.states:
+            regions = [
+                (puzzle.states["engine-valve-a"], 3220, 280, 500, 175, 1),
+                (puzzle.states["engine-valve-b"], 3720, 280, 500, 175, 1),
+            ]
+        elif hasattr(puzzle, "states") and "reservoir-gate" in puzzle.states:
             regions = [
                 (puzzle.states["reservoir-gate"], 1050, 285, 760, 170, 1),
                 (puzzle.states["west-current-gate"], 1950, 285, 760, 170, -1),
@@ -308,7 +313,79 @@ class Renderer:
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            if device.id in ("reservoir-gate", "west-current-gate", "east-waterwheel-gate"):
+            if device.id == "weight-gallery":
+                block = pygame.Rect(round(x - 24), round(y - 20), 48, 40)
+                pygame.draw.polygon(screen, (111, 126, 128), [
+                    (block.left + 5, block.top + 6),
+                    (block.right - 8, block.top),
+                    (block.right, block.bottom - 7),
+                    (block.left + 7, block.bottom),
+                ])
+                pygame.draw.polygon(screen, (202, 212, 204), [
+                    (block.left + 5, block.top + 6),
+                    (block.right - 8, block.top),
+                    (block.right - 5, block.top + 5),
+                    (block.left + 8, block.top + 12),
+                ])
+                pygame.draw.rect(screen, (55, 74, 84), block, width=2, border_radius=4)
+            elif device.id in ("colossus-pressure-plate", "colossus-core-cradle-west", "colossus-core-cradle-east"):
+                plate = pygame.Rect(round(x - 35), round(y - 13), 70, 26)
+                active_plate = bool(active)
+                pygame.draw.rect(screen, (21, 51, 65), plate.inflate(8, 8), border_radius=6)
+                pygame.draw.rect(screen, (136, 239, 195) if active_plate else (167, 187, 190), plate, width=3, border_radius=5)
+                pygame.draw.arc(screen, (233, 239, 207), plate.inflate(-12, -6), math.pi, math.tau, 3)
+            elif device.id == "colossus-magnetic-core":
+                core = pygame.Rect(round(x - 27), round(y - 21), 54, 42)
+                pygame.draw.ellipse(screen, (13, 49, 68), core.inflate(12, 12))
+                pygame.draw.ellipse(screen, (82, 166, 194), core)
+                pygame.draw.ellipse(screen, (204, 242, 245), core, width=3)
+                pygame.draw.circle(screen, (255, 224, 159), core.center, 7)
+                pygame.draw.circle(screen, (238, 250, 244), core.center, 3)
+            elif device.id in ("colossus-attractor", "colossus-repeller"):
+                coil = (round(x), round(y))
+                polarity = int(active)
+                coil_colour = ((154, 179, 190), (111, 220, 255), (255, 180, 111))[polarity]
+                pygame.draw.circle(screen, (18, 49, 66), coil, 28)
+                pygame.draw.circle(screen, coil_colour, coil, 22, width=4)
+                pygame.draw.circle(screen, coil_colour, coil, 13, width=2)
+                symbol = ("○", "+", "−")[polarity]
+                label = self.font.render(symbol, True, (245, 251, 237))
+                screen.blit(label, (coil[0] - label.get_width() // 2, coil[1] - label.get_height() // 2))
+            elif device.id == "observatory-mirror":
+                mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
+                pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
+                pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
+                angle = int(active) * math.pi / 4
+                dx, dy = math.cos(angle) * 15, math.sin(angle) * 15
+                pygame.draw.line(screen, (255, 239, 191), (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 4)
+            elif device.id == "colossus-prism":
+                prism = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 50, 67), prism, 25)
+                colour = (150, 238, 248) if active else (106, 151, 174)
+                pygame.draw.polygon(screen, colour, [
+                    (prism[0], prism[1] - 20),
+                    (prism[0] + 16, prism[1] - 2),
+                    (prism[0] + 8, prism[1] + 18),
+                    (prism[0] - 8, prism[1] + 18),
+                    (prism[0] - 16, prism[1] - 2),
+                ])
+                pygame.draw.polygon(screen, (235, 250, 235), [
+                    (prism[0], prism[1] - 20),
+                    (prism[0], prism[1] + 18),
+                    (prism[0] - 16, prism[1] - 2),
+                ], width=2)
+            elif device.id in ("engine-valve-a", "engine-valve-b"):
+                wheel = (round(x), round(y))
+                valve_on = bool(active)
+                wheel_colour = (144, 235, 190) if valve_on else (181, 190, 185)
+                pygame.draw.circle(screen, (18, 49, 66), wheel, 27)
+                pygame.draw.circle(screen, wheel_colour, wheel, 20, width=4)
+                pygame.draw.circle(screen, wheel_colour, wheel, 5)
+                for spoke in range(4):
+                    angle = spoke * math.pi / 2 + math.pi / 4
+                    end = (round(x + math.cos(angle) * 17), round(y + math.sin(angle) * 17))
+                    pygame.draw.line(screen, wheel_colour, wheel, end, 3)
+            elif device.id in ("reservoir-gate", "west-current-gate", "east-waterwheel-gate"):
                 gate = pygame.Rect(round(x - 25), round(y - 30), 50, 60)
                 pygame.draw.rect(screen, (23, 45, 59), gate.inflate(12, 8), border_radius=5)
                 pygame.draw.rect(screen, (151, 170, 174), gate, width=3, border_radius=4)
