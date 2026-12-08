@@ -52,21 +52,24 @@ export function createLevel(levelNumber) {
   // Direct layouts are cloned so each runtime level owns its data (the catalogue below is deep-frozen).
   const layout = usesPuzzleLayout ? structuredClone(authored) : expandAuthoredLayout(authored);
   const levelWidth = usesPuzzleLayout ? AUTHORED_SEGMENT_WIDTH : GAME_CONFIG.physics.worldWidth;
-  const { platforms, hazards, decorations, enemySpawnPoints, pickups } = layout;
-  const collectibles = pickups.map(([authoredX,authoredY,type], index) => {
-    let x = authoredX, y = authoredY;
-    if (type === 'checkpoint') {
-      const support = platforms.reduce((best, platform) => {
-        const supportedX = Math.max(platform.x + 8, Math.min(platform.x + platform.w - 38, authoredX));
-        const distance = Math.abs(supportedX - authoredX) + Math.abs(platform.y - authoredY) * 0.05;
-        return !best || distance < best.distance ? { platform, x: supportedX, distance } : best;
-      }, null);
-      x = support.x;
-      y = support.platform.y - 15;
-    }
+  // Campaign routes are swim-through spaces: retain only the authored bottom terrain.
+  const platforms = layout.platforms.filter(platform => !platform.oneWay);
+  const { hazards, decorations, pickups } = layout;
+  const nearestFloor = authoredX => platforms.reduce((best, platform) => {
+    const x = Math.max(platform.x + 12, Math.min(platform.x + platform.w - 42, authoredX));
+    const distance = Math.abs(x - authoredX);
+    return !best || distance < best.distance ? { platform, x, distance } : best;
+  }, null);
+  const enemySpawnPoints = layout.enemySpawnPoints.map(point => {
+    const support = nearestFloor(point.x);
+    return { ...point, x: support.x, platform: platforms.indexOf(support.platform) };
+  });
+  const collectibles = pickups.map(([authoredX, _authoredY, type], index) => {
+    const support = nearestFloor(authoredX);
     return {
       id: `${type}-${number}-${index + 1}`, type: type === 'checkpoint' ? 'checkpoint' : type === 'life' ? 'life' : 'powerup',
-      ...(type !== 'checkpoint' && type !== 'life' ? { powerUp: type } : {}), x, y
+      ...(type !== 'checkpoint' && type !== 'life' ? { powerUp: type } : {}),
+      x: support.x, y: support.platform.y - (type === 'checkpoint' ? 15 : 38)
     };
   });
   // Introduce Double Shot once in each world, on a safe section of solid floor.
@@ -82,9 +85,9 @@ export function createLevel(levelNumber) {
       x: support.x, y: support.platform.y - 36
     });
   }
-  const badgePlatform = platforms.filter(platform => platform.oneWay).at(Math.floor(platforms.filter(platform => platform.oneWay).length / 2));
+  const badgeFloor = platforms[Math.floor(platforms.length / 2)];
   collectibles.push({ id: `badge-${number}`, type: 'badge', badgeId: number,
-    x: badgePlatform.x + Math.floor(badgePlatform.w / 2) - 15, y: badgePlatform.y - 38 });
+    x: badgeFloor.x + Math.floor(badgeFloor.w / 2) - 15, y: badgeFloor.y - 38 });
   const bossFloor = platforms.filter(platform => !platform.oneWay).at(-1);
   return {
     id: `level-${String(number).padStart(2, '0')}`, number,
