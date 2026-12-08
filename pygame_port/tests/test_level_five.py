@@ -134,3 +134,38 @@ def test_authored_archive_current_fields_apply_only_when_their_gate_is_open(
 def test_level_six_remains_explicitly_unported():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
         create_campaign_level(6)
+
+
+
+def test_flooded_archives_sequence_runs_through_game_input_handler_and_unlocks_exit():
+    game = Game(level_number=5)
+
+    def interact_at(device_id: str) -> None:
+        device = next(item for item in game.puzzle.devices if item.id == device_id)
+        game.player.x = device.x - game.player.width / 2
+        game.player.y = device.y - game.player.height / 2
+        game.input.set_control("interact", True)
+        game._try_interact()
+        game.input.set_control("interact", False)
+        game._try_interact()
+
+    for device_id in (
+        "reservoir-gate",
+        "west-current-gate",
+        "archive-polarity-control",
+        "archive-polarity-control",
+        "archive-iron-relic",
+        "east-waterwheel-gate",
+        "archive-weight",
+        "archive-weight",
+    ):
+        interact_at(device_id)
+
+    assert game.puzzle.completed
+    assert game.puzzle.progress == (8, 8)
+    assert "archive lift is powered" in game.status_message.lower()
+
+    x, y, _, _ = game.world.exit_bounds
+    game.player.x, game.player.y = x, y
+    game._check_exit()
+    assert game.level_complete
