@@ -46,9 +46,9 @@
 
 ## Not yet ported
 
-- [ ] Complete Level 10 and Level 11 end-to-end playthroughs and source-parity reviews.
+- [ ] Complete Level 10, Level 11 and Level 12 end-to-end playthroughs and source-parity reviews.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
-- [ ] Five remaining campaign guardian world integrations.
+- [ ] Four remaining campaign guardian world integrations.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
 - [ ] Primordial Convergence finale and combined multi-phase rules.
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
