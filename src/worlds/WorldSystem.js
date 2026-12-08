@@ -69,6 +69,10 @@ export class WorldSystem {
     this.lightBlockerSignature = null;
     this.#refreshSlotCaches();
     this.unsubscribers = [
+      events.on('player.damaged', event => {
+        const slot = this.slots[event?.playerIndex ?? 0];
+        if (slot?.player) this.anchorSlingshot.clearPlayer(slot.player);
+      }),
       events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
       events.on('player.sonarPulse', event => this.#scanSpecies(event)),
       events.on('puzzle.pressureBurst', event => this.encounters.applyPressureBurst(event)),
