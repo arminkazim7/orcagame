@@ -253,6 +253,12 @@ class LevelElevenPuzzle:
                     following_lure = True
         if target is None:
             target = self._route_target()
+        # The authored school obstacle between the teal bell and fan is
+        # bypassed above the obstruction, matching PuzzleSystem's waypoint path.
+        if target[0] > 1505 and self.school_x < 1390:
+            target = (1320.0, 245.0)
+        elif target[0] > 1505 and 1320 <= self.school_x < 1575:
+            target = (1575.0, 245.0)
         self.school_x, self.school_y = self._move_toward(
             self.school_x, self.school_y, *target, self.school_speed, dt
         )
