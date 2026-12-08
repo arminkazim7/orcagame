@@ -36,6 +36,8 @@ async def main() -> None:
                     game = Game(level_number=1)
                 elif event.key == pygame.K_F2:
                     game = Game(level_number=2)
+                elif event.key == pygame.K_F3:
+                    game = Game(level_number=3)
                 elif event.key in character_keys:
                     game.select_character(character_keys[event.key])
                 else:
