@@ -590,7 +590,7 @@ class Renderer:
             "yggdrasil-repel-anchor": (255, 188, 143), "hidden-root-rune-a": (191, 220, 255),
             "hidden-root-rune-b": (191, 220, 255), "east-root-weight": (165, 221, 207),
             "east-root-plate": (130, 228, 198), "world-tree-mirror": (190, 219, 255),
-            "world-root-prism": (135, 228, 255),
+            "world-root-prism": (135, 228, 255),\n            "fjord-rune-a": (225, 205, 151), "fjord-rune-b": (114, 216, 232),\n            "fjord-rune-c": (194, 214, 255), "ragnarok-gravity-anchor": (171, 194, 255),\n            "root-valve": (111, 220, 232), "root-anchor": (165, 221, 207),\n            "root-cradle": (130, 228, 198), "hidden-aurora-receiver": (229, 248, 255),\n            "sanctum-wheel": (190, 219, 255), "sanctum-prism": (135, 228, 255),\n            "sanctum-solo-switch": (255, 219, 163), "sanctum-duet-cache": (236, 214, 166),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
@@ -677,7 +677,7 @@ class Renderer:
                     (centre[0], centre[1] - 25), (centre[0] + 20, centre[1]),
                     (centre[0], centre[1] + 25), (centre[0] - 20, centre[1]),
                 ], width=4)
-            elif device.id == "root-current-valve":
+            elif device.id in ("root-current-valve", "root-valve"):
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (18, 49, 66), centre, 25)
                 pygame.draw.circle(screen, colour if active else (126, 163, 179), centre, 19, width=4)
@@ -932,7 +932,7 @@ class Renderer:
                 pygame.draw.rect(screen, (134, 154, 165), shield, border_radius=4)
                 pygame.draw.rect(screen, (224, 225, 209), shield, width=2, border_radius=4)
                 pygame.draw.line(screen, (55, 80, 95), shield.midleft, shield.midright, 2)
-            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector", "shore-mirror", "blue-mirror", "aurora-mirror", "prism-wheel"):
+            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector", "shore-mirror", "blue-mirror", "aurora-mirror", "prism-wheel", "sanctum-wheel"):
                 mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
                 pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
                 pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
