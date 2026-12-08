@@ -79,3 +79,27 @@ test('reconfiguring a shade for another level clears the old trace and interacti
   assert.equal(shade.allowedDeviceIds.has('memory-switch'), false);
   assert.equal(shade.allowedDeviceIds.has('new-memory-sigil'), true);
 });
+
+
+test('recording stops at eight seconds and never exceeds the 160-sample or 24-interaction limits', () => {
+  const shade = new NornsShadeSystem({ allowedDeviceIds: ['memory-switch'] });
+  shade.startRecording(swimmer(0));
+  for (let frame = 0; frame < 100; frame += 1) shade.record(0.1, swimmer(frame), 'memory-switch');
+  assert.equal(shade.isRecording, false, 'the eight-second cap stops recording automatically');
+  assert.equal(shade.recordedMs, 8000);
+  assert.ok(shade.frames.length <= SHADE_MAX_SAMPLES);
+  assert.equal(shade.frames.filter(frame => frame.interactDeviceId != null).length, 24);
+});
+
+test('starting a replacement recording clears the previous trace and playback actor', () => {
+  const shade = new NornsShadeSystem();
+  shade.startRecording(swimmer(0));
+  shade.record(0.05, swimmer(20));
+  shade.stopRecording();
+  shade.startPlayback();
+  assert.ok(shade.actor);
+  assert.equal(shade.startRecording(swimmer(200)), true);
+  assert.equal(shade.hasTrace, false, 'the previous completed trace is replaced immediately');
+  assert.equal(shade.actor, null, 'the old shade disappears when a new recording begins');
+  assert.equal(shade.isRecording, true);
+});
