@@ -2,7 +2,7 @@
 // through the real engine loop (no browser needed).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DemoScene, DemoBox, GROUND_Y, WORLD_WIDTH } from '../demo/DemoScene.js';
+import { DemoScene, DemoBox, GROUND_Y, WORLD_WIDTH } from './manual/engine/DemoScene.js';
 import { makeEngine, run, key } from './helpers.js';
 
 function boot() {
