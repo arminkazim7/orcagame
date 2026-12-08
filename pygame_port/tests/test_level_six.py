@@ -1,0 +1,147 @@
+from __future__ import annotations
+
+import pytest
+
+from orca_game.bosses import BOSS_DEFINITIONS
+from orca_game.game import Game
+from orca_game.level_six import LevelSixPuzzle
+from orca_game.models import Player
+from orca_game.world import create_campaign_level
+
+
+def _interact_at(puzzle: LevelSixPuzzle, device_id: str) -> str:
+    device = next(device for device in puzzle.devices if device.id == device_id)
+    player = Player(x=device.x - 33, y=device.y - 21)
+    return puzzle.interact(player)
+
+
+def _complete_sanctuary(puzzle: LevelSixPuzzle) -> None:
+    _interact_at(puzzle, "weight-gallery")
+    _interact_at(puzzle, "colossus-attractor")
+    _interact_at(puzzle, "colossus-magnetic-core")
+    _interact_at(puzzle, "colossus-repeller")
+    _interact_at(puzzle, "colossus-repeller")
+    _interact_at(puzzle, "colossus-magnetic-core")
+    _interact_at(puzzle, "observatory-mirror")
+    _interact_at(puzzle, "observatory-mirror")
+    _interact_at(puzzle, "engine-valve-a")
+    _interact_at(puzzle, "engine-valve-b")
+
+
+def test_sunken_ruins_level_six_has_authored_colossus_arena():
+    level = create_campaign_level(6)
+
+    assert level.id == "level-06"
+    assert level.name == "Sunken Ruins — Dive 3"
+    assert level.world_id == "sunken-ruins"
+    assert level.width == 4_800
+    assert len(level.platforms) == 4
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert level.boss_id == "ruin-colossus"
+
+
+def test_level_six_checkpoint_and_campaign_badge_are_on_the_floor():
+    level = create_campaign_level(6)
+    items = {item.id: item for item in level.collectibles}
+
+    assert len(items) == 6
+    assert (items["checkpoint-6-5"].x, items["checkpoint-6-5"].y) == (2150, 465)
+    assert (items["badge-6"].x, items["badge-6"].y) == (2350, 442)
+    assert items["golden-krill-6-2"].power_up == "golden-krill"
+
+
+def test_game_connects_the_ruin_colossus_boss_to_level_six():
+    game = Game(level_number=6)
+
+    assert game.world.boss_id == "ruin-colossus"
+    assert game.boss_arena == (3100, 480, 1700, 210)
+    assert BOSS_DEFINITIONS["ruin-colossus"].name == "Ruin Colossus"
+
+
+def test_magnetic_core_requires_the_attractor_then_repeller():
+    puzzle = LevelSixPuzzle()
+
+    _interact_at(puzzle, "colossus-magnetic-core")
+    assert puzzle.states["colossus-magnetic-core"] == 0
+    assert "western coil" in puzzle.last_hint
+
+    _interact_at(puzzle, "colossus-attractor")
+    _interact_at(puzzle, "colossus-magnetic-core")
+    assert puzzle.states["colossus-magnetic-core"] == 1
+    assert puzzle.states["colossus-core-cradle-west"] is True
+
+    _interact_at(puzzle, "colossus-magnetic-core")
+    assert puzzle.states["colossus-magnetic-core"] == 1
+    assert "eastern coil" in puzzle.last_hint
+
+
+def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():
+    puzzle = LevelSixPuzzle()
+
+    _complete_sanctuary(puzzle)
+
+    assert puzzle.states["colossus-magnetic-core"] == 2
+    assert puzzle.states["colossus-core-cradle-east"] is True
+    assert puzzle.states["colossus-pressure-plate"] is True
+    assert puzzle.states["colossus-prism"] is True
+    assert puzzle.progress == (11, 11)
+    assert puzzle.completed
+    assert len(puzzle.beam_segments) == 2
+
+
+def test_observatory_mirror_requires_core_in_eastern_cradle():
+    puzzle = LevelSixPuzzle()
+
+    _interact_at(puzzle, "observatory-mirror")
+
+    assert puzzle.states["observatory-mirror"] == 0
+    assert "eastern cradle" in puzzle.last_hint
+
+
+def test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion():
+    puzzle = LevelSixPuzzle()
+    player = Player()
+
+    assert puzzle.sonar(player) is False
+    assert puzzle.is_boss_vulnerable() is False
+
+    _complete_sanctuary(puzzle)
+    assert puzzle.sonar(player) is True
+    assert puzzle.is_boss_vulnerable() is True
+    assert "COLOSSUS RUNE CORE EXPOSED" in puzzle.last_hint
+
+    puzzle.update(1.0)
+    assert puzzle.is_boss_vulnerable() is True
+    puzzle.update(0.81)
+    assert puzzle.is_boss_vulnerable() is False
+
+
+@pytest.mark.parametrize(
+    ("valve", "position", "expected_vx", "expected_vy"),
+    [
+        ("engine-valve-a", (3400, 350), 90.0, -12.0),
+        ("engine-valve-b", (3900, 350), 105.0, 12.0),
+    ],
+)
+def test_pressure_valves_activate_separate_authored_current_fields(
+    valve: str, position: tuple[float, float], expected_vx: float, expected_vy: float
+):
+    puzzle = LevelSixPuzzle()
+    player = Player(x=position[0] - 33, y=position[1] - 21)
+
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0
+    assert player.current_flow_y == 0
+
+    _interact_at(puzzle, valve)
+    puzzle.update_currents(player)
+
+    assert player.current_flow_x == pytest.approx(expected_vx)
+    assert player.current_flow_y == pytest.approx(expected_vy)
+
+
+def test_campaign_level_seven_remains_explicitly_unported():
+    with pytest.raises(NotImplementedError, match="has not been migrated"):
+        create_campaign_level(7)
