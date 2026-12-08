@@ -621,6 +621,10 @@ export class PuzzleSystem {
     this.shootableTimers = new Map();
     this.growths = [];
     this.echoTraces = [];
+    this.acousticMemoryConfig = null;
+    this.acousticMemoryRecords = [];
+    this.acousticMemoryPlayback = null;
+    this.acousticMemoryWaves = [];
     this.pressureEmitters = [];
     this.pressureRelays = [];
     this.pressureCooldowns = new Map();
@@ -649,6 +653,10 @@ export class PuzzleSystem {
     this.shootableTimers = new Map();
     this.growths = [];
     this.echoTraces = [];
+    this.acousticMemoryConfig = null;
+    this.acousticMemoryRecords = [];
+    this.acousticMemoryPlayback = null;
+    this.acousticMemoryWaves = [];
     this.pressureEmitters = [];
     this.pressureCooldowns = new Map();
     this.pressurePulseMs = new Map();
@@ -1183,6 +1191,43 @@ export class PuzzleSystem {
     this.echoSurfaces = acousticSurfaces.map(surface => ({ ...surface }));
     this.echoRelays = echoRelays;
 
+    const acousticMemory = config?.acousticMemory ?? null;
+    if (acousticMemory != null) {
+      const bounds = acousticMemory.bounds;
+      const console = acousticMemory.console;
+      const solution = acousticMemory.solution;
+      const revealDevice = solution && deviceById.get(solution.revealDeviceId);
+      const requiredSurfaceIds = solution?.requiredSurfaceIds;
+      const memorySurfaceIds = new Set(this.echoSurfaces.map(surface => surface.id));
+      const insideBounds = point => point && point.x >= bounds.x && point.x <= bounds.x + bounds.w &&
+        point.y >= bounds.y && point.y <= bounds.y + bounds.h;
+      const minPulses = solution?.minPulses ?? 2;
+      const minDistinctOrigins = solution?.minDistinctOrigins ?? 2;
+      const invalid = typeof acousticMemory.id !== 'string' || !acousticMemory.id ||
+        !bounds || ![bounds.x, bounds.y, bounds.w, bounds.h].every(Number.isFinite) ||
+        bounds.w < 160 || bounds.w > 1400 || bounds.h < 120 || bounds.h > 700 ||
+        !console || ![console.x, console.y].every(Number.isFinite) ||
+        !Number.isFinite(console.radius ?? 112) || (console.radius ?? 112) < 64 || (console.radius ?? 112) > 180 ||
+        !insideBounds(console) ||
+        !Number.isInteger(acousticMemory.maxPulses ?? 4) || (acousticMemory.maxPulses ?? 4) < 2 || (acousticMemory.maxPulses ?? 4) > 5 ||
+        !Number.isFinite(acousticMemory.replayIntervalMs ?? 650) || (acousticMemory.replayIntervalMs ?? 650) < 250 || (acousticMemory.replayIntervalMs ?? 650) > 2000 ||
+        !Number.isInteger(acousticMemory.maxEchoesPerPulse ?? 24) || (acousticMemory.maxEchoesPerPulse ?? 24) < 1 || (acousticMemory.maxEchoesPerPulse ?? 24) > 32 ||
+        !solution || !revealDevice || revealDevice.type !== 'activate' || revealDevice.hidden !== true || revealDevice.external === true ||
+        !Array.isArray(requiredSurfaceIds) || requiredSurfaceIds.length < 1 || requiredSurfaceIds.length > 8 ||
+        new Set(requiredSurfaceIds).size !== requiredSurfaceIds.length ||
+        requiredSurfaceIds.some(id => !memorySurfaceIds.has(id)) ||
+        requiredSurfaceIds.some(id => {
+          const surface = this.echoSurfaces.find(item => item.id === id);
+          return !surface || !insideBounds({ x: surface.x + surface.w / 2, y: surface.y + surface.h / 2 });
+        }) ||
+        !Number.isInteger(minPulses) || minPulses < 2 || minPulses > (acousticMemory.maxPulses ?? 4) ||
+        !Number.isInteger(minDistinctOrigins) || minDistinctOrigins < 2 || minDistinctOrigins > minPulses ||
+        !Number.isFinite(solution.minOriginSeparation ?? 220) || (solution.minOriginSeparation ?? 220) < 80 || (solution.minOriginSeparation ?? 220) > 800 ||
+        !Number.isFinite(solution.revealMs ?? 9000) || (solution.revealMs ?? 9000) < 1000 || (solution.revealMs ?? 9000) > 15000;
+      if (invalid) throw new TypeError(`Invalid acoustic memory chamber definition: ${acousticMemory.id || 'unknown'}`);
+    }
+    this.acousticMemoryConfig = acousticMemory ? structuredClone(acousticMemory) : null;
+
     this.interactHeld.clear();
     this.sonarHeld.clear();
     this.callWhistleHeld.clear();
@@ -1246,6 +1291,7 @@ export class PuzzleSystem {
     this.#updateThermal(dt, actors);
     this.#updateKelpFields(dt, actors);
     this.echoTraces = this.echoTraces.map(trace => ({ ...trace, remainingMs: trace.remainingMs - dt * 1000 })).filter(trace => trace.remainingMs > 0);
+    this.#updateAcousticMemory(dt);
     for (const item of this.devices) {
       item.revealMs = Math.max(0, item.revealMs - dt * 1000);
       item.pulseMs = Math.max(0, (item.pulseMs ?? 0) - dt * 1000);
@@ -1260,7 +1306,12 @@ export class PuzzleSystem {
       const stationCandidate = this.completed && this.bossStation ? this.#bossStationCandidate(player) : null;
       const companion = stationCandidate ? null : this.#nearestCompanion(player);
       if (companion) this.nearbyCompanion = companion;
-      const candidate = stationCandidate ?? (companion ? null : this.#nearest(player));
+      const deviceCandidate = stationCandidate ?? (companion ? null : this.#nearest(player));
+      const memoryCandidate = !stationCandidate && !companion ? this.#acousticMemoryConsoleCandidate(player) : null;
+      const candidate = memoryCandidate && (!deviceCandidate ||
+        distance({ x: player.x, y: player.y, w: player.width, h: player.height }, memoryCandidate) <
+        distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(deviceCandidate)))
+        ? memoryCandidate : deviceCandidate;
       if (candidate) {
         const d = distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(candidate));
         const currentD = this.nearby ? distance({ x: player.x, y: player.y, w: player.width, h: player.height }, this.#position(this.nearby)) : Infinity;
@@ -1272,6 +1323,7 @@ export class PuzzleSystem {
       if (held && !wasHeld && !anchorClaimed) {
         if (stationCandidate) this.#activateBossStation(player, index, bossState);
         else if (companion) this.#commandCompanion(companion, index);
+        else if (candidate?.acousticMemoryConsole) this.#startAcousticMemoryPlayback(index);
         else if (!this.completed) this.#interact(player, actors);
       }
       this.interactHeld.set(index, held);
@@ -1534,6 +1586,121 @@ export class PuzzleSystem {
 
   #position(item) { return this.objectPositions.get(item.id) ?? item.stops?.[this.states.get(item.id)] ?? { x: item.x, y: item.y }; }
   #visible(item) { return !item.hidden || item.revealMs > 0 || this.states.get(item.id) === true; }
+
+  #acousticMemoryConsoleCandidate(player) {
+    const memory = this.acousticMemoryConfig;
+    if (!memory || this.acousticMemoryPlayback) return null;
+    const console = memory.console;
+    const candidate = {
+      id: `${memory.id}-console`,
+      x: console.x, y: console.y,
+      radius: console.radius ?? 112,
+      type: 'memory-console',
+      acousticMemoryConsole: true
+    };
+    return distance({ x: player.x, y: player.y, w: player.width, h: player.height }, candidate) <= candidate.radius
+      ? candidate : null;
+  }
+
+  #startAcousticMemoryPlayback(actorIndex = 0) {
+    if (!this.acousticMemoryConfig || this.acousticMemoryPlayback) return false;
+    if (!this.acousticMemoryRecords.length) {
+      this.events?.emit?.('puzzle.hint', {
+        puzzleId: this.config.id, memoryId: this.acousticMemoryConfig.id,
+        message: 'Record at least two sonar echoes from different positions before replaying the chamber memory.'
+      });
+      return false;
+    }
+    const pulses = this.acousticMemoryRecords.map(record => ({
+      ...record, echoes: record.echoes.map(echo => ({ ...echo }))
+    }));
+    this.acousticMemoryPlayback = { actorIndex, pulses, elapsedMs: 0, nextIndex: 0 };
+    this.acousticMemoryWaves.length = 0;
+    this.events?.emit?.('puzzle.acousticMemoryPlaybackStarted', {
+      puzzleId: this.config.id, memoryId: this.acousticMemoryConfig.id,
+      actorIndex, pulseCount: pulses.length
+    });
+    return true;
+  }
+
+  #updateAcousticMemory(dt) {
+    const memory = this.acousticMemoryConfig;
+    const playback = this.acousticMemoryPlayback;
+    if (!memory || !playback) {
+      this.acousticMemoryWaves = this.acousticMemoryWaves
+        .map(wave => ({ ...wave, remainingMs: wave.remainingMs - dt * 1000 }))
+        .filter(wave => wave.remainingMs > 0);
+      return;
+    }
+    playback.elapsedMs += dt * 1000;
+    this.acousticMemoryWaves = this.acousticMemoryWaves
+      .map(wave => ({ ...wave, remainingMs: wave.remainingMs - dt * 1000 }))
+      .filter(wave => wave.remainingMs > 0);
+    const interval = memory.replayIntervalMs ?? 650;
+    while (playback.nextIndex < playback.pulses.length &&
+        playback.elapsedMs >= playback.nextIndex * interval) {
+      const pulseIndex = playback.nextIndex;
+      const pulse = playback.pulses[pulseIndex];
+      this.acousticMemoryWaves.push({
+        x: pulse.x, y: pulse.y, range: pulse.range,
+        playerIndex: pulse.playerIndex, remainingMs: 1250
+      });
+      for (const echo of pulse.echoes) {
+        this.echoTraces.push({
+          x1: echo.x1, y1: echo.y1, x2: echo.x2, y2: echo.y2,
+          signature: echo.signature, intensity: echo.intensity,
+          remainingMs: 1800, memoryReplay: true
+        });
+      }
+      if (this.echoTraces.length > 256) this.echoTraces.splice(0, this.echoTraces.length - 256);
+      this.events?.emit?.('puzzle.acousticMemoryPulseReplayed', {
+        puzzleId: this.config.id, memoryId: memory.id, pulseIndex,
+        playerIndex: pulse.playerIndex, originX: pulse.x, originY: pulse.y,
+        echoCount: pulse.echoes.length
+      });
+      playback.nextIndex += 1;
+    }
+    const playbackDuration = Math.max(0, playback.pulses.length - 1) * interval + 1250;
+    if (playback.nextIndex >= playback.pulses.length && playback.elapsedMs >= playbackDuration) {
+      const solved = this.#evaluateAcousticMemory(playback.pulses);
+      this.events?.emit?.('puzzle.acousticMemoryPlaybackCompleted', {
+        puzzleId: this.config.id, memoryId: memory.id, solved,
+        pulseCount: playback.pulses.length
+      });
+      this.acousticMemoryPlayback = null;
+    }
+  }
+
+  #evaluateAcousticMemory(pulses) {
+    const memory = this.acousticMemoryConfig;
+    const solution = memory?.solution;
+    if (!solution) return false;
+    const echoes = new Set(pulses.flatMap(pulse => pulse.echoes.map(echo => echo.surfaceId)));
+    if (!solution.requiredSurfaceIds.every(id => echoes.has(id)) ||
+        pulses.length < (solution.minPulses ?? 2)) return false;
+    const minSeparation = solution.minOriginSeparation ?? 220;
+    const distinctOrigins = [];
+    for (const pulse of pulses) {
+      if (!distinctOrigins.some(origin => Math.hypot(origin.x - pulse.x, origin.y - pulse.y) < minSeparation)) {
+        distinctOrigins.push(pulse);
+      }
+    }
+    if (distinctOrigins.length < (solution.minDistinctOrigins ?? 2)) return false;
+    const device = this.deviceById.get(solution.revealDeviceId);
+    if (!device) return false;
+    const position = this.#position(device);
+    device.revealMs = Math.max(device.revealMs ?? 0, solution.revealMs ?? 9000);
+    this.events?.emit?.('puzzle.sonarTarget', {
+      puzzleId: this.config.id, x: position.x, y: position.y,
+      originX: memory.console.x, originY: memory.console.y,
+      range: memory.bounds.w, intensity: 1, source: 'memory'
+    });
+    this.events?.emit?.('puzzle.acousticMemorySolved', {
+      puzzleId: this.config.id, memoryId: memory.id, deviceId: device.id,
+      pulseCount: pulses.length, distinctOrigins: distinctOrigins.length
+    });
+    return true;
+  }
 
   #phaseActive(id) {
     const phase = this.config?.phases?.find(item => item.id === id);
@@ -1845,6 +2012,12 @@ export class PuzzleSystem {
       this.events?.emit?.('boss.weakpointExposed', { puzzleId: this.config.id, windowMs: this.bossWindowMs, label: this.config.bossWeakness.label ?? 'Weak point exposed' });
     }
     const origin = { x: player.x + player.width / 2, y: player.y + player.height / 2 };
+    const memory = this.acousticMemoryConfig;
+    const memoryBounds = memory?.bounds;
+    const memoryRecord = memoryBounds && origin.x >= memoryBounds.x && origin.x <= memoryBounds.x + memoryBounds.w &&
+      origin.y >= memoryBounds.y && origin.y <= memoryBounds.y + memoryBounds.h
+      ? { playerIndex, x: origin.x, y: origin.y, range, recordedAtMs: this.elapsedMs, echoes: [] }
+      : null;
     this.events?.emit?.('player.sonarPulse', { puzzleId: this.config.id, playerIndex, originX: origin.x, originY: origin.y, range });
     for (const item of this.devices) {
       const target = this.#position(item);
@@ -1875,6 +2048,14 @@ export class PuzzleSystem {
         x1: origin.x, y1: origin.y, x2: target.x, y2: target.y,
         signature: profile.signature, intensity, remainingMs: duration
       });
+      if (memoryRecord && target.x >= memoryBounds.x && target.x <= memoryBounds.x + memoryBounds.w &&
+          target.y >= memoryBounds.y && target.y <= memoryBounds.y + memoryBounds.h &&
+          memoryRecord.echoes.length < (memory.maxEchoesPerPulse ?? 24)) {
+        memoryRecord.echoes.push({
+          surfaceId: surface.id, x1: origin.x, y1: origin.y, x2: target.x, y2: target.y,
+          signature: profile.signature, intensity
+        });
+      }
       echoes += 1;
     }
     for (const relay of this.echoRelays ?? []) {
@@ -1903,6 +2084,16 @@ export class PuzzleSystem {
       }
     }
     if (this.echoTraces.length > 256) this.echoTraces.splice(0, this.echoTraces.length - 256);
+    if (memoryRecord) {
+      this.acousticMemoryRecords.push(memoryRecord);
+      const maxPulses = memory.maxPulses ?? 4;
+      if (this.acousticMemoryRecords.length > maxPulses) this.acousticMemoryRecords.splice(0, this.acousticMemoryRecords.length - maxPulses);
+      this.events?.emit?.('puzzle.acousticMemoryRecorded', {
+        puzzleId: this.config.id, memoryId: memory.id,
+        playerIndex, pulseCount: this.acousticMemoryRecords.length,
+        echoCount: memoryRecord.echoes.length
+      });
+    }
     this.events?.emit?.('puzzle.sonar', { puzzleId: this.config.id, x: origin.x, y: origin.y, revealed, echoes, relayed, bossWindowOpened });
   }
 
@@ -2941,6 +3132,9 @@ export class PuzzleSystem {
     this.callResponseCooldowns.clear();
     this.callWaves.length = 0;
     this.harmonyCallHistory.length = 0;
+    this.acousticMemoryRecords.length = 0;
+    this.acousticMemoryPlayback = null;
+    this.acousticMemoryWaves.length = 0;
     this.states = new Map(this.devices.map(item => [item.id,
       Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
     ]));
@@ -3400,6 +3594,18 @@ export class PuzzleSystem {
       ctx.fillText(item.label, 0, hasCustomIcon ? -48 : -31);
       ctx.restore();
     }
+    for (const wave of this.acousticMemoryWaves) {
+      const progress = 1 - wave.remainingMs / 1250;
+      const radius = 18 + progress * Math.max(180, wave.range);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - progress);
+      ctx.strokeStyle = wave.playerIndex === 1 ? '#ffd59b' : '#9df5ee';
+      ctx.lineWidth = 3;
+      ctx.setLineDash(wave.playerIndex === 1 ? [5, 5] : []);
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(wave.x, wave.y, radius * 0.72, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     for (const trace of this.echoTraces) {
       const alpha = Math.min(1, trace.remainingMs / 700) * (trace.intensity ?? 1);
       const color = trace.signature === 'ring' ? '#c7a9ff' :
@@ -3410,8 +3616,9 @@ export class PuzzleSystem {
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      ctx.lineWidth = trace.signature === 'relay' ? 4 : trace.signature === 'faceted' ? 3 : 2;
+      ctx.lineWidth = trace.memoryReplay ? 3 : trace.signature === 'relay' ? 4 : trace.signature === 'faceted' ? 3 : 2;
       ctx.setLineDash(
+        trace.memoryReplay ? [9, 4, 2, 4] :
         trace.signature === 'ring' ? [4, 6] :
         trace.signature === 'damped' || trace.signature === 'muffled' ? [2, 7] :
         trace.signature === 'faceted' ? [7, 3, 1, 3] : []
@@ -3437,6 +3644,28 @@ export class PuzzleSystem {
       }
       ctx.restore();
     }
+    if (this.acousticMemoryConfig) {
+      const memory = this.acousticMemoryConfig;
+      const console = memory.console;
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.strokeStyle = '#8edfe8'; ctx.lineWidth = 2; ctx.setLineDash([10, 10]);
+      ctx.strokeRect(memory.bounds.x, memory.bounds.y, memory.bounds.w, memory.bounds.h);
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.84;
+      ctx.strokeStyle = '#9df5ee'; ctx.fillStyle = 'rgba(11, 48, 65, .8)';
+      ctx.shadowColor = '#7ce4ea'; ctx.shadowBlur = 12;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(console.x, console.y, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(console.x, console.y, 13 + Math.sin(this.elapsedMs / 240) * 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(console.x - 7, console.y); ctx.lineTo(console.x + 7, console.y);
+      ctx.moveTo(console.x, console.y - 7); ctx.lineTo(console.x, console.y + 7); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.fillStyle = '#dcfcff'; ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('ECHO MEMORY', console.x, console.y - 38);
+      ctx.fillText(`${this.acousticMemoryRecords.length}/${memory.maxPulses ?? 4} RECORDED`, console.x, console.y + 39);
+      ctx.restore();
+    }
     if (this.nearbyCompanion) {
       const labels = { follow: 'WAIT', wait: 'ASSIST', assist: 'FOLLOW' };
       ctx.save(); ctx.fillStyle = '#e8fff3'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -3445,8 +3674,12 @@ export class PuzzleSystem {
     if (!this.completed && this.nearby && this.#visible(this.nearby)) {
       const position = this.#position(this.nearby);
       ctx.save(); ctx.fillStyle = '#f5fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'center';
-      const prompt = this.nearby.pushable ? 'SWIM TO PUSH' :
-        this.nearby.type === 'polarity' ? 'E  CHANGE POLARITY' : 'E  INTERACT';
+      const prompt = this.nearby.acousticMemoryConsole
+        ? (this.acousticMemoryRecords.length
+          ? `E  REPLAY ECHO MEMORY · ${this.acousticMemoryRecords.length}/${this.acousticMemoryConfig.maxPulses ?? 4}`
+          : 'Q  RECORD SONAR · E  REPLAY MEMORY')
+        : this.nearby.pushable ? 'SWIM TO PUSH'
+          : this.nearby.type === 'polarity' ? 'E  CHANGE POLARITY' : 'E  INTERACT';
       ctx.fillText(prompt, position.x, position.y - 52); ctx.restore();
     }
   }
