@@ -20,7 +20,7 @@ The Python build currently supports **playable levels 1–17 across six named wo
 | F10 | Kelp Forest — Dive 1 (Tangled Forest) | Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate |
 | F11 | Kelp Forest — Dive 2 (Spore Gardens) | Ring the three spore bells in order, align the crosswind fan, fold the mooncap frond and wake the central bloom with the spore sprite |
 | F12 | Kelp Forest — Dive 3 (Kelp Cathedral) | Align the tide beam, restore three root pillars in order, seat the seed stone and defeat Kelp Guardian |
-| F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |\n| F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |
+| F17 | Hadal Depths — Dive 2 (Black Smoker Fields) | Reveal the smoker receiver, route the pressure pulse through the basalt core and stabilize both baffles |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -152,7 +152,11 @@ Restore the low, vault and crown aurora beacons in order. Align the prism wheel 
 
 Open the north station valve, then interact with the pressure-reactive core to carry it from its authored starting stop into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port currently models the core as an authored stop-to-stop interaction; continuous pressure-emitter impulses and full basin buoyancy are not yet simulated.
 
-### Level 17 — Hadal Depths: Black Smoker Fields\n\nUse **Q** near the western sponge garden to reveal and activate the hidden smoker receiver. Turn the western basalt baffle to orientation 2, then open the burst valve. The pressure emitter sends a timed +X pulse through the smoker lane; interact with the core to seat it immediately, or let the pulse carry it to the cradle. The smoker plume cycles every 4.2 seconds (1.8 seconds surging), so watch the hot plume and the valve-driven cooling flow. Once the core is seated, align the eastern baffle to orientation 3 and activate the regulator.\n\n## Run tests
+### Level 17 — Hadal Depths: Black Smoker Fields
+
+Use **Q** near the western sponge garden to reveal and activate the hidden smoker receiver. Turn the western basalt baffle to orientation 2, then open the burst valve. The pressure emitter sends a timed +X pulse through the smoker lane; interact with the core to seat it immediately, or let the pulse carry it to the cradle. The smoker plume cycles every 4.2 seconds (1.8 seconds surging), so watch the hot plume and the valve-driven cooling flow. Once the core is seated, align the eastern baffle to orientation 3 and activate the regulator.
+
+## Run tests
 
 From this directory:
 
