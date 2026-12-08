@@ -13,7 +13,7 @@
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
-- [x] Authored static geometry and collectible/checkpoint/badge metadata for Coral Coast Dives 1–3, Sunken Ruins Dives 1–3, and Deep Sea Trench Dives 1–3.
+- [x] Authored static geometry and collectible/checkpoint/badge metadata for Coral Coast Dives 1–3, Sunken Ruins Dives 1–3, Deep Sea Trench Dives 1–3, and Kelp Forest Dives 1–2.
 - [x] Original Orca, Raccoon, Octopus and Fox classic SVG sprite sheets; correct animation-row mapping, lazy loading, frame scaling/caching and facing flips.
 - [x] Number-key character selection (1–4); player renderer does not substitute a procedural blob when source art fails; it displays an asset error.
 - [x] All 15 original regular-enemy SVG sheets copied unchanged; shared four-column frame loader with per-enemy idle/move/telegraph/attack/hurt state selection.
@@ -52,7 +52,7 @@
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
 - [ ] Primordial Convergence finale and combined multi-phase rules.
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
-- [ ] Remaining advanced puzzle/environment runtimes: bioluminescence, pressure domes, breath survival, gravity systems, companion systems, shades, Tide Trials and other systems. Level 7 acoustic memory is only partially ported: material-return capture is simplified and no synthesized replay audio or co-op pulse attribution exists.
+- [ ] Remaining advanced puzzle/environment runtimes: bioluminescence, pressure domes, breath survival, gravity systems, additional companion systems, shades, Tide Trials and other systems. Level 7 acoustic memory is only partially ported: material-return capture is simplified and no synthesized replay audio or co-op pulse attribution exists.
 - [ ] Full character palette variants, profile customization and character-specific victory effects.
 - [ ] Local co-op with two players.
 - [ ] Complete score/progression/unlock manager and campaign completion persistence.
