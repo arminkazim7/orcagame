@@ -3,15 +3,15 @@
 - Branch: `feature/pygame-port`.
 - Scope: Coral Coast Dive 3 puzzle, Coral Warden campaign encounter, guardian sprite assets and timed sonar weak-point.
 - Source files changed:
-  - `pygame_port/orca_game/puzzle.py`: Level 3 four-heart puzzle, sonar reveal and timed guardian vulnerability.
-  - `pygame_port/orca_game/bosses.py`: seven campaign guardian definitions, phase health, five attack families, projectile damage and defeat lifecycle.
-  - `pygame_port/orca_game/boss_sprites.py`: lazy loader and state-local animation timing for guardian sprites; manifest includes seven main bosses, seven empowered Echo guardians and Convergence.
-  - `pygame_port/orca_game/game.py`: Level 3 puzzle, Coral Warden spawn, damage gating, defeat/exit progression.
-  - `pygame_port/orca_game/renderer.py`: original guardian sprite, health/phase bar, shielded/exposed HUD message and boss projectile drawing.
-  - `pygame_port/orca_game/app.py`: F3 starts Coral Coast Dive 3.
-  - Original boss sheets in `pygame_port/assets/bosses/`: 7 campaign bosses + 7 Echo bosses + Primordial Convergence.
-  - Level 3 and boss regression tests under `pygame_port/tests/`.
-  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`.
+  - `ports/pygame/orca_game/puzzle.py`: Level 3 four-heart puzzle, sonar reveal and timed guardian vulnerability.
+  - `ports/pygame/orca_game/bosses.py`: seven campaign guardian definitions, phase health, five attack families, projectile damage and defeat lifecycle.
+  - `ports/pygame/orca_game/boss_sprites.py`: lazy loader and state-local animation timing for guardian sprites; manifest includes seven main bosses, seven empowered Echo guardians and Convergence.
+  - `ports/pygame/orca_game/game.py`: Level 3 puzzle, Coral Warden spawn, damage gating, defeat/exit progression.
+  - `ports/pygame/orca_game/renderer.py`: original guardian sprite, health/phase bar, shielded/exposed HUD message and boss projectile drawing.
+  - `ports/pygame/orca_game/app.py`: F3 starts Coral Coast Dive 3.
+  - Original boss sheets in `ports/pygame/assets/bosses/`: 7 campaign bosses + 7 Echo bosses + Primordial Convergence.
+  - Level 3 and boss regression tests under `ports/pygame/tests/`.
+  - `ports/pygame/README.md`, `ports/pygame/MIGRATION_STATUS.md`, root `README.md`.
 - Source behaviour retained:
   - Level 3 devices/coordinates: Tide Heart (820,260), Glow Heart (2250,390), hidden Deep Echo Shell (3200,340), Root Heart (3650,265); hidden shell requires the Tide and Glow Hearts; Root Heart requires the shell.
   - Sonar radius 800; after puzzle completion a sonar pulse opens the Coral Warden core for 2200 ms.
@@ -25,7 +25,7 @@
 - Not implemented:
   - Only Coral Warden is attached to a playable stage.
   - The other six campaign guardians' stage integration, seven Echo boss rule engines, Convergence multi-phase finale, other 18 campaign levels, co-op, save/load, full UI/audio remain.
-- Run locally from `pygame_port/`:
+- Run locally from `ports/pygame/`:
   - `py -m pip install -e ".[test,web]"`
   - `py -m pytest`
   - `py main.py` (F3 starts Dive 3)
