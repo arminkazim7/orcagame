@@ -36,7 +36,7 @@ def test_pressure_core_is_moved_by_authored_warning_and_pressure_impulse():
     puzzle.interact(at(1000, 340))
     assert puzzle.states["north-pressure-core"] == 0
     assert puzzle.core.x == 1000
-    assert "pressure-reactive" in puzzle.interact(at(1000, 340)).lower()
+    assert "open the north station valve" in puzzle.interact(at(1000, 340)).lower()
 
     puzzle.interact(at(700, 340))
     assert puzzle.pressure_warning_seconds > 0
