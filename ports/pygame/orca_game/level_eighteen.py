@@ -124,6 +124,9 @@ class PressureDepthSystem:
                     self.damage_cooldown = 0.0
                 elif self.grace_remaining > 0:
                     self.grace_remaining = max(0.0, self.grace_remaining - dt)
+                    if self.grace_remaining == 0:
+                        self.damage_cooldown = PRESSURE_DAMAGE_INTERVAL_SECONDS
+                        damage = True
                 else:
                     self.damage_cooldown -= dt
                     if self.damage_cooldown <= 0:
