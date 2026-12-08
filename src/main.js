@@ -86,6 +86,16 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
       const pan = Math.max(-1, Math.min(1, offset / safeRange));
       if (state.settings.soundRadarEnabled !== false) audio.playSonarPing({ pan, intensity, delay: Math.min(0.42, Math.abs(offset) / safeRange * 0.12) });
     });
+    bus.on('puzzle.acousticMemoryPlaybackStarted', () => audio.playSound('callResponse'));
+    bus.on('puzzle.acousticMemoryPulseReplayed', ({ playerIndex = 0, originX = player.x, range = 680, echoCount = 0 } = {}) => {
+      if (state.settings.soundRadarEnabled === false) return;
+      const sourcePlayer = playerIndex === 1 ? (coop?.player ?? player) : player;
+      const safeRange = Number.isFinite(range) && range > 0 ? range : 680;
+      const offset = originX - (sourcePlayer.x + sourcePlayer.width / 2);
+      const pan = Math.max(-1, Math.min(1, offset / safeRange));
+      audio.playSonarPing({ pan, intensity: echoCount > 0 ? 0.68 : 0.22 });
+    });
+    bus.on('puzzle.acousticMemorySolved', () => audio.playSound('powerUp'));
     bus.on('puzzle.seedshotHit', () => audio.playSound('seedshotGrow'));
     bus.on('puzzle.seedshotExpired', () => audio.playSound('seedshotRetract'));
     bus.on('enemy.defeated', () => audio.playSound('enemyDefeat'));
