@@ -12,7 +12,7 @@ orca-adventure/
 │   ├── INTERFACES.md                   # Shared technical contracts
 │   ├── INTEGRATION_STATUS.md            # Integrated feature status
 │   └── handoffs/                        # Resumable feature/specialist handoffs
-├── agents/                              # Historical specialist work briefs
+│   └── agents/                          # Specialist role briefs and level-design instructions
 ├── docs/
 │   ├── *_API.md                         # Module/API documentation
 │   └── level-design/                    # Level and mechanic design notes
