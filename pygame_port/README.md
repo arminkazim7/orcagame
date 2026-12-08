@@ -4,16 +4,16 @@ This directory contains a separate Python implementation of Orca Adventure. The 
 
 ## Current migration slice
 
-The first slice provides a runnable swimming practice area with:
+The first slice provides a runnable Python scene using the authored geometry for Coral Coast — Dive 1 with:
 
 - A Pygame / pygame-ce application loop.
 - The existing game's buoyant swimming model: horizontal and vertical acceleration, water drag, current-alignment speed bonus, and bounded physics steps.
 - One-way and solid platform collision.
-- A lead camera using the existing 960 × 540 logical view and 24,000-unit world width.
-- Basic procedural orca artwork and an underwater practice scene.
+- A lead camera using the existing 960 × 540 logical view and the authored 4,800-unit campaign level width.
+- Basic procedural orca artwork, level-one terrain, hazard/decor placement and collectible markers.
 - Headless unit tests for input mapping, movement, collision and camera behaviour.
 
-**This is not yet a full game port.** The 21 authored campaign levels, enemies, bosses, puzzle systems, co-op, progression, saves, full character animation, menus and synthesized audio have not yet been migrated. The practice area is test content, not a replacement for campaign level 1.
+**This is not yet a full game port.** The 21 authored campaign levels, enemies, bosses, puzzle systems, co-op, progression, saves, full character animation, menus and synthesized audio have not yet been migrated. Only level-one static layout data is migrated; combat, pickups, hazards, exits and puzzle interactions are not yet wired into gameplay.
 
 ## Requirements
 
