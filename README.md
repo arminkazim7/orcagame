@@ -31,6 +31,8 @@ Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo
 
 ## Controls
 
+Player 1 uses the first column in solo play and Player 2 uses the second column in local co-op.
+
 | Action | Player 1 / solo | Player 2 (co-op) |
 |---|---|---|
 | Move left / right | A / D | ← / → |
@@ -41,11 +43,14 @@ Open [http://localhost:8000/demo/orca-adventure.html](http://localhost:8000/demo
 | Low-pulse call | V | Numpad + |
 | Contact call | B | Numpad − |
 
-Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. The same interaction action is used for switches, rune anchors and other marked devices. Whistle emits an expanding double ring; low pulse emits a single, heavier ring and briefly nudges nearby small fish away without harming them; contact call emits a dotted ring. In co-op, a nearby partner answers a contact call, while nearby companions rally to follow the caller. In Level 2, after waking the blue anemone, whistle near the optional garden crystal to make it resonate. Later, when the glowfish school is nearby, stand beside the optional creature plate and whistle to lure the school onto it; the latched plate opens a hidden grotto gate. The on-screen touch controls include **WHISTLE**, **LOW PULSE** and **CONTACT CALL**.
+Use the in-game **Interact** prompt when a puzzle device or mechanism can be activated. This interaction is used for switches, rune anchors and other marked devices.
 
-### Adaptive music
+Orca Voice calls have distinct visual cues and effects:
+- **Whistle** emits an expanding double ring. In Anemone Gardens, use it near the optional garden crystal to make it resonate, or near the glowfish school to lure the school onto the optional creature plate and open a hidden grotto gate.
+- **Low pulse** emits a single, heavier ring and briefly nudges nearby small fish away without harming them.
+- **Contact call** emits a dotted ring, rallies nearby companions to follow the caller and receives a response from a nearby co-op partner.
 
-Every campaign level and Echo Trial builds a distinct musical phrase as required puzzle devices are solved. Each solved device adds its synthesized note to the current track; completing the puzzle resolves the phrase with a short cadence. The HUD shows non-colour progress pips, including when music is muted. Echo Trials use their own remixed motifs; the final Convergence keeps its separate finale music.
+On-screen touch controls are available for Player 1 and include **WHISTLE**, **LOW PULSE** and **CONTACT CALL**.
 
 ### Two-player co-op
 
@@ -55,11 +60,6 @@ Choose **Players: 2 (co-op)** on the main menu to play with a friend on one keyb
 - The camera follows the leader and keeps the other player on screen. If a player falls into the void, the team loses one life and that player rejoins their partner. Losing all lives sends both players back to the checkpoint.
 - Enemies and bosses target the nearest player. Either player can reach the exit to finish a level, after its boss has been defeated where applicable.
 - Co-op is a session setting. Saves store the main player's progress; loading a save places Player 2 beside Player 1. On-screen touch buttons control Player 1.
-
-
-### Orca Voice
-
-Use **C** for WHISTLE, **V** for LOW PULSE and **B** for CONTACT CALL (Player 2: Numpad *, + and −). Whistle attracts the glowfish school in Anemone Gardens for a short time; low pulse briefly nudges nearby small fish away without damaging them; contact calls rally nearby companions and receive a partner response in co-op. Two-player harmony gates use two different calls inside a short timing window, with a separate optional fallback for solo play.
 
 ## Campaign and level guide
 
@@ -147,7 +147,7 @@ Each Echo Trial has one dedicated rune anchor and one marked puzzle object. Inte
 
 **Tips:** A dormant anchor is off; cycle it until its displayed + or − matches the stage requirement. If the target does not move, complete the prerequisite and check the polarity. Pressure King's timed pressure pulse is a separate hazard, not a replacement for the gravity anchor.
 
-Each echo stage has an original synthesized music remix and a dedicated layered backdrop inspired by its matching realm. The echo fights attack more frequently as their health drops. Bonus completion is tracked separately from the main 21-level campaign, cleared echoes remain replayable, and bonus stages do not award duplicate campaign badges.
+Each echo stage has a dedicated layered backdrop inspired by its matching realm. The echo fights attack more frequently as their health drops. Bonus completion is tracked separately from the main 21-level campaign, cleared echoes remain replayable, and bonus stages do not award duplicate campaign badges.
 
 ### Ultimate finale — The Convergence
 
