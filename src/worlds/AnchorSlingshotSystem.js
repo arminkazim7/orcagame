@@ -54,8 +54,10 @@ export class AnchorSlingshotSystem {
         }
         state.elapsedMs += frameMs;
         if (!isInteractHeld(slot.input) || state.elapsedMs >= (anchor.maxHoldMs ?? 2600)) {
-          const liveFlowX = Number.isFinite(player.currentFlowX) ? player.currentFlowX : 0;
-          const liveFlowY = Number.isFinite(player.currentFlowY) ? player.currentFlowY : 0;
+          const liveFlowX = Number.isFinite(player.currentVectorX) ? player.currentVectorX
+            : (Number.isFinite(player.currentFlowX) ? player.currentFlowX : 0);
+          const liveFlowY = Number.isFinite(player.currentVectorY) ? player.currentVectorY
+            : (Number.isFinite(player.currentFlowY) ? player.currentFlowY : 0);
           const flowX = Math.hypot(liveFlowX, liveFlowY) >= 1 ? liveFlowX : anchor.flowX;
           const flowY = Math.hypot(liveFlowX, liveFlowY) >= 1 ? liveFlowY : anchor.flowY;
           const length = Math.hypot(flowX, flowY) || 1;
