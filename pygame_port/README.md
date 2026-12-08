@@ -4,28 +4,23 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The Python build has three interactive stages from the authored campaign plus the first Sunken Ruins stage. It includes:
+The Python build has **three playable Coral Coast stages**. It is an incremental port, not yet a full replacement.
 
-- A Pygame CE application loop with a Pygbag-compatible asynchronous frame loop.
-- The four original playable-character SVG sprite sheets: Orca, Raccoon, Octopus and Fox. The sheets' original idle, movement, attack and hurt rows are used.
-- Character switching using keys **1–4**, with the selected character shown in the HUD.
-- All 15 original enemy SVG sprite sheets on the source 4-column × 5-row template, with a shared state-aware loader for idle, move, telegraph, attack and hurt.
-- The source game's buoyant swimming model, water drag, current alignment and fixed 1/60-second simulation steps.
-- Static authored geometry for Coral Coast — Dives 1, 2 and 3, including platforms, hazards, decorations, spawn points, pickups, derived checkpoints/badges and Level 3's coral-warden arena ID.
-- **Dive 1:** four original reef walkers, six required coral devices, the bubble-vent seal, currents, optional seedshot shelf, seedshots, pickups, power-ups, hazard damage, lives, checkpoint recovery and an exit gated by the puzzle.
-- **Dive 2:** four original reef flyers, the ordered blue/crosscurrent/hollow anemone sequence, the movable pearl shell with its two stops, the pressure plate, lantern unlock and the authored current field.
-- **Dive 3:** the three reef hearts, sonar reveal for the hidden echo shell, restored current field, original Coral Warden boss sprite and full guardian encounter.
-- **Sunken Ruins — Dive 1:** authored temple layout, original enemy sheets, magnetic iron relic/cradle, three optical mirror paths, three required receivers, optional sentinel deflector/sensor, movable shield and harmful statue-eye light beam.
+- **Actual character art:** Orca, Raccoon, Octopus and Fox use their original classic SVG sprite sheets and animation rows. Press **1–4** to switch characters. The active player renderer does not draw a procedural blob as a substitute.
+- **Regular enemies:** all 15 original enemy SVG sheets are packaged. The shared renderer selects their idle, move, telegraph, attack and hurt rows. Initial movement/attack implementations are present for all 15 types, but still need full source-parity verification.
+- **Boss art:** all seven original main-campaign guardian sprite sheets are packaged. The common boss renderer uses the original six animation rows. The other six campaign guardians have combat definitions/patterns, but only Coral Warden is currently attached to a playable campaign stage.
+- **Core engine:** Pygame CE runtime, Pygbag-compatible async game loop, source buoyant swimming physics, water drag, current alignment, solid/one-way collision, 60 Hz simulation substeps and camera follow.
+- **Dive 1 — The Living Reef:** four reef walkers, six required coral devices, bubble-vent seal, currents, optional seedshot shelf, seedshots, power-ups, hazards, lives, checkpoint recovery and puzzle-gated exit.
+- **Dive 2 — Anemone Gardens:** four reef flyers, the required anemone sequence, two-stop pearl-shell route, pressure plate, lantern unlock and current field. The shell movement is currently a simplified two-step E interaction rather than full physical pushable-object simulation.
+- **Dive 3 — Heart of the Reef:** four required hearts, sonar reveal of the hidden echo shell, current field and the Coral Warden arena. After restoring all four hearts, pulse **Q** to expose the guardian's core for 2.2 seconds. Seedshots cannot damage the guardian while it is shielded. Defeating Coral Warden unlocks the exit after its defeat animation.
 
-Character and enemy artwork is loaded from the original project SVG sprite sheets. The characters and the two active enemy types do not use procedural blob substitutes. If an SVG fails to rasterize, the renderer displays an explicit asset-load warning rather than drawing replacement artwork.
+All character, enemy and main-guardian art is loaded from the original project SVG sprite sheets. If a sheet fails to rasterize, the renderer displays an explicit asset-load warning rather than drawing a generic replacement.
 
 ## What is not ported yet
 
-This remains an early migration, not a feature-complete game. The remaining 18 campaign levels, the other 13 enemy types' movement and special attacks, six remaining regular levels in World 2, the other worlds and Echo stages, the Convergence finale, co-op, full character profile/palette customization, advanced puzzle/environment runtimes, campaign progression and unlock persistence, validated save/load, full menus/HUD, synthesized music and the other audio systems are still outstanding.
+The remaining 18 campaign levels, all seven Echo guardian rule sets, the Convergence finale, the full optional routes in Level 2, many advanced environmental/puzzle systems, local co-op, full progression/unlocks, validated save/load, full menus, palette customization and audio are still outstanding. The other six campaign guardians have source-based definitions and attack families in the shared Python boss system, but are not yet wired to their respective campaign levels.
 
-Level 2's optional whistle-resonance crystal, glowfish-school cooperation route and harmony duet/cache are not yet implemented. Its required six-part route is implemented as a simplified Pygame interaction, with the shell moved in two E-key steps instead of the full physical pushable-object simulation. The remaining enemy sheets are packaged and the renderer can select their animation rows, but those 13 enemy AI/attack behaviours are not yet ported.
-
-The browser build and sprite rendering still need to be tested in a real desktop Pygame installation and through Pygbag/WebAssembly.
+The enemy AI and boss attack implementations have not yet been run through the committed pytest suite or compared in real gameplay against the JavaScript game. Treat them as implemented migration work that is awaiting verification, not as release-accepted behaviour.
 
 ## Requirements
 
@@ -40,7 +35,7 @@ Install from this directory:
 py -m pip install -e ".[test,web]"
 ~~~
 
-You do not need Node.js or npm for the Python test suite.
+Node.js and npm are not required for the Python test suite.
 
 ## Run on desktop
 
@@ -55,11 +50,13 @@ Controls:
 | Swim left / right | A / D or ← / → |
 | Swim upward | W, Space or ↑ |
 | Swim downward | S or ↓ |
-| Interact with coral devices | E |
+| Interact with puzzle devices | E |
+| Pulse sonar / expose Coral Warden core | Q |
 | Fire seedshots | F or X |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
 | Start Coral Coast — Dive 1 | F1 |
 | Start Coral Coast — Dive 2 | F2 |
+| Start Coral Coast — Dive 3 | F3 |
 | Quit | Esc |
 
 ### Dive 1 — The Living Reef
@@ -70,17 +67,9 @@ Awaken the outer coral bud first. Use E near the nearby coral devices to activat
 
 Activate the three anemones in order: blue basin, crosscurrent, then hollow. Near the pearl shell, press E twice to move it through its two stops and seat it on the pressure plate. Then light the garden lantern with E. Seedshots and stomps defeat the four reef flyers.
 
-
-
 ### Dive 3 — Heart of the Reef
 
-Restore the Tide Heart and Glow Heart, then use **Q** to reveal the hidden echo shell. Activate the shell and the Root Heart to open the route to the Coral Warden. The guardian has a dedicated original sprite sheet and its own attack pattern.
-
-### Sunken Ruins — Dive 1: Forgotten Entrance
-
-Activate the forecourt magnetic coil with **E**, then approach the iron relic and press **E** to seat it in the cradle. Rotate the forecourt mirror once, the gallery mirror three times, and the guardian mirror twice. The three lantern beams must reach their matching receivers before the vault exit opens.
-
-The red vertical statue-eye beam is harmful. The optional iron shield can be moved with **E** to expose the beam; the optional sentry deflector can also be aligned to its sensor.
+Restore the Tide Heart and Glow Heart. Pulse Q to find the hidden echo shell, restore it, then restore the Root Heart. When all four hearts are active, enter the guardian arena. Coral Warden is shielded until a sonar pulse exposes its core; fire seedshots during the 2.2-second exposure window. The exit remains locked until the guardian's defeat animation has finished.
 
 ## Run tests
 
@@ -90,11 +79,11 @@ From this directory:
 py -m pytest
 ~~~
 
-The tests cover pure simulation, level data, puzzle logic, encounters and asset-sheet structure without opening a Pygame window. Actual SVG rasterization, desktop display and gameplay still need a real Pygame run.
+The tests cover pure simulation, authored geometry, puzzle logic, encounters and asset-sheet structure. The committed suite includes headless SDL tests that rasterize selected original SVG sprite sheets. Actual desktop display, full stage playtesting and browser acceptance remain separate verification steps.
 
 ## Build and run in a browser
 
-Pygbag packages pygame-ce games for modern browsers using WebAssembly. Its instructions require an asynchronous main() game loop and an await asyncio.sleep(0) yield inside each frame; both are implemented in orca_game/app.py.
+Pygbag packages pygame-ce games for modern browsers using WebAssembly. Its instructions require an asynchronous `main()` game loop and an `await asyncio.sleep(0)` yield inside each frame; both are implemented in `orca_game/app.py`.
 
 From this directory:
 
@@ -102,7 +91,7 @@ From this directory:
 py -m pygbag .
 ~~~
 
-Open the local address reported by Pygbag (normally http://localhost:8000). Pygbag requires every asset to live inside the game project; all four character sheets and the original enemy sheets are under pygame_port/assets/. The first browser run may need to download the WebAssembly runtime.
+Open the local address reported by Pygbag (normally `http://localhost:8000`). All source sprite sheets used by this Python port are stored under `pygame_port/assets/`; no remote runtime asset requests are used. The first browser run may need to download the WebAssembly runtime.
 
 References:
 - [Pygbag quick start and asset requirements](https://pygame-web.github.io/wiki/pygbag/)
