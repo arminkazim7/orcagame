@@ -53,7 +53,7 @@ export function createLevel(levelNumber) {
   const layout = usesPuzzleLayout ? structuredClone(authored) : expandAuthoredLayout(authored);
   const levelWidth = usesPuzzleLayout ? AUTHORED_SEGMENT_WIDTH : GAME_CONFIG.physics.worldWidth;
   // Campaign routes are swim-through spaces: retain only the authored bottom terrain.
-  const platforms = layout.platforms.filter(platform => !platform.oneWay);
+  const platforms = layout.platforms.filter(platform => platform && !platform.oneWay);
   const { hazards, decorations, pickups } = layout;
   const nearestFloor = authoredX => platforms.reduce((best, platform) => {
     const x = Math.max(platform.x + 12, Math.min(platform.x + platform.w - 42, authoredX));
