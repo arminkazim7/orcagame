@@ -120,3 +120,26 @@ test('Orca physics holds an attached player stationary until the anchor is relea
   assert.equal(player.vy, 0);
   assert.equal(player.animationState, 'idle');
 });
+
+
+test('resetting or recovering a player clears a stale hold without launching them', () => {
+  const player = { x: 45, y: 30, width: 30, height: 20, vx: 0, vy: 0, facing: 1 };
+  const input = { interact: true, isDown(key) { return key === 'interact' && this.interact; } };
+  const h = harness({
+    id: 'anchor-recovery',
+    anchors: [{ id: 'root-grip', x: 60, y: 40, radius: 70, launchSpeed: 240 }],
+    currents: [{ x: 0, y: 0, w: 200, h: 100, vx: 120, vy: 0 }],
+    devices: [], required: []
+  }, [{ index: 0, player, input }]);
+
+  h.tick();
+  assert.equal(player.kelpAnchorId, 'root-grip');
+  player.kelpAnchorId = null;
+  player.x = 400;
+  input.interact = false;
+  h.tick();
+
+  assert.equal(h.puzzles.kelpAnchorHolds.size, 0);
+  assert.equal(player.vx, 0);
+  assert.equal(h.events.some(event => event.name === 'player.kelpAnchorReleased'), false);
+});
