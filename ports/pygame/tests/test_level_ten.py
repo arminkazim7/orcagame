@@ -69,6 +69,18 @@ def test_kelp_sprite_cycles_follow_wait_assist_and_opens_heart_root():
     assert puzzle.progress == (4, 4)
 
 
+def test_heart_root_can_be_interacted_with_when_companion_is_out_of_range():
+    puzzle = LevelTenPuzzle()
+    puzzle.states.update({
+        "seedling-bud": True, "kelp-fan": 1, "side-root-switch": True,
+    })
+    puzzle.sequence_progress = 2
+    player = at(3910, 340)
+
+    assert puzzle.interact(player) == "The heart root gate opens. All three root gates are open."
+    assert puzzle.completed is True
+
+
 def test_kelp_fan_gate_and_side_root_field_grow_and_entangle():
     puzzle = LevelTenPuzzle()
     assert puzzle.fields["fan-root-gate"] == pytest.approx(1.0)
