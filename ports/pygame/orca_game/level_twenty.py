@@ -109,7 +109,7 @@ class LevelTwentyPuzzle:
             self.last_hint = "Swim closer to a World Tree device."
             return self.last_hint
         key = device.id
-        elif key == "root-current-valve":
+        if key == "root-current-valve":
             self.states[key] = not self.states[key]
             self.last_hint = "World Tree current opened." if self.states[key] else "World Tree current closed."
         elif key in ("yggdrasil-gravity-anchor", "yggdrasil-repel-anchor"):
