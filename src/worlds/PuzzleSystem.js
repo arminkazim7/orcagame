@@ -3151,6 +3151,7 @@ export class PuzzleSystem {
     this.acousticMemoryRecords.length = 0;
     this.acousticMemoryPlayback = null;
     this.acousticMemoryWaves.length = 0;
+    this.echoTraces = this.echoTraces.filter(trace => trace.memoryReplay !== true);
     this.states = new Map(this.devices.map(item => [item.id,
       Object.hasOwn(snapshot.states, item.id) ? snapshot.states[item.id] : defaultDeviceState(item)
     ]));
