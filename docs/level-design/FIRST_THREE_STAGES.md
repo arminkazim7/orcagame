@@ -208,7 +208,7 @@
 
 **Recovery/readability:** Sonar is unlimited or has a very generous recharge. Revealed geometry remains outlined briefly; receiver activation is persistent.
 
-**Runtime dependencies:** Existing sonar input/reveal layer plus acoustic surface profiles, bounded echo traces, resonant relay state and linked receivers. Optional Level 7 acoustic memory reuses surface traces, with transient bounded recording and visual-only playback; focused tests are authored, execution and browser acceptance remain pending.
+**Runtime dependencies:** Existing sonar input/reveal layer plus acoustic surface profiles, bounded echo traces, resonant relay state and linked receivers. Optional Level 7 acoustic memory reuses surface traces, with transient bounded recording, visual playback and synthesized panned echo pings; focused tests are authored, execution and browser acceptance remain pending.
 
 ### Level 8 — Vent Labyrinth
 **Role:** Combine sound/perception with current manipulation and object routing.
