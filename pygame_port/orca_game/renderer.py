@@ -58,6 +58,7 @@ class Renderer:
         self._draw_decorations(screen, game)
         self._draw_platforms(screen, game)
         self._draw_hazards(screen, game)
+        self._draw_currents(screen, game)
         self._draw_light_beams(screen, game)
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
@@ -182,6 +183,41 @@ class Renderer:
                     bubble_x = left + round(hazard.width * (0.25 + 0.25 * index))
                     pygame.draw.circle(screen, (170, 239, 224), (bubble_x, top + 8 - index * 5), 4, width=1)
 
+    def _draw_currents(self, screen: pygame.Surface, game: Game) -> None:
+        """Show active water-current corridors without obscuring the level art."""
+        puzzle = game.puzzle
+        regions = []
+        if hasattr(puzzle, "states") and "reservoir-gate" in puzzle.states:
+            regions = [
+                (puzzle.states["reservoir-gate"], 1050, 285, 760, 170, 1),
+                (puzzle.states["west-current-gate"], 1950, 285, 760, 170, -1),
+                (puzzle.states["east-waterwheel-gate"], 2850, 285, 720, 170, 1),
+                (puzzle.states["east-waterwheel-gate"], 4000, 280, 280, 175, 1),
+            ]
+        elif hasattr(puzzle, "states") and "shell-plate" in puzzle.states and puzzle.states["shell-plate"]:
+            regions = [(3140, 330, 330, 140, 1)]
+        for region in regions:
+            if len(region) == 6:
+                active, x, y, width, height, direction = region
+                if not active:
+                    continue
+            else:
+                x, y, width, height, direction = region
+            sx, sy = game.camera.world_to_screen(x, y)
+            bounds = pygame.Rect(round(sx), round(sy), round(width), round(height))
+            if bounds.right < 0 or bounds.left > self.width or bounds.bottom < 0 or bounds.top > self.height:
+                continue
+            overlay = pygame.Surface((max(1, bounds.width), max(1, bounds.height)), pygame.SRCALPHA)
+            overlay.fill((95, 220, 220, 18))
+            screen.blit(overlay, bounds.topleft)
+            centre_y = bounds.centery
+            for index in range(5):
+                arrow_x = bounds.left + 35 + index * max(1, (bounds.width - 70) // 4)
+                tip_x = arrow_x + direction * 13
+                pygame.draw.line(screen, (151, 238, 225), (arrow_x - direction * 9, centre_y), (tip_x, centre_y), 2)
+                pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y - 6), 2)
+                pygame.draw.line(screen, (151, 238, 225), (tip_x, centre_y), (tip_x - direction * 7, centre_y + 6), 2)
+
     def _draw_light_beams(self, screen: pygame.Surface, game: Game) -> None:
         """Draw the current optical paths, including the harmful red sentinel ray."""
         for beam in getattr(game.puzzle, "beam_segments", ()):
@@ -272,7 +308,54 @@ class Renderer:
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            if device.id == "forecourt-iron-relic":
+            if device.id in ("reservoir-gate", "west-current-gate", "east-waterwheel-gate"):
+                gate = pygame.Rect(round(x - 25), round(y - 30), 50, 60)
+                pygame.draw.rect(screen, (23, 45, 59), gate.inflate(12, 8), border_radius=5)
+                pygame.draw.rect(screen, (151, 170, 174), gate, width=3, border_radius=4)
+                gate_open = bool(active)
+                for slat in range(4):
+                    slat_x = gate.left + 8 + slat * 11
+                    if gate_open:
+                        pygame.draw.line(screen, (128, 222, 194), (slat_x, gate.top + 5), (slat_x + 4, gate.top + 14), 3)
+                    else:
+                        pygame.draw.line(screen, (205, 190, 155), (slat_x, gate.top + 5), (slat_x, gate.bottom - 5), 4)
+                pygame.draw.circle(screen, (126, 238, 201) if gate_open else (206, 164, 113), gate.midbottom, 5)
+            elif device.id == "archive-polarity-control":
+                coil = (round(x), round(y))
+                polarity = int(active)
+                coil_colour = ((151, 181, 190), (111, 220, 255), (255, 180, 111))[polarity]
+                pygame.draw.circle(screen, (18, 49, 66), coil, 28)
+                pygame.draw.circle(screen, coil_colour, coil, 22, width=4)
+                pygame.draw.circle(screen, coil_colour, coil, 13, width=2)
+                symbol = ("○", "+", "−")[polarity]
+                label = self.font.render(symbol, True, (245, 251, 237))
+                screen.blit(label, (coil[0] - label.get_width() // 2, coil[1] - label.get_height() // 2))
+            elif device.id == "archive-iron-relic":
+                relic = pygame.Rect(round(x - 26), round(y - 19), 52, 38)
+                pygame.draw.rect(screen, (29, 49, 64), relic.inflate(10, 8), border_radius=6)
+                pygame.draw.rect(screen, (139, 158, 171), relic, border_radius=4)
+                pygame.draw.rect(screen, (222, 232, 224), relic, width=2, border_radius=4)
+                pygame.draw.rect(screen, (65, 87, 100), relic.inflate(-16, -14), border_radius=2)
+                pygame.draw.circle(screen, (239, 209, 157), relic.center, 4)
+            elif device.id == "archive-weight":
+                block = pygame.Rect(round(x - 24), round(y - 19), 48, 38)
+                pygame.draw.rect(screen, (38, 48, 56), block.inflate(8, 8), border_radius=4)
+                pygame.draw.polygon(screen, (135, 145, 147), [
+                    (block.left + 4, block.top + 4),
+                    (block.right - 5, block.top),
+                    (block.right, block.bottom - 6),
+                    (block.left + 7, block.bottom),
+                ])
+                pygame.draw.rect(screen, (195, 205, 198), block, width=2, border_radius=3)
+                for mark in (-10, 0, 10):
+                    pygame.draw.line(screen, (85, 100, 103), (round(x + mark), block.top + 7), (round(x + mark + 3), block.bottom - 7), 2)
+            elif device.id in ("archive-magnetic-cradle", "archive-cradle"):
+                plate = pygame.Rect(round(x - 32), round(y - 15), 64, 30)
+                pygame.draw.rect(screen, (26, 51, 65), plate.inflate(8, 8), border_radius=6)
+                pygame.draw.rect(screen, (161, 185, 183), plate, width=3, border_radius=5)
+                pygame.draw.arc(screen, (229, 204, 151), plate.inflate(-8, -5), math.pi, math.tau, 3)
+                pygame.draw.line(screen, (229, 204, 151), (plate.left + 8, plate.centery), (plate.right - 8, plate.centery), 2)
+            elif device.id == "forecourt-iron-relic":
                 relic = pygame.Rect(round(x - 26), round(y - 19), 52, 38)
                 pygame.draw.rect(screen, (37, 54, 65), relic.inflate(10, 8), border_radius=7)
                 pygame.draw.rect(screen, (144, 163, 173), relic, border_radius=5)
