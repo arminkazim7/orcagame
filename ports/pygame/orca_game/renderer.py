@@ -68,6 +68,7 @@ class Renderer:
         self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
+        self._draw_level_ten_living_systems(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -417,6 +418,10 @@ class Renderer:
             "echo-anchor": (190, 174, 255),
             "current-anchor": (104, 221, 235),
             "light-anchor": (255, 224, 153),
+            "seedling-bud": (159, 231, 160),
+            "kelp-fan": (119, 214, 154),
+            "side-root-switch": (188, 224, 145),
+            "heart-root-gate": (232, 199, 128),
         }
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
@@ -592,6 +597,23 @@ class Renderer:
                 for rib in (-12, 0, 12):
                     pygame.draw.line(screen, (142, 106, 92), (round(x + rib * 0.65), round(y - 10)), (round(x + rib), round(y + 9)), 2)
                 pygame.draw.circle(screen, (255, 249, 226), (round(x), round(y - 1)), 4)
+            elif device.id == "kelp-fan":
+                fan = (round(x), round(y))
+                pygame.draw.circle(screen, (17, 58, 60), fan, 29)
+                pygame.draw.circle(screen, (151, 221, 159) if active == 1 else (100, 145, 127), fan, 23, width=3)
+                angle = int(active) * math.pi / 2
+                for blade in range(3):
+                    a = angle + blade * math.tau / 3
+                    tip = (round(x + math.cos(a) * 19), round(y + math.sin(a) * 19))
+                    pygame.draw.line(screen, (197, 242, 174), fan, tip, 6)
+                label = self.small_font.render(f"ORIENT {int(active)}", True, (235, 250, 221))
+                screen.blit(label, (round(x - label.get_width()/2), round(y + 34)))
+            elif device.id == "heart-root-gate":
+                gate = pygame.Rect(round(x - 30), round(y - 34), 60, 68)
+                pygame.draw.rect(screen, (20, 54, 53), gate.inflate(12, 8), border_radius=18)
+                pygame.draw.rect(screen, (190, 231, 150) if active else (106, 148, 112), gate, width=4, border_radius=16)
+                for root in (-16, 0, 16):
+                    pygame.draw.arc(screen, (225, 245, 180), gate.inflate(root, -10), math.pi, math.tau, 3)
             elif device.id in ("basalt-baffle-a", "basalt-baffle-b", "rift-vent"):
                 mirror = (round(x), round(y))
                 orientation = int(active) % 4
@@ -619,6 +641,57 @@ class Renderer:
                 screen.blit(label, (round(x - label.get_width() / 2), round(y - 43)))
                 prompt = self.small_font.render("E  INTERACT", True, (255, 224, 168))
                 screen.blit(prompt, (round(x - prompt.get_width() / 2), round(y + 29)))
+
+
+    def _draw_level_ten_living_systems(self, screen: pygame.Surface, game: Game) -> None:
+        """Render growing kelp, its companion and the two authored root anchors."""
+        if game.world.number != 10:
+            return
+        from .level_ten import LEVEL_TEN_ANCHORS, LEVEL_TEN_FIELDS
+
+        puzzle = game.puzzle
+        camera = game.camera
+        for field in LEVEL_TEN_FIELDS:
+            growth = puzzle.fields[field.id]
+            if growth <= 0.02:
+                continue
+            height = round(field.height * (0.28 + growth * 0.72))
+            x, y = camera.world_to_screen(field.x, field.y + field.height - height)
+            rect = pygame.Rect(round(x), round(y), round(field.width), height)
+            alpha = max(45, min(190, round(75 + growth * 100)))
+            layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+            layer.fill((83, 184, 112, alpha))
+            screen.blit(layer, rect.topleft)
+            pygame.draw.rect(screen, (159, 226, 151), rect, width=2, border_radius=8)
+            for strand in range(3):
+                sx = rect.left + round((strand + 1) * rect.width / 4)
+                sway = round(math.sin(game.elapsed_seconds * 2.4 + strand) * 7)
+                pygame.draw.line(screen, (190, 241, 161), (sx, rect.bottom), (sx + sway, rect.top), 2)
+            if field.gate and puzzle.gate_blocked(field.id):
+                gx, gy, gw, gh = field.gate
+                sx, sy = camera.world_to_screen(gx, gy)
+                gate = pygame.Rect(round(sx), round(sy), round(gw), round(gh))
+                pygame.draw.rect(screen, (127, 210, 135), gate, border_radius=5)
+                pygame.draw.rect(screen, (215, 248, 180), gate, width=2, border_radius=5)
+
+        for anchor in LEVEL_TEN_ANCHORS:
+            x, y = camera.world_to_screen(anchor.x, anchor.y)
+            centre = (round(x), round(y))
+            held = puzzle.anchor_held is not None and puzzle.anchor_held.id == anchor.id
+            pygame.draw.circle(screen, (24, 66, 60), centre, 19)
+            pygame.draw.circle(screen, (197, 239, 154) if held else (119, 193, 145), centre, 13, width=3)
+            pygame.draw.circle(screen, (225, 251, 194), centre, 5)
+            pygame.draw.arc(screen, (173, 224, 154), pygame.Rect(round(x-28), round(y-28), 56, 56), math.pi, math.tau, 3)
+
+        sx, sy = camera.world_to_screen(puzzle.companion_x, puzzle.companion_y)
+        centre = (round(sx), round(sy))
+        glow = (165, 255, 189) if puzzle.companion_mode == "assist" else (130, 224, 183)
+        pygame.draw.circle(screen, (18, 68, 61), centre, 19)
+        pygame.draw.ellipse(screen, glow, pygame.Rect(centre[0]-13, centre[1]-9, 26, 18))
+        pygame.draw.circle(screen, (235, 255, 211), (centre[0]+5, centre[1]-3), 3)
+        pygame.draw.circle(screen, (235, 255, 211), (centre[0]-5, centre[1]-3), 3)
+        mode = self.small_font.render(f"KELP SPRITE · {puzzle.companion_mode.upper()}", True, (226, 255, 220))
+        screen.blit(mode, (centre[0]-mode.get_width()//2, centre[1]-31))
 
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:
