@@ -16,6 +16,8 @@ The secret is optional and is not part of the level's required completion condit
 | Co-op, Player 1 | **R** | **T** |
 | Co-op, Player 2 | **Num /** | **Num 5** |
 
+The in-game puzzle hint shows Player 1 and Player 2's respective shade controls when co-op is active.
+
 - Press Record once to begin a new trace; press it again to stop.
 - Press Play to replay the latest completed trace.
 - A completed shade remains at the final recorded position after playback, so it can continue holding an opted-in plate.
@@ -41,9 +43,9 @@ The Rune Fjords puzzle adds a hidden, allowlisted memory sigil, a shade-only mem
 
 ## Verification status
 
-The runtime integration, controls, rendering, co-op ownership, snapshot handling and Level 19 authoring are implemented. Regression coverage includes the recorder duration/sample/interaction bounds, replacement recording, allowlist/prerequisite/range rejection, shade-only plate occupancy, the real runtime's per-slot controls and trace ownership, playback save/restore, legacy saves and invalid snapshot rejection. W-7 remains **Implemented (verification pending)** until the following are completed:
+The runtime integration, controls, rendering, co-op ownership, snapshot handling and Level 19 authoring are implemented. Regression coverage includes the recorder duration/sample/interaction bounds, replacement recording, allowlist/prerequisite/range rejection, shade-only plate occupancy, real Level 19 sigil recording and replay through the runtime, per-slot co-op controls and trace ownership, playback save/restore, legacy saves, invalid snapshot rejection, and cleanup on level/menu transitions. W-7 remains **Implemented (verification pending)** until the following are completed:
 
-1. Run `node --experimental-default-type=module --test tests/input/controls.test.mjs tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`. The focused suites also cover automatic eight-second stop, the 160-sample and 24-interaction caps, replacement recording, and the integration suite exercises real-runtime co-op controls, per-slot traces, save/restore during playback, legacy saves and rejection of an unapproved saved interaction.
+1. Run `node --experimental-default-type=module --test tests/input/controls.test.mjs tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`. The focused suites also cover automatic eight-second stop, the 160-sample and 24-interaction caps, replacement recording, and the integration suite exercises real-runtime co-op controls, per-slot traces, save/restore during playback, legacy saves replay of the authored Level 19 memory sigil, cleanup on level/menu transitions, and rejection of an unapproved saved interaction.
 2. Run the full test suite, `npm run check` and `npm run build`; obtain green GitHub Actions for the exact verified commit.
 3. In solo Level 19, record a trace ending on the memory plate, stop, play it, and confirm the shade remains on the plate while the player activates the cache switch.
 4. Repeat with both co-op players. Confirm each slot owns only its own shade and a shade never satisfies a live-player cooperative role.

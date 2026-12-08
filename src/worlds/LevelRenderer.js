@@ -659,7 +659,7 @@ export class LevelRenderer {
       if (shadeHint) {
         ctx.fillStyle = '#d7c8ff';
         ctx.font = 'bold 10px system-ui, sans-serif';
-        ctx.fillText('R: RECORD / STOP SHADE  ·  T: PLAY SHADE', 28, top + 65);
+        ctx.fillText(world.coopActive ? 'P1 R: RECORD / T: PLAY  ·  P2 NUM /: RECORD / NUM 5: PLAY' : 'R: RECORD / STOP SHADE  ·  T: PLAY SHADE', 28, top + 65);
       }
       if (surfHint) {
         ctx.fillStyle = '#9cecff';
