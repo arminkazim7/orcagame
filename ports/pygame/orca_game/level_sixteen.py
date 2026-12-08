@@ -113,8 +113,6 @@ class LevelSixteenPuzzle:
                 continue
             if key == "north-pressure-core" and self.states[key] == 1:
                 continue
-            if key == "lower-lock-valve" and self.states[key]:
-                continue
             if key == "north-deflector" and self.states[key] == 2:
                 continue
             if key == "transit-relief-wheel" and self.states[key] == 1:
@@ -152,8 +150,9 @@ class LevelSixteenPuzzle:
             self.states[key] = True
             self.last_hint = "SPONGE GALLERY AWAKENED — the transit pressure field is flowing."
         elif key == "lower-lock-valve":
-            self.states[key] = True
-            self.last_hint = "LOWER TRANSIT LOCK OPEN — lower current engaged."
+            self.states[key] = not bool(self.states[key])
+            self.last_hint = ("LOWER TRANSIT LOCK OPEN — lower current engaged."
+                              if self.states[key] else "LOWER TRANSIT LOCK CLOSED — lower current sealed.")
         elif key == "transit-relief-wheel":
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = "Transit relief wheel set." if self.states[key] == 1 else f"Relief wheel orientation {self.states[key]}; align it to 1."
