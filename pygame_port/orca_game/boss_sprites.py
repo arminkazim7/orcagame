@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pygame
 
-from .bosses import BOSS_DEFINITIONS, Boss
+from .bosses import BOSS_DEFEAT_DURATION, BOSS_DEFINITIONS, Boss
 
 BOSS_IDS = tuple(BOSS_DEFINITIONS)
 COLUMNS = 4
@@ -22,12 +22,12 @@ STATE_ROWS = {
 }
 
 
-def choose_boss_state(boss: Boss) -> str:
-    """Match the original BossSprites.chooseBossState state priorities."""
+def choose_boss_animation(boss: Boss) -> tuple[str, float]:
+    """Return the source animation row and its state-local animation time."""
     if boss.defeated:
-        return "defeat"
+        return "defeat", BOSS_DEFEAT_DURATION - max(0.0, boss.defeat_timer)
     if boss.hit_flash > 0:
-        return "hurt"
+        return "hurt", max(0.0, 0.12 - boss.hit_flash)
 
     interval = max(
         0.25,
@@ -35,17 +35,24 @@ def choose_boss_state(boss: Boss) -> str:
     )
     dash_phase = boss.dash_state.get("phase") if boss.dash_state else None
     if dash_phase == "dashing":
-        return "attack"
+        return "attack", boss.animation_time
     if dash_phase == "telegraph":
-        return "telegraph"
+        return "telegraph", boss.animation_time
 
     since_shot = interval - boss.attack_timer
     if 0 <= since_shot < 0.35:
-        return "attack"
+        return "attack", since_shot
     if boss.attack_timer / interval < 0.25:
-        return "telegraph"
-    return "move" if boss.definition.walk_speed > 0 else "idle"
+        return "telegraph", boss.animation_time
+    return (
+        "move" if boss.definition.walk_speed > 0 else "idle",
+        boss.animation_time,
+    )
 
+
+def choose_boss_state(boss: Boss) -> str:
+    """Return only the animation name for callers that do not need local time."""
+    return choose_boss_animation(boss)[0]
 
 class BossSpriteSheets:
     """Lazy-loaded original boss art with cached frame scaling and direction flips."""
@@ -113,10 +120,10 @@ class BossSpriteSheets:
         if not self._load(boss.id):
             return False
 
-        state = choose_boss_state(boss)
+        state, state_time = choose_boss_animation(boss)
         row = STATE_ROWS[state]
         fps = {"idle": 6, "move": 7, "telegraph": 8, "attack": 10, "hurt": 24, "defeat": 3}[state]
-        column = int(max(0.0, boss.animation_time) * fps) % COLUMNS
+        column = int(max(0.0, state_time) * fps) % COLUMNS
         size = max(1, round(max(boss.w, boss.h) * 1.6))
         flipped = boss.direction < 0
         key = (boss.id, row, column, size, flipped)
