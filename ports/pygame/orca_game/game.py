@@ -333,6 +333,7 @@ class Game:
                     else "The Mooncap Bloom is awake. Swim to the exit."
                     if self.world.number == 11
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian." if self.world.number == 12
+                    else "The Frozen Labyrinth's aurora route is lit. Swim to the exit." if self.world.number == 13
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)
