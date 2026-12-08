@@ -615,7 +615,7 @@ F-02   ...
 
 ## Acoustic Memory Chambers — Optional Level 7 Echo Caverns secret
 
-**Automated.** Run `node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambers.test.mjs tests/worlds/PuzzleSystem.test.mjs tests/worlds/PuzzleLevels.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** sonar records only from inside the authored chamber; pulse and per-pulse echo buffers stay within authored caps; co-op slots share the memory without losing original origins; playback is ordered, bounded, cancellable and visual-only; required stone/hollow returns from separated origins reveal the optional memory cache; normal sonar cannot reveal the locked cache; restore clears temporary recordings and playback; the cache remains outside the required Level 7 objective.
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambers.test.mjs tests/worlds/PuzzleSystem.test.mjs tests/worlds/PuzzleLevels.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** sonar records only from inside the authored chamber; pulse and per-pulse echo buffers stay within authored caps; co-op slots share the memory without losing original origins; playback is ordered, bounded, cancellable and uses synthesized panned sonar pings; required stone/hollow returns from separated origins reveal the optional memory cache; normal sonar cannot reveal the locked cache; restore clears temporary recordings and playback; the cache remains outside the required Level 7 objective.
 
 **Browser steps**
 
