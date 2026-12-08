@@ -122,7 +122,7 @@ The Pygame app now opens on a title screen rather than dropping directly into a 
 
 The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls and extra sonar guidance, plus Easy/Normal/Hard difficulty selection. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
 
-Touch controls can be enabled in Options. They provide left/right movement, swim-up, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
+Touch controls can be enabled in Options. They provide left/right/up/down movement, sonar, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
 
 These profiles and preferences currently live for the active application session only; they are not yet serialized to disk or migrated from the JavaScript save format. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
 
