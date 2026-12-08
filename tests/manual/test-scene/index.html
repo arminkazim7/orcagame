@@ -16,7 +16,7 @@
 <p id="status">Ready</p>
 </main>
 <script type="module">
-import { Orca, VICTORY_ANIMATIONS } from '../src/player/index.js';
+import { Orca, VICTORY_ANIMATIONS } from '../../src/player/index.js';
 const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d'),status=document.querySelector('#status');
 const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});
