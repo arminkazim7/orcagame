@@ -230,7 +230,7 @@ class Game:
             self._step(step)
             remaining -= step
 
-        self.camera.follow(self.player)
+        self.camera.follow(self.player, self.partner)
 
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
