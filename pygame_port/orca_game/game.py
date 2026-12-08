@@ -89,6 +89,8 @@ class Game:
             else "Open the reservoir and west-current valves, repel the relic, then power the archive lift."
             if level_number == 5
             else "Seat the magnetic core in both cradles, focus the mirror, then open both pressure valves."
+            if level_number == 6
+            else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
