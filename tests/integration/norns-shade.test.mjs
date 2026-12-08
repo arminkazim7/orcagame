@@ -166,3 +166,48 @@ test('invalid saved shade interactions are rejected before active level state ch
     game.dispose();
   }
 });
+
+
+test('real Level 19 input records and replays the authored memory sigil activation', () => {
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.progression.unlockAllLevels();
+    game.startLevel(19);
+    game.world.fallRecoveryMs = 10000;
+    game.player.x = 1096;
+    game.player.y = 225;
+    game.world.puzzles.states.set('shore-rune', true);
+    game.world.puzzles.deviceById.get('shade-memory-sigil').revealMs = 5000;
+
+    const step = () => game.world.update(0.05, game.state, game.events, game.input);
+    game.input.setControl('shadeRecord', true);
+    step();
+    game.input.setControl('shadeRecord', false);
+    step();
+
+    game.input.setControl('interact', true);
+    step();
+    game.input.setControl('interact', false);
+    step();
+
+    assert.equal(game.world.puzzles.states.get('shade-memory-sigil'), true,
+      'the live player activates the sigil while recording');
+    assert.ok(game.world.shades[0].frames.some(frame =>
+      frame.interactDeviceId === 'shade-memory-sigil'),
+    'the actual puzzle interaction is captured in the trace');
+
+    game.input.setControl('shadeRecord', true);
+    step();
+    game.input.setControl('shadeRecord', false);
+    game.world.puzzles.states.set('shade-memory-sigil', false);
+
+    game.input.setControl('shadePlay', true);
+    step();
+    game.input.setControl('shadePlay', false);
+    assert.equal(game.world.puzzles.states.get('shade-memory-sigil'), true,
+      'playback reactivates the allowlisted sigil through PuzzleSystem');
+    assert.ok(game.world.shades[0].actor, 'the completed echo remains available as a shade actor');
+  } finally {
+    game.dispose();
+  }
+});
