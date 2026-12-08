@@ -53,6 +53,8 @@ class LevelTwentyPuzzle:
         self.states["yggdrasil-gravity-anchor"] = 0
         self.states["yggdrasil-repel-anchor"] = 0
         self.states["world-tree-mirror"] = 0
+        self.west_weight_x = 850.0
+        self.east_weight_x = 3300.0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.last_interaction_id: str | None = None
@@ -70,11 +72,11 @@ class LevelTwentyPuzzle:
 
     @property
     def west_weight_position(self) -> tuple[float, float]:
-        return WEST_WEIGHT_STOPS[int(self.states["west-root-weight"])]
+        return self.west_weight_x, 345.0
 
     @property
     def east_weight_position(self) -> tuple[float, float]:
-        return EAST_WEIGHT_STOPS[int(self.states["east-root-weight"])]
+        return self.east_weight_x, 345.0
 
     def _device_position(self, device: PuzzleDevice) -> tuple[float, float]:
         if device.id == "west-root-weight":
@@ -87,7 +89,7 @@ class LevelTwentyPuzzle:
         best = None
         best_distance = self.interaction_radius
         for device in self.devices:
-            if device.id in ("west-root-plate", "east-root-plate", "world-root-prism"):
+            if device.id in ("west-root-weight", "east-root-weight", "west-root-plate", "east-root-plate", "world-root-prism"):
                 continue
             if device.hidden and device.id not in self.revealed:
                 continue
@@ -107,15 +109,6 @@ class LevelTwentyPuzzle:
             self.last_hint = "Swim closer to a World Tree device."
             return self.last_hint
         key = device.id
-        if key == "west-root-weight":
-            self.states[key] = 1 - int(self.states[key])
-            self.last_hint = "Western root weight moved toward its cradle." if self.states[key] else "Western root weight returned to its outer stop."
-        elif key == "east-root-weight":
-            if not self.states["hidden-root-rune-b"]:
-                self.last_hint = "Restore both hidden root runes before moving the eastern root weight."
-                return self.last_hint
-            self.states[key] = 1 - int(self.states[key])
-            self.last_hint = "Eastern root weight moved toward its cradle." if self.states[key] else "Eastern root weight returned to its outer stop."
         elif key == "root-current-valve":
             self.states[key] = not self.states[key]
             self.last_hint = "World Tree current opened." if self.states[key] else "World Tree current closed."
@@ -162,8 +155,10 @@ class LevelTwentyPuzzle:
         return found
 
     def _refresh_derived(self) -> None:
-        self.states["west-root-plate"] = self.states["west-root-weight"] == 1
-        self.states["east-root-plate"] = self.states["east-root-weight"] == 1
+        self.states["west-root-weight"] = int(self.west_weight_x >= 1172.0)
+        self.states["east-root-weight"] = int(self.east_weight_x >= 3572.0)
+        self.states["west-root-plate"] = self.west_weight_x >= 1172.0
+        self.states["east-root-plate"] = self.east_weight_x >= 3572.0
         self.states["world-root-prism"] = (
             self.states["world-tree-mirror"] == 2
             and self.states["west-root-plate"]
@@ -193,6 +188,14 @@ class LevelTwentyPuzzle:
     def update_environment(self, player: Player, delta_time: float) -> None:
         if not self.states["root-current-valve"]:
             return
+        # The western polarity coil attracts its weight into the west cradle.
+        if self.states["yggdrasil-gravity-anchor"] == 1:
+            self.west_weight_x = min(1200.0, self.west_weight_x + 220.0 * delta_time)
+        # Once the second rune is restored, the eastern repel coil drives its
+        # weight away from the coil and into the east cradle.
+        if self.states["hidden-root-rune-b"] and self.states["yggdrasil-repel-anchor"] == 2:
+            self.east_weight_x = min(3600.0, self.east_weight_x + 220.0 * delta_time)
+
         x, y, radius, strength = PLAYER_GRAVITY_FIELD
         distance = math.hypot(player.center_x - x, player.center_y - y)
         if distance < radius and distance > 1:
@@ -205,3 +208,4 @@ class LevelTwentyPuzzle:
                 force = 0.0
             player.vx += ((x - player.center_x) / distance) * force * delta_time
             player.vy += ((y - player.center_y) / distance) * force * delta_time
+        self._refresh_derived()
