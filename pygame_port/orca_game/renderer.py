@@ -11,7 +11,6 @@ from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
 from .sprites import CharacterSpriteBank
 from .enemy_sprites import EnemySpriteSheets
-from .sprites import CharacterSpriteSheets
 from .boss_sprites import BossSpriteSheets
 
 
@@ -27,7 +26,6 @@ class Renderer:
         self.font = pygame.font.Font(None, 25)
         self.small_font = pygame.font.Font(None, 20)
         self.sprites = CharacterSpriteBank()
-        self.character_sprites = CharacterSpriteSheets()
         self.enemy_sprites = EnemySpriteSheets()
         self.boss_sprites = BossSpriteSheets()
         self._background_key: tuple[str, str] | None = None
@@ -593,18 +591,6 @@ class Renderer:
             game.elapsed_seconds,
             shooting=game.input.is_down("shoot"),
         )
-
-    def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
-        for shot in game.combat.projectiles:
-            x, y = game.camera.world_to_screen(shot.x, shot.y)
-            pygame.draw.circle(screen, (221, 250, 255), (round(x), round(y)), round(shot.radius + 2))
-            pygame.draw.circle(screen, (132, 232, 223), (round(x), round(y)), round(shot.radius))
-
-    def _draw_collected_state(self, screen: pygame.Surface, game: Game) -> None:
-        # Keep acquired markers out of the scene so they cannot be collected twice.
-        # This small label also makes checkpoint and power-up feedback visible.
-        label = self.small_font.render(game.interactions.last_message, True, (255, 231, 177))
-        screen.blit(label, (22, 72))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         title = self.font.render("ORCA ADVENTURE  |  PYTHON PORT", True, (235, 250, 246))
