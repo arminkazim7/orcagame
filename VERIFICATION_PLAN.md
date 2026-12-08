@@ -91,6 +91,32 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ---
 
+### W-4 Anchor and slingshot (Kelp Forest — Levels 10–12)
+
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/KelpAnchorSystem.test.mjs tests/integration/kelp-anchors.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** authored anchors exist only in Levels 10–12; holding Interact pins the player and suppresses current force; release follows the active, condition-gated current vector within the authored speed cap; co-op players can hold and release different anchors independently; reset/recovery clears a hold without emitting a launch.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Start Level 10 and activate the Kelp Fan before approaching the western root anchor | The fan opens the authored current route; the anchor shows a clear “HOLD INTERACT” cue |
+| 2 | Hold E at the anchor | The orca snaps to the grip point, stops moving and remains fixed while the current flows |
+| 3 | Release E | The grip releases and the orca launches along the current vector, not against it; the launch remains controllable after release |
+| 4 | Repeat at the eastern Level 10 anchor after opening its route | The launch follows that anchor’s local flow direction and remains within the configured speed cap |
+| 5 | In Level 11, activate the Crosswind Fan and use the crosswind anchor | The anchor is usable only in range; the launch follows the enabled crosswind |
+| 6 | In Level 12, open the Tide Valve and test both root anchors | Each grip uses its own authored location and current; the anchors do not interfere with the root-pillar puzzle |
+| 7 | In co-op, have each player hold a different anchor, then release only Player 1 | Player 1 launches; Player 2 stays attached until Player 2 releases |
+| 8 | Recover, restart the level, and load a save made before gripping | No stale attachment remains; the player is not frozen and no launch is emitted by reset/restore |
+| 9 | Complete the required Kelp Forest objectives without using an anchor | Anchors remain optional traversal aids and do not gate campaign completion |
+
+**Edge cases.** Test an anchor with no active current (the authored fallback direction must be used), overlapping current fields (their vectors are combined deterministically), current gates switching while a player is attached, a player dying or being removed from co-op, and an anchor near a solid/one-way platform. Verify no launch exceeds 320 world units/s, no player clips through solid geometry, and a reset clears transient grip state. Check the interaction label at normal zoom and colour-vision emulation; the hold/release instruction must remain legible without relying on colour.
+
+**Evidence.** Capture Level 10 solo and co-op holds/releases, plus one Level 11 or 12 route. Record browser/OS, input scheme and exact commit SHA. Browser acceptance is not established by automated tests.
+
+**Pass →** Change W-4 to **Done** only after every browser step, edge case and the same-SHA automated/Actions gate pass; otherwise retain **In progress** and record the failing reproduction.
+
+---
+
 ## Part 2. Feature backlog items
 
 ### F-01 Orca Voice (whistle, low pulse, contact call, harmony gates)
