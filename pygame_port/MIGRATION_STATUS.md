@@ -1,70 +1,70 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Current slice:** 6 — original character/enemy sprites, interactive Coral Coast dives 1–2 and static dive 3 data  
-**Reference implementation:** src/ JavaScript browser game  
-**Migration branch:** feature/pygame-port
+**Current slice:** 7 — original character/enemy/guardian artwork, three interactive Coral Coast dives and main-guardian combat foundation  
+**Reference implementation:** `src/` JavaScript browser game  
+**Migration branch:** `feature/pygame-port`
 
 ## Implemented
 
-- [x] Separate Python package and project metadata.
-- [x] Pygbag-compatible asynchronous application loop.
-- [x] Keyboard action mapping for the primary player controls; F1/F2 stage shortcuts.
-- [x] Player, platform, projectile, walker and flyer data models.
-- [x] Original buoyant swimming acceleration, drag, directional current bonus and facing.
-- [x] Solid and one-way platform collision.
-- [x] Lead camera and world-edge clamping.
-- [x] Fixed 1/60-second simulation substeps matching the current JavaScript runtime.
-- [x] Authored static geometry for Coral Coast — Dive 1, Dive 2 and Dive 3: platforms, hazards, decorations, enemy spawn coordinates, pickups, derived checkpoint/badge positions and the Dive 3 Coral Warden arena ID.
-- [x] Four original playable-character SVG sheets (Orca, Raccoon, Octopus and Fox), with shared row/state mapping, lazy loading, frame scaling/caching and facing flips.
-- [x] Keyboard character selection (1–4) and selected-character HUD label.
-- [x] All 15 original enemy SVG sprite sheets copied into the Python app using the shared 4 × 5 sprite template.
-- [x] Generic enemy sprite loader with idle/move/telegraph/attack/hurt state mapping, frame caching, facing flips and per-type attack-state selection.
-- [x] Four Level 1 reef walkers spawn at source-authored points and use the source's easy-mode speed and patrol bounds.
-- [x] Walker gravity, platform landing, contact damage grace period, stomp defeat and two-hit seedshot defeat; stomps/defeats award 250 points.
-- [x] Level 1 six-device coral puzzle, prerequisite order, bubble-vent seal, four current fields and optional temporary seedshot shelf.
-- [x] Level 1 seedshots, Double Shot, pickups, power-up size/jump effects, one-hit protection, hazard damage, lives and checkpoint support-surface recovery.
-- [x] Four Level 2 flyers spawn at authored points with source dimensions, easy/hard speeds and hover/patrol behaviour.
-- [x] Level 2 flyer contact, stomp, two-hit seedshot defeat and 250-point defeat reward.
-- [x] Level 2 required blue/crosscurrent/hollow anemone sequence.
-- [x] Level 2 pearl-shell two-stop route, crosscurrent prerequisite, linked pressure plate, garden-lantern gate and authored current field.
-- [x] Level 2 exits remain locked until its six required puzzle conditions are satisfied.
-- [x] Original Orca, Raccoon, Octopus, Fox, Walker and Flyer art is wired to the Pygame renderer; no procedural blob replacement is drawn for these characters/enemies.
-- [x] Pytest coverage added for simulation, authored geometry, character/enemy sprite structure, selection, walkers, flyers, puzzle sequences, pickups, hazards, recovery and exit gating.
+- [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
+- [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
+- [x] Keyboard action mapping and F1/F2/F3 shortcuts for Coral Coast Dives 1–3.
+- [x] Player, platform, projectile, enemy and guardian models.
+- [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
+- [x] Solid and one-way platform collision, lead camera and world-edge clamping.
+- [x] Authored static geometry and collectible/checkpoint/badge metadata for Coral Coast Dives 1–3.
+- [x] Original Orca, Raccoon, Octopus and Fox classic SVG sprite sheets; correct animation-row mapping, lazy loading, frame scaling/caching and facing flips.
+- [x] Number-key character selection (1–4); selected character shown in the HUD. The player renderer no longer substitutes a procedural blob when source art fails; it displays an asset error.
+- [x] All 15 original regular-enemy SVG sheets copied unchanged; shared 4 × 5 frame loader with per-enemy idle/move/telegraph/attack/hurt state selection.
+- [x] Initial movement, attack and projectile implementations for all 15 regular enemy IDs, including patrol/hover, bites, charges, dashes, lunge, blink, ranged volleys and burst attacks.
+- [x] Level 1: four authored reef walkers, six-device coral sequence, gate seal, current fields, optional seedshot shelf, seedshots, pickups, power-ups, one-hit protection, hazards, lives, checkpoint recovery and puzzle-gated exit.
+- [x] Level 2: four authored reef flyers, ordered anemone puzzle, pearl-shell two-stop route, linked pressure plate, lantern unlock and current field.
+- [x] Level 3: four-heart Heart of the Reef sequence, sonar reveal of the hidden echo shell, current field and puzzle-gated Coral Warden arena.
+- [x] Original SVG sheets for all seven main campaign guardians; common six-row boss loader and animation state selection.
+- [x] Main campaign guardian definitions, easy/hard health tuning, phase-two cadence, projectiles, and five attack families: fire-lob, ice-spread, dash-charge, radial-summon and teleport-barrage.
+- [x] Level 3 Coral Warden encounter is wired into the game: source dimensions/health, patrol, fire-lob, health/phase display, damage, defeat animation and exit lock until the defeat animation finishes.
+- [x] Source weak-point rule for Coral Warden: after all four hearts are restored, sonar exposes the core for 2,200 ms; shots are consumed but do not damage the boss while its core is shielded.
+- [x] Regression tests added for simulation, authored geometry, sprite assets/state mapping, enemy spawning/attacks, puzzle sequencing, boss patterns, Level 3 boss gating and weak-point timing.
 
 ## Not yet ported
 
-- [ ] Remaining 18 authored campaign level layouts and interactions. Level 3 currently has static layout data only; the Level 3 Coral Warden boss encounter is not playable.
-- [ ] Other 13 regular enemy types' movement, attack, collision and encounter state machines; their original art and sprite-row selection are packaged.
-- [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence.
-- [ ] Level 2 optional features: whistle-resonance garden crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
-- [ ] Full pushable-object physics for the Level 2 pearl shell; current Pygame version moves it between the authored stops using E.
-- [ ] Remaining advanced puzzle and environmental runtimes (light beams, pressure domes, bioluminescence, breath survival, gravity, companions, shades, tide trials and other systems).
-- [ ] Full character profile customization, colour palettes and character-specific victory effects.
+- [ ] Remaining 18 campaign levels and their authored layout/puzzle/environment interactions.
+- [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations; the first Python implementations exist, but are not yet runtime-verified against the full JavaScript encounter suite.
+- [ ] Full integration of the remaining six campaign guardians into their corresponding campaign stages; the shared boss system and definitions exist, but only Coral Warden is currently attached to a playable Python stage.
+- [ ] Seven empowered Echo boss rules and their seven distinct encounters.
+- [ ] The Primordial Convergence finale and its combined multi-phase rules.
+- [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
+- [ ] Full pushable-object physics for the Level 2 pearl shell; current Python route moves it between authored stops using E.
+- [ ] Remaining advanced puzzle/environment runtimes: light beams, pressure domes, bioluminescence, breath survival, gravity systems, companion systems, acoustic memory, shades, Tide Trials and other systems.
+- [ ] Remaining original boss artwork: seven empowered Echo guardians and the Convergence.
+- [ ] All non-classic character palette variants, profile customization and character-specific victory effects.
 - [ ] Local co-op with two players.
-- [ ] Full score/progression/unlock manager and campaign completion persistence.
+- [ ] Complete score/progression/unlock manager and campaign completion persistence.
 - [ ] Validated save/load and migration of the existing save format.
-- [ ] Full menus, character selection, atlas, profiles, recovery/victory screens and touch/accessibility interface.
+- [ ] Full menus, character selection screen, world atlas, profile, recovery/victory screens, touch controls and accessibility.
 - [ ] Synthesized music, adaptive motifs and complete sound-effect system.
-- [ ] Full campaign tests, desktop gameplay acceptance and Pygbag/browser acceptance.
 
 ## Verification record
 
-- Tests have been added to pygame_port/tests/.
+- Tests have been added under `pygame_port/tests/` for the Python simulation, all original player/enemy/guardian artwork, Level 1–3 puzzle/runtime integration and boss combat.
 - **The current committed pytest suite has not been run directly from this branch.**
-- The earlier 20-check temporary harness result covered the first migration slice only; it is not evidence that the later sprite, Level 1/2 puzzle, flyer or gameplay code has passed.
-- Desktop Pygame startup, SVG rasterization, visual playtesting, Pygbag build and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
-- Do not mark browser or gameplay acceptance complete until the installed build has been run and checked.
+- The earlier 20-check temporary harness result covered the first migration slice only. It is not evidence that the later enemy, sprite, puzzle or boss code has passed.
+- Desktop Pygame launch, actual SVG rasterization, visual playtesting, Pygbag packaging and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
+- GitHub Actions has not been used for this migration.
+- Keep gameplay/browser acceptance pending until the committed tests and both desktop/browser builds have actually been run.
 
 ## Run locally
 
-From this directory:
+From `pygame_port/`:
 
 ~~~powershell
 py -m pip install -e ".[test,web]"
 py -m pytest
 py main.py
 ~~~
+
+Keyboard shortcuts: `1–4` select character, `F1–F3` start Coral Coast Dives 1–3, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
 
 Browser package:
 
