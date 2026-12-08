@@ -25,6 +25,7 @@ from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
 from .level_seventeen import LevelSeventeenPuzzle
+from .level_eighteen import LevelEighteenPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -40,8 +41,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–17 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–18 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -65,6 +66,7 @@ class Game:
             else LevelFifteenPuzzle() if level_number == 15
             else LevelSixteenPuzzle() if level_number == 16
             else LevelSeventeenPuzzle() if level_number == 17
+            else LevelEighteenPuzzle() if level_number == 18
             else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
@@ -125,6 +127,7 @@ class Game:
             else "Restore the low, vault and crown aurora beacons in order. Use sonar to reveal the hidden archive receiver, align the prism wheel and expose the Ice Leviathan heart." if level_number == 15
             else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
             else "Reveal the smoker receiver, align both basalt baffles, fire the pressure burst to seat the core, then stabilize the regulator." if level_number == 17
+            else "Open the engine intake, align its deflector to light the hidden echo coil, then open the pressure coil and focus the engine light path. Restart the abyssal engine and expose the Hadal Sovereign core with sonar." if level_number == 18
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current. The refraction mirror is optional."
         )
         self.status_remaining = 0.0
@@ -174,7 +177,7 @@ class Game:
 
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
-        if self.world.number in (16, 17):
+        if self.world.number in (16, 17, 18):
             self.puzzle.update(dt, self.player)
             if getattr(self.puzzle, "thermal_warning", ""):
                 self._set_message(self.puzzle.thermal_warning, 2.4)
@@ -364,6 +367,7 @@ class Game:
                     else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
                     else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
                     else "The Black Smoker Fields are stabilized. Swim to the exit." if self.world.number == 17
+                    else "The Abyssal Engine is restarted. Enter the Hadal Sovereign arena." if self.world.number == 18
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
