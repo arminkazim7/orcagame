@@ -161,7 +161,7 @@ Controls:
 | Replay Norn's Shade (Level 19) | T |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
 | Pause / resume | P or Esc |
-| Open options during play | F2 |
+| Open options during play | O |
 | Select Echo 1–7 | B / N / M / G / H / J / K |
 | Coral Coast — Level 1 | F1 |
 | Coral Coast — Level 2 | F2 |
@@ -184,8 +184,7 @@ Controls:
 | Nordic Realms — Level 19: Rune Fjords | F19 (where supported) |
 | Nordic Realms — Level 20: Roots of Yggdrasil | F20 (where supported) |
 | Nordic Realms — Level 21: Ragnarok Sanctum | F21 (where supported) |
-| Pause / resume | P or Esc |
-| Open options during play | F2 |
+| Quit (window close) | Close the window |
 | Quit (window close) | Close the window |
 
 ### Level 4 — Forgotten Entrance
