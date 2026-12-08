@@ -2,10 +2,10 @@
 
 - Agent number and module: Python migration, slice 1 (engine foundation and first campaign level data).
 - Source files created/modified:
-  - `pygame_port/pyproject.toml`, `pygame_port/main.py`
-  - `pygame_port/orca_game/__init__.py`, `config.py`, `models.py`, `controls.py`, `physics.py`, `camera.py`, `world.py`, `game.py`, `renderer.py`, `app.py`
-  - `pygame_port/tests/test_physics.py`, `test_camera.py`, `test_controls.py`, `test_campaign.py`
-  - `pygame_port/README.md`, `pygame_port/MIGRATION_STATUS.md`, root `README.md`
+  - `ports/pygame/pyproject.toml`, `ports/pygame/main.py`
+  - `ports/pygame/orca_game/__init__.py`, `config.py`, `models.py`, `controls.py`, `physics.py`, `camera.py`, `world.py`, `game.py`, `renderer.py`, `app.py`
+  - `ports/pygame/tests/test_physics.py`, `test_camera.py`, `test_controls.py`, `test_campaign.py`
+  - `ports/pygame/README.md`, `ports/pygame/MIGRATION_STATUS.md`, root `README.md`
 - Public API (exports, args, return values, events):
   - `SwimPhysics.update(player, delta_time, controls, platforms=())` advances the buoyant player simulation and resolves horizontal / vertical platform contact.
   - `Game.update(delta_time)` bounds frame delta and advances simulation in fixed 1/60-second substeps.
@@ -23,12 +23,12 @@
 - State fields this module may mutate:
   - Player x/y, vx/vy, facing, grounded, current-surfing flag and animation state.
 - Setup and usage instructions:
-  - From `pygame_port/`: `py -m pip install -e ".[test,web]"`
+  - From `ports/pygame/`: `py -m pip install -e ".[test,web]"`
   - Desktop: `py main.py`
   - Tests: `py -m pytest`
   - Browser: `py -m pygbag .`
 - Test command:
-  - `py -m pytest` from `pygame_port/`.
+  - `py -m pytest` from `ports/pygame/`.
 - Tests actually executed:
   - A temporary headless validation copy of the migrated model, physics, camera, controls and Level 1 data modules was created in the available local runtime. The equivalent 20 test cases passed with `python -m pytest -q`.
   - The temporary validation copy is not the GitHub checkout. The committed test suite has not yet been executed directly from the branch.
@@ -45,6 +45,6 @@
   - The prototype currently starts directly in Level 1 and has no menus.
   - Desktop and browser rendering still require hands-on verification after installing the dependencies.
 - Integration notes and initialization order:
-  - The port lives entirely under `pygame_port/`; the JavaScript game under `src/` remains unchanged and is still the reference implementation.
+  - The port lives entirely under `ports/pygame/`; the JavaScript game under `src/` remains unchanged and is still the reference implementation.
   - Pygbag requires the asynchronous frame loop to yield with `await asyncio.sleep(0)`; this is implemented in `orca_game/app.py`.
   - Current Level 1 world width is 4,800 units, matching the authored level catalogue. The 24,000-unit value in global game physics is not the width of each regular campaign level.
