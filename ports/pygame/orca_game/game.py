@@ -17,6 +17,7 @@ from .level_six import LevelSixPuzzle
 from .level_seven import LevelSevenPuzzle
 from .level_eight import LevelEightPuzzle
 from .level_nine import LevelNinePuzzle
+from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -32,8 +33,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–9 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–10 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -49,7 +50,8 @@ class Game:
             else LevelSixPuzzle() if level_number == 6
             else LevelSevenPuzzle() if level_number == 7
             else LevelEightPuzzle() if level_number == 8
-            else LevelNinePuzzle()
+            else LevelNinePuzzle() if level_number == 9
+            else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -98,6 +100,8 @@ class Game:
             if level_number == 8
             else "Stabilize the three rift anchors. Use sonar to reveal the hidden current anchor and expose the Abyss Emperor core."
             if level_number == 9
+            else "Wake the seedling bud, align the kelp fan, activate the side-root switch, then command the kelp sprite to open the heart root gate. Hold E at a root anchor and release to launch."
+            if level_number == 10
             else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
@@ -111,6 +115,10 @@ class Game:
         self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
         self.active_platforms = list(self.world.platforms)
+        self._kelp_gate_platforms = {
+            field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
+            for field in LEVEL_TEN_FIELDS if field.gate is not None
+        } if level_number == 10 else {}
         self._sync_puzzle_geometry()
 
     def select_character(self, character_type: str) -> None:
@@ -143,6 +151,11 @@ class Game:
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
         self.puzzle.update(dt)
+        if hasattr(self.puzzle, "update_companion"):
+            previous_progress = self.puzzle.progress
+            self.puzzle.update_companion(dt, self.player)
+            if self.puzzle.progress != previous_progress and self.puzzle.completed:
+                self._set_message("All three root gates are open. Swim to the exit.", 5.0)
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 
@@ -151,6 +164,9 @@ class Game:
         else:
             self.player.vx = 0.0
             self.player.vy = 0.0
+        if hasattr(self.puzzle, "update_environment"):
+            self.puzzle.update_environment(self.player, dt)
+        self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
         self.player.y = max(48.0, self.player.y)
@@ -204,6 +220,15 @@ class Game:
         self.status_remaining = duration
 
     def _sync_puzzle_geometry(self) -> None:
+        if self.world.number == 10:
+            for field_id, platform in self._kelp_gate_platforms.items():
+                blocked = self.puzzle.gate_blocked(field_id)
+                present = platform in self.active_platforms
+                if blocked and not present:
+                    self.active_platforms.append(platform)
+                elif not blocked and present:
+                    self.active_platforms.remove(platform)
+            return
         if self.world.number != 1:
             return
         has_gate = self._closed_gate in self.active_platforms
@@ -244,8 +269,13 @@ class Game:
         )
 
     def _try_interact(self) -> None:
-        self.puzzle.nearest(self.player)
         held = self.input.is_down("interact")
+        if hasattr(self.puzzle, "update_anchor") and self.puzzle.update_anchor(self.player, held):
+            self.interact_was_held = held
+            if self.puzzle.last_hint:
+                self._set_message(self.puzzle.last_hint)
+            return
+        self.puzzle.nearest(self.player)
         if held and not self.interact_was_held:
             before = self.puzzle.progress
             message = self.puzzle.interact(self.player)
@@ -269,6 +299,8 @@ class Game:
                     if self.world.number == 8
                     else "The rift anchors are stabilized. Enter the Abyss Emperor arena."
                     if self.world.number == 9
+                    else "All three root gates are open. Swim to the exit."
+                    if self.world.number == 10
                     else "All three echo beacons are active. Swim to the exit; the memory cache is optional."
                 )
                 self._set_message(message, 5.0)

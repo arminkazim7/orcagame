@@ -12,7 +12,7 @@ Use these terms consistently:
 
 Do not use “stage” as a synonym for a world or level. Do not infer the number of worlds from the number of implemented Python levels. A level number is not a world number.
 
-The Python runtime currently plays levels 1–9: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and Deep Sea Trench levels 7–9. Level 10's authored Kelp Forest layout is now ported as data only; the Tangled Forest puzzle/runtime is not selectable yet. Its source objective includes a seedling bud, gated kelp fan, side-root switch, companion-assisted heart-root gate, growing kelp fields, root anchors and conditional currents.
+The Python runtime currently plays levels 1–10: Coral Coast levels 1–3, Sunken Ruins levels 4–6, Deep Sea Trench levels 7–9 and Kelp Forest level 10. Level 10 includes the source-defined Tangled Forest device sequence, kelp sprite companion task, growing kelp fields, root anchors and conditional currents. Complete end-to-end acceptance and source-parity review before proceeding to Level 11.
 
 **Campaign catalogue reconciliation:** the current JavaScript `src/game-config.js` lists seven named world records and 21 regular campaign levels, while the confirmed product structure is eight worlds. Treat eight worlds as the product requirement. Before implementing world-atlas navigation, world unlock progression or final-world navigation, reconcile the missing eighth world with canonical design/source material. Do not invent its name, level range, guardian or unlock rule. Keep the discrepancy visible until resolved.
 
@@ -35,7 +35,7 @@ Read the JavaScript implementation before translating a mechanic. Comments and c
 - `game.py`: active game state, update order, player/enemy/projectile interaction and level completion.
 - `world.py`: campaign-level data records and Python-authored layouts.
 - `models.py`, `physics.py`, `camera.py`, `controls.py`: data models, movement/collision, camera and normalized input.
-- `puzzle.py`, `level_five.py`, `level_six.py`, `level_seven.py`, `level_eight.py`, `level_nine.py`: puzzle/runtime logic for campaign levels 1–9. Level 10's `level_ten.py` is the next puzzle/runtime module.
+- `puzzle.py`, `level_five.py`, `level_six.py`, `level_seven.py`, `level_eight.py`, `level_nine.py`, `level_ten.py`: puzzle/runtime logic for campaign levels 1–10.
 - `enemies.py`, `bosses.py`: regular enemy and campaign guardian behavior.
 - `sprite_manifest.py`, `sprites.py`, `enemy_sprites.py`, `boss_sprites.py`: animation metadata and SVG sprite loading.
 - `renderer.py`: drawing and HUD.
@@ -136,6 +136,6 @@ Acceptance has separate gates: **automated tests**, **desktop visual/play test**
 
 ## 9. Current baseline and next work
 
-At the time of this update, Python supports playable levels 1–7: Coral Coast 1–3, Sunken Ruins 4–6 and Deep Sea Trench 7 (Echo Caverns). Level 8 (Deep Sea Trench — Dive 2) has authored static layout data in Python, but its puzzle/runtime is not integrated and it is not playable. Levels 9–21 are not available in the Python runtime. The port includes player movement, core combat, 15 regular enemy implementations, two guardian encounters, original character/enemy/guardian art and level-specific puzzle slices. Advanced environmental systems, progression/persistence, menus, local co-op and full source-parity tuning remain incomplete.
+At the time of this update, Python supports playable levels 1–10: Coral Coast 1–3, Sunken Ruins 4–6, Deep Sea Trench 7–9 and Kelp Forest 10. Level 10 includes the Tangled Forest device sequence, companion task, growing kelp fields, root anchors and conditional currents. Levels 11–21 are not available in the Python runtime. The port includes player movement, core combat, 15 regular enemy implementations, two guardian encounters, original character/enemy/guardian art and level-specific puzzle slices. Advanced environmental systems, progression/persistence, menus, local co-op and full source-parity tuning remain incomplete.
 
 The next implementation unit should be the next unported level in campaign order, with its source data, puzzle rules and tests. Do not prioritize world-atlas or unlock UI until the campaign catalogue and eight-world metadata are reconciled.
