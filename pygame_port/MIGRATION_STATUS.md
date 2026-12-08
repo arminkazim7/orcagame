@@ -18,7 +18,9 @@
 - [x] Authored static geometry for Coral Coast — Dive 1, Dive 2 and Dive 3: platforms, hazards, decorations, enemy spawn coordinates, pickups, derived checkpoint/badge positions and the Dive 3 Coral Warden arena ID.
 - [x] Four original playable-character SVG sheets (Orca, Raccoon, Octopus and Fox), with shared row/state mapping, lazy loading, frame scaling/caching and facing flips.
 - [x] Keyboard character selection (1–4) and selected-character HUD label.
-- [x] Original reef-walker SVG sprite sheet copied into the Python app and wired to move/hurt animation rows.
+- [x] All 15 original enemy SVG sprite sheets copied into the Python app using the shared 4 × 5 sprite template.
+- [x] Generic enemy sprite loader with idle/move/telegraph/attack/hurt state mapping, frame caching, facing flips and per-type attack-state selection.
+- [x] Walker gameplay uses the shared enemy sprite loader; the remaining 14 enemy AI state machines are not yet ported.
 - [x] Explicit asset-load failure feedback; no generic procedural Orca or walker replacement.
 - [x] Four Level 1 reef walkers spawn at the source-authored points and use the source's easy-mode speed and patrol bounds.
 - [x] Walker gravity, platform landing, contact damage grace period, stomp defeat and two-hit seedshot defeat.
@@ -32,12 +34,12 @@
 - [x] Level 1 pickup handling for power-ups, bonus life, checkpoint and badge.
 - [x] Spike/vent contact damage, lives, void recovery and checkpoint support-surface respawn.
 - [x] Exit remains locked until the six required Level 1 devices are activated.
-- [x] Pytest coverage added for simulation, authored geometry, all four character sheets, walker sheet, selection, walkers, puzzle sequence, pickups, hazards, recovery and exit gating.
+- [x] Pytest coverage added for simulation, authored geometry, all four character sheets and all 15 enemy sheets, selection, walkers, puzzle sequence, pickups, hazards, recovery and exit gating.
 
 ## Not yet ported
 
 - [ ] Remaining 18 authored campaign level layouts and all level-specific interactions. Coral Coast levels 2 and 3 are imported as static data only; the runtime still starts in and only plays level 1.
-- [ ] Other 14 regular enemy types and their special movement/attack state machines.
+- [ ] Other 14 regular enemy types' movement, attack, collision and encounter state machines; their original art and sprite-row selection are now packaged.
 - [ ] Seven campaign bosses, seven empowered Echo bosses and final Convergence. Level 3's `coral-warden` boss ID and arena metadata are present, but the boss encounter is not ported.
 - [ ] Remaining advanced puzzle and environmental runtimes (light beams, pressure domes, bioluminescence, breath survival, gravity, companions, shades, tide trials and other systems).
 - [ ] Full character selection/profile customization, palettes and character-specific victory effects.
