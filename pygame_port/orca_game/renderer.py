@@ -266,6 +266,24 @@ class Renderer:
             pygame.draw.circle(screen, (99, 242, 231), (round(x), round(y)), round(projectile.radius + 3))
             pygame.draw.circle(screen, (238, 255, 250), (round(x), round(y)), round(projectile.radius))
 
+        # Different migrated encounter systems may own their own hostile bolts.
+        for encounter in (game.walkers, game.flyers):
+            if encounter is None:
+                continue
+            for projectile in getattr(encounter, "projectiles", ()):
+                x, y = game.camera.world_to_screen(projectile.x, projectile.y)
+                colour = getattr(projectile, "colour", (255, 111, 111))
+                pygame.draw.circle(
+                    screen, colour,
+                    (round(x), round(y)),
+                    round(projectile.radius + 2),
+                )
+                pygame.draw.circle(
+                    screen, (245, 255, 255),
+                    (round(x - 1), round(y - 1)),
+                    max(1, round(projectile.radius * 0.45)),
+                )
+
     def _draw_walkers(self, screen: pygame.Surface, game: Game) -> None:
         if game.walkers is None:
             return
