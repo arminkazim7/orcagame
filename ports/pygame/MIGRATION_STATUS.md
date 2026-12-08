@@ -1,15 +1,15 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–20 across seven named regular worlds. Level 10's Tangled Forest and Level 11's Spore Gardens puzzle runtimes are integrated; Level 11 includes its ordered spore bells, glowfish school, companion, crosswind current and anchor. Level 12 adds the Kelp Cathedral light route, ordered root pillars, seed-stone cradle, kelp sprite and two conditional currents. Level 13 adds the Frozen Labyrinth's three optical mirror paths, cyan/amber refraction, hidden frost receiver and five under-ice air pockets. Level 14 adds the Drifting Ice Fields sequence with three moored floes, linked crossing valves, current corridors and an optional refraction puzzle. Level 15 adds the Aurora Vault beacon sequence, hidden archive receiver, cyan/amber prism route and Ice Leviathan encounter. Level 16 adds the north-station pressure sequence, one-shot pressure emitter and buoyant basin; Level 17 adds Black Smoker Fields with its one-shot pressure-reactive emitter/core and timed thermal/current network; Level 18 adds the Pressure Throne approach, pressure-depth exposure/safe-dome runtime and Hadal Sovereign guardian. Level 19 begins Nordic Realms with its ordered rune route, Norn shade memory plate/cache, player gravity well, reflected fjord-gate beam and sonar material study. Level 20 adds Roots of Yggdrasil with twin root weights/cradles, ordered hidden runes, conditional currents, player polarity fields and the World Tree mirror/prism route. End-to-end acceptance remains pending.  
+**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–21 across seven named regular worlds. Level 10's Tangled Forest and Level 11's Spore Gardens puzzle runtimes are integrated; Level 11 includes its ordered spore bells, glowfish school, companion, crosswind current and anchor. Level 12 adds the Kelp Cathedral light route, ordered root pillars, seed-stone cradle, kelp sprite and two conditional currents. Level 13 adds the Frozen Labyrinth's three optical mirror paths, cyan/amber refraction, hidden frost receiver and five under-ice air pockets. Level 14 adds the Drifting Ice Fields sequence with three moored floes, linked crossing valves, current corridors and an optional refraction puzzle. Level 15 adds the Aurora Vault beacon sequence, hidden archive receiver, cyan/amber prism route and Ice Leviathan encounter. Level 16 adds the north-station pressure sequence, one-shot pressure emitter and buoyant basin; Level 17 adds Black Smoker Fields with its one-shot pressure-reactive emitter/core and timed thermal/current network; Level 18 adds the Pressure Throne approach, pressure-depth exposure/safe-dome runtime and Hadal Sovereign guardian. Level 19 begins Nordic Realms with its ordered rune route, Norn shade memory plate/cache, player gravity well, reflected fjord-gate beam and sonar material study. Level 20 adds Roots of Yggdrasil with twin root weights/cradles, ordered hidden runes, conditional currents, player polarity fields and the World Tree mirror/prism route. Level 21 adds Ragnarok Sanctum with ordered fjord runes, a sonar-revealed sky rune, player/root gravity wells, a moving World Root and cradle, the sanctum wheel/prism beam, hidden aurora seal and Frost Jötunn rune-heart vulnerability station. End-to-end acceptance remains pending.  
 **Reference implementation:** `src/` JavaScript browser game  
-**Migration branch:** `feature/pygame-port`
+**Migration branch:** `feature/pygame-level-21`
 
 ## Implemented
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
-- [x] Keyboard action mapping and F1–F20 level shortcuts (each function key selects the correspondingly numbered level).
+- [x] Keyboard action mapping and F1–F21 level shortcuts (each function key selects the correspondingly numbered level).
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
@@ -51,12 +51,14 @@
 - Level 5 and Level 6 current zones apply the authored player flow after their corresponding sluice/valve is opened.
 - Level 6's authored static layout has no one-way platforms. Its badge has been placed on the broad solid colossus-court floor to preserve a reachable campaign badge.
 
+- [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, optional solo cache release, Frost Jötunn guardian and timed rune-heart weakness station. The source dawn/dusk co-op duet remains deferred until local co-op is ported.
+
 ## Not yet ported
 
 - [x] Level 20 — Roots of Yggdrasil: authored Nordic Realms Dive 2 geometry, twin root weights and pressure cradles, ordered sonar-revealed runes, polarity anchors, conditional current corridors, player gravity field and mirror-to-prism completion route. The linked root weights move continuously under their authored attractor/repeller fields; the western polarity field also affects the swimmer.\n- [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.
 - [ ] Complete Level 10–16 end-to-end playthroughs and source-parity reviews.
 - [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
-- [ ] Four remaining campaign guardian world integrations.
+- [ ] Source-parity and end-to-end verification for all seven campaign guardian encounters.
 - [ ] Seven empowered Echo boss rule engines and their seven distinct encounters.
 - [ ] Primordial Convergence finale and combined multi-phase rules.
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
@@ -71,7 +73,7 @@
 
 ## Verification record
 
-- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–20 layout/puzzle integration and guardian weakness timing.
+- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–21 layout/puzzle integration and guardian weakness timing.
 - **The current committed pytest suite has not been run directly from this branch.**
 - The earlier 20-check temporary harness result covered the first migration slice only. It is not evidence that the later enemy, sprite, puzzle or boss code has passed.
 - Desktop Pygame launch, actual SVG rasterization, visual playtesting, Pygbag packaging and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.

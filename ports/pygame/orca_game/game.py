@@ -28,6 +28,7 @@ from .level_seventeen import LevelSeventeenPuzzle
 from .level_eighteen import LevelEighteenPuzzle, PressureDepthSystem
 from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
 from .level_twenty import LevelTwentyPuzzle
+from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -43,8 +44,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–20 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -71,6 +72,7 @@ class Game:
             else LevelEighteenPuzzle() if level_number == 18
             else LevelNineteenPuzzle() if level_number == 19
             else LevelTwentyPuzzle() if level_number == 20
+            else LevelTwentyOnePuzzle() if level_number == 21
             else LevelTenPuzzle()
         )
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
@@ -136,6 +138,7 @@ class Game:
             else "Cross the Hadal pressure field using safe domes, then defeat the Hadal Sovereign at the Pressure Throne." if level_number == 18
             else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
             else "Reconnect both World Tree roots, open the current, restore the hidden runes, tune the polarity anchors and focus the mirror into the prism." if level_number == 20
+            else "Restore the three fjord runes, open the World Root current, attract the root into its cradle, align the sanctum wheel and awaken the aurora seal. Use Q near the Frost Jötunn rune station to expose its heart." if level_number == 21
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
         )
         self.status_remaining = 0.0

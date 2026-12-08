@@ -1,0 +1,124 @@
+from __future__ import annotations
+
+from orca_game.game import Game
+from orca_game.level_twenty_one import (
+    BOSS_WEAKNESS_WINDOW_MS,
+    LEVEL_TWENTY_ONE_REQUIRED,
+    LevelTwentyOnePuzzle,
+)
+from orca_game.models import Player
+from orca_game.world import create_campaign_level
+
+
+def at(x: float, y: float) -> Player:
+    return Player(x=x - 33, y=y - 21.5)
+
+
+def test_level_twenty_one_matches_authored_ragnarok_sanctum_layout():
+    level = create_campaign_level(21)
+    assert level.id == "level-21"
+    assert level.name == "Nordic Realms — Dive 3: Ragnarok Sanctum"
+    assert level.world_id == "nordic-realms"
+    assert level.boss_id == "frost-jotunn"
+    assert level.width == 4800
+    assert [(p.id, p.x, p.width) for p in level.platforms] == [
+        ("valhalla-gate", 0, 820),
+        ("storm-bifrost", 980, 900),
+        ("world-tree-court", 2040, 900),
+        ("nordic-throne", 3100, 1700),
+    ]
+    assert [(h.id, h.kind, h.x) for h in level.hazards] == [
+        ("thor-spark", "vent", 730),
+        ("world-root-spikes", "spikes", 1930),
+        ("storm-surge", "vent", 2920),
+    ]
+    assert len(level.decorations) == 9
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-21-1", "golden-krill-21-2", "bubble-shell-21-3",
+        "life-21-4", "checkpoint-21-5",
+    }
+
+
+def test_ragnarok_puzzle_orders_runes_root_anchor_wheel_and_aurora_seal():
+    puzzle = LevelTwentyOnePuzzle()
+    assert puzzle.progress == (0, len(LEVEL_TWENTY_ONE_REQUIRED))
+
+    puzzle.interact(at(700, 335))
+    puzzle.interact(at(1500, 335))
+    assert puzzle.states["fjord-rune-a"] is True
+    assert puzzle.states["fjord-rune-b"] is True
+    assert "fjord-rune-c" not in puzzle.revealed
+
+    puzzle.sonar(at(2500, 335))
+    assert "fjord-rune-c" in puzzle.revealed
+    puzzle.interact(at(2500, 335))
+    puzzle.interact(at(2750, 330))
+    puzzle.interact(at(2850, 340))
+    assert puzzle.states["fjord-rune-c"] is True
+    assert puzzle.states["ragnarok-gravity-anchor"] == 1
+    assert puzzle.states["root-valve"] is True
+
+    for _ in range(20):
+        puzzle.update_environment(at(3150, 345), 0.1)
+    assert puzzle.states["root-anchor"] == 1
+    assert puzzle.states["root-cradle"] is True
+
+    puzzle.interact(at(4250, 330))
+    puzzle.interact(at(4250, 330))
+    assert puzzle.states["sanctum-wheel"] == 2
+    assert puzzle.states["sanctum-prism"] is True
+
+    puzzle.sonar(at(3650, 330))
+    assert "hidden-aurora-receiver" in puzzle.revealed
+    puzzle.interact(at(3650, 330))
+    assert puzzle.states["hidden-aurora-receiver"] is True
+    assert puzzle.completed
+
+
+def test_sanctum_current_gravity_beam_and_frost_jotunn_weakness_window():
+    puzzle = LevelTwentyOnePuzzle()
+    player = Player(x=3000, y=300)
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0
+
+    puzzle.states["root-valve"] = True
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 105
+
+    gravity_player = Player(x=3000, y=300)
+    puzzle.states["ragnarok-gravity-anchor"] = 1
+    before = gravity_player.vx
+    puzzle.update_environment(gravity_player, 0.1)
+    assert gravity_player.vx > before
+
+    puzzle.root_anchor_x = 3400.0
+    puzzle.states["sanctum-wheel"] = 2
+    puzzle.update(0)
+    assert len(puzzle.beam_segments) == 2
+    assert puzzle.states["sanctum-prism"] is True
+
+    assert not puzzle.is_boss_vulnerable()
+    puzzle.sonar(at(4580, 330))
+    assert puzzle.is_boss_vulnerable()
+    for _ in range(round(BOSS_WEAKNESS_WINDOW_MS / 100)):
+        puzzle.update(0.1)
+    assert not puzzle.is_boss_vulnerable()
+
+
+def test_level_twenty_one_game_runtime_selects_puzzle_and_frost_jotunn():
+    game = Game(level_number=21)
+    assert game.world.number == 21
+    assert game.world.boss_id == "frost-jotunn"
+    assert isinstance(game.puzzle, LevelTwentyOnePuzzle)
+    assert game.boss_arena is not None
+    game.update(0.05)
+    assert game.puzzle.progress == (0, len(LEVEL_TWENTY_ONE_REQUIRED))
+
+
+
+def test_optional_solo_release_reveals_sanctum_cache():
+    puzzle = LevelTwentyOnePuzzle()
+    puzzle.interact(at(3875, 245))
+    assert puzzle.states["sanctum-duet-cache"] is True
+    assert "sanctum-duet-cache" in puzzle.revealed

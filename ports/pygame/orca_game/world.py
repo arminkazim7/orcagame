@@ -1131,9 +1131,61 @@ def _create_nordic_realms_level_twenty() -> CampaignLevel:
     )
 
 
+
+def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
+    """Authored Ragnarok Sanctum layout from AUTHORED_LEVELS[20]."""
+    platforms = (
+        Platform(0, 480, 820, 80, False, "valhalla-gate"),
+        Platform(980, 480, 900, 80, False, "storm-bifrost"),
+        Platform(2040, 480, 900, 80, False, "world-tree-court"),
+        Platform(3100, 480, 1700, 80, False, "nordic-throne"),
+    )
+    hazards = (
+        Hazard("thor-spark", "vent", 730, 420, 90, 60),
+        Hazard("world-root-spikes", "spikes", 1930, 458, 100, 22),
+        Hazard("storm-surge", "vent", 2920, 420, 100, 60),
+    )
+    decorations = (
+        Decoration("statue", 280, 470, 1.7),
+        Decoration("snowflake", 1260, 190, 1.5),
+        Decoration("pillar", 2440, 470, 1.6),
+        Decoration("iceberg", 3920, 470, 1.8),
+        Decoration("rune-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("rune-stones", 2380, 270, 1.3),
+        Decoration("fjord-bridge", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(1000, 330, 1),
+        EnemySpawnPoint(1800, 255, 1),
+        EnemySpawnPoint(4000, 265, 3),
+        EnemySpawnPoint(4550, 310, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-21-1", "powerup", 700, 340, "sea-berry"),
+        Collectible("golden-krill-21-2", "powerup", 2070, 250, "golden-krill"),
+        Collectible("bubble-shell-21-3", "powerup", 3260, 350, "bubble-shell"),
+        Collectible("life-21-4", "life", 4010, 410),
+        Collectible("checkpoint-21-5", "checkpoint", 2180, 420),
+    )
+    return CampaignLevel(
+        number=21, id="level-21", name="Nordic Realms — Dive 3: Ragnarok Sanctum",
+        world_id="nordic-realms", world_name="Nordic Realms",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#173d57", "#9cc9d9"),
+        theme=(("terrain", "#496f88"), ("trim", "#d7f3ff"),
+               ("accent", "#8bc5df"), ("detail", "#fff2d6"), ("style", "nordic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="frost-jotunn",
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return fresh authored layout data for campaign levels 1–20."""
-    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
+    """Return fresh authored layout data for campaign levels 1–21."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -1173,6 +1225,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_nordic_realms_level_nineteen()
     if number == 20:
         return _create_nordic_realms_level_twenty()
+    if number == 21:
+        return _create_nordic_realms_level_twenty_one()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
