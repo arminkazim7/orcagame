@@ -32,7 +32,7 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 
 ## Part 1. Browser setup (once per session)
 
-1. From the repo root: `python3 -m http.server 8000` (Windows: `py -m http.server 8000`). Open `http://localhost:8000/demo/orca-adventure.html`.
+1. From the repo root: `python3 -m http.server 8000` (Windows: `py -m http.server 8000`). Open `http://localhost:8000/index.html`.
 2. Use a current desktop Chrome or Firefox. Open DevTools, Console tab. **Expected:** no red errors on load. Keep the console open throughout; any uncaught error during a step is a failure.
 3. Note the OS, browser and version, and whether you used headphones or speakers.
 4. Reaching late levels: unlock them by normal progression through the Expedition Atlas world map, or with a portable save file. I did not verify whether a debug level-select exists; check with `grep -rniE "debug|levelSelect|warp" src/main.js src/ui` before building your own saves.
