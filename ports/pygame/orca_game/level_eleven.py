@@ -205,6 +205,7 @@ class LevelElevenPuzzle:
         self.companion_x, self.companion_y = self._move_toward(
             self.companion_x, self.companion_y, target_x, target_y, self.companion_speed, dt
         )
+        self._apply_entity_current("companion", dt)
 
     def update_school(self, dt: float) -> None:
         if self.states["glowfish-lure"] and not self.school_lure_satisfied:
@@ -225,18 +226,42 @@ class LevelElevenPuzzle:
         self.school_x, self.school_y = self._move_toward(
             self.school_x, self.school_y, target_x, target_y, 150, dt
         )
-        if GARDEN_CURRENT.x <= self.school_x <= GARDEN_CURRENT.x + GARDEN_CURRENT.width and GARDEN_CURRENT.y <= self.school_y <= GARDEN_CURRENT.y + GARDEN_CURRENT.height and self.states["crosswind-fan"] == 1:
-            self.school_x = max(240, min(4580, self.school_x + GARDEN_CURRENT.vx * (1 / (1.6 * 1.5)) * dt))
+        self._apply_entity_current("school", dt)
+
+    def _apply_entity_current(self, entity: str, dt: float) -> None:
+        if self.states["crosswind-fan"] != 1:
+            return
+        x, y = (self.school_x, self.school_y) if entity == "school" else (self.companion_x, self.companion_y)
+        current = GARDEN_CURRENT
+        if not (current.x <= x <= current.x + current.width and current.y <= y <= current.y + current.height):
+            return
+        ex, ey, ew, eh = current.exclusion
+        if ex <= x <= ex + ew and ey <= y <= ey + eh:
+            return
+        mass, drag = (1.6, 0.5) if entity == "school" else (2.2, 1.1)
+        damping = 1.0 / (mass * (1.0 + drag))
+        vx, vy = current.vx * damping, current.vy * damping
+        speed = math.hypot(vx, vy)
+        if speed > current.max_speed:
+            scale = current.max_speed / speed
+            vx, vy = vx * scale, vy * scale
+        min_x, max_x, min_y, max_y = (240.0, 4580.0, 180.0, 470.0)
+        x = max(min_x, min(max_x, x + vx * max(0.0, min(dt, 0.1))))
+        y = max(min_y, min(max_y, y + vy * max(0.0, min(dt, 0.1))))
+        if entity == "school":
+            self.school_x, self.school_y = x, y
+        else:
+            self.companion_x, self.companion_y = x, y
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if self.states["crosswind-fan"] == 1 and _overlaps(
-            player.x, player.y, player.width, player.height,
-            GARDEN_CURRENT.x, GARDEN_CURRENT.y, GARDEN_CURRENT.width, GARDEN_CURRENT.height,
-        ):
-            player.current_flow_x = GARDEN_CURRENT.vx
-            player.current_flow_y = GARDEN_CURRENT.vy
+        current = GARDEN_CURRENT
+        overlaps = (player.x < current.x + current.width and player.x + player.width > current.x
+                    and player.y < current.y + current.height and player.y + player.height > current.y)
+        if self.states["crosswind-fan"] == 1 and overlaps:
+            player.current_flow_x = current.vx
+            player.current_flow_y = current.vy
 
     def update(self, dt: float) -> None:
         return None
