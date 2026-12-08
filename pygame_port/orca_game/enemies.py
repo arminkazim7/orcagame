@@ -752,6 +752,51 @@ class WalkerSystem:
             return True, False
         return False, False
 
+    def spawn_minion(
+        self,
+        enemy_type: str,
+        x: float,
+        y: float,
+        patrol_bounds: tuple[float, float] | None = None,
+    ) -> Walker:
+        """Create a boss-summoned enemy and constrain it to the boss arena."""
+        if enemy_type not in ENEMY_PALETTES:
+            raise ValueError(f"Unknown enemy type: {enemy_type}")
+
+        support = min(
+            (
+                platform for platform in self.level.platforms
+                if not platform.one_way
+                and x + 24 > platform.x
+                and x < platform.x + platform.width
+                and platform.y >= y + 18
+            ),
+            key=lambda platform: platform.y - (y + 18),
+            default=None,
+        )
+        if support is None:
+            support = min(
+                (platform for platform in self.level.platforms if not platform.one_way),
+                key=lambda platform: abs(platform.x - x),
+                default=None,
+            )
+        if support is None:
+            raise RuntimeError("Cannot spawn a boss minion without a solid campaign platform")
+
+        enemy = self._create_enemy(
+            enemy_type,
+            max((item.id for item in self.enemies), default=0) + 1,
+            x,
+            y,
+            support,
+        )
+        if patrol_bounds is not None:
+            lower, upper = patrol_bounds
+            enemy.patrol_min = lower
+            enemy.patrol_max = max(lower + enemy.width, upper)
+        self.enemies.append(enemy)
+        return enemy
+
     def living(self) -> tuple[Walker, ...]:
         return tuple(enemy for enemy in self.enemies if not enemy.dead)
 
