@@ -80,8 +80,12 @@ class LevelSixteenPuzzle:
         return sum(self.states[key] == value for key, value in LEVEL_SIXTEEN_REQUIRED), len(LEVEL_SIXTEEN_REQUIRED)
 
     def _requirements_met(self, key: str) -> bool:
+        if key == "north-pressure-core":
+            return self.states["north-station-valve"] is True
+        if key == "north-deflector":
+            return (self.states["north-station-valve"] is True
+                    and self.states["north-pressure-cradle"] is True)
         dependencies = {
-            "north-deflector": ("north-pressure-cradle", True),
             "hidden-sponge-receiver": ("north-deflector", 2),
             "lower-lock-valve": ("hidden-sponge-receiver", True),
             "transit-relief-wheel": ("lower-lock-valve", True),
@@ -91,6 +95,7 @@ class LevelSixteenPuzzle:
 
     def _blocked_hint(self, key: str) -> str:
         return {
+            "north-pressure-core": "Open the north station valve to release a pressure burst.",
             "north-deflector": "Seat the pressure core in its cradle before turning the pressure deflector.",
             "hidden-sponge-receiver": "Align the north pressure deflector to send flow into the sponge gallery.",
             "lower-lock-valve": "Use sonar to find and activate the sponge gallery relay first.",
@@ -126,11 +131,11 @@ class LevelSixteenPuzzle:
             self.last_hint = "Open the north valve, let its pressure burst seat the core, align the deflector, then wake the hidden sponge relay and open transit."
             return self.last_hint
         key = device.id
-        if key == "north-pressure-core":
-            self.last_hint = "The core is pressure-reactive. Stand to its left and swim into it after opening the north valve."
-            return self.last_hint
         if not self._requirements_met(key):
             self.last_hint = self._blocked_hint(key)
+            return self.last_hint
+        if key == "north-pressure-core":
+            self.last_hint = "The core is pressure-reactive. Stand to its left and swim into it after opening the north valve."
             return self.last_hint
         if key == "north-station-valve":
             self.states[key] = not bool(self.states[key])
