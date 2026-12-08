@@ -35,3 +35,12 @@ def test_level_one_pickups_checkpoint_and_badge_positions_are_ported():
 def test_only_migrated_campaign_levels_are_returned():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
         create_campaign_level(2)
+
+
+def test_game_uses_level_one_start_and_world_width():
+    from orca_game.game import Game
+
+    game = Game()
+
+    assert (game.player.x, game.player.y) == (80, 432)
+    assert game.camera.world_width == 4_800
