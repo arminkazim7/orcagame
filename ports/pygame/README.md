@@ -102,6 +102,7 @@ Controls:
 | Swim downward | S or ↓ |
 | Interact with puzzle devices | E |
 | Pulse sonar / expose guardian weak point | Q |
+| Whistle to call the Level 11 glowfish school | C |
 | Fire seedshots | F or X |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
 | Coral Coast — Level 1 | F1 |
@@ -114,6 +115,7 @@ Controls:
 | Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
 | Deep Sea Trench — Level 9: Rift Below | F9 |
 | Kelp Forest — Level 10: Tangled Forest | F10 |
+| Kelp Forest — Level 11: Spore Gardens | F11 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
