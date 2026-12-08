@@ -178,16 +178,14 @@ class LevelSixteenPuzzle:
             return False
         return distance < 1 or (dx * direction_x + dy * direction_y) / distance >= math.cos(half_angle)
 
-    def _fire_pressure_burst(self, player: Player | None) -> None:
+    def _fire_pressure_burst(self) -> None:
+        # The authored emitter targets north-pressure-core only (objectIds).
         ox, oy, radius, half_angle, strength = self.emitter
         self.pressure_pulse_seconds = 0.26
-        if player and self._inside_cone(ox, oy, player.center_x, player.center_y, 1, 0, radius, half_angle):
-            player.vx = max(-360.0, min(360.0, player.vx + strength))
         if self._inside_cone(ox, oy, self.core.x, self.core.y, 1, 0, radius, half_angle):
             self.core_vx = max(-360.0, min(360.0, self.core_vx + strength))
         self.pressure_cooldown_seconds = 1.2
         self.last_hint = "PRESSURE BURST — the north core is moving toward its cradle."
-
     def _sync_cradle(self) -> None:
         self.states["north-pressure-cradle"] = (
             self.core.x > 1241 and abs(self.core.y - 340) < 48
@@ -198,23 +196,17 @@ class LevelSixteenPuzzle:
             self.core.x, self.core.y = 1320.0, 340.0
             self.core_vx = self.core_vy = 0.0
 
-    def _apply_water(self, dt: float, player: Player | None) -> None:
+    def _apply_water(self, dt: float) -> None:
+        # The authored basin lists only north-pressure-core in objectIds.
         x, y, width, height = self.water_volume
         target_surface = 350.0 if self.states["north-station-valve"] else 395.0
         self.water_surface_y += max(-75.0 * dt, min(75.0 * dt, target_surface - self.water_surface_y))
-        if player and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > self.water_surface_y:
-            submerged = max(0.0, min(1.0, (player.y + player.height - max(player.y, self.water_surface_y)) / player.height))
-            player.vy = max(-260.0, min(260.0, player.vy - 48.0 * submerged * dt))
-            damping = math.exp(-2.2 * submerged * dt)
-            player.vx *= damping
-            player.vy *= damping
         if self.core.x + 27 > x and self.core.x - 27 < x + width and self.core.y + 22 > self.water_surface_y and self.core.y - 22 < y + height:
             submerged = max(0.0, min(1.0, (self.core.y + 22 - max(self.core.y - 22, self.water_surface_y)) / 44.0))
             self.core_vy = max(-180.0, min(180.0, self.core_vy - 48.0 * submerged * dt))
             damping = math.exp(-2.2 * submerged * dt)
             self.core_vx *= damping
             self.core_vy *= damping
-
     def update(self, delta_time: float, player: Player | None = None) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
