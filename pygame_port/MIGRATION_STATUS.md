@@ -57,7 +57,7 @@
 
 - Tests have been added to pygame_port/tests/.
 - **The current committed pytest suite has not been run directly from this branch.**
-- A temporary headless validation copy of `bosses.py`, the shared player model and its focused tests passed: `python -m pytest -q tests/test_boss.py` — **7 passed**. This verifies the isolated Coral Warden simulation only; it is not a run of the committed full project suite.
+- A temporary headless validation copy of `bosses.py`, the shared player model and its focused tests passed: `python -m pytest -q tests/test_boss.py` — **8 passed**. This verifies the isolated Coral Warden simulation only; it is not a run of the committed full project suite.
 - Desktop Pygame startup, SVG rasterization, visual playtesting, Pygbag build and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
 - Do not mark browser or gameplay acceptance complete until the installed build has been run and checked.
 
