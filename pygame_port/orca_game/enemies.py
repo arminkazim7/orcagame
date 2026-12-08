@@ -338,7 +338,8 @@ class WalkerSystem:
     def _spawn_level_walkers(self) -> None:
         base_count = self.BASE_ENEMY_COUNT + self.level.number // 3
         multiplier = DIFFICULTY[self.difficulty]["count"]
-        count = round(base_count * multiplier)
+        # JavaScript Math.round uses floor(x + 0.5), unlike Python's bankers rounding.
+        count = math.floor(base_count * multiplier + 0.5)
         if self.difficulty == "hard":
             count = max(count, base_count + 1)
 
