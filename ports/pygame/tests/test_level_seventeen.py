@@ -132,7 +132,7 @@ def test_level_seventeen_authored_layout_and_runtime_selection():
     assert [item.id for item in level.hazards] == ["rift-current", "glass-spikes", "smoker-blast"]
     assert len(level.decorations) == 9
     assert [(item.x, item.y, item.platform_index) for item in level.enemy_spawn_points] == [
-        (1200, 330, 6), (2000, 255, 8), (3200, 265, 3), (4550, 300, 3)
+        (1200, 330, 1), (2000, 255, 2), (3200, 265, 3), (4550, 300, 3)
     ]
     assert game.world.number == 17
     assert isinstance(game.puzzle, LevelSeventeenPuzzle)
