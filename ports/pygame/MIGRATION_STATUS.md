@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–11 across four named worlds, with Level 10's Tangled Forest puzzle, kelp fields, sprite companion, root anchors and conditional currents integrated. End-to-end acceptance remains pending.  
+**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–11 across four named worlds, with Level 10's Tangled Forest systems and Level 11's Spore Gardens puzzle, glowfish school, spore companion and crosswind current integrated. End-to-end acceptance remains pending.  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -9,7 +9,7 @@
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
-- [x] Keyboard action mapping and F1–F10 level shortcuts (each function key selects the correspondingly numbered level).
+- [x] Keyboard action mapping and F1–F11 level shortcuts (each function key selects the correspondingly numbered level).
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
@@ -34,8 +34,9 @@
 - [x] Level 8 Vent Labyrinth: four authored device states, three conditional current corridors, sonar range/material returns, revealed echo-surface rendering, and F8 runtime selection.
 - [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge.
 - [x] Level 9 — Rift Below: three rift anchors, sonar-revealed hidden current anchor, resonant crystal relay, stone/hollow/absorbing echo returns, Abyss Emperor arena and 1,500 ms sonar weakness window.
+- [x] Level 11 — Spore Gardens: ordered spore-bell sequence, four-position crosswind fan, glowfish lure and authored route, grouped current response, spore sprite follow/wait/assist commands and central-bloom task. End-to-end playthrough and source-parity acceptance remain pending.
 - [x] Level 10 — Tangled Forest: seedling bud, gated four-position kelp fan, ordered side-root switch, kelp sprite follow/wait/assist commands and heart-root gate, growing/entangling kelp fields, two hold-and-launch root anchors, conditional currents and dynamic fan-gate collision.
-- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8–10 puzzle-runtime integration tests, Level 10 companion/kelp/anchor/current coverage and Level 11 school/companion/current coverage and static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
+- [x] Regression test cases are committed for simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8–11 puzzle-runtime integration, Level 10 companion/kelp/anchor/current coverage, Level 11 school/companion/current coverage, static layout metadata, boss patterns, and Level 3/6 boss weak-point rules. Execution is pending.
 
 ## Known simplifications
 
@@ -62,7 +63,7 @@
 
 ## Verification record
 
-- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–10 layout/puzzle integration and guardian weakness timing.
+- Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–11 layout/puzzle integration and guardian weakness timing.
 - **The current committed pytest suite has not been run directly from this branch.**
 - The earlier 20-check temporary harness result covered the first migration slice only. It is not evidence that the later enemy, sprite, puzzle or boss code has passed.
 - Desktop Pygame launch, actual SVG rasterization, visual playtesting, Pygbag packaging and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
@@ -79,7 +80,7 @@ py -m pytest
 py main.py
 ~~~
 
-Keyboard shortcuts: `1–4` select character, `F1–F10` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
+Keyboard shortcuts: `1–4` select character, `F1–F11` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
 
 Browser package:
 
