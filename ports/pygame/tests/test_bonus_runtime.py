@@ -29,6 +29,8 @@ def test_echo_two_foundry_requires_both_weights_and_prism_route():
     player.x = 3650
     puzzle.interact(player)
     assert puzzle.states["colossus-drum"] is True
+    assert puzzle.activate_projectile(4620, 330)
+    assert puzzle.states["foundry-seal-prism"] is False
     player.x = 4100
     puzzle.interact(player)
     puzzle.interact(player)
