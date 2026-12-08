@@ -1,4 +1,4 @@
-"""Procedural Pygame rendering for the first campaign migration slice."""
+"""Pygame renderer for campaign scenes and original character, enemy and boss sprites."""
 
 from __future__ import annotations
 
