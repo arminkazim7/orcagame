@@ -633,6 +633,7 @@ F-02   ...
 | 8a | Mute Sound Radar while keeping sound effects enabled | No replay sonar pings play; the call-response start and cache success cues remain governed by sound-effects mute |
 | 9 | Save/restore or leave and re-enter Level 7 during recording/playback | Temporary recording and playback clear safely; solved/activated cache state uses ordinary puzzle save/restore |
 | 10 | Complete the three-beacon objective without using the memory chamber | Level 7 remains completable; the memory cache is optional |
+| 11 | Complete the three-beacon objective first, then return to replay the memory and interact with the revealed cache | The optional cache remains available after main puzzle completion and activates only on player interaction |
 
 **Edge cases.** Test empty and one-pulse buffers; rapid Q press/release; buffer rollover beyond four pulses; maximum echoes per pulse; a large update step during replay; cancel on the same frame as the next replay; co-op pulses in the same frame; restore while playback is active; a legacy save missing the optional cache device; and invalid authored bounds, console position, surface IDs, reveal target and limits. Confirm a replay never emits player.sonarPulse, changes device state or creates duplicate reveal events.
 
