@@ -465,6 +465,14 @@ class Renderer:
             "north-pressure-cradle": (140, 238, 216), "north-deflector": (105, 204, 235),
             "hidden-sponge-receiver": (167, 245, 214), "lower-lock-valve": (86, 199, 222),
             "transit-relief-wheel": (123, 221, 235),
+            "hidden-smoker-receiver": (153, 241, 211),
+            "west-basalt-baffle": (112, 203, 222),
+            "smoker-burst-valve": (244, 173, 103),
+            "smoker-core": (168, 188, 198),
+            "smoker-cradle": (144, 226, 208),
+            "east-basalt-baffle": (112, 203, 222),
+            "smoker-regulator": (123, 231, 195),
+            "smoker-thermal-relay": (244, 173, 103),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
@@ -477,6 +485,28 @@ class Renderer:
                 pygame.draw.rect(screen, (155, 224, 255), frost_rect, width=2, border_radius=8)
                 label = self.small_font.render("AURORA FROST  ·  EXPOSURE", True, (220, 247, 255))
                 screen.blit(label, (frost_rect.left + 8, frost_rect.top + 8))
+        if hasattr(game.puzzle, "phase_active_now"):
+            # Timed smoker plume and valve-driven cooling lane.
+            fields = [
+                ((2380, 270, 520, 185), game.puzzle.phase_active_now, (255, 116, 62, 42), "HOT SMOKER PLUME"),
+                ((2940, 270, 430, 185), bool(game.puzzle.states["smoker-burst-valve"]), (95, 205, 235, 34), "COOLING FLOW"),
+            ]
+            for (wx, wy, ww, wh), active, tint, label_text in fields:
+                if not active:
+                    continue
+                sx, sy = camera.world_to_screen(wx, wy)
+                field_rect = pygame.Rect(round(sx), round(sy), round(ww), round(wh))
+                if field_rect.right >= 0 and field_rect.left <= self.width:
+                    layer = pygame.Surface(field_rect.size, pygame.SRCALPHA)
+                    layer.fill(tint)
+                    screen.blit(layer, field_rect.topleft)
+                    pygame.draw.rect(screen, tint[:3], field_rect, width=2, border_radius=8)
+                    label = self.small_font.render(label_text, True, (238, 248, 250))
+                    screen.blit(label, (field_rect.left + 8, field_rect.top + 8))
+            phase_text = self.small_font.render(f"SMOKER PULSE  ·  {game.puzzle.phase_label}", True, (236, 248, 248))
+            phase_x, phase_y = camera.world_to_screen(2650, 238)
+            screen.blit(phase_text, (round(phase_x - phase_text.get_width() / 2), round(phase_y - 42)))
+
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
@@ -517,6 +547,21 @@ class Renderer:
                 pygame.draw.circle(screen, (18, 49, 66), receiver, 25)
                 pygame.draw.circle(screen, colour if active else (112, 149, 166), receiver, 18, width=4)
                 pygame.draw.circle(screen, colour, receiver, 6)
+            elif device.id in ("west-basalt-baffle", "east-basalt-baffle"):
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (18, 49, 66), centre, 25)
+                pygame.draw.circle(screen, (125, 214, 224) if active else (112, 149, 166), centre, 19, width=4)
+                angle = int(active) * math.pi / 2 if isinstance(active, int) else 0
+                pygame.draw.line(screen, (225, 246, 239), (round(x - math.cos(angle) * 15), round(y - math.sin(angle) * 15)), (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 4)
+            elif device.id == "smoker-core":
+                core = pygame.Rect(round(x - 27), round(y - 22), 54, 44)
+                pygame.draw.polygon(screen, (112, 139, 151), [(core.left + 6, core.top + 8), (core.left + 18, core.top), (core.right - 5, core.top + 7), (core.right, core.bottom - 8), (core.left + 12, core.bottom)])
+                pygame.draw.polygon(screen, (207, 223, 219), [(core.left + 8, core.top + 8), (core.left + 18, core.top + 2), (core.right - 9, core.top + 10)], width=2)
+                pygame.draw.rect(screen, (42, 69, 82), core, width=2, border_radius=5)
+            elif device.id == "smoker-cradle":
+                plate = pygame.Rect(round(x - 48), round(y - 12), 96, 24)
+                pygame.draw.rect(screen, (18, 49, 66), plate.inflate(8, 8), border_radius=6)
+                pygame.draw.rect(screen, (143, 226, 208) if active else (112, 149, 166), plate, width=3, border_radius=5)
             elif device.id == "refraction-mirror":
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (22, 53, 69), centre, 25)
