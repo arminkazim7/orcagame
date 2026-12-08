@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PuzzleSystem } from '../../src/worlds/PuzzleSystem.js';
 import { createLevel } from '../../src/worlds/levels.js';
+import { OrcaPhysics } from '../../src/player/OrcaPhysics.js';
 
 function harness(config, actors) {
   const events = [];
@@ -106,6 +107,16 @@ test('Kelp Forest campaign levels author anchors without changing other realms',
   }
   for (const number of [9, 13]) {
     const level = createLevel(number);
-    assert.equal(level.puzzle.anchors ?? [], []);
+    assert.deepEqual(level.puzzle.anchors ?? [], []);
   }
+});
+
+
+test('Orca physics holds an attached player stationary until the anchor is released', () => {
+  const physics = new OrcaPhysics();
+  const player = { kelpAnchorId: 'root-grip', vx: 90, vy: -25, animationState: 'swim' };
+  physics.update(player, 1 / 60, { right: true, jump: true }, []);
+  assert.equal(player.vx, 0);
+  assert.equal(player.vy, 0);
+  assert.equal(player.animationState, 'idle');
 });
