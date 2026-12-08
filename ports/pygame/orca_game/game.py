@@ -162,6 +162,9 @@ class Game:
             if self.puzzle.progress != previous_progress and self.puzzle.completed:
                 message = "All three root gates are open. Swim to the exit." if self.world.number == 10 else "The Mooncap Bloom is awake. Swim to the exit."
                 self._set_message(message, 5.0)
+        if self.world.number == 11:
+            self.puzzle.update_school_follow(dt, self.player)
+            self.puzzle.update_entities_current(dt)
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 
