@@ -191,10 +191,13 @@ class LevelSeventeenPuzzle:
         self.last_hint = "PRESSURE BURST — the basalt core is moving through the pulse lane."
 
     def _sync_cradle(self) -> None:
-        self.states["smoker-cradle"] = self.core.x >= 2758 and abs(self.core.y - 345) <= 55
-        self.states["smoker-core"] = 1 if self.core.x >= 2800 else 0
-        if self.states["smoker-core"]:
-            self.core.x = 2840.0
+        self.states["smoker-cradle"] = (
+            self.core.x > 2758 and abs(self.core.y - 345) < 49
+        )
+        at_authored_stop = math.hypot(self.core.x - 2840, self.core.y - 345) <= 34
+        self.states["smoker-core"] = 1 if at_authored_stop else 0
+        if at_authored_stop:
+            self.core.x, self.core.y = 2840.0, 345.0
             self.core_vx = self.core_vy = 0.0
 
     def _update_thermal(self, dt: float, player: Player | None) -> None:
