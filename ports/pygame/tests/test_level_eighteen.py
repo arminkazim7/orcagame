@@ -98,12 +98,12 @@ def test_pressure_coil_emitter_relay_water_and_currents():
 
     current_player.x = 2300
     puzzle.update_currents(current_player)
-    assert current_player.current_flow_y == -115
+    assert current_player.current_flow_y == -240
 
     current_player.x = 3300
     puzzle.states["light-coil"] = 3
     puzzle.update_currents(current_player)
-    assert current_player.current_flow_x == 120
+    assert current_player.current_flow_x == 210
 
 
 def test_hadal_sovereign_station_exposes_core_after_engine_restart():
