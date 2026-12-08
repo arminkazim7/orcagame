@@ -2069,17 +2069,14 @@ export class PuzzleSystem {
       player.currentFlowX = 0;
       player.currentFlowY = 0;
       player.currentSurfMultiplier = 1;
-      if (player.kelpAnchorId || player.kelpAnchorLaunchImpulse) {
-        player.kelpAnchorLaunchImpulse = false;
-        continue;
-      }
+      if (player.kelpAnchorId) continue;
     }
 
     for (const current of this.config.currents ?? []) {
       if (!this.#conditionMet(current.when)) continue;
       for (const actor of actors) {
         const player = actor.player;
-        if (!player || player.kelpAnchorId) continue;
+        if (!player || player.kelpAnchorId || player.kelpAnchorLaunchImpulse) continue;
         const overlaps = player.x < current.x + current.w && player.x + player.width > current.x &&
           player.y < current.y + current.h && player.y + player.height > current.y;
         if (!overlaps) continue;
@@ -2274,6 +2271,7 @@ export class PuzzleSystem {
         }
       }
     }
+    for (const actor of actors) if (actor.player) actor.player.kelpAnchorLaunchImpulse = false;
   }
 
   #applyWaterVolumes(dt, actors = []) {
