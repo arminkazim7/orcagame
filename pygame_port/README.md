@@ -9,10 +9,10 @@ The Python build starts in the authored **Coral Coast — Dive 1** level. It inc
 - A Pygame CE application loop with a Pygbag-compatible asynchronous frame loop.
 - The four original playable-character SVG sprite sheets: Orca, Raccoon, Octopus and Fox, including their idle, movement, attack and hurt animation rows.
 - Character switching using keys **1–4**, with the selected character shown in the HUD.
-- The original reef-walker SVG sprite sheet: 4 columns × 5 animation rows, including move and hurt.
+- All 15 original enemy SVG sprite sheets on the source 4-column × 5-row template, plus a shared state-aware sprite loader for idle, move, telegraph, attack and hurt.
 - The source game's buoyant swimming model, water drag, current alignment and fixed 1/60-second simulation steps.
 - Static authored geometry for Coral Coast — Dives 1, 2 and 3, including platforms, hazards, decorations, spawn points, pickups, computed checkpoints/badges and Level 3's Coral Warden arena identifier. The Python runtime currently starts in and only plays Dive 1; Dives 2 and 3 are data-only at this stage.
-- Four Level 1 reef walkers, with gravity, platform landing, patrol limits, contact damage, stomp defeat and seedshot damage.
+- Four Level 1 reef walkers, with gravity, platform landing, patrol limits, contact damage, stomp defeat and seedshot damage. The other enemy sprite sheets are packaged for later AI integration, but their movement/attack logic is not yet ported.
 - Level 1's six required coral devices, activation prerequisites, bubble-vent seal, currents and optional timed seedshot shelf.
 - Seedshot firing, power-up effects, one-hit protection, hazard damage, lives, checkpoint recovery and exit gating.
 
@@ -20,7 +20,7 @@ Character and walker artwork is loaded from the original project SVG sprite shee
 
 ## What is not ported yet
 
-This remains an early migration, not a feature-complete game. The remaining 18 campaign levels, the other 14 enemy types and their special attacks, bosses and Echo stages, the Convergence finale, co-op, full character selection/profile customization, the complete puzzle/environment runtimes, score/progression/unlock persistence, save/load, full menus/HUD, synthesized music and the other audio systems are still outstanding. Dives 2 and 3 currently provide static layout data only; their puzzles, enemies and guardian encounter are not yet playable. Only Level 1's basic walker encounter is active.
+This remains an early migration, not a feature-complete game. The remaining 18 campaign levels, the other 14 enemy types' movement and special attacks, bosses and Echo stages, the Convergence finale, co-op, full character selection/profile customization, the complete puzzle/environment runtimes, score/progression/unlock persistence, save/load, full menus/HUD, synthesized music and the other audio systems are still outstanding. Dives 2 and 3 currently provide static layout data only; their puzzles, enemies and guardian encounter are not yet playable. Only Level 1's basic walker encounter is active.
 
 The browser build and sprite rendering still need to be tested in a real desktop Pygame installation and through Pygbag/WebAssembly.
 
