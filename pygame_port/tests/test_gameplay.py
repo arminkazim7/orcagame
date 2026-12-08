@@ -111,3 +111,49 @@ def test_size_powerups_preserve_player_feet_position():
     game._clear_power_up()
     assert game.player.y + game.player.height == original_feet
     assert game.player.height == 43
+
+
+
+def test_enemy_projectile_hits_player_and_uses_shared_damage_rules():
+    from orca_game.enemies import EnemyProjectile
+
+    game = Game()
+    game.player.invulnerability_seconds = 0
+    game.walkers.projectiles.append(
+        EnemyProjectile(
+            x=game.player.center_x,
+            y=game.player.center_y,
+            vx=0,
+            vy=0,
+        )
+    )
+
+    game.update(1 / 60)
+
+    assert game.lives == 2
+    assert game.player.invulnerability_seconds > 0
+    assert not game.walkers.projectiles
+
+
+def test_enemy_projectile_is_absorbed_by_bubble_shell_without_losing_life():
+    from orca_game.enemies import EnemyProjectile
+
+    game = Game()
+    game.player.invulnerability_seconds = 0
+    game.player.protection_hits = 1
+    game.player.active_power_up = "bubble-shell"
+    game.walkers.projectiles.append(
+        EnemyProjectile(
+            x=game.player.center_x,
+            y=game.player.center_y,
+            vx=0,
+            vy=0,
+        )
+    )
+
+    game.update(1 / 60)
+
+    assert game.lives == 3
+    assert game.player.protection_hits == 0
+    assert game.player.invulnerability_seconds > 0
+    assert not game.walkers.projectiles
