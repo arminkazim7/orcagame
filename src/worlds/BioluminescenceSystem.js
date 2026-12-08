@@ -28,7 +28,7 @@ function rayRectDistance(origin, direction, rect, maximum) {
 /** Bounded visibility polygon: cast only toward authored rectangle corners. */
 export function traceLightVisibility(light, obstacles = []) {
   if (!validLight(light)) return [];
-  const angles = [0, Math.PI * 2];
+  const angles = Array.from({ length: 32 }, (_, index) => index / 32 * Math.PI * 2);
   for (const rect of obstacles) {
     if (!rect || rect.blocksLight === false || ![rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) ||
         rect.w <= 0 || rect.h <= 0) continue;
