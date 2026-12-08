@@ -42,22 +42,23 @@ def choose_boss_animation(boss: Boss) -> tuple[str, float]:
 
     interval = max(
         0.25,
-        boss.definition.attack_interval * (0.65 if boss.phase == 2 else 1.0),
+        (boss.definition.attack_interval if hasattr(boss, "definition") else boss.defn.get("attackInterval", 2.0))
+        * (0.65 if boss.phase == 2 else 1.0),
     )
     dash_phase = boss.dash_state.get("phase") if boss.dash_state else None
     if dash_phase == "dashing":
-        return "attack", boss.animation_time
+        return "attack", getattr(boss, "animation_time", 0.0)
     if dash_phase == "telegraph":
-        return "telegraph", boss.animation_time
+        return "telegraph", getattr(boss, "animation_time", 0.0)
 
     since_shot = interval - boss.attack_timer
     if 0 <= since_shot < 0.35:
         return "attack", since_shot
     if boss.attack_timer / interval < 0.25:
-        return "telegraph", boss.animation_time
+        return "telegraph", getattr(boss, "animation_time", 0.0)
     return (
-        "move" if boss.definition.walk_speed > 0 else "idle",
-        boss.animation_time,
+        "move" if (boss.definition.walk_speed if hasattr(boss, "definition") else boss.defn.get("walkSpeed", 0)) > 0 else "idle",
+        getattr(boss, "animation_time", 0.0),
     )
 
 
@@ -136,7 +137,7 @@ class BossSpriteSheets:
         fps = {"idle": 6, "move": 7, "telegraph": 8, "attack": 10, "hurt": 24, "defeat": 3}[state]
         column = int(max(0.0, state_time) * fps) % COLUMNS
         size = max(1, round(max(boss.w, boss.h) * 1.6))
-        flipped = boss.direction < 0
+        flipped = (boss.direction if hasattr(boss, "direction") else boss.dir) < 0
         key = (boss.id, row, column, size, flipped)
 
         frame = self._scaled.get(key)
@@ -146,7 +147,7 @@ class BossSpriteSheets:
                 frame = pygame.transform.flip(frame, True, False)
             self._scaled[key] = frame
 
-        centre_x = boss.center_x - camera_x
-        centre_y = boss.center_y - camera_y
+        centre_x = (boss.center_x if hasattr(boss, "center_x") else boss.x + boss.w / 2) - camera_x
+        centre_y = (boss.center_y if hasattr(boss, "center_y") else boss.y + boss.h / 2) - camera_y
         target.blit(frame, (round(centre_x - size / 2), round(centre_y - size / 2)))
         return True
