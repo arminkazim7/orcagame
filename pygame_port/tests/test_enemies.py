@@ -83,3 +83,20 @@ def test_projectile_that_misses_all_walkers_does_not_change_enemy_state():
 
     assert walkers.hit_by_projectile(4_700, 100) == (False, False)
     assert len(walkers.living()) == 4
+
+
+def test_stomp_can_defeat_a_walker_during_player_invulnerability():
+    level = create_campaign_level(1)
+    walkers = WalkerSystem(level)
+    enemy = walkers.enemies[0]
+    player = Player(
+        x=enemy.x,
+        y=enemy.y - 41,
+        vy=30,
+        invulnerability_seconds=0.8,
+    )
+
+    events = walkers.update(0, player, level.platforms)
+
+    assert events == [("stomp", enemy)]
+    assert enemy.dead
