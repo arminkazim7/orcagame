@@ -24,7 +24,7 @@ engine.start();
 
 ```
 npm test                         # 106 headless tests (node:test, no dependencies)
-python3 -m http.server 8080      # then open http://localhost:8080/src/engine/demo/
+python3 -m http.server 8080      # then open http://localhost:8080/tests/manual/engine/
 ```
 Demo controls: arrows/WASD move · Space/Z jump · Down+Jump drop through a one-way platform · P/Esc pause · R restart · T fade to a second scene. Touch buttons appear after the first touch.
 
@@ -175,7 +175,7 @@ Default bindings: `left` ←/A, `right` →/D, `up` ↑/W, `down` ↓/S, `jump` 
 Bound keys call `preventDefault` (no page scroll), except with Ctrl/Meta/Alt, and key events from text fields are ignored. Touch handlers are non-passive and block page scroll/zoom on the canvas.
 
 ## `Renderer` (`engine.getRenderer()`)
-- Fits the logical resolution into the window with the aspect ratio preserved ("contain"), sets CSS size, and sizes the backing store with `devicePixelRatio` (capped by `maxPixelRatio`). Window `resize`/`orientationchange` are handled by the engine. Centre the canvas with page CSS (see `demo/index.html`).
+- Fits the logical resolution into the window with the aspect ratio preserved ("contain"), sets CSS size, and sizes the backing store with `devicePixelRatio` (capped by `maxPixelRatio`). Window `resize`/`orientationchange` are handled by the engine. Centre the canvas with page CSS (see `tests/manual/engine/index.html`).
 - Pipeline: clear → `renderBackground` → world (camera transform) → `renderUI` → touch buttons → transition overlay.
 - `clientToLogical(clientX, clientY)` for pointer mapping.
 - Draw helpers (use in either space): `fillRect`, `strokeRect`, `circle`, `text`, `image`. The raw `ctx` is always available.
@@ -189,7 +189,7 @@ Bound keys call `preventDefault` (no page scroll), except with Ctrl/Meta/Alt, an
 3. Read input in `update` through **actions**, with `wasPressed` for jumps and `isDown` for movement. Use the `*ThisFrame` variants only in UI code.
 4. For physics, call `collision.moveBody(entity, vx * dt, vy * dt)` once per step and react to `hitBottom/hitTop/hitLeft/hitRight`.
 5. Menus: pause with `engine.pause()`; the engine keeps rendering and emitting `frame`, so a pause overlay in `renderUI` and a resume hotkey on `frame` both work.
-6. `src/engine/demo/` is a throw-away test scene. `DemoBox` is **not** the player implementation.
+6. `tests/manual/engine/` is a throw-away test scene. `DemoBox` is **not** the player implementation.
 
 
 ## Campaign integration note
