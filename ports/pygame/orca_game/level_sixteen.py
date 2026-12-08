@@ -224,6 +224,7 @@ class LevelSixteenPuzzle:
                 self._fire_pressure_burst(player)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
+        # Apply the three authored current corridors to players and the linked pushable core.
         current_regions = (
             (self.states["north-deflector"] == 2, 820, 280, 820, 180, 120, 0),
             (self.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 105, 0),
@@ -240,7 +241,7 @@ class LevelSixteenPuzzle:
                     and self.states["north-station-valve"]):
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + vx * step))
 
-        # The player can also shove the explicitly pushable core while swimming into it.
+        # Swimming into the pressure-reactive core adds a small bounded push.
         if player and self.states["north-station-valve"] and self.states["north-pressure-core"] == 0:
             overlaps = (player.x < self.core.x + 27 and player.x + player.width > self.core.x - 27
                         and player.y < self.core.y + 22 and player.y + player.height > self.core.y - 22)
