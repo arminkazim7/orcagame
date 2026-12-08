@@ -10,7 +10,8 @@ W-3 introduces local illumination in the Deep Sea Trench (campaign levels 7–9)
 - Live seedshot projectiles act as short-lived moving glow-spores; consumed and non-seedshot projectiles do not emit light.
 - Solid platform rectangles occlude local light. Geometry explicitly authored with `blocksLight: false` does not.
 - Unlit hazards retain a faint outline so their shape remains legible without depending on hue.
-- Light count, radius and ambient darkness are clamped to keep the effect bounded.
+- Light count, radius and ambient darkness are clamped to keep the effect bounded; two source slots are reserved for living co-op players before authored scenery lights, with up to eight authored lights and the remaining slots available to glow-spores.
+- The reusable darkness mask is rendered at the game's logical canvas dimensions (not the high-DPI backing-store dimensions) and resets its compositing mode every frame.
 
 ## Runtime contract
 
