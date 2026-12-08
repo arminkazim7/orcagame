@@ -66,6 +66,31 @@ If 0.2 to 0.5 fail, **stop**: nothing below can be signed off until the gate is 
 **Pass →** Change W-2 to **Done** only after every browser step and the same-SHA automated/Actions gate pass; otherwise retain **In progress** and record the failing reproduction.
 
 ---
+### W-3 Bioluminescence (Deep Sea Trench — Levels 7–9)
+
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/BioluminescenceSystem.test.mjs tests/integration/bioluminescence.test.mjs` from the repository root. Then run the full Part 0 gate (test, check, build and same-SHA Actions). **Expected:** bounded visibility polygons respect solid platforms; non-blocking geometry casts no shadow; overlapping player lights are composited independently; hazard silhouettes are redrawn above the darkness layer; live solo/co-op levels supply one lantern per living player; non-Trench levels clear the effect.
+
+**Browser steps**
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Start Level 7 with one player and pause near the starting platforms | The Trench is dim, but the player has a soft local light radius; no darkness effect appears outside Levels 7–9 |
+| 2 | Swim past a solid platform edge or behind a tall platform | Light is occluded by the platform; geometry beyond it remains dark |
+| 3 | Move near an authored glowfish, crystal or glow sponge | Its local light overlaps the player lantern smoothly, without hard seams or flicker |
+| 4 | Fire a Seedshot into a dark passage | The live seed projectile carries a moving glow-spore; after it is consumed or expires, its light disappears |
+| 5 | Approach an unlit hazard in the dark | Its outline remains visible as a shape cue, without requiring the player to distinguish a particular colour |
+| 6 | Enable local co-op and separate the players | Each living player carries an independent lantern; the two illuminated areas remain visible and overlap smoothly |
+| 7 | Defeat/recover one player while the partner remains active | The inactive player contributes no lantern; the surviving player's light remains stable |
+| 8 | Leave Level 9 and start Level 10 | Darkness mask, local lights and hazard outlines are fully disabled; ordinary world brightness returns |
+
+**Edge cases.** Check two lanterns at maximum authored radius with eight scenery lights and multiple active Seedshots; verify the total source cap remains twelve and both player slots retain priority. Inspect narrow gaps, corners and a player adjacent to a platform so the visibility polygon does not leak through solid geometry. Repeat at browser zoom/DPR 100%, 150% and 200%; confirm the mask stays aligned with the logical canvas. Check reduced brightness and colour-vision simulation: hazard shape must remain legible. Profile a full Level 7–9 playthrough on a target desktop browser and note average frame rate and any visible mask stutter.
+
+**Evidence.** Record a short Level 7–9 solo/co-op capture, one occlusion screenshot and one hazard-outline screenshot. Record browser/OS, display scale/DPR, average frame rate and exact commit SHA. Browser acceptance is not established by automated tests.
+
+**Pass →** Change W-3 to **Done** only after every browser step, performance/accessibility checks and the same-SHA automated/Actions gate pass; otherwise retain **In progress** and record the failing reproduction.
+
+---
+
 ## Part 2. Feature backlog items
 
 ### F-01 Orca Voice (whistle, low pulse, contact call, harmony gates)
