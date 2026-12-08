@@ -41,7 +41,7 @@ class Game:
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
         if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–16 only")
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–17 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -64,6 +64,7 @@ class Game:
             else LevelFourteenPuzzle() if level_number == 14
             else LevelFifteenPuzzle() if level_number == 15
             else LevelSixteenPuzzle() if level_number == 16
+            else LevelSeventeenPuzzle() if level_number == 17
             else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
@@ -123,6 +124,7 @@ class Game:
             if level_number == 13
             else "Restore the low, vault and crown aurora beacons in order. Use sonar to reveal the hidden archive receiver, align the prism wheel and expose the Ice Leviathan heart." if level_number == 15
             else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
+            else "Cross the midnight rift, sponge garden and vent chasm to reach the abyss gate." if level_number == 17
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current. The refraction mirror is optional."
         )
         self.status_remaining = 0.0
