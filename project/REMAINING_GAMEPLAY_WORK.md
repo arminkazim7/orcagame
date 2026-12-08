@@ -72,6 +72,6 @@ For every implementation task:
 2. Run `npm test`, `npm run check` and `npm run build` from `src/`.
 3. Confirm GitHub Actions for the exact branch head; absence of a run is not a pass.
 4. Perform browser acceptance for gameplay, co-op, audio, accessibility and save/restore where relevant.
-5. Update the mechanic backlog and `architecture/INTEGRATION_STATUS.md` with verified results only.
+5. Update the mechanic backlog and `project/architecture/INTEGRATION_STATUS.md` with verified results only.
 
 Browser-only acceptance must remain explicitly outstanding until a real browser playthrough has been performed. Automated tests alone do not establish release readiness.
