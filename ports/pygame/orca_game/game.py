@@ -20,6 +20,7 @@ from .level_nine import LevelNinePuzzle
 from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
+from .level_thirteen import LevelThirteenPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -35,8 +36,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–12 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–13 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -55,6 +56,7 @@ class Game:
             else LevelNinePuzzle() if level_number == 9
             else LevelElevenPuzzle() if level_number == 11
             else LevelTwelvePuzzle() if level_number == 12
+            else LevelThirteenPuzzle() if level_number == 13
             else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
@@ -110,6 +112,8 @@ class Game:
             if level_number == 11
             else "Open the tide valve and align its light beam, restore the three spore pillars in order, then seat the seed stone. Command the kelp sprite to open the eastern current; hold and release E at either root anchor."
             if level_number == 12
+            else "Align the shore mirror to split cyan and amber light, route the blue beam to the frost receiver, then activate it to unlock the aurora mirror. Watch your air and surface at the five under-ice breathing holes."
+            if level_number == 13
             else "Use sonar to reveal the three echo beacons. The memory chamber is an optional secret."
         )
         self.status_remaining = 0.0
@@ -159,6 +163,13 @@ class Game:
     def _step(self, dt: float) -> None:
         self.player.invulnerability_seconds = max(0.0, self.player.invulnerability_seconds - dt)
         self.puzzle.update(dt)
+        if self.world.number == 13:
+            air_damage_due = self.puzzle.update_breath(self.player, dt)
+            if self.puzzle.air <= self.puzzle.air_warning_at and not self.puzzle.air_warning_shown:
+                self.puzzle.air_warning_shown = True
+                self._set_message("UNDER-ICE AIR LOW — Find a marked breathing hole.")
+            if air_damage_due:
+                self._take_damage("under-ice air depletion")
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
             previous_hint = self.puzzle.last_hint
