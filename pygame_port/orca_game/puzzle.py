@@ -16,6 +16,7 @@ class PuzzleDevice:
     label: str
     requires: tuple[tuple[str, bool], ...] = ()
     shootable: bool = False
+    hidden: bool = False
 
 
 @dataclass(slots=True)
@@ -315,3 +316,131 @@ class LevelTwoPuzzle:
             player.current_flow_x = current.vx
             player.current_flow_y = current.vy
             player.current_surf_multiplier = current.surf_multiplier
+
+
+
+# Coral Coast — Dive 3 (Heart of the Reef)
+LEVEL_THREE_DEVICES = (
+    PuzzleDevice("tide-heart", 820, 260, "Tide heart"),
+    PuzzleDevice("glow-heart", 2250, 390, "Glow heart"),
+    PuzzleDevice(
+        "deep-echo-shell", 3200, 340, "Hidden echo shell",
+        (("tide-heart", True), ("glow-heart", True)),
+        hidden=True,
+    ),
+    PuzzleDevice(
+        "root-heart", 3650, 265, "Root heart",
+        (("deep-echo-shell", True),),
+    ),
+)
+
+
+class LevelThreePuzzle:
+    """Port of the four-heart sequence, sonar reveal and restored current field."""
+
+    interaction_radius = 112.0
+    sonar_range = 800.0
+
+    def __init__(self) -> None:
+        self.devices = LEVEL_THREE_DEVICES
+        self.states = {device.id: False for device in self.devices}
+        self.revealed: set[str] = set()
+        self.nearby: PuzzleDevice | None = None
+        self.last_hint = ""
+
+    @property
+    def completed(self) -> bool:
+        return all(self.states[device.id] for device in self.devices)
+
+    @property
+    def progress(self) -> tuple[int, int]:
+        return sum(self.states.values()), len(self.devices)
+
+    def update(self, delta_time: float) -> None:
+        del delta_time
+
+    def sonar(self, player: Player) -> tuple[str, ...]:
+        """Reveal authored hidden devices within the source sonar range."""
+        newly_revealed = []
+        for device in self.devices:
+            if not device.hidden or device.id in self.revealed:
+                continue
+            distance = math.hypot(
+                player.center_x - device.x,
+                player.center_y - device.y,
+            )
+            if distance <= self.sonar_range:
+                self.revealed.add(device.id)
+                newly_revealed.append(device.id)
+
+        if newly_revealed:
+            self.last_hint = "Sonar found a hidden echo shell."
+        else:
+            self.last_hint = "Sonar sweep complete. No hidden reef devices nearby."
+        return tuple(newly_revealed)
+
+    def nearest(self, player: Player) -> PuzzleDevice | None:
+        best: PuzzleDevice | None = None
+        best_distance = self.interaction_radius
+        for device in self.devices:
+            if device.hidden and device.id not in self.revealed:
+                continue
+            if self.states[device.id]:
+                continue
+            distance = math.hypot(
+                player.center_x - device.x,
+                player.center_y - device.y,
+            )
+            if distance <= best_distance:
+                best = device
+                best_distance = distance
+        self.nearby = best
+        return best
+
+    def interact(self, player: Player) -> str:
+        device = self.nearest(player)
+        if device is None:
+            self.last_hint = "Swim closer to a reef heart."
+            return self.last_hint
+
+        unmet = next(
+            (
+                device_id
+                for device_id, expected in device.requires
+                if self.states.get(device_id) is not expected
+            ),
+            None,
+        )
+        if unmet:
+            if device.id == "deep-echo-shell":
+                self.last_hint = (
+                    "Restore the Tide Heart and Glow Heart before awakening the echo shell."
+                )
+            else:
+                self.last_hint = "Use sonar to reveal and awaken the hidden echo shell first."
+            return self.last_hint
+
+        self.states[device.id] = True
+        self.last_hint = f"{device.label} restored."
+        return self.last_hint
+
+    def update_currents(self, player: Player) -> None:
+        player.current_flow_x = 0.0
+        player.current_flow_y = 0.0
+        player.current_surf_multiplier = 1.0
+
+        if not self.states["glow-heart"]:
+            return
+
+        inside = (
+            2420 <= player.center_x <= 3220
+            and 300 <= player.center_y <= 470
+        )
+        if inside:
+            player.current_flow_x = 105.0
+            player.current_flow_y = -12.0
+            player.current_surf_multiplier = 1.3
+
+    def activate_seedshot_bud(self) -> bool:
+        self.last_hint = "The reef hearts respond to interaction, not seedshots."
+        return False
