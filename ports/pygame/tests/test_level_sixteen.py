@@ -96,7 +96,6 @@ def test_water_basin_targets_core_and_sponge_pressure_field_moves_player():
     advance(puzzle, 0.5, player)
     assert puzzle.water_surface_y < 395
 
-    puzzle.states["hidden-sponge-receiver"] = True
     before_vx, before_vy = player.vx, player.vy
     advance(puzzle, 0.5, player)
     # The source water volume targets only north-pressure-core, not the player.
