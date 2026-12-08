@@ -27,6 +27,7 @@ class Game:
     def __init__(self) -> None:
         self.world: CampaignLevel = create_campaign_level(1)
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
+        self.player.invulnerability_seconds = 0.9
         self.input = InputState()
         self.physics = SwimPhysics()
         self.puzzle = LevelOnePuzzle()
