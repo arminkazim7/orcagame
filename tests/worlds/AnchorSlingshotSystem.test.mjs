@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnchorSlingshotSystem } from '../../src/worlds/AnchorSlingshotSystem.js';
 import { createLevel } from '../../src/worlds/levels.js';
+import { PUZZLE_LEVELS } from '../../src/worlds/puzzle-data.js';
 
 const anchor = {
   id: 'kelp-anchor-a', x: 100, y: 80, radius: 90,
@@ -152,4 +153,20 @@ test('applied damage detaches a player and clears the transient anchor state', (
   assert.equal(p.isSlingshotting, false);
   actor.input.interact = false;
   assert.deepEqual(system.update(1 / 60, [actor], [anchor]), []);
+});
+
+
+test('authored stalks keep Interact prompts clear of nearby puzzle devices', () => {
+  for (const number of [10, 11, 12]) {
+    const anchors = createLevel(number).anchorPoints;
+    const devices = PUZZLE_LEVELS[number].devices ?? [];
+    for (const point of anchors) {
+      for (const device of devices) {
+        assert.ok(
+          Math.hypot(point.x - device.x, point.y - device.y) >= 120,
+          `${point.id} overlaps the Interact area for ${device.id}`
+        );
+      }
+    }
+  }
 });
