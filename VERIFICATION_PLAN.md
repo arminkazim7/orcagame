@@ -1,6 +1,6 @@
 # Verification Plan: backlog items awaiting verification
 
-This plan covers every item currently marked **Implemented (verification pending)** in [`FEATURE_BACKLOG.md`](FEATURE_BACKLOG.md) (F-01 to F-04) and [`level-design/MECHANIC_BACKLOG.md`](level-design/MECHANIC_BACKLOG.md) (19 mechanics). An item moves to **Done** only when its section below passes completely, the automated gate (Part 0) is green on the same commit, and the results are recorded (Part 4).
+This plan covers every item currently marked **Implemented (verification pending)** in [`FEATURE_BACKLOG.md`](FEATURE_BACKLOG.md) (F-01 to F-04) and [`level-design/MECHANIC_BACKLOG.md`](level-design/MECHANIC_BACKLOG.md) (23 mechanics). An item moves to **Done** only when its section below passes completely, the automated gate (Part 0) is green on the same commit, and the results are recorded (Part 4).
 
 Passing automated tests alone is not acceptance (see `AGENTS.md` and `project/ACCEPTANCE_CHECKLIST.md`). Code that is merged but unverified stays at "Implemented (verification pending)".
 
@@ -583,3 +583,25 @@ F-02   ...
 
 **Pass criteria:** Every mandatory route between domes is traversable without unavoidable damage; offline domes never provide protection; powered domes visibly and mechanically reduce exposure; no pressure exposure leaks into other realms or bonus stages; solo/co-op and save/restore behaviour are deterministic. Keep W-6 **In progress** until all browser steps and the same-SHA automated gate pass.
 
+
+
+## W-7 — Norn's Shade
+
+**Automated.** Run `node --experimental-default-type=module --test tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`. Then run the full Part 0 gate (test, check, build and same-SHA Actions).
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Solo Level 19: press R, move to the memory plate, remain there briefly, then press R again | A bounded trace is recorded; recording does not interrupt normal movement |
+| 2 | Press T and let playback finish | A translucent shade follows the recorded path and remains at its final position |
+| 3 | Leave the shade on the memory plate and swim to the cache switch | The shade holds the plate; the optional cache switch becomes usable |
+| 4 | Complete the three-rune main objective without using the cache | Campaign completion remains possible; the shade route is optional |
+| 5 | Record and play an interaction with the authored memory sigil | The replayed activation is accepted only for the allowlisted device and visibly pulses |
+| 6 | Attempt replay on an unlisted device, outside interaction range, before its prerequisite, or out of sequence | No state change or side effect occurs |
+| 7 | Record beyond the maximum duration and attempt excess interactions | Trace remains within 8 seconds, 160 samples and 24 interactions |
+| 8 | Co-op: both players record and play separate traces | Each shade follows its owner's trace; one player's recording does not overwrite the other's |
+| 9 | Co-op: place a shade on a role plate that requires a live player | Shade occupancy does not satisfy the cooperative role |
+| 10 | Save and restore with a completed trace and during playback | Trace validates and persists; playback restarts from its beginning; invalid snapshots are rejected before restore |
+| 11 | Load a legacy Level 19 save without shade data; change level and return to menu | Legacy save loads; no stale shade remains |
+| 12 | Check the HUD and shade silhouette at supported viewport sizes | Controls and shade remain readable and distinct from live players |
+
+**Pass criteria:** All automated checks and browser steps pass on the same commit; no shade can bypass authored interaction prerequisites or count as a second live player; the Level 19 cache remains optional. Keep W-7 **Implemented (verification pending)** until the evidence is recorded.
