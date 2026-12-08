@@ -12,7 +12,7 @@ Use these terms consistently:
 
 Do not use “stage” as a synonym for a world or level. Do not infer the number of worlds from the number of implemented Python levels. A level number is not a world number.
 
-The Python runtime currently plays levels 1–7: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and the first Deep Sea Trench level (level 7). Level 8's authored static layout data has since been ported, but its puzzle/runtime is not implemented and it is not playable. Continue in campaign order and keep each level assigned to its owning world.
+The Python runtime currently plays levels 1–7: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and the first Deep Sea Trench level (level 7). Level 8's authored static layout data has been ported. Its isolated Vent Labyrinth puzzle model now covers the four required device states, three conditional currents and authored sonar surfaces, but game-loop integration, rendering and playable acceptance are still outstanding; it is not playable yet. Continue in campaign order and keep each level assigned to its owning world.
 
 **Campaign catalogue reconciliation:** the current JavaScript `src/game-config.js` lists seven named world records and 21 regular campaign levels, while the confirmed product structure is eight worlds. Treat eight worlds as the product requirement. Before implementing world-atlas navigation, world unlock progression or final-world navigation, reconcile the missing eighth world with canonical design/source material. Do not invent its name, level range, guardian or unlock rule. Keep the discrepancy visible until resolved.
 
