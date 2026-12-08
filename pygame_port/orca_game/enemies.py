@@ -635,9 +635,11 @@ class WalkerSystem:
                                            colour=colour, ttl=3.0)
 
         if enemy.type == "bubbleMine":
+            enemy.burstTimer = max(0.0, enemy.burstTimer - dt)
             enemy.burstCooldown -= dt
             if enemy.burstCooldown <= 0 and distance < enemy.burstRange:
                 enemy.burstCooldown = 2.8
+                enemy.burstTimer = 0.32
                 speed = projectile_speed * 0.42
                 for index in range(6):
                     angle = math.tau * index / 6
