@@ -38,6 +38,7 @@ class Presentation:
             "reduced_motion": False,
             "touch_controls": False,
             "sonar_hints": True,
+            "local_coop": False,
         }
         self.option_index = 0
         self.options_return_mode = "title"
@@ -47,6 +48,7 @@ class Presentation:
             ("reduced_motion", "Reduced motion effects"),
             ("touch_controls", "On-screen touch controls"),
             ("sonar_hints", "Extra sonar guidance"),
+            ("local_coop", "Local co-op (two players)"),
         )
         self._last_deaths = 0
         self._touches: dict[object, str] = {}
@@ -61,8 +63,10 @@ class Presentation:
         return self.difficulties[self.difficulty_index]
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
-        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus)
+        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
         game.select_character(self.character)
+        if game.partner is not None:
+            game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
         game.profile_name = self.profile_name
         game.accessibility = dict(self.options)
         self.mode = "playing"
@@ -191,6 +195,7 @@ class Presentation:
                 if key == pygame.K_ESCAPE or key == pygame.K_p:
                     self.mode = "pause"
                     game.input.release_all()
+                    game.partner_input.release_all()
                     self._touches.clear()
                 elif key == pygame.K_o:
                     self.options_return_mode = "playing"
@@ -302,7 +307,7 @@ class Presentation:
                 self.editing_name = True
                 pygame.key.start_text_input()
         elif self.mode == "options":
-            row = max(0, min(len(self.option_names), (y - 130) // 52))
+            row = max(0, min(len(self.option_names), (y - 130) // 45))
             self.option_index = int(row)
             if self.option_index == len(self.option_names):
                 self.difficulty_index = (self.difficulty_index + 1) % len(self.difficulties)
@@ -359,7 +364,7 @@ class Presentation:
             centred(f"Profile: {self.profile_name}  ·  {self.character.title()}", 245, small, muted)
             centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
-            centred("O  ·  ACCESSIBILITY & OPTIONS", 420, font)
+            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
@@ -397,10 +402,10 @@ class Presentation:
             for index, (name, label) in enumerate(self.option_names):
                 marker = "▶" if index == self.option_index else " "
                 state = "ON" if self.options[name] else "OFF"
-                centred(f"{marker} {label}: {state}", 140 + index * 52, font if index == self.option_index else small,
+                centred(f"{marker} {label}: {state}", 140 + index * 45, font if index == self.option_index else small,
                         accent if index == self.option_index else primary)
             marker = "▶" if self.option_index == len(self.option_names) else " "
-            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 140 + len(self.option_names) * 52, font, accent)
+            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 140 + len(self.option_names) * 45, font, accent)
             centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 475, small)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
