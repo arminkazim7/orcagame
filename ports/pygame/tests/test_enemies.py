@@ -13,6 +13,8 @@ def test_level_one_spawns_four_source_authored_reef_walkers():
     ]
     assert all(enemy.hp == 2 for enemy in walkers.enemies)
     assert all(enemy.speed == 55 for enemy in walkers.enemies)
+    assert all(enemy.center_x == enemy.x + enemy.width / 2 for enemy in walkers.enemies)
+    assert all(enemy.center_y == enemy.y + enemy.height / 2 for enemy in walkers.enemies)
 
 
 def test_hard_mode_spawns_more_walkers_and_uses_source_speed():
