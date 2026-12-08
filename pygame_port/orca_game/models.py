@@ -40,11 +40,6 @@ class Player:
     current_surf_multiplier: float = 1.0
     is_surfing_current: bool = False
     animation_state: str = "idle"
-    character_type: str = "orca"
-    invulnerability_seconds: float = 0.0
-    protection_hits: int = 0
-    active_power_up: str | None = None
-    double_shot: bool = False
     animation_time: float = 0.0
     character_type: str = "orca"
     invulnerability_seconds: float = 0.0
@@ -80,15 +75,3 @@ class Projectile:
     radius: float = 5.0
     alive: bool = True
     damage: int = 1
-
-
-@dataclass(slots=True)
-class Projectile:
-    """Player seedshot projectile in world coordinates."""
-
-    x: float
-    y: float
-    vx: float
-    vy: float = 0.0
-    radius: float = 5.0
-    alive: bool = True
