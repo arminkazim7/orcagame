@@ -785,10 +785,12 @@ class Game:
             return
         self.level_complete = True
         if self.is_bonus:
-            self._set_message(
-                "The Primordial Convergence is defeated — all seven realms are harmonized.", 60.0
-                if self.is_convergence else f"Echo {self.bonus_stage} complete — its empowered guardian has fallen.", 60.0
+            completion = (
+                "The Primordial Convergence is defeated — all seven realms are harmonized."
+                if self.is_convergence
+                else f"Echo {self.bonus_stage} complete — its empowered guardian has fallen."
             )
+            self._set_message(completion, 60.0)
         else:
             self._set_message(f"{self.world.world_name} — Dive {self.world.number} complete.", 60.0)
 
