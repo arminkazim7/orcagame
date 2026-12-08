@@ -51,7 +51,7 @@
 - Level 5 and Level 6 current zones apply the authored player flow after their corresponding sluice/valve is opened.
 - Level 6's authored static layout has no one-way platforms. Its badge has been placed on the broad solid colossus-court floor to preserve a reachable campaign badge.
 
-- [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, optional solo cache release, Frost Jötunn guardian and timed rune-heart weakness station. The source dawn/dusk co-op duet remains deferred until local co-op is ported.
+- [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, optional solo cache release, Frost Jötunn guardian and timed rune-heart weakness station. The source dawn/dusk co-op duet remains deferred; local co-op exists, but its duet-specific rune ownership and timing are not yet reproduced.
 
 ## Not yet ported
 
