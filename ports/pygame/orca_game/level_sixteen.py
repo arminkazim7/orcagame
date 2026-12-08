@@ -53,12 +53,12 @@ class LevelSixteenPuzzle:
         }
         self.devices = (
             LevelSixteenDevice("north-station-valve", 700, 340, "Open the north station valve"),
-            PuzzleDevice("north-pressure-core", 1000, 340, "Ride the pressure burst into the north cradle"),
-            PuzzleDevice("north-pressure-cradle", 1320, 340, "North pressure cradle"),
-            PuzzleDevice("north-deflector", 1450, 335, "Align the north pressure deflector"),
-            PuzzleDevice("hidden-sponge-receiver", 2500, 330, "Wake the sponge gallery receiver", hidden=True),
-            PuzzleDevice("lower-lock-valve", 3500, 340, "Open the lower transit lock"),
-            PuzzleDevice("transit-relief-wheel", 4250, 330, "Set the transit relief wheel"),
+            LevelSixteenDevice("north-pressure-core", 1000, 340, "Ride the pressure burst into the north cradle"),
+            LevelSixteenDevice("north-pressure-cradle", 1320, 340, "North pressure cradle"),
+            LevelSixteenDevice("north-deflector", 1450, 335, "Align the north pressure deflector"),
+            LevelSixteenDevice("hidden-sponge-receiver", 2500, 330, "Wake the sponge gallery receiver", hidden=True),
+            LevelSixteenDevice("lower-lock-valve", 3500, 340, "Open the lower transit lock"),
+            LevelSixteenDevice("transit-relief-wheel", 4250, 330, "Set the transit relief wheel"),
         )
         self.revealed: set[str] = set()
         self.nearby: LevelSixteenDevice | None = None
