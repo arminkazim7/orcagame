@@ -107,3 +107,22 @@ def test_companion_follow_wait_assist_commands_cycle_and_wait_position_holds():
     assert puzzle.companion_mode == "assist"
     assert puzzle.interact(player) == "Spore sprite: follow."
     assert puzzle.companion_mode == "follow"
+
+
+def test_group_crosswind_moves_school_and_spore_sprite_with_distinct_drag():
+    puzzle = LevelElevenPuzzle()
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.states["amber-spore-bell"] = True
+    puzzle.states["teal-spore-bell"] = True
+    puzzle.sequence_progress = 2
+    puzzle.school_x, puzzle.school_y = 2050, 330
+    before_school = puzzle.school_x
+    puzzle.update_school(1 / 60)
+    assert puzzle.school_x > before_school
+
+    puzzle.companion_x, puzzle.companion_y = 2050, 330
+    puzzle.companion_mode = "wait"
+    puzzle.companion_wait_position = (2050, 330)
+    before_companion = puzzle.companion_x
+    puzzle.update_companion(1 / 60, Player(x=2040, y=310))
+    assert puzzle.companion_x > before_companion
