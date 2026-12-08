@@ -142,3 +142,59 @@ test('non-finite lantern and spore tuning falls back to safe bounded defaults', 
   assert.equal(sources[0].radius, 176);
   assert.equal(sources[1].radius, 92);
 });
+
+
+test('overlapping lanterns each cut a fresh visibility window and hazards keep a shape outline', () => {
+  const system = new BioluminescenceSystem();
+  const players = [
+    { x: 40, y: 50, width: 40, height: 30, alive: true },
+    { x: 150, y: 50, width: 40, height: 30, alive: true }
+  ];
+  system.update({ enabled: true, ambientAlpha: 0.7, playerRadius: 180 }, players, [], [
+    { id: 'wall', x: 110, y: 0, w: 12, h: 180 },
+    { id: 'glass', x: 210, y: 0, w: 12, h: 180, blocksLight: false }
+  ]);
+
+  let mask;
+  let clips = 0;
+  let gradients = 0;
+  const layer = {
+    globalCompositeOperation: 'source-over',
+    fillRect() {},
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
+    clip() { clips += 1; },
+    createRadialGradient() { gradients += 1; return { addColorStop() {} }; },
+    fill() {}, arc() {}
+  };
+  const outlines = [];
+  const canvas = {
+    width: GAME_CONFIG.canvas.width, height: GAME_CONFIG.canvas.height,
+    ownerDocument: { createElement() {
+      mask = { width: 0, height: 0, getContext: () => layer };
+      return mask;
+    } }
+  };
+  const ctx = {
+    canvas, save() {}, restore() {}, drawImage() {},
+    strokeRect(...rect) { outlines.push(rect); }
+  };
+
+  assert.equal(system.render(ctx, 10, 20, [{ x: 30, y: 45, w: 24, h: 18 }]), true);
+  assert.equal(clips, 2, 'each player lantern contributes its own occluded visibility window');
+  assert.equal(gradients, 2, 'overlapping light radii are both composited into the same mask');
+  assert.deepEqual(outlines, [[20, 25, 24, 18]], 'hazard shape remains outlined after the darkness mask');
+  assert.equal(mask.width, GAME_CONFIG.canvas.width);
+  assert.equal(mask.height, GAME_CONFIG.canvas.height);
+});
+
+test('light visibility is deterministic for overlapping sources and ignores non-blocking geometry', () => {
+  const light = { x: 0, y: 0, radius: 220 };
+  const obstacles = [
+    { id: 'wall', x: 60, y: -30, w: 16, h: 60 },
+    { id: 'window', x: 120, y: -20, w: 12, h: 40, blocksLight: false }
+  ];
+  assert.deepEqual(traceLightVisibility(light, obstacles), traceLightVisibility(light, obstacles));
+  const polygon = traceLightVisibility(light, obstacles);
+  assert.ok(polygon.some(point => point.x <= 60.01), 'solid wall clips the visibility boundary');
+  assert.ok(polygon.some(point => point.x > 150), 'non-blocking window geometry does not extend the shadow');
+});
