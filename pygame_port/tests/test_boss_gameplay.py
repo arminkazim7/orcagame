@@ -39,6 +39,7 @@ def test_coral_warden_fireball_uses_the_shared_player_damage_rules():
     game.boss_encounter = __import__("orca_game.bosses", fromlist=["BossEncounter"]).BossEncounter(
         game.boss_arena
     )
+    game.player.x, game.player.y = 3400, 400
     game.player.invulnerability_seconds = 0
     game.boss_encounter.projectiles.append(
         BossProjectile(
