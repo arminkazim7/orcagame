@@ -98,6 +98,7 @@ class Renderer:
             fill.fill((*colour, 22 if powered else 9))
             screen.blit(fill, rect.topleft)
             pygame.draw.ellipse(screen, colour, rect, width=2)
+
     def _draw_bubbles(self, screen: pygame.Surface, elapsed: float, camera_x: float) -> None:
         for world_x, base_y, radius, phase in self.bubbles:
             screen_x = (world_x - camera_x * 0.22) % (self.width + 80) - 40
