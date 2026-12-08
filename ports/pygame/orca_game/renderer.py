@@ -71,6 +71,7 @@ class Renderer:
         self._draw_level_ten_living_systems(screen, game)
         self._draw_level_eleven_living_systems(screen, game)
         self._draw_level_twelve_living_systems(screen, game)
+        self._draw_level_thirteen_air_holes(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -436,6 +437,14 @@ class Renderer:
             "spore-pillar-b": (115, 213, 192),
             "spore-pillar-c": (181, 154, 231),
             "root-current-switch": (171, 224, 147),
+            "shore-mirror": (155, 232, 247),
+            "blue-mirror": (115, 199, 238),
+            "hidden-frost-receiver": (184, 245, 255),
+            "aurora-mirror": (190, 219, 255),
+            "shore-prism": (98, 231, 255),
+            "shore-ice-prism": (255, 180, 94),
+            "frost-prism": (174, 241, 255),
+            "aurora-prism": (213, 250, 255),
         }
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
@@ -597,7 +606,7 @@ class Renderer:
                 pygame.draw.rect(screen, (134, 154, 165), shield, border_radius=4)
                 pygame.draw.rect(screen, (224, 225, 209), shield, width=2, border_radius=4)
                 pygame.draw.line(screen, (55, 80, 95), shield.midleft, shield.midright, 2)
-            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector"):
+            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector", "shore-mirror", "blue-mirror", "aurora-mirror"):
                 mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
                 pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
                 pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
@@ -825,6 +834,21 @@ class Renderer:
         label = self.small_font.render(f"KELP SPRITE · {puzzle.companion_mode.upper()}", True, (245, 238, 210))
         screen.blit(label, (centre[0] - label.get_width() // 2, centre[1] - 31))
 
+    def _draw_level_thirteen_air_holes(self, screen: pygame.Surface, game: Game) -> None:
+        """Show the five authored under-ice breathing holes and current air reserve."""
+        if game.world.number != 13:
+            return
+        from .level_thirteen import BREATH_HOLES
+
+        for index, (x, y, width, height) in enumerate(BREATH_HOLES, start=1):
+            sx, sy = game.camera.world_to_screen(x, y)
+            rect = pygame.Rect(round(sx), round(sy), round(width), round(height))
+            pygame.draw.ellipse(screen, (13, 61, 93), rect)
+            pygame.draw.ellipse(screen, (171, 235, 255), rect, width=3)
+            pygame.draw.ellipse(screen, (227, 250, 255), rect.inflate(-18, -18), width=1)
+            label = self.small_font.render(f"AIR {index}", True, (235, 252, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top + 8))
+
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:
             x, y = game.camera.world_to_screen(projectile.x, projectile.y)
@@ -957,7 +981,7 @@ class Renderer:
         )
         solved, total = game.puzzle.progress
         status = self.small_font.render(
-            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Reef devices: {solved}/{total}",
+            f"Lives: {game.lives}   Score: {game.score}   Badges: {len(game.badges)}/21   Devices: {solved}/{total}" + (f"   Air: {round(game.puzzle.air)}%" if game.world.number == 13 else ""),
             True,
             (255, 235, 190),
         )
