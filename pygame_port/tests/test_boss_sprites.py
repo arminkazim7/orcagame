@@ -4,7 +4,9 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from orca_game.bosses import BOSS_DEFINITIONS, BossSystem
-from orca_game.boss_sprites import BOSS_IDS, STATE_ROWS, choose_boss_state
+from orca_game.boss_sprites import (
+    BOSS_IDS, STATE_ROWS, choose_boss_animation, choose_boss_state
+)
 
 
 def spawn_coral_warden():
@@ -72,3 +74,22 @@ def test_hard_mode_boss_health_is_exactly_double_easy(boss_id):
     hard = system.spawn(boss_id, "hard", (3300, 480, 1500, 210)).max_health
 
     assert hard == easy * 2
+
+
+
+def test_boss_defeat_animation_uses_the_local_defeat_timer():
+    _, boss = spawn_coral_warden()
+    boss.defeated = True
+    boss.defeat_timer = 0.7
+
+    assert choose_boss_animation(boss) == ("defeat", pytest.approx(0.7))
+
+    boss.defeat_timer = 0
+    assert choose_boss_animation(boss) == ("defeat", pytest.approx(1.4))
+
+
+def test_boss_attack_animation_starts_at_the_attack_window_not_global_time():
+    _, boss = spawn_coral_warden()
+    boss.attack_timer = boss.definition.attack_interval - 0.2
+
+    assert choose_boss_animation(boss) == ("attack", pytest.approx(0.2))
