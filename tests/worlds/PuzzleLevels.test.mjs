@@ -8,6 +8,7 @@ test('all twenty-one campaign levels use distinct authored-length puzzle levels'
     const level = createLevel(number);
     assert.equal(level.width, 4800);
     assert.ok(level.puzzle?.devices?.length, `level ${number} should define puzzle devices`);
+    assert.equal(level.platforms.some(platform => platform.oneWay), false, `level ${number} should not retain jump-and-run platforms`);
     assert.equal(level.exit.x + level.exit.w <= level.width, true);
   }
 });
