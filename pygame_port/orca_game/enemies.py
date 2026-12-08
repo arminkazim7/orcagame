@@ -618,10 +618,8 @@ class WalkerSystem:
             timer_name = "spineTimer" if is_lionfish else "lureTimer"
             cooldown = enemy.spineCooldown if is_lionfish else enemy.lureCooldown
             attack_range = enemy.spineRange if is_lionfish else enemy.lureRange
-            remaining = getattr(enemy, timer_name)
-            if remaining > 0:
-                setattr(enemy, timer_name, remaining - dt)
-                remaining -= dt
+            remaining = max(0.0, getattr(enemy, timer_name) - dt)
+            setattr(enemy, timer_name, remaining)
             if remaining <= 0 and distance < attack_range:
                 setattr(enemy, timer_name, cooldown)
                 angle = math.atan2(dy, dx)
