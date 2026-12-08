@@ -10,10 +10,10 @@ test('Norn shade records a bounded deterministic trace and interpolates its play
   for (let index = 1; index <= 20; index += 1) shade.record(0.05, swimmer(10 + index * 5));
   assert.equal(shade.stopRecording(), true);
   assert.equal(shade.startPlayback(), true);
-  const actor = shade.update(0.5);
-  assert.equal(actor.shade, true);
-  assert.equal(actor.alive, true);
-  assert.ok(actor.x > 10 && actor.x < 110);
+  const midpoint = shade.update(0.5);
+  assert.equal(midpoint.shade, true);
+  assert.equal(midpoint.alive, true);
+  assert.ok(midpoint.x > 10 && midpoint.x < 110);
   let actor;
   for (let index = 0; index < 10; index += 1) actor = shade.update(0.1);
   assert.equal(actor.x, 110);
