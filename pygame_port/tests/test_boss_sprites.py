@@ -5,7 +5,7 @@ import pytest
 
 from orca_game.bosses import BOSS_DEFINITIONS, BossSystem
 from orca_game.boss_sprites import (
-    BOSS_IDS, STATE_ROWS, choose_boss_animation, choose_boss_state
+    BOSS_IDS, BOSS_SPRITE_IDS, STATE_ROWS, choose_boss_animation, choose_boss_state
 )
 
 
@@ -18,8 +18,9 @@ def spawn_coral_warden():
 def test_all_seven_original_campaign_boss_sheets_are_packaged():
     root_dir = Path(__file__).parents[1] / "assets" / "bosses"
     assert set(BOSS_IDS) == set(BOSS_DEFINITIONS)
+    assert len(BOSS_SPRITE_IDS) == 16
 
-    for boss_id in BOSS_IDS:
+    for boss_id in BOSS_SPRITE_IDS:
         path = root_dir / boss_id / "sheet.svg"
         assert path.is_file(), f"Missing original {boss_id} sprite sheet"
         root = ET.parse(path).getroot()
