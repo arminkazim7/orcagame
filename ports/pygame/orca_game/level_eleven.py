@@ -76,6 +76,7 @@ class LevelElevenPuzzle:
         self.school_x, self.school_y = 330.0, 270.0
         self.school_lure_satisfied = False
         self.school_following_lure = False
+        self.school_detour_leg = 0
 
     @property
     def completed(self) -> bool:
@@ -224,6 +225,12 @@ class LevelElevenPuzzle:
         next_index = next((i for i, device_id in enumerate(self.route_devices)
                            if self.states[device_id] != (1 if device_id == "crosswind-fan" else True)), 5)
         target_x, target_y = self.route[next_index]
+        # The source school definition avoids the authored root obstruction at x=1390.
+        if target_x > 1520 and self.school_x < 1520:
+            if self.school_x < 1360:
+                target_x, target_y = 1360.0, 245.0
+            else:
+                target_x, target_y = 1540.0, 245.0
         self.school_x, self.school_y = self._move_toward(
             self.school_x, self.school_y, target_x, target_y, 150, dt
         )
