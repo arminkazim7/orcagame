@@ -224,3 +224,50 @@ def test_shade_interaction_rechecks_range_allowlist_and_completion():
     })
     assert puzzle.completed
     assert puzzle.interact_from_shade("shade-memory-sigil", near_actor) is False
+
+
+def test_game_records_live_sigil_interaction_and_replays_shade_onto_memory_plate():
+    game = Game(level_number=19)
+    try:
+        # Reveal the authored sigil through the same Q control used in play.
+        game.player.x = 1087
+        game.player.y = 223
+        game.input.press_key("q")
+        game.update(0.05)
+        game.input.release_key("q")
+        game.update(0.05)
+        assert "shade-memory-sigil" in game.puzzle.revealed
+
+        assert game.toggle_shade_recording()
+        game.input.press_key("e")
+        game.update(0.05)
+        game.input.release_key("e")
+        game.update(0.05)
+
+        assert game.puzzle.states["shade-memory-sigil"] is True
+        assert any(
+            frame["interactDeviceId"] == "shade-memory-sigil"
+            for frame in game.shade.frames
+        ), "the actual E interaction must be captured in the active trace"
+
+        # Continue recording as the player swims from the sigil to the shade-only plate.
+        game.player.x = 1287
+        game.player.y = 355
+        game.player.vx = 0.0
+        game.player.vy = 0.0
+        for _ in range(3):
+            game.update(0.05)
+        assert game.toggle_shade_recording()
+        assert game.shade.has_trace
+
+        # Replay must perform the allowlisted sigil action and leave the shade on the plate.
+        game.puzzle.states["shade-memory-sigil"] = False
+        assert game.play_shade()
+        for _ in range(5):
+            game.update(0.05)
+
+        assert game.puzzle.states["shade-memory-sigil"] is True
+        assert game.puzzle.states["shade-memory-plate"] is True
+        assert game._norns_gate not in game.active_platforms
+    finally:
+        game.stop()
