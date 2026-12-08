@@ -10,19 +10,6 @@ def at(x: float, y: float) -> Player:
     return Player(x=x - 33, y=y - 21.5)
 
 
-def solve_smoker_fields(puzzle: LevelSeventeenPuzzle) -> None:
-    puzzle.sonar(at(760, 335))
-    puzzle.interact(at(760, 335))
-    puzzle.interact(at(1500, 335))
-    puzzle.interact(at(1500, 335))
-    puzzle.interact(at(2180, 345))
-    puzzle.interact(at(2500, 345))
-    puzzle.interact(at(3600, 335))
-    puzzle.interact(at(3600, 335))
-    puzzle.interact(at(3600, 335))
-    puzzle.interact(at(4250, 330))
-
-
 def test_hidden_receiver_and_western_baffle_gate_the_burst_valve():
     puzzle = LevelSeventeenPuzzle()
 
@@ -137,3 +124,20 @@ def test_level_seventeen_authored_layout_and_runtime_selection():
     assert game.world.number == 17
     assert isinstance(game.puzzle, LevelSeventeenPuzzle)
     assert game.boss_arena is None
+
+
+def test_western_and_eastern_currents_follow_baffle_orientation():
+    puzzle = LevelSeventeenPuzzle()
+    player = Player(x=1350, y=300)
+
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 0
+
+    puzzle.states["west-basalt-baffle"] = 2
+    puzzle.update_currents(player)
+    assert (player.current_flow_x, player.current_flow_y) == (95, -8)
+
+    player.x = 3400
+    puzzle.states["east-basalt-baffle"] = 3
+    puzzle.update_currents(player)
+    assert (player.current_flow_x, player.current_flow_y) == (90, 8)
