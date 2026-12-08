@@ -334,9 +334,66 @@ def _create_sunken_ruins_level_five() -> CampaignLevel:
     )
 
 
+
+def _create_sunken_ruins_level_six() -> CampaignLevel:
+    """Static authored Sunken Ruins Dive 3 layout and Ruin Colossus arena."""
+    platforms = (
+        Platform(0, 480, 820, 80, False, "temple-steps"),
+        Platform(980, 480, 900, 80, False, "sunken-plaza"),
+        Platform(2040, 480, 900, 80, False, "colossus-court"),
+        Platform(3100, 480, 1700, 80, False, "boss-sanctum"),
+    )
+    hazards = (
+        Hazard("sun-darts", "spikes", 740, 458, 90, 22),
+        Hazard("sand-jet", "vent", 1900, 420, 80, 60),
+        Hazard("sanctum-trap", "spikes", 2880, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("pillar", 300, 470, 1.4),
+        Decoration("statue", 1250, 470, 1.5),
+        Decoration("urn", 2510, 470, 1.2),
+        Decoration("pillar", 3900, 470, 1.5),
+        Decoration("ruin-arch", 680, 470, 1.3),
+        Decoration("broken-column", 1450, 470, 1.4),
+        Decoration("mosaic", 2380, 270, 1.3),
+        Decoration("statue", 3300, 470, 1.5),
+        Decoration("sunken-vault", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(350, 350, 0),
+        EnemySpawnPoint(1500, 345, 1),
+        EnemySpawnPoint(2600, 275, 2),
+        EnemySpawnPoint(4450, 330, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2150, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-6-1", "powerup", 650, 355, "sea-berry"),
+        Collectible("golden-krill-6-2", "powerup", 2030, 265, "golden-krill"),
+        Collectible("bubble-shell-6-3", "powerup", 3220, 350, "bubble-shell"),
+        Collectible("life-6-4", "life", 4000, 410),
+        Collectible("checkpoint-6-5", "checkpoint", checkpoint_x, checkpoint_y),
+        # Source level six has no one-way ledges; place its badge on the
+        # broad colossus-court support so the required reward remains reachable.
+        Collectible("badge-6", "badge", 2350, 442),
+    )
+    return CampaignLevel(
+        number=6, id="level-06", name="Sunken Ruins — Dive 3",
+        world_id="sunken-ruins", world_name="Sunken Ruins",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#725a3a", "#d6b36a"),
+        theme=(("terrain", "#746044"), ("trim", "#d9bb78"),
+               ("accent", "#c8a96b"), ("detail", "#f3dfad"), ("style", "ruins")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="ruin-colossus",
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return a fresh authored campaign layout for the currently ported levels 1–5."""
-    if number not in (1, 2, 3, 4, 5):
+    """Return a fresh authored campaign layout for the currently ported levels 1–6."""
+    if number not in (1, 2, 3, 4, 5, 6):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -348,6 +405,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_sunken_ruins_level_four()
     if number == 5:
         return _create_sunken_ruins_level_five()
+    if number == 6:
+        return _create_sunken_ruins_level_six()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (
