@@ -1,8 +1,5 @@
-import pytest
-
 from orca_game.level_nine import (
     LEVEL_NINE_ECHO_SURFACES,
-    LEVEL_NINE_REQUIRED,
     LevelNinePuzzle,
 )
 from orca_game.models import Player
@@ -81,7 +78,7 @@ def test_resonant_crystal_moves_to_its_authored_target_once():
 def test_abyss_emperor_weakness_window_requires_completed_puzzle_and_expires():
     puzzle = LevelNinePuzzle()
 
-    assert not puzzle.sonar(player_at(900, 335)) or not puzzle.is_boss_vulnerable()
+    puzzle.sonar(player_at(900, 335))
     assert not puzzle.is_boss_vulnerable()
 
     activate(puzzle, "echo-anchor", 900, 335)
