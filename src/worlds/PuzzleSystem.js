@@ -2012,6 +2012,11 @@ export class PuzzleSystem {
     const player = actor.player, index = actor.index ?? 0;
     if (!player) return false;
     const existing = this.kelpAnchorHolds.get(index);
+    if (existing && (player.alive === false || player.kelpAnchorId !== existing.id)) {
+      this.kelpAnchorHolds.delete(index);
+      if (player.kelpAnchorId === existing.id) player.kelpAnchorId = null;
+      return false;
+    }
     if (existing) {
       if (held) {
         player.x = existing.x - player.width / 2;
@@ -2949,7 +2954,7 @@ export class PuzzleSystem {
       ctx.stroke();
       ctx.shadowBlur = 0; ctx.fillStyle = '#f1fff5';
       ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(held ? 'RELEASE E' : 'HOLD E', anchor.x, anchor.y - 22);
+      ctx.fillText(held ? 'RELEASE INTERACT' : 'HOLD INTERACT', anchor.x, anchor.y - 22);
       ctx.restore();
     }
     for (const wave of this.callWaves) {
