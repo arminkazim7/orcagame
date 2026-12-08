@@ -1,0 +1,412 @@
+"""Title, profile, accessibility, recovery and touch presentation flows."""
+
+from __future__ import annotations
+
+import pygame
+
+from .game import Game
+from .sprite_manifest import SUPPORTED_CHARACTERS
+
+WORLDS = (
+    ("Coral Coast", 1, 3),
+    ("Sunken Ruins", 4, 6),
+    ("Deep Sea Trench", 7, 9),
+    ("Kelp Forest", 10, 12),
+    ("Arctic Ice Shelf", 13, 15),
+    ("Hadal Depths", 16, 18),
+    ("Nordic Realms", 19, 21),
+)
+CHARACTERS = tuple(SUPPORTED_CHARACTERS)
+
+
+class Presentation:
+    """Small state machine for all front-end and between-stage screens."""
+
+    def __init__(self) -> None:
+        self.mode = "title"
+        self.world_index = 0
+        self.stage_index = 0
+        self.echo_mode = False
+        self.character_index = 0
+        self.profile_name = "Ocean Explorer"
+        self.editing_name = False
+        self.difficulty_index = 0
+        self.difficulties = ("easy", "normal", "hard")
+        self.options = {
+            "high_contrast": False,
+            "large_text": False,
+            "reduced_motion": False,
+            "touch_controls": False,
+            "sonar_hints": True,
+        }
+        self.option_index = 0
+        self.option_names = (
+            ("high_contrast", "High-contrast interface"),
+            ("large_text", "Larger menu and HUD text"),
+            ("reduced_motion", "Reduced motion effects"),
+            ("touch_controls", "On-screen touch controls"),
+            ("sonar_hints", "Extra sonar guidance"),
+        )
+        self._last_deaths = 0
+        self._touches: dict[object, str] = {}
+        self._mouse_key: str | None = None
+
+    @property
+    def character(self) -> str:
+        return CHARACTERS[self.character_index % len(CHARACTERS)]
+
+    @property
+    def difficulty(self) -> str:
+        return self.difficulties[self.difficulty_index]
+
+    def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
+        game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus)
+        game.select_character(self.character)
+        game.profile_name = self.profile_name
+        game.accessibility = dict(self.options)
+        self.mode = "playing"
+        self._last_deaths = game.deaths
+        return game
+
+    def observe(self, game: Game) -> None:
+        if self.mode != "playing":
+            return
+        if game.level_complete:
+            self.mode = "victory"
+        elif game.deaths > self._last_deaths:
+            self._last_deaths = game.deaths
+            self.mode = "recovery"
+
+    def _start_selected_stage(self) -> Game:
+        if self.echo_mode:
+            return self.begin(bonus=self.stage_index + 1)
+        _, first, last = WORLDS[self.world_index]
+        level = max(first, min(last, first + self.stage_index))
+        return self.begin(level=level)
+
+    def handle_event(self, event: pygame.event.Event, game: Game | None = None) -> Game | None:
+        """Handle menu navigation and gameplay touch/mouse virtual buttons."""
+        if event.type == pygame.TEXTINPUT and self.mode == "character" and self.editing_name:
+            self.profile_name = (self.profile_name + event.text)[:24]
+            return None
+
+        if event.type in (pygame.FINGERDOWN, pygame.FINGERUP, pygame.FINGERMOTION):
+            width, height = pygame.display.get_window_size()
+            pos = (int(event.x * width), int(event.y * height))
+            if self.mode == "playing" and self.options["touch_controls"] and game is not None:
+                self._handle_touch(event, pos, game)
+            elif event.type == pygame.FINGERDOWN:
+                self._menu_click(pos, game)
+            return None
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.mode == "playing" and self.options["touch_controls"] and game is not None:
+                self._mouse_key = self._touch_key(event.pos)
+                if self._mouse_key:
+                    game.input.press_key(self._mouse_key)
+            else:
+                self._menu_click(event.pos, game)
+            return None
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            if game is not None and self._mouse_key:
+                game.input.release_key(self._mouse_key)
+            self._mouse_key = None
+            return None
+
+        if event.type == pygame.KEYDOWN:
+            key = event.key
+            if self.mode == "title":
+                if key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.mode = "worlds"
+                elif key == pygame.K_c:
+                    self.mode = "character"
+                elif key == pygame.K_o:
+                    self.mode = "options"
+            elif self.mode == "worlds":
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.world_index = (self.world_index - 1) % len(WORLDS)
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.world_index = (self.world_index + 1) % len(WORLDS)
+                elif key == pygame.K_TAB:
+                    self.echo_mode = not self.echo_mode
+                    self.stage_index = 0
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.stage_index = 0
+                    self.mode = "stages"
+                elif key == pygame.K_c:
+                    self.mode = "character"
+                elif key == pygame.K_o:
+                    self.mode = "options"
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
+            elif self.mode == "stages":
+                count = 7 if self.echo_mode else 3
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.stage_index = (self.stage_index - 1) % count
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.stage_index = (self.stage_index + 1) % count
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    return self._start_selected_stage()
+                elif key == pygame.K_TAB:
+                    self.echo_mode = not self.echo_mode
+                    self.stage_index = 0
+                    self.mode = "worlds"
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "worlds"
+            elif self.mode == "character":
+                if key == pygame.K_LEFT:
+                    self.character_index = (self.character_index - 1) % len(CHARACTERS)
+                elif key == pygame.K_RIGHT:
+                    self.character_index = (self.character_index + 1) % len(CHARACTERS)
+                elif key == pygame.K_n:
+                    self.editing_name = not self.editing_name
+                elif key == pygame.K_BACKSPACE and self.editing_name:
+                    self.profile_name = self.profile_name[:-1]
+                elif key == pygame.K_RETURN:
+                    self.editing_name = False
+                    self.mode = "title"
+                elif key == pygame.K_ESCAPE:
+                    self.editing_name = False
+                    self.mode = "title"
+            elif self.mode == "options":
+                if key in (pygame.K_UP, pygame.K_w):
+                    self.option_index = (self.option_index - 1) % (len(self.option_names) + 1)
+                elif key in (pygame.K_DOWN, pygame.K_s):
+                    self.option_index = (self.option_index + 1) % (len(self.option_names) + 1)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    if self.option_index == len(self.option_names):
+                        self.difficulty_index = (self.difficulty_index + 1) % len(self.difficulties)
+                    else:
+                        name = self.option_names[self.option_index][0]
+                        self.options[name] = not self.options[name]
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
+            elif self.mode == "playing":
+                if key == pygame.K_ESCAPE or key == pygame.K_p:
+                    self.mode = "pause"
+                    game.input.release_all()
+                elif key == pygame.K_F2:
+                    self.mode = "options"
+                    game.input.release_all()
+            elif self.mode == "pause":
+                if key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN, pygame.K_SPACE):
+                    self.mode = "playing"
+                elif key == pygame.K_m:
+                    self.mode = "title"
+                elif key == pygame.K_r and game is not None:
+                    return self.begin(level=game.world.number if not game.is_bonus else None,
+                                      bonus=game.bonus_stage if game.is_bonus else None)
+                elif key == pygame.K_o:
+                    self.mode = "options"
+            elif self.mode == "recovery":
+                if key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.mode = "playing"
+                elif key == pygame.K_r and game is not None:
+                    return self.begin(level=game.world.number if not game.is_bonus else None,
+                                      bonus=game.bonus_stage if game.is_bonus else None)
+                elif key == pygame.K_m:
+                    self.mode = "title"
+            elif self.mode == "victory":
+                if key in (pygame.K_RETURN, pygame.K_SPACE):
+                    if game is not None and not game.is_bonus and game.world.number < 21:
+                        return self.begin(level=game.world.number + 1)
+                    self.mode = "worlds"
+                elif key == pygame.K_m:
+                    self.mode = "title"
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "worlds"
+        elif event.type == pygame.KEYUP and self.mode != "playing" and game is not None:
+            game.input.release_key(pygame.key.name(event.key))
+        return None
+
+    def _handle_touch(self, event: pygame.event.Event, pos: tuple[int, int], game: Game) -> None:
+        finger = getattr(event, "finger_id", 0)
+        if event.type == pygame.FINGERDOWN:
+            key = self._touch_key(pos)
+            if key:
+                self._touches[finger] = key
+                game.input.press_key(key)
+        elif event.type == pygame.FINGERUP:
+            key = self._touches.pop(finger, None)
+            if key:
+                game.input.release_key(key)
+        elif event.type == pygame.FINGERMOTION:
+            old = self._touches.get(finger)
+            new = self._touch_key(pos)
+            if old != new:
+                if old:
+                    game.input.release_key(old)
+                if new:
+                    game.input.press_key(new)
+                    self._touches[finger] = new
+                else:
+                    self._touches.pop(finger, None)
+
+    def _touch_key(self, pos: tuple[int, int]) -> str | None:
+        x, y = pos
+        if y < 350:
+            return None
+        if x < 175:
+            return "a"
+        if x < 330:
+            return "d"
+        if x > 800 and y > 430:
+            return "x"
+        if x > 800:
+            return "e"
+        if x > 640 and y > 430:
+            return "s"
+        if x > 640:
+            return "w"
+        return None
+
+    def _menu_click(self, pos: tuple[int, int], game: Game | None) -> None:
+        x, y = pos
+        if self.mode == "title":
+            if y > 300 and x < 480:
+                self.mode = "worlds"
+            elif y > 300 and x >= 480:
+                self.mode = "character"
+            elif y > 390:
+                self.mode = "options"
+        elif self.mode == "worlds":
+            if y > 390:
+                self.echo_mode = not self.echo_mode
+                self.stage_index = 0
+            elif x < 480:
+                self.world_index = (self.world_index - 1) % len(WORLDS)
+            else:
+                self.world_index = (self.world_index + 1) % len(WORLDS)
+        elif self.mode == "stages":
+            if y > 420:
+                if self.echo_mode:
+                    self.stage_index = (self.stage_index + 1) % 7
+                else:
+                    self.stage_index = (self.stage_index + 1) % 3
+            elif game is None:
+                self._start_selected_stage()
+        elif self.mode == "character":
+            if y > 430:
+                self.character_index = (self.character_index + 1) % len(CHARACTERS)
+            elif y > 350:
+                self.editing_name = True
+        elif self.mode == "options":
+            row = max(0, min(len(self.option_names), (y - 160) // 52))
+            self.option_index = int(row)
+            if self.option_index == len(self.option_names):
+                self.difficulty_index = (self.difficulty_index + 1) % len(self.difficulties)
+            else:
+                name = self.option_names[self.option_index][0]
+                self.options[name] = not self.options[name]
+        elif self.mode in ("pause", "recovery", "victory"):
+            if y > 390:
+                self.mode = "title"
+            elif y > 320:
+                self.mode = "playing"
+
+    def draw(self, screen: pygame.Surface, game: Game | None = None) -> None:
+        if self.mode == "playing":
+            if self.options["touch_controls"]:
+                self.draw_touch_controls(screen)
+            return
+        width, height = screen.get_size()
+        overlay = pygame.Surface((width, height), pygame.SRCALPHA)
+        overlay.fill((3, 17, 34, 214))
+        screen.blit(overlay, (0, 0))
+        scale = 1.28 if self.options["large_text"] else 1.0
+        title_font = pygame.font.Font(None, int(66 * scale))
+        font = pygame.font.Font(None, int(34 * scale))
+        small = pygame.font.Font(None, int(24 * scale))
+        high = self.options["high_contrast"]
+        primary = (255, 255, 255) if high else (218, 247, 245)
+        accent = (255, 245, 90) if high else (255, 195, 126)
+        muted = (220, 230, 238) if high else (161, 197, 211)
+
+        def centred(value: str, y: int, chosen_font: pygame.font.Font = font, colour=primary) -> None:
+            image = chosen_font.render(value, True, colour)
+            screen.blit(image, (width // 2 - image.get_width() // 2, y))
+
+        if self.mode == "title":
+            centred("ORCA ADVENTURE", 92, title_font, accent)
+            centred("A journey through seven ocean realms", 170, font)
+            centred(f"Profile: {self.profile_name}  ·  {self.character.title()}", 245, small, muted)
+            centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
+            centred("C  ·  CHARACTER / PROFILE", 370, font)
+            centred("O  ·  ACCESSIBILITY & OPTIONS", 420, font)
+        elif self.mode == "worlds":
+            centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
+            if self.echo_mode:
+                centred("ECHO BONUS REALMS", 180, font)
+                centred("Seven empowered guardian stages", 250, small, muted)
+            else:
+                name, first, last = WORLDS[self.world_index]
+                centred(name.upper(), 190, title_font)
+                centred(f"Campaign stages {first}–{last}", 270, font, muted)
+                centred(f"Realm {self.world_index + 1} of {len(WORLDS)}", 320, small)
+            centred("← / →  CHANGE REALM     ENTER  SELECT STAGES", 390, small, accent)
+            centred("TAB  ·  SWITCH CAMPAIGN / ECHO REALMS     ESC  ·  BACK", 438, small)
+        elif self.mode == "stages":
+            centred("SELECT A STAGE", 70, title_font, accent)
+            if self.echo_mode:
+                centred(f"ECHO {self.stage_index + 1}", 190, title_font)
+                centred("Empowered guardian bonus encounter", 270, font, muted)
+            else:
+                name, first, last = WORLDS[self.world_index]
+                level = first + self.stage_index
+                centred(name.upper(), 165, font)
+                centred(f"STAGE {level}", 220, title_font)
+                centred("Campaign route", 285, small, muted)
+            centred("← / →  CHANGE STAGE     ENTER  PLAY", 385, small, accent)
+            centred("TAB  ·  CAMPAIGN / ECHO     ESC  ·  BACK", 435, small)
+        elif self.mode == "character":
+            centred("CHARACTER & PROFILE", 70, title_font, accent)
+            centred(self.character.upper(), 185, title_font)
+            centred("← / →  CHANGE CHARACTER", 255, font)
+            centred(f"Profile name: {self.profile_name}", 325, font, muted)
+            centred("N  ·  EDIT NAME     TYPE TO ENTER A NAME", 375, small)
+            centred("ENTER  ·  SAVE PROFILE", 430, small, accent)
+        elif self.mode == "options":
+            centred("ACCESSIBILITY & OPTIONS", 45, title_font, accent)
+            for index, (name, label) in enumerate(self.option_names):
+                marker = "▶" if index == self.option_index else " "
+                state = "ON" if self.options[name] else "OFF"
+                centred(f"{marker} {label}: {state}", 140 + index * 52, font if index == self.option_index else small,
+                        accent if index == self.option_index else primary)
+            marker = "▶" if self.option_index == len(self.option_names) else " "
+            centred(f"{marker} Difficulty: {self.difficulty.title()}", 140 + len(self.option_names) * 52, font, accent)
+            centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 475, small)
+        elif self.mode == "pause":
+            centred("PAUSED", 125, title_font, accent)
+            centred("ENTER / P  ·  RESUME", 250, font)
+            centred("R  ·  RESTART STAGE     O  ·  OPTIONS", 315, font)
+            centred("M  ·  MAIN MENU", 380, font, accent)
+        elif self.mode == "recovery":
+            centred("POD RECOVERED", 110, title_font, accent)
+            centred("Your checkpoint is safe. Three lives restored.", 220, font)
+            centred("ENTER  ·  CONTINUE", 320, font, accent)
+            centred("R  ·  RESTART     M  ·  MAIN MENU", 380, small)
+        elif self.mode == "victory":
+            centred("REALM RESTORED!", 105, title_font, accent)
+            if game is not None:
+                stage_name = f"Echo {game.bonus_stage}" if game.is_bonus else f"{game.world.world_name} · Stage {game.world.number}"
+                centred(stage_name, 210, font)
+                centred(f"Score  {game.score}     Badges  {len(game.badges)}", 270, font, muted)
+            centred("ENTER  ·  NEXT STAGE / REALM SELECT", 345, font, accent)
+            centred("M  ·  MAIN MENU", 405, small)
+        if self.options["touch_controls"] and self.mode != "playing":
+            centred("Touch controls can be enabled in options", height - 34, small, muted)
+
+    def draw_touch_controls(self, screen: pygame.Surface) -> None:
+        width, height = screen.get_size()
+        layer = pygame.Surface((width, height), pygame.SRCALPHA)
+        buttons = (
+            (74, height - 72, "◀"), (174, height - 72, "▶"),
+            (width - 205, height - 72, "▲"), (width - 105, height - 72, "●"),
+            (width - 155, height - 152, "E"),
+        )
+        for x, y, label in buttons:
+            pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), 37)
+            pygame.draw.circle(layer, (255, 255, 255, 190), (x, y), 37, 2)
+            image = pygame.font.Font(None, 30).render(label, True, (255, 255, 255))
+            layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
+        screen.blit(layer, (0, 0))
