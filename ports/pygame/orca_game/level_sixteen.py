@@ -221,7 +221,7 @@ class LevelSixteenPuzzle:
         if self.pressure_warning_seconds > 0:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
             if self.pressure_warning_seconds == 0 and self.states["north-station-valve"]:
-                self._fire_pressure_burst(player)
+                self._fire_pressure_burst()
         elif self.states["north-station-valve"] and self.pressure_cooldown_seconds == 0:
             # The authored emitter repeats while its valve remains open.
             self.pressure_warning_seconds = 0.35
@@ -234,7 +234,7 @@ class LevelSixteenPuzzle:
             if overlaps and player.center_x < self.core.x and player.vx > 0:
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.2))
 
-        self._apply_water(step, player)
+        self._apply_water(step)
         if self.core_vx or self.core_vy:
             next_x = self.core.x + self.core_vx * step
             next_y = self.core.y + self.core_vy * step
