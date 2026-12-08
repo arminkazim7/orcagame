@@ -14,7 +14,9 @@ test('Norn shade records a bounded deterministic trace and interpolates its play
   assert.equal(actor.shade, true);
   assert.equal(actor.alive, true);
   assert.ok(actor.x > 10 && actor.x < 110);
-  assert.equal(shade.update(20).x, 110);
+  let actor;
+  for (let index = 0; index < 10; index += 1) actor = shade.update(0.1);
+  assert.equal(actor.x, 110);
   assert.equal(shade.isPlaying, false);
   assert.ok(shade.frames.length <= SHADE_MAX_SAMPLES);
 });
