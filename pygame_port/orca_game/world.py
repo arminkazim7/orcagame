@@ -1,6 +1,6 @@
 """Authored campaign layout data translated from src/worlds/level-data.js.
 
-Only the first campaign level is migrated in this slice. Unsupported levels fail
+The first three Coral Coast campaign levels are currently migrated. Unsupported levels fail
 explicitly rather than silently presenting the practice scene as campaign data.
 """
 
