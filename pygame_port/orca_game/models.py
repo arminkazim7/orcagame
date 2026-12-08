@@ -41,6 +41,7 @@ class Player:
     is_surfing_current: bool = False
     animation_state: str = "idle"
     animation_time: float = 0.0
+    character_type: str = "orca"
     invulnerability_seconds: float = 0.0
     protection_hits: int = 0
     active_power_up: str | None = None
