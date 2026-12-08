@@ -96,7 +96,7 @@ class Presentation:
             if self.mode == "playing" and self.options["touch_controls"] and game is not None:
                 self._handle_touch(event, pos, game)
             elif event.type == pygame.FINGERDOWN:
-                self._menu_click(pos, game)
+                return self._menu_click(pos, game)
             return None
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -105,7 +105,7 @@ class Presentation:
                 if self._mouse_key:
                     game.input.press_key(self._mouse_key)
             else:
-                self._menu_click(event.pos, game)
+                return self._menu_click(event.pos, game)
             return None
         if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if game is not None and self._mouse_key:
@@ -160,13 +160,16 @@ class Presentation:
                     self.character_index = (self.character_index + 1) % len(CHARACTERS)
                 elif key == pygame.K_n:
                     self.editing_name = not self.editing_name
+                    (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
                 elif key == pygame.K_BACKSPACE and self.editing_name:
                     self.profile_name = self.profile_name[:-1]
                 elif key == pygame.K_RETURN:
                     self.editing_name = False
+                    pygame.key.stop_text_input()
                     self.mode = "title"
                 elif key == pygame.K_ESCAPE:
                     self.editing_name = False
+                    pygame.key.stop_text_input()
                     self.mode = "title"
             elif self.mode == "options":
                 if key in (pygame.K_UP, pygame.K_w):
@@ -244,30 +247,26 @@ class Presentation:
 
     def _touch_key(self, pos: tuple[int, int]) -> str | None:
         x, y = pos
-        if y < 350:
-            return None
-        if x < 175:
-            return "a"
-        if x < 330:
-            return "d"
-        if x > 800 and y > 430:
-            return "x"
-        if x > 800:
-            return "e"
-        if x > 640 and y > 430:
-            return "s"
-        if x > 640:
-            return "w"
+        width, height = pygame.display.get_window_size()
+        buttons = (
+            (74, height - 72, "a"), (174, height - 72, "d"),
+            (width - 205, height - 72, "w"),
+            (width - 105, height - 72, "x"),
+            (width - 155, height - 152, "e"),
+        )
+        for bx, by, key in buttons:
+            if (x - bx) ** 2 + (y - by) ** 2 <= 42 ** 2:
+                return key
         return None
 
-    def _menu_click(self, pos: tuple[int, int], game: Game | None) -> None:
+    def _menu_click(self, pos: tuple[int, int], game: Game | None) -> Game | None:
         x, y = pos
         if self.mode == "title":
-            if y > 300 and x < 480:
+            if 280 <= y < 355:
                 self.mode = "worlds"
-            elif y > 300 and x >= 480:
+            elif 355 <= y < 420:
                 self.mode = "character"
-            elif y > 390:
+            elif y >= 420:
                 self.mode = "options"
         elif self.mode == "worlds":
             if y > 390:
@@ -275,23 +274,25 @@ class Presentation:
                 self.stage_index = 0
             elif x < 480:
                 self.world_index = (self.world_index - 1) % len(WORLDS)
-            else:
+            elif x > 480:
                 self.world_index = (self.world_index + 1) % len(WORLDS)
+            else:
+                self.mode = "stages"
         elif self.mode == "stages":
-            if y > 420:
-                if self.echo_mode:
-                    self.stage_index = (self.stage_index + 1) % 7
-                else:
-                    self.stage_index = (self.stage_index + 1) % 3
-            elif game is None:
-                self._start_selected_stage()
+            if y >= 420:
+                self.echo_mode = not self.echo_mode
+                self.stage_index = 0
+                self.mode = "worlds"
+            else:
+                return self._start_selected_stage()
         elif self.mode == "character":
             if y > 430:
                 self.character_index = (self.character_index + 1) % len(CHARACTERS)
             elif y > 350:
                 self.editing_name = True
+                pygame.key.start_text_input()
         elif self.mode == "options":
-            row = max(0, min(len(self.option_names), (y - 160) // 52))
+            row = max(0, min(len(self.option_names), (y - 130) // 52))
             self.option_index = int(row)
             if self.option_index == len(self.option_names):
                 self.difficulty_index = (self.difficulty_index + 1) % len(self.difficulties)
@@ -303,6 +304,7 @@ class Presentation:
                 self.mode = "title"
             elif y > 320:
                 self.mode = "playing"
+        return None
 
     def draw(self, screen: pygame.Surface, game: Game | None = None) -> None:
         if self.mode == "playing":
