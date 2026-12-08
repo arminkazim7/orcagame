@@ -12,7 +12,7 @@ Use these terms consistently:
 
 Do not use “stage” as a synonym for a world or level. Do not infer the number of worlds from the number of implemented Python levels. A level number is not a world number.
 
-The Python runtime currently plays levels 1–9: Coral Coast levels 1–3, Sunken Ruins levels 4–6, and Deep Sea Trench levels 7–9. Level 10's authored Kelp Forest layout is now ported as data only; the Tangled Forest puzzle/runtime is not selectable yet. Its source objective includes a seedling bud, gated kelp fan, side-root switch, companion-assisted heart-root gate, growing kelp fields, root anchors and conditional currents.
+The Python runtime currently plays levels 1–10: Coral Coast levels 1–3, Sunken Ruins levels 4–6, Deep Sea Trench levels 7–9 and Kelp Forest level 10. Level 10 includes the source-defined Tangled Forest device sequence, kelp sprite companion task, growing kelp fields, root anchors and conditional currents. Complete end-to-end acceptance and source-parity review before proceeding to Level 11.
 
 **Campaign catalogue reconciliation:** the current JavaScript `src/game-config.js` lists seven named world records and 21 regular campaign levels, while the confirmed product structure is eight worlds. Treat eight worlds as the product requirement. Before implementing world-atlas navigation, world unlock progression or final-world navigation, reconcile the missing eighth world with canonical design/source material. Do not invent its name, level range, guardian or unlock rule. Keep the discrepancy visible until resolved.
 
