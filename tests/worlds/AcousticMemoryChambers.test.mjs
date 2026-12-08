@@ -144,6 +144,24 @@ test('console playback replays saved traces in sequence and reveals the optional
   assert.equal(h.puzzles.acousticMemoryPlayback, null);
 });
 
+test('revealed optional memory cache remains interactable after main puzzle completion', () => {
+  const h = harness();
+  pulse(h, 80);
+  pulse(h, 350);
+  approachConsole(h);
+  h.tick(150);
+  assert.ok(h.puzzles.devices.find(device => device.id === 'memory-cache').revealMs > 0);
+
+  h.puzzles.completed = true;
+  h.player.x = 535;
+  h.player.y = 108;
+  h.controls.interact = true;
+  h.tick();
+  h.controls.interact = false;
+  h.tick();
+  assert.equal(h.puzzles.states.get('memory-cache'), true);
+});
+
 test('missing a required material return keeps the hidden cache locked', () => {
   const base = chamberConfig();
   const config = {
