@@ -1,0 +1,41 @@
+"""Pygame application state and frame orchestration."""
+
+from __future__ import annotations
+
+from .camera import Camera
+from .config import WINDOW_HEIGHT, WINDOW_WIDTH
+from .controls import InputState
+from .models import Player
+from .physics import SwimPhysics
+from .world import PracticeWorld
+
+
+class Game:
+    """Owns the practice world, player, simulation and camera."""
+
+    def __init__(self) -> None:
+        self.world = PracticeWorld()
+        self.player = Player()
+        self.input = InputState()
+        self.physics = SwimPhysics()
+        self.camera = Camera(
+            viewport_width=WINDOW_WIDTH,
+            viewport_height=WINDOW_HEIGHT,
+            world_width=self.world.width,
+            world_height=self.world.height,
+        )
+        self.camera.follow(self.player)
+        self.elapsed_seconds = 0.0
+        self.running = True
+
+    def update(self, delta_time: float) -> None:
+        if not self.running:
+            return
+        dt = max(0.0, min(float(delta_time), 1.0 / 15.0))
+        self.elapsed_seconds += dt
+        self.physics.update(self.player, dt, self.input, self.world.platforms)
+        self.camera.follow(self.player)
+
+    def stop(self) -> None:
+        self.running = False
+        self.input.release_all()
