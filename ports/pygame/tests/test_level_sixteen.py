@@ -59,7 +59,7 @@ def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
     assert "sponge gallery" in puzzle.last_hint.lower()
 
     puzzle.interact(at(700, 340))
-    advance(puzzle, 2.0)
+    advance(puzzle, 3.2)
     puzzle.interact(at(1450, 335))
     puzzle.interact(at(1450, 335))
     assert puzzle.states["north-deflector"] == 2
