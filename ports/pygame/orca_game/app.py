@@ -68,6 +68,9 @@ async def main() -> None:
                 game.input.release_key(pygame.key.name(event.key))
             elif event.type == pygame.WINDOWFOCUSLOST and game is not None:
                 game.input.release_all()
+            if game is not None:
+                game.accessibility = dict(presentation.options)
+                game.profile_name = presentation.profile_name
 
         dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
         if game is not None and presentation.mode == "playing":
