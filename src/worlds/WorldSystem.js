@@ -342,7 +342,6 @@ export class WorldSystem {
     this.state.gameplay.paused = false;
     this.state.gameplay.cameraX = 0;
     this.checkpoints.clear();
-    this.anchorSlingshot.clear(this.players);
     this.lives.levelStart = { ...level.start };
     this.powerUps?.clearPowerUp?.('level-start');
     for (const slot of this.slots) {
@@ -705,6 +704,7 @@ export class WorldSystem {
     const level = snapshot.finalStage?createFinalLevel():snapshot.bonusIndex?createBonusLevel(snapshot.bonusIndex):createLevel(snapshot.level);
     const collected = new Map(snapshot.collectibles.map(item => [item.id, item.collected]));
     this.collectibleState = new Set([...collected].filter(([,isCollected]) => isCollected).map(([id]) => id));
+    this.anchorSlingshot.clear(this.players);
     this.level = level;
     this.puzzles.start(level.puzzle ?? null);
     if (snapshot.puzzle) this.puzzles.restore(snapshot.puzzle);
