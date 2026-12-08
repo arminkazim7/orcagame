@@ -624,7 +624,8 @@ F-02   ...
 | 1 | Start Level 7 and explore to the Echo Memory Chamber near the crystal arch | The outlined chamber, memory console and Q/E prompt are visible; the main three-beacon objective is unchanged |
 | 2 | Press Q from a position inside the chamber | The console count increments; the sonar response still reveals normal eligible devices and uses the existing material signatures |
 | 3 | Swim to a second position separated from the first and press Q again | The second origin is recorded; the count reflects two distinct pulse positions |
-| 4 | Return to the console and press E | Captured pulse wavefronts replay in their original order, followed by dashed material-return traces; the player sees the original pulse positions |
+| 4 | Return to the console and press E | Captured pulse wavefronts replay in their original order, followed by dashed material-return traces; the player sees the original pulse positions and hears synthesized replay pings |
+| 4a | Repeat with Sound Radar muted | Visual replay still works and replay pings are suppressed, without muting unrelated sound effects |
 | 5 | Wait for playback to finish | If both required material signatures and separated origins were captured, the hidden cache becomes visible for its authored window; it is not activated automatically |
 | 6 | Repeat with two pulses from nearly the same position, or omit one required surface return | Playback completes but the cache remains hidden |
 | 7 | Press E during playback at the console | Playback stops, recorded pulses remain available and no cache reveal is granted by the interrupted replay |
