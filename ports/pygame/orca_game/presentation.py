@@ -40,6 +40,7 @@ class Presentation:
             "sonar_hints": True,
         }
         self.option_index = 0
+        self.options_return_mode = "title"
         self.option_names = (
             ("high_contrast", "High-contrast interface"),
             ("large_text", "Larger menu and HUD text"),
@@ -121,6 +122,7 @@ class Presentation:
                 elif key == pygame.K_c:
                     self.mode = "character"
                 elif key == pygame.K_o:
+                    self.options_return_mode = "pause"
                     self.mode = "options"
             elif self.mode == "worlds":
                 if key in (pygame.K_LEFT, pygame.K_a):
@@ -189,6 +191,7 @@ class Presentation:
                     self.mode = "pause"
                     game.input.release_all()
                 elif key == pygame.K_F2:
+                    self.options_return_mode = "playing"
                     self.mode = "options"
                     game.input.release_all()
             elif self.mode == "pause":
@@ -200,6 +203,7 @@ class Presentation:
                     return self.begin(level=game.world.number if not game.is_bonus else None,
                                       bonus=game.bonus_stage if game.is_bonus else None)
                 elif key == pygame.K_o:
+                    self.options_return_mode = "pause"
                     self.mode = "options"
             elif self.mode == "recovery":
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
