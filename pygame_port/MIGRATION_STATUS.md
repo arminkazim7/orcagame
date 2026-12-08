@@ -29,7 +29,7 @@
 - [x] Level 5 — Flooded Archives: reservoir and west-current sluices, three-state magnetic polarity, gated iron relic/cradle, east waterwheel sluice, two-step archive weight/pressure cradle and four authored current regions.
 - [x] Level 6 — Colossus Sanctuary: sanctuary weight/pressure plate, attractor and repeller coils, magnetic core moved through west/east cradles, observatory mirror/prism path, two pressure valves and two authored current regions.
 - [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.
-- [x] Regression tests added for simulation, authored geometry, sprite assets/state mapping, enemy spawning/attacks, Levels 1–6 puzzle sequences, boss patterns, Level 3 and Level 6 boss weak-point rules.
+- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–6 puzzle sequences, boss patterns, and Level 3/6 boss weak-point rules.
 
 ## Known simplifications
 
