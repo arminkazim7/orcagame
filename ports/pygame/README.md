@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1 now has an initial playable Pygame runtime slice; Echo 2–7 and Convergence remain unintegrated. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B** from the Pygame app to launch Echo 1.
+The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–3 now have playable Pygame runtime slices; Echo 4–7 and Convergence remain unintegrated. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N** or **M** from the Pygame app to launch Echo 1, 2 or 3 respectively.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -36,13 +36,15 @@ This remains an incremental port, not a feature-complete replacement.
 
 ### Echo bonus runtime integration
 
-- **Echo 1 — Tidal Chorus** is selectable with **B** and runs on a converted Pygame world layout without changing the numbered campaign.
-- The Pygame interaction adapter supports the three ordered chorus pearls, tidal vane, crown mirror, gravity anchor/pearl/cradle and seedshot-activated Coral Echo Prism. The authored pearl sequence and device prerequisites are enforced.
-- The **Coral Warden — Crown of Tides** encounter is driven by the existing `orca_bonus` tide-cycle rule engine, including its flood/ebb attack cycle, vulnerability window, player-shot resolution, enemy projectiles, phase scaling and HUD caption. The original Echo guardian sprite sheet is used by the shared boss renderer.
-- The Echo 1 encounter can be completed by restoring its puzzle, defeating the Ascendant Warden and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
-- This is a first vertical slice, **not full source parity**: the Echo 1 light route, currents and gravity pearl are represented by focused runtime interactions rather than the complete generalized light-network, magnetic-field and movable-object simulation. The bonus level's authored enemies and environmental detail are retained where the shared Pygame systems support them.
+- **Echo 1 — Tidal Chorus**, **Echo 2 — Echo Foundry** and **Echo 3 — Void Hunt** are selectable with **B**, **N** and **M** respectively. They run on converted Pygame world layouts without changing the numbered campaign.
+- Echo 1 supports its ordered chorus pearls, tidal vane, crown mirror, gravity anchor/pearl/cradle and seedshot-activated Coral Echo Prism. The authored pearl sequence and device prerequisites are enforced.
+- Echo 2 supports both foundry weights and cradles, resonance bridge, gravity anchor, colossus drum, seal mirror and seedshot-activated prism. Its ordered prerequisites and powered currents are active.
+- Echo 3 supports sonar-revealed hidden void signatures, their activation sequence, void-heart binding, gravity anchor, orbit shard/cradle and alternating VOID TIDE currents. Its empowered guardian vulnerability follows the authored timed exposure window.
+- The **Coral Warden — Crown of Tides**, **Echo Colossus** and **Void Emperor** encounters run through their original `orca_bonus` rule engines, including boss-specific attack cycles, vulnerability windows, player-shot resolution, enemy projectiles, phase scaling and HUD captions. Their original Echo guardian sprite sheets are used by the shared boss renderer; Echo Titan recall markers and Void Emperor decoys/veil are displayed.
+- Each Echo stage can be completed by restoring its puzzle, defeating its empowered guardian and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
+- These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
 
-**Still not integrated:** Echo 2–7 puzzle/runtime interactions and empowered guardian encounters, the Primordial Convergence arena and cycle, bonus-campaign unlock/progression/save state, and generalized bonus light/magnetic/phase systems. Their SVG artwork and standalone Python rules are data/assets, not evidence that these stages are playable. Desktop/browser playthrough and full test-suite results still need to be recorded.
+**Still not integrated:** Echo 4–7 puzzle/runtime interactions and empowered guardian encounters, the Primordial Convergence arena and cycle, bonus-campaign unlock/progression/save state, and generalized bonus light/magnetic/phase systems. Their SVG artwork and standalone Python rules are data/assets, not evidence that these stages are playable. Desktop/browser playthrough and full test-suite results still need to be recorded.
 
 ### Original artwork
 
