@@ -450,12 +450,36 @@ class Renderer:
             "shore-prism": (98, 231, 255),
             "shore-ice-prism": (255, 180, 94),
             "frost-prism": (174, 241, 255),
-            "aurora-prism": (213, 250, 255),
+            "aurora-prism": (98, 231, 255),
+            "aurora-ice-prism": (255, 180, 94),
+            "low-beacon": (151, 231, 255), "vault-beacon": (176, 222, 255),
+            "crown-beacon": (218, 198, 255), "hidden-archive-receiver": (229, 248, 255),
+            "prism-wheel": (190, 219, 255), "vault-frost-relay": (160, 235, 255),
         }
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
+        if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
+            fx, fy, fw, fh = game.puzzle.frost_bounds
+            sx, sy = camera.world_to_screen(fx, fy)
+            frost_rect = pygame.Rect(round(sx), round(sy), round(fw), round(fh))
+            if frost_rect.right >= 0 and frost_rect.left <= self.width:
+                frost_layer = pygame.Surface(frost_rect.size, pygame.SRCALPHA)
+                frost_layer.fill((157, 224, 255, 36))
+                screen.blit(frost_layer, frost_rect.topleft)
+                pygame.draw.rect(screen, (155, 224, 255), frost_rect, width=2, border_radius=8)
+                label = self.small_font.render("AURORA FROST  ·  EXPOSURE", True, (220, 247, 255))
+                screen.blit(label, (frost_rect.left + 8, frost_rect.top + 8))
             active = game.puzzle.states[device.id]
+            if device.id == "rift-resonant-crystal":
+                world_x, world_y = game.puzzle.crystal_position
+            elif device.id == "root-seed-stone":
+                world_x, world_y = game.puzzle.seed_stone_position
+            elif device.id in ("west-floe", "middle-floe", "east-floe"):
+                world_x, world_y = game.puzzle.floe_position(device.id)
+            else:
+                world_x, world_y = device.x, device.y
+            x, y = camera.world_to_screen(world_x, world_y)
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
             if device.id in ("west-mooring", "middle-mooring", "east-mooring"):
@@ -643,7 +667,7 @@ class Renderer:
                 pygame.draw.rect(screen, (134, 154, 165), shield, border_radius=4)
                 pygame.draw.rect(screen, (224, 225, 209), shield, width=2, border_radius=4)
                 pygame.draw.line(screen, (55, 80, 95), shield.midleft, shield.midright, 2)
-            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector", "shore-mirror", "blue-mirror", "aurora-mirror"):
+            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector", "shore-mirror", "blue-mirror", "aurora-mirror", "prism-wheel"):
                 mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
                 pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
                 pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
