@@ -290,6 +290,7 @@ export class LevelRenderer {
     for (const player of world.players ?? [world.player]) player.render(ctx);
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
     ctx.restore();
+    world.anchorSlingshot?.render(ctx, level.anchorPoints ?? [], world.cameraX, world.cameraY, world.players ?? [world.player]);
     world.bioluminescence?.render(ctx, world.cameraX, world.cameraY, level.hazards);
     if (world.puzzles?.config) {
       const progress = world.puzzles.getProgress();
