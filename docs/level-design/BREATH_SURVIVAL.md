@@ -17,12 +17,20 @@ W-5 introduces an optional under-ice survival zone in the Arctic Ice Shelf realm
 
 The rectangle intersection and safe-pocket lookup now use the shared `SurvivalZoneGeometry` primitive, also used by W-6. Breath drain/refill and pressure exposure remain separate resource rules.
 
-### Acceptance still required
+### Implemented runtime
 
-1. Author and visually mark several reachable breathing holes in each Arctic level, including a safe first hole near the start.
-2. Render the air meter and clear warning/grace feedback without obscuring puzzle or boss HUD.
-3. Exercise solo and co-op air independence, hole refill, low-air warning, depletion grace, damage cadence, respawn and save migration in browser.
-4. Verify the air budget remains fair with all four playable characters and under the existing campaign movement/puzzle timings.
-5. Coordinate the zone primitive with W-6 pressure domes without combining the two hazard rules.
+- Levels 13–15 each author five surface breathing shafts, including a safe early route.
+- The renderer draws the shafts and a separate AIR meter for each active player. Low-air and depleted/grace states include text cues as well as meter changes.
+- The shared `SurvivalZoneGeometry` validates the survival bounds; every breathing shaft must fit fully inside those bounds.
+- Snapshot validation enforces air bounds, warning consistency and mutually exclusive grace/damage timer states before restore.
+- Focused unit and live-runtime integration tests cover level scoping, independent co-op air, refill, depletion/grace/damage, recovery, save restore and invalid state rejection.
 
-W-5 remains **In progress** until level integration and browser acceptance are complete.
+### Verification still required
+
+1. Run the focused BreathSystem and breath-survival integration tests, then the full test/check/build gate and same-SHA GitHub Actions.
+2. Browser-test Levels 13–15 in solo and co-op: shaft visibility/reachability, drain/refill timing, low-air warning, five-second grace, 2.5-second damage cadence and recovery when entering a shaft.
+3. Verify checkpoint/respawn reset, portable-save round trip and legacy snapshots without breath data.
+4. Check all four playable characters, HUD contrast/readability and overlap at supported viewport sizes.
+5. Confirm levels outside the Arctic campaign and Echo Trial bonus stages do not activate W-5.
+
+W-5 is **Implemented (verification pending)**. Do not mark Done until the automated gate and browser acceptance pass.
