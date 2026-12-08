@@ -103,6 +103,89 @@ function drawBreathingHoles(ctx, zone) {
   }
 }
 
+function drawPressureDomes(world, ctx, zone) {
+  if (!zone || !world.pressureDepth?.enabled) return;
+  const powered = new Map(world.pressureDepth.getPoweredDomes(dome =>
+    !dome.when || world.puzzles?.states?.get(dome.when.deviceId) === dome.when.value
+  ).map(dome => [dome.id, dome.powered]));
+  for (const dome of zone.domes) {
+    const active = powered.get(dome.id) === true;
+    const cx = dome.x + dome.w / 2;
+    const cy = dome.y + dome.h;
+    ctx.save();
+    ctx.shadowColor = active ? '#69f5e1' : '#f08c83';
+    ctx.shadowBlur = active ? 24 : 8;
+    ctx.fillStyle = active ? 'rgba(77,222,210,.13)' : 'rgba(170,105,113,.08)';
+    ctx.strokeStyle = active ? 'rgba(155,255,239,.92)' : 'rgba(255,174,166,.62)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(dome.x + 5, cy);
+    ctx.lineTo(dome.x + 5, dome.y + 44);
+    ctx.quadraticCurveTo(cx, dome.y - 28, dome.x + dome.w - 5, dome.y + 44);
+    ctx.lineTo(dome.x + dome.w - 5, cy);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 3, dome.w * .48, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = active ? '#d9fff8' : '#ffd8d2';
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(active ? 'PRESSURE DOME' : 'DOME OFFLINE', cx, dome.y + 30);
+    ctx.strokeStyle = active ? 'rgba(140,255,239,.65)' : 'rgba(255,180,170,.45)';
+    ctx.lineWidth = 1.5;
+    for (let bubble = 0; bubble < 3; bubble += 1) {
+      ctx.beginPath();
+      ctx.arc(cx + (bubble - 1) * 34, dome.y + 58 + bubble * 18, 3 + bubble, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawPressureHud(world, ctx) {
+  const system = world.pressureDepth;
+  if (!system?.enabled) return;
+  const players = world.players ?? [world.player];
+  const width = 190, height = 13;
+  players.forEach((player, index) => {
+    const state = system.getPlayerState(index);
+    const exposure = state?.exposure ?? 0;
+    const ratio = Math.max(0, Math.min(1, exposure / system.config.settings.maxExposure));
+    const x = GAME_CONFIG.canvas.width - width - 22;
+    const y = GAME_CONFIG.canvas.height - 32 - index * 30;
+    ctx.save();
+    ctx.fillStyle = 'rgba(3,18,34,.84)';
+    ctx.fillRect(x - 9, y - 16, width + 18, 27);
+    ctx.fillStyle = '#eafaff';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`DEPTH P${index + 1}`, x, y - 5);
+    ctx.fillStyle = 'rgba(255,255,255,.2)';
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = state?.warning ? '#ff8b79' : '#68d9d0';
+    ctx.fillRect(x, y, width * ratio, height);
+    ctx.strokeStyle = '#eafaff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, width, height);
+    if (state?.critical) {
+      ctx.fillStyle = '#ffe0d7';
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.fillText(state.graceRemainingMs > 0 ? `FIND DOME — ${Math.ceil(state.graceRemainingMs / 1000)}s GRACE` : 'CRUSH DEPTH', x, y - 5);
+    } else if (state?.warning) {
+      ctx.fillStyle = '#ffe0d7';
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.fillText('HIGH PRESSURE — FIND DOME', x, y - 5);
+    } else if (state?.domeId) {
+      ctx.fillStyle = '#c9fff3';
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.fillText('PRESSURE STABLE', x, y - 5);
+    }
+    ctx.restore();
+  });
+}
+
 function drawBreathHud(world, ctx) {
   const breath = world.breath;
   if (!breath?.enabled) return;
@@ -348,6 +431,7 @@ export class LevelRenderer {
       }
     }
     drawBreathingHoles(ctx, level.breathZone);
+    drawPressureDomes(world, ctx, level.pressureZone);
     for (const decoration of level.decorations ?? []) this.#drawDecoration(ctx, decoration, theme);
     world.puzzles?.render?.(ctx);
     world.lightBeams?.render?.(ctx);
@@ -367,6 +451,7 @@ export class LevelRenderer {
     ctx.restore();
     world.bioluminescence?.render(ctx, world.cameraX, world.cameraY, level.hazards);
     drawBreathHud(world, ctx);
+    drawPressureHud(world, ctx);
     if (world.puzzles?.config) {
       const progress = world.puzzles.getProgress();
       // The DOM HUD (stats, buttons) covers the top of the canvas, so the puzzle panel sits below it.
