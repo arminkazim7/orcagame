@@ -95,3 +95,19 @@ def test_shooting_uses_seedshot_projectiles_and_double_shot_pair():
     assert len(game.projectiles) == 2
     assert game.projectiles[0].vx == 560
     assert game.projectiles[1].vx == 560
+
+
+def test_size_powerups_preserve_player_feet_position():
+    game = Game()
+    game.player.y = 400
+    original_feet = game.player.y + game.player.height
+
+    game._apply_power_up("sea-berry")
+    assert game.player.y + game.player.height == original_feet
+
+    game._apply_power_up("golden-krill")
+    assert game.player.y + game.player.height == original_feet
+
+    game._clear_power_up()
+    assert game.player.y + game.player.height == original_feet
+    assert game.player.height == 43
