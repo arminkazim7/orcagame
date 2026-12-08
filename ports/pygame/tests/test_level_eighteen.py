@@ -86,7 +86,7 @@ def test_pressure_coil_emitter_relay_water_and_currents():
     assert puzzle.pressure_pulse_seconds > 0
     assert player.vy < 0
 
-    basin_player = Player(x=2300, y=300)
+    basin_player = Player(x=2300, y=410)
     puzzle.update_environment(basin_player, 0.05)
     assert puzzle.water_surface_y < 440
     assert basin_player.vy < 0
