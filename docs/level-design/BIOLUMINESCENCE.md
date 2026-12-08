@@ -24,5 +24,6 @@ The effect is visual only: it does not change collision, hazard activation, sona
 - Verify overlapping player and authored lights do not create visible seams or flicker.
 - Profile the maximum source/obstacle budget on target browsers.
 - Check that faint hazard silhouettes remain readable for colour-blind players and at low brightness.
-- Test solo and local co-op, including two players illuminating separate areas.
-- Run focused tests, full `npm test`, `npm run check`, `npm run build`, and browser acceptance before changing the backlog status to Done.
+- Test solo and local co-op, including two players illuminating separate areas and removal of a defeated player's lantern.
+- Automated coverage: `tests/worlds/BioluminescenceSystem.test.mjs` verifies deterministic bounded visibility, solid/non-blocking occlusion, source caps, co-op light priority, overlapping lantern rendering, logical-resolution mask sizing and hazard silhouette outlines. `tests/integration/bioluminescence.test.mjs` verifies live Level 7 integration, Trench-only activation/cleanup and independent co-op lantern ownership.
+- Run focused tests, full `npm test`, `npm run check`, `npm run build`, same-SHA Actions and the browser acceptance steps in `VERIFICATION_PLAN.md` before changing the backlog status to Done.
