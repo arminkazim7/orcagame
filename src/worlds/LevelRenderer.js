@@ -281,7 +281,6 @@ export class LevelRenderer {
 
     ctx.save();
     ctx.translate(-world.cameraX, -world.cameraY);
-    drawBreathingHoles(ctx, level.breathZone);
     for (const platform of level.platforms) {
       if (platform.puzzleGrowthId) {
         ctx.save();
@@ -348,6 +347,7 @@ export class LevelRenderer {
         ctx.fillRect(platform.x + 5, platform.y + 6, Math.max(0, platform.w - 10), 3);
       }
     }
+    drawBreathingHoles(ctx, level.breathZone);
     for (const decoration of level.decorations ?? []) this.#drawDecoration(ctx, decoration, theme);
     world.puzzles?.render?.(ctx);
     world.lightBeams?.render?.(ctx);
