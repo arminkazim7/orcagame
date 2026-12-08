@@ -114,3 +114,11 @@ def test_level_twenty_one_game_runtime_selects_puzzle_and_frost_jotunn():
     assert game.boss_arena is not None
     game.update(0.05)
     assert game.puzzle.progress == (0, len(LEVEL_TWENTY_ONE_REQUIRED))
+
+
+
+def test_optional_solo_release_reveals_sanctum_cache():
+    puzzle = LevelTwentyOnePuzzle()
+    puzzle.interact(at(3875, 245))
+    assert puzzle.states["sanctum-duet-cache"] is True
+    assert "sanctum-duet-cache" in puzzle.revealed
