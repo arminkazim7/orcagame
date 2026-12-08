@@ -629,7 +629,8 @@ F-02   ...
 | 5 | Wait for playback to finish | If both required material signatures and separated origins were captured, the hidden cache becomes visible for its authored window; it is not activated automatically |
 | 6 | Repeat with two pulses from nearly the same position, or omit one required surface return | Playback completes but the cache remains hidden |
 | 7 | Press E during playback at the console | Playback stops, recorded pulses remain available and no cache reveal is granted by the interrupted replay |
-| 8 | Repeat in co-op with each player pulsing from a different position | The buffer is shared; replay shows both origins and retains each player's slot identity |
+| 8 | Repeat in co-op with each player pulsing from a different position | The buffer is shared; replay shows both origins, retains each player's slot identity and pans replay pings from each original slot |
+| 8a | Mute Sound Radar while keeping sound effects enabled | No replay sonar pings play; the call-response start and cache success cues remain governed by sound-effects mute |
 | 9 | Save/restore or leave and re-enter Level 7 during recording/playback | Temporary recording and playback clear safely; solved/activated cache state uses ordinary puzzle save/restore |
 | 10 | Complete the three-beacon objective without using the memory chamber | Level 7 remains completable; the memory cache is optional |
 
