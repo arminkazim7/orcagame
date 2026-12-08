@@ -2147,6 +2147,7 @@ export class PuzzleSystem {
         if (member.type === 'object') this.#syncObjectState(entity);
       }
     }
+    for (const actor of actors) if (actor.player) actor.player.kelpAnchorLaunchImpulse = false;
   }
 
   #updateKelpFields(dt, actors = []) {
@@ -2271,7 +2272,6 @@ export class PuzzleSystem {
         }
       }
     }
-    for (const actor of actors) if (actor.player) actor.player.kelpAnchorLaunchImpulse = false;
   }
 
   #applyWaterVolumes(dt, actors = []) {
