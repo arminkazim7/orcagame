@@ -584,7 +584,13 @@ class Renderer:
             "sky-rune": (194, 214, 255), "fjord-gravity-anchor": (171, 194, 255),
             "fjord-gate": (197, 224, 247), "fjord-prism": (135, 228, 255),
             "shade-memory-sigil": (211, 180, 255), "shade-memory-plate": (198, 184, 255),
-            "shade-secret-switch": (255, 219, 163), "shade-memory-cache": (236, 214, 166),
+            "shade-secret-switch": (255, 219, 163), "shade-secret-switch": (255, 219, 163), "shade-memory-cache": (236, 214, 166),
+            "west-root-weight": (165, 221, 207), "west-root-plate": (130, 228, 198),
+            "root-current-valve": (111, 220, 232), "yggdrasil-gravity-anchor": (171, 194, 255),
+            "yggdrasil-repel-anchor": (255, 188, 143), "hidden-root-rune-a": (191, 220, 255),
+            "hidden-root-rune-b": (191, 220, 255), "east-root-weight": (165, 221, 207),
+            "east-root-plate": (130, 228, 198), "world-tree-mirror": (190, 219, 255),
+            "world-root-prism": (135, 228, 255),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
@@ -623,12 +629,62 @@ class Renderer:
                 world_x, world_y = game.puzzle.seed_stone_position
             elif device.id in ("west-floe", "middle-floe", "east-floe"):
                 world_x, world_y = game.puzzle.floe_position(device.id)
+            elif device.id == "west-root-weight":
+                world_x, world_y = game.puzzle.west_weight_position
+            elif device.id == "east-root-weight":
+                world_x, world_y = game.puzzle.east_weight_position
             else:
                 world_x, world_y = device.x, device.y
             x, y = camera.world_to_screen(world_x, world_y)
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            if device.id in ("west-mooring", "middle-mooring", "east-mooring"):
+            if device.id in ("west-root-weight", "east-root-weight"):
+                weight = pygame.Rect(round(x - 26), round(y - 21), 52, 42)
+                pygame.draw.rect(screen, (19, 48, 69), weight.inflate(10, 8), border_radius=7)
+                pygame.draw.rect(screen, colour if active else (117, 153, 171), weight, border_radius=5)
+                pygame.draw.rect(screen, (225, 247, 248), weight, width=2, border_radius=5)
+                pygame.draw.line(screen, (48, 93, 112), (weight.left + 9, weight.centery), (weight.right - 9, weight.centery), 3)
+            elif device.id in ("west-root-plate", "east-root-plate"):
+                plate = pygame.Rect(round(x - 52), round(y - 25), 104, 50)
+                pygame.draw.rect(screen, (18, 48, 68), plate.inflate(8, 8), border_radius=7)
+                pygame.draw.rect(screen, colour if active else (111, 148, 166), plate, width=3, border_radius=6)
+            elif device.id in ("yggdrasil-gravity-anchor", "yggdrasil-repel-anchor"):
+                centre = (round(x), round(y))
+                polarity = int(active)
+                coil_colour = ((151, 181, 190), (111, 220, 255), (255, 180, 111))[polarity]
+                pygame.draw.circle(screen, (18, 49, 66), centre, 28)
+                pygame.draw.circle(screen, coil_colour, centre, 22, width=4)
+                pygame.draw.circle(screen, coil_colour, centre, 13, width=2)
+                sign = ("○", "+", "−")[polarity]
+                label = self.font.render(sign, True, (245, 251, 237))
+                screen.blit(label, (centre[0] - label.get_width() // 2, centre[1] - label.get_height() // 2))
+            elif device.id == "world-tree-mirror":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (18, 49, 66), centre, 27)
+                pygame.draw.circle(screen, colour if active == 2 else (112, 149, 166), centre, 21, width=4)
+                angle = int(active) * math.pi / 4
+                pygame.draw.line(screen, (235, 250, 255), (round(x - math.cos(angle) * 16), round(y - math.sin(angle) * 16)), (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 5)
+            elif device.id in ("hidden-root-rune-a", "hidden-root-rune-b"):
+                rune = (round(x), round(y))
+                pygame.draw.circle(screen, (20, 42, 66), rune, 27)
+                pygame.draw.polygon(screen, colour if active else (115, 145, 171), [
+                    (rune[0], rune[1] - 22), (rune[0] + 18, rune[1]),
+                    (rune[0], rune[1] + 22), (rune[0] - 18, rune[1]),
+                ], width=4)
+            elif device.id == "world-root-prism":
+                centre = (round(x), round(y))
+                pygame.draw.polygon(screen, colour if active else (105, 145, 171), [
+                    (centre[0], centre[1] - 25), (centre[0] + 20, centre[1]),
+                    (centre[0], centre[1] + 25), (centre[0] - 20, centre[1]),
+                ], width=4)
+            elif device.id == "root-current-valve":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (18, 49, 66), centre, 25)
+                pygame.draw.circle(screen, colour if active else (126, 163, 179), centre, 19, width=4)
+                for spoke in range(4):
+                    angle = spoke * math.pi / 2 + math.pi / 4
+                    pygame.draw.line(screen, colour, centre, (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 3)
+            elif device.id in ("west-mooring", "middle-mooring", "east-mooring"):
                 plate = pygame.Rect(round(x - 48), round(y - 12), 96, 24)
                 pygame.draw.rect(screen, (19, 50, 67), plate.inflate(8, 8), border_radius=6)
                 pygame.draw.rect(screen, (140, 235, 206) if active else (142, 175, 188), plate, width=3, border_radius=5)
