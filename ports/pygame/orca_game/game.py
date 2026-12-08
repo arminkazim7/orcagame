@@ -23,6 +23,7 @@ from .level_twelve import LevelTwelvePuzzle
 from .level_thirteen import LevelThirteenPuzzle
 from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .level_fifteen import LevelFifteenPuzzle
+from .level_sixteen import LevelSixteenPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -38,8 +39,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–15 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–16 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -61,6 +62,7 @@ class Game:
             else LevelThirteenPuzzle() if level_number == 13
             else LevelFourteenPuzzle() if level_number == 14
             else LevelFifteenPuzzle() if level_number == 15
+            else LevelSixteenPuzzle() if level_number == 16
             else LevelTenPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
