@@ -60,13 +60,14 @@ def frame_index(animation_time: float, fps: int = FPS) -> int:
     return math.floor(max(0.0, animation_time) * fps) % COLUMNS
 
 
-def animation_state(player, shooting: bool = False) -> str:
+def animation_state(player, character_type: str | None = None, shooting: bool = False) -> str:
     """Choose the matching sprite row from the player's actual movement."""
+    character_type = character_type or player.character_type
     if shooting:
         return "attack"
     if player.invulnerability_seconds > 0:
         return "hurt"
-    if player.character_type == "orca":
+    if character_type == "orca":
         if player.vy < -12:
             return "swimUp"
         if player.vy > 12:
