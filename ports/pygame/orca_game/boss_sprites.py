@@ -47,9 +47,9 @@ def choose_boss_animation(boss: Boss) -> tuple[str, float]:
     )
     dash_phase = boss.dash_state.get("phase") if boss.dash_state else None
     if dash_phase == "dashing":
-        return "attack", boss.animation_time
+        return "attack", getattr(boss, "animation_time", 0.0)
     if dash_phase == "telegraph":
-        return "telegraph", boss.animation_time
+        return "telegraph", getattr(boss, "animation_time", 0.0)
 
     since_shot = interval - boss.attack_timer
     if 0 <= since_shot < 0.35:
