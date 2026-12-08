@@ -2,13 +2,13 @@ from orca_game.game import Game
 from orca_game.models import Projectile
 
 
-def test_game_can_start_level_two_with_its_puzzle_and_flyer_system():
+def test_game_can_start_level_two_with_its_puzzle_and_source_encounters():
     game = Game(level_number=2)
 
     assert game.world.number == 2
-    assert game.walkers is None
-    assert game.flyers is not None
-    assert len(game.flyers.living()) == 4
+    assert game.walkers is not None
+    assert len(game.walkers.living()) == 4
+    assert {enemy.type for enemy in game.walkers.living()} == {"flyer"}
     assert game.puzzle.progress == (0, 6)
 
 
@@ -29,7 +29,8 @@ def test_level_two_game_completes_only_after_anemone_and_shell_objectives():
 
 def test_level_two_seedshots_damage_flyers_and_award_score():
     game = Game(level_number=2)
-    enemy = game.flyers.enemies[0]
+    enemy = game.walkers.enemies[0]
+    assert enemy.type == "flyer"
     x = enemy.x + enemy.width / 2
     y = enemy.y + enemy.height / 2
 
@@ -42,3 +43,10 @@ def test_level_two_seedshots_damage_flyers_and_award_score():
     game._update_projectiles(0)
     assert enemy.dead
     assert game.score == 250
+
+
+def test_game_starts_only_the_two_levels_with_playable_encounter_content():
+    import pytest
+
+    with pytest.raises(NotImplementedError, match="only"):
+        Game(level_number=3)
