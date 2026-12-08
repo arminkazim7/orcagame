@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 
 from .camera import Camera
-from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH, WORLD_HEIGHT
+from .config import GROUND_Y, SIMULATION_STEP, WINDOW_HEIGHT, WINDOW_WIDTH
 from .controls import InputState
 from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
@@ -264,10 +264,32 @@ class Game:
         self.player.double_shot = False
 
     def _respawn(self, position: tuple[float, float], *, invulnerability: float, freeze: float) -> None:
-        self.player.x, self.player.y = position
+        x, saved_y = position
+        # Match WorldSystem.#respawnAtStart: choose the first supporting platform
+        # under the saved checkpoint/start position, then settle the player on it.
+        feet = saved_y + self.player.height - 2
+        supports = [
+            platform for platform in self.world.platforms
+            if x + self.player.width > platform.x
+            and x < platform.x + platform.width
+            and platform.y >= feet
+        ]
+        support = min(supports, key=lambda platform: platform.y, default=None)
+        if support is None:
+            support = next(
+                (
+                    platform for platform in self.world.platforms
+                    if not platform.one_way
+                    and x + self.player.width > platform.x
+                    and x < platform.x + platform.width
+                ),
+                None,
+            )
+        self.player.x = x
+        self.player.y = support.y - self.player.height if support else saved_y
         self.player.vx = 0.0
         self.player.vy = 0.0
-        self.player.grounded = False
+        self.player.grounded = support is not None
         self.player.invulnerability_seconds = invulnerability
         self.freeze_seconds = freeze
 
