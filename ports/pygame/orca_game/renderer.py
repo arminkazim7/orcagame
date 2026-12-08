@@ -516,6 +516,10 @@ class Renderer:
             "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
             "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
             "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
+            "intake-valve": (92, 213, 226), "intake-deflector": (105, 204, 235),
+            "hidden-echo-receiver": (167, 245, 214), "pressure-coil": (255, 190, 118),
+            "light-coil": (190, 219, 255), "intake-prism": (98, 231, 255),
+            "engine-prism": (174, 241, 255), "engine-heart": (255, 218, 145),
         }
         if hasattr(game.puzzle, "frost_bounds") and game.puzzle.states.get("vault-beacon", False):
             fx, fy, fw, fh = game.puzzle.frost_bounds
@@ -540,10 +544,16 @@ class Renderer:
                 pygame.draw.line(screen, (102, 225, 222), (basin_rect.left, round(surface_y)), (basin_rect.right, round(surface_y)), 3)
                 pygame.draw.rect(screen, (73, 185, 196), basin_rect, width=1, border_radius=8)
         if getattr(game.puzzle, "pressure_pulse_seconds", 0) > 0:
-            ex, ey = camera.world_to_screen(700, 340)
-            cx, cy = camera.world_to_screen(game.puzzle.core.x, game.puzzle.core.y)
-            pygame.draw.line(screen, (119, 239, 223), (round(ex), round(ey)), (round(cx), round(cy)), 4)
-            pygame.draw.circle(screen, (201, 255, 242), (round(cx), round(cy)), 9, width=2)
+            if hasattr(game.puzzle, "core"):
+                ex, ey = camera.world_to_screen(700, 340)
+                cx, cy = camera.world_to_screen(game.puzzle.core.x, game.puzzle.core.y)
+                pygame.draw.line(screen, (119, 239, 223), (round(ex), round(ey)), (round(cx), round(cy)), 4)
+                pygame.draw.circle(screen, (201, 255, 242), (round(cx), round(cy)), 9, width=2)
+            else:
+                ex, ey = camera.world_to_screen(*game.puzzle.pressure_emitter_origin)
+                tx, ty = camera.world_to_screen(3000, -420)
+                pygame.draw.line(screen, (119, 239, 223), (round(ex), round(ey)), (round(tx), round(ty)), 4)
+                pygame.draw.circle(screen, (201, 255, 242), (round(ex), round(ey)), 24, width=3)
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
@@ -578,7 +588,7 @@ class Renderer:
                 for spoke in range(4):
                     angle = spoke * math.pi / 2 + math.pi / 4
                     pygame.draw.line(screen, colour, wheel, (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 3)
-            elif device.id in ("ice-cyan-receiver", "ice-amber-receiver"):
+            elif device.id in ("ice-cyan-receiver", "ice-amber-receiver", "intake-prism", "engine-prism"):
                 receiver = (round(x), round(y))
                 colour = (98, 231, 255) if device.id == "ice-cyan-receiver" else (255, 180, 94)
                 pygame.draw.circle(screen, (18, 49, 66), receiver, 25)
@@ -596,18 +606,26 @@ class Renderer:
                 pygame.draw.circle(screen, colour, centre, 20, width=3)
                 angle = int(active) * math.pi / 4
                 pygame.draw.line(screen, (229, 248, 243), (round(x - math.cos(angle) * 16), round(y - math.sin(angle) * 16)), (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 5)
-            elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel"):
+            elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel", "intake-valve", "pressure-coil"):
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (15, 44, 62), centre, 25)
                 pygame.draw.circle(screen, colour if active else (126, 163, 179), centre, 19, width=4)
                 for spoke in range(4):
                     angle = spoke * math.pi / 2 + math.pi / 4
                     pygame.draw.line(screen, colour, centre, (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 3)
-            elif device.id in ("smoker-thermal-relay", "hidden-smoker-receiver", "smoker-regulator"):
+            elif device.id in ("smoker-thermal-relay", "hidden-smoker-receiver", "smoker-regulator", "hidden-echo-receiver"):
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (16, 43, 62), centre, 23)
                 pygame.draw.circle(screen, colour if active else (112, 149, 166), centre, 17, width=4)
                 pygame.draw.circle(screen, (230, 252, 246), centre, 5)
+            elif device.id == "engine-heart":
+                heart = (round(x), round(y))
+                pygame.draw.circle(screen, (20, 45, 65), heart, 28)
+                pygame.draw.circle(screen, colour if active else (113, 153, 170), heart, 21, width=4)
+                pygame.draw.polygon(screen, (255, 230, 174), [
+                    (heart[0], heart[1] - 12), (heart[0] + 12, heart[1]),
+                    (heart[0], heart[1] + 12), (heart[0] - 12, heart[1]),
+                ], width=3)
             elif device.id == "refraction-mirror":
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (22, 53, 69), centre, 25)
@@ -768,7 +786,7 @@ class Renderer:
                 pygame.draw.rect(screen, (134, 154, 165), shield, border_radius=4)
                 pygame.draw.rect(screen, (224, 225, 209), shield, width=2, border_radius=4)
                 pygame.draw.line(screen, (55, 80, 95), shield.midleft, shield.midright, 2)
-            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector", "shore-mirror", "blue-mirror", "aurora-mirror", "prism-wheel"):
+            elif device.id in ("forecourt-mirror", "gallery-mirror", "court-mirror", "sentinel-deflector", "shore-mirror", "blue-mirror", "aurora-mirror", "prism-wheel", "intake-deflector", "light-coil"):
                 mirror = pygame.Rect(round(x - 22), round(y - 22), 44, 44)
                 pygame.draw.circle(screen, (22, 53, 69), mirror.center, 25)
                 pygame.draw.circle(screen, (174, 193, 194), mirror.center, 19, width=4)
