@@ -1,7 +1,7 @@
 # Python migration status
 
 **Target:** Pygame Community Edition (pygame-ce) + Pygbag  
-**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–11 across four named worlds. Level 10's Tangled Forest and Level 11's Spore Gardens puzzle runtimes are integrated; Level 11 includes its ordered spore bells, glowfish school, companion, crosswind current and anchor. End-to-end acceptance remains pending.  
+**Campaign structure:** 8 worlds containing multiple levels. The current Python slice implements playable levels 1–12 across four named worlds. Level 10's Tangled Forest and Level 11's Spore Gardens puzzle runtimes are integrated; Level 11 includes its ordered spore bells, glowfish school, companion, crosswind current and anchor. Level 12 adds the Kelp Cathedral light route, ordered root pillars, seed-stone cradle, kelp sprite and two conditional currents. End-to-end acceptance remains pending.  
 **Reference implementation:** `src/` JavaScript browser game  
 **Migration branch:** `feature/pygame-port`
 
@@ -9,7 +9,7 @@
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
-- [x] Keyboard action mapping and F1–F11 level shortcuts (each function key selects the correspondingly numbered level).
+- [x] Keyboard action mapping and F1–F12 level shortcuts (each function key selects the correspondingly numbered level).
 - [x] Player, platform, projectile, enemy and guardian models.
 - [x] Source buoyant swimming acceleration, drag, directional current bonus, facing and fixed 1/60-second simulation steps.
 - [x] Solid and one-way platform collision, lead camera and world-edge clamping.
@@ -36,7 +36,7 @@
 - [x] Level 9 — Rift Below: three rift anchors, sonar-revealed hidden current anchor, resonant crystal relay, stone/hollow/absorbing echo returns, Abyss Emperor arena and 1,500 ms sonar weakness window.
 - [x] Level 10 — Tangled Forest: seedling bud, gated four-position kelp fan, ordered side-root switch, kelp sprite follow/wait/assist commands and heart-root gate, growing/entangling kelp fields, two hold-and-launch root anchors, conditional currents and dynamic fan-gate collision.
 - [x] Level 11 — Spore Gardens: ordered amber/teal/violet spore bells, four-position crosswind fan, moving glowfish school and optional garden lure response, spore sprite follow/wait/assist behavior, Mooncap Frond and central bloom, grouped current response and hold/release spore anchor.
-- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8–11 puzzle-runtime integration tests, Level 10 companion/kelp/anchor/current and Level 11 spore-school/companion/anchor/current coverage and static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
+- [x] Level 12 — Kelp Cathedral: tide valve and deflector light path, ordered three-spore-pillar sequence, pushable seed stone and root cradle, kelp sprite assist task, two conditional currents, dual hold-and-launch anchors, Kelp Guardian arena and sonar weakness window.\n- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 integrated puzzle sequences, Level 8–12 puzzle-runtime integration tests, Level 10 companion/kelp/anchor/current and Level 11 spore-school/companion/anchor/current coverage and static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
 
 ## Known simplifications
 
@@ -80,7 +80,7 @@ py -m pytest
 py main.py
 ~~~
 
-Keyboard shortcuts: `1–4` select character, `F1–F10` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
+Keyboard shortcuts: `1–4` select character, `F1–F12` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
 
 Browser package:
 
