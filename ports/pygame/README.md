@@ -110,7 +110,7 @@ Controls:
 | Sunken Ruins — Level 6 | F6 |
 | Deep Sea Trench — Level 7: Echo Caverns | F7 |
 | Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
-| Deep Sea Trench — Level 9: Rift Below | F9 |\n| Kelp Forest — Level 10: Tangled Forest | F10 |
+| Deep Sea Trench — Level 9: Rift Below | F9 |\n| Kelp Forest — Level 10: Tangled Forest | F10 |\n| Kelp Forest — Level 10: Tangled Forest | F10 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
@@ -125,7 +125,7 @@ Open the reservoir sluice, then the west current valve. Set the archive magnetic
 
 Set the western coil to attract, then move the magnetic core into the western cradle. Set the eastern coil to repel (two E presses) and move the core into the eastern cradle. Rotate the observatory mirror twice to focus the lantern onto the Colossus prism. Open both pressure valves. When all eleven required states are complete, enter the guardian arena. Pulse **Q** to expose Ruin Colossus's rune core for 1.8 seconds, then fire seedshots while it is exposed.
 
-## Run tests
+### Level 10 — Tangled Forest\n\nWake the seedling bud, rotate the kelp fan to orientation 1, activate the side-root switch, then swim near the kelp sprite and press **E** twice to command it from follow to wait to assist. Keep pace with it as it travels to the heart root gate. Growing kelp can slow and entangle you. Hold **E** at either root anchor and release to launch along its current.\n\n## Run tests
 
 From this directory:
 
