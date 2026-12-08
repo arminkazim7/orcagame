@@ -74,7 +74,7 @@ test('invalid saved air values are rejected before world state changes', () => {
   }
 });
 
-test('checkpoint recovery resets only the recovering player air budget', () => {
+test('shared checkpoint recovery resets both co-op air budgets', () => {
   const game = createGameRuntime({ audioEnabled: false });
   try {
     game.setPlayerCount(2);
