@@ -13,7 +13,7 @@ The first slice provides a runnable Python scene using the authored geometry for
 - Basic procedural orca artwork, level-one terrain, hazard/decor placement and collectible markers.
 - Headless unit tests for input mapping, movement, collision and camera behaviour.
 
-**This is not yet a full game port.** The 21 authored campaign levels, enemies, bosses, puzzle systems, co-op, progression, saves, full character animation, menus and synthesized audio have not yet been migrated. Only level-one static layout data is migrated; combat, pickups, hazards, exits and puzzle interactions are not yet wired into gameplay.
+**This is not yet a full game port.** Only Level 1's static authored layout has been migrated; the remaining 20 campaign levels, enemies, bosses, puzzle systems, co-op, progression, saves, full character animation, menus and synthesized audio remain outstanding. Level 1 hazard, collectible, checkpoint and exit markers are currently visual only; their gameplay interactions are not yet wired.
 
 ## Requirements
 
