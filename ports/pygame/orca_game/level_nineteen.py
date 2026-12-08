@@ -344,9 +344,9 @@ class LevelNineteenPuzzle:
         return self.last_hint
 
     def interact_from_shade(self, device_id: str, actor: dict[str, object] | None) -> bool:
-        if actor is None or device_id not in self.shade_device_ids or device_id != "shade-memory-sigil":
+        if self.completed or actor is None or device_id not in self.shade_device_ids or device_id != "shade-memory-sigil":
             return False
-        if self.states[device_id] or not self._requirements_met(device_id):
+        if not self._requirements_met(device_id):
             return False
         x, y = float(actor["x"]), float(actor["y"])
         width, height = float(actor["width"]), float(actor["height"])
