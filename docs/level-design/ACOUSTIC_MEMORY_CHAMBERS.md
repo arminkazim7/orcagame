@@ -1,6 +1,6 @@
 # Acoustic Memory Chambers
 
-**Status:** First optional runtime slice implemented; automated execution, CI and browser acceptance pending.
+**Status:** First optional runtime slice implemented in [draft PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86); automated execution, CI and browser acceptance pending.
 **Scope:** Optional Deep Sea Trench secret, first authored in Level 7 — Echo Caverns. This is not a required campaign mechanic.
 
 ## Player experience
