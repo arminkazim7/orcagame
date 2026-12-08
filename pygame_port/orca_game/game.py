@@ -13,6 +13,7 @@ from .models import Platform, Player, Projectile
 from .physics import SwimPhysics
 from .puzzle import LevelOnePuzzle, LevelTwoPuzzle, LevelThreePuzzle, LevelFourPuzzle
 from .level_five import LevelFivePuzzle
+from .level_six import LevelSixPuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprites import SUPPORTED_CHARACTERS
 
@@ -28,8 +29,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–5 only")
+        if level_number not in (1, 2, 3, 4, 5, 6):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–6 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
@@ -41,7 +42,8 @@ class Game:
             else LevelTwoPuzzle() if level_number == 2
             else LevelThreePuzzle() if level_number == 3
             else LevelFourPuzzle() if level_number == 4
-            else LevelFivePuzzle()
+            else LevelFivePuzzle() if level_number == 5
+            else LevelSixPuzzle()
         )
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
@@ -83,6 +85,8 @@ class Game:
             else "Move the iron relic into its cradle, then align all three guardian mirrors."
             if level_number == 4
             else "Open the reservoir and west-current valves, repel the relic, then power the archive lift."
+            if level_number == 5
+            else "Seat the magnetic core in both cradles, focus the mirror, then open both pressure valves."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
@@ -246,6 +250,8 @@ class Game:
                     else "The three guardian mirrors are aligned. Swim to the vault exit."
                     if self.world.number == 4
                     else "The archive lift is powered. Swim to the exit."
+                    if self.world.number == 5
+                    else "The Colossus Sanctuary is powered. Swim to the guardian arena."
                 )
                 self._set_message(message, 5.0)
         self.interact_was_held = held
