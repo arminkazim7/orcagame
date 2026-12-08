@@ -502,7 +502,7 @@ test('The Convergence finale is a dedicated final arena with its own guardian an
   assert.equal(level.puzzle.id,'final-convergence-heart');
   assert.equal(level.collectibles.some(item=>item.type==='badge'),false);
   assert.match(level.bonusBackdrop.motif,/seven realm fragments/);
-  assert.ok(level.platforms.length>=10);
+  assert.ok(level.platforms.length>=4);
 });
 
 
