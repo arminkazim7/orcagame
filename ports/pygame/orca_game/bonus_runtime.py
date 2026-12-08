@@ -174,10 +174,12 @@ class EchoTidalChorusPuzzle:
             if device.id == expected:
                 self.sequence_index += 1
         kind = definition["type"]
-        if kind in ("activate", "toggle", "receiver"):
+        if kind == "activate":
+            self.states[device.id] = True
+        elif kind == "toggle":
             self.states[device.id] = not bool(self.states[device.id])
-            if kind == "receiver":
-                self.states[device.id] = True
+        elif kind == "receiver":
+            self.states[device.id] = True
         elif kind == "rotate":
             self.states[device.id] = (int(self.states[device.id]) + 1) % 4
         elif kind == "polarity":
