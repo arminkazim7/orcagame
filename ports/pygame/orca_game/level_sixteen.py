@@ -221,6 +221,9 @@ class LevelSixteenPuzzle:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
             if self.pressure_warning_seconds == 0 and self.states["north-station-valve"]:
                 self._fire_pressure_burst(player)
+        elif self.states["north-station-valve"] and self.pressure_cooldown_seconds == 0:
+            # The authored emitter repeats while its valve remains open.
+            self.pressure_warning_seconds = 0.35
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         # The player can also shove the explicitly pushable core while swimming into it.
