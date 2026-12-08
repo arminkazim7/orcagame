@@ -7,7 +7,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from pathlib import Path
+import sys
 from typing import Any
+
+# Source-tree execution from ports/pygame and installed package execution both work.
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+if (_REPOSITORY_ROOT / "orca_bonus").is_dir() and str(_REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPOSITORY_ROOT))
 
 from orca_bonus import create_bonus_level
 from orca_bonus.bosses import BossApi, bonus_hud, create_boss, update_boss
