@@ -1,0 +1,156 @@
+import pytest
+
+from orca_game.bosses import (
+    BOSS_DEFINITIONS,
+    BOSS_DEFEAT_DURATION,
+    BossProjectile,
+    BossSystem,
+)
+from orca_game.models import Player, Projectile
+
+
+ARENA = (3300.0, 480.0, 1500.0, 210.0)
+
+
+def test_coral_warden_starts_with_source_dimensions_health_and_position():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+
+    assert boss.name == "Coral Warden"
+    assert (boss.w, boss.h) == (96, 92)
+    assert boss.max_health == 32
+    assert (boss.x, boss.y) == pytest.approx((4002, 388))
+    assert boss.attack_timer == pytest.approx(1.32)
+
+
+def test_hard_boss_health_is_exactly_double_easy():
+    for boss_id, definition in BOSS_DEFINITIONS.items():
+        system = BossSystem()
+        easy = system.spawn(boss_id, "easy", ARENA).max_health
+        hard = system.spawn(boss_id, "hard", ARENA).max_health
+
+        assert easy == definition.easy_health
+        assert hard == easy * 2
+
+
+def test_coral_warden_fire_lob_launches_two_aimed_gravity_projectiles():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    player = Player(x=3500, y=350)
+
+    for _ in range(40):
+        system.update(1 / 30, player)
+
+    assert len(system.projectiles) == 2
+    assert all(projectile.gravity == 900 for projectile in system.projectiles)
+    assert all(projectile.damage == 2 for projectile in system.projectiles)
+    assert all(projectile.colour == (255, 112, 67) for projectile in system.projectiles)
+    assert all(projectile.vy < 0 for projectile in system.projectiles)
+
+
+def test_coral_warden_phase_two_fires_three_fireballs_and_attacks_faster():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    player = Player(x=3500, y=350)
+    system.damage(16)
+    boss.attack_timer = 0
+
+    system.update(1 / 60, player)
+
+    assert boss.phase == 2
+    assert len(system.projectiles) == 3
+    assert boss.attack_timer == pytest.approx(2.2 * 0.65)
+
+
+@pytest.mark.parametrize(
+    ("boss_id", "expected_projectiles"),
+    [
+        ("coral-warden", 2),
+        ("ruin-colossus", 5),
+        ("abyss-emperor", 1),
+        ("kelp-guardian", 8),
+        ("ice-leviathan", 12),
+        ("hadal-sovereign", 1),
+        ("frost-jotunn", 5),
+    ],
+)
+def test_all_seven_campaign_bosses_run_their_original_attack_family(
+    boss_id, expected_projectiles
+):
+    system = BossSystem()
+    boss = system.spawn(boss_id, "easy", ARENA)
+    boss.attack_timer = 0
+    player = Player(x=3650, y=340)
+
+    system.update(1 / 60, player)
+
+    assert len(system.projectiles) == expected_projectiles
+
+
+def test_dash_charge_boss_uses_telegraph_then_a_bounded_dash():
+    system = BossSystem()
+    boss = system.spawn("abyss-emperor", "easy", ARENA)
+    player = Player(x=4500, y=340)
+    boss.attack_timer = 0
+
+    system.update(1 / 60, player)
+    assert boss.dash_state["phase"] == "telegraph"
+
+    boss.attack_timer = 0
+    system.update(1 / 60, player)
+    assert boss.dash_state["phase"] == "dashing"
+
+    for _ in range(120):
+        system.update(1 / 60, player)
+
+    assert ARENA[0] + 8 <= boss.x <= ARENA[0] + ARENA[2] - boss.w - 8
+
+
+def test_boss_takes_seedshot_damage_and_changes_phase_at_half_health():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    shot = Projectile(boss.center_x, boss.center_y, 0, damage=16)
+
+    system.update(1 / 60, Player(x=100, y=100), [shot])
+
+    assert not shot.alive
+    assert boss.health == 16
+    assert boss.phase == 2
+
+
+def test_enemy_boss_projectile_damages_player_and_is_removed():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    player = Player(x=100, y=100)
+    system.projectiles.append(
+        BossProjectile(
+            x=player.center_x,
+            y=player.center_y,
+            vx=0,
+            vy=0,
+            damage=2,
+            gravity=0,
+            colour=(255, 112, 67),
+        )
+    )
+
+    events = system.update(1 / 60, player)
+    assert events == [("projectile", boss)]
+    assert not system.projectiles
+
+
+def test_boss_defeat_animation_emits_event_after_source_duration():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+
+    assert system.damage(32)
+    assert boss.defeated
+    assert not system.defeated
+
+    events = []
+    steps = int(BOSS_DEFEAT_DURATION * 60) + 2
+    for _ in range(steps):
+        events.extend(system.update(1 / 60, Player()))
+
+    assert any(event == "defeated" for event, _ in events)
+    assert system.defeated
