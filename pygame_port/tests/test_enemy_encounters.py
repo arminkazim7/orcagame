@@ -161,3 +161,22 @@ def test_seedshot_hits_and_defeats_non_walker_enemies():
     assert system.hit_by_projectile(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2) == (True, False)
     assert system.hit_by_projectile(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2) == (True, True)
     assert enemy.dead
+
+
+def test_hard_mode_enemy_count_matches_javascript_math_rounding_at_final_level():
+    system = WalkerSystem(level_number(21), difficulty="hard", rng=FixedRandom())
+    assert len(system.enemies) == 17
+
+
+def test_bubble_mine_burst_enters_attack_animation_state():
+    system = WalkerSystem(level_number(10), rng=FixedRandom())
+    mine = system._create_enemy(
+        "bubbleMine", 999, 300, 260, system.level.platforms[0]
+    )
+    player = Player(x=mine.x + 10, y=mine.y + 5)
+    mine.burstCooldown = 0
+
+    system._update_attacks(mine, 1 / 60, player)
+
+    assert mine.burstTimer > 0
+    assert len(system.projectiles) == 6
