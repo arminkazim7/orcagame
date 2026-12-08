@@ -106,8 +106,10 @@ def test_sonar_reports_only_in_range_authored_echo_surfaces_and_materials():
 
     echoes = puzzle.sonar(player_at(1080, 330))
 
-    assert [echo["surface_id"] for echo in echoes] == ["vent-maze-basalt"]
-    assert echoes[0]["material"] == "absorbing"
+    assert [echo["surface_id"] for echo in echoes] == [
+        "vent-maze-basalt", "vent-hollow-channel"
+    ]
+    assert [echo["material"] for echo in echoes] == ["absorbing", "hollow"]
     assert puzzle.last_echoes == echoes
 
     all_surface_ids = {surface[0] for surface in LEVEL_EIGHT_ECHO_SURFACES}
