@@ -54,6 +54,10 @@ export const PUZZLE_LEVELS = Object.freeze({
   2: {
     id: 'anemone-gardens', title: 'Illuminate the Garden Lantern',
     sequence: ['blue-anemone', 'crosscurrent-anemone', 'hollow-anemone'],
+    gates: [{
+      id: 'garden-ecosystem-grotto-gate', x: 3780, y: 140, w: 48, h: 230,
+      when: { deviceId: 'garden-ecosystem-plate', value: true }
+    }],
     devices: [
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
       device('garden-resonator', 'activate', 1420, 292, 'Whistle to wake the garden crystal', {
@@ -79,6 +83,13 @@ export const PUZZLE_LEVELS = Object.freeze({
         requiresDevices: [{ deviceId: 'shell-plate', value: true }],
         blockedHint: 'Push the pearl shell onto its plate to open the lantern current.'
       }),
+      device('garden-ecosystem-plate', 'plate', 3650, 420, 'Guide the glowfish school onto the hidden garden plate', {
+        w: 124, h: 58, acceptPushable: false, acceptCreatures: true,
+        latch: true, holdMs: 500, optionalOnRestore: true
+      }),
+      device('garden-ecosystem-cache', 'activate', 4050, 220, 'Discover the hidden glowfish garden cache', {
+        hidden: true, optionalOnRestore: true
+      }),
       device('garden-harmony-fallback', 'activate', 1680, 330, 'Use the solo harmony release', { optionalOnRestore: true }),
       device('garden-harmony-cache', 'activate', 1900, 330, 'Open the harmony cache', { external: true, hidden: true, optionalOnRestore: true })
     ],
@@ -86,7 +97,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       soloFallbackDeviceId: 'garden-harmony-fallback', outputDeviceId: 'garden-harmony-cache' }],
     schools: [{
       id: 'glowfish-school', x: 430, y: 320, speed: 145,
-      listensTo: ['whistle'], callRadius: 900, callDurationMs: 3200,
+      listensTo: ['whistle'], callRadius: 900, callDurationMs: 8000,
+      followDistance: 50, followHeight: 0, followSpeed: 230,
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
       routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
     }],

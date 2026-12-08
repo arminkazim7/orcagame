@@ -2543,6 +2543,37 @@ test('whistle school attraction respects its authored range and configuration bo
   }
 });
 
+test('Anemone Gardens whistle-lured glowfish school latches its optional ecosystem gate plate', () => {
+  const h = harness(PUZZLE_LEVELS[2]);
+  const school = h.puzzles.schools.find(item => item.id === 'glowfish-school');
+  assert.ok(school);
+  assert.equal(PUZZLE_LEVELS[2].gates[0].when.deviceId, 'garden-ecosystem-plate');
+  assert.equal(PUZZLE_LEVELS[2].devices.find(item => item.id === 'garden-ecosystem-plate').acceptCreatures, true);
+
+  school.x = 4000;
+  school.y = 270;
+  h.player.x = 3650;
+  h.player.y = 408;
+  h.controls.callWhistle = true;
+  h.tick();
+  h.controls.callWhistle = false;
+
+  assert.ok(school.callFollowMs >= 7900, 'the authored school responds to a nearby whistle');
+  assert.ok(h.events.some(event => event.name === 'puzzle.schoolCalled' &&
+    event.payload.schoolId === 'glowfish-school'));
+
+  for (let frame = 0; frame < 180; frame += 1) h.tick();
+
+  assert.equal(h.puzzles.states.get('garden-ecosystem-plate'), true,
+    'the school follows the caller onto and latches the creature-only pressure plate');
+  assert.ok(h.events.some(event => event.name === 'puzzle.plateActivated' &&
+    event.payload.plateId === 'garden-ecosystem-plate'));
+  assert.deepEqual(PUZZLE_LEVELS[2].gates[0].when, {
+    deviceId: 'garden-ecosystem-plate', value: true
+  });
+  assert.equal(h.puzzles.isComplete(), false, 'the ecosystem gate is optional, not a campaign requirement');
+});
+
 test('Orca Voice harmony gate opens for two distinct players calling different notes inside its window', () => {
   const h = harness({ id: 'harmony-gate-test',
     devices: [{ id: 'fallback', type: 'activate', x: 80, y: 12 }, { id: 'cache', type: 'activate', x: 360, y: 12, external: true }],
