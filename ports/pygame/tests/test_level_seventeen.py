@@ -82,6 +82,19 @@ def test_level_seventeen_pressure_puzzle_sequence_and_completion():
     assert puzzle.progress == (len(LEVEL_SEVENTEEN_REQUIRED), len(LEVEL_SEVENTEEN_REQUIRED))
 
 
+def test_open_smoker_valve_repeats_pressure_emitter_after_cooldown():
+    puzzle = LevelSeventeenPuzzle()
+    puzzle.interact(at(760, 335))
+    puzzle.states["west-basalt-baffle"] = 2
+    puzzle.interact(at(2180, 345))
+    advance(puzzle, 0.35)
+    assert puzzle.pressure_pulse_seconds > 0
+    advance(puzzle, 1.8)
+    assert puzzle.pressure_warning_seconds > 0
+    advance(puzzle, 0.35)
+    assert puzzle.pressure_pulse_seconds > 0
+
+
 def test_smoker_phase_currents_and_thermal_relay_follow_authored_timing():
     puzzle = LevelSeventeenPuzzle()
     player = Player(x=2500, y=300)
