@@ -65,6 +65,8 @@ class Game:
             "Awaken all six reef devices to open the exit."
             if level_number == 1
             else "Follow the anemone sequence and move the pearl shell onto its plate."
+            if level_number == 2
+            else "Enter the guardian arena and defeat the Coral Warden."
         )
         self.status_remaining = 0.0
         self.interact_was_held = False
