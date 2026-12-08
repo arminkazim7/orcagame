@@ -144,6 +144,10 @@ def test_level_twelve_layout_runtime_boss_and_f12_selection():
         "sea-berry-12-1", "golden-krill-12-2", "bubble-shell-12-3",
         "life-12-4", "checkpoint-12-5", "badge-12"
     }
+    assert (items["sea-berry-12-1"].x, items["sea-berry-12-1"].y) == (652, 442)
+    assert (items["golden-krill-12-2"].x, items["golden-krill-12-2"].y) == (2042, 442)
+    assert (items["checkpoint-12-5"].x, items["checkpoint-12-5"].y) == (2200, 465)
+    assert (items["badge-12"].x, items["badge-12"].y) == (2455, 442)
     assert level.boss_id == "kelp-guardian"
 
     game = Game(level_number=12)
