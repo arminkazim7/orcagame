@@ -72,6 +72,7 @@ class Game:
             else LevelEighteenPuzzle() if level_number == 18
             else LevelNineteenPuzzle() if level_number == 19
             else LevelTwentyPuzzle() if level_number == 20
+            else LevelTwentyOnePuzzle() if level_number == 21
             else LevelTenPuzzle()
         )
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
@@ -137,6 +138,7 @@ class Game:
             else "Cross the Hadal pressure field using safe domes, then defeat the Hadal Sovereign at the Pressure Throne." if level_number == 18
             else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
             else "Reconnect both World Tree roots, open the current, restore the hidden runes, tune the polarity anchors and focus the mirror into the prism." if level_number == 20
+            else "Restore the three fjord runes, open the World Root current, attract the root into its cradle, align the sanctum wheel and awaken the aurora seal. Use Q near the Frost Jötunn rune station to expose its heart." if level_number == 21
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
         )
         self.status_remaining = 0.0
