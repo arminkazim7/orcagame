@@ -17,6 +17,7 @@ The Python build currently supports **levels 1–9 across the first three worlds
 | F7 | Deep Sea Trench — Echo Caverns | Reveal and activate three echo beacons; the acoustic memory chamber is an optional secret |
 | F8 | Deep Sea Trench — Dive 2 (Vent Labyrinth) | Rotate the basalt baffles and final deflector, activate the crystal regulator, and use sonar to inspect echo materials |
 | F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |
+| F9 | Deep Sea Trench — Dive 3 (Rift Below) | Reveal the hidden anchor, move the resonant crystal to activate its relay, stabilize all anchors and defeat the Abyss Emperor |
 
 This remains an incremental port, not a feature-complete replacement.
 
@@ -108,6 +109,8 @@ Controls:
 | Sunken Ruins — Level 5 | F5 |
 | Sunken Ruins — Level 6 | F6 |
 | Deep Sea Trench — Level 7: Echo Caverns | F7 |
+| Deep Sea Trench — Level 8: Vent Labyrinth | F8 |
+| Deep Sea Trench — Level 9: Rift Below | F9 |
 | Quit | Esc |
 
 ### Level 4 — Forgotten Entrance
