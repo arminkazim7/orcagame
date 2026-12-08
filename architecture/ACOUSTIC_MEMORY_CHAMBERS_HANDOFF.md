@@ -4,7 +4,7 @@
 - Base: `main`
 - Feature status: First optional Level 7 implementation slice authored; verification pending.
 - Required campaign status: Unchanged. The memory cache is optional and is not included in Level 7 required devices.
-- Pull request: [Draft PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86) — open, unmerged, mergeable. Latest checked head SHA at handoff update: `5358472f2789aba99c1df3a60156e1bd45b84aea`. No GitHub Actions run was available for that head SHA at the first check. Do not merge until automated and browser verification gates pass.
+- Pull request: [Draft PR #86](https://github.com/testuserforme123777-byte/orcagame/pull/86) — open, unmerged, mergeable. Initial checked head SHA: `5358472f2789aba99c1df3a60156e1bd45b84aea`. A subsequent Actions lookup at `43137592dd1bfc0c0320cf378afb1d76c4bd6753` also returned no runs; the branch has advanced again since that lookup, so fetch the current PR head and recheck. Do not merge until automated and browser verification gates pass.
 
 ## Completed steps
 
@@ -65,7 +65,7 @@ Focused commands authored in the plan:
 node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambers.test.mjs tests/integration/acoustic-memory-audio.test.mjs tests/worlds/PuzzleSystem.test.mjs tests/worlds/PuzzleLevels.test.mjs
 ```
 
-- Tests actually executed: None in this environment.
+- Tests actually executed: None in this environment. Additional focused coverage now includes maximum-buffer rollover, large-dt replay spacing, failed solution paths, Sound Radar mute, and post-completion cache interaction.
 - Passed / failed / not run: Not run. No claim of passing.
 - Full test/check/build: Not run.
 - GitHub Actions for PR #86 head `5358472f2789aba99c1df3a60156e1bd45b84aea`: No run returned by the workflow endpoint at the first check; recheck after further commits.
@@ -75,7 +75,7 @@ node --experimental-default-type=module --test tests/worlds/AcousticMemoryChambe
 ## Known limits / next work
 
 1. Run the focused tests and fix any failures before broader work.
-2. Run `cd src && npm test`, `npm run check`, and `npm run build`; ensure Actions are green for the exact PR head SHA.
+2. Run `cd src && npm test`, `npm run check`, and `npm run build`; ensure Actions are green for the exact current PR head SHA.
 3. Browser-test Level 7 reachability and chamber prompt; record from two distinct positions; confirm correct/failing solution cases; test playback order and E cancellation.
 4. Test co-op recording from both players, audio panning and Sound Radar mute; verify that no replay creates live sonar/device side effects.
 5. Regressions also cover large-update playback spacing and interacting with the revealed optional cache after main puzzle completion.
