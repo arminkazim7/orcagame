@@ -32,7 +32,7 @@
 - [x] Level 7 — Echo Caverns: authored Deep Sea Trench layout, three sonar-revealed beacons, resonant crystal relay, collectibles, checkpoint and exit gating.
 - [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse recording, material-tagged stone/hollow returns, ordered replay/cancel, two-origin solution and temporary reveal of an optional memory cache. Recording and playback are transient and do not alter the campaign save model.
 - [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge. This is data-only; Level 8 is not selectable or playable yet.
-- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 puzzle sequences, boss patterns, and Level 3/6 boss weak-point rules.
+- [x] Regression tests cover simulation, authored geometry, sprite assets/state mapping and actual visible-pixel drawing from all four player SVG sheets, enemy spawning/attacks, Levels 1–7 puzzle sequences, Level 8 static layout metadata, boss patterns, and Level 3/6 boss weak-point rules.
 
 ## Known simplifications
 
