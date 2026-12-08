@@ -6,7 +6,7 @@ export const CONTROL_ALIASES = { ArrowLeft: 'left', KeyA: 'left', a: 'left', A: 
 export const SOLO_KEYS = Object.freeze({ ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down', KeyX: 'shoot', KeyF: 'shoot', KeyE: 'interact', KeyQ: 'sonar', KeyC: 'callWhistle', KeyV: 'callPulse', KeyB: 'callContact', KeyR: 'shadeRecord', KeyT: 'shadePlay' });
 /** Two players share the keyboard: player 1 on the left hand, player 2 on the arrows. */
 export const COOP_KEYS = Object.freeze([
-  Object.freeze({ KeyA: 'left', KeyD: 'right', KeyW: 'jump', Space: 'jump', KeyS: 'down', KeyF: 'shoot', KeyX: 'shoot', KeyE: 'interact', KeyQ: 'sonar', KeyC: 'callWhistle', KeyV: 'callPulse', KeyB: 'callContact' }),
+  Object.freeze({ KeyA: 'left', KeyD: 'right', KeyW: 'jump', Space: 'jump', KeyS: 'down', KeyF: 'shoot', KeyX: 'shoot', KeyE: 'interact', KeyQ: 'sonar', KeyC: 'callWhistle', KeyV: 'callPulse', KeyB: 'callContact', KeyR: 'shadeRecord', KeyT: 'shadePlay' }),
   Object.freeze({ ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', Enter: 'shoot', NumpadEnter: 'shoot', Slash: 'shoot', Numpad0: 'interact', NumpadDecimal: 'sonar', NumpadMultiply: 'callWhistle', NumpadAdd: 'callPulse', NumpadSubtract: 'callContact', NumpadDivide: 'shadeRecord', Numpad5: 'shadePlay' })
 ]);
 /** Keys the game must stop the browser from acting on (scrolling, quick-find, activating buttons). */
