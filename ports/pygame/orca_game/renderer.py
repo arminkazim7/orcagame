@@ -471,6 +471,15 @@ class Renderer:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
             active = game.puzzle.states[device.id]
+            if device.id == "rift-resonant-crystal":
+                world_x, world_y = game.puzzle.crystal_position
+            elif device.id == "root-seed-stone":
+                world_x, world_y = game.puzzle.seed_stone_position
+            elif device.id in ("west-floe", "middle-floe", "east-floe"):
+                world_x, world_y = game.puzzle.floe_position(device.id)
+            else:
+                world_x, world_y = device.x, device.y
+            x, y = camera.world_to_screen(world_x, world_y)
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
             if device.id in ("west-mooring", "middle-mooring", "east-mooring"):
