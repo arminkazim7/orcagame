@@ -243,7 +243,7 @@ class LevelTwoPuzzle:
             device for device in self._static_devices
             if device.id not in ("shell-plate",) and not bool(self.states[device.id])
         ]
-        if self.states["crosscurrent-anemone"] and self.shell_position < 2:
+        if self.shell_position < 2:
             candidates.append(self._shell_device())
 
         best = None
@@ -263,6 +263,9 @@ class LevelTwoPuzzle:
             return self.last_hint
 
         if device.id == "garden-shell-weight":
+            if not self.states["crosscurrent-anemone"]:
+                self.last_hint = "Wake the crosscurrent anemone before pushing the pearl shell."
+                return self.last_hint
             self.states["garden-shell-weight"] = min(2, self.shell_position + 1)
             if self.shell_position == 2:
                 self.states["shell-plate"] = True
