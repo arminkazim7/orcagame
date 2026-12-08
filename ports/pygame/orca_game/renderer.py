@@ -14,6 +14,7 @@ from .enemy_sprites import EnemySpriteSheets
 from .boss_sprites import BossSpriteSheets
 from .level_seven import ECHO_SURFACES
 from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
+from .level_nine import LEVEL_NINE_ECHO_SURFACES
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -64,6 +65,7 @@ class Renderer:
         self._draw_light_beams(screen, game)
         self._draw_acoustic_memory(screen, game)
         self._draw_vent_echoes(screen, game)
+        self._draw_rift_echoes(screen, game)
         self._draw_collectibles(screen, game)
         self._draw_devices(screen, game)
         self._draw_projectiles(screen, game)
@@ -377,6 +379,27 @@ class Renderer:
             label = self.small_font.render(surface.material.upper(), True, (230, 225, 255))
             screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
 
+    def _draw_rift_echoes(self, screen: pygame.Surface, game: Game) -> None:
+        """Draw sonar-revealed Level 9 returns with their authored material signature."""
+        revealed = getattr(game.puzzle, "revealed_surfaces", set())
+        colours = {
+            "stone": (174, 190, 213),
+            "hollow": (207, 165, 255),
+            "absorbing": (105, 117, 145),
+        }
+        for surface in LEVEL_NINE_ECHO_SURFACES:
+            if surface.id not in revealed:
+                continue
+            sx, sy = game.camera.world_to_screen(surface.x, surface.y)
+            rect = pygame.Rect(round(sx), round(sy), round(surface.width), round(surface.height))
+            if rect.right < 0 or rect.left > self.width:
+                continue
+            colour = colours[surface.material]
+            pygame.draw.rect(screen, (17, 24, 55), rect, border_radius=6)
+            pygame.draw.rect(screen, colour, rect, width=3, border_radius=6)
+            label = self.small_font.render(surface.material.upper(), True, (230, 225, 255))
+            screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
+
     def _draw_devices(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
         active_colours = {
@@ -391,6 +414,9 @@ class Renderer:
             "glow-heart": (255, 208, 126),
             "deep-echo-shell": (191, 176, 255),
             "root-heart": (149, 222, 160),
+            "echo-anchor": (190, 174, 255),
+            "current-anchor": (104, 221, 235),
+            "light-anchor": (255, 224, 153),
         }
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
@@ -398,11 +424,24 @@ class Renderer:
             active = game.puzzle.states[device.id]
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            x, y = camera.world_to_screen(device.x, device.y)
+            world_x, world_y = game.puzzle.crystal_position if device.id == "rift-resonant-crystal" else (device.x, device.y)
+            x, y = camera.world_to_screen(world_x, world_y)
             if x < -55 or x > self.width + 55 or y < -55 or y > self.height + 55:
                 continue
 
-            if device.id == "weight-gallery":
+            if device.id == "rift-resonant-crystal":
+                crystal = pygame.Rect(round(x - 24), round(y - 19), 48, 38)
+                pygame.draw.ellipse(screen, (22, 30, 65), crystal.inflate(14, 12))
+                pygame.draw.polygon(screen, (143, 111, 216), [
+                    (crystal.centerx, crystal.top), (crystal.right, crystal.centery),
+                    (crystal.centerx, crystal.bottom), (crystal.left, crystal.centery),
+                ])
+                pygame.draw.polygon(screen, (226, 209, 255), [
+                    (crystal.centerx, crystal.top), (crystal.centerx, crystal.bottom),
+                    (crystal.left, crystal.centery),
+                ], width=2)
+                pygame.draw.circle(screen, (255, 244, 202), crystal.center, 4)
+            elif device.id == "weight-gallery":
                 block = pygame.Rect(round(x - 24), round(y - 20), 48, 40)
                 pygame.draw.polygon(screen, (111, 126, 128), [
                     (block.left + 5, block.top + 6),
