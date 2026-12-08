@@ -113,6 +113,7 @@ test('world runtime attaches and releases independently for co-op players', asyn
     assert.equal(game.world.restore(snapshot), true);
     assert.equal(first.isAnchored, false, 'anchor state is intentionally transient across restore');
     assert.equal(second.isAnchored, false);
+    game.input2.setControl('interact', false);
 
     first.x = target.x - first.width / 2;
     first.y = target.y - first.height / 2;
