@@ -89,3 +89,41 @@ test('only the Kelp Forest campaign levels author optional anchor points', () =>
   }
   for (const number of [9, 13, 21]) assert.deepEqual(createLevel(number).anchorPoints, []);
 });
+
+
+test('world runtime attaches and releases independently for co-op players', async () => {
+  const { createGameRuntime } = await import('../../src/main.js');
+  const game = createGameRuntime({ audioEnabled: false });
+  try {
+    game.startLevel(10);
+    game.setPlayerCount(2);
+    const [first, second] = game.world.players;
+    const target = game.world.level.anchorPoints[0];
+    first.x = target.x - first.width / 2;
+    first.y = target.y - first.height / 2;
+    second.x = 1500;
+    second.y = 250;
+    game.input.setControl('interact', true);
+    game.input2.setControl('interact', true);
+    game.world.update(1 / 60, game.state, game.events, game.input);
+    assert.equal(first.isAnchored, true);
+    assert.equal(second.isAnchored, false);
+
+    const snapshot = game.world.serializeState();
+    assert.equal(game.world.restore(snapshot), true);
+    assert.equal(first.isAnchored, false, 'anchor state is intentionally transient across restore');
+    assert.equal(second.isAnchored, false);
+
+    first.x = target.x - first.width / 2;
+    first.y = target.y - first.height / 2;
+    game.world.update(1 / 60, game.state, game.events, game.input);
+    assert.equal(first.isAnchored, true);
+    game.input.setControl('interact', false);
+    game.world.update(1 / 60, game.state, game.events, game.input);
+    assert.equal(first.isAnchored, false);
+    assert.ok(Math.hypot(first.vx, first.vy) > 100);
+  } finally {
+    game.dispose();
+    game.world.encounters.clearEnemies();
+  }
+});
