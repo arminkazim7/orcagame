@@ -42,7 +42,7 @@ def test_pressure_core_is_moved_by_authored_warning_and_pressure_impulse():
     assert puzzle.pressure_warning_seconds > 0
     advance(puzzle, 0.35, player)
     assert puzzle.pressure_pulse_seconds > 0
-    assert player.vx > 0
+    assert player.vx == 0  # The authored emitter targets north-pressure-core only.
     assert puzzle.core_vx > 0
 
     advance(puzzle, 3.2, player)
@@ -88,7 +88,7 @@ def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
     assert puzzle.progress == (len(LEVEL_SIXTEEN_REQUIRED), len(LEVEL_SIXTEEN_REQUIRED))
 
 
-def test_pressure_field_and_water_basin_apply_bounded_player_forces():
+def test_water_basin_targets_core_and_sponge_pressure_field_moves_player():
     puzzle = LevelSixteenPuzzle()
     player = Player(x=1950, y=300)
 
@@ -98,6 +98,12 @@ def test_pressure_field_and_water_basin_apply_bounded_player_forces():
 
     puzzle.states["hidden-sponge-receiver"] = True
     before_vx, before_vy = player.vx, player.vy
+    advance(puzzle, 0.5, player)
+    # The source water volume targets only north-pressure-core, not the player.
+    assert player.vx == before_vx
+    assert player.vy == before_vy
+
+    puzzle.states["hidden-sponge-receiver"] = True
     advance(puzzle, 0.5, player)
     assert player.vx > before_vx
     assert player.vy < before_vy
