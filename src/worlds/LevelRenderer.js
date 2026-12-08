@@ -231,6 +231,26 @@ function drawPressureHud(world, ctx) {
   });
 }
 
+function drawShadeHud(world, ctx) {
+  if (!world.shadesEnabled) return;
+  const activeSlots = world.players ?? [world.player];
+  const width = 154, rowHeight = 14, x = GAME_CONFIG.canvas.width - width - 16, y = 42;
+  ctx.save();
+  ctx.fillStyle = 'rgba(3,18,34,.84)';
+  ctx.fillRect(x - 7, y - 13, width + 14, 17 + activeSlots.length * rowHeight);
+  ctx.font = 'bold 9px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  activeSlots.forEach((player, index) => {
+    const shade = world.shades[index];
+    const status = shade?.isRecording ? 'RECORDING' : shade?.isPlaying ? 'PLAYING'
+      : shade?.actor ? 'HOLDING' : shade?.hasTrace ? 'READY' : 'EMPTY';
+    ctx.fillStyle = shade?.isRecording ? '#ffca87' : shade?.isPlaying ? '#9ceeff'
+      : shade?.actor ? '#c8b3ff' : '#c1d5e0';
+    ctx.fillText(`SHADE P${index + 1}  ·  ${status}`, x, y + index * rowHeight);
+  });
+  ctx.restore();
+}
+
 function drawBreathHud(world, ctx) {
   const breath = world.breath;
   if (!breath?.enabled) return;
@@ -500,6 +520,7 @@ export class LevelRenderer {
     world.bioluminescence?.render(ctx, world.cameraX, world.cameraY, level.hazards);
     drawBreathHud(world, ctx);
     drawPressureHud(world, ctx);
+    drawShadeHud(world, ctx);
     if (world.puzzles?.config) {
       const progress = world.puzzles.getProgress();
       // The DOM HUD (stats, buttons) covers the top of the canvas, so the puzzle panel sits below it.
