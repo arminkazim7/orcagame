@@ -31,6 +31,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
+from .bonus_runtime import EchoEncounter, EchoTidalChorusPuzzle, create_echo_world
 
 
 def _overlaps(
@@ -43,17 +44,26 @@ def _overlaps(
 class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
-    def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
-        self.world: CampaignLevel = create_campaign_level(level_number)
+    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None) -> None:
+        self.is_bonus = bonus_stage is not None
+        self.bonus_stage = bonus_stage
+        if self.is_bonus:
+            if bonus_stage != 1:
+                raise NotImplementedError("Only Echo 1 is enabled in this first playable runtime slice")
+            self.world = create_echo_world(bonus_stage)
+            level_number = self.world.number
+        else:
+            if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
+                raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
+            self.world = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
         self.input = InputState()
         self.physics = SwimPhysics()
         self.puzzle = (
-            LevelOnePuzzle() if level_number == 1
+            EchoTidalChorusPuzzle() if self.is_bonus
+            else LevelOnePuzzle() if level_number == 1
             else LevelTwoPuzzle() if level_number == 2
             else LevelThreePuzzle() if level_number == 3
             else LevelFourPuzzle() if level_number == 4
@@ -80,9 +90,10 @@ class Game:
         # One shared encounter system owns all fifteen regular enemy types.
         self.walkers = WalkerSystem(self.world, difficulty=difficulty)
         self.bosses = BossSystem()
+        self.bonus_encounter: EchoEncounter | None = None
         self.boss_started = False
         self.boss_arena: tuple[float, float, float, float] | None = None
-        if self.world.boss_id:
+        if self.world.boss_id or self.is_bonus:
             boss_floor = next(
                 platform for platform in reversed(self.world.platforms)
                 if not platform.one_way
@@ -108,7 +119,9 @@ class Game:
         self.checkpoint: tuple[float, float] | None = None
 
         self.status_message = (
-            "Awaken all six reef devices to open the exit."
+            "Restore the Tidal Chorus, light the Coral Echo Prism and balance the gravity pearl."
+            if self.is_bonus
+            else "Awaken all six reef devices to open the exit."
             if level_number == 1
             else "Follow the anemone sequence and move the pearl shell onto its plate."
             if level_number == 2
@@ -282,19 +295,18 @@ class Game:
         if self.shade is not None and self.shade.is_recording:
             self.shade.record(dt, self.player)
         self._start_boss_if_ready()
-        boss_events = self.bosses.update(
-            dt,
-            self.player,
-            self.projectiles,
-            world_width=self.world.width,
-            world_height=self.world.height,
-            spawn_minion=self._spawn_boss_minion,
-            boss_vulnerable=(
-                self.puzzle.is_boss_vulnerable()
-                if hasattr(self.puzzle, "is_boss_vulnerable")
-                else True
-            ),
-        )
+        if self.is_bonus:
+            if self.bonus_encounter is not None:
+                for hit in self.bonus_encounter.update(dt, self.player, self.projectiles, self.world.width, self.world.height):
+                    self._take_damage(hit)
+            boss_events = []
+        else:
+            boss_events = self.bosses.update(
+                dt, self.player, self.projectiles,
+                world_width=self.world.width, world_height=self.world.height,
+                spawn_minion=self._spawn_boss_minion,
+                boss_vulnerable=(self.puzzle.is_boss_vulnerable() if hasattr(self.puzzle, "is_boss_vulnerable") else True),
+            )
         for event, boss in boss_events:
             if event == "projectile":
                 self._take_damage(f"{boss.name} attack")
@@ -314,6 +326,8 @@ class Game:
         self.status_remaining = duration
 
     def _sync_puzzle_geometry(self) -> None:
+        if self.is_bonus:
+            return
         if self.world.number == 14:
             for floe in FLOES:
                 old_platform = self._ice_floe_platforms[floe.id]
@@ -368,9 +382,14 @@ class Game:
         arena_x, _, _, _ = self.boss_arena
         if self.player.x + self.player.width < arena_x:
             return
-        self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
+        if self.is_bonus:
+            self.bonus_encounter = EchoEncounter(self.boss_arena, self.difficulty)
+            name = self.bonus_encounter.name
+        else:
+            self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
+            name = self.bosses.boss.name
         self.boss_started = True
-        self._set_message(f"{self.bosses.boss.name} has entered the arena.", 4.0)
+        self._set_message(f"{name} has entered the arena.", 4.0)
 
     def _spawn_boss_minion(self, enemy_type: str, x: float, y: float):
         if self.boss_arena is None:
@@ -449,6 +468,11 @@ class Game:
             projectile.y += projectile.vy * dt
             if projectile.x < 0 or projectile.x > self.world.width:
                 projectile.alive = False
+                continue
+
+            if self.is_bonus and self.puzzle.activate_projectile(projectile.x, projectile.y):
+                projectile.alive = False
+                self._set_message(self.puzzle.last_hint)
                 continue
 
             device = next(
@@ -654,11 +678,18 @@ class Game:
             solved, total = self.puzzle.progress
             self._set_message(f"The route is still sealed. Complete the puzzle objectives ({solved}/{total}).")
             return
-        if self.world.boss_id and not self.bosses.defeated:
+        if self.is_bonus:
+            if self.bonus_encounter is None or not self.bonus_encounter.defeated:
+                self._set_message("The Echo guardian must be defeated before leaving the arena.")
+                return
+        elif self.world.boss_id and not self.bosses.defeated:
             self._set_message("The guardian must be defeated before leaving the arena.")
             return
         self.level_complete = True
-        self._set_message(f"{self.world.world_name} — Dive {self.world.number} complete.", 60.0)
+        if self.is_bonus:
+            self._set_message("Echo 1 complete — the Tidal Chorus has been restored.", 60.0)
+        else:
+            self._set_message(f"{self.world.world_name} — Dive {self.world.number} complete.", 60.0)
 
     def stop(self) -> None:
         self.running = False
