@@ -85,3 +85,13 @@ This change removes the static raised platforms authored for jump-and-run traver
 - Repository code search found no other references to the migration script; `src/package.json` defines the current test, check and build commands independently.
 - The now-empty `scripts/` directory is removed from the repository automatically with its only tracked file.
 - Verification: the script deletion and this handoff update were committed to `main`. No application tests or build were run because this was removal of an unused maintenance script.
+
+
+## Follow-up: remove obsolete deploy folder
+
+- Date: 2026-12-08
+- Deleted `deploy/nginx.conf`, the only tracked file in `deploy/`.
+- The file configured an Nginx container serving the built game and a simple health endpoint. The Dockerfile that consumed this configuration was already removed in the earlier deployment cleanup.
+- Repository search found no remaining active references to `deploy/nginx.conf`; the only match was in the historical deleted Dockerfile.
+- The now-empty `deploy/` directory is removed from the repository automatically.
+- Verification: GitHub accepted the file deletion and this handoff update. No application tests or build were run because this was removal of an unused deployment configuration file.
