@@ -171,3 +171,18 @@ def test_level_two_shell_plate_activates_authored_surf_current():
     assert player.current_flow_x == 170
     assert player.current_flow_y == -90
     assert player.current_surf_multiplier == 1.24
+
+
+def test_level_two_shell_shows_crosscurrent_prerequisite_hint_before_it_can_move():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    player = Player(x=2870 - 33, y=430 - 21)
+
+    device = puzzle.nearest(player)
+    assert device is not None
+    assert device.id == "garden-shell-weight"
+    message = puzzle.interact(player)
+
+    assert puzzle.shell_position == 0
+    assert "crosscurrent anemone" in message.lower()
