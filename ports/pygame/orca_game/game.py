@@ -28,6 +28,7 @@ from .level_seventeen import LevelSeventeenPuzzle
 from .level_eighteen import LevelEighteenPuzzle, PressureDepthSystem
 from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
 from .level_twenty import LevelTwentyPuzzle
+from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 
@@ -43,8 +44,8 @@ class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy") -> None:
-        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20):
-            raise NotImplementedError("The Python runtime currently plays campaign levels 1–20 only")
+        if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
+            raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
         self.world: CampaignLevel = create_campaign_level(level_number)
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
