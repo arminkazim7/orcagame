@@ -10,7 +10,7 @@ const anchor = {
 };
 const player = (x = 80, y = 60) => ({
   x, y, width: 40, height: 40, vx: 30, vy: -10, alive: true,
-  currentFlowX: 0, currentFlowY: 0, isAnchored: false, isSlingshotting: false
+  currentFlowX: 0, currentFlowY: 0, currentVectorX: 0, currentVectorY: 0, isAnchored: false, isSlingshotting: false
 });
 const slot = (p, interact = false, index = 0) => ({
   index, player: p, input: { interact, isDown(action) { return action === 'interact' && this.interact; } }
@@ -27,6 +27,8 @@ test('holding interact near an authored stalk anchors the player and resists cur
 
   p.currentFlowX = 180;
   p.currentFlowY = -40;
+  p.currentVectorX = 180;
+  p.currentVectorY = -40;
   system.update(1 / 60, [actor], [anchor]);
   assert.deepEqual([p.x, p.y, p.vx, p.vy], [80, 60, 0, 0]);
   assert.equal(p.isAnchored, true);
@@ -39,6 +41,8 @@ test('releasing a stalk launches along the live current with a bounded speed', (
   system.update(1 / 60, [actor], [anchor]);
   p.currentFlowX = 100;
   p.currentFlowY = -100;
+  p.currentVectorX = 100;
+  p.currentVectorY = -100;
   actor.input.interact = false;
   const released = system.update(1 / 60, [actor], [anchor]);
   assert.deepEqual(released, [{ type: 'released', playerIndex: 0, anchorId: anchor.id }]);
