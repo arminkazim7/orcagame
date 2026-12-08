@@ -2,7 +2,7 @@
 
 **Contract:** 1.0.0 · **Build status:** Not release-ready · **Last reviewed:** 2026-12-08
 
-This file describes the integrated application in `src/`. Specialist prompts in `agents/` and older `src/AGENT_*_HANDOFF.md` files are historical planning records; they do not override the current source tree or this status.
+This file describes the integrated application in `src/`. Specialist prompts in `project/agents/` and older `src/AGENT_*_HANDOFF.md` files are historical planning records; they do not override the current source tree or this status.
 
 ## Current campaign shape
 
@@ -53,7 +53,7 @@ The tests live in the repository-level `tests/` directory and are run by `src/ru
 - `src/main.js` and `src/worlds/WorldSystem.js` are the integrated runtime path. The standalone `src/engine/` modules are reusable engine code and are not necessarily the active campaign loop, camera or collision implementation.
 - Performance work should be measurement-led: capture update/render timings on representative large levels before adding spatial indexing or other complexity.
 - W-4 Anchor and Slingshot adds data-authored, per-player kelp grips to Kelp Forest Levels 10–12. Holding Interact pins a player and suppresses current force; release applies a bounded impulse along the active, condition-gated flow. Visible hold/release cues and transient reset handling are integrated. `tests/worlds/KelpAnchorSystem.test.mjs` covers grip, flow-aligned bounded release, co-op independence, invalid authoring, level scope, physics pinning and stale-hold cleanup; `tests/integration/kelp-anchors.test.mjs` adds live Level 10 solo/co-op coverage. Full automated gates, same-SHA Actions, browser collision/feel, save/restore, recovery and accessibility acceptance remain pending.
-- Agent briefs under `agents/` are work specifications, not a record of completed implementation.
+- Agent briefs under `project/agents/` are work specifications, not a record of completed implementation.
 - `docs/` describes public APIs; update it when signatures, defaults, schema versions, paths or behavior change.
 - Handoff files under `src/` record earlier specialist snapshots. Treat them as historical unless explicitly refreshed against current source and tests.
 
