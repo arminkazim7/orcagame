@@ -200,10 +200,14 @@ class LevelTwoPuzzle:
             "garden-shell-weight": 0,
             "shell-plate": False,
         }
-        self.devices = LEVEL_TWO_DEVICES
+        self._static_devices = LEVEL_TWO_DEVICES
         self.sequence_index = 0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+
+    @property
+    def devices(self) -> tuple[PuzzleDevice, ...]:
+        return self._static_devices + (self._shell_device(),)
 
     @property
     def shell_position(self) -> int:
@@ -220,7 +224,11 @@ class LevelTwoPuzzle:
 
     @property
     def progress(self) -> tuple[int, int]:
-        complete = sum(bool(self.states[key]) for key in REQUIRED_LEVEL_TWO)
+        complete = sum(
+            self.shell_position == 2 if key == "garden-shell-weight"
+            else bool(self.states[key])
+            for key in REQUIRED_LEVEL_TWO
+        )
         return complete, len(REQUIRED_LEVEL_TWO)
 
     def update(self, delta_time: float) -> None:
@@ -232,7 +240,7 @@ class LevelTwoPuzzle:
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
         candidates = [
-            device for device in self.devices
+            device for device in self._static_devices
             if device.id not in ("shell-plate",) and not bool(self.states[device.id])
         ]
         if self.states["crosscurrent-anemone"] and self.shell_position < 2:
