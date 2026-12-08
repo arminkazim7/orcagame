@@ -49,7 +49,7 @@ The tests live in the repository-level `tests/` directory and are run by `src/ru
 
 ## Architecture notes
 
-- `architecture/INTERFACES.md` defines the current shared contracts; implementation details in source are authoritative where the application has evolved.
+- `project/architecture/INTERFACES.md` defines the current shared contracts; implementation details in source are authoritative where the application has evolved.
 - `src/main.js` and `src/worlds/WorldSystem.js` are the integrated runtime path. The standalone `src/engine/` modules are reusable engine code and are not necessarily the active campaign loop, camera or collision implementation.
 - Performance work should be measurement-led: capture update/render timings on representative large levels before adding spatial indexing or other complexity.
 - W-4 Anchor and Slingshot adds data-authored, per-player kelp grips to Kelp Forest Levels 10–12. Holding Interact pins a player and suppresses current force; release applies a bounded impulse along the active, condition-gated flow. Visible hold/release cues and transient reset handling are integrated. `tests/worlds/KelpAnchorSystem.test.mjs` covers grip, flow-aligned bounded release, co-op independence, invalid authoring, level scope, physics pinning and stale-hold cleanup; `tests/integration/kelp-anchors.test.mjs` adds live Level 10 solo/co-op coverage. Full automated gates, same-SHA Actions, browser collision/feel, save/restore, recovery and accessibility acceptance remain pending.
