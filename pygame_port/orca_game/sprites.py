@@ -204,4 +204,13 @@ class CharacterSpriteSheets:
 
 
 # Backward-compatible name used by the first Orca-only migration slice.
-OrcaSpriteSheet = CharacterSpriteSheets
+OrcaSpriteSheet = CharacterSpriteSheetsfrom .sprite_manifest import (
+    CHARACTER_SHEETS,
+    FRAME_WIDTH,
+    FRAME_HEIGHT,
+    COLUMNS,
+    FPS,
+    animation_state,
+    frame_index,
+    resolve_character_state,
+)
