@@ -80,7 +80,7 @@ py -m pytest
 py main.py
 ~~~
 
-Keyboard shortcuts: `1–4` select character, `F1–F12` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
+Keyboard shortcuts: `1–4` select character, `F1–F13` start levels, `Q` pulses sonar, `E` interacts, `F` or `X` fires seedshots, and `Esc` quits.
 
 Browser package:
 
