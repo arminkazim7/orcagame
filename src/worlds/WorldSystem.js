@@ -5,6 +5,7 @@ import { CombatResolver } from './CombatResolver.js';
 import { EncounterSystem } from '../enemies/index.js';
 import { PuzzleSystem } from './PuzzleSystem.js';
 import { LightBeamSystem } from './LightBeamSystem.js';
+import { BioluminescenceSystem } from './BioluminescenceSystem.js';
 import { resolveSpeciesScan } from '../progression/species.js';
 import { validateTideTrialLayout } from './TideTrials.js';
 import { WORLD_THEMES } from './level-data.js';
@@ -43,6 +44,7 @@ export class WorldSystem {
     this.renderer = new LevelRenderer();
     this.puzzles = new PuzzleSystem(events);
     this.lightBeams = new LightBeamSystem();
+    this.bioluminescence = new BioluminescenceSystem();
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
     this.slots = [this.#createSlot(player, null, powerUps, 0)];
@@ -402,6 +404,7 @@ export class WorldSystem {
     this.puzzles.update(dt, this.puzzleActors, bossCombatState, this.encounters.getEnemiesForCollision(), level.platforms);
     this.#syncPuzzleGates();
     const lightResult = this.#updateLightBeams();
+    this.bioluminescence.update(level.bioluminescence, this.players, this.#playerProjectiles(), level.platforms);
     for (const receiver of lightResult.receivers) this.puzzles.setExternalState(receiver.id, receiver.active);
 
     // The boss encounter begins only when a player reaches the arena boundary.
