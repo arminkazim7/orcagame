@@ -221,11 +221,24 @@ class LevelSixteenPuzzle:
         if self.pressure_warning_seconds > 0:
             self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
             if self.pressure_warning_seconds == 0 and self.states["north-station-valve"]:
-                self._fire_pressure_burst()
-        elif self.states["north-station-valve"] and self.pressure_cooldown_seconds == 0:
-            # The authored emitter repeats while its valve remains open.
-            self.pressure_warning_seconds = 0.35
+                self._fire_pressure_burst(player)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
+
+        current_regions = (
+            (self.states["north-deflector"] == 2, 820, 280, 820, 180, 120, 0),
+            (self.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 105, 0),
+            (self.states["lower-lock-valve"], 3000, 280, 900, 180, 115, 0),
+        )
+        for active, x, y, width, height, vx, vy in current_regions:
+            if not active:
+                continue
+            if player and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
+                player.vx = max(-300.0, min(300.0, player.vx + vx * step))
+                player.vy = max(-260.0, min(260.0, player.vy + vy * step))
+            if (self.core.x + 27 > x and self.core.x - 27 < x + width
+                    and self.core.y + 22 > y and self.core.y - 22 < y + height
+                    and self.states["north-station-valve"]):
+                self.core_vx = max(-220.0, min(220.0, self.core_vx + vx * step))
 
         # The player can also shove the explicitly pushable core while swimming into it.
         if player and self.states["north-station-valve"] and self.states["north-pressure-core"] == 0:
@@ -234,7 +247,7 @@ class LevelSixteenPuzzle:
             if overlaps and player.center_x < self.core.x and player.vx > 0:
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.2))
 
-        self._apply_water(step)
+        self._apply_water(step, player)
         if self.core_vx or self.core_vy:
             next_x = self.core.x + self.core_vx * step
             next_y = self.core.y + self.core_vy * step
@@ -254,16 +267,7 @@ class LevelSixteenPuzzle:
                 player.vy = max(-260.0, min(260.0, player.vy - 12.0 * step))
 
     def update_currents(self, player: Player) -> None:
+        # These authored lanes apply force directly; no surf bonus is defined.
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        regions = (
-            (self.states["north-deflector"] == 2, 820, 280, 820, 180, 120, 0),
-            (self.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 105, 0),
-            (self.states["lower-lock-valve"], 3000, 280, 900, 180, 115, 0),
-        )
-        for active, x, y, width, height, vx, vy in regions:
-            if active and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
-                player.current_flow_x = vx
-                player.current_flow_y = vy
-                break
