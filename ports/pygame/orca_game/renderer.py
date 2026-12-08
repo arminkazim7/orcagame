@@ -674,6 +674,21 @@ class Renderer:
                 pygame.draw.rect(screen, (127, 210, 135), gate, border_radius=5)
                 pygame.draw.rect(screen, (215, 248, 180), gate, width=2, border_radius=5)
 
+        from .level_ten import LEVEL_TEN_CURRENTS
+        for current in LEVEL_TEN_CURRENTS:
+            if puzzle.states[current.device_id] != current.active_value:
+                continue
+            left, top = camera.world_to_screen(current.x, current.y + current.height / 2)
+            right, _ = camera.world_to_screen(current.x + current.width, current.y + current.height / 2)
+            start_x, end_x = max(0, round(left)), min(self.width, round(right))
+            if end_x <= start_x:
+                continue
+            y = round(top)
+            for arrow_x in range(start_x + 24, end_x, 72):
+                pygame.draw.line(screen, (117, 230, 184), (arrow_x, y), (arrow_x + 25, y), 2)
+                pygame.draw.line(screen, (117, 230, 184), (arrow_x + 25, y), (arrow_x + 17, y - 6), 2)
+                pygame.draw.line(screen, (117, 230, 184), (arrow_x + 25, y), (arrow_x + 17, y + 6), 2)
+
         for anchor in LEVEL_TEN_ANCHORS:
             x, y = camera.world_to_screen(anchor.x, anchor.y)
             centre = (round(x), round(y))
