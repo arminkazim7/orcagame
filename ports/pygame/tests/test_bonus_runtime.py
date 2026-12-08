@@ -247,6 +247,8 @@ def test_convergence_puzzle_requires_fragments_light_and_balanced_shard():
     for device_id in ("convergence-shard-a", "convergence-shard-b", "convergence-shard-c", "convergence-shard-d"):
         _interact_device(puzzle, player, device_id)
     _interact_device(puzzle, player, "convergence-west-mirror")
+    _interact_device(puzzle, player, "convergence-west-prism")
+    assert puzzle.states["convergence-west-prism"] is False
     assert puzzle.activate_projectile(1500, 330)
     assert puzzle.states["convergence-west-prism"] is True
     for _ in range(2):
