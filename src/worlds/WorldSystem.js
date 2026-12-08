@@ -8,6 +8,7 @@ import { LightBeamSystem } from './LightBeamSystem.js';
 import { BioluminescenceSystem } from './BioluminescenceSystem.js';
 import { BreathSystem } from './BreathSystem.js';
 import { PressureDomeSystem } from './PressureDomeSystem.js';
+import { NornsShadeSystem } from './NornsShadeSystem.js';
 import { resolveSpeciesScan } from '../progression/species.js';
 import { validateTideTrialLayout } from './TideTrials.js';
 import { WORLD_THEMES } from './level-data.js';
@@ -49,6 +50,9 @@ export class WorldSystem {
     this.bioluminescence = new BioluminescenceSystem();
     this.breath = new BreathSystem();
     this.pressureDepth = new PressureDomeSystem();
+    this.shades = [new NornsShadeSystem(), new NornsShadeSystem()];
+    this.pendingShadeInteractions = [null, null];
+    this.shadesEnabled = false;
     this.combat = new CombatResolver({ events, lives, state, player, getLevel: () => this.level });
     // Slot 0 is the main player; slot 1 exists only in local co-op (see setCoop).
     this.slots = [this.#createSlot(player, null, powerUps, 0)];
@@ -74,6 +78,13 @@ export class WorldSystem {
       events.on('enemy.defeated', () => this.score.addScore(TUNING.enemyDefeatScore)),
       events.on('player.sonarPulse', event => this.#scanSpecies(event)),
       events.on('puzzle.pressureBurst', event => this.encounters.applyPressureBurst(event)),
+      events.on('puzzle.deviceInteracted', event => {
+        const index = event?.playerIndex ?? 0;
+        if (this.shadesEnabled && this.shades[index]?.isRecording &&
+            this.shades[index].allowedDeviceIds.has(event?.deviceId)) {
+          this.pendingShadeInteractions[index] = event.deviceId;
+        }
+      }),
       events.on('enemy.stomped', event => {
         const stomper = (this.slots[event?.playerIndex ?? 0] ?? this.slots[0]).player;
         stomper.vy = -300; stomper.grounded = false;
@@ -107,7 +118,7 @@ export class WorldSystem {
   }
 
   #createSlot(player, input, powerUps, index) {
-    const slot = { index, player, input, powerUps, combatant: null };
+    const slot = { index, player, input, powerUps, combatant: null, shadeRecordHeld: false, shadePlayHeld: false };
     // Player 1's freeze timer stays on the world (existing API); others keep their own.
     if (index === 0) Object.defineProperty(slot, 'fall', { get: () => this.fallRecoveryMs, set: value => { this.fallRecoveryMs = value; } });
     else slot.fall = 0;
@@ -134,6 +145,19 @@ export class WorldSystem {
     }
   }
 
+  #configureShades(config) {
+    this.shadesEnabled = Boolean(config);
+    const allowed = config?.deviceIds ?? [];
+    for (let index = 0; index < this.shades.length; index += 1) {
+      this.shades[index].configure(allowed);
+      this.pendingShadeInteractions[index] = null;
+      if (this.slots[index]) {
+        this.slots[index].shadeRecordHeld = false;
+        this.slots[index].shadePlayHeld = false;
+      }
+    }
+  }
+
   /** Every active player, in slot order (one in single player, two in co-op). */
   get players() { return this.slots.map(slot => slot.player); }
   get coopActive() { return this.slots.length > 1; }
@@ -143,6 +167,7 @@ export class WorldSystem {
     this.slots.length = 1;
     this.breath.reset(1);
     this.pressureDepth.reset(1);
+    if (!coop) { this.shades[1].clear(); this.pendingShadeInteractions[1] = null; }
     if (coop) this.slots.push(this.#createSlot(coop.player, coop.input, coop.powerUps ?? null, 1));
     this.#refreshSlotCaches();
     if (this.level) this.alignCoop();
@@ -334,6 +359,7 @@ export class WorldSystem {
     this.breath.configure(level.breathZone ?? null);
     this.pressureDepth.configure(level.pressureZone ?? null);
     this.puzzles.start(level.puzzle ?? null);
+    this.#configureShades(level.puzzle?.shade ?? null);
     this.#syncPuzzleGates();
     this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
     this.lightMirrorStates = null;
@@ -411,9 +437,38 @@ export class WorldSystem {
     this.cameraY = 0;
     if (this.coopActive) this.#keepPlayersOnScreen();
     for (let index = 0; index < this.slots.length; index += 1) this.puzzleActors[index].input = this.slots[index].input;
+    this.puzzleActors.length = this.slots.length;
+    if (this.shadesEnabled) {
+      for (const slot of this.slots) {
+        const shade = this.shades[slot.index];
+        const recordHeld = Boolean(slot.input?.isDown?.('shadeRecord') ?? slot.input?.shadeRecord);
+        const playHeld = Boolean(slot.input?.isDown?.('shadePlay') ?? slot.input?.shadePlay);
+        if (recordHeld && !slot.shadeRecordHeld) {
+          if (shade.isRecording) shade.stopRecording();
+          else shade.startRecording(slot.player);
+        }
+        if (playHeld && !slot.shadePlayHeld && !shade.isRecording && shade.hasTrace) shade.startPlayback();
+        slot.shadeRecordHeld = recordHeld;
+        slot.shadePlayHeld = playHeld;
+        if (shade.isPlaying) {
+          shade.update(dt, (deviceId, actor) => this.puzzles.interactFromShade(deviceId, actor, slot.index));
+        }
+        if (shade.actor) this.puzzleActors.push({
+          index: -1, player: null, shadeActor: shade.actor, ownerIndex: slot.index
+        });
+      }
+    }
     const activeBoss = level.boss && this.bossEncounterStarted ? this.encounters.getBoss(level.boss.id) : null;
     const bossCombatState = activeBoss ? this.encounters.getBossCombatState(level.boss.id) : null;
     this.puzzles.update(dt, this.puzzleActors, bossCombatState, this.encounters.getEnemiesForCollision(), level.platforms);
+    if (this.shadesEnabled) {
+      for (const slot of this.slots) {
+        if (this.shades[slot.index].isRecording) {
+          this.shades[slot.index].record(dt, slot.player, this.pendingShadeInteractions[slot.index]);
+        }
+        this.pendingShadeInteractions[slot.index] = null;
+      }
+    }
     this.#syncPuzzleGates();
     const lightResult = this.#updateLightBeams();
     this.bioluminescence.update(level.bioluminescence, this.players, this.#playerProjectiles(), level.platforms);
@@ -679,6 +734,7 @@ export class WorldSystem {
       ...(this.level.puzzle ? { puzzle: this.puzzles.serialize() } : {}),
       ...(this.breath.enabled ? { breath: this.breath.serialize() } : {}),
       ...(this.pressureDepth.enabled ? { pressureDepth: this.pressureDepth.serialize() } : {}),
+      ...(this.shadesEnabled ? { shadeTraces: this.shades.map(shade => shade.hasTrace ? shade.serialize() : null) } : {}),
       collectibles: this.level.collectibles.map(item => ({ id: item.id, collected: this.collectibleState.has(item.id) })),
       encounter: this.encounters.serializeEncounter()
     };
@@ -705,6 +761,16 @@ export class WorldSystem {
       validator.validateSnapshot(snapshot.breath);
     } else if (!expected.breathZone && snapshot.breath !== undefined) {
       throw new TypeError('Saved breath state does not match the active level');
+    }
+    if (snapshot.shadeTraces !== undefined) {
+      if (!Array.isArray(snapshot.shadeTraces) || snapshot.shadeTraces.length > 2 ||
+          (!expected.puzzle?.shade && snapshot.shadeTraces.some(trace => trace != null))) {
+        throw new TypeError('Saved Norn shade traces do not match the active level');
+      }
+      const allowedDeviceIds = expected.puzzle?.shade?.deviceIds ?? [];
+      for (const trace of snapshot.shadeTraces) {
+        if (trace != null) new NornsShadeSystem({ allowedDeviceIds }).validateSnapshot(trace);
+      }
     }
     if (expected.puzzle && snapshot.puzzle !== undefined) {
       const validator = new PuzzleSystem();
@@ -734,6 +800,7 @@ export class WorldSystem {
       this.level = null;
       this.breath.configure(null);
       this.pressureDepth.configure(null);
+      this.#configureShades(null);
       this.puzzles.start(null);
       this.collectibleState.clear();
       this.encounters.clearEnemies();
@@ -757,6 +824,12 @@ export class WorldSystem {
     this.pressureDepth.configure(level.pressureZone ?? null);
     if (snapshot.pressureDepth) this.pressureDepth.restore(snapshot.pressureDepth);
     this.puzzles.start(level.puzzle ?? null);
+    this.#configureShades(level.puzzle?.shade ?? null);
+    if (snapshot.shadeTraces) {
+      snapshot.shadeTraces.forEach((trace, index) => {
+        if (trace) { this.shades[index].restore(trace); this.shades[index].startPlayback(); }
+      });
+    }
     if (snapshot.puzzle) this.puzzles.restore(snapshot.puzzle);
     this.#syncPuzzleGates();
     this.lightBeams.configure(level.puzzle?.lightNetwork ?? null, level.platforms);
@@ -797,6 +870,7 @@ export class WorldSystem {
     this.level = null;
     this.breath.configure(null);
     this.pressureDepth.configure(null);
+    this.#configureShades(null);
     this.puzzles.start(null);
     this.collectibleState.clear();
     this.encounters.clearEnemies();

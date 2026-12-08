@@ -39,6 +39,15 @@ export class NornsShadeSystem {
     this.actor = null;
   }
 
+  configure(allowedDeviceIds = []) {
+    if (!Array.isArray(allowedDeviceIds) || allowedDeviceIds.some(id => typeof id !== 'string' || !id)) {
+      throw new TypeError('Invalid Norn shade interaction allowlist');
+    }
+    this.allowedDeviceIds = new Set(allowedDeviceIds);
+    this.clear();
+    return true;
+  }
+
   get isRecording() { return this.mode === 'recording'; }
   get isPlaying() { return this.mode === 'playing'; }
   get hasTrace() { return this.frames.length >= 2; }

@@ -68,6 +68,51 @@ function drawSonarEdgeIndicators(world, ctx) {
 }
 
 
+function drawNornsShade(ctx, actor, ownerIndex = 0) {
+  if (!actor) return;
+  const width = actor.width ?? 48, height = actor.height ?? 36;
+  ctx.save();
+  ctx.translate(actor.x + width / 2, actor.y + height / 2);
+  ctx.globalAlpha = 0.62;
+  ctx.shadowColor = ownerIndex === 0 ? '#9ceeff' : '#d8b8ff';
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = ownerIndex === 0 ? '#72dff4' : '#c6a5ff';
+  ctx.strokeStyle = '#e8fbff';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, width * 0.48, height * 0.31, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-width * 0.4, 0);
+  ctx.lineTo(-width * 0.62, -height * 0.2);
+  ctx.lineTo(-width * 0.57, 0);
+  ctx.lineTo(-width * 0.62, height * 0.2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-width * 0.08, -height * 0.2);
+  ctx.lineTo(width * 0.05, -height * 0.55);
+  ctx.lineTo(width * 0.2, -height * 0.18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#f4fdff';
+  ctx.beginPath();
+  ctx.ellipse(width * 0.22, -height * 0.04, width * 0.13, height * 0.1, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#163c55';
+  ctx.beginPath();
+  ctx.arc(width * 0.25, -height * 0.05, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = '#f2fcff';
+  ctx.font = 'bold 8px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('SHADE', 0, height * 0.72);
+  ctx.restore();
+}
+
 function drawBreathingHoles(ctx, zone) {
   if (!zone) return;
   for (const hole of zone.holes) {
@@ -184,6 +229,26 @@ function drawPressureHud(world, ctx) {
     }
     ctx.restore();
   });
+}
+
+function drawShadeHud(world, ctx) {
+  if (!world.shadesEnabled) return;
+  const activeSlots = world.players ?? [world.player];
+  const width = 154, rowHeight = 14, x = GAME_CONFIG.canvas.width - width - 16, y = 42;
+  ctx.save();
+  ctx.fillStyle = 'rgba(3,18,34,.84)';
+  ctx.fillRect(x - 7, y - 13, width + 14, 17 + activeSlots.length * rowHeight);
+  ctx.font = 'bold 9px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  activeSlots.forEach((player, index) => {
+    const shade = world.shades[index];
+    const status = shade?.isRecording ? 'RECORDING' : shade?.isPlaying ? 'PLAYING'
+      : shade?.actor ? 'RESTING' : shade?.hasTrace ? 'READY' : 'EMPTY';
+    ctx.fillStyle = shade?.isRecording ? '#ffca87' : shade?.isPlaying ? '#9ceeff'
+      : shade?.actor ? '#c8b3ff' : '#c1d5e0';
+    ctx.fillText(`SHADE P${index + 1}  ·  ${status}`, x, y + index * rowHeight);
+  });
+  ctx.restore();
 }
 
 function drawBreathHud(world, ctx) {
@@ -447,11 +512,15 @@ export class LevelRenderer {
     }
     for (const item of level.collectibles) this.#drawCollectible(ctx, item, world.collectibleState.has(item.id));
     for (const player of world.players ?? [world.player]) player.render(ctx);
+    for (let index = 0; index < (world.shades?.length ?? 0); index += 1) {
+      if (world.shades[index]?.actor) drawNornsShade(ctx, world.shades[index].actor, index);
+    }
     world.encounters.renderEnemies(ctx, { x: world.cameraX, y: world.cameraY });
     ctx.restore();
     world.bioluminescence?.render(ctx, world.cameraX, world.cameraY, level.hazards);
     drawBreathHud(world, ctx);
     drawPressureHud(world, ctx);
+    drawShadeHud(world, ctx);
     if (world.puzzles?.config) {
       const progress = world.puzzles.getProgress();
       // The DOM HUD (stats, buttons) covers the top of the canvas, so the puzzle panel sits below it.
@@ -459,7 +528,8 @@ export class LevelRenderer {
       ctx.save();
       const surfHint = getCurrentSurfHint(world.players ?? [world.player]);
       const hasBossHint = world.bossEncounterStarted && world.puzzles.config.bossWeakness;
-      const panelHeight = 58 + (surfHint ? 18 : 0) + (hasBossHint ? 22 : 0);
+      const shadeHint = world.shadesEnabled;
+      const panelHeight = 58 + (shadeHint ? 18 : 0) + (surfHint ? 18 : 0) + (hasBossHint ? 22 : 0);
       ctx.fillStyle = 'rgba(5,20,38,.68)'; ctx.fillRect(16, top, Math.min(430, GAME_CONFIG.canvas.width - 32), panelHeight);
       ctx.fillStyle = '#f2fbff'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left';
       ctx.fillText(world.puzzles.config.title ?? 'Environmental puzzle', 28, top + 17);
@@ -586,15 +656,21 @@ export class LevelRenderer {
                       : 'E / NUM 0: INTERACT');
       const bossHint = world.puzzles.config.bossWeakness && world.puzzles.isComplete() ? 'Q / NUM .: SONAR TO EXPOSE BOSS CORE' : null;
       ctx.fillText(bossHint ?? puzzleHint, 28, top + 49);
+      if (shadeHint) {
+        ctx.fillStyle = '#d7c8ff';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.fillText('R: RECORD / STOP SHADE  ·  T: PLAY SHADE', 28, top + 65);
+      }
       if (surfHint) {
         ctx.fillStyle = '#9cecff';
         ctx.font = 'bold 10px system-ui, sans-serif';
-        ctx.fillText(surfHint, 28, top + 66);
+        ctx.fillText(surfHint, 28, top + (shadeHint ? 82 : 66));
       }
       if (hasBossHint) {
         ctx.fillStyle = world.puzzles.isBossVulnerable() ? '#9cf5ca' : '#ffc879';
         ctx.font = 'bold 11px system-ui, sans-serif';
-        ctx.fillText(world.puzzles.isBossVulnerable() ? 'BOSS CORE EXPOSED — FIRE!' : 'BOSS SHIELDED — SONAR PULSE', 28, top + (surfHint ? 86 : 68));
+        const bossY = top + (shadeHint ? (surfHint ? 102 : 84) : (surfHint ? 86 : 68));
+        ctx.fillText(world.puzzles.isBossVulnerable() ? 'BOSS CORE EXPOSED — FIRE!' : 'BOSS SHIELDED — SONAR PULSE', 28, bossY);
       }
       ctx.restore();
     }

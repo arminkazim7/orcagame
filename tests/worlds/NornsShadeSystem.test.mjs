@@ -66,3 +66,16 @@ test('shade playback can be cleared without leaving a stale ghost actor', () => 
   assert.equal(shade.isPlaying, false);
   assert.equal(shade.hasTrace, false);
 });
+
+test('reconfiguring a shade for another level clears the old trace and interaction allowlist', () => {
+  const shade = new NornsShadeSystem({ allowedDeviceIds: ['memory-switch'] });
+  shade.startRecording(swimmer(0));
+  shade.record(0.05, swimmer(20), 'memory-switch');
+  shade.stopRecording();
+  assert.equal(shade.hasTrace, true);
+  shade.configure(['new-memory-sigil']);
+  assert.equal(shade.hasTrace, false);
+  assert.equal(shade.actor, null);
+  assert.equal(shade.allowedDeviceIds.has('memory-switch'), false);
+  assert.equal(shade.allowedDeviceIds.has('new-memory-sigil'), true);
+});

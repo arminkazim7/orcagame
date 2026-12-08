@@ -1,28 +1,55 @@
 # W-7: Norn's Shade
 
-## First implementation slice
+**Status: Implemented (verification pending).**
 
-Norn's Shade is a deterministic echo of one player's recent movement. It records world-space body positions at a fixed interval, then replays those positions as a non-combat shade actor. A shade can be considered by puzzle plates only when the authored plate explicitly opts in with `acceptShade: true`.
+## Player-facing mechanic
 
-The recorder is isolated in `src/worlds/NornsShadeSystem.js` so timing, bounds, allowlists and save validation can be tested independently of the campaign loop.
+Norn's Shade records one player's recent movement and replays it as a translucent, non-combat echo. In Level 19 — Rune Fjords, the optional Norn memory cache teaches the mechanic: record a route that ends on the memory plate, replay it, then leave the shade holding the plate while the live player reaches the cache switch.
 
-### Runtime contract
+The secret is optional and is not part of the level's required completion conditions.
 
+## Controls
+
+| Mode | Record / stop | Play |
+|---|---|---|
+| Solo | **R** | **T** |
+| Co-op, Player 1 | **R** | **T** |
+| Co-op, Player 2 | **Num /** | **Num 5** |
+
+- Press Record once to begin a new trace; press it again to stop.
+- Press Play to replay the latest completed trace.
+- A completed shade remains at the final recorded position after playback, so it can continue holding an opted-in plate.
+- Starting a new recording replaces that player's previous shade.
+- Changing level or returning to the menu clears all shades.
+
+## Runtime contract
+
+- One independent recorder and shade per active player slot.
 - Maximum trace duration: 8 seconds.
 - Sample interval: 50 ms; at most 160 samples.
-- Recorded interactions: at most 24, and only for device IDs supplied in the system's explicit allowlist.
-- Playback uses linear interpolation between recorded samples and advances on simulation delta time.
-- The shade is never a real player: it cannot take damage, collect items, fight enemies, trigger checkpoints, or activate devices outside its allowlist.
-- A trace has a versioned snapshot and is fully validated before restore. Playback itself is transient and restarts from the beginning after restore.
-- Invalid, empty or over-limit traces are rejected; clearing a level removes any ghost actor.
+- At most 24 recorded interactions, restricted to the level's explicit `shade.deviceIds` allowlist.
+- Playback uses linear interpolation and simulation delta time.
+- Recorded interactions are replayed only for devices authored with `shadeInteractable: true` and an `activate` action. Replay rechecks the device allowlist, interaction range, sequence position and current prerequisites. It cannot fire pressure emitters or bypass normal puzzle conditions.
+- Pressure plates count a shade only when authored with `acceptShade: true`. Shade occupancy is separate from player occupancy.
+- Shades are not live players: they cannot take damage, collect items, fight enemies, trigger checkpoints, or satisfy cooperative player-role gates.
+- Traces use a versioned snapshot and are validated before world restore. Playback restarts from the beginning after restore; legacy saves without shade data remain valid.
+- Invalid, empty or over-limit traces are rejected. Level transitions, reset and menu exit clear transient actors.
 
-### Integration still required
+## Level 19 optional cache
 
-1. Wire a dedicated player action to start/stop recording and playback, with an explicit keyboard/touch hint.
-2. Feed the replay actor into the puzzle actor list and allow only plates marked `acceptShade: true` to count it.
-3. Route recorded interaction IDs through a dedicated shade-safe interaction method that rechecks authored allowlists and current puzzle prerequisites at playback time.
-4. Add one optional Nordic secret route (not a required campaign objective) that teaches recording, then uses a shade to hold a plate while the player operates a switch.
-5. Define co-op ownership: one active shade per player slot, no shade counts as a second live player for cooperative role gates.
-6. Verify recording limits, deterministic playback, interaction allowlists, reset, save/restore, solo/co-op behavior and browser readability.
+The Rune Fjords puzzle adds a hidden, allowlisted memory sigil, a shade-only memory plate, a plate-gated cache switch and a hidden cache device. The gate and cache are optional; none of their device IDs appear in the level's required objective list. The main three-rune route remains completable without recording a shade.
 
-W-7 remains **In progress** until the world and puzzle integration plus the verification gates above are complete.
+## Verification status
+
+The runtime integration, controls, rendering, co-op ownership, snapshot handling, Level 19 authoring and focused regression tests are implemented. W-7 remains **Implemented (verification pending)** until the following are completed:
+
+1. Run `node --experimental-default-type=module --test tests/worlds/NornsShadeSystem.test.mjs tests/integration/norns-shade.test.mjs`.
+2. Run the full test suite, `npm run check` and `npm run build`; obtain green GitHub Actions for the exact verified commit.
+3. In solo Level 19, record a trace ending on the memory plate, stop, play it, and confirm the shade remains on the plate while the player activates the cache switch.
+4. Repeat with both co-op players. Confirm each slot owns only its own shade and a shade never satisfies a live-player cooperative role.
+5. Verify an unapproved device, unmet prerequisite, out-of-range interaction and invalid trace cannot activate anything.
+6. Save and restore while a trace exists and while playback is active. Confirm the trace validates, playback restarts from its beginning, and legacy saves load.
+7. Confirm a new recording replaces the previous shade, level changes clear it, the 8-second / 160-sample / 24-interaction bounds hold, and the optional cache does not gate campaign completion.
+8. Check the shade silhouette, control hints and HUD at supported viewport sizes; confirm the actor remains visually distinct from the live orca.
+
+Do not mark W-7 **Done** until the automated gate and all applicable browser checks pass on the same commit.
