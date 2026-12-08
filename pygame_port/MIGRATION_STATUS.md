@@ -48,7 +48,7 @@
 ## Verification record
 
 - Tests have been added under `pygame_port/tests/` for the Python simulation, all original player/enemy/guardian artwork, Level 1–3 puzzle/runtime integration and boss combat.
-- **The current committed pytest suite has not been run directly from this branch.**
+- **The current committed pytest suite has not been run directly from this branch.** The new Level 4 tests are committed but unexecuted.
 - The earlier 20-check temporary harness result covered the first migration slice only. It is not evidence that the later enemy, sprite, puzzle or boss code has passed.
 - Desktop Pygame launch, actual SVG rasterization, visual playtesting, Pygbag packaging and browser execution remain unverified. The available execution environment did not have pygame-ce installed and could not clone the branch directly from GitHub.
 - GitHub Actions has not been used for this migration.
