@@ -19,7 +19,7 @@
   - `BossSpriteSheets.draw(surface, encounter, camera_x, camera_y)` draws the original SVG sheet and returns false with a stored error if it could not be loaded.
 - Boss behaviour ported from the source definition:
   - 96 × 92 hitbox, 40 px/s patrol, 32 Easy health / 64 Hard health.
-  - 2.2-second attack interval, source-tuned aimed lobbed fireballs (two in phase 1, three in phase 2), 2 damage per fireball and 900 gravity.
+  - 2.2-second attack interval, source-tuned aimed lobbed fireballs (two in phase 1, three in phase 2), 2 damage per fireball and 900 gravity. Fireballs are culled against full campaign world bounds, not only the boss arena.
   - Phase 2 starts at half health; the attack interval shortens to 65%.
   - Body contact and fireball collisions use the shared Python player damage / protection path.
   - Defeat state sinks for 1.4 seconds; only then does the guardian unlock Level 3's exit.
@@ -30,10 +30,10 @@
 - Test command:
   - From `pygame_port/`: `py -m pytest`.
 - Tests actually executed:
-  - A temporary headless validation copy of `bosses.py`, the shared `Player` model and the corresponding boss simulation tests was run with `python -m pytest -q tests/test_boss.py`: **7 passed**.
+  - A temporary headless validation copy of `bosses.py`, the shared `Player` model and the corresponding boss simulation tests was run with `python -m pytest -q tests/test_boss.py`: **8 passed**.
   - The temporary validation copy is separate from the GitHub checkout. The committed full project suite was not executed.
 - Passed / failed / not run:
-  - Passed: 7 isolated boss simulation checks covering health difficulty, phase transition, phase-specific volleys, fireball collision, defeat timing and invalid difficulty.
+  - Passed: 8 isolated boss simulation checks covering health difficulty, phase transition, phase-specific volleys, fireball collision, full-world projectile bounds, defeat timing and invalid difficulty.
   - Not run: committed `py -m pytest`, actual Pygame SVG rasterization, desktop stage playthrough, Pygbag packaging and browser playthrough.
   - Reason: pygame-ce is not installed in the available local runtime, and dependency installation was unavailable. No GitHub Actions were used.
 - Requirement status (implemented and tested / implemented untested / partial / not implemented):
