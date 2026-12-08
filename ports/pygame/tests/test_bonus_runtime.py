@@ -13,6 +13,20 @@ def test_echo_worlds_are_separate_from_numbered_campaign():
         assert world.exit_bounds[0] > 4500
 
 
+def test_echo_one_ordered_pearl_sequence_remains_playable():
+    puzzle = EchoPuzzle(1)
+    player = Player(x=1617, y=308)
+    puzzle.interact(player)
+    assert puzzle.states["echo-pearl-b"] is False
+    player.x, player.y = 617, 323
+    puzzle.interact(player)
+    assert puzzle.states["echo-pearl-a"] is True
+    player.x, player.y = 1617, 308
+    puzzle.interact(player)
+    assert puzzle.states["echo-pearl-b"] is True
+    assert puzzle.progress[0] >= 2
+
+
 def test_echo_two_foundry_requires_both_weights_and_prism_route():
     puzzle = EchoPuzzle(2)
     player = Player(x=700, y=320)
