@@ -125,6 +125,10 @@ def test_generated_trial_contains_source_shaped_template_layout_and_proof(tier):
     assert trial["layout"]["width"] == 960
     assert trial["layout"]["height"] == 840
     assert trial["puzzle"]["id"] == trial["template_id"]
+    if tier == "hard":
+        core = next(item for item in trial["puzzle"]["devices"] if item["id"] == "echo-core")
+        assert core["magnetic"] is True
+        assert (core["w"], core["h"], len(core["stops"])) == (56, 46, 3)
     assert trial["solution"]["verified"] and trial["solution"]["replayed"]
     assert validate_tide_trial_layout(trial["puzzle"], trial["layout"]) == (True, [])
 
