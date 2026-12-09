@@ -143,6 +143,8 @@ Controls:
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
 | Pause / resume | P or Esc |
 | Open options during play | O |
+| Import portable JSON / JavaScript SaveManager save | Ctrl + I |
+| Export portable JSON save | Ctrl + E |
 | Select Echo 1–7 | B / N / M / G / H / J / K |
 | Coral Coast — Level 1 | F1 |
 | Coral Coast — Level 2 | F2 |
