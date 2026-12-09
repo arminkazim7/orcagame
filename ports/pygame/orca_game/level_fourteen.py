@@ -194,10 +194,10 @@ class LevelFourteenPuzzle:
                     continue
                 left_gap = (x - floe.width / 2) - (px + player.width)
                 right_gap = px - (x + floe.width / 2)
-                if -3.0 <= left_gap <= 15.0 and player.vx > 12.0:
+                if player.center_x < x and -player.width <= left_gap <= 15.0 and player.vx > 12.0:
                     ax += min(520.0, player.vx * 2.2)
                     torque += 0.45
-                elif -3.0 <= right_gap <= 15.0 and player.vx < -12.0:
+                elif player.center_x > x and -player.width <= right_gap <= 15.0 and player.vx < -12.0:
                     ax += max(-520.0, player.vx * 2.2)
                     torque -= 0.45
 
