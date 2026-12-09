@@ -21,7 +21,7 @@ from .level_nine import LevelNinePuzzle
 from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
-from .level_thirteen import LevelThirteenPuzzle
+from .level_thirteen import LevelThirteenPuzzle, BREATH_HOLES
 from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
@@ -33,6 +33,7 @@ from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
+from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
 
 
 def _overlaps(
@@ -101,6 +102,15 @@ class Game:
             else LevelTenPuzzle()
         )
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
+        self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+        self.breath_system = (
+            BreathSystem(
+                zone=(0.0, 70.0, float(self.world.width), float(self.world.height - 70)),
+                pockets=tuple(BreathPocket(f"breathing-hole-{index + 1}", *hole) for index, hole in enumerate(BREATH_HOLES)),
+            )
+            if level_number == 13 else None
+        )
+        self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
         self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
         # Keep the original P1 attribute for callers that only need the first trace.
         self.shade = self.shades[0] if self.shades else None
@@ -310,13 +320,22 @@ class Game:
                 if shade.actor is not None:
                     shade_actors.append(shade.actor)
             self.puzzle.update_shade_occupancy(shade_actors)
-        if self.world.number == 13:
-            air_damage_due = self.puzzle.update_breath(self.player, dt)
-            if self.puzzle.air <= self.puzzle.air_warning_at and not self.puzzle.air_warning_shown:
-                self.puzzle.air_warning_shown = True
-                self._set_message("UNDER-ICE AIR LOW — Find a marked breathing hole.")
-            if air_damage_due:
-                self._take_damage("under-ice air depletion")
+        if self.breath_system is not None:
+            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+            for player_index, actor in enumerate(actors):
+                breath = self.breath_system.update(actor, dt, player_index)
+                if player_index == 0:
+                    # Keep the existing HUD contract while simulation is owned by
+                    # the reusable environmental system.
+                    state = self.breath_system.state_for(0)
+                    self.puzzle.air = breath["air"]
+                    self.puzzle.air_grace_remaining = state.grace_remaining
+                    self.puzzle.air_damage_remaining = state.damage_remaining
+                    self.puzzle.air_warning_shown = state.warning_shown
+                if breath["warning_started"]:
+                    self._set_message(f"DIVER {player_index + 1} AIR LOW — Find a marked breathing hole.")
+                if breath["damage"]:
+                    self._take_damage("under-ice air depletion", actor)
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
             previous_hint = self.puzzle.last_hint
@@ -394,7 +413,13 @@ class Game:
             if pressure["warning_started"]:
                 self._set_message("HADAL CRUSH DEPTH — Find a powered pressure dome.")
             if pressure["damage"]:
-                self._take_damage("depth pressure")
+                self._take_damage("depth pressure", self.player)
+            if self.pressure_depth_partner is not None and self.partner is not None:
+                partner_pressure = self.pressure_depth_partner.update(self.partner, dt, self.puzzle.states)
+                if partner_pressure["warning_started"]:
+                    self._set_message("PLAYER 2 — HADAL CRUSH DEPTH. Find a powered pressure dome.")
+                if partner_pressure["damage"]:
+                    self._take_damage("depth pressure", self.partner)
 
         active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
         for event in self.walkers.update(dt, active_players, self.active_platforms):
