@@ -102,6 +102,17 @@ def _build_puzzle(tier, realm, variant):
     return puzzle
 
 
+
+def _display_devices(puzzle):
+    return [{
+        "id": item["id"], "label": item["label"],
+        "kind": ("core" if item["type"] == "move" else "cradle" if item["type"] == "plate"
+                 else "switch" if item["type"] == "toggle" else "lantern" if item["id"] == "tide-lantern"
+                 else "resonator" if item["id"] in ("low-resonator", "high-resonator") else "gate"),
+        "x": item["x"] / TRIAL_WIDTH, "y": item["y"],
+        "requires": [req["deviceId"] for req in item.get("requiresDevices", [])],
+    } for item in puzzle["devices"]]
+
 def _create_layout():
     return {"width": 960, "height": 840,
             "platforms": [{"id": "tide-trial-floor", "x": 0, "y": 480, "w": 960, "h": 360, "oneWay": False}],
@@ -217,11 +228,7 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
     variant = int(next(rng) * 4)
     puzzle = _build_puzzle(tier, realm, variant)
     layout = _create_layout()
-    devices = [{
-        "id": item["id"], "label": item["label"], "kind": ("core" if item["type"] == "move" else "cradle" if item["type"] == "plate" else "switch" if item["type"] == "toggle" else "lantern" if item["id"] == "tide-lantern" else "resonator" if item["id"] in ("low-resonator", "high-resonator") else "gate"),
-        "x": item["x"] / TRIAL_WIDTH, "y": item["y"],
-        "requires": [req["deviceId"] for req in item.get("requiresDevices", [])],
-    } for item in puzzle["devices"]]
+    devices = _display_devices(puzzle)
     code = f"TT1-{_base36(daily_seed)}-{_CODES[tier]}"
     trial = {
         "id": f"tide-{_base36(daily_seed).lower()}-{_CODES[tier]}",
@@ -254,6 +261,23 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
         return False, "Trial seed is invalid."
     if type(trial.get("variant")) is not int or not 0 <= trial["variant"] <= 3:
         return False, "Trial visual variant is invalid."
+    expected_rng = _random(_hash_seed(f"{trial['seed']}:{trial['tier']}"))
+    expected_realm = REALMS[int(next(expected_rng) * len(REALMS))]
+    expected_variant = int(next(expected_rng) * 4)
+    expected_realm = {key: expected_realm[key] for key in ("id", "name", "accent")}
+    if trial["realm"] != expected_realm or trial["variant"] != expected_variant:
+        return False, "Realm or variant does not match the deterministic seed stream."
+    expected_code = f"TT1-{_base36(trial['seed'])}-{_CODES[trial['tier']]}"
+    if trial.get("share_code") != expected_code or trial.get("shareCode") != expected_code:
+        return False, "Tide Trial share code is inconsistent."
+    if trial.get("id") != f"tide-{_base36(trial['seed']).lower()}-{_CODES[trial['tier']]}":
+        return False, "Tide Trial identifier is inconsistent."
+    if trial.get("date") is not None:
+        try:
+            if _hash_seed(_valid_date(trial["date"])) != trial["seed"]:
+                return False, "UTC date does not match the daily seed."
+        except (TypeError, ValueError):
+            return False, "Tide Trial date is invalid."
     puzzle, layout = trial.get("puzzle"), trial.get("layout")
     if not isinstance(puzzle, dict) or puzzle.get("id") != trial.get("template_id"):
         return False, "Trial puzzle template is missing or inconsistent."
@@ -277,10 +301,8 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     if puzzle.get("sequence", []) != expected_sequence or trial.get("sequence", []) != expected_sequence:
         return False, "Trial sequence does not match its tier."
     display_devices = trial.get("devices")
-    if not isinstance(display_devices, list) or any(not isinstance(item, dict) for item in display_devices):
-        return False, "Display devices are invalid."
-    if {item.get("id") for item in display_devices} != expected_ids:
-        return False, "Display devices do not match the puzzle template."
+    if not isinstance(display_devices, list) or display_devices != _display_devices(puzzle):
+        return False, "Display devices do not match the puzzle template or normalized geometry."
     return True, ""
 
 
