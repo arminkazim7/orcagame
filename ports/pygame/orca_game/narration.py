@@ -80,11 +80,18 @@ class Narrator:
         try:
             try:
                 from accessible_output3.outputs.auto import Auto
-                engine = Auto()
-                screen_reader = True
+                candidate = Auto()
+                if candidate.get_first_available_output() is not None:
+                    engine = candidate
+                    screen_reader = True
+                else:
+                    import pyttsx3
+                    engine = pyttsx3.init()
+                    self.backend = "system speech synthesis"
             except Exception:
                 import pyttsx3
                 engine = pyttsx3.init()
+                self.backend = "system speech synthesis"
             while True:
                 message = self._queue.get()
                 if message is None:
