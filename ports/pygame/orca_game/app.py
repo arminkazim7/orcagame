@@ -46,6 +46,7 @@ async def main() -> None:
     if resume_store.last_error:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
     presentation.resume_available = resume_snapshot is not None
+    resume_save_elapsed = 0.0
     presentation.restore_progress(save_store.load())
     if save_store.last_error:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
@@ -91,6 +92,8 @@ async def main() -> None:
             replacement = presentation.handle_event(event, game)
             if replacement is not None:
                 game = replacement
+                resume_snapshot = None
+                presentation.resume_available = False
 
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
                 key_name = pygame.key.name(event.key)
@@ -116,12 +119,14 @@ async def main() -> None:
         if game is not None and presentation.mode == "playing":
             game.update(dt)
             presentation.observe(game)
+            resume_save_elapsed += dt
             if game.level_complete:
                 resume_store.clear()
                 resume_snapshot = None
                 presentation.resume_available = False
-            else:
+            elif resume_save_elapsed >= 1.0:
                 resume_store.save_if_changed(snapshot_game(game))
+                resume_save_elapsed = 0.0
             save_store.save_if_changed(presentation.export_progress())
             if save_store.last_error:
                 presentation.save_notice = "Save warning: " + save_store.last_error
