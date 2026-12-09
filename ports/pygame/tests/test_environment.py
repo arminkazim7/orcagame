@@ -12,6 +12,7 @@ from orca_game.environment import (
     PressureDome,
 )
 from orca_game.models import Player
+from orca_game.game import Game
 
 
 class Camera:
@@ -114,3 +115,27 @@ def test_light_propagation_facade_keeps_reflection_and_occlusion_in_shared_trace
     assert blocked["receivers"][0]["active"] is False
     open_path = system.update({})
     assert open_path["receivers"][0]["active"] is True
+
+
+
+def test_campaign_levels_use_shared_environment_systems_for_each_active_diver():
+    arctic = Game(level_number=13, coop=True)
+    assert arctic.breath_system is not None
+    assert len(arctic.bioluminescence.sources) >= 0
+    arctic.player.x, arctic.player.y = 80, 250
+    arctic.partner.x, arctic.partner.y = 450, 80
+    first = arctic.breath_system.update(arctic.player, 1.0, 0)
+    second = arctic.breath_system.update(arctic.partner, 1.0, 1)
+    assert first["air"] == 96
+    assert second["air"] == 100
+
+    hadal = Game(level_number=18, coop=True)
+    assert hadal.pressure_depth is not None
+    assert hadal.pressure_depth_partner is not None
+    assert hadal.pressure_depth is not hadal.pressure_depth_partner
+
+
+def test_bioluminescence_sources_are_authored_in_trench_worlds():
+    game = Game(level_number=7)
+    assert game.bioluminescence.sources
+    assert all(source.radius > 0 for source in game.bioluminescence.sources)
