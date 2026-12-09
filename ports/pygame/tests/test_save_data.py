@@ -237,3 +237,23 @@ def test_v2_pygame_progress_migrates_with_audio_defaults():
     assert migrated["options"]["music_enabled"] is True
     assert migrated["options"]["sound_enabled"] is True
     assert validate_save(migrated) == (True, [])
+
+
+
+def test_browser_progress_v2_key_migrates_to_v3_storage_key():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY
+
+    storage = FakeLocalStorage()
+    old = default_save()
+    old["version"] = 2
+    old["options"].pop("music_enabled")
+    old["options"].pop("sound_enabled")
+    storage.items["orca-adventure:pygame:progress:v2"] = json.dumps(old)
+
+    loaded = SaveDataStore(browser_storage=storage).load()
+
+    assert loaded["version"] == SAVE_VERSION
+    assert loaded["options"]["music_enabled"] is True
+    assert loaded["options"]["sound_enabled"] is True
+    assert BROWSER_PROGRESS_KEY in storage.items
+    assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == SAVE_VERSION
