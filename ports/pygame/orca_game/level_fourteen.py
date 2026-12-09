@@ -1,9 +1,7 @@
-"""Drifting Ice Fields puzzle for campaign level 14.
+"""Continuous floe physics for campaign level 14 — Drifting Ice Fields.
 
-Authored devices, dependencies, floe stops, current fields and optional light
-network are transcribed from src/worlds/puzzle-data.js (level 14). The current
-Python port retains the authored two-stop floe interaction; continuous rigid-body
-buoyancy, angular drift and water-volume simulation remain a parity gap.
+The three authored floes are dynamic, buoyant platforms. Players can push them,
+enabled crossing currents impart drift, and each floe settles into its mooring.
 """
 from __future__ import annotations
 
@@ -39,8 +37,18 @@ ICE_CURRENTS = (
     (4180.0, 285.0, 420.0, 175.0, 100.0, "east-current-valve"),
 )
 
+# The floes sit in a shallow, bounded water layer. Spring force models
+# displaced-water buoyancy; exponential drag damps motion without snapping.
+WATER_SURFACE_Y = 333.0
+WATER_FLOOR_Y = 378.0
+BUOYANCY_STIFFNESS = 15.0
+WATER_DRAG = 2.8
+ANGULAR_DRAG = 3.6
+MAX_FLOE_SPEED = 185.0
+MOORING_RADIUS = 12.0
+
 class LevelFourteenPuzzle:
-    """Moor three floes in sequence to establish the three ice crossings."""
+    """Guide three independently simulated ice floes into their moorings."""
 
     interaction_radius = 112.0
 
@@ -51,6 +59,11 @@ class LevelFourteenPuzzle:
             "east-floe": 0, "east-mooring": False, "east-current-valve": False,
             "refraction-mirror": 0, "ice-cyan-receiver": False,
             "ice-amber-receiver": False,
+        }
+        self.floe_motion: dict[str, dict[str, float]] = {
+            floe.id: {"x": floe.start_x, "y": floe.y, "vx": 0.0, "vy": 0.0,
+                      "angle": 0.0, "angular_velocity": 0.0}
+            for floe in FLOES
         }
         self.devices = (
             PuzzleDevice("west-floe", 900, 345, "Push the western floe"),
@@ -80,21 +93,33 @@ class LevelFourteenPuzzle:
         return sum(self.states[key] == value for key, value in LEVEL_FOURTEEN_REQUIRED), len(LEVEL_FOURTEEN_REQUIRED)
 
     def floe_position(self, floe_id: str) -> tuple[float, float]:
-        floe = next(item for item in FLOES if item.id == floe_id)
-        return (floe.target_x if self.states[floe_id] else floe.start_x), floe.y
+        motion = self.floe_motion[floe_id]
+        return motion["x"], motion["y"]
+
+    def floe_angle(self, floe_id: str) -> float:
+        return self.floe_motion[floe_id]["angle"]
 
     def _refresh_moorings(self) -> None:
         for side in ("west", "middle", "east"):
             floe_id = f"{side}-floe"
-            self.states[f"{side}-mooring"] = self.states[floe_id] == 1
+            floe = next(item for item in FLOES if item.id == floe_id)
+            motion = self.floe_motion[floe_id]
+            docked = abs(motion["x"] - floe.target_x) <= MOORING_RADIUS and abs(motion["vx"]) <= 22.0
+            if docked:
+                motion["x"] = floe.target_x
+                motion["vx"] = 0.0
+                motion["vy"] = 0.0
+                motion["angular_velocity"] = 0.0
+            self.states[floe_id] = 1 if docked else 0
+            self.states[f"{side}-mooring"] = docked
 
     def _unmet(self, device_id: str) -> str | None:
         requirements = {
-            "west-current-valve": ("west-mooring", "Moor the western floe before opening its crossing current."),
+            "west-current-valve": ("west-mooring", "Guide the western floe into its mooring before opening the crossing current."),
             "middle-floe": ("west-current-valve", "Open the western crossing current before moving the middle floe."),
-            "middle-current-valve": ("middle-mooring", "Moor the middle floe before opening its crossing current."),
+            "middle-current-valve": ("middle-mooring", "Guide the middle floe into its mooring before opening its crossing current."),
             "east-floe": ("middle-current-valve", "Open the middle crossing current before moving the eastern floe."),
-            "east-current-valve": ("east-mooring", "Moor the eastern floe before opening the final crossing current."),
+            "east-current-valve": ("east-mooring", "Guide the eastern floe into its mooring before opening the final crossing current."),
         }
         requirement = requirements.get(device_id)
         if requirement and not self.states[requirement[0]]:
@@ -122,7 +147,7 @@ class LevelFourteenPuzzle:
     def interact(self, player: Player) -> str:
         device = self.nearest(player)
         if device is None:
-            self.last_hint = "Moor the three ice floes in sequence and open each crossing current."
+            self.last_hint = "Push the floes toward their marked moorings; active currents help carry them."
             return self.last_hint
         key = device.id
         blocked = self._unmet(key)
@@ -130,10 +155,13 @@ class LevelFourteenPuzzle:
             self.last_hint = blocked
             return blocked
         if key.endswith("-floe"):
-            self.states[key] = 1
+            motion = self.floe_motion[key]
+            floe = next(item for item in FLOES if item.id == key)
+            direction = 1.0 if floe.target_x >= motion["x"] else -1.0
+            motion["vx"] += direction * 105.0
+            motion["angular_velocity"] += direction * 0.28
             side = key.removesuffix("-floe")
-            self._refresh_moorings()
-            self.last_hint = f"The {side} floe reaches its mooring. The crossing is secured."
+            self.last_hint = f"You shove the {side} floe. Keep pushing; the ice carries its momentum."
         elif key.endswith("-current-valve"):
             self.states[key] = True
             self.last_hint = f"The {key.removesuffix('-current-valve')} ice current begins to flow."
@@ -142,6 +170,60 @@ class LevelFourteenPuzzle:
             self.last_hint = "The optional refraction mirror aligns." if self.states[key] == 1 else f"Refraction mirror orientation {self.states[key]}; align it to 1."
         self.update(0.0)
         return self.last_hint
+
+    def update_floes(self, dt: float, players: tuple[Player, ...] = ()) -> None:
+        """Integrate floe buoyancy, water drag, current force and player pushes."""
+        dt = max(0.0, min(float(dt), 1.0 / 30.0))
+        if dt <= 0.0:
+            self._refresh_moorings()
+            return
+        for floe in FLOES:
+            motion = self.floe_motion[floe.id]
+            if self.states[floe.id] == 1:
+                continue
+            x, y = motion["x"], motion["y"]
+            ax = 0.0
+            ay = (floe.y - y) * BUOYANCY_STIFFNESS
+            torque = 0.0
+
+            # Contact impulses are transferred from either diver to the ice.
+            for player in players:
+                px, py = player.x, player.y
+                vertical_overlap = py < y + floe.height * 0.45 and py + player.height > y - floe.height * 0.45
+                if not vertical_overlap:
+                    continue
+                left_gap = (x - floe.width / 2) - (px + player.width)
+                right_gap = px - (x + floe.width / 2)
+                if -3.0 <= left_gap <= 15.0 and player.vx > 12.0:
+                    ax += min(520.0, player.vx * 2.2)
+                    torque += 0.45
+                elif -3.0 <= right_gap <= 15.0 and player.vx < -12.0:
+                    ax += max(-520.0, player.vx * 2.2)
+                    torque -= 0.45
+
+            # Each crossing valve powers only its authored corridor.
+            for cx, cy, width, height, speed, valve_id in ICE_CURRENTS:
+                if self.states[valve_id] and x + floe.width / 2 > cx and x - floe.width / 2 < cx + width and y + floe.height / 2 > cy and y - floe.height / 2 < cy + height:
+                    ax += speed * 2.0
+                    torque += 0.06
+                    break
+
+            motion["vx"] = max(-MAX_FLOE_SPEED, min(MAX_FLOE_SPEED, motion["vx"] + ax * dt))
+            motion["vy"] += ay * dt
+            motion["vx"] *= math.exp(-WATER_DRAG * dt)
+            motion["vy"] *= math.exp(-WATER_DRAG * 1.4 * dt)
+            motion["x"] += motion["vx"] * dt
+            motion["y"] += motion["vy"] * dt
+            motion["angular_velocity"] = max(-1.25, min(1.25, motion["angular_velocity"] + torque * dt))
+            motion["angular_velocity"] *= math.exp(-ANGULAR_DRAG * dt)
+            motion["angle"] = max(-0.18, min(0.18, motion["angle"] + motion["angular_velocity"] * dt))
+
+            # Keep each floe inside its authored basin; mooring is the only
+            # point at which the state advances and the next valve unlocks.
+            motion["x"] = max(floe.start_x - 90.0, min(floe.target_x + 45.0, motion["x"]))
+            motion["y"] = max(WATER_SURFACE_Y, min(WATER_FLOOR_Y, motion["y"]))
+
+        self._refresh_moorings()
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = player.current_flow_y = 0.0
