@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any
 
 SAVE_VERSION = 3
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v2"
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v3"
+LEGACY_BROWSER_PROGRESS_KEYS = ("orca-adventure:pygame:progress:v2",)
 DEFAULT_OPTIONS = {
     "high_contrast": False,
     "large_text": False,
@@ -316,7 +317,15 @@ class SaveDataStore:
     def load(self) -> dict[str, Any]:
         try:
             if self._browser:
-                raw = self._local_storage().getItem(BROWSER_PROGRESS_KEY)
+                storage = self._local_storage()
+                raw = storage.getItem(BROWSER_PROGRESS_KEY)
+                legacy_key = None
+                if raw is None:
+                    for key in LEGACY_BROWSER_PROGRESS_KEYS:
+                        raw = storage.getItem(key)
+                        if raw is not None:
+                            legacy_key = key
+                            break
                 if raw is None:
                     return default_save()
             else:
@@ -326,7 +335,10 @@ class SaveDataStore:
             if len(raw.encode("utf-8")) > 1_000_000:
                 raise ValueError("Save file exceeds the 1 MB limit.")
             result = migrate_save(json.loads(raw))
-            self._last_written = self._canonical(result)
+            if self._browser and legacy_key is not None:
+                self.save(result)
+            else:
+                self._last_written = self._canonical(result)
             self.last_error = None
             self._blocked = False
             return result
