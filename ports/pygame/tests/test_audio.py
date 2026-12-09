@@ -132,3 +132,27 @@ def test_effect_catalog_and_audio_mute_controls_are_independent():
     assert audio.play_sound("shoot") is False
     assert audio.play_sound("not-a-sound") is False
     audio.dispose()
+
+
+
+def test_music_fanfare_uses_music_toggle_not_sound_effect_toggle():
+    class FakeChannel:
+        def __init__(self):
+            self.played = []
+
+        def play(self, sound):
+            self.played.append(sound)
+
+    audio = AudioManager(music_enabled=True, sound_enabled=False)
+    channel = FakeChannel()
+    audio._motif_channel = channel
+    audio._tone = lambda *args, **kwargs: object()
+
+    audio.play_victory_fanfare()
+    audio.update(0.01)
+
+    assert len(channel.played) == 1
+    assert audio.play_sound("shoot") is False
+    audio.set_music_enabled(False)
+    assert audio._fanfare_notes == []
+    audio.dispose()
