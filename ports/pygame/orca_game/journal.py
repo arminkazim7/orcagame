@@ -65,16 +65,20 @@ def nearest_species(enemies, guardians, origin, discovered, radius=680.0):
     ox, oy = origin
     nearest = None
     nearest_distance = float(radius)
-    for target, species in (
-        *((enemy, SPECIES_BY_TYPE.get(getattr(enemy, "type", ""))) for enemy in enemies),
-        *((boss, SPECIES_BY_GUARDIAN.get(getattr(boss, "id", ""))) for boss in guardians),
-    ):
+
+    def consider(target, species):
+        nonlocal nearest, nearest_distance
         if species is None or species[0] in known or getattr(target, "dead", False) or getattr(target, "defeated", False):
-            continue
+            return
         x = float(target.x) + float(getattr(target, "w", getattr(target, "width", 0))) / 2
         y = float(target.y) + float(getattr(target, "h", getattr(target, "height", 0))) / 2
         distance = math.hypot(x - ox, y - oy)
         if distance <= nearest_distance:
             nearest = (species, distance)
             nearest_distance = distance
+
+    for enemy in enemies:
+        consider(enemy, SPECIES_BY_TYPE.get(getattr(enemy, "type", "")))
+    for boss in guardians:
+        consider(boss, SPECIES_BY_GUARDIAN.get(getattr(boss, "id", "")))
     return nearest
