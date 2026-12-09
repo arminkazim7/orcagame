@@ -19,6 +19,7 @@ from .models import Player, Projectile
 from .save_data import default_save_path
 
 RESUME_VERSION = 1
+BROWSER_RESUME_KEY = "orca-adventure:pygame:resume:v1"
 PLAYER_FIELDS = {item.name for item in fields(Player)}
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
 
@@ -76,6 +77,11 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "projectiles": [_safe(asdict(item)) for item in game.projectiles],
         "puzzle_state": puzzle_state,
         **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
+        **({"encounters": _safe({
+            "walkers": game.walkers.resume_state(),
+            "bosses": game.bosses.resume_state(),
+            "boss_started": bool(game.boss_started),
+        })} if not game.is_bonus else {}),
     }
 
 
@@ -137,6 +143,34 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         from .level_seven import LevelSevenPuzzle
         if not LevelSevenPuzzle.validate_resume_state(data["puzzle_resume"]):
             return False, "Invalid Level 7 acoustic-memory resume state."
+    if "encounters" in data:
+        if bonus is not None:
+            return False, "Echo bonus encounter snapshots are not supported."
+        encounters = data["encounters"]
+        if (not isinstance(encounters, dict) or set(encounters) != {"walkers", "bosses", "boss_started"}
+                or type(encounters["boss_started"]) is not bool):
+            return False, "Invalid enemy or boss resume state."
+        from .enemies import WalkerSystem
+        from .bosses import BossSystem
+        # Validate against a fresh system for the exact saved stage/difficulty;
+        # constructors are deterministic and validation does not touch the live game.
+        from .world import create_campaign_level
+        campaign_level = create_campaign_level(level)
+        walker_probe = WalkerSystem.__new__(WalkerSystem)
+        walker_probe.level = campaign_level
+        walker_probe.difficulty = data["difficulty"]
+        boss_probe = BossSystem()
+        if not walker_probe.validate_resume_state(encounters["walkers"]):
+            return False, "Invalid regular-enemy resume state."
+        if not boss_probe.validate_resume_state(encounters["bosses"]):
+            return False, "Invalid guardian resume state."
+        saved_boss = encounters["bosses"]["boss"]
+        if saved_boss is not None and (
+            saved_boss["id"] != campaign_level.boss_id or not encounters["boss_started"]
+        ):
+            return False, "Guardian resume state does not match the saved campaign level."
+        if encounters["boss_started"] and campaign_level.boss_id is None:
+            return False, "A guardian cannot be active on a level without one."
     if (not isinstance(data.get("badges"), list) or any(type(v) is not int or not 1 <= v <= 21 for v in data["badges"])
             or not isinstance(data.get("collected_ids"), list) or any(not isinstance(v, str) or len(v) > 128 for v in data["collected_ids"])):
         return False, "Invalid collectible or badge state."
@@ -195,6 +229,10 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    if "encounters" in data:
+        game.walkers.restore_resume_state(data["encounters"]["walkers"])
+        game.bosses.restore_resume_state(data["encounters"]["bosses"])
+        game.boss_started = data["encounters"]["boss_started"]
     if "puzzle_resume" in data:
         restore_puzzle = getattr(game.puzzle, "restore_resume_state", None)
         if not callable(restore_puzzle):
@@ -209,20 +247,37 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
 
 class ResumeDataStore:
     """Atomic sidecar store for an in-progress run."""
-    def __init__(self, path: str | Path | None = None) -> None:
-        base = Path(path) if path is not None else default_save_path()
-        self.path = Path(path) if path is not None else base.with_name("resume.json")
-        self.enabled = sys.platform != "emscripten"
+    def __init__(self, path: str | Path | None = None, *, browser_storage=None) -> None:
+        self._storage = browser_storage
+        self._browser = browser_storage is not None or (sys.platform == "emscripten" and path is None)
+        if path is not None:
+            self.path = Path(path)
+        elif self._browser:
+            self.path = Path("resume.json")
+        else:
+            self.path = default_save_path().with_name("resume.json")
+        self.enabled = True
         self.last_error: str | None = None
         self._last = None
 
+    def _local_storage(self):
+        if self._storage is not None:
+            return self._storage
+        from platform import window
+        return window.localStorage
+
     def load(self) -> dict[str, Any] | None:
-        if not self.enabled or not self.path.exists():
-            return None
         try:
-            raw = self.path.read_text(encoding="utf-8")
-            if len(raw.encode("utf-8")) > 256_000:
-                raise ValueError("Resume file exceeds 256 KB.")
+            if self._browser:
+                raw = self._local_storage().getItem(BROWSER_RESUME_KEY)
+                if raw is None:
+                    return None
+            else:
+                if not self.path.exists():
+                    return None
+                raw = self.path.read_text(encoding="utf-8")
+            if len(raw.encode("utf-8")) > 1_000_000:
+                raise ValueError("Resume file exceeds 1 MB.")
             data = json.loads(raw)
             valid, reason = validate_resume(data)
             if not valid:
@@ -230,7 +285,7 @@ class ResumeDataStore:
             self._last = json.dumps(data, sort_keys=True, separators=(",", ":"))
             self.last_error = None
             return data
-        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
+        except Exception as error:
             self.last_error = str(error)
             return None
 
@@ -242,28 +297,31 @@ class ResumeDataStore:
             self.last_error = reason
             return False
         serialized = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-        if len(serialized.encode("utf-8")) > 256_000:
-            self.last_error = "Resume file exceeds 256 KB."
+        if len(serialized.encode("utf-8")) > 1_000_000:
+            self.last_error = "Resume file exceeds 1 MB."
             return False
         canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
         if canonical == self._last:
             return False
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            fd, temporary = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent)
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-                    stream.write(serialized)
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                os.replace(temporary, self.path)
-            except Exception:
+            if self._browser:
+                self._local_storage().setItem(BROWSER_RESUME_KEY, serialized)
+            else:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                fd, temporary = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent)
                 try:
-                    os.unlink(temporary)
-                except OSError:
-                    pass
-                raise
-        except OSError as error:
+                    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                        stream.write(serialized)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(temporary, self.path)
+                except Exception:
+                    try:
+                        os.unlink(temporary)
+                    except OSError:
+                        pass
+                    raise
+        except Exception as error:
             self.last_error = str(error)
             return False
         self._last = canonical
@@ -274,8 +332,11 @@ class ResumeDataStore:
         if not self.enabled:
             return
         try:
-            self.path.unlink(missing_ok=True)
+            if self._browser:
+                self._local_storage().removeItem(BROWSER_RESUME_KEY)
+            else:
+                self.path.unlink(missing_ok=True)
             self._last = None
             self.last_error = None
-        except OSError as error:
+        except Exception as error:
             self.last_error = str(error)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import struct
 import pygame
@@ -11,7 +12,13 @@ from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
 from .presentation import Presentation
 from .renderer import Renderer
-from .save_data import SaveDataStore
+from .save_data import (
+    PORTABLE_SAVE_MAX_BYTES, SaveDataStore, create_portable_save, parse_portable_save,
+)
+from .save_transfer import (
+    add_browser_upload_listener, download_browser_text, is_browser,
+    open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
+)
 from .resume_data import ResumeDataStore, restore_game, snapshot_game
 
 LEVEL_KEYS = {
@@ -93,6 +100,95 @@ async def main() -> None:
     if save_store.last_error:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
 
+    browser_import_pending = False
+
+    def apply_import(source: str) -> None:
+        nonlocal resume_snapshot, game
+        try:
+            progress, imported_resume, source_kind = parse_portable_save(source)
+            # Validate the full document before replacing either persistent store.
+            imported_game = None
+            if source_kind == "Pygame transfer" and imported_resume is not None:
+                imported_game = Game(
+                    level_number=imported_resume["level"],
+                    difficulty=imported_resume["difficulty"],
+                    bonus_stage=imported_resume["bonus_stage"],
+                    coop=imported_resume["coop"],
+                )
+                restore_game(imported_game, imported_resume)
+            save_store.save(progress)
+            presentation.restore_progress(progress)
+            if source_kind == "Pygame transfer":
+                if imported_resume is None:
+                    resume_store.clear()
+                    resume_snapshot = None
+                    presentation.resume_available = False
+                else:
+                    if not resume_store.save_if_changed(imported_resume) and resume_store.last_error:
+                        raise OSError(resume_store.last_error)
+                    if game is not None:
+                        game.stop()
+                    game = imported_game
+                    game.profile_name = presentation.profile_name
+                    game.accessibility = dict(presentation.options)
+                    presentation.mode = "playing"
+                    presentation._last_deaths = game.deaths
+                    resume_snapshot = None
+                    presentation.resume_available = False
+            # A JavaScript SaveManager file carries a different simulation and
+            # encounter model. Import its progress/profile without pretending
+            # that the JavaScript runtime snapshot is a Pygame resume snapshot.
+            presentation.save_notice = (
+                "Imported JavaScript profile and progression; active JS run not converted."
+                if source_kind.startswith("JavaScript")
+                else "Save imported."
+            )
+        except Exception as error:
+            presentation.save_notice = "Import failed: " + str(error)
+
+    def export_save() -> None:
+        try:
+            active_resume = (
+                snapshot_game(game)
+                if game is not None and not game.level_complete
+                else resume_snapshot
+            )
+            payload = create_portable_save(presentation.export_progress(), active_resume)
+            serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+            if len(serialized.encode("utf-8")) > PORTABLE_SAVE_MAX_BYTES:
+                raise ValueError("Portable save exceeds the 1 MB transfer limit.")
+            if is_browser():
+                filename = download_browser_text(serialized)
+                presentation.save_notice = "Save exported: " + filename
+            else:
+                path = pick_desktop_export_path()
+                if path is not None:
+                    path.write_text(serialized, encoding="utf-8", newline="\n")
+                    presentation.save_notice = "Save exported: " + path.name
+        except Exception as error:
+            presentation.save_notice = "Export failed: " + str(error)
+
+    def on_browser_upload(event) -> None:
+        nonlocal browser_import_pending
+        if not browser_import_pending:
+            return
+        browser_import_pending = False
+        mime = str(getattr(event, "mimetype", ""))
+        source = getattr(event, "text", None)
+        if not isinstance(source, str):
+            presentation.save_notice = "Import failed: browser did not provide UTF-8 text."
+            return
+        if mime and mime not in ("application/json", "text/json", "text/plain"):
+            presentation.save_notice = "Import failed: choose a JSON save file."
+            return
+        apply_import(source)
+
+    if is_browser():
+        try:
+            add_browser_upload_listener(on_browser_upload)
+        except Exception as error:
+            presentation.save_notice = "Browser file import unavailable: " + str(error)
+
     while presentation.mode != "quit":
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -100,6 +196,27 @@ async def main() -> None:
                 if game is not None:
                     game.stop()
                 continue
+
+            if event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL:
+                if event.key == pygame.K_e:
+                    export_save()
+                    continue
+                if event.key == pygame.K_i:
+                    if is_browser():
+                        try:
+                            browser_import_pending = True
+                            open_import_picker()
+                        except Exception as error:
+                            browser_import_pending = False
+                            presentation.save_notice = "Import picker unavailable: " + str(error)
+                    else:
+                        try:
+                            imported_text = pick_desktop_import_text()
+                            if imported_text is not None:
+                                apply_import(imported_text)
+                        except Exception as error:
+                            presentation.save_notice = "Import failed: " + str(error)
+                    continue
 
             if event.type == pygame.KEYDOWN and event.key == pygame.K_r and presentation.mode == "title" and resume_snapshot is not None:
                 try:

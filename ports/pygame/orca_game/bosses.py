@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import math
 import random
 from collections.abc import Callable, Iterable
@@ -467,6 +467,140 @@ class BossSystem:
                 events.append(("projectile", boss))
 
         self.projectiles = [item for item in self.projectiles if item.alive]
+
+    @staticmethod
+    def _tuple_state(value):
+        return tuple(BossSystem._tuple_state(item) for item in value) if isinstance(value, list) else value
+
+    def resume_state(self) -> dict[str, object]:
+        """Serialize the active guardian, boss projectiles and attack RNG."""
+        boss_state = None
+        if self.boss is not None:
+            boss = self.boss
+            boss_state = {
+                "id": boss.id,
+                "arena": boss.arena,
+                "difficulty": boss.difficulty,
+                "x": boss.x, "y": boss.y, "health": boss.health,
+                "max_health": boss.max_health, "attack_timer": boss.attack_timer,
+                "direction": boss.direction, "vx": boss.vx, "phase": boss.phase,
+                "attack_count": boss.attack_count, "dash_state": boss.dash_state,
+                "hit_flash": boss.hit_flash, "animation_time": boss.animation_time,
+                "defeated": boss.defeated, "defeat_timer": boss.defeat_timer,
+                "defeat_event_sent": boss.defeat_event_sent,
+                "minions_spawned": boss.minions_spawned,
+            }
+        return {
+            "version": 1,
+            "boss": boss_state,
+            "projectiles": [asdict(projectile) for projectile in self.projectiles],
+            "last_defeated_id": self.last_defeated_id,
+            "rng_state": self.rng.getstate(),
+        }
+
+    def validate_resume_state(self, data: object) -> bool:
+        if not isinstance(data, dict) or set(data) != {
+            "version", "boss", "projectiles", "last_defeated_id", "rng_state"
+        } or type(data.get("version")) is not int or data.get("version") != 1:
+            return False
+        known_ids = set(BOSS_DEFINITIONS)
+        if data["last_defeated_id"] is not None and (
+            not isinstance(data["last_defeated_id"], str) or data["last_defeated_id"] not in known_ids
+        ):
+            return False
+        boss = data["boss"]
+        if boss is not None:
+            expected = {
+                "id", "arena", "difficulty", "x", "y", "health", "max_health",
+                "attack_timer", "direction", "vx", "phase", "attack_count",
+                "dash_state", "hit_flash", "animation_time", "defeated",
+                "defeat_timer", "defeat_event_sent", "minions_spawned",
+            }
+            if (not isinstance(boss, dict) or set(boss) != expected
+                    or not isinstance(boss["id"], str) or boss["id"] not in known_ids):
+                return False
+            if not isinstance(boss["difficulty"], str) or boss["difficulty"] not in ("easy", "hard"):
+                return False
+            arena = boss["arena"]
+            if not isinstance(arena, (list, tuple)) or len(arena) != 4 or any(
+                type(v) not in (int, float) or not math.isfinite(v) for v in arena
+            ) or arena[2] <= BOSS_DEFINITIONS[boss["id"]].width or arena[3] <= 0:
+                return False
+            for key in ("x", "y", "attack_timer", "vx", "hit_flash", "animation_time", "defeat_timer"):
+                if type(boss[key]) not in (int, float) or not math.isfinite(boss[key]):
+                    return False
+            for key in ("health", "max_health", "attack_count", "minions_spawned"):
+                if type(boss[key]) is not int or boss[key] < 0:
+                    return False
+            expected_health = BOSS_DEFINITIONS[boss["id"]].easy_health * (2 if boss["difficulty"] == "hard" else 1)
+            if boss["max_health"] != expected_health or boss["health"] > boss["max_health"]:
+                return False
+            if (type(boss["direction"]) is not int or boss["direction"] not in (-1, 1)
+                    or type(boss["phase"]) is not int or boss["phase"] not in (1, 2)):
+                return False
+            if any(type(boss[key]) is not bool for key in ("defeated", "defeat_event_sent")):
+                return False
+            dash = boss["dash_state"]
+            if dash is not None:
+                if not isinstance(dash, dict) or set(dash) - {"phase", "timer", "auto"}:
+                    return False
+                if not isinstance(dash.get("phase"), str) or type(dash.get("timer")) not in (int, float) or not math.isfinite(dash["timer"]):
+                    return False
+                if "auto" in dash and type(dash["auto"]) is not bool:
+                    return False
+        projectiles = data["projectiles"]
+        if not isinstance(projectiles, list) or len(projectiles) > 500:
+            return False
+        projectile_fields = {"x", "y", "vx", "vy", "damage", "gravity", "colour", "radius", "ttl", "alive"}
+        for projectile in projectiles:
+            if not isinstance(projectile, dict) or set(projectile) != projectile_fields:
+                return False
+            for key in ("x", "y", "vx", "vy", "gravity", "radius", "ttl"):
+                if type(projectile[key]) not in (int, float) or not math.isfinite(projectile[key]):
+                    return False
+            if type(projectile["damage"]) is not int or projectile["damage"] < 0 or type(projectile["alive"]) is not bool:
+                return False
+            colour = projectile["colour"]
+            if not isinstance(colour, (list, tuple)) or len(colour) != 3 or any(type(v) is not int or not 0 <= v <= 255 for v in colour):
+                return False
+        try:
+            probe = random.Random()
+            probe.setstate(self._tuple_state(data["rng_state"]))
+        except (TypeError, ValueError):
+            return False
+        return True
+
+    def restore_resume_state(self, data: dict[str, object]) -> None:
+        """Restore a validated guardian encounter without replaying its spawn event."""
+        if not self.validate_resume_state(data):
+            raise ValueError("Invalid boss encounter resume state.")
+        raw = data["boss"]
+        self.boss = None
+        if raw is not None:
+            definition = BOSS_DEFINITIONS[raw["id"]]
+            self.boss = Boss(
+                definition=definition,
+                arena=tuple(raw["arena"]),
+                difficulty=raw["difficulty"],
+                x=float(raw["x"]),
+                y=float(raw["y"]),
+                health=int(raw["health"]),
+                max_health=int(raw["max_health"]),
+                attack_timer=float(raw["attack_timer"]),
+            )
+            for key in (
+                "direction", "vx", "phase", "attack_count", "hit_flash",
+                "animation_time", "defeated", "defeat_timer", "defeat_event_sent",
+                "minions_spawned",
+            ):
+                setattr(self.boss, key, raw[key])
+            self.boss.dash_state = dict(raw["dash_state"]) if raw["dash_state"] is not None else None
+        self.projectiles = [
+            BossProjectile(**{**item, "colour": tuple(item["colour"])})
+            for item in data["projectiles"]
+        ]
+        self.last_defeated_id = data["last_defeated_id"]
+        self.rng.setstate(self._tuple_state(data["rng_state"]))
 
     def clear(self) -> None:
         self.boss = None
