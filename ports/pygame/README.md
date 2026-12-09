@@ -22,12 +22,12 @@ Audited against `orca_game/` on 2026-12-09.
 | Save portability | Pygame progression migration, compatible JavaScript profile/progression import, portable JSON transfer and campaign resume snapshots. JavaScript live gameplay snapshots are not converted; Echo guardian AI is not included in resume snapshots. |
 | Environmental systems | Reusable bounded light, breath and pressure systems. Their authored level coverage remains scoped; broader cross-world authoring and visual tuning need acceptance. |
 | Daily Tide Trials | Deterministic daily challenges, source-compatible layouts/seeds, bounded solver/replay validation and saved best times. Desktop/browser visual acceptance remains pending. |
+| Movable-object physics | Bounded continuous swimmer-push and magnetic-field movement for the Level 2 pearl shell, Level 4 relic/shield, Level 5 relic/weight, Level 6 core and Level 9 crystal. Purpose-built models provide continuous movement and contact-driven puzzle activation; this is not a general-purpose rigid-body solver. |
 
 ## Known gaps and acceptance
 
 | Area | Remaining work |
 |---|---|
-| Movable-object physics | Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement rather than continuous rigid-body simulation. |
 | Level 18 powered domes | The JavaScript reference has no `PUZZLE_LEVELS[18]` device definitions, so the conditional domes remain unpowered. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21 and Echo 1–7; finish the remaining source-parity review. |
 | Verification | Run the full pytest suite, launch the desktop build, package/run Pygbag in a browser, and record visual/gameplay acceptance. |
