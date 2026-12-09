@@ -995,6 +995,7 @@ class Game:
         destination = self.checkpoint or self.world.start
         self._respawn(destination, invulnerability=1.5, freeze=0.75)
         if self.partner is not None:
+            self._cancel_anchor_for(self.partner)
             self.partner.x = min(self.world.width - self.partner.width, destination[0] + 82)
             self.partner.y = destination[1]
             self.partner.vx = self.partner.vy = 0.0
