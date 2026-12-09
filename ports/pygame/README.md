@@ -1,4 +1,4 @@
-# Orca Adventure — Python/Pygame migration
+| 4 || 5 || 6 || 7 |# Orca Adventure — Python/Pygame migration
 
 This is a separate Python implementation of Orca Adventure. The original JavaScript browser game remains intact and is still the reference implementation.
 
@@ -18,6 +18,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Levels 1–3 (Coral Coast) | Layouts, puzzles, Coral Warden, Level 2 whistle/glowfish/creature/duet route |
 | Level 4 (Sunken Ruins) | Mirror beams, receivers, statue-eye beam damage |
 | Levels 7–9 (Deep Sea Trench) | Echo Caverns beacons and optional acoustic-memory chamber, Vent Labyrinth, Rift Below anchor/crystal route and Abyss Emperor |
+| Level 7 acoustic memory | Four-pulse co-op recording buffer, ordered replay, live/replayed sonar traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown; malformed surface IDs and future replay timestamps are rejected, and pending sonar audio events are bounded to 64 |
 | Levels 10–12 (Kelp Forest) | Kelp sprite companion, growing kelp, root anchors, tide/light route, Kelp Guardian |
 | Levels 13 and 15 (Arctic) | Frozen Labyrinth breathing holes, aurora prisms, frost pocket thermal control, Ice Leviathan station timing |
 | Level 14 (Arctic Ice Shelf) | Three continuous buoyant floes, current-powered drift, diver impulses, moorings and rotation-aware one-way platform collision with rider carry |
@@ -46,7 +47,6 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 4 | Level 7 acoustic memory | Implemented: four-pulse co-op buffer, ordered one-per-update replay, live/replayed traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown |
 | 5 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
 | 6 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
 | 7 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
