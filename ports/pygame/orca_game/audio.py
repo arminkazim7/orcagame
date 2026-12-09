@@ -253,8 +253,9 @@ class AudioManager:
         track_number = BOSS_IDS.get(str(boss_id))
         if track_number is None:
             return False
+        result = self.play_music("convergence" if track_number == 8 else f"boss-{track_number}")
         self.current_boss_id = str(boss_id)
-        return self.play_music("convergence" if track_number == 8 else f"boss-{track_number}")
+        return result
 
     def stop_music(self) -> None:
         self.current_track = None
