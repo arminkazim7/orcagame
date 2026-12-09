@@ -286,6 +286,8 @@ class LevelNineteenPuzzle:
     interaction_radius = 112.0
     sonar_range = 900.0
     shade_device_ids = SHADE_ALLOWED_INTERACTIONS
+    # Derived renderer/occlusion geometry is rebuilt from the live world after load.
+    resume_state_fields = ("light_obstacles", "beam_segments")
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
