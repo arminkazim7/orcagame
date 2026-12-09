@@ -120,6 +120,8 @@ class Presentation:
         game.select_character(self.character)
         if game.partner is not None:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
+        game.journal_discovered = set(self.journal_species)
+        game.journal_discovered = set(self.journal_species)
         game.profile_name = self.profile_name
         game.profile_title = self.profile_title
         game.profile_palette = self.profile_palette
