@@ -36,27 +36,29 @@ This remains an incremental port, not a feature-complete replacement.
 
 ### Feature status at a glance
 
-Audited against the Python source in `orca_game/` (last review 2026-12-09). “Partial” means a playable level-specific slice exists but not the generalized JavaScript system.
+Audited against the Python source in `orca_game/` (last review 2026-12-09). “Partial” means a playable level-specific slice exists, not the generalized JavaScript system.
 
 | Area | Status |
 |---|---|
-| Campaign levels 1–21 (layouts, puzzles, enemies, pickups, exits) | Ported; end-to-end playthrough acceptance pending |
-| Seven campaign guardians | Ported with five shared attack families; per-boss parity not accepted |
-| 15 regular enemy types + sprite sheets | Ported; AI timing parity tuning pending |
+| Runtime: Pygame CE, Pygbag-compatible async loop, fixed 60 Hz steps | Ported |
+| Swimming, drag, currents, platforms (solid/one-way), camera, hazards, pickups, power-ups, checkpoints, lives | Ported |
+| Original art: 4 characters (keys 1–4), 15 enemy sheets, 7 guardian + 7 Echo + Convergence sheets; no procedural fallback | Ported |
+| Coral Coast, Levels 1–3 (incl. Level 2 whistle/glowfish/creature/duet route) | Ported |
+| Sunken Ruins, Levels 4–6 (mirror beams, magnetic cores, sluices, pressure plates) | Ported; magnetic objects are stop-based |
+| Deep Sea Trench, Levels 7–9 (sonar beacons, echo materials, acoustic-memory chamber with synthesized tones) | Ported |
+| Kelp Forest, Levels 10–12 (kelp sprite/companion, growing kelp, root anchors, tide/light route) | Ported |
+| Arctic Ice Shelf, Levels 13–15 (breathing holes, three-floe moorings, aurora prisms, frost pocket thermal control) | Ported; floes use authored stops |
+| Hadal Depths, Levels 16–18 (pressure core/buoyant basin, smoker surge, pressure-depth exposure) | Ported; Level 16 core uses bounded impulses; Level 18 domes blocked by missing source data |
+| Nordic Realms, Levels 19–21 (runes, World Root, gravity anchors, dawn/dusk duet) | Ported; Norn's Shade is solo and transient |
+| 15 regular enemy types | Ported; timing parity tuning pending |
+| 7 campaign guardians | Ported on five shared attack families; per-boss parity not accepted |
 | Echo 1–7 and Convergence finale | Ported as playable slices on the `orca_bonus` rule engines |
-| Level 2 whistle/glowfish/creature/duet optional route | Ported |
-| Level 7 acoustic-memory chamber and synthesized echo audio | Ported (transient) |
-| Level 15 frost pocket and boss-station timing | Ported |
-| Levels 14 / 16 object physics (floes, pressure core) | Partial: authored stops / bounded impulses |
-| Magnetic cores, relics, resonant crystal | Partial: stop-based interaction |
-| Level 18 powered domes | Blocked by missing source puzzle data |
-| Norn's Shade (Level 19) | Solo only, transient |
 | Title/realm/stage menus, profile, options, difficulty, touch controls | Ported |
-| Local two-player co-op | Partial (shared lives/puzzles; some enemy/boss targeting is Player 1 only) |
+| Local two-player co-op | Partial: shared lives/puzzles; some enemy/boss targeting is Player 1 only |
 | Progress save and mid-level resume (desktop JSON) | Ported; JS-save migration and browser storage missing |
-| General sound effects, music, adaptive motifs | Not ported (only the Level 7 echo tones) |
+| Sound effects, music, adaptive motifs | Not ported (only Level 7 echo tones) |
 | Tide Trials, online multiplayer, screen reader, input remapping | Not ported |
-| Test suite / desktop / Pygbag runs | Not recorded as passing |
+| Full pytest run, desktop playthroughs, Pygbag run | Not recorded as passing |
 
 ### Echo bonus runtime integration
 
@@ -70,43 +72,6 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). “P
 - These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
 
 **Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters unlocks the Convergence finale. Echo guardian clears and Convergence completion are stored in the desktop progression save and survive relaunches. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
-
-### Original artwork
-
-- Orca, Raccoon, Octopus and Fox are rendered from the project's original classic SVG sprite sheets, using the authored animation rows. Press **1–4** to switch characters.
-- All 15 regular enemy SVG sheets are packaged and the renderer selects idle, move, telegraph, attack and hurt rows.
-- All seven main-campaign guardian sheets, seven empowered Echo sheets and the Primordial Convergence sheet are packaged. The currently playable guardians use their original sheets.
-- Player and enemy rendering does **not** substitute a procedural blob when artwork fails. The sprite loader reports the missing/failed asset instead.
-
-### Ported game systems
-
-- Pygame CE runtime with a Pygbag-compatible asynchronous frame loop.
-- Buoyant swimming, acceleration, water drag, current alignment and fixed 60 Hz simulation substeps.
-- Solid/one-way platform collision, camera follow, world-edge clamping, hazards, collectibles, checkpoints, lives, power-ups and checkpoint recovery.
-- Authored campaign geometry, decorations, enemy spawns, pickups and world themes for regular campaign levels 1–21 across seven worlds.
-- All 15 regular enemy IDs have initial Python movement/attack implementations. Their timing, targeting and edge cases still need source-parity tuning.
-- All seven regular campaign guardians are registered in the Pygame boss system: Coral Warden (level 3), Ruin Colossus (6), Abyss Emperor (9), Kelp Guardian (12), Ice Leviathan (15), Hadal Sovereign (18) and Frost Jötunn (21). The shared runtime currently uses five broad attack families; exact per-boss source behavior and full encounter parity have not been accepted.
-- Echo 1–7 bonus stages are selectable separately from campaign levels. Each uses its authored puzzle data and empowered guardian rule engine, with Echo-specific boss telegraphs, vulnerability states and HUD cues. All seven can be replayed via development shortcuts; completing all seven during the current presentation session unlocks the Convergence finale in the stage selector.
-- Original classic character art for Orca, Raccoon, Octopus and Fox; original SVG sheets for all 15 regular enemies and all seven campaign guardians are packaged. The seven empowered Echo guardian sheets are used by Echo 1–7, and the Primordial Convergence sheet is used by the integrated finale.
-- Levels 1–3 include their authored core puzzle routes, combat, collectibles, power-ups, lives, hazards, checkpoints and exits. Level 2 also includes the optional whistle-resonance crystal, whistle-led glowfish school, creature-only plate/cache and whistle/pulse harmony duet with solo fallback.
-- Level 4 includes three reflected lantern-beam routes, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions; the exposed statue-eye beam damages the player.
-- Level 5 includes reservoir and west-current sluices, magnetic polarity, a gated iron relic/cradle, east waterwheel sluice, archive weight/pressure cradle and current regions.
-- Level 6 includes the sanctuary weight/pressure plate, attractor/repeller controls, magnetic core/cradles, observatory mirror/prism, pressure valves and current regions.
-- Level 7 includes three sonar-revealed beacons, a resonant crystal relay and an optional acoustic-memory console. The optional chamber records material-specific echo returns per diver, replays timed expanding pulses and echo traces, and synthesizes sonar/return tones.
-- Level 8 includes the Vent Labyrinth device route, conditional currents, sonar material returns and revealed echo-surface rendering.
-- Level 9 includes the Rift Below anchor route, sonar-revealed hidden anchor, resonant-crystal relay, material-tagged echo surfaces and Abyss Emperor encounter.
-- Level 10 includes the Tangled Forest seedling/fan/root sequence, kelp sprite follow–wait–assist task, growing/entangling kelp, root anchors and conditional currents.
-- Level 11 includes ordered spore bells, crosswind fan, Mooncap Frond, spore sprite task, optional glowfish lure response, group current behavior and a hold/release anchor.
-- Level 12 includes the Kelp Cathedral tide/light route, ordered spore pillars, seed-stone cradle, kelp sprite task, conditional currents, anchors and Kelp Guardian encounter.
-- Level 13 includes the Frozen Labyrinth cyan/amber mirror route, hidden frost receiver and under-ice breathing-hole air/refill mechanic.
-- Level 14 includes the ordered three-floe mooring route, crossing-current valves and optional refraction puzzle.
-- Level 15 includes ordered aurora beacons, hidden archive receiver, two-colour prism route, the frost pocket (9 s exposure limit, 5 s recovery, periodic exposure damage, vault frost-relay thermal control with −30/−20 hysteresis) and the Ice Leviathan encounter, whose core station requires 500 ms of safe recovery and follows the source 3.2 s cooldown / 1.9 s vulnerability window.
-- Level 16 includes the north-station valve, warning/pressure emitter, bounded pressure-reactive core and cradle, buoyant basin, deflector, hidden sponge receiver and conditional current corridors.
-- Level 17 includes the hidden smoker receiver, ordered basalt baffles, pressure burst/core/cradle, SURGE/QUIET cycle, thermal exposure fields and conditional currents.
-- Level 18 includes the Pressure Throne layout, pressure-depth exposure/damage cadence and Hadal Sovereign encounter. Its source data has no level-18 puzzle-device catalogue; the three conditional safe domes therefore have no powered activation path in this port.
-- Level 19 includes ordered Rune Fjords runes, a deterministic authored gate-to-prism beam route, tide current, optional player gravity field, sonar material returns and a bounded solo Norn's Shade recording/replay/cache route.
-- Level 20 includes both World Tree root/cradle routes, hidden ordered runes, polarity anchors, conditional currents, player gravity and the mirror/prism route.
-- Level 21 includes the Ragnarok Sanctum rune route, World Root attraction/cradle, wheel/prism beam, hidden aurora receiver, Frost Jötunn encounter and optional player-indexed dawn/dusk duet cache with solo release fallback.
 
 ### Known simplifications and partial ports
 
