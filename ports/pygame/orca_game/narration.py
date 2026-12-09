@@ -90,7 +90,7 @@ class Narrator:
                 if message is None:
                     break
                 if screen_reader:
-                    engine.speak(message, interrupt=True)
+                    engine.output(message)
                 else:
                     engine.stop()
                     engine.say(message)
