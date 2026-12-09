@@ -316,6 +316,8 @@ async def main() -> None:
             if announcement != last_announcement:
                 narrator.speak(announcement)
                 last_announcement = announcement
+        elif not presentation.options["screen_reader"]:
+            last_announcement = ""
         pygame.display.flip()
         await asyncio.sleep(0)
 
