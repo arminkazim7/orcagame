@@ -748,9 +748,17 @@ class Renderer:
                 pygame.draw.arc(screen, (225, 247, 232), plate.inflate(-12, -6), math.pi, math.tau, 3)
             elif device.id in ("west-floe", "middle-floe", "east-floe"):
                 floe = pygame.Rect(round(x - 29), round(y - 24), 58, 48)
+                angle = game.puzzle.floe_angle(device.id)
+                local_points = [(-29, -14), (-19, -24), (21, -20), (29, 12), (12, 24), (-17, 18)]
+                def rotate_point(point: tuple[int, int]) -> tuple[int, int]:
+                    px, py = point
+                    return (round(x + px * math.cos(angle) - py * math.sin(angle)),
+                            round(y + px * math.sin(angle) + py * math.cos(angle)))
+                outline = [rotate_point(point) for point in local_points]
                 pygame.draw.ellipse(screen, (24, 66, 91), floe.inflate(12, 10))
-                pygame.draw.polygon(screen, (172, 224, 242), [(floe.left, floe.top + 10), (floe.left + 10, floe.top), (floe.right - 8, floe.top + 4), (floe.right, floe.bottom - 12), (floe.left + 12, floe.bottom)])
-                pygame.draw.polygon(screen, (231, 250, 255), [(floe.left + 10, floe.top + 5), (floe.right - 8, floe.top + 8), (floe.left + 24, floe.top + 18)], width=2)
+                pygame.draw.polygon(screen, (172, 224, 242), outline)
+                pygame.draw.polygon(screen, (231, 250, 255), [rotate_point(p) for p in [(-19, -19), (21, -15), (-5, -6)]], width=2)
+                pygame.draw.line(screen, (246, 254, 255), rotate_point((-12, 7)), rotate_point((15, 11)), 2)
             elif device.id in ("west-current-valve", "middle-current-valve", "east-current-valve"):
                 wheel = (round(x), round(y))
                 colour = (130, 231, 220) if active else (171, 197, 211)
