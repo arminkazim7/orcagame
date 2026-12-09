@@ -306,7 +306,9 @@ class Game:
                 self.partner.invulnerability_seconds = 1.0
                 self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
-            self.puzzle.update_environment(self.player, dt)
+            environmental_damage = self.puzzle.update_environment(self.player, dt)
+            if environmental_damage:
+                self._take_damage("aurora frost exposure")
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
