@@ -214,7 +214,7 @@ class LevelSixPuzzle:
             field_active=lambda field: (
                 not self.states["colossus-core-cradle-west"]
                 if field.controller_id == "colossus-attractor"
-                else bool(self.states["colossus-core-cradle-west"])
+                else bool(self.states["colossus-core-cradle-west"] and not self.states["colossus-core-cradle-east"])
             ),
         )
         self.states["colossus-magnetic-core"] = max(0, stops["colossus-magnetic-core"])
