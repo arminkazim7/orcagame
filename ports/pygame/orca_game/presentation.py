@@ -17,6 +17,8 @@ WORLDS = (
     ("Nordic Realms", 19, 21),
 )
 CHARACTERS = tuple(SUPPORTED_CHARACTERS)
+PALETTES = ("classic", "reef", "abyss", "aurora")
+PROFILE_TITLES = ("Reef Guardian", "Current Keeper", "Abyss Voyager", "Aurora Diver")
 
 
 class Presentation:
@@ -35,6 +37,8 @@ class Presentation:
         self.resume_available = False
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
+        self.profile_title = "Reef Guardian"
+        self.palette_index = 0
         self.editing_name = False
         self.difficulty_index = 0
         self.difficulties = ("easy", "hard")
@@ -69,6 +73,10 @@ class Presentation:
         return CHARACTERS[self.character_index % len(CHARACTERS)]
 
     @property
+    def palette(self) -> str:
+        return PALETTES[self.palette_index % len(PALETTES)]
+
+    @property
     def difficulty(self) -> str:
         return self.difficulties[self.difficulty_index]
 
@@ -83,6 +91,8 @@ class Presentation:
         if game.partner is not None:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
         game.profile_name = self.profile_name
+        game.profile_title = self.profile_title
+        game.player_palette = self.palette
         game.accessibility = dict(self.options)
         self.mode = "playing"
         self._last_deaths = game.deaths
@@ -95,6 +105,8 @@ class Presentation:
             "version": SAVE_VERSION,
             "profile_name": self.profile_name,
             "character": self.character,
+            "palette": self.palette,
+            "profile_title": self.profile_title,
             "difficulty": self.difficulty,
             "options": dict(self.options),
             "completed_levels": sorted(self.completed_levels),
@@ -107,6 +119,8 @@ class Presentation:
         """Apply a document only after SaveDataStore has migrated and validated it."""
         self.profile_name = data["profile_name"]
         self.character_index = CHARACTERS.index(data["character"])
+        self.palette_index = PALETTES.index(data["palette"])
+        self.profile_title = data["profile_title"]
         self.difficulty_index = self.difficulties.index(data["difficulty"])
         self.options = dict(data["options"])
         self.completed_levels = set(data["completed_levels"])
@@ -228,6 +242,12 @@ class Presentation:
                     self.character_index = (self.character_index - 1) % len(CHARACTERS)
                 elif key == pygame.K_RIGHT:
                     self.character_index = (self.character_index + 1) % len(CHARACTERS)
+                elif key == pygame.K_UP:
+                    self.palette_index = (self.palette_index + 1) % len(PALETTES)
+                elif key == pygame.K_DOWN:
+                    self.palette_index = (self.palette_index - 1) % len(PALETTES)
+                elif key == pygame.K_v:
+                    self.profile_title = PROFILE_TITLES[(PROFILE_TITLES.index(self.profile_title) + 1) % len(PROFILE_TITLES)]
                 elif key == pygame.K_n:
                     self.editing_name = not self.editing_name
                     (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
@@ -491,9 +511,11 @@ class Presentation:
             centred("CHARACTER & PROFILE", 70, title_font, accent)
             centred(self.character.upper(), 185, title_font)
             centred("← / →  CHANGE CHARACTER", 255, font)
-            centred(f"Profile name: {self.profile_name}", 325, font, muted)
-            centred("N  ·  EDIT NAME     TYPE TO ENTER A NAME", 375, small)
-            centred("ENTER  ·  SAVE PROFILE", 430, small, accent)
+            centred(f"Profile name: {self.profile_name}", 300, font, muted)
+            centred(f"Palette: {self.palette.title()}  ·  ↑ / ↓ CHANGE", 345, small)
+            centred(f"Title: {self.profile_title}  ·  V CHANGE", 380, small)
+            centred("N  ·  EDIT NAME     TYPE TO ENTER A NAME", 415, small)
+            centred("ENTER  ·  SAVE PROFILE", 455, small, accent)
         elif self.mode == "options":
             centred("ACCESSIBILITY & OPTIONS", 45, title_font, accent)
             for index, (name, label) in enumerate(self.option_names):
