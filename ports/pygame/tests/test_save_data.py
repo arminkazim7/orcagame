@@ -257,3 +257,33 @@ def test_browser_progress_v2_key_migrates_to_v3_storage_key():
     assert loaded["options"]["sound_enabled"] is True
     assert BROWSER_PROGRESS_KEY in storage.items
     assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == SAVE_VERSION
+
+
+def test_v3_profile_migrates_with_customization_defaults_and_empty_trial_records():
+    old = default_save()
+    old["version"] = 3
+    migrated = migrate_save(old)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["profile_palette"] == "classic"
+    assert migrated["profile_title"] == "Wayfinder"
+    assert migrated["trail_style"] == "bubbles"
+    assert migrated["victory_effect"] == "aurora"
+    assert migrated["trial_records"] == {}
+    assert validate_save(migrated) == (True, [])
+
+
+def test_custom_profile_and_tide_trial_records_are_validated():
+    data = default_save()
+    data["profile_palette"] = "arctic"
+    data["profile_title"] = "Tidecaller"
+    data["trail_style"] = "stardust"
+    data["victory_effect"] = "burst"
+    data["trial_records"] = {
+        "tidal-sprint": {"best_time_ms": 125000, "completions": 2},
+    }
+    assert validate_save(data) == (True, [])
+
+    data["trial_records"]["tidal-sprint"]["best_time_ms"] = -1
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("trial_records" in error for error in errors)
