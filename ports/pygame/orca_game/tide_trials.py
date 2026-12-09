@@ -87,7 +87,8 @@ def _build_puzzle(tier, realm, variant):
     else:
         puzzle.update({"id": "tide-trial-echo-cradles", "title": "Carry the Echo Core"})
         puzzle["devices"] = [
-            {"id": "echo-core", "type": "move", "x": x(220), "y": 350, "label": "Echo core", "positions": 3, "pushable": True,
+            {"id": "echo-core", "type": "move", "x": x(220), "y": 350, "label": "Echo core", "positions": 3,
+             "pushable": True, "magnetic": True, "w": 56, "h": 46,
              "stops": [{"x": x(220), "y": 350}, {"x": x(450), "y": 350}, {"x": x(680), "y": 350}],
              "bounds": {"minX": 120, "maxX": 840, "minY": 310, "maxY": 390}},
             {"id": "west-cradle", "type": "plate", "x": x(450), "y": 350, "label": "First echo cradle", "w": 100, "h": 62, "linkedObject": "echo-core", "latch": True},
