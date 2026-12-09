@@ -1,6 +1,6 @@
 import pygame
 
-from orca_game.world_map import MAP_RECT, hit_test_world_map, level_position, unlocked_campaign_levels
+from orca_game.world_map import MAP_RECT, draw_world_map, hit_test_world_map, level_position, unlocked_campaign_levels
 
 
 def test_campaign_unlocks_follow_completed_progression():
