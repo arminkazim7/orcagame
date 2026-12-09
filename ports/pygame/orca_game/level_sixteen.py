@@ -412,13 +412,14 @@ class LevelSixteenPuzzle:
             self.core_vx *= damping
             self.core_vy *= damping
             self.core_angular_velocity *= math.exp(-1.25 * step / self.core_mass)
-            self._resolve_basin_walls()
-            if player is not None:
-                self._resolve_player_contact(player)
             if math.hypot(self.core_vx, self.core_vy) < 2:
                 self.core_vx = self.core_vy = 0.0
             if abs(self.core_angular_velocity) < 0.015:
                 self.core_angular_velocity = 0.0
+        # Resolve static contacts too: a swimmer can push a resting core.
+        self._resolve_basin_walls()
+        if player is not None:
+            self._resolve_player_contact(player)
         self._sync_cradle()
 
         if player and self.states["hidden-sponge-receiver"]:

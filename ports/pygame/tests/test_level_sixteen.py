@@ -176,14 +176,14 @@ def test_rotated_core_uses_polygon_submersion_and_generates_buoyancy_torque():
     puzzle = LevelSixteenPuzzle()
     puzzle.core_angle = 0.55
     puzzle.core.y = 370.0
-    puzzle.water_surface_y = 350.0
+    puzzle.water_surface_y = 375.0
 
     polygon = puzzle._core_polygon()
     submerged = puzzle._clip_below_surface(polygon, puzzle.water_surface_y)
     area, centre = puzzle._polygon_area_centroid(submerged)
 
     assert 0 < area < 4 * puzzle.core_half_width * puzzle.core_half_height
-    assert centre != (0.0, 0.0)
+    assert abs(centre[0] - puzzle.core.x) > 0.1
     puzzle._apply_water(0.05)
     assert puzzle.core_vy < 0
     assert puzzle.core_angular_velocity != 0.0
@@ -215,3 +215,14 @@ def test_player_contact_with_rotated_core_uses_oriented_collision_bounds():
 
     assert player.x < 930.0
     assert puzzle.core_vx > 20.0
+
+
+
+def test_swimmer_can_push_a_stationary_pressure_core():
+    puzzle = LevelSixteenPuzzle()
+    player = Player(x=930.0, y=320.0, vx=100.0, vy=0.0)
+
+    puzzle.update(0.05, player)
+
+    assert player.x < 930.0
+    assert puzzle.core_vx > 0.0
