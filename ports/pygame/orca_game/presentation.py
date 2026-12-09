@@ -402,6 +402,8 @@ class Presentation:
                 self.mode = "worlds"
             elif 355 <= y < 420:
                 self.mode = "character"
+            elif y >= 440:
+                self.mode = "tides"
             elif y >= 420:
                 self.options_return_mode = "title"
                 self.mode = "options"
@@ -422,6 +424,15 @@ class Presentation:
                 self.mode = "worlds"
             else:
                 return self._start_selected_stage()
+        elif self.mode == "tides":
+            if y >= 440:
+                self.mode = "title"
+            elif x < 300:
+                self.tide_tier_index = (self.tide_tier_index - 1) % len(TIERS)
+            elif x > 660:
+                self.tide_tier_index = (self.tide_tier_index + 1) % len(TIERS)
+            else:
+                return self._start_tide_trial()
         elif self.mode == "character":
             if y > 430:
                 self.character_index = (self.character_index + 1) % len(CHARACTERS)
