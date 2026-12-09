@@ -413,11 +413,13 @@ class Presentation:
     def _menu_click(self, pos: tuple[int, int], game: Game | None) -> Game | None:
         x, y = pos
         if self.mode == "title":
-            if 280 <= y < 355:
+            if 280 <= y < 345:
                 self.mode = "worlds"
-            elif 355 <= y < 420:
+            elif 345 <= y < 390:
                 self.mode = "character"
-            elif y >= 420:
+            elif 390 <= y < 430:
+                self.mode = "trials"
+            elif y >= 430:
                 self.options_return_mode = "title"
                 self.mode = "options"
         elif self.mode == "worlds":
