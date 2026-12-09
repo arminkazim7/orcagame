@@ -31,7 +31,7 @@
 - [x] Level 6 — Colossus Sanctuary: sanctuary weight/pressure plate, attractor and repeller coils, magnetic core moved through west/east cradles, observatory mirror/prism path, two pressure valves and two authored current regions.
 - [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.
 - [x] Level 7 — Echo Caverns: authored Deep Sea Trench layout, three sonar-revealed beacons, resonant crystal relay, collectibles, checkpoint and exit gating.
-- [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse recording, material-tagged stone/hollow returns, ordered replay/cancel, two-origin solution and temporary reveal of an optional memory cache. Recording and playback are transient and do not alter the campaign save model.
+- [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse recording with per-diver attribution, source-style stone/hollow echo traces, timed expanding replay waves, synthesized sonar/material-return audio, replay/cancel, two-origin solution and temporary cache reveal. Recording and playback remain transient.
 - [x] Level 8 Vent Labyrinth: four authored device states, three conditional current corridors, sonar range/material returns, revealed echo-surface rendering, and F8 runtime selection.
 - [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge.
 - [x] Level 9 — Rift Below: three rift anchors, sonar-revealed hidden current anchor, resonant crystal relay, stone/hollow/absorbing echo returns, Abyss Emperor arena and 1,500 ms sonar weakness window.
@@ -62,7 +62,7 @@
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
 - [ ] Full continuous physics for magnetic/pushable objects and drifting floes, and collision-aware pressure-core physics.
 - [ ] Level 15 thermal-control activation/damage model and boss-station safe-state timing. Level 18 powered domes remain unavailable because the source level has no corresponding puzzle-device states.
-- [ ] Level 7 acoustic-memory synthesized replay audio and co-op pulse attribution; Level 19 Norn's Shade save/load and co-op ownership; Level 21 dawn/dusk duet-specific rune ownership and timing.
+- [ ] Level 19 Norn's Shade save/load and co-op ownership; Level 21 dawn/dusk duet-specific rune ownership and timing.
 - [ ] Generalized bioluminescence/light, pressure/breath survival and environmental systems beyond the implemented level-specific slices; Tide Trials are not integrated.
 - [ ] Full co-op parity, including Player 2 enemy/boss targeting, special-mechanic ownership and touch input.
 - [ ] Full character palette variants, deeper profile customization and character-specific victory effects.
