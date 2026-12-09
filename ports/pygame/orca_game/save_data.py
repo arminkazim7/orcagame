@@ -64,15 +64,18 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("convergence_complete must be boolean.")
     records = data.get("records")
     if not isinstance(records, dict) or any(
-        not isinstance(key, str) or not key.isdigit()
+        not isinstance(key, str) or not key.isdigit() or not 1 <= int(key) <= 21
         or not isinstance(value, dict)
-        or type(value.get("best_score")) is not int or value["best_score"] < 0
-        or type(value.get("completions")) is not int or value["completions"] < 1
+        or type(value.get("best_score")) is not int or not 0 <= value["best_score"] <= 2_000_000_000
+        or type(value.get("completions")) is not int or not 1 <= value["completions"] <= 2_000_000_000
         for key, value in records.items()
     ):
-        errors.append("records must map level numbers to valid score/completion records.")
-    if isinstance(data.get("echo_cleared"), list) and len(data["echo_cleared"]) == 7 and data.get("convergence_complete") not in (True, False):
-        errors.append("invalid finale state.")
+        errors.append("records must map campaign levels 1–21 to valid score/completion records.")
+    if isinstance(data.get("records"), dict) and isinstance(data.get("completed_levels"), list):
+        if any(int(level) not in data["completed_levels"] for level in data["records"] if level.isdigit()):
+            errors.append("records may only exist for completed campaign levels.")
+    if data.get("convergence_complete") is True and set(data.get("echo_cleared", [])) != set(range(1, 8)):
+        errors.append("convergence_complete requires all seven Echo stages to be completed.")
     return not errors, errors
 
 
