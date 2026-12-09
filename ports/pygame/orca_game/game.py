@@ -374,7 +374,7 @@ class Game:
             if event.kind == "stomp":
                 self._emit_audio_event("enemyDefeat")
                 self.score += 250
-                self._set_message(f"{event.enemy.type.title()} defeated by a stomp.")
+                self._set_message(f"{event.enemy.type.title()} defeated by a stomp. +250 points.")
             elif event.kind == "contact":
                 self._take_damage(event.enemy.type, event.player, amount=event.damage)
             elif event.kind == "projectile":

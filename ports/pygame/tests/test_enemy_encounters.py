@@ -469,3 +469,46 @@ def test_enemy_projectile_remains_damaging_after_its_source_enemy_dies():
     assert events[0].kind == "projectile"
     assert events[0].player is player
     assert not system.projectiles
+
+
+
+def test_hard_contact_damage_removes_two_shared_lives_in_game():
+    from orca_game.game import Game
+
+    game = Game(1, difficulty="hard", coop=True)
+    game.player.invulnerability_seconds = 0
+    game.partner.invulnerability_seconds = 0
+
+    assert game._take_damage("shooter", game.partner, amount=2)
+    assert game.lives == 1
+    assert game.partner.invulnerability_seconds == pytest.approx(1.1)
+
+
+def test_old_encounter_snapshots_restore_with_defaults_for_new_enemy_fields():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    system.projectiles.append(EnemyProjectile(100, 100, 20, -10))
+    snapshot = system.resume_state()
+    for enemy in snapshot["enemies"]:
+        enemy.pop("pressureStunMs")
+        enemy.pop("pressureVx")
+        enemy.pop("pressureVy")
+    for projectile in snapshot["projectiles"]:
+        projectile.pop("gravity")
+
+    restored = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    assert restored.validate_resume_state(snapshot)
+    restored.restore_resume_state(snapshot)
+    assert all(enemy.pressureStunMs == 0 for enemy in restored.enemies)
+    assert restored.projectiles[0].gravity == 0
+
+
+def test_shooter_aims_left_using_source_x_origin_when_player_is_left():
+    system, platform, _ = make_enemy_system()
+    shooter = system._create_enemy("shooter", 1002, 300, 180, platform)
+    shooter.fireTimer = 0
+    player = Player(x=80, y=180)
+
+    system._update_attacks(shooter, 0, player)
+
+    assert len(system.projectiles) == 1
+    assert system.projectiles[0].vx < 0

@@ -827,9 +827,7 @@ class WalkerSystem:
             )), None)
             if victim is not None:
                 projectile.alive = False
-                source_enemy = next((enemy for enemy in self.enemies if not enemy.dead),
-                                    self.enemies[0] if self.enemies else None)
-                events.append(EnemyEvent("projectile", source_enemy, victim, projectile.damage))
+                events.append(EnemyEvent("projectile", None, victim, projectile.damage))
 
         self.projectiles = [projectile for projectile in self.projectiles if projectile.alive]
         return events
