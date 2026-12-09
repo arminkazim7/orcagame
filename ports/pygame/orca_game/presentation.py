@@ -804,7 +804,8 @@ class Presentation:
     def draw_touch_controls(self, screen: pygame.Surface) -> None:
         width, height = screen.get_size()
         layer = pygame.Surface((width, height), pygame.SRCALPHA)
-        buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), name.upper()[:1]) for name in self.touch_action_names)
+        labels = {"left": "◀", "right": "▶", "down": "▼", "up": "▲", "shoot": "SH", "interact": "IN", "sonar": "SO"}
+        buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), labels[name]) for name in self.touch_action_names)
         for x, y, label in buttons:
             pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), 37)
             pygame.draw.circle(layer, (255, 255, 255, 190), (x, y), 37, 2)
