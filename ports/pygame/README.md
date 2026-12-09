@@ -44,7 +44,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Each Echo stage can be completed by restoring its puzzle, defeating its empowered guardian and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
 - These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
 
-**Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters in a presentation session unlocks the Convergence finale in the stage selector. This unlock record is currently session-only; persistent save/load and cross-session progression remain outstanding. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
+**Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters unlocks the Convergence finale; Echo clears and the finale unlock persist in desktop saves. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
 
 ### Original artwork
 
@@ -95,7 +95,7 @@ This remains an incremental port, not a feature-complete replacement.
 
 ## What is not ported or not yet accepted
 
-- **Bonus progression and final encounter:** Echo 1–7 have direct Pygame stage selection, authored puzzle/device routes and empowered guardian rule engines. Completing all seven in one presentation session unlocks the playable Primordial Convergence finale; persistent bonus progression/save integration remains outstanding.
+- **Bonus progression and final encounter:** Echo 1–7 have direct Pygame stage selection, authored puzzle/device routes and empowered guardian rule engines. Echo clears and Convergence unlock state persist in desktop saves.
 - Complete Level 1–21 end-to-end playthroughs and source-parity acceptance. Level data/runtime modules and regression tests exist, but that is not equivalent to verified gameplay acceptance.
 - Source-parity tuning of the 15 regular enemy AI implementations and the seven campaign guardian attack/phase/vulnerability implementations.
 - Level 2's optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
@@ -262,9 +262,9 @@ The Pygame implementation uses authored stop positions for movable objects and s
 
 ### Progress saves
 
-Campaign completion, best score/completion counts, profile name, selected character, difficulty, accessibility/co-op options, completed Echo guardians and the Convergence completion flag are automatically saved to a versioned JSON file. The desktop save path is `%APPDATA%\\orca-adventure\\progress.json` on Windows, `~/Library/Application Support/orca-adventure/progress.json` on macOS, or `$XDG_DATA_HOME/orca-adventure/progress.json` (default `~/.local/share/orca-adventure/progress.json`) on Linux. Set `ORCA_ADVENTURE_SAVE` to override the path.
+Campaign completion, best score/completion counts, profile name, selected character, difficulty, accessibility/co-op options, completed Echo guardians, the Convergence completion flag and the last interrupted stage are automatically saved to a versioned JSON file. The desktop save path is `%APPDATA%\\orca-adventure\\progress.json` on Windows, `~/Library/Application Support/orca-adventure/progress.json` on macOS, or `$XDG_DATA_HOME/orca-adventure/progress.json` (default `~/.local/share/orca-adventure/progress.json`) on Linux. Set `ORCA_ADVENTURE_SAVE` to override the path.
 
-The loader validates the complete document before applying it, migrates the initial unversioned Pygame document shape, rejects unknown versions and malformed values, and writes through a temporary file followed by atomic replacement. An invalid existing file is left untouched rather than silently overwritten. These are progression/profile saves only: active player position, puzzle device state, enemies, projectiles and mid-level resume are not serialized. Pygbag/browser local-storage persistence and manual in-game import/export are not implemented yet.
+The loader validates the complete document before applying it, migrates unversioned and v1 Pygame saves, rejects unknown versions and malformed values, and writes through a temporary file followed by atomic replacement. An invalid existing file is left untouched rather than silently overwritten. On the title screen, press **R** to restart the last interrupted campaign or Echo stage from its authored beginning. This is stage-level continuation, not a full mid-level snapshot: player position, puzzle device state, enemies, projectiles and in-stage checkpoint progress are not serialized. Pygbag/browser local-storage persistence and manual in-game import/export are not implemented yet.
 \n## Run tests
 
 From this directory:
