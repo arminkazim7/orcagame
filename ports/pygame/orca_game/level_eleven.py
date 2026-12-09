@@ -91,6 +91,7 @@ class LevelElevenPuzzle:
         self.school_x, self.school_y = self.school_recovery
         self.school_lure_satisfied = False
         self.anchor_held: GardenAnchor | None = None
+        self.anchor_owner: Player | None = None
 
     @property
     def completed(self) -> bool:
@@ -254,6 +255,8 @@ class LevelElevenPuzzle:
 
     def update_anchor(self, player: Player, held: bool) -> bool:
         if self.anchor_held is not None:
+            if self.anchor_owner is not player:
+                return False
             anchor = self.anchor_held
             if held:
                 player.x = anchor.x - player.width / 2
@@ -270,6 +273,7 @@ class LevelElevenPuzzle:
             player.vy = vy / magnitude * anchor.launch_speed
             player.kelp_anchor_launch_impulse = True
             self.anchor_held = None
+            self.anchor_owner = None
             self.last_hint = "Released from the spore anchor."
             return True
         if not held:
@@ -278,6 +282,7 @@ class LevelElevenPuzzle:
         if math.hypot(player.center_x - anchor.x, player.center_y - anchor.y) > anchor.radius:
             return False
         self.anchor_held = anchor
+        self.anchor_owner = player
         player.kelp_anchor_id = anchor.id
         player.x = anchor.x - player.width / 2
         player.y = anchor.y - player.height / 2
@@ -288,7 +293,7 @@ class LevelElevenPuzzle:
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if self.anchor_held is not None or player.kelp_anchor_launch_impulse or self.states["crosswind-fan"] != 1:
+        if (self.anchor_held is not None and self.anchor_owner is player) or player.kelp_anchor_launch_impulse or self.states["crosswind-fan"] != 1:
             return
         current = GARDEN_CURRENT
         if player.x < current.x + current.width and player.x + player.width > current.x and player.y < current.y + current.height and player.y + player.height > current.y:
@@ -296,7 +301,7 @@ class LevelElevenPuzzle:
             player.current_flow_y = current.vy
 
     def update_environment(self, player: Player, dt: float) -> None:
-        if self.anchor_held is not None:
+        if self.anchor_held is not None and self.anchor_owner is player:
             return
         if player.current_flow_x or player.current_flow_y:
             player.vx = max(-300.0, min(300.0, player.vx + player.current_flow_x * dt))
