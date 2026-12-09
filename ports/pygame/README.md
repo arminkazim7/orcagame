@@ -112,7 +112,7 @@ Enable **Local co-op (two players)** in Options before starting a stage. Both di
 | Player 1 | W/A/S/D | F or X | E | Q |
 | Player 2 | Arrow keys | Right Ctrl | Right Shift | Right Alt |
 
-Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. In Level 2, Player 2 can also whistle with **1** and emit a harmony pulse with **2** for the optional duet cache. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Regular enemies now target the nearest active diver, and their contact and projectile hits can affect either player. Remaining co-op gaps include Player 2 touch input, full boss targeting, special-mechanic ownership and Norn's Shade.
+Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. In Level 2, Player 2 can also whistle with **1** and emit a harmony pulse with **2** for the optional duet cache. In Level 19, Player 2 records and replays an independent Norn's Shade using **Keypad 1** and **Keypad 2**. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Regular enemies target the nearest active diver, and their contact and projectile hits can affect either player. Remaining co-op gaps include Player 2 touch input, full boss targeting and special-mechanic parity outside the Level 19 shade route.
 
 ## Requirements
 
@@ -147,8 +147,10 @@ Controls:
 | Interact with puzzle devices | E |
 | Pulse sonar / expose guardian weak point | Q |
 | Fire seedshots | F or X |
-| Record / stop Norn's Shade (Level 19) | R |
-| Replay Norn's Shade (Level 19) | T |
+| Record / stop Norn's Shade (Level 19, Player 1) | R |
+| Replay Norn's Shade (Level 19, Player 1) | T |
+| Record / stop Norn's Shade (Level 19, Player 2) | Keypad 1 |
+| Replay Norn's Shade (Level 19, Player 2) | Keypad 2 |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
 | Pause / resume | P or Esc |
 | Open options during play | O |
