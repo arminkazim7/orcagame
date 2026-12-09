@@ -185,6 +185,8 @@ class LevelTenPuzzle:
 
     def update_anchor(self,player:Player,held:bool)->bool:
         if self.anchor_held is not None:
+            if self.anchor_owner is not player:
+                return False
             anchor=self.anchor_held
             if held:
                 player.x=anchor.x-player.width/2; player.y=anchor.y-player.height/2
@@ -205,12 +207,12 @@ class LevelTenPuzzle:
             player.vx=max(-320.0,min(320.0,flow_x/magnitude*anchor.launch_speed))
             player.vy=max(-320.0,min(320.0,flow_y/magnitude*anchor.launch_speed))
             player.kelp_anchor_launch_impulse=True
-            self.anchor_held=None; self.last_hint="Released from the root anchor."
+            self.anchor_held=None; self.anchor_owner=None; self.last_hint="Released from the root anchor."
             return True
         if not held:return False
         anchor=min(LEVEL_TEN_ANCHORS,key=lambda a:math.hypot(player.center_x-a.x,player.center_y-a.y))
         if math.hypot(player.center_x-anchor.x,player.center_y-anchor.y)>anchor.radius:return False
-        self.anchor_held=anchor; player.kelp_anchor_id=anchor.id
+        self.anchor_held=anchor; self.anchor_owner=player; player.kelp_anchor_id=anchor.id
         player.x=anchor.x-player.width/2; player.y=anchor.y-player.height/2
         player.vx=player.vy=0.0
         self.last_hint="Holding the root anchor. Release E to launch along its current."
