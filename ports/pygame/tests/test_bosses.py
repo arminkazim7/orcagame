@@ -222,7 +222,10 @@ def test_kelp_guardian_minion_side_uses_injected_source_rng():
     )
 
     assert boss.minions_spawned == 1
-    assert spawned == [("walker", pytest.approx(boss.x - 60), pytest.approx(boss.y - 24))]
+    assert len(spawned) == 1
+    assert spawned[0][0] == "walker"
+    assert spawned[0][1] == pytest.approx(boss.x - 60)
+    assert spawned[0][2] == pytest.approx(boss.y - 24)
     assert not system.projectiles
 
 
