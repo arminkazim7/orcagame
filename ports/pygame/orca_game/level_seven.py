@@ -170,7 +170,8 @@ class LevelSevenPuzzle:
                     "remaining": duration_ms * max(0.35, intensity) / 1000.0,
                 }
                 self.echo_traces.append(trace)
-                if len(echoes) < self.max_echoes_per_pulse:
+                if (left <= target[0] <= left + width and top <= target[1] <= top + height
+                        and len(echoes) < self.max_echoes_per_pulse):
                     echoes.append({
                         "surface_id": surface_id, "material": material,
                         "signature": signature, "intensity": intensity,
@@ -221,7 +222,7 @@ class LevelSevenPuzzle:
     def _attenuation(self, origin: tuple[float, float], target: tuple[float, float], target_id: str) -> float:
         transmission = 1.0
         for surface_id, x, y, w, h, material in ECHO_SURFACES:
-            if surface_id == target_id or material == "absorbing":
+            if surface_id == target_id:
                 continue
             if self._segment_intersects_rect(origin, target, (x, y, w, h)):
                 transmission *= 1.0 - self.material_profiles[material][2]
