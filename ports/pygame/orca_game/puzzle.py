@@ -167,6 +167,7 @@ class LevelOnePuzzle:
 
 # Coral Coast — Dive 2 (Anemone Gardens)
 LEVEL_TWO_SEQUENCE = ("blue-anemone", "crosscurrent-anemone", "hollow-anemone")
+PEARL_SHELL_SPEC = ObjectSpec("garden-shell-weight", 76, 54, (2820, 3130, 385, 465), ((2870, 430), (2970, 430), (3070, 430)), snap_radius=36)
 REQUIRED_LEVEL_TWO = (
     "blue-anemone", "crosscurrent-anemone", "hollow-anemone",
     "garden-lantern", "garden-shell-weight", "shell-plate",
@@ -217,6 +218,8 @@ class LevelTwoPuzzle:
         self.call_waves: list[tuple[float, float, str, int, float]] = []
         self.harmony_fallback_revealed = False
         self.harmony_cache_revealed = False
+        self.objects = MovableObjectSet((PEARL_SHELL_SPEC,))
+        self.object_positions = self.objects.positions
 
     @property
     def devices(self) -> tuple[PuzzleDevice, ...]:
@@ -308,6 +311,16 @@ class LevelTwoPuzzle:
             self.harmony_cache_revealed = True
             self.last_hint = "The solo harmony release opens the hidden cache."
 
+        # The pearl shell is a continuous swimmer-pushed body; its plate state
+        # is derived from its live position rather than an interaction counter.
+        self.objects.positions = self.object_positions
+        stops = self.objects.step(dt, (player, partner), {})
+        shell_state = stops["garden-shell-weight"]
+        self.states["garden-shell-weight"] = max(0, shell_state)
+        self.states["shell-plate"] = inside_plate(
+            self.object_positions["garden-shell-weight"], (3070, 430, 110, 64)
+        )
+
     def emit_call(self, player: Player, call: str, actor_index: int = 0) -> bool:
         if call not in ("whistle", "pulse") or self.call_cooldowns.get(actor_index, 0) > 0:
             return False
@@ -328,8 +341,8 @@ class LevelTwoPuzzle:
         return True
 
     def _shell_device(self) -> PuzzleDevice:
-        x, y = self.shell_stops[self.shell_position]
-        return PuzzleDevice("garden-shell-weight", x, y, "Push the pearl shell onto the reef plate")
+        position = self.object_positions["garden-shell-weight"]
+        return PuzzleDevice("garden-shell-weight", position["x"], position["y"], "Swim into the pearl shell to push it onto the reef plate")
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
         candidates = [
@@ -365,13 +378,8 @@ class LevelTwoPuzzle:
         if device.id == "garden-shell-weight":
             if not self.states["crosscurrent-anemone"]:
                 self.last_hint = "Wake the crosscurrent anemone before pushing the pearl shell."
-                return self.last_hint
-            self.states["garden-shell-weight"] = min(2, self.shell_position + 1)
-            if self.shell_position == 2:
-                self.states["shell-plate"] = True
-                self.last_hint = "Pearl shell seated. The pressure plate is active."
             else:
-                self.last_hint = f"Pearl shell moved to stop {self.shell_position + 1}/2."
+                self.last_hint = "Swim into the pearl shell to push it continuously onto the reef pressure plate."
             return self.last_hint
         if device.id in LEVEL_TWO_SEQUENCE:
             expected = LEVEL_TWO_SEQUENCE[self.sequence_index] if self.sequence_index < len(LEVEL_TWO_SEQUENCE) else None
