@@ -9,7 +9,9 @@ from orca_game.tide_trials import (
     generate_tide_trial_from_share_code,
     TideTrialPuzzle,
     solve_tide_trial,
+    replay_tide_trial_solution,
     validate_tide_trial,
+    validate_tide_trial_layout,
 )
 
 
@@ -90,22 +92,24 @@ def test_generated_trials_are_solver_valid_and_runtime_executable_for_many_seeds
         trial = generate_tide_trial(tier, seed=seed)
         assert validate_tide_trial(trial) == (True, "")
         puzzle = TideTrialPuzzle(trial, 1000)
-        by_id = {device.id: device for device in puzzle.devices}
-        for action in solve_tide_trial(trial):
-            device = by_id[action]
-            puzzle.interact(diver_at(device.x, device.y))
-        assert puzzle.completed, (tier, seed, puzzle.states)
+        actions = solve_tide_trial(trial)
+        replay = replay_tide_trial_solution(trial, actions)
+        assert replay["solved"], (tier, seed, replay["states"])
+        assert trial["solution"]["verified"] is True
+        assert trial["solution"]["replayed"] is True
+        assert trial["solution"]["length"] == len(actions)
+        assert len(actions) in ((2, 5) if tier == "easy" else (3, 7) if tier == "medium" else (3, 9))
 
 
 def test_solver_validation_rejects_duplicate_ids_nonfinite_coordinates_and_unknown_realms():
     trial = generate_tide_trial("easy", seed=17)
 
-    duplicate = {**trial, "devices": [dict(item) for item in trial["devices"]]}
-    duplicate["devices"][1]["id"] = duplicate["devices"][0]["id"]
+    duplicate = {**trial, "puzzle": {**trial["puzzle"], "devices": [dict(item) for item in trial["puzzle"]["devices"]]}}
+    duplicate["puzzle"]["devices"][1]["id"] = duplicate["puzzle"]["devices"][0]["id"]
     assert validate_tide_trial(duplicate)[0] is False
 
-    nonfinite = {**trial, "devices": [dict(item) for item in trial["devices"]]}
-    nonfinite["devices"][0]["x"] = float("nan")
+    nonfinite = {**trial, "puzzle": {**trial["puzzle"], "devices": [dict(item) for item in trial["puzzle"]["devices"]]}}
+    nonfinite["puzzle"]["devices"][0]["x"] = float("nan")
     assert validate_tide_trial(nonfinite)[0] is False
 
     unknown_realm = {**trial, "realm": {"id": "unknown"}}
@@ -113,3 +117,34 @@ def test_solver_validation_rejects_duplicate_ids_nonfinite_coordinates_and_unkno
 
     with pytest.raises(ValueError, match="Invalid Tide Trial"):
         solve_tide_trial(duplicate)
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_generated_trial_contains_source_shaped_template_layout_and_proof(tier):
+    trial = generate_tide_trial(tier, trial_date="2026-12-09")
+    assert trial["layout"]["width"] == 960
+    assert trial["layout"]["height"] == 840
+    assert trial["puzzle"]["id"] == trial["template_id"]
+    assert trial["solution"]["verified"] and trial["solution"]["replayed"]
+    assert validate_tide_trial_layout(trial["puzzle"], trial["layout"]) == (True, [])
+
+
+def test_layout_validator_rejects_overlaps_unsafe_spawn_and_invalid_prerequisite():
+    trial = generate_tide_trial("easy", seed=29)
+    overlap_layout = {**trial["layout"], "hazards": [{"x": 290, "y": 330, "w": 80, "h": 40}]}
+    assert validate_tide_trial_layout(trial["puzzle"], overlap_layout)[0] is False
+
+    invalid_puzzle = {**trial["puzzle"], "devices": [dict(item) for item in trial["puzzle"]["devices"]]}
+    invalid_puzzle["devices"][1]["requiresDevices"] = [{"deviceId": "missing-device", "value": True}]
+    assert validate_tide_trial_layout(invalid_puzzle, trial["layout"])[0] is False
+
+    unsafe_layout = {**trial["layout"], "start": {"x": -10, "y": 420}}
+    assert validate_tide_trial_layout(trial["puzzle"], unsafe_layout)[0] is False
+
+
+def test_solver_is_bounded_and_replay_rejects_incomplete_hard_plan():
+    trial = generate_tide_trial("hard", seed=31)
+    with pytest.raises(ValueError, match="bounded search"):
+        solve_tide_trial(trial, max_states=1)
+    replay = replay_tide_trial_solution(trial, [{"type": "interact", "deviceId": "echo-gate"}])
+    assert replay["solved"] is False
