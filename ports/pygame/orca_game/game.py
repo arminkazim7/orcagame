@@ -263,7 +263,9 @@ class Game:
                 self._set_message(self.puzzle.last_hint)
         elif self.world.number == 5:
             self.puzzle.update(dt, self.player, self.partner)
-        elif self.world.number in (16, 17):
+        elif self.world.number == 16:
+            self.puzzle.update(dt, self.player, self.partner)
+        elif self.world.number == 17:
             self.puzzle.update(dt, self.player)
             if getattr(self.puzzle, "thermal_warning", ""):
                 self._set_message(self.puzzle.thermal_warning, 2.4)
