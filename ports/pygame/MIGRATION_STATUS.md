@@ -59,7 +59,7 @@
 - [ ] Complete end-to-end playthroughs of Levels 1–21 and source-parity reviews across the campaign.
 - [ ] Source-parity tuning and verification of all 15 regular enemy movement/attack implementations.
 - [ ] Source-parity and end-to-end verification for all seven campaign guardian encounters.
-- [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
+- [x] Level 2 optional whistle-resonance crystal, whistle-led glowfish-school cooperation, creature-only pressure plate/cache and whistle/pulse harmony duet/cache with solo fallback. Regression coverage verifies resonance prerequisites/range, school call-follow and plate latch/cache reveal, different-player duet calls, solo fallback and optional-route independence.
 - [ ] Full continuous physics for magnetic/pushable objects and drifting floes, and collision-aware pressure-core physics.
 - [ ] Level 15 thermal-control activation/damage model and boss-station safe-state timing. Level 18 powered domes remain unavailable because the source level has no corresponding puzzle-device states.
 - [ ] Level 7 acoustic-memory synthesized replay audio and co-op pulse attribution; Level 19 Norn's Shade save/load and co-op ownership; Level 21 dawn/dusk duet-specific rune ownership and timing.
