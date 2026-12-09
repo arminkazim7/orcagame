@@ -326,3 +326,29 @@ def test_browser_progress_v4_key_migrates_to_v5_storage_key():
     assert loaded["version"] == SAVE_VERSION
     assert loaded["profile_palette"] == "classic"
     assert BROWSER_PROGRESS_KEY in storage.items
+
+
+
+def test_new_accessibility_settings_and_layout_are_valid_and_persisted():
+    data = default_save()
+    data["options"]["screen_reader"] = True
+    data["control_bindings"]["player1"]["left"] = "j"
+    data["touch_layout"]["left"] = [0.5, 0.5]
+    assert validate_save(data) == (True, [])
+    migrated = migrate_save(data)
+    assert migrated["options"]["screen_reader"] is True
+    assert migrated["control_bindings"]["player1"]["left"] == "j"
+    assert migrated["touch_layout"]["left"] == [0.5, 0.5]
+
+
+def test_legacy_v5_progress_migrates_with_default_accessibility_layouts():
+    legacy = default_save()
+    legacy["version"] = 5
+    legacy.pop("control_bindings")
+    legacy.pop("touch_layout")
+    legacy["options"].pop("screen_reader")
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["options"]["screen_reader"] is False
+    assert migrated["control_bindings"]["player1"]["left"] == "a"
+    assert migrated["touch_layout"]["left"] == [0.09, 0.88]

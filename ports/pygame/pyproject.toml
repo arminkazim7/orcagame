@@ -13,6 +13,7 @@ dependencies = ["pygame-ce>=2.5.8"]
 [project.optional-dependencies]
 test = ["pytest>=8.0"]
 web = ["pygbag"]
+accessibility = ["pyttsx3>=2.90"]
 
 [tool.setuptools]
 packages = ["orca_game", "orca_game.bonus"]
