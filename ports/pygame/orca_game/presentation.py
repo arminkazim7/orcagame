@@ -231,6 +231,8 @@ class Presentation:
                     self.mode = "worlds"
                 elif key == pygame.K_c:
                     self.mode = "character"
+                elif key == pygame.K_t:
+                    self.mode = "trials"
                 elif key == pygame.K_o:
                     self.options_return_mode = "title"
                     self.mode = "options"
@@ -266,11 +268,33 @@ class Presentation:
                     self.mode = "worlds"
                 elif key == pygame.K_ESCAPE:
                     self.mode = "worlds"
+            elif self.mode == "trials":
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.trial_index = (self.trial_index - 1) % len(TIDE_TRIALS)
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.trial_index = (self.trial_index + 1) % len(TIDE_TRIALS)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    trial_id, _, level, _, _ = TIDE_TRIALS[self.trial_index]
+                    return self.begin(level=level, trial=trial_id)
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
             elif self.mode == "character":
                 if key == pygame.K_LEFT:
                     self.character_index = (self.character_index - 1) % len(CHARACTERS)
                 elif key == pygame.K_RIGHT:
                     self.character_index = (self.character_index + 1) % len(CHARACTERS)
+                elif key == pygame.K_p:
+                    self.palette_index = (self.palette_index + 1) % len(PALETTES)
+                    self.profile_palette = PALETTES[self.palette_index]
+                elif key == pygame.K_t:
+                    self.title_index = (self.title_index + 1) % len(PROFILE_TITLES)
+                    self.profile_title = PROFILE_TITLES[self.title_index]
+                elif key == pygame.K_v:
+                    self.trail_index = (self.trail_index + 1) % len(TRAIL_STYLES)
+                    self.trail_style = TRAIL_STYLES[self.trail_index]
+                elif key == pygame.K_e:
+                    self.effect_index = (self.effect_index + 1) % len(VICTORY_EFFECTS)
+                    self.victory_effect = VICTORY_EFFECTS[self.effect_index]
                 elif key == pygame.K_n:
                     self.editing_name = not self.editing_name
                     (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
@@ -411,6 +435,16 @@ class Presentation:
                 self.mode = "worlds"
             else:
                 return self._start_selected_stage()
+        elif self.mode == "trials":
+            if y > 420:
+                self.mode = "title"
+            elif x < 300:
+                self.trial_index = (self.trial_index - 1) % len(TIDE_TRIALS)
+            elif x > 660:
+                self.trial_index = (self.trial_index + 1) % len(TIDE_TRIALS)
+            else:
+                trial_id, _, level, _, _ = TIDE_TRIALS[self.trial_index]
+                return self.begin(level=level, trial=trial_id)
         elif self.mode == "character":
             if y > 430:
                 self.character_index = (self.character_index + 1) % len(CHARACTERS)
