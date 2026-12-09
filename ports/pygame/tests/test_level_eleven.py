@@ -137,3 +137,32 @@ def test_level_eleven_runtime_and_f11_selection_are_connected():
         "The glowfish are too far away to hear your whistle.",
         "The glowfish answer your whistle and follow you.",
     )
+
+
+
+def test_player_two_owns_spore_anchor_without_player_one_releasing_it():
+    puzzle = LevelElevenPuzzle()
+    anchor = GARDEN_ANCHORS[0]
+    player_one = at(anchor.x + 300, anchor.y)
+    player_two = at(anchor.x, anchor.y)
+
+    assert puzzle.update_anchor(player_two, True)
+    assert puzzle.anchor_owner is player_two
+    assert puzzle.update_anchor(player_one, False) is False
+    assert puzzle.anchor_held == anchor
+    assert puzzle.update_anchor(player_two, True)
+    assert puzzle.update_anchor(player_two, False)
+    assert puzzle.anchor_held is None
+    assert puzzle.anchor_owner is None
+
+
+def test_local_coop_partner_can_lead_spore_sprite():
+    from orca_game.game import Game
+
+    game = Game(level_number=11, coop=True)
+    puzzle = game.puzzle
+    puzzle.companion_x, puzzle.companion_y = 2000.0, 400.0
+    game.player.x, game.player.y = 3500.0, 100.0
+    game.partner.x, game.partner.y = 1950.0, 400.0
+    game._step(1 / 60)
+    assert puzzle.companion_y > 390.0
