@@ -293,15 +293,19 @@ class LevelTwentyOnePuzzle:
         if x <= player.center_x <= x + width and y <= player.center_y <= y + height:
             player.current_flow_x = vx
 
-    def update_environment(self, player: Player, delta_time: float) -> None:
-        if not self.states["root-valve"]:
-            return
-        dt = max(0.0, min(float(delta_time), 0.1))
-        if self.states["ragnarok-gravity-anchor"] == 1:
+    def update_environment_state(self, delta_time: float) -> None:
+        """Advance shared World Root motion once per simulation step."""
+        if self.states["root-valve"] and self.states["ragnarok-gravity-anchor"] == 1:
+            dt = max(0.0, min(float(delta_time), 0.1))
             self.root_anchor_x = min(
                 ROOT_ANCHOR_TARGET_X,
                 self.root_anchor_x + ROOT_GRAVITY_FIELD[4] * dt,
             )
+
+    def update_environment(self, player: Player, delta_time: float) -> None:
+        if not self.states["root-valve"]:
+            return
+        dt = max(0.0, min(float(delta_time), 0.1))
         x, y, radius, strength = PLAYER_GRAVITY_FIELD
         distance = math.hypot(player.center_x - x, player.center_y - y)
         if distance < radius and distance > 1:
