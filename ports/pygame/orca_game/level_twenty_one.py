@@ -70,6 +70,7 @@ class LevelTwentyOnePuzzle:
         self.boss_window_ms = 0.0
         self.boss_cooldown_ms = 0.0
         self.duet_ready = False
+        self.solo_release_used = False
         self._refresh_derived()
 
     @property
@@ -93,7 +94,7 @@ class LevelTwentyOnePuzzle:
     def nearest(self, player: Player) -> PuzzleDevice | None:
         excluded = {
             "root-anchor", "root-cradle", "sanctum-prism",
-            "sanctum-duet-cache",
+            "sanctum-dawn-role", "sanctum-dusk-role",
         }
         best = None
         best_distance = self.interaction_radius
@@ -155,11 +156,12 @@ class LevelTwentyOnePuzzle:
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = f"Ragnarok wheel rotated to orientation {self.states[key]}."
         elif key == "sanctum-solo-switch":
+            self.solo_release_used = True
             self.revealed.add("sanctum-duet-cache")
             self.last_hint = "Solo release engaged. The optional sanctum cache is revealed."
         elif key == "sanctum-duet-cache":
-            if not self.duet_ready:
-                self.last_hint = "Hold the dawn rune as Diver 1 and the dusk rune as Diver 2 at the same time."
+            if not (self.duet_ready or self.solo_release_used):
+                self.last_hint = "Hold the dawn rune as Diver 1 and the dusk rune as Diver 2 at the same time, or use the solo release."
                 return self.last_hint
             self.states["sanctum-duet-cache"] = True
             self.last_hint = "Dawn and dusk harmonize. The sanctum duet cache opens!"
