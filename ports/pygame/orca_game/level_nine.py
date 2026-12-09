@@ -6,7 +6,11 @@ from dataclasses import dataclass
 import math
 
 from .models import Player
+from .movable_objects import MovableObjectSet, ObjectSpec
 from .puzzle import PuzzleDevice
+
+
+CRYSTAL_SPEC = ObjectSpec("rift-resonant-crystal", 46, 42, (1740, 1990, 320, 470), ((1800, 335), (1920, 455)), snap_radius=36)
 
 
 LEVEL_NINE_REQUIRED = (
@@ -63,10 +67,13 @@ class LevelNinePuzzle:
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.boss_window_seconds = 0.0
+        self.objects = MovableObjectSet((CRYSTAL_SPEC,))
+        self.object_positions = self.objects.positions
 
     @property
     def crystal_position(self) -> tuple[float, float]:
-        return self.crystal_stops[int(self.states["rift-resonant-crystal"])]
+        position = self.object_positions["rift-resonant-crystal"]
+        return position["x"], position["y"]
 
     @property
     def completed(self) -> bool:
@@ -101,18 +108,7 @@ class LevelNinePuzzle:
             return self.last_hint
 
         if device.id == "rift-resonant-crystal":
-            self.states[device.id] = 1
-            crystal_x, crystal_y = self.crystal_position
-            relay_distance = math.hypot(
-                crystal_x - self.current_anchor_position[0],
-                crystal_y - self.current_anchor_position[1],
-            )
-            if relay_distance <= self.relay_range:
-                self.states["current-anchor"] = True
-                self.revealed.add("current-anchor")
-                self.last_hint = "The resonant crystal settles below the sound wall. Its relay answers the hidden current anchor."
-            else:
-                self.last_hint = "The resonant crystal settles into its notch."
+            self.last_hint = "Swim into the resonant crystal to push it below the sound wall and complete the relay."
         else:
             self.states[device.id] = True
             self.last_hint = f"{device.label} activated."
@@ -161,5 +157,12 @@ class LevelNinePuzzle:
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
 
-    def update(self, delta_time: float) -> None:
+    def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - max(0.0, delta_time))
+        self.objects.positions = self.object_positions
+        stops = self.objects.step(delta_time, (player, partner), {})
+        crystal_state = stops["rift-resonant-crystal"]
+        self.states["rift-resonant-crystal"] = 1 if crystal_state == 1 else 0
+        if crystal_state == 1:
+            self.states["current-anchor"] = True
+            self.revealed.add("current-anchor")
