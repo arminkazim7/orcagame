@@ -495,6 +495,8 @@ class Presentation:
         overlay = pygame.Surface((width, height), pygame.SRCALPHA)
         overlay.fill((3, 17, 34, 214))
         screen.blit(overlay, (0, 0))
+        if self.mode == "victory" and not self.options["reduced_motion"]:
+            self._draw_victory_effect(screen)
         scale = 1.28 if self.options["large_text"] else 1.0
         title_font = pygame.font.Font(None, int(66 * scale))
         font = pygame.font.Font(None, int(34 * scale))
@@ -510,11 +512,12 @@ class Presentation:
 
         if self.mode == "title":
             centred("ORCA ADVENTURE", 92, title_font, accent)
-            centred("A journey through seven ocean realms", 170, font)
-            centred(f"Profile: {self.profile_name}  ·  {self.character.title()}", 245, small, muted)
-            centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
-            centred("C  ·  CHARACTER / PROFILE", 370, font)
-            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
+            centred("A journey through seven ocean realms", 160, font)
+            centred(f"Profile: {self.profile_name} · {self.character.title()} · {self.profile_title}", 230, small, muted)
+            centred("ENTER  ·  WORLD & STAGE SELECT", 295, font, accent)
+            centred("C  ·  CHARACTER / PROFILE", 345, font)
+            centred("T  ·  TIDE TRIALS", 395, font, accent)
+            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 445, small)
             if self.resume_available:
                 centred("R  ·  RESUME LAST RUN", 445, small, accent)
             centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
@@ -565,12 +568,25 @@ class Presentation:
             centred("← / →  CHANGE STAGE     ENTER  PLAY", 385, small, accent)
             centred("TAB  ·  CAMPAIGN / ECHO     ESC  ·  BACK", 435, small)
         elif self.mode == "character":
-            centred("CHARACTER & PROFILE", 70, title_font, accent)
-            centred(self.character.upper(), 185, title_font)
-            centred("← / →  CHANGE CHARACTER", 255, font)
-            centred(f"Profile name: {self.profile_name}", 325, font, muted)
-            centred("N  ·  EDIT NAME     TYPE TO ENTER A NAME", 375, small)
-            centred("ENTER  ·  SAVE PROFILE", 430, small, accent)
+            centred("CHARACTER & PROFILE", 48, title_font, accent)
+            centred(self.character.upper(), 118, title_font)
+            centred("← / →  CHARACTER", 170, small)
+            centred(f"P  Palette: {self.profile_palette.title()}    T  Title: {self.profile_title}", 220, font, muted)
+            centred(f"V  Trail: {self.trail_style.title()}    E  Victory: {self.victory_effect.title()}", 270, font, muted)
+            centred(f"Profile name: {self.profile_name}", 330, font)
+            centred("N  ·  EDIT NAME     TYPE TO ENTER A NAME", 380, small)
+            centred("ENTER  ·  SAVE PROFILE", 435, small, accent)
+        elif self.mode == "trials":
+            trial_id, name, level, target, realm = TIDE_TRIALS[self.trial_index]
+            centred("TIDE TRIALS", 72, title_font, accent)
+            centred(name.upper(), 185, title_font)
+            centred(f"{realm} · Stage {level}", 250, font, muted)
+            centred(f"Target time: {target:.0f} seconds", 300, font)
+            record = self.trial_records.get(trial_id)
+            best = f"Personal best: {record['best_time_ms'] / 1000:.2f}s" if record else "No recorded finish yet"
+            centred(best, 345, small, muted)
+            centred("← / →  SELECT TRIAL     ENTER  START", 405, small, accent)
+            centred("ESC  ·  BACK", 445, small)
         elif self.mode == "options":
             centred("ACCESSIBILITY & OPTIONS", 45, title_font, accent)
             for index, (name, label) in enumerate(self.option_names):
@@ -598,10 +614,39 @@ class Presentation:
                 stage_name = ("The Convergence — Heart of All Realms" if game.is_convergence else f"Echo {game.bonus_stage}" if game.is_bonus else f"{game.world.world_name} · Stage {game.world.number}")
                 centred(stage_name, 210, font)
                 centred(f"Score  {game.score}     Badges  {len(game.badges)}", 270, font, muted)
+                if getattr(game, "trial_id", None):
+                    trial = next(item for item in TIDE_TRIALS if item[0] == game.trial_id)
+                    record = self.trial_records.get(game.trial_id, {})
+                    result = "TARGET MET" if game.elapsed_seconds <= trial[3] else "FINISHED"
+                    centred(f"TIDE TRIAL · {game.elapsed_seconds:.2f}s · {result}", 310, font, accent)
+                    if record:
+                        centred(f"Personal best · {record['best_time_ms'] / 1000:.2f}s", 335, small, muted)
             centred("ENTER  ·  NEXT STAGE / REALM SELECT", 345, font, accent)
             centred("M  ·  MAIN MENU", 405, small)
         if self.options["touch_controls"] and self.mode != "playing":
             centred("Touch controls can be enabled in options", height - 34, small, muted)
+
+    def _draw_victory_effect(self, screen: pygame.Surface) -> None:
+        """Draw a small, deterministic celebration; reduced-motion users skip it."""
+        width, height = screen.get_size()
+        phase = pygame.time.get_ticks() / 1000.0
+        palettes = {
+            "aurora": ((90, 245, 220), (150, 170, 255), (255, 220, 150)),
+            "burst": ((255, 205, 105), (255, 125, 155), (225, 245, 255)),
+            "bubbles": ((125, 220, 255), (180, 245, 230), (235, 220, 255)),
+        }
+        colours = palettes.get(self.victory_effect, palettes["aurora"])
+        for index in range(28):
+            angle = index * 2.399963 + phase * 0.4
+            radius = 70 + (index % 7) * 25
+            x = round(width / 2 + math.cos(angle) * radius)
+            y = round(height / 2 + math.sin(angle) * radius * 0.58)
+            size = 2 + index % 4
+            colour = colours[index % len(colours)]
+            if self.victory_effect == "bubbles":
+                pygame.draw.circle(screen, colour, (x, y), size + 2, width=1)
+            else:
+                pygame.draw.circle(screen, colour, (x, y), size)
 
     def draw_touch_controls(self, screen: pygame.Surface) -> None:
         width, height = screen.get_size()
