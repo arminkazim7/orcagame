@@ -25,7 +25,7 @@ VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 TIDE_TRIALS = (
     ("tidal-sprint", "Tidal Sprint", 7, 150.0, "Echo Caverns"),
     ("sonar-relay", "Sonar Relay", 14, 180.0, "Drifting Ice Fields"),
-    ("guardian-gauntlet", "Guardian Gauntlet", 19, 210.0, "Rune Fjords"),
+    ("guardian-gauntlet", "Rune Relay", 19, 210.0, "Rune Fjords"),
 )
 
 
