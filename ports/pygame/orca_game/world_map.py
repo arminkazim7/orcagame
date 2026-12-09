@@ -11,7 +11,7 @@ WORLDS = (
     ("Hadal Depths", 16, 18, (107, 232, 223), (18, 63, 96), "✧"),
     ("Nordic Realms", 19, 21, (227, 211, 162), (98, 83, 62), "ᚱ"),
 )
-MAP_RECT = (0.08, 0.19, 0.84, 0.66)
+MAP_RECT = (0.08, 0.19, 0.84, 0.60)
 
 
 def unlocked_campaign_levels(completed: set[int] | list[int] | tuple[int, ...]) -> list[int]:
