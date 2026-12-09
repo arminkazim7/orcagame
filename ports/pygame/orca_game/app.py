@@ -67,7 +67,8 @@ async def main() -> None:
     presentation.restore_progress(save_store.load())
     narrator = Narrator(presentation.options["screen_reader"])
     last_announcement = ""
-    if presentation.options["screen_reader"] and not narrator.available:
+    narrator_failure_reported = bool(presentation.options["screen_reader"] and not narrator.available)
+    if narrator_failure_reported:
         presentation.save_notice = (
             "Browser speech is unavailable in this browser."
             if is_browser()
@@ -315,6 +316,13 @@ async def main() -> None:
             screen.fill((5, 37, 67))
         presentation.draw(screen, game)
         narrator.set_enabled(presentation.options["screen_reader"])
+        if presentation.options["screen_reader"] and not narrator.available and not narrator_failure_reported:
+            presentation.save_notice = (
+                "Browser speech is unavailable in this browser."
+                if is_browser()
+                else "Screen-reader output unavailable. Install the optional accessibility extra."
+            )
+            narrator_failure_reported = True
         if presentation.options["screen_reader"] and narrator.available:
             announcement = presentation.narration_text(game)
             if announcement != last_announcement:
