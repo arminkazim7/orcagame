@@ -383,8 +383,8 @@ class Presentation:
                     self.echo_mode = not self.echo_mode
                     self.stage_index = 0
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
-                    self.stage_index = 0
-                    self.mode = "stages"
+                    # The graphical atlas is the campaign stage selector.
+                    self.mode = "atlas"
                 elif key == pygame.K_c:
                     self.mode = "character"
                 elif key == pygame.K_o:
@@ -614,7 +614,8 @@ class Presentation:
             elif x > 660:
                 self.world_index = (self.world_index + 1) % len(WORLDS)
             else:
-                self.mode = "stages"
+                # Keep mouse and keyboard navigation on the same atlas flow.
+                self.mode = "atlas"
         elif self.mode == "stages":
             if y >= 420:
                 self.echo_mode = not self.echo_mode
