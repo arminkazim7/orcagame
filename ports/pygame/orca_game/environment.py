@@ -1,0 +1,302 @@
+"""Reusable environmental simulation shared by campaign levels.
+
+The systems are data-driven: level code supplies zones, safe pockets, domes and
+light networks; this module owns bounded simulation and per-diver state.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from .light_beams import trace_light_network
+from .models import Player
+
+
+@dataclass(frozen=True, slots=True)
+class BreathPocket:
+    id: str
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+@dataclass(slots=True)
+class BreathState:
+    air: float
+    grace_remaining: float
+    damage_remaining: float
+    warning_shown: bool = False
+
+
+class BreathSystem:
+    """Independent air budgets for any number of divers in an authored zone."""
+
+    def __init__(
+        self,
+        *,
+        zone: tuple[float, float, float, float],
+        pockets: Sequence[BreathPocket],
+        max_air: float = 100.0,
+        drain_per_second: float = 4.0,
+        refill_per_second: float = 40.0,
+        warning_at: float = 30.0,
+        grace_seconds: float = 5.0,
+        damage_interval_seconds: float = 2.5,
+    ) -> None:
+        numbers = (*zone, max_air, drain_per_second, refill_per_second, warning_at,
+                   grace_seconds, damage_interval_seconds)
+        if not all(type(value) in (int, float) and math.isfinite(value) for value in numbers):
+            raise ValueError("Breath system values must be finite numbers")
+        if zone[2] <= 0 or zone[3] <= 0 or max_air <= 0 or drain_per_second < 0:
+            raise ValueError("Breath zone and air capacity must be positive")
+        if refill_per_second < 0 or not 0 <= warning_at <= max_air:
+            raise ValueError("Invalid breath refill or warning threshold")
+        if grace_seconds < 0 or damage_interval_seconds <= 0:
+            raise ValueError("Invalid breath grace or damage interval")
+        self.zone = tuple(float(value) for value in zone)
+        self.pockets = tuple(pockets)
+        self.max_air = float(max_air)
+        self.drain_per_second = float(drain_per_second)
+        self.refill_per_second = float(refill_per_second)
+        self.warning_at = float(warning_at)
+        self.grace_seconds = float(grace_seconds)
+        self.damage_interval_seconds = float(damage_interval_seconds)
+        self.states: dict[int, BreathState] = {}
+
+    @staticmethod
+    def _overlaps(rect: tuple[float, float, float, float], player: Player) -> bool:
+        x, y, width, height = rect
+        return (player.x < x + width and player.x + player.width > x
+                and player.y < y + height and player.y + player.height > y)
+
+    def state_for(self, player_index: int) -> BreathState:
+        if type(player_index) is not int or player_index < 0:
+            raise ValueError("Player index must be a non-negative integer")
+        if player_index not in self.states:
+            self.states[player_index] = BreathState(
+                self.max_air, self.grace_seconds, self.damage_interval_seconds
+            )
+        return self.states[player_index]
+
+    def update(self, player: Player, delta_time: float, player_index: int = 0) -> dict[str, Any]:
+        dt = max(0.0, min(float(delta_time), 0.25))
+        state = self.state_for(player_index)
+        in_zone = self._overlaps(self.zone, player)
+        pocket = next((
+            item for item in self.pockets
+            if self._overlaps((item.x, item.y, item.width, item.height), player)
+        ), None) if in_zone else None
+        damage = False
+        if not in_zone:
+            state.air = self.max_air
+            state.grace_remaining = self.grace_seconds
+            state.damage_remaining = self.damage_interval_seconds
+            state.warning_shown = False
+        elif pocket is not None:
+            state.air = min(self.max_air, state.air + self.refill_per_second * dt)
+            state.grace_remaining = self.grace_seconds
+            state.damage_remaining = self.damage_interval_seconds
+            if state.air > self.warning_at:
+                state.warning_shown = False
+        else:
+            state.air = max(0.0, state.air - self.drain_per_second * dt)
+            if state.air > 0:
+                state.grace_remaining = self.grace_seconds
+                state.damage_remaining = self.damage_interval_seconds
+                if state.air > self.warning_at:
+                    state.warning_shown = False
+            elif state.grace_remaining > 0:
+                state.grace_remaining = max(0.0, state.grace_remaining - dt)
+            else:
+                state.damage_remaining -= dt
+                if state.damage_remaining <= 0:
+                    state.damage_remaining = self.damage_interval_seconds
+                    damage = True
+        warning = state.air <= self.warning_at
+        warning_started = warning and not state.warning_shown
+        if warning:
+            state.warning_shown = True
+        return {
+            "in_zone": in_zone, "pocket_id": pocket.id if pocket else None,
+            "air": state.air, "max_air": self.max_air, "warning": warning,
+            "warning_started": warning_started,
+            "grace_remaining": state.grace_remaining,
+            "damage_remaining": state.damage_remaining, "damage": damage,
+        }
+
+    def reset(self, player_index: int | None = None) -> None:
+        if player_index is None:
+            self.states.clear()
+        else:
+            self.states.pop(player_index, None)
+
+
+@dataclass(frozen=True, slots=True)
+class PressureDome:
+    id: str
+    x: float
+    y: float
+    width: float
+    height: float
+    device_id: str | None = None
+    device_value: bool | int | str | None = None
+
+
+class PressureDepthSystem:
+    """Reusable per-diver crush-depth exposure with conditional safe domes."""
+
+    def __init__(
+        self,
+        zone: tuple[float, float, float, float],
+        domes: Sequence[PressureDome],
+        *,
+        max_exposure: float = 100.0,
+        exposure_per_second: float = 16.0,
+        recovery_per_second: float = 32.0,
+        warning_at: float = 60.0,
+        grace_seconds: float = 5.0,
+        damage_interval_seconds: float = 2.5,
+    ) -> None:
+        self.zone = zone
+        self.domes = tuple(domes)
+        self.max_exposure = max_exposure
+        self.exposure_per_second = exposure_per_second
+        self.recovery_per_second = recovery_per_second
+        self.warning_at = warning_at
+        self.grace_seconds = grace_seconds
+        self.damage_interval_seconds = damage_interval_seconds
+        self.exposure = 0.0
+        self.grace_remaining = 0.0
+        self.damage_cooldown = 0.0
+        self.warning = False
+        self.dome_id: str | None = None
+
+    def reset(self) -> None:
+        self.exposure = self.grace_remaining = self.damage_cooldown = 0.0
+        self.warning = False
+        self.dome_id = None
+
+    @staticmethod
+    def _overlaps(rect: tuple[float, float, float, float], player: Player) -> bool:
+        x, y, width, height = rect
+        return (player.x < x + width and player.x + player.width > x
+                and player.y < y + height and player.y + player.height > y)
+
+    def update(self, player: Player, delta_time: float, puzzle_states: Mapping[str, Any]) -> dict[str, Any]:
+        dt = max(0.0, min(float(delta_time), 0.25))
+        in_zone = self._overlaps(self.zone, player)
+        dome = next((
+            item for item in self.domes
+            if self._overlaps((item.x, item.y, item.width, item.height), player)
+            and (item.device_id is None or puzzle_states.get(item.device_id) == item.device_value)
+        ), None) if in_zone else None
+        previous_exposure, previous_warning = self.exposure, self.warning
+        damage = False
+        if not in_zone or dome is not None:
+            self.exposure = max(0.0, self.exposure - self.recovery_per_second * dt)
+        else:
+            self.exposure = min(self.max_exposure, self.exposure + self.exposure_per_second * dt)
+            if self.exposure >= self.max_exposure:
+                if previous_exposure < self.max_exposure:
+                    self.grace_remaining = self.grace_seconds
+                    self.damage_cooldown = 0.0
+                elif self.grace_remaining > 0:
+                    self.grace_remaining = max(0.0, self.grace_remaining - dt)
+                    if self.grace_remaining == 0:
+                        self.damage_cooldown = self.damage_interval_seconds
+                        damage = True
+                else:
+                    self.damage_cooldown -= dt
+                    if self.damage_cooldown <= 0:
+                        self.damage_cooldown = self.damage_interval_seconds
+                        damage = True
+        if self.exposure < self.max_exposure:
+            self.grace_remaining = self.damage_cooldown = 0.0
+        self.warning = self.exposure >= self.warning_at
+        self.dome_id = dome.id if dome else None
+        return {
+            "in_zone": in_zone, "protected": dome is not None,
+            "dome_id": self.dome_id, "exposure": self.exposure,
+            "max_exposure": self.max_exposure, "warning": self.warning,
+            "warning_started": self.warning and not previous_warning,
+            "critical": self.exposure >= self.max_exposure,
+            "grace_remaining": self.grace_remaining, "damage": damage,
+            "recovering": self.exposure < previous_exposure,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class GlowSource:
+    id: str
+    x: float
+    y: float
+    radius: float = 150.0
+    colour: tuple[int, int, int] = (91, 220, 226)
+    intensity: float = 0.55
+
+
+class BioluminescenceSystem:
+    """Bounded local light emitters derived from authored world-space sources."""
+
+    def __init__(self, sources: Sequence[GlowSource] = ()) -> None:
+        self.sources = tuple(
+            item for item in sources
+            if isinstance(item, GlowSource)
+            and all(math.isfinite(value) for value in (item.x, item.y, item.radius, item.intensity))
+            and item.radius > 0 and 0 <= item.intensity <= 1
+            and len(item.colour) == 3 and all(type(channel) is int and 0 <= channel <= 255 for channel in item.colour)
+        )[:64]
+
+    @classmethod
+    def from_decorations(cls, decorations: Sequence[Any]) -> "BioluminescenceSystem":
+        palette = {
+            "crystal": ((111, 178, 255), 175.0),
+            "abyss-crystal": ((135, 125, 255), 205.0),
+            "angler": ((123, 236, 213), 190.0),
+            "angler-lantern": ((123, 236, 213), 210.0),
+            "rift-portal": ((173, 132, 255), 190.0),
+            "rift-spire": ((145, 130, 255), 150.0),
+            "kelp-glow": ((111, 231, 160), 165.0),
+            "glow-sponge": ((111, 220, 210), 170.0),
+        }
+        sources = []
+        for index, decoration in enumerate(decorations):
+            kind = getattr(decoration, "kind", "")
+            if kind not in palette:
+                continue
+            colour, radius = palette[kind]
+            sources.append(GlowSource(
+                f"decoration-{index}-{kind}", float(decoration.x),
+                float(decoration.y) - 24.0, radius, colour, 0.5
+            ))
+        return cls(sources)
+
+    def visible_sources(self, camera: Any, viewport_width: int, viewport_height: int) -> tuple[tuple[GlowSource, float, float], ...]:
+        visible = []
+        for source in self.sources:
+            x, y = camera.world_to_screen(source.x, source.y)
+            if -source.radius <= x <= viewport_width + source.radius and -source.radius <= y <= viewport_height + source.radius:
+                visible.append((source, x, y))
+        return tuple(visible)
+
+
+class LightPropagationSystem:
+    """Stateful facade for the shared bounded reflection/refraction ray tracer."""
+
+    def __init__(self, network: Mapping[str, Any] | None = None) -> None:
+        self.network = network
+        self.obstacles: tuple[Any, ...] = ()
+        self.result: dict[str, list[dict[str, Any]]] = {"segments": [], "receivers": []}
+
+    def configure(self, network: Mapping[str, Any] | None, obstacles: Sequence[Any] = ()) -> dict[str, list[dict[str, Any]]]:
+        self.network = network
+        self.obstacles = tuple(obstacles)
+        return self.update({})
+
+    def update(self, states: Mapping[str, Any], dynamic_obstacles: Sequence[Any] = ()) -> dict[str, list[dict[str, Any]]]:
+        obstacles = self.obstacles + tuple(dynamic_obstacles)
+        self.result = trace_light_network(self.network, states, obstacles)
+        return self.result
