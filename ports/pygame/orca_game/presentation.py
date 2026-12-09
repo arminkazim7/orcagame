@@ -31,6 +31,7 @@ class Presentation:
         self.convergence_complete = False
         self.completed_levels: set[int] = set()
         self.records: dict[str, dict[str, int]] = {}
+        self.active_run: dict[str, int | str] | None = None
         self.save_notice = ""
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
@@ -74,6 +75,7 @@ class Presentation:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
         game.profile_name = self.profile_name
         game.accessibility = dict(self.options)
+        self.active_run = {"kind": "echo", "stage": bonus} if bonus is not None else {"kind": "campaign", "stage": level or 1}
         self.mode = "playing"
         self._last_deaths = game.deaths
         return game
@@ -91,6 +93,7 @@ class Presentation:
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
             "records": {key: dict(value) for key, value in self.records.items()},
+            "active_run": dict(self.active_run) if self.active_run is not None else None,
         }
 
     def restore_progress(self, data: dict) -> None:
@@ -103,6 +106,7 @@ class Presentation:
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
         self.records = {key: dict(value) for key, value in data["records"].items()}
+        self.active_run = dict(data["active_run"]) if data.get("active_run") is not None else None
 
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
@@ -119,10 +123,20 @@ class Presentation:
                 record = self.records.setdefault(key, {"best_score": 0, "completions": 0})
                 record["best_score"] = max(record["best_score"], int(game.score))
                 record["completions"] += 1
+            self.active_run = None
             self.mode = "victory"
         elif game.deaths > self._last_deaths:
             self._last_deaths = game.deaths
             self.mode = "recovery"
+
+    def resume_interrupted_stage(self) -> Game | None:
+        """Restart the last interrupted stage from its authored beginning."""
+        if self.active_run is None:
+            return None
+        run = dict(self.active_run)
+        if run["kind"] == "echo":
+            return self.begin(bonus=int(run["stage"]))
+        return self.begin(level=int(run["stage"]))
 
     def _start_selected_stage(self) -> Game | None:
         if self.echo_mode:
@@ -165,7 +179,9 @@ class Presentation:
         if event.type == pygame.KEYDOWN:
             key = event.key
             if self.mode == "title":
-                if key in (pygame.K_RETURN, pygame.K_SPACE):
+                if key == pygame.K_r and self.active_run is not None:
+                    return self.resume_interrupted_stage()
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "worlds"
                 elif key == pygame.K_c:
                     self.mode = "character"
@@ -416,9 +432,10 @@ class Presentation:
             centred("ORCA ADVENTURE", 92, title_font, accent)
             centred("A journey through seven ocean realms", 170, font)
             centred(f"Profile: {self.profile_name}  ·  {self.character.title()}", 245, small, muted)
-            centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
-            centred("C  ·  CHARACTER / PROFILE", 370, font)
-            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
+            centred("R  ·  RESUME INTERRUPTED STAGE" if self.active_run else "NO INTERRUPTED STAGE TO RESUME", 295, font, accent if self.active_run else muted)
+            centred("ENTER  ·  WORLD & STAGE SELECT", 345, font, accent)
+            centred("C  ·  CHARACTER / PROFILE", 395, font)
+            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 440, font)
             centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
             if self.save_notice:
                 centred(self.save_notice[:72], 505, small, (255, 190, 130))
