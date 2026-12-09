@@ -304,10 +304,11 @@ async def main() -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
-    if game is not None and not game.level_complete and not getattr(game, "trial_id", None):
-        resume_store.save_if_changed(snapshot_game(game))
-    else:
-        resume_store.clear()
+    if game is not None:
+        if not game.level_complete and not getattr(game, "trial_id", None):
+            resume_store.save_if_changed(snapshot_game(game))
+        else:
+            resume_store.clear()
     save_store.save_if_changed(presentation.export_progress())
     audio.dispose()
     pygame.quit()
