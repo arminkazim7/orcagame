@@ -64,6 +64,19 @@ class Game:
             if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
                 raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
             self.world = create_campaign_level(level_number)
+        if self.is_tide_trial:
+            self.world = replace(
+                self.world,
+                width=1_800,
+                start=(80.0, GROUND_Y - 48.0),
+                exit_bounds=(1_660.0, GROUND_Y - 90.0, 70.0, 90.0),
+                platforms=(Platform(0, GROUND_Y, 1_800, 80, False, "tide-trial-floor"),),
+                hazards=(),
+                decorations=(),
+                enemy_spawn_points=(),
+                collectibles=(),
+                boss_id=None,
+            )
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
