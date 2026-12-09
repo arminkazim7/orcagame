@@ -71,12 +71,34 @@
 - [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, player-indexed dawn/dusk role plates with a live co-op output, solo-only fallback activation, persistent fallback switch and transient occupancy reset on resume, Frost Jötunn guardian and timed rune-heart weakness station.
 - [x] Echo 1–7 puzzle movement and routing: bonus objects use continuous swimmer push and attract/repel fields through the shared movable-object solver, with authored bounds, solid-platform collision and stop-based cradle-state detection. Echo light networks use bounded geometric ray tracing with orientation-dependent mirror reflection, receiver activation and platform occlusion; overlapping conditional currents combine as capped vector forces. The seven authored Echo courses and distinct empowered guardian rule engines remain subject to visual/gameplay and source-parity acceptance.
 
-## Not yet ported / acceptance pending
+## Not yet ported / partial parity gaps
+
+The checklist below separates genuinely missing source features from systems that already have a partial or substantial Pygame implementation. “Not ported” means the source behavior is not present in the Python runtime; “Partial” means a first slice exists but does not yet cover the reference scope. Do not remove an item merely because a related mechanic exists in one level.
+
+### Cross-cutting source features
+
+- [ ] **F-03 Sound radar — Partial.** Pygame supports normalized stereo panning for synthesized effects and positional event sources, plus sonar/material-return sounds. The complete JavaScript accessibility feature is not yet matched: add independent Sound Radar and Sonar Captions settings, concise direction/distance captions for sonar returns, and edge-clamped visual indicators for revealed off-screen devices. Persist both settings and provide visual/audio-equivalent feedback. Keep ordinary spatial panning; it is not a substitute for the full radar/caption feature.
+- [ ] **F-05 The Surface — Partial.** The reusable per-diver breath budget is implemented for the Arctic under-ice levels, and the port has bounded buoyancy/water interaction in selected encounters. The defining surface actions are not ported: a data-authored water surface and air-above-water region, momentum-based breach/ballistic crossing, spyhop with camera look-ahead, and ice-cover/air-hole traversal integrated with those actions. Implement these as opt-in per-level data so existing levels are unchanged; preserve per-diver breath, recovery, co-op and save behavior.
+- [ ] **F-06 Ecosystem puzzles — Partial.** Existing slices include whistle attraction of the glowfish school, creature-only pressure-plate/cache behavior, school lure/pathing and companion follow/wait/assist commands. The broader source roadmap is not complete in Pygame: generic data-authored creature attractors and repellers (including flee-from-light), predator/prey interactions such as eating smaller fish, bounded deterministic ecosystem updates, exclusion zones and safe recovery/snapshot behavior. Keep ecosystem behavior optional and ensure every mandatory objective remains solo-solvable.
+- [ ] **Source-vs-Python feature audit.** Review the active JavaScript runtime and authored data against the Pygame implementation by subsystem (player/physics, input, UI, audio, puzzle/environment, progression, persistence and encounters). Record any additional concrete behavioral differences here with a source file/feature reference before treating parity as complete.
+
+### Persistence and encounter continuity
+
+- [ ] **Import JavaScript live gameplay state.** The current importer handles JavaScript profile/progression data (SaveManager v1–v3), but deliberately does not convert the JavaScript `gameplayState` snapshot. Define and test a safe conversion for compatible active-level state if cross-runtime mid-level migration is required; otherwise keep this limitation explicit in player-facing migration documentation.
+- [ ] **Resume Echo guardian encounters without restarting AI.** Pygame persists Echo clears and Convergence completion, but Echo guardian AI and transient encounter objects are not included in resume snapshots. Add validated, bounded encounter snapshots (boss phase/health/timers, projectiles and deterministic RNG state) or explicitly retain restart-on-resume as a documented design difference. Do not claim exact mid-encounter parity until verified.
+
+### Acceptance and parity verification
 
 - [ ] Complete end-to-end playthroughs of Levels 1–21 and source-parity reviews across the campaign.
-- [ ] End-to-end playthrough and visual acceptance for all seven campaign guardian encounters.
-- [ ] Full source-vs-Python movement, combat and puzzle parity review.
+- [ ] Complete end-to-end playthrough and visual acceptance for all seven campaign guardian encounters.
+- [ ] Complete end-to-end playthrough and visual/gameplay acceptance for Echo 1–7 and The Convergence, including bonus guardian source-parity review.
+- [ ] Full source-vs-Python movement, combat, puzzle, audio, accessibility, UI, save/restore and progression parity review.
+- [ ] Run the committed pytest suite, desktop Pygame acceptance and Pygbag build/browser acceptance on the same commit; record exact commands and outcomes below.
 
+### Explicitly not a port defect
+
+- Online multiplayer is out of scope; the port targets local same-device co-op.
+- Level 18’s unpowered optional domes reflect the current JavaScript source data: the reference has no `PUZZLE_LEVELS[18]` device definitions for those conditional dome links. Do not invent puzzle devices in Pygame solely to make them activate.
 
 ## Verification record
 
