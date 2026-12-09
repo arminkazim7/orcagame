@@ -1,4 +1,4 @@
-| 9 || 10 || 11 || 12 || 13 || 4 || 5 || 6 || 7 |# Orca Adventure — Python/Pygame migration
+# Orca Adventure — Python/Pygame migration
 
 This is a separate Python implementation of Orca Adventure. The original JavaScript browser game remains intact and is still the reference implementation.
 
@@ -48,14 +48,14 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module drives Echo 1–7 objects and the Level 5 iron relic with swimmer push, attract/repel fields, solid blocking, bounds and cradle-stop detection. Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement. |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 4 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
-| 5 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
-| 6 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input, full boss targeting and broader special-mechanic parity remain missing; no online multiplayer |
-| 7 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
-| 8 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
-| 9 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
-| 10 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| 11 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
+| 3 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
+| 4 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
+| 5 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input, full boss targeting and broader special-mechanic parity remain missing; no online multiplayer |
+| 6 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
+| 7 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
+| 8 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
+| 9 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
+| 10 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
@@ -251,7 +251,7 @@ The seven Echo stages are separate bonus encounters. They unlock in the stage se
 - **Echo 6 — Pressure Cycle:** open both pressure valves, ride the timed surge to seat the core, tune the gravity anchor, set the relief wheel and release the seal. The Pressure Sovereign's armour opens after its dash-and-mine sequence.
 - **Echo 7 — Ragnarok Seal:** restore the three runes in order (sonar reveals the final rune), open the root current, seat the root anchor, align the mirror, charge the prism and reveal the aurora seal. The empowered Jötunn shows a rune sequence; strike the runes in order to expose its heart.
 
-The Pygame implementation uses authored stop positions for movable objects and simplified current/light routing; it does not yet reproduce every continuous magnetic, optical or environmental simulation from the JavaScript reference.
+The Echo routes now use continuous swimmer-pushed and gravity-field object movement, bounded geometric light tracing with mirror reflections and platform occlusion, and combined conditional currents. Other campaign object systems remain partly stop-based, and full source parity and visual/gameplay acceptance are still pending.
 
 ### Progress saves
 
