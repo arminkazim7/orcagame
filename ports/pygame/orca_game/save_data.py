@@ -97,7 +97,7 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
             errors.append("records may only exist for completed campaign levels.")
     trials = data.get("trial_records")
     if not isinstance(trials, dict) or any(
-        key not in {"tidal-sprint", "sonar-relay", "guardian-gauntlet"}
+        key not in {"tidal-sprint", "sonar-relay", "rune-relay"}
         or not isinstance(value, dict)
         or type(value.get("best_time_ms")) is not int
         or not 1 <= value["best_time_ms"] <= 3_600_000
