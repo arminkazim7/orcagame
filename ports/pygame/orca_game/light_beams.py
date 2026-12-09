@@ -18,6 +18,10 @@ def _value(item: Any, key: str, default: Any = None) -> Any:
     return getattr(item, key, default)
 
 
+def _finite_number(value: Any) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
+
+
 def _normalize(vector: Any) -> tuple[float, float] | None:
     if isinstance(vector, Mapping):
         x, y = vector.get("x"), vector.get("y")
@@ -38,12 +42,15 @@ def _ray_rectangle(
     direction: tuple[float, float],
     rectangle: Any,
 ) -> float | None:
-    x = float(_value(rectangle, "x", 0.0))
-    y = float(_value(rectangle, "y", 0.0))
-    width = float(_value(rectangle, "w", _value(rectangle, "width", 0.0)))
-    height = float(_value(rectangle, "h", _value(rectangle, "height", 0.0)))
-    if width <= 0 or height <= 0:
+    x_value = _value(rectangle, "x")
+    y_value = _value(rectangle, "y")
+    width_value = _value(rectangle, "w", _value(rectangle, "width", 0.0))
+    height_value = _value(rectangle, "h", _value(rectangle, "height", 0.0))
+    if (not all(_finite_number(value) for value in (x_value, y_value, width_value, height_value))
+            or width_value <= 0 or height_value <= 0):
         return None
+    x, y = float(x_value), float(y_value)
+    width, height = float(width_value), float(height_value)
     near, far = 0.0, math.inf
     for position, velocity, minimum, maximum in (
         (origin[0], direction[0], x, x + width),
@@ -69,10 +76,12 @@ def _ray_circle(
     direction: tuple[float, float],
     circle: Any,
 ) -> float | None:
-    cx, cy = float(_value(circle, "x", 0.0)), float(_value(circle, "y", 0.0))
-    radius = float(_value(circle, "radius", 24.0))
-    if not math.isfinite(radius) or radius <= 0:
+    x_value, y_value = _value(circle, "x"), _value(circle, "y")
+    radius_value = _value(circle, "radius", 24.0)
+    if (not all(_finite_number(value) for value in (x_value, y_value, radius_value))
+            or radius_value <= 0):
         return None
+    cx, cy, radius = float(x_value), float(y_value), float(radius_value)
     offset_x, offset_y = cx - origin[0], cy - origin[1]
     projection = offset_x * direction[0] + offset_y * direction[1]
     if projection <= _EPSILON:
@@ -95,7 +104,7 @@ def _valid_prism(prism: Any) -> bool:
     if not isinstance(_value(prism, "id"), str):
         return False
     for key in ("x", "y", "radius"):
-        number = _value(prism, key, 26.0 if key == "radius" else math.nan)
+        number = _value(prism, key, 22.0 if key == "radius" else math.nan)
         if type(number) not in (int, float) or not math.isfinite(number):
             return False
         if key == "radius" and number <= 0:
@@ -124,8 +133,16 @@ def trace_light_network(
     mirrors: list[dict[str, Any]] = []
     for definition in network.get("mirrors", ()):
         device_id = _value(definition, "deviceId", "")
+        x_value, y_value = _value(definition, "x"), _value(definition, "y")
+        radius_value = _value(definition, "radius", 26.0)
+        if (not isinstance(device_id, str)
+                or not all(_finite_number(value) for value in (x_value, y_value, radius_value))
+                or radius_value <= 0):
+            continue
         state = states.get(device_id, 0)
         normals = _value(definition, "normals", ())
+        if not isinstance(normals, (list, tuple)):
+            normals = ()
         normal = None
         if type(state) is int and 0 <= state < len(normals):
             normal = _normalize(normals[state])
@@ -133,24 +150,33 @@ def trace_light_network(
             "definition": definition,
             "device_id": device_id,
             "normal": normal,
-            "x": float(_value(definition, "x", 0.0)),
-            "y": float(_value(definition, "y", 0.0)),
-            "radius": float(_value(definition, "radius", 26.0)),
+            "x": float(x_value),
+            "y": float(y_value),
+            "radius": float(radius_value),
         })
 
-    prisms = list(network.get("prisms", ()))
-    receivers = [
-        {**dict(receiver), "active": False}
-        for receiver in network.get("receivers", ())
-        if isinstance(receiver, Mapping)
-    ]
+    prisms = list(network.get("prisms", ())) if isinstance(network.get("prisms", ()), (list, tuple)) else []
+    receivers = []
+    raw_receivers = network.get("receivers", ())
+    if isinstance(raw_receivers, (list, tuple)):
+        for receiver in raw_receivers:
+            if not isinstance(receiver, Mapping):
+                continue
+            x_value, y_value = receiver.get("x"), receiver.get("y")
+            radius_value = receiver.get("radius", 24.0)
+            if (not isinstance(receiver.get("id"), str)
+                    or not all(_finite_number(value) for value in (x_value, y_value, radius_value))
+                    or radius_value <= 0):
+                continue
+            receivers.append({**dict(receiver), "active": False})
     requested_segments = network.get("maxSegments", 64)
     max_segments = max(1, min(128, int(requested_segments))) if type(requested_segments) in (int, float) and math.isfinite(requested_segments) else 64
     requested_bounces = network.get("maxBounces", len(mirrors) + len(prisms) + 1)
     max_bounces = max(0, min(32, int(requested_bounces))) if type(requested_bounces) is int else len(mirrors) + len(prisms) + 1
 
     pending: list[dict[str, Any]] = []
-    for source in network.get("sources", ()):
+    raw_sources = network.get("sources", ())
+    for source in raw_sources if isinstance(raw_sources, (list, tuple)) else ():
         direction = _normalize(_value(source, "direction"))
         remaining = _value(source, "maxDistance", network.get("maxDistance", 5000.0))
         sx, sy = _value(source, "x"), _value(source, "y")
@@ -161,6 +187,11 @@ def trace_light_network(
         intensity = _value(source, "intensity", 1.0)
         intensity = max(0.0, min(1.0, float(intensity))) if type(intensity) in (int, float) and math.isfinite(intensity) else 1.0
         harmful = _value(source, "harmful", False) is True
+        raw_hazard_width = _value(source, "hazardWidth", 18.0)
+        hazard_width = (
+            max(6.0, min(48.0, float(raw_hazard_width)))
+            if _finite_number(raw_hazard_width) else 18.0
+        )
         pending.append({
             "origin": (float(sx), float(sy)),
             "direction": direction,
@@ -173,7 +204,7 @@ def trace_light_network(
             "source": _value(source, "id", "light"),
             "harmful": harmful,
             "hazard_id": _value(source, "id") if harmful else None,
-            "hazard_width": max(6.0, min(48.0, float(_value(source, "hazardWidth", 18.0)))),
+            "hazard_width": hazard_width,
         })
 
     segments: list[dict[str, Any]] = []
@@ -197,7 +228,7 @@ def trace_light_network(
                         or (abs(distance - nearest[0]) <= _EPSILON and kind == "prism")):
                     nearest = (distance, kind, item)
 
-            for obstacle in obstacles:
+            for obstacle in obstacles if isinstance(obstacles, (list, tuple)) else ():
                 if _value(obstacle, "blocksLight", _value(obstacle, "blocks_light", True)) is False:
                     continue
                 consider(_ray_rectangle(origin, direction, obstacle), "obstacle", obstacle)
