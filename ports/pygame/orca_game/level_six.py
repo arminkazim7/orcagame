@@ -194,8 +194,8 @@ class LevelSixPuzzle:
         self.objects.positions = self.object_positions
         stops = self.objects.step(
             dt, (player, partner),
-            {"colossus-attractor": 2 if self.states["colossus-repeller"] == 2 and self.states["colossus-core-cradle-west"] else (1 if self.states["colossus-attractor"] == 1 else 0)},
-            field_active=lambda field: bool(self.states["colossus-attractor"] == 1 and not self.states["colossus-core-cradle-west"]) or bool(self.states["colossus-repeller"] == 2 and self.states["colossus-core-cradle-west"]),
+            {"colossus-attractor": 2 if self.states["colossus-repeller"] == 2 and self.states["colossus-magnetic-core"] == 1 else (1 if self.states["colossus-attractor"] == 1 else 0)},
+            field_active=lambda field: bool(self.states["colossus-attractor"] == 1 and self.states["colossus-magnetic-core"] == 0) or bool(self.states["colossus-repeller"] == 2 and self.states["colossus-magnetic-core"] == 1),
         )
         core_position = self.object_positions["colossus-magnetic-core"]
         self.states["colossus-magnetic-core"] = stops["colossus-magnetic-core"] if stops["colossus-magnetic-core"] >= 0 else int(self.states["colossus-magnetic-core"])
