@@ -80,3 +80,21 @@ def test_save_write_is_atomic_and_creates_parent_directory(tmp_path):
     store.save(default_save())
     assert path.is_file()
     assert list(path.parent.glob("*.tmp")) == []
+
+def test_v1_save_migrates_without_an_interrupted_run():
+    legacy = default_save()
+    legacy["version"] = 1
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["active_run"] is None
+
+
+def test_active_run_descriptor_is_validated():
+    data = default_save()
+    data["active_run"] = {"kind": "echo", "stage": 8}
+    assert validate_save(data) == (True, [])
+
+    data["active_run"] = {"kind": "campaign", "stage": 22}
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("active_run" in error for error in errors)
