@@ -55,7 +55,7 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 | 7 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
 | 8 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
 | 9 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| 10 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
+| 10 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21 and Echo 1–7, source-parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
