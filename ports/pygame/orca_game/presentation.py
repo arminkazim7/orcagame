@@ -599,7 +599,12 @@ class Presentation:
                 self.selected_level = selected
                 return self.begin(level=selected)
             if y > pygame.display.get_window_size()[1] - 58:
-                self.mode = "title"
+                if x < pygame.display.get_window_size()[0] // 2:
+                    self.journal_realm_index = 0
+                    self.journal_scroll = 0
+                    self.mode = "journal"
+                else:
+                    self.mode = "title"
         elif self.mode == "worlds":
             if y > 390:
                 self.echo_mode = not self.echo_mode
@@ -672,7 +677,7 @@ class Presentation:
     def narration_text(self, game: Game | None = None) -> str:
         """Describe the current screen and selection for spoken UI feedback."""
         if self.mode == "title":
-            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map. Use left and right arrows to select an unlocked level, then Enter to dive. Escape returns to the title."
+            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map or J for the Expedition Journal. Use left and right arrows to select an unlocked level, then Enter to dive."
         if self.mode == "atlas":
             return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Press J for Expedition Journal. Click an unlocked marker or use left and right arrows, then Enter to dive."
         if self.mode == "journal":
@@ -909,7 +914,7 @@ class Presentation:
         visible = entries[self.journal_scroll:self.journal_scroll + 4]
         top = 230
         for index, entry in enumerate(visible):
-            entry_id, name, _realm, kind, _key, fact, _source = entry
+            entry_id, name, _realm, kind, _key, fact, source = entry
             logged = entry_id in self.journal_species
             card = pygame.Rect(round(width * .09), top + index * 68, round(width * .82), 60)
             pygame.draw.rect(screen, (15, 54, 72) if logged else (24, 39, 54), card, border_radius=9)
@@ -920,6 +925,9 @@ class Presentation:
             detail = fact if logged else "Pulse sonar near this creature or guardian during its encounter to record a field note."
             detail = detail if len(detail) < 112 else detail[:109] + "..."
             screen.blit(pygame.font.Font(None, 18).render(detail, True, primary if logged else muted), (card.x + 12, card.y + 34))
+            if logged and source:
+                domain = source.split("/")[2] if "://" in source else source
+                screen.blit(pygame.font.Font(None, 14).render("FIELD SOURCE  ·  " + domain, True, muted), (card.x + 12, card.y + 51))
         centred(f"← / → REALM     ↑ / ↓ ENTRIES     ESC ATLAS     {self.journal_realm_index + 1}/7", height - 38, small, accent)
 
     def _draw_victory_effects(self, screen: pygame.Surface) -> None:
