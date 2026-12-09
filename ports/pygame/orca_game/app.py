@@ -68,7 +68,7 @@ async def main() -> None:
     narrator = Narrator(presentation.options["screen_reader"])
     last_announcement = ""
     if presentation.options["screen_reader"] and not narrator.available:
-        presentation.save_notice = "Spoken narration unavailable. Install the optional accessibility extra."
+        presentation.save_notice = "Spoken narration unavailable in this runtime."
     if save_store.last_error:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
 
