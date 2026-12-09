@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Status
 
-An incremental port, not a feature-complete replacement: the JavaScript game remains the reference. The campaign has **21 levels across seven regular worlds** (function keys select levels, not worlds); the seven Echo bonus stages and the Convergence finale are separate from it.
+An incremental port, not a feature-complete replacement: the JavaScript game remains the reference. **Worlds 1–7** contain the 21 regular campaign levels (function keys select levels, not worlds). **World 8 — Bonus stages** contains the seven Echo encounters and The Convergence finale; these are separate from the 21 regular levels.
 
 ### Ported
 
