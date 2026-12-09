@@ -240,7 +240,7 @@ def test_v2_pygame_progress_migrates_with_audio_defaults():
 
 
 
-def test_browser_progress_v2_key_migrates_to_v3_storage_key():
+def test_browser_progress_v2_key_migrates_to_v4_storage_key():
     from orca_game.save_data import BROWSER_PROGRESS_KEY
 
     storage = FakeLocalStorage()
