@@ -214,7 +214,7 @@ class LevelTwoPuzzle:
     def devices(self) -> tuple[PuzzleDevice, ...]:
         optional = (
             PuzzleDevice("garden-resonator", 1420, 292, "Garden resonance crystal"),
-            PuzzleDevice("garden-ecosystem-plate", 3650, 420, "Glowfish garden plate", hidden=not self.states["garden-ecosystem-cache"]),
+            PuzzleDevice("garden-ecosystem-plate", 3650, 420, "Glowfish garden plate"),
             PuzzleDevice("garden-ecosystem-cache", 4050, 220, "Glowfish garden cache", hidden=not self.states["garden-ecosystem-plate"]),
             PuzzleDevice("garden-harmony-fallback", 1680, 330, "Solo harmony release"),
             PuzzleDevice("garden-harmony-cache", 1900, 330, "Harmony duet cache", hidden=not self.harmony_cache_revealed),
