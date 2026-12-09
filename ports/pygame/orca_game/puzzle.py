@@ -170,6 +170,13 @@ REQUIRED_LEVEL_TWO = (
     "blue-anemone", "crosscurrent-anemone", "hollow-anemone",
     "garden-lantern", "garden-shell-weight", "shell-plate",
 )
+LEVEL_TWO_DEVICES = (
+    PuzzleDevice("blue-anemone", 700, 390, "Blue basin anemone"),
+    PuzzleDevice("crosscurrent-anemone", 2100, 255, "Crosscurrent anemone"),
+    PuzzleDevice("hollow-anemone", 3300, 390, "Lantern hollow anemone"),
+    PuzzleDevice("shell-plate", 3070, 430, "Pearl-shell pressure plate"),
+    PuzzleDevice("garden-lantern", 4100, 270, "Light the garden lantern"),
+)
 LEVEL_TWO_CURRENT = CurrentField(3140, 330, 330, 140, 170, -90, 1.24, "shell-plate")
 
 

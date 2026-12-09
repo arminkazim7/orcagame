@@ -64,3 +64,10 @@ def test_coop_snapshot_restores_second_diver():
     restore_game(restored, snapshot)
     assert restored.partner is not None
     assert restored.partner.x == 410.0
+
+
+def test_level_two_game_can_be_constructed_and_snapshotted():
+    """Regression: LEVEL_TWO_DEVICES went missing and Game(2) crashed on creation."""
+    game = Game(2)
+    assert [device.id for device in game.puzzle.devices][:2] == ["blue-anemone", "crosscurrent-anemone"]
+    assert snapshot_game(game)["puzzle_state"]["states"]["blue-anemone"] is False
