@@ -2,7 +2,7 @@
 
 The integrated campaign has **21 independently authored regular levels** in `src/worlds/level-data.js`. Each numbered entry defines world-space platform segments, hazards, decorations, enemy spawn points and pickup coordinates. `src/worlds/levels.js` validates the requested level number and constructs the runtime level object; it does not generate regular layouts from route templates or apply level-number offsets.
 
-Seven world themes are defined alongside the authored data and consumed by `LevelRenderer`:
+Seven regular-world themes are defined alongside the authored data and consumed by `LevelRenderer`: 
 
 - Coral Coast — coral and reef terrain
 - Sunken Ruins — stone, columns and temple details
@@ -12,7 +12,7 @@ Seven world themes are defined alongside the authored data and consumed by `Leve
 - Hadal Depths — dark hadal terrain and bioluminescent vents
 - Nordic Realms — frozen fjords, runes and mythic architecture
 
-Each world owns three consecutive campaign levels. The final level in each world is its guardian encounter. The separate seven-stage echo campaign and The Convergence finale are constructed by dedicated factories in `src/worlds/levels.js`; they are not numbered entries in the 21-level regular campaign layout array.
+Each regular world owns three consecutive campaign levels. The final level in each regular world is its guardian encounter. The separate seven-stage Echo campaign and The Convergence finale are grouped for players as **World 8 — Bonus stages** and are constructed by dedicated factories in `src/worlds/levels.js`; they are not numbered entries in the 21-level regular campaign layout array.
 
 ## Terrain and encounter authoring
 
