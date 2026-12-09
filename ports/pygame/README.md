@@ -33,7 +33,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; player-indexed Dawn/Dusk cache with co-op activation and a slot-count-validated solo fallback |
 | Echo 1–7 bonus stages | Seven authored routes and distinct empowered guardian rule engines; continuous swimmer-pushed and gravity-field object movement with solid/bounds collision and cradle-state detection; bounded geometric light tracing with mirror reflections and platform occlusion; overlapping conditional currents combine with capped vector flow. Visual/gameplay and source-parity acceptance remain pending. |
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
-| Menus and options | Title/realm/stage menus, profile, difficulty, accessibility options, touch controls |
+| Menus and options | Title/realm/stage menus, customizable diver profile, four presentation palettes, difficulty, accessibility options, touch controls, animated victory celebration |
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
 | Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1/v2 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 
@@ -65,7 +65,7 @@ This is reusable system coverage, not a claim that every world has a darkness, b
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
 | 3 | Local co-op | Partial: shared lives/puzzles, regular-enemy and campaign-guardian targeting/hits, and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; breath and pressure survival now track either diver independently; no online multiplayer |
 | 4 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; synthesized effects support optional equal-power stereo panning from normalized pan values or source/listener world positions (mono output falls back to centered playback). |
-| 5 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
+| 5 | Presentation | Implemented: four selectable palettes, saved profile title/name/character customization, reduced-motion-aware victory confetti and pulse, and daily Tide Trials with easy/medium/hard generated objectives, UTC seed, share codes and personal best times. Tide Trials use a dedicated safe arena; full source solver/layout parity and browser/visual acceptance remain pending. |
 | 6 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
 | 7 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21 and Echo 1–7, remaining source-parity review, full pytest run, desktop and Pygbag runs |
 
@@ -73,7 +73,7 @@ The Python port remains a separate implementation; the JavaScript browser game i
 
 ### Campaign levels and shortcuts
 
-The Echo selector unlocks after all 21 campaign stages are completed. Echo 1–7 can also be started with the **B**, **N**, **M**, **G**, **H**, **J**, **K** development shortcuts while playing; the Convergence finale unlocks in the selector once all seven Echoes are cleared.
+Press **T** on the title screen to open Daily Tide Trials. Choose Easy, Medium or Hard, then complete the realm-themed objective and reach the exit. Challenges are seeded from the UTC date and expose a `TT1-…` share code; daily best times are saved. Tide Trial runs use their own safe arena and do not overwrite the campaign resume snapshot. The Echo selector unlocks after all 21 campaign stages are completed. Echo 1–7 can also be started with the **B**, **N**, **M**, **G**, **H**, **J**, **K** development shortcuts while playing; the Convergence finale unlocks in the selector once all seven Echoes are cleared.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -107,7 +107,7 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the Echo bonus campaign. The Echo selector remains locked until all 21 campaign stages are completed. Its Convergence finale slot unlocks after all seven Echo guardians are defeated and that progress is saved. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
 
-The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance, optional local co-op, independent background music and sound-effect toggles, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
+The character/profile screen lets you select Orca, Raccoon, Octopus or Fox, enter a profile display name, choose one of five diver titles, and cycle four palettes (Ocean Classic, Twilight Reef, Abyss Glow and Sunrise Current). Profile choices and Tide Trial best times are stored in save schema v4. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance, optional local co-op, independent background music and sound-effect toggles, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows. Victory adds a short confetti-and-pulse celebration; Reduced motion suppresses it.
 
 Touch controls can be enabled in Options. They provide left/right/up/down movement, sonar, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
 
@@ -162,6 +162,9 @@ Controls:
 | Record / stop Norn's Shade (Level 19, Player 2) | Keypad 1 |
 | Replay Norn's Shade (Level 19, Player 2) | Keypad 2 |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
+| Open Daily Tide Trials (title screen) | T |
+| Change profile title (profile screen) | T |
+| Change palette (profile screen) | P |
 | Pause / resume | P or Esc |
 | Open options during play | O |
 | Import portable JSON / JavaScript SaveManager save | Ctrl + I |
