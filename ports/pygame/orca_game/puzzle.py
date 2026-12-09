@@ -343,8 +343,8 @@ class LevelTwoPuzzle:
         return True
 
     def _shell_device(self) -> PuzzleDevice:
-        x, y = self.shell_stops[self.shell_position]
-        return PuzzleDevice("garden-shell-weight", x, y, "Push the pearl shell onto the reef plate")
+        position = self.shell_positions["garden-shell-weight"]
+        return PuzzleDevice("garden-shell-weight", position["x"], position["y"], "Push the pearl shell onto the reef plate")
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
         candidates = [
