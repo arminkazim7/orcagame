@@ -132,3 +132,27 @@ def test_level_two_optional_content_never_changes_required_route_progress():
 
     assert puzzle.progress == before == (0, 6)
     assert not puzzle.completed
+
+def test_level_two_authored_school_route_crosses_creature_plate_without_player_push():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+    for device_id in ("blue-anemone", "crosscurrent-anemone", "shell-plate", "hollow-anemone"):
+        puzzle.states[device_id] = True
+
+    for _ in range(240):
+        puzzle.update(0.1)
+
+    assert puzzle.states["garden-ecosystem-plate"]
+    assert not puzzle.states["garden-ecosystem-cache"]
+
+
+def test_level_two_duet_rejects_two_calls_from_the_same_player():
+    game = Game(level_number=2, coop=True)
+    puzzle = game.puzzle
+
+    assert puzzle.emit_call(game.player, "whistle", 0)
+    puzzle.update(0.6, game.player, game.partner)
+    assert puzzle.emit_call(game.player, "pulse", 0)
+    puzzle.update(1 / 60, game.player, game.partner)
+
+    assert not puzzle.states["garden-harmony-cache"]
