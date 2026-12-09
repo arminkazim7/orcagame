@@ -5,10 +5,7 @@ from __future__ import annotations
 import math
 
 from .models import Player
-from .movable_objects import (
-    MagneticFieldSpec, ObjectSpec, apply_magnetic_fields, clamp_to_bounds,
-    initial_positions, nearest_stop, push_objects,
-)
+from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .puzzle import PuzzleDevice
 
 
@@ -31,6 +28,10 @@ RELIC_FIELD = MagneticFieldSpec(
     "archive-relic-field", "archive-polarity-control", 3150, 350, 760, 210, ("archive-iron-relic",),
 )
 RELIC_CRADLE = (2600.0, 350.0, 126.0, 66.0)  # centre x, centre y, width, height
+WEIGHT_SPEC = ObjectSpec(
+    "archive-weight", 48, 38, (3800, 4280, 300, 420), ((3860, 350), (4050, 350), (4250, 350)),
+)
+WEIGHT_CRADLE = (4250.0, 350.0, 90.0, 42.0)
 
 
 class LevelFivePuzzle:
@@ -38,8 +39,8 @@ class LevelFivePuzzle:
 
     The iron relic is a continuous physics object: swimmers push it, and once the
     west current valve is open the polarity control makes its magnetic field
-    attract or repel it, as in the JavaScript source. The stone weight still
-    advances between authored stops when interacted with.
+    attract or repel it, as in the JavaScript source. The stone weight is pushed
+    by swimmers once the east waterwheel sluice is open.
     """
 
     interaction_radius = 112.0
@@ -59,7 +60,9 @@ class LevelFivePuzzle:
         }
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
-        self.object_positions = initial_positions((RELIC_SPEC,))
+        self.objects = MovableObjectSet((RELIC_SPEC, WEIGHT_SPEC), (RELIC_FIELD,))
+        # Public so the resume snapshot saves it; re-bound on every update after a restore.
+        self.object_positions = self.objects.positions
 
     @property
     def relic_x(self) -> float:
@@ -71,7 +74,11 @@ class LevelFivePuzzle:
 
     @property
     def weight_x(self) -> float:
-        return self.weight_stops[int(self.states["archive-weight"])]
+        return self.object_positions["archive-weight"]["x"]
+
+    @property
+    def weight_y(self) -> float:
+        return self.object_positions["archive-weight"]["y"]
 
     @property
     def devices(self) -> tuple[PuzzleDevice, ...]:
@@ -84,7 +91,7 @@ class LevelFivePuzzle:
             PuzzleDevice("archive-polarity-control", 3250, 220, "Switch the archive magnetic polarity"),
             PuzzleDevice("east-waterwheel-gate", 3050, 340, "Open the east waterwheel sluice"),
             PuzzleDevice("archive-cradle", 4250, 350, "Archive pressure cradle"),
-            PuzzleDevice("archive-weight", self.weight_x, 350, "Push the stone weight into the east current"),
+            PuzzleDevice("archive-weight", self.weight_x, self.weight_y, "Push the stone weight into the east current"),
         )
 
     @property
@@ -104,19 +111,18 @@ class LevelFivePuzzle:
 
     def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
         """Advance the relic: swimmer pushes, then the polarity field, then state sync."""
-        relic = self.object_positions["archive-iron-relic"]
-        push_objects(self.object_positions, (RELIC_SPEC,), (player, partner), delta_time)
-        if self.states["west-current-gate"]:
-            polarity = int(self.states["archive-polarity-control"])
-            apply_magnetic_fields(
-                self.object_positions, {RELIC_SPEC.id: RELIC_SPEC}, [(RELIC_FIELD, polarity)], delta_time,
-            )
-        clamp_to_bounds(RELIC_SPEC, relic)
-        self.states["archive-iron-relic"] = nearest_stop(RELIC_SPEC, relic)
-        cx, cy, width, height = RELIC_CRADLE
-        self.states["archive-magnetic-cradle"] = (
-            abs(relic["x"] - cx) <= width / 2 and abs(relic["y"] - cy) <= height / 2
+        self.objects.positions = self.object_positions
+        locked = frozenset() if self.states["east-waterwheel-gate"] else frozenset(("archive-weight",))
+        stops = self.objects.step(
+            delta_time, (player, partner),
+            {"archive-polarity-control": self.states["archive-polarity-control"]},
+            field_active=lambda field: bool(self.states["west-current-gate"]),
+            locked=locked,
         )
+        self.states["archive-iron-relic"] = stops["archive-iron-relic"]
+        self.states["archive-weight"] = stops["archive-weight"]
+        self.states["archive-magnetic-cradle"] = inside_plate(self.object_positions["archive-iron-relic"], RELIC_CRADLE)
+        self.states["archive-cradle"] = inside_plate(self.object_positions["archive-weight"], WEIGHT_CRADLE)
 
     def _is_interactive(self, device: PuzzleDevice) -> bool:
         if device.id in ("archive-magnetic-cradle", "archive-cradle"):
@@ -184,12 +190,7 @@ class LevelFivePuzzle:
             if not self.states["east-waterwheel-gate"]:
                 self.last_hint = "Open the east waterwheel sluice before moving the stone weight."
                 return self.last_hint
-            self.states[key] = min(2, int(self.states[key]) + 1)
-            if self.states[key] == 2:
-                self.states["archive-cradle"] = True
-                self.last_hint = "The stone weight is seated in the archive pressure cradle."
-            else:
-                self.last_hint = "The stone weight moves to the next current stop (1/2)."
+            self.last_hint = "Swim into the stone weight to push it east into the archive pressure cradle."
 
         return self.last_hint
 

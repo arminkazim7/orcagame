@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 MAX_MAGNETIC_STEP = 16.0
 MAX_STEP_SECONDS = 0.05
@@ -135,7 +135,7 @@ def _move_axis(spec: ObjectSpec, pos: dict[str, float], axis: str, delta: float,
 
 def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
                           active_fields: Iterable[tuple[MagneticFieldSpec, int]], dt: float,
-                          solids: Sequence[Solid] = ()) -> None:
+                          solids: Sequence[Solid] = (), locked: frozenset[str] = frozenset()) -> None:
     """Sum every active field, cap the combined step, then move each object.
 
     ``active_fields`` holds ``(field, polarity)`` pairs whose ``when`` condition is
@@ -150,7 +150,7 @@ def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
             continue
         for object_id in field.object_ids:
             pos = positions.get(object_id)
-            if pos is None:
+            if pos is None or object_id in locked:
                 continue
             dx, dy = field.x - pos["x"], field.y - pos["y"]
             distance = math.hypot(dx, dy)
@@ -171,3 +171,42 @@ def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
         spec, pos = specs[object_id], positions[object_id]
         _move_axis(spec, pos, "x", dx * scale, solids)
         _move_axis(spec, pos, "y", dy * scale, solids)
+
+
+def inside_plate(position: dict[str, float], plate: tuple[float, float, float, float]) -> bool:
+    """True when the object centre rests on a pressure plate (centre x, centre y, w, h)."""
+    cx, cy, width, height = plate
+    return abs(position["x"] - cx) <= width / 2 and abs(position["y"] - cy) <= height / 2
+
+
+class MovableObjectSet:
+    """The movable objects, magnetic fields and positions of one puzzle level."""
+
+    def __init__(self, specs: Iterable[ObjectSpec], fields: Iterable[MagneticFieldSpec] = ()) -> None:
+        specs = tuple(specs)
+        self.specs = {spec.id: spec for spec in specs}
+        self.fields = tuple(fields)
+        self.positions: Positions = initial_positions(specs)
+
+    def x(self, object_id: str) -> float:
+        return self.positions[object_id]["x"]
+
+    def y(self, object_id: str) -> float:
+        return self.positions[object_id]["y"]
+
+    def step(self, dt: float, players: Iterable[object], controls: Mapping[str, object], *,
+             field_active=lambda field: True, locked: frozenset[str] = frozenset(),
+             solids: Sequence[Solid] = ()) -> dict[str, int]:
+        """Push, magnetise, clamp and report each object's resting stop index (-1 between stops)."""
+        players = tuple(players)
+        push_objects(self.positions, tuple(self.specs.values()), players, dt, locked)
+        active = [
+            (field, int(controls.get(field.controller_id, 0)))
+            for field in self.fields if field_active(field)
+        ]
+        apply_magnetic_fields(self.positions, self.specs, active, dt, solids, locked)
+        result: dict[str, int] = {}
+        for object_id, spec in self.specs.items():
+            clamp_to_bounds(spec, self.positions[object_id])
+            result[object_id] = nearest_stop(spec, self.positions[object_id])
+        return result

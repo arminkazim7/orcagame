@@ -21,6 +21,16 @@ def _settle_relic(puzzle: LevelFivePuzzle, frames: int = 600) -> None:
         puzzle.update(1 / 60, far)
 
 
+def _push_weight(puzzle: LevelFivePuzzle, frames: int = 400) -> None:
+    """Hold a swimmer against the stone weight, pushing east at full speed."""
+    pusher = Player()
+    for _ in range(frames):
+        pusher.x = puzzle.weight_x - 24 - pusher.width + 10
+        pusher.y = puzzle.weight_y - pusher.height / 2
+        pusher.vx = 180.0
+        puzzle.update(1 / 60, pusher)
+
+
 def test_sunken_ruins_level_five_matches_authored_layout():
     level = create_campaign_level(5)
 
@@ -91,12 +101,8 @@ def test_flooded_archives_required_sequence_opens_archive_lift():
     _interact_at(puzzle, "east-waterwheel-gate")
     assert puzzle.states["east-waterwheel-gate"] is True
 
-    # The stone weight is pushed through the two intermediate stops.
-    first_position = next(item for item in puzzle.devices if item.id == "archive-weight")
-    puzzle.interact(Player(x=first_position.x - 33, y=first_position.y - 21))
-    assert puzzle.states["archive-weight"] == 1
-    second_position = next(item for item in puzzle.devices if item.id == "archive-weight")
-    puzzle.interact(Player(x=second_position.x - 33, y=second_position.y - 21))
+    # The stone weight is pushed through its intermediate stop into the cradle.
+    _push_weight(puzzle)
 
     assert puzzle.states["archive-weight"] == 2
     assert puzzle.states["archive-cradle"] is True
@@ -210,9 +216,16 @@ def test_flooded_archives_sequence_runs_through_game_input_handler_and_unlocks_e
         "archive-iron-relic",
         "settle",
         "east-waterwheel-gate",
-        "archive-weight",
-        "archive-weight",
+        "push-weight",
     ):
+        if device_id == "push-weight":
+            pusher = game.player
+            for _ in range(400):
+                pusher.x = game.puzzle.weight_x - 24 - pusher.width + 10
+                pusher.y = game.puzzle.weight_y - pusher.height / 2
+                pusher.vx = 180.0
+                game.puzzle.update(1 / 60, pusher)
+            continue
         if device_id == "settle":
             game.player.x, game.player.y = 10.0, 10.0
             for _ in range(600):
@@ -220,6 +233,7 @@ def test_flooded_archives_sequence_runs_through_game_input_handler_and_unlocks_e
             continue
         interact_at(device_id)
 
+    game._step(1 / 60)
     assert game.puzzle.completed
     assert game.puzzle.progress == (8, 8)
     assert "archive lift is powered" in game.status_message.lower()
@@ -253,3 +267,16 @@ def test_level_five_positions_survive_a_resume_snapshot():
     other = Game(level_number=5)
     restore_game(other, snapshot)
     assert other.puzzle.relic_x == 2800.0
+
+
+def test_stone_weight_is_locked_until_the_waterwheel_opens_then_pushed_continuously():
+    puzzle = LevelFivePuzzle()
+    _push_weight(puzzle, 60)
+    assert puzzle.weight_x == 3860, "locked while the east waterwheel sluice is closed"
+    puzzle.states["east-waterwheel-gate"] = True
+    _push_weight(puzzle, 30)
+    assert 3860 < puzzle.weight_x < 4250
+    assert puzzle.states["archive-weight"] == -1
+    _push_weight(puzzle, 400)
+    assert puzzle.states["archive-weight"] == 2
+    assert puzzle.states["archive-cradle"] is True
