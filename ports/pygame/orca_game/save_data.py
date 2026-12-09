@@ -94,6 +94,7 @@ def _is_javascript_save(data: Any) -> bool:
         and isinstance(data.get("progression"), dict)
         and isinstance(data.get("player"), dict)
         and isinstance(data["player"].get("name"), str)
+        and type(data.get("version")) is int
         and data.get("version") in (1, 2, 3)
     )
 
@@ -113,7 +114,7 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
     name = player.get("name", result["profile_name"])
     result["profile_name"] = name.strip()[:24] if isinstance(name, str) and name.strip() else result["profile_name"]
     character = player.get("characterType", "orca")
-    result["character"] = character if character in CHARACTERS else "orca"
+    result["character"] = character if isinstance(character, str) and character in CHARACTERS else "orca"
     difficulty = data.get("difficulty", "easy")
     result["difficulty"] = difficulty if difficulty in ("easy", "hard") else "easy"
 
@@ -136,8 +137,8 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
     bonus = progression.get("completedBonusLevels", progression.get("completed_bonus_levels", []))
     if isinstance(bonus, list):
         result["echo_cleared"] = sorted({v for v in bonus if type(v) is int and 1 <= v <= 7})
-    result["convergence_complete"] = bool(
-        progression.get("finalStageCompleted", progression.get("convergenceComplete", False))
+    result["convergence_complete"] = (
+        progression.get("finalStageCompleted", progression.get("convergenceComplete", False)) is True
     )
 
     raw_records = progression.get("records", {})
@@ -165,12 +166,9 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
 
     settings = data.get("settings", {})
     if isinstance(settings, dict):
-        # Both JavaScript sound-radar and sonar-caption toggles contribute to
-        # the Pygame port's single optional sonar-guidance setting.
-        result["options"]["sonar_hints"] = (
-            settings.get("soundRadarEnabled", True) is not False
-            or settings.get("sonarCaptionsEnabled", True) is not False
-        )
+        # Pygame has one sonar-hints toggle, closest to JavaScript captions.
+        # The independent sound-radar preference has no Pygame equivalent.
+        result["options"]["sonar_hints"] = settings.get("sonarCaptionsEnabled", True) is not False
     valid, errors = validate_save(result)
     if not valid:
         raise ValueError("Invalid JavaScript save after migration: " + " ".join(errors))
