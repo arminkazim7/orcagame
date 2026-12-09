@@ -21,8 +21,8 @@ CORE_REPELLER = MagneticFieldSpec(
     "colossus-east-coil", "colossus-repeller", 1500, 350, 1100, 270,
     ("colossus-magnetic-core",),
 )
-CORE_WEST_CRADLE = (1800.0, 350.0, 100.0, 76.0)
-CORE_EAST_CRADLE = (2350.0, 350.0, 100.0, 76.0)
+CORE_WEST_CRADLE = (1800.0, 350.0, 50.0, 50.0)
+CORE_EAST_CRADLE = (2350.0, 350.0, 50.0, 50.0)
 
 
 LEVEL_SIX_REQUIRED = (
