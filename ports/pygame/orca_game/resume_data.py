@@ -268,6 +268,10 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
     reset_occupancy = getattr(game.puzzle, "reset_transient_occupancy", None)
     if callable(reset_occupancy):
         reset_occupancy()
+    if game.world.number == 19:
+        # Beam segments and their platform occluders are derived world geometry.
+        # Rebuild them from the restored gate orientation and current platform set.
+        game.puzzle.update(0.0)
     game._sync_puzzle_geometry()
     game.camera.follow(game.player, game.partner)
 
