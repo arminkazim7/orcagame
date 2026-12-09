@@ -101,7 +101,9 @@ class Game:
             else LevelTenPuzzle()
         )
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
-        self.shade = NornsShadeSystem() if level_number == 19 else None
+        self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
+        # Keep the original P1 attribute for callers that only need the first trace.
+        self.shade = self.shades[0] if self.shades else None
         # One shared encounter system owns all fifteen regular enemy types.
         walker_world = replace(self.world, number=bonus_stage * 3) if self.is_bonus else self.world
         self.walkers = WalkerSystem(walker_world, difficulty=difficulty)
@@ -184,6 +186,8 @@ class Game:
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
         self._norns_gate = Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
         self.active_platforms = list(self.world.platforms)
+        if level_number == 19:
+            self.puzzle.light_obstacles = self.active_platforms
         self._kelp_gate_platforms = {
             field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
             for field in LEVEL_TEN_FIELDS if field.gate is not None
@@ -191,31 +195,45 @@ class Game:
         self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
         self._sync_puzzle_geometry()
 
-    def toggle_shade_recording(self) -> bool:
-        """Start or stop the Level 19 Norn shade trace."""
-        if self.shade is None:
+    def toggle_shade_recording(self, player_index: int = 0) -> bool:
+        """Start or stop the selected player's independent Level 19 shade trace."""
+        if not self.shades or type(player_index) is not int or player_index not in (0, 1):
             return False
-        if self.partner is not None:
-            self._set_message("Norn's Shade is a solo mechanic. Disable local co-op to record a trace.")
+        if player_index == 1 and self.partner is None:
             return False
-        if self.shade.is_recording:
-            recorded = self.shade.stop_recording()
-            self._set_message("Norn's Shade trace saved. Press T to replay." if recorded else "Trace too short — record a longer route.")
+        actor = self.player if player_index == 0 else self.partner
+        shade = self.shades[player_index]
+        if actor is None:
+            return False
+        if shade.is_recording:
+            recorded = shade.stop_recording()
+            self._set_message(
+                f"Norn's Shade {player_index + 1} trace saved. "
+                f"Press {'T' if player_index == 0 else 'KP2'} to replay."
+                if recorded else "Trace too short — record a longer route."
+            )
             return recorded
-        started = self.shade.start_recording(self.player)
+        started = shade.start_recording(actor)
         if started:
-            self._set_message("Recording Norn's Shade. Press R again to stop; interact with the memory sigil during the route.")
+            control = "R" if player_index == 0 else "Keypad 1"
+            self._set_message(
+                f"Recording Norn's Shade {player_index + 1}. Press {control} again to stop; "
+                "interact with the memory sigil during the route."
+            )
         return started
 
-    def play_shade(self) -> bool:
-        """Replay the latest bounded Norn shade trace."""
-        if self.shade is None:
+    def play_shade(self, player_index: int = 0) -> bool:
+        """Replay the selected player's latest bounded Norn shade trace."""
+        if not self.shades or type(player_index) is not int or player_index not in (0, 1):
             return False
-        if self.partner is not None:
-            self._set_message("Norn's Shade is a solo mechanic. Disable local co-op to replay a trace.")
+        if player_index == 1 and self.partner is None:
             return False
-        started = self.shade.start_playback()
-        self._set_message("Norn's Shade is replaying." if started else "Record and stop a route before replaying Norn's Shade.")
+        started = self.shades[player_index].start_playback()
+        control = "T" if player_index == 0 else "Keypad 2"
+        self._set_message(
+            f"Norn's Shade {player_index + 1} is replaying."
+            if started else f"Record and stop a route before replaying Norn's Shade {player_index + 1} ({control})."
+        )
         return started
 
     def select_character(self, character_type: str) -> None:
@@ -277,9 +295,13 @@ class Game:
                 self.walkers.apply_pressure_burst(700.0, 340.0, 760.0, (1.0, 0.0), half_angle=0.48, strength=300.0)
             elif self.world.number == 17:
                 self.walkers.apply_pressure_burst(2180.0, 345.0, 720.0, (1.0, 0.0), half_angle=0.42, strength=320.0)
-        if self.shade is not None:
-            self.shade.update(dt, self.puzzle.interact_from_shade)
-            self.puzzle.update_shade_occupancy(self.shade.actor)
+        if self.shades:
+            shade_actors = []
+            for shade in self.shades:
+                shade.update(dt, self.puzzle.interact_from_shade)
+                if shade.actor is not None:
+                    shade_actors.append(shade.actor)
+            self.puzzle.update_shade_occupancy(shade_actors)
         if self.world.number == 13:
             air_damage_due = self.puzzle.update_breath(self.player, dt)
             if self.puzzle.air <= self.puzzle.air_warning_at and not self.puzzle.air_warning_shown:
@@ -389,8 +411,10 @@ class Game:
             self._try_calls(self.partner, self.partner_input, actor_index=1)
             self._try_interact(self.partner, self.partner_input, self.partner_interact_was_held)
             self.partner_interact_was_held = self.partner_input.is_down("interact")
-        if self.shade is not None and self.shade.is_recording:
-            self.shade.record(dt, self.player)
+        if self.shades:
+            self.shades[0].record(dt, self.player)
+            if self.partner is not None:
+                self.shades[1].record(dt, self.partner)
         self._start_boss_if_ready()
         if self.is_bonus:
             if self.bonus_encounter is not None:
@@ -583,8 +607,9 @@ class Game:
             message = self.puzzle.interact(player)
             after = self.puzzle.progress
             interaction_id = getattr(self.puzzle, "last_interaction_id", None)
-            if self.shade is not None and self.shade.is_recording and interaction_id and not is_partner:
-                self.shade.record_interaction(interaction_id)
+            if self.shades and interaction_id:
+                player_index = 1 if is_partner else 0
+                self.shades[player_index].record_interaction(interaction_id)
             self._set_message(message)
             if after != before and self.puzzle.completed:
                 message = (

@@ -559,16 +559,23 @@ class Renderer:
             pygame.draw.circle(screen, colour, (round(sx), round(sy)), round(radius), width=1)
             pygame.draw.circle(screen, colour, (round(sx), round(sy)), 18, width=3)
 
-        actor = game.shade.actor if game.shade is not None else None
-        if actor is not None:
+        shade_colours = (
+            ((174, 196, 255), (225, 235, 255), (231, 238, 255)),
+            ((128, 220, 236), (191, 247, 255), (145, 226, 249)),
+        )
+        for owner_index, shade in enumerate(getattr(game, "shades", ())):
+            actor = shade.actor
+            if actor is None:
+                continue
             sx, sy = camera.world_to_screen(float(actor["x"]), float(actor["y"]))
             rect = pygame.Rect(round(sx), round(sy), round(float(actor["width"])), round(float(actor["height"])))
             layer = pygame.Surface(rect.size, pygame.SRCALPHA)
-            pygame.draw.ellipse(layer, (174, 196, 255, 82), layer.get_rect())
-            pygame.draw.ellipse(layer, (225, 235, 255, 190), layer.get_rect(), width=2)
-            pygame.draw.ellipse(layer, (231, 238, 255, 100), layer.get_rect().inflate(-12, -10), width=1)
+            outer, edge, inner = shade_colours[owner_index]
+            pygame.draw.ellipse(layer, (*outer, 82), layer.get_rect())
+            pygame.draw.ellipse(layer, (*edge, 190), layer.get_rect(), width=2)
+            pygame.draw.ellipse(layer, (*inner, 100), layer.get_rect().inflate(-12, -10), width=1)
             screen.blit(layer, rect.topleft)
-            label = self.small_font.render("NORN'S SHADE", True, (224, 234, 255))
+            label = self.small_font.render(f"NORN'S SHADE {owner_index + 1}", True, edge)
             screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 18))
 
     def _draw_vent_echoes(self, screen: pygame.Surface, game: Game) -> None:
