@@ -71,3 +71,53 @@ def test_level_two_game_can_be_constructed_and_snapshotted():
     game = Game(2)
     assert [device.id for device in game.puzzle.devices][:2] == ["blue-anemone", "crosscurrent-anemone"]
     assert snapshot_game(game)["puzzle_state"]["states"]["blue-anemone"] is False
+
+
+
+def test_level_seven_acoustic_recordings_and_inflight_playback_resume():
+    source = Game(7)
+    west = source.player
+    west.x, west.y = 2150 - 33, 315 - 21.5
+    source.puzzle.sonar(west, player_index=0)
+    east = source.partner
+    # Keep the second recording attributed to diver one in this solo run.
+    source.player.x, source.player.y = 2580 - 33, 315 - 21.5
+    source.puzzle.sonar(source.player, player_index=0)
+    source.player.x, source.player.y = 2380 - 33, 370 - 21.5
+    source.puzzle.interact(source.player)
+    source.puzzle.update(0.65)
+
+    snapshot = snapshot_game(source)
+    assert validate_resume(snapshot) == (True, "")
+    assert "puzzle_resume" in snapshot
+
+    restored = Game(7)
+    restore_game(restored, snapshot)
+    assert restored.puzzle.recording_count == 2
+    assert [pulse["origin"] for pulse in restored.puzzle.recordings] == [
+        pulse["origin"] for pulse in source.puzzle.recordings
+    ]
+    assert restored.puzzle.playback_active
+    assert restored.puzzle.playback_index == source.puzzle.playback_index
+    assert restored.puzzle.playback_wave["origin"] == source.puzzle.playback_wave["origin"]
+    assert len(restored.puzzle.playback_echoes) == len(source.puzzle.playback_echoes)
+
+    source.puzzle.update(0.65)
+    restored.puzzle.update(0.65)
+    assert restored.puzzle.playback_wave["origin"] == source.puzzle.playback_wave["origin"]
+    assert restored.puzzle.playback_index == source.puzzle.playback_index
+
+
+def test_level_seven_acoustic_resume_rejects_invalid_recording_data():
+    snapshot = snapshot_game(Game(7))
+    snapshot["puzzle_resume"]["recordings"] = [{
+        "origin": [100.0, 200.0],
+        "player_index": 9,
+        "range": 760.0,
+        "recorded_at": 1.0,
+        "echoes": [],
+    }]
+
+    valid, reason = validate_resume(snapshot)
+    assert not valid
+    assert "acoustic" in reason.lower()
