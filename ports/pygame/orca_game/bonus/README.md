@@ -1,6 +1,6 @@
-# Orca Adventure bonus-content Python port
+# Orca Adventure integrated bonus-content package
 
-This package contains the standalone Python translation of the seven Echo bonus levels and the final Convergence arena.
+This internal `orca_game.bonus` subpackage contains the Python translation of the seven Echo bonus levels and the final Convergence arena.
 
 ## Contents
 
@@ -14,7 +14,7 @@ The seven Echo rules are tide-cycle, echo-recall, void-veil, thorn-regrowth, mir
 ## Quick start
 
 ```python
-from orca_bonus import create_bonus_level, create_final_level, create_boss, BossApi, update_boss
+from orca_game.bonus import create_bonus_level, create_final_level, create_boss, BossApi, update_boss
 
 echo = create_bonus_level(1)
 arena = echo["boss"]["arena"]
@@ -36,8 +36,8 @@ From `ports/pygame/`:
 
 ```bash
 python -m pip install pytest
-python -m compileall -q orca_bonus test_bonus.py
-python -m pytest -q test_bonus.py
+python -m compileall -q orca_game/bonus tests/test_bonus.py
+python -m pytest -q tests/test_bonus.py
 ```
 
 The automated suite checks all seven Echo level records, required-device references, boss-rule updates and phase behavior, difficulty scaling, and the final Convergence puzzle/guardian. It does not claim visual or gameplay acceptance in the Pygame app.

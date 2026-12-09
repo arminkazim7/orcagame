@@ -1,7 +1,7 @@
 import random
 import pytest
-from orca_bonus import *
-from orca_bonus.bosses import BONUS_RULE_FOR, create_bonus_state
+from orca_game.bonus import *
+from orca_game.bonus.bosses import BONUS_RULE_FOR, create_bonus_state
 
 
 def test_levels_shape():
