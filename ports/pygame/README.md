@@ -35,7 +35,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Menus and options | Title/realm/stage menus, customizable diver profile with five sprite tints and cosmetic swim trails, difficulty, accessibility options, touch controls and selectable reduced-motion-aware victory celebrations |
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
-| Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1/v2 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
+| Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1–v4 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 
 ### Regular-enemy encounters
 
