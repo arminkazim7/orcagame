@@ -581,11 +581,6 @@ class Presentation:
             centred("The current has carried the clock away.", 235, font)
             centred("ENTER / R  ·  RETRY TRIAL", 325, font, accent)
             centred("M  ·  MAIN MENU", 385, small)
-        elif self.mode == "trial_failed":
-            centred("TIDE TRIAL EXPIRED", 125, title_font, accent)
-            centred("The current has carried the clock away.", 235, font)
-            centred("ENTER / R  ·  RETRY TRIAL", 325, font, accent)
-            centred("M  ·  MAIN MENU", 385, small)
         elif self.mode == "recovery":
             centred("POD RECOVERED", 110, title_font, accent)
             centred("Your checkpoint is safe. Three lives restored.", 220, font)
