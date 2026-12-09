@@ -35,6 +35,7 @@ from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
 from .tide_trials import TideTrialPuzzle
+from .journal import nearest_species
 
 
 def _overlaps(
@@ -213,6 +214,7 @@ class Game:
         self.status_remaining = 0.0
         self.interact_was_held = False
         self.sonar_was_held = False
+        self.journal_events: list[dict[str, str]] = []
         self.shoot_cooldown = 0.0
         self.projectiles: list[Projectile] = []
         self.freeze_seconds = 0.0
@@ -630,18 +632,34 @@ class Game:
 
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")
-        if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
+        if held and not self.sonar_was_held:
             self._emit_audio_event("sonar")
-            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
-                self.puzzle.sonar(self.player, player_index=0)
-            else:
-                self.puzzle.sonar(self.player)
-            hint = self.puzzle.last_hint
-            if getattr(self, "accessibility", {}).get("sonar_hints", True):
-                self._set_message(hint)
-            else:
-                self._set_message("Sonar pulse emitted.")
+            hint = "Sonar pulse emitted."
+            if hasattr(self.puzzle, "sonar"):
+                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
+                    self.puzzle.sonar(self.player, player_index=0)
+                else:
+                    self.puzzle.sonar(self.player)
+                hint = self.puzzle.last_hint or hint
+            self._record_journal_scan(self.player)
+            self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Sonar pulse emitted.")
         self.sonar_was_held = held
+
+    def _record_journal_scan(self, actor: Player) -> None:
+        """Record the nearest undiscovered catalogue target inside one sonar pulse."""
+        if self.is_tide_trial:
+            return
+        active_boss = self.bonus_encounter.boss if self.is_bonus and self.bonus_encounter is not None else self.bosses.boss
+        guardians = (active_boss,) if active_boss is not None else ()
+        origin = (actor.x + actor.width / 2, actor.y + actor.height / 2)
+        result = nearest_species(self.walkers.enemies, guardians, origin, (), radius=680.0)
+        if result is None:
+            return
+        species, _distance = result
+        if not any(event["id"] == species[0] for event in self.journal_events):
+            self.journal_events.append({"id": species[0], "name": species[1], "kind": species[3]})
+            self._set_message(f"Journal entry recorded: {species[1]}.")
+
 
     def _start_boss_if_ready(self) -> None:
         if self.boss_arena is None or self.boss_started or not self.puzzle.completed:
@@ -734,13 +752,16 @@ class Game:
         if self.partner is None:
             return
         held = self.partner_input.is_down("sonar")
-        if held and not self.partner_sonar_was_held and hasattr(self.puzzle, "sonar"):
+        if held and not self.partner_sonar_was_held:
             self._emit_audio_event("sonar", intensity=0.72)
-            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
-                self.puzzle.sonar(self.partner, player_index=1)
-            else:
-                self.puzzle.sonar(self.partner)
-            hint = self.puzzle.last_hint
+            hint = "Partner sonar pulse emitted."
+            if hasattr(self.puzzle, "sonar"):
+                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
+                    self.puzzle.sonar(self.partner, player_index=1)
+                else:
+                    self.puzzle.sonar(self.partner)
+                hint = self.puzzle.last_hint or hint
+            self._record_journal_scan(self.partner)
             self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Partner sonar pulse emitted.")
         self.partner_sonar_was_held = held
 
