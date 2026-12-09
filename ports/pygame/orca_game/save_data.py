@@ -206,6 +206,63 @@ def migrate_save(data: Any) -> dict[str, Any]:
     return migrated
 
 
+PORTABLE_FORMAT = "orca-adventure-pygame"
+PORTABLE_FORMAT_VERSION = 1
+PORTABLE_SAVE_MAX_BYTES = 1_000_000
+
+
+def create_portable_save(progress: dict[str, Any], resume: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build the Pygame transfer envelope, optionally including a live run."""
+    migrated = migrate_save(progress)
+    if resume is not None:
+        from .resume_data import validate_resume
+        valid, reason = validate_resume(resume)
+        if not valid:
+            raise ValueError("Cannot export invalid resume state: " + reason)
+    return {
+        "format": PORTABLE_FORMAT,
+        "format_version": PORTABLE_FORMAT_VERSION,
+        "progress": migrated,
+        "resume": resume,
+    }
+
+
+def parse_portable_save(source: str | bytes | dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any] | None, str]:
+    """Parse Pygame export envelopes or import JavaScript/Pygame save JSON."""
+    if isinstance(source, bytes):
+        try:
+            source = source.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError("Save file must be UTF-8 JSON.") from error
+    if isinstance(source, str):
+        if len(source.encode("utf-8")) > PORTABLE_SAVE_MAX_BYTES:
+            raise ValueError("Save file exceeds the 1 MB transfer limit.")
+        try:
+            data = json.loads(source)
+        except json.JSONDecodeError as error:
+            raise ValueError("Malformed JSON: unable to parse save file.") from error
+    else:
+        data = source
+    if not isinstance(data, dict):
+        raise ValueError("Save root must be a JSON object.")
+    if data.get("format") == PORTABLE_FORMAT:
+        if data.get("format_version") != PORTABLE_FORMAT_VERSION or set(data) != {
+            "format", "format_version", "progress", "resume"
+        }:
+            raise ValueError("Unsupported or malformed Pygame transfer document.")
+        progress = migrate_save(data["progress"])
+        resume = data["resume"]
+        if resume is not None:
+            from .resume_data import validate_resume
+            valid, reason = validate_resume(resume)
+            if not valid:
+                raise ValueError("Invalid resume snapshot in transfer file: " + reason)
+        return progress, resume, "Pygame transfer"
+    if _is_javascript_save(data):
+        return migrate_save(data), None, "JavaScript save (progress/profile only)"
+    return migrate_save(data), None, "Pygame progress save"
+
+
 def default_save_path() -> Path:
     override = os.environ.get("ORCA_ADVENTURE_SAVE")
     if override:
