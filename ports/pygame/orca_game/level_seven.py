@@ -268,6 +268,7 @@ class LevelSevenPuzzle:
         if (data["playback_index"] == 0) != (data["last_replayed"] is None):
             return False
         if (not isinstance(data["revealed"], list)
+                or any(not isinstance(item, str) for item in data["revealed"])
                 or len(data["revealed"]) != len(set(data["revealed"]))
                 or any(item not in LevelSevenPuzzle._revealed_ids for item in data["revealed"])
                 or not isinstance(data["last_hint"], str) or len(data["last_hint"]) > 512):
