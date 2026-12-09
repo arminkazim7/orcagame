@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from orca_game.environment import (
+    BioluminescenceSystem,
+    BreathPocket,
+    BreathSystem,
+    GlowSource,
+    LightPropagationSystem,
+    PressureDepthSystem,
+    PressureDome,
+)
+from orca_game.models import Player
+
+
+class Camera:
+    @staticmethod
+    def world_to_screen(x: float, y: float) -> tuple[float, float]:
+        return x - 100, y
+
+
+def test_breath_system_tracks_air_independently_for_two_divers():
+    system = BreathSystem(
+        zone=(0, 0, 1000, 500),
+        pockets=(BreathPocket("surface-shaft", 400, 50, 120, 120),),
+    )
+    diver_one = Player(x=40, y=250)
+    diver_two = Player(x=450, y=80)
+
+    first = system.update(diver_one, 2.0, 0)
+    second = system.update(diver_two, 2.0, 1)
+
+    assert first["air"] == 92
+    assert second["air"] == 100
+    assert second["pocket_id"] == "surface-shaft"
+    assert system.state_for(0).air != system.state_for(1).air
+
+
+def test_breath_system_applies_grace_then_damage_and_resets_outside_zone():
+    system = BreathSystem(
+        zone=(0, 0, 500, 500),
+        pockets=(),
+        max_air=4,
+        drain_per_second=4,
+        grace_seconds=0.1,
+        damage_interval_seconds=0.1,
+    )
+    diver = Player(x=30, y=100)
+
+    result = system.update(diver, 1.0)
+    assert result["air"] == 0
+    assert result["warning_started"] is True
+    assert result["damage"] is False
+    assert system.update(diver, 0.1)["damage"] is True
+
+    diver.x = 700
+    reset = system.update(diver, 0.1)
+    assert reset["air"] == 4
+    assert reset["warning"] is False
+
+
+def test_pressure_system_uses_authored_safe_dome_and_recovers_exposure():
+    system = PressureDepthSystem(
+        (0, 0, 1000, 500),
+        (PressureDome("entry", 20, 20, 180, 160),
+         PressureDome("powered", 420, 20, 180, 160, "valve", True)),
+    )
+    diver = Player(x=250, y=200)
+
+    exposed = system.update(diver, 1.0, {})
+    assert exposed["exposure"] == 16
+    assert exposed["protected"] is False
+
+    diver.x = 440
+    protected = system.update(diver, 1.0, {"valve": True})
+    assert protected["protected"] is True
+    assert protected["dome_id"] == "powered"
+    assert protected["exposure"] == 8
+    assert protected["recovering"] is True
+
+
+def test_bioluminescence_builds_bounded_emitters_from_authored_decorations():
+    decorations = (
+        SimpleNamespace(kind="crystal", x=200, y=240),
+        SimpleNamespace(kind="angler", x=500, y=180),
+        SimpleNamespace(kind="ordinary-coral", x=800, y=300),
+    )
+    system = BioluminescenceSystem.from_decorations(decorations)
+
+    visible = system.visible_sources(Camera(), 400, 300)
+    assert len(system.sources) == 2
+    assert [source.id for source, _, _ in visible] == [
+        "decoration-0-crystal", "decoration-1-angler"
+    ]
+    assert visible[0][1:] == (100, 216)
+
+
+def test_light_propagation_facade_keeps_reflection_and_occlusion_in_shared_tracer():
+    system = LightPropagationSystem({
+        "sources": [{
+            "id": "test", "x": 0, "y": 0,
+            "direction": {"x": 1, "y": 0}, "maxDistance": 100,
+        }],
+        "receivers": [{"id": "target", "x": 80, "y": 0, "radius": 8}],
+    })
+    blocked = system.configure(system.network, (
+        {"id": "wall", "x": 40, "y": -10, "w": 5, "h": 20},
+    ))
+
+    assert blocked["segments"][0]["hit_type"] == "obstacle"
+    assert blocked["receivers"][0]["active"] is False
+    open_path = system.update({})
+    assert open_path["receivers"][0]["active"] is True
