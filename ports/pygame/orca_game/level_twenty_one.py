@@ -262,6 +262,8 @@ class LevelTwentyOnePuzzle:
         self.states["sanctum-duet-cache"] = output_active
         if output_active:
             self.revealed.add("sanctum-duet-cache")
+        else:
+            self.revealed.discard("sanctum-duet-cache")
         if output_active and not was_active:
             mode = "solo release" if solo_mode else "dawn and dusk"
             self.last_hint = f"{mode.title()} opens the optional sanctum cache!"
@@ -278,6 +280,7 @@ class LevelTwentyOnePuzzle:
         self.states["sanctum-dusk-role"] = False
         self.duet_ready = False
         self.states["sanctum-duet-cache"] = False
+        self.revealed.discard("sanctum-duet-cache")
         self._refresh_derived()
 
     def update_currents(self, player: Player) -> None:
