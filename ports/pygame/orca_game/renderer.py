@@ -337,10 +337,15 @@ class Renderer:
                 label = self.small_font.render(label_text, True, tint)
                 screen.blit(label, (rect.left + 8, rect.top + 7))
 
-        if hasattr(puzzle, "water_surface_y") and "north-station-valve" in getattr(puzzle, "states", {}):
-            sx, sy = game.camera.world_to_screen(920, puzzle.water_surface_y)
-            ex, _ = game.camera.world_to_screen(1440, puzzle.water_surface_y)
-            pygame.draw.line(screen, (110, 224, 238), (round(sx), round(sy)), (round(ex), round(sy)), 3)
+        if hasattr(puzzle, "water_surface_points") and "north-station-valve" in getattr(puzzle, "states", {}):
+            surface_points = [
+                game.camera.world_to_screen(x, y) for x, y in puzzle.water_surface_points
+            ]
+            if len(surface_points) >= 2:
+                pygame.draw.lines(
+                    screen, (110, 224, 238), False,
+                    [(round(x), round(y)) for x, y in surface_points], 3,
+                )
 
         warning = getattr(puzzle, "pressure_warning_seconds", 0.0)
         pulse = getattr(puzzle, "pressure_pulse_seconds", 0.0)
@@ -699,8 +704,14 @@ class Renderer:
                 water_layer = pygame.Surface(basin_rect.size, pygame.SRCALPHA)
                 water_layer.fill((34, 157, 181, 24))
                 screen.blit(water_layer, basin_rect.topleft)
-                _, surface_y = camera.world_to_screen(0, game.puzzle.water_surface_y)
-                pygame.draw.line(screen, (102, 225, 222), (basin_rect.left, round(surface_y)), (basin_rect.right, round(surface_y)), 3)
+                surface_points = [
+                    camera.world_to_screen(x, y) for x, y in game.puzzle.water_surface_points
+                ]
+                if len(surface_points) >= 2:
+                    pygame.draw.lines(
+                        screen, (102, 225, 222), False,
+                        [(round(x), round(y)) for x, y in surface_points], 3,
+                    )
                 pygame.draw.rect(screen, (73, 185, 196), basin_rect, width=1, border_radius=8)
         if getattr(game.puzzle, "pressure_pulse_seconds", 0) > 0:
             ex, ey = camera.world_to_screen(700, 340)

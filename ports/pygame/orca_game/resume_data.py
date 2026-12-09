@@ -138,11 +138,18 @@ def validate_resume(data: Any) -> tuple[bool, str]:
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
     if "puzzle_resume" in data:
-        if data.get("level") != 7 or not isinstance(data["puzzle_resume"], dict):
+        if not isinstance(data["puzzle_resume"], dict):
             return False, "Invalid specialized puzzle resume state."
-        from .level_seven import LevelSevenPuzzle
-        if not LevelSevenPuzzle.validate_resume_state(data["puzzle_resume"]):
-            return False, "Invalid Level 7 acoustic-memory resume state."
+        if data.get("level") == 7:
+            from .level_seven import LevelSevenPuzzle
+            if not LevelSevenPuzzle.validate_resume_state(data["puzzle_resume"]):
+                return False, "Invalid Level 7 acoustic-memory resume state."
+        elif data.get("level") == 16:
+            from .level_sixteen import LevelSixteenPuzzle
+            if not LevelSixteenPuzzle.validate_resume_state(data["puzzle_resume"]):
+                return False, "Invalid Level 16 pressure-core resume state."
+        else:
+            return False, "This campaign level does not support specialized puzzle resume state."
     if "encounters" in data:
         if bonus is not None:
             return False, "Echo bonus encounter snapshots are not supported."
