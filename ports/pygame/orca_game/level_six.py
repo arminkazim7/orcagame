@@ -10,7 +10,7 @@ from .puzzle import PuzzleDevice
 
 
 CORE_SPEC = ObjectSpec("colossus-magnetic-core", 58, 46, (1760, 2410, 320, 390), ((2200, 350), (1800, 350), (2350, 350)), snap_radius=38)
-CORE_FIELD = MagneticFieldSpec("colossus-core-coil-field", "colossus-attractor", 1800, 350, 1050, 260, ("colossus-magnetic-core",), stop_radius=22)
+CORE_FIELD = MagneticFieldSpec("colossus-core-coil-field", "colossus-attractor", 1800, 350, 550, 260, ("colossus-magnetic-core",), stop_radius=22)
 
 
 LEVEL_SIX_REQUIRED = (
