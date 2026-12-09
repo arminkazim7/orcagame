@@ -99,6 +99,7 @@ class LevelTwelvePuzzle:
         self.companion_mode = "follow"
         self.companion_wait_position = self.companion_recovery
         self.anchor_held: CathedralAnchor | None = None
+        self.anchor_owner: Player | None = None
         self.boss_window_seconds = 0.0
         self.beam_segments: list[dict[str, object]] = []
         self.update(0.0)
@@ -265,7 +266,7 @@ class LevelTwelvePuzzle:
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if self.anchor_held is not None or player.kelp_anchor_launch_impulse:
+        if (self.anchor_held is not None and self.anchor_owner is player) or player.kelp_anchor_launch_impulse:
             return
         for current in CATHEDRAL_CURRENTS:
             if not self.states[current.device_id]:
@@ -277,7 +278,7 @@ class LevelTwelvePuzzle:
                 break
 
     def update_environment(self, player: Player, dt: float) -> None:
-        if self.anchor_held is not None:
+        if self.anchor_held is not None and self.anchor_owner is player:
             return
         if player.current_flow_x or player.current_flow_y:
             player.vx = max(-300.0, min(300.0, player.vx + player.current_flow_x * dt))
@@ -285,6 +286,8 @@ class LevelTwelvePuzzle:
 
     def update_anchor(self, player: Player, held: bool) -> bool:
         if self.anchor_held is not None:
+            if self.anchor_owner is not player:
+                return False
             anchor = self.anchor_held
             if held:
                 player.x = anchor.x - player.width / 2
@@ -302,6 +305,7 @@ class LevelTwelvePuzzle:
             player.vy = vy / magnitude * anchor.launch_speed
             player.kelp_anchor_launch_impulse = True
             self.anchor_held = None
+            self.anchor_owner = None
             self.last_hint = "Released from the cathedral root anchor."
             return True
         if not held:
@@ -310,6 +314,7 @@ class LevelTwelvePuzzle:
         if math.hypot(player.center_x - anchor.x, player.center_y - anchor.y) > anchor.radius:
             return False
         self.anchor_held = anchor
+        self.anchor_owner = player
         player.kelp_anchor_id = anchor.id
         player.x = anchor.x - player.width / 2
         player.y = anchor.y - player.height / 2
