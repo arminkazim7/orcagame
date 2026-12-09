@@ -104,3 +104,67 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     ui.observe(echo)
     assert ui.echo_cleared == {3}
     pygame.quit()
+
+
+def test_profile_customization_round_trips_and_is_applied_to_game():
+    pygame.init()
+    ui = Presentation()
+    ui.handle_event(key(pygame.K_c))
+    ui.handle_event(key(pygame.K_p))
+    ui.handle_event(key(pygame.K_t))
+    ui.handle_event(key(pygame.K_v))
+    ui.handle_event(key(pygame.K_e))
+    assert ui.profile_palette == "arctic"
+    assert ui.profile_title == "Reef Guardian"
+    assert ui.trail_style == "stardust"
+    assert ui.victory_effect == "burst"
+
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.profile_palette == ui.profile_palette
+    assert restored.profile_title == ui.profile_title
+    assert restored.trail_style == ui.trail_style
+    assert restored.victory_effect == ui.victory_effect
+
+    game = restored.begin(level=1)
+    assert game.profile_palette == "arctic"
+    assert game.profile_title == "Reef Guardian"
+    assert game.trail_style == "stardust"
+    assert game.victory_effect == "burst"
+    pygame.quit()
+
+
+def test_tide_trial_selection_starts_curated_stage_and_records_best_time():
+    pygame.init()
+    ui = Presentation()
+    ui.handle_event(key(pygame.K_t))
+    assert ui.mode == "trials"
+    game = ui.handle_event(key(pygame.K_RETURN))
+    assert game is not None
+    assert game.world.number == 7
+    assert game.trial_id == "tidal-sprint"
+    game.elapsed_seconds = 123.45
+    game.level_complete = True
+    ui.observe(game)
+    assert ui.trial_records["tidal-sprint"] == {
+        "best_time_ms": 123450, "completions": 1,
+    }
+    pygame.quit()
+
+
+def test_tide_trial_best_time_only_improves():
+    pygame.init()
+    ui = Presentation()
+    first = ui.begin(level=14, trial="sonar-relay")
+    first.elapsed_seconds = 175.0
+    first.level_complete = True
+    ui.observe(first)
+    ui.mode = "playing"
+    second = ui.begin(level=14, trial="sonar-relay")
+    second.elapsed_seconds = 179.0
+    second.level_complete = True
+    ui.observe(second)
+    assert ui.trial_records["sonar-relay"] == {
+        "best_time_ms": 175000, "completions": 2,
+    }
+    pygame.quit()
