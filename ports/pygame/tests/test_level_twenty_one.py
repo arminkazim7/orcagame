@@ -183,6 +183,50 @@ def test_solo_fallback_persists_but_live_duet_occupancy_resets_on_resume():
         resumed.stop()
 
 
+def test_player_two_only_slot_uses_the_solo_fallback_without_claiming_dawn():
+    puzzle = LevelTwentyOnePuzzle()
+    dusk_diver = at(4000, 330)
+    puzzle.interact(at(3875, 245))
+    puzzle.update(1 / 60, None, dusk_diver)
+
+    assert puzzle.states["sanctum-dawn-role"] is False
+    assert puzzle.states["sanctum-dusk-role"] is True
+    assert not puzzle.duet_ready
+    assert puzzle.states["sanctum-duet-cache"] is True
+
+
+def test_resume_does_not_assume_solo_before_restored_slots_are_recounted():
+    saved_game = Game(level_number=21, coop=True)
+    try:
+        saved_game.puzzle.update(1 / 60, saved_game.player, saved_game.partner)
+        saved_game.puzzle.interact(at(3875, 245))
+        assert saved_game.puzzle.solo_release_used
+        assert saved_game.puzzle.states["sanctum-duet-cache"] is False
+        snapshot = snapshot_game(saved_game)
+    finally:
+        saved_game.stop()
+
+    resumed = Game(level_number=21, coop=True)
+    try:
+        restore_game(resumed, snapshot)
+        assert resumed.puzzle.solo_release_used
+        assert resumed.puzzle.states["sanctum-duet-cache"] is False
+        assert resumed.puzzle._active_player_count is None
+
+        # Interacting before the first post-load simulation tick must not
+        # mistake the unknown slot count for a one-player session.
+        resumed.puzzle.interact(at(3875, 245))
+        assert resumed.puzzle.states["sanctum-duet-cache"] is False
+
+        resumed.puzzle.update(1 / 60, resumed.player, resumed.partner)
+        assert resumed.puzzle.states["sanctum-duet-cache"] is False
+
+        resumed.puzzle.update(1 / 60, resumed.player, None)
+        assert resumed.puzzle.states["sanctum-duet-cache"] is True
+    finally:
+        resumed.stop()
+
+
 def test_level_twenty_one_runtime_updates_duet_with_both_players():
     game = Game(level_number=21, coop=True)
     game.player.x, game.player.y = 3750 - 33, 330 - 21.5
