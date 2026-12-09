@@ -74,6 +74,8 @@ def test_two_separated_recordings_replay_and_reveal_optional_cache():
     puzzle.update(0.65)
     assert puzzle.playback_active
     puzzle.update(0.65)
+    assert puzzle.playback_active
+    puzzle.update(1.25)
 
     assert not puzzle.playback_active
     assert "memory-cache" in puzzle.revealed
@@ -119,3 +121,63 @@ def test_game_composes_level_seven_with_the_echo_caverns_puzzle():
     assert game.world.number == 7
     assert isinstance(game.puzzle, LevelSevenPuzzle)
     assert game.world.boss_id is None
+
+def test_recorded_pulses_preserve_player_identity_and_material_echo_signatures():
+    puzzle = LevelSevenPuzzle()
+    west = player_at(2150, 315)
+    east = player_at(2580, 315)
+
+    puzzle.sonar(west, player_index=0)
+    puzzle.sonar(east, player_index=1)
+
+    assert [pulse["player_index"] for pulse in puzzle.recordings] == [0, 1]
+    assert all(pulse["range"] == pytest.approx(puzzle.sonar_range) for pulse in puzzle.recordings)
+    captured = {
+        echo["surface_id"]
+        for pulse in puzzle.recordings
+        for echo in pulse["echoes"]
+    }
+    assert {"memory-west-stone", "memory-east-hollow"}.issubset(captured)
+    signatures = {
+        echo["signature"]
+        for pulse in puzzle.recordings
+        for echo in pulse["echoes"]
+    }
+    assert {"sharp", "ring"}.issubset(signatures)
+    assert ("pulse", 1.0) in puzzle.audio_events
+    assert any(signature == "sharp" for signature, _ in puzzle.audio_events)
+    assert any(signature == "ring" for signature, _ in puzzle.audio_events)
+
+
+def test_replay_reemits_each_recorded_echo_and_retains_originating_player():
+    puzzle = LevelSevenPuzzle()
+    puzzle.sonar(player_at(2150, 315), player_index=0)
+    puzzle.sonar(player_at(2580, 315), player_index=1)
+    puzzle.audio_events.clear()
+
+    assert "replaying" in puzzle.interact(player_at(2380, 370)).lower()
+    puzzle.update(0.65)
+
+    assert puzzle.playback_wave is not None
+    assert puzzle.playback_wave["player_index"] == 0
+    assert puzzle.playback_wave["range"] == pytest.approx(puzzle.sonar_range)
+    assert puzzle.playback_echoes
+    assert any(signature == "pulse" for signature, _ in puzzle.audio_events)
+    assert any(signature in ("sharp", "ring") for signature, _ in puzzle.audio_events)
+
+    puzzle.update(0.65)
+    assert puzzle.playback_wave["player_index"] == 1
+
+
+def test_partner_sonar_is_attributed_as_player_two_in_game_runtime():
+    from orca_game.game import Game
+
+    game = Game(level_number=7, coop=True)
+    game.player.x, game.player.y = 2150 - 33, 315 - 21.5
+    game.partner.x, game.partner.y = 2580 - 33, 315 - 21.5
+    game.input.press_key("q")
+    game.partner_input.press_key("right alt")
+    game.update(1 / 60)
+
+    assert game.puzzle.recording_count == 2
+    assert [pulse["player_index"] for pulse in game.puzzle.recordings] == [0, 1]
