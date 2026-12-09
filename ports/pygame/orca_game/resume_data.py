@@ -19,6 +19,7 @@ from .models import Player, Projectile
 from .save_data import default_save_path
 
 RESUME_VERSION = 1
+BROWSER_RESUME_KEY = "orca-adventure:pygame:resume:v1"
 PLAYER_FIELDS = {item.name for item in fields(Player)}
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
 
@@ -212,17 +213,28 @@ class ResumeDataStore:
     def __init__(self, path: str | Path | None = None) -> None:
         base = Path(path) if path is not None else default_save_path()
         self.path = Path(path) if path is not None else base.with_name("resume.json")
-        self.enabled = sys.platform != "emscripten"
+        self._browser = sys.platform == "emscripten" and path is None
+        self.enabled = True
         self.last_error: str | None = None
         self._last = None
 
+    @staticmethod
+    def _local_storage():
+        from platform import window
+        return window.localStorage
+
     def load(self) -> dict[str, Any] | None:
-        if not self.enabled or not self.path.exists():
-            return None
         try:
-            raw = self.path.read_text(encoding="utf-8")
-            if len(raw.encode("utf-8")) > 256_000:
-                raise ValueError("Resume file exceeds 256 KB.")
+            if self._browser:
+                raw = self._local_storage().getItem(BROWSER_RESUME_KEY)
+                if raw is None:
+                    return None
+            else:
+                if not self.path.exists():
+                    return None
+                raw = self.path.read_text(encoding="utf-8")
+            if len(raw.encode("utf-8")) > 1_000_000:
+                raise ValueError("Resume file exceeds 1 MB.")
             data = json.loads(raw)
             valid, reason = validate_resume(data)
             if not valid:
@@ -249,20 +261,23 @@ class ResumeDataStore:
         if canonical == self._last:
             return False
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            fd, temporary = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent)
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
-                    stream.write(serialized)
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                os.replace(temporary, self.path)
-            except Exception:
+            if self._browser:
+                self._local_storage().setItem(BROWSER_RESUME_KEY, serialized)
+            else:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                fd, temporary = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent)
                 try:
-                    os.unlink(temporary)
-                except OSError:
-                    pass
-                raise
+                    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                        stream.write(serialized)
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(temporary, self.path)
+                except Exception:
+                    try:
+                        os.unlink(temporary)
+                    except OSError:
+                        pass
+                    raise
         except OSError as error:
             self.last_error = str(error)
             return False
@@ -274,8 +289,11 @@ class ResumeDataStore:
         if not self.enabled:
             return
         try:
-            self.path.unlink(missing_ok=True)
+            if self._browser:
+                self._local_storage().removeItem(BROWSER_RESUME_KEY)
+            else:
+                self.path.unlink(missing_ok=True)
             self._last = None
             self.last_error = None
-        except OSError as error:
+        except Exception as error:
             self.last_error = str(error)
