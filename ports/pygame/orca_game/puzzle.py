@@ -275,8 +275,7 @@ class LevelTwoPuzzle:
             self.school_plate_seconds += dt
             if self.school_plate_seconds >= 0.5 and not self.states["garden-ecosystem-plate"]:
                 self.states["garden-ecosystem-plate"] = True
-                self.last_hint = "The glowfish school settles on the hidden plate. A garden cache opens!"
-                self.states["garden-ecosystem-cache"] = True
+                self.last_hint = "The glowfish school settles on the hidden plate. A garden cache is revealed!"
         else:
             self.school_plate_seconds = 0.0
 
@@ -382,11 +381,13 @@ class LevelTwoPuzzle:
             return self.last_hint
         if device.id == "garden-ecosystem-cache":
             self.states["garden-ecosystem-cache"] = True
-            self.last_hint = "Glowfish garden cache discovered!"
+            self.last_hint = "Glowfish garden cache opened!"
             return self.last_hint
         if device.id == "garden-harmony-fallback":
             self.states["garden-harmony-fallback"] = True
-            self.last_hint = "Solo harmony release armed. Whistle (C), then pulse (V) to open the cache."
+            self.states["garden-harmony-cache"] = True
+            self.harmony_cache_revealed = True
+            self.last_hint = "Solo harmony release opens the harmony cache!"
             return self.last_hint
         if device.id == "garden-harmony-cache":
             self.states["garden-harmony-cache"] = True
