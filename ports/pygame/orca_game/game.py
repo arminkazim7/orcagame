@@ -327,9 +327,11 @@ class Game:
         elif self.world.number == 16:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 17:
-            self.puzzle.update(dt, self.player)
+            self.puzzle.update(dt, self.player, self.partner)
             if getattr(self.puzzle, "thermal_warning", ""):
-                self._set_message(self.puzzle.thermal_warning, 2.4)
+                self._set_message("PLAYER 1 — " + self.puzzle.thermal_warning, 2.4)
+            if getattr(self.puzzle, "partner_thermal_warning", ""):
+                self._set_message("PLAYER 2 — " + self.puzzle.partner_thermal_warning, 2.4)
         elif self.is_bonus:
             active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update(dt, active_players, self.active_platforms)
