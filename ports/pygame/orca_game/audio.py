@@ -116,6 +116,7 @@ class AudioManager:
         self._step = 0
         self._music_countdown = 0.0
         self._sample_rate = 22050
+        self._mixer_channels = 1
         self._channels_ready = False
         self._music_channels: tuple[pygame.mixer.Channel, pygame.mixer.Channel] | None = None
         self._motif_channel: pygame.mixer.Channel | None = None
@@ -139,6 +140,7 @@ class AudioManager:
             if mixer_info is None:
                 return False
             self._sample_rate = int(mixer_info[0])
+            self._mixer_channels = max(1, int(mixer_info[2]))
             if not self._channels_ready:
                 pygame.mixer.set_num_channels(max(16, pygame.mixer.get_num_channels()))
                 self._music_channels = (pygame.mixer.Channel(0), pygame.mixer.Channel(1))
@@ -155,7 +157,8 @@ class AudioManager:
             return None
         duration = min(1.2, max(0.025, float(duration)))
         key = (round(frequency, 2), round(duration, 3), round(volume, 3), waveform,
-               round(end_frequency, 2) if end_frequency is not None else None, self._sample_rate)
+               round(end_frequency, 2) if end_frequency is not None else None,
+               self._sample_rate, self._mixer_channels)
         cached = self._sound_cache.get(key)
         if cached is not None:
             return cached
@@ -175,7 +178,9 @@ class AudioManager:
             attack = min(1.0, progress * 24.0)
             release = max(0.0, 1.0 - progress) ** 1.8
             sample = int(32767 * max(0.0, min(0.8, volume)) * attack * release * raw)
-            samples.append(max(-32768, min(32767, sample)))
+            sample = max(-32768, min(32767, sample))
+            for _ in range(self._mixer_channels):
+                samples.append(sample)
         try:
             sound = pygame.mixer.Sound(buffer=samples.tobytes())
         except pygame.error:
