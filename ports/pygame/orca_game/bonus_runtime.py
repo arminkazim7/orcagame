@@ -14,6 +14,8 @@ from .bonus.bosses import BossApi, bonus_hud, create_boss, update_boss
 
 from .models import Platform, Player, Projectile
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
+from .light_beams import trace_light_network
+from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
 
 
 @dataclass(slots=True)
@@ -102,10 +104,35 @@ class EchoPuzzle:
         ]
         self.states: dict[str, Any] = {}
         self.objects: dict[str, dict] = {}
+        object_specs: list[ObjectSpec] = []
+        magnetic_fields: list[MagneticFieldSpec] = []
         for d in raw["devices"]:
             self.states[d["id"]] = 0 if d["type"] in ("rotate", "polarity", "move") else False
             if d["type"] == "move":
                 self.objects[d["id"]] = d
+                stops = tuple((float(p["x"]), float(p["y"])) for p in d.get("stops", ()))
+                bounds = d.get("bounds")
+                if stops:
+                    if isinstance(bounds, dict):
+                        limits = (float(bounds["minX"]), float(bounds["maxX"]),
+                                  float(bounds["minY"]), float(bounds["maxY"]))
+                    else:
+                        xs, ys = zip(*stops)
+                        limits = (min(xs) - 96, max(xs) + 96, min(ys) - 72, max(ys) + 72)
+                    object_specs.append(ObjectSpec(
+                        str(d["id"]), float(d.get("w", 48)), float(d.get("h", 38)),
+                        limits, stops, float(d.get("snapRadius", 34)),
+                    ))
+        for field in raw.get("magneticFields", ()):
+            magnetic_fields.append(MagneticFieldSpec(
+                str(field["id"]), str(field["controllerDeviceId"]),
+                float(field["x"]), float(field["y"]), float(field["radius"]),
+                float(field["strength"]), tuple(str(item) for item in field.get("objectIds", ())),
+                float(field.get("stopRadius", 18)),
+            ))
+        self.movable_objects = MovableObjectSet(object_specs, magnetic_fields)
+        self.light_obstacles: tuple[Any, ...] = ()
+        self.lit_receivers: set[str] = set()
         self.sequence = list(raw.get("sequence", ()))
         self.sequence_index = 0
         self.selected: BonusDevice | None = None
@@ -131,13 +158,23 @@ class EchoPuzzle:
             if device["type"] == "plate":
                 linked = device.get("linkedObject")
                 self.states[device["id"]] = bool(linked and self.states.get(linked) == device.get("target", 1))
-            elif device["type"] == "move":
-                stops = device.get("stops", ())
-                state = int(self.states[device["id"]])
-                if stops and state < len(stops):
-                    device["x"], device["y"] = float(stops[state]["x"]), float(stops[state]["y"])
+            elif device["type"] == "move" and device["id"] in self.movable_objects.positions:
+                position = self.movable_objects.positions[device["id"]]
+                device["x"], device["y"] = position["x"], position["y"]
                 runtime_device = next(item for item in self.devices if item.id == device["id"])
-                runtime_device.x, runtime_device.y = float(device["x"]), float(device["y"])
+                runtime_device.x, runtime_device.y = position["x"], position["y"]
+        self._trace_light()
+
+    def _trace_light(self) -> None:
+        network = self.definition.get("lightNetwork", {})
+        traced = trace_light_network(network, self.states, self.light_obstacles)
+        self.beam_segments = traced["segments"]
+        self.lit_receivers = {
+            str(receiver["id"]) for receiver in traced["receivers"] if receiver.get("active") is True
+        }
+        for receiver in network.get("receivers", ()):
+            if receiver["id"] in self.states:
+                self.states[receiver["id"]] = receiver["id"] in self.lit_receivers
 
     @property
     def progress(self) -> tuple[int, int]:
@@ -149,8 +186,24 @@ class EchoPuzzle:
     def completed(self) -> bool:
         return self.progress[0] == self.progress[1]
 
-    def update(self, dt: float, *_args) -> None:
+    def update(self, dt: float, *args) -> None:
         self.elapsed += dt
+        players = args[0] if args else ()
+        solids = args[1] if len(args) > 1 else ()
+        if not isinstance(players, (list, tuple)):
+            players = (players,) if players is not None else ()
+        solid_records = tuple(
+            (float(p.x), float(p.y), float(p.width), float(p.height), bool(p.one_way))
+            for p in solids
+        )
+        if self.movable_objects.specs:
+            resting = self.movable_objects.step(
+                dt, players, self.states,
+                field_active=lambda field: self._field_is_active(field.id),
+                solids=solid_records,
+            )
+            for object_id, stop in resting.items():
+                self.states[object_id] = stop
         phases = self.definition.get("phases", ())
         if phases:
             phase = phases[0]
@@ -169,22 +222,37 @@ class EchoPuzzle:
             self.boss_window = True
         self._refresh_plates()
 
+    def _field_is_active(self, field_id: str) -> bool:
+        definition = next((item for item in self.definition.get("magneticFields", ())
+                           if item.get("id") == field_id), None)
+        if definition is None:
+            return False
+        when = definition.get("when", {})
+        return not when or self.states.get(when.get("deviceId")) == when.get("value")
+
     def update_currents(self, player: Player) -> None:
-        player.current_flow_x = 0.0
-        player.current_flow_y = 0.0
-        player.is_surfing_current = False
+        flow_x = flow_y = 0.0
         for current in self.definition.get("currents", ()):
             when = current.get("when", {})
             active = True
             if "deviceId" in when:
-                active = self.states.get(when["deviceId"]) == when.get("value")
+                active = active and self.states.get(when["deviceId"]) == when.get("value")
             if "phaseId" in when:
-                active = self.phase_active == bool(when.get("active"))
-            if active and current["x"] <= player.center_x <= current["x"] + current["w"] and current["y"] <= player.center_y <= current["y"] + current["h"]:
-                player.current_flow_x = float(current["vx"])
-                player.current_flow_y = float(current["vy"])
-                player.is_surfing_current = True
-                break
+                active = active and self.phase_active == bool(when.get("active"))
+            inside = (
+                current["x"] <= player.center_x <= current["x"] + current["w"]
+                and current["y"] <= player.center_y <= current["y"] + current["h"]
+            )
+            if active and inside:
+                flow_x += float(current["vx"])
+                flow_y += float(current["vy"])
+        magnitude = math.hypot(flow_x, flow_y)
+        if magnitude > 260:
+            flow_x *= 260 / magnitude
+            flow_y *= 260 / magnitude
+        player.current_flow_x = flow_x
+        player.current_flow_y = flow_y
+        player.is_surfing_current = bool(flow_x or flow_y)
 
     def nearest(self, player: Player) -> BonusDevice | None:
         candidates = [
@@ -227,7 +295,8 @@ class EchoPuzzle:
         elif kind == "polarity":
             self.states[device.id] = (int(self.states[device.id]) + 1) % 3
         elif kind == "move":
-            self.states[device.id] = 1 - int(self.states[device.id])
+            self.last_hint = "Push the object with your swimming momentum or guide it with its gravity field."
+            return self.last_hint
         self.last_interaction_id = device.id
         self._refresh_plates()
         self.last_hint = f"{definition['label']} — {'restored' if self.states[device.id] else 'adjusted'}."
@@ -242,25 +311,13 @@ class EchoPuzzle:
         receiver = next((d for d in self.devices if d.shootable and math.hypot(d.x-x, d.y-y) <= 34), None)
         if receiver is None:
             return False
-        # The source light network only reaches its receiver after every authored
-        # mirror is in the matching orientation; seedshots cannot bypass that route.
-        network = self.definition.get("lightNetwork", {})
-        mirrors = network.get("mirrors", ())
-        receivers = network.get("receivers", ())
-        receiver_index = next((i for i, item in enumerate(receivers) if item["id"] == receiver.id), 0)
-        # Each successive prism is fed by the corresponding prefix of the authored
-        # mirror route. Requiring every downstream mirror here deadlocks staged routes
-        # whose later mirrors are themselves gated by an earlier prism.
-        for mirror in mirrors[:receiver_index + 1]:
-            mirror_device = next((item for item in self.definition["devices"]
-                                  if item["id"] == mirror["deviceId"]), None)
-            target = int(mirror_device.get("target", 0)) if mirror_device else 0
-            if int(self.states.get(mirror["deviceId"], -1)) != target:
-                self.last_hint = "Align the light-network mirror before charging this prism."
-                return True
+        self._trace_light()
+        if receiver.id not in self.lit_receivers:
+            self.last_hint = "The seedshot cannot reach this prism: trace the complete light route first."
+            return True
         self.states[receiver.id] = True
         self._refresh_plates()
-        self.last_hint = f"{receiver.id.replace('-', ' ').title()} is lit."
+        self.last_hint = f"{receiver.id.replace('-', ' ').title()} is charged by the routed beam."
         return True
 
     def is_boss_vulnerable(self) -> bool:
