@@ -1,4 +1,4 @@
-from orca_game.bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
+from orca_game.bonus_runtime import BonusProjectile, EchoEncounter, EchoPuzzle, create_echo_world
 from orca_game.game import Game
 from orca_game.models import Player, Projectile
 
@@ -375,3 +375,23 @@ def test_echo_gravity_field_moves_pushable_objects_continuously():
     moved_x = puzzle.movable_objects.positions["tidal-gravity-pearl"]["x"]
     assert start_x < moved_x < 1050
     assert puzzle.states["tidal-gravity-pearl"] == 0
+
+
+
+def test_echo_guardian_targets_nearest_diver_and_projectiles_hit_either_player():
+    encounter = EchoEncounter(2, (3300, 480, 1500, 210))
+    player_one = Player(x=100, y=300)
+    player_two = Player(x=4200, y=300)
+    player_one.invulnerability_seconds = 0
+    player_two.invulnerability_seconds = 0
+
+    encounter.update(1 / 60, (player_one, player_two), [], 4800, 840)
+    assert encounter.boss.bonus["history"][-1]["x"] == round(player_two.center_x)
+
+    encounter.projectiles.append(BonusProjectile(
+        player_two.center_x, player_two.center_y, 0, 0, 1, 0,
+        (255, 255, 255), radius=8, ttl=1,
+    ))
+    hits = encounter.update(1 / 60, (player_one, player_two), [], 4800, 840)
+    assert hits == [("Echo guardian projectile", player_two)]
+    assert not encounter.projectiles
