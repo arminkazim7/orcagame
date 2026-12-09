@@ -1,6 +1,6 @@
 import pygame
 
-from orca_game.world_map import hit_test_world_map, level_position, unlocked_campaign_levels
+from orca_game.world_map import MAP_RECT, hit_test_world_map, level_position, unlocked_campaign_levels
 
 
 def test_campaign_unlocks_follow_completed_progression():
@@ -12,17 +12,17 @@ def test_campaign_unlocks_follow_completed_progression():
 
 def test_map_hit_testing_only_selects_unlocked_nodes():
     size = (1000, 700)
-    rect = pygame.Rect(round(size[0] * 0.08), round(size[1] * 0.19),
-                       round(size[0] * 0.84), round(size[1] * 0.66))
+    rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
+                       round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
     first = level_position(1, rect)
     fourth = level_position(4, rect)
-    assert hit_test_world_map(first, first, size, set()) == 1
-    assert hit_test_world_map(fourth, fourth, size, set()) is None
-    assert hit_test_world_map(fourth, fourth, size, {1, 2, 3}) == 4
+    assert hit_test_world_map(first, size, set()) == 1
+    assert hit_test_world_map(fourth, size, set()) is None
+    assert hit_test_world_map(fourth, size, {1, 2, 3}) == 4
 
 
 def test_world_map_positions_cover_all_seven_realms():
-    rect = pygame.Rect(80, 120, 840, 460)
+    rect = pygame.Rect(80, 120, 840, 420)
     points = [level_position(level, rect) for level in range(1, 22)]
     assert len(set(points)) == 21
     assert points[0][1] < points[3][1] < points[-1][1]
