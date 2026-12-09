@@ -262,12 +262,14 @@ async def main() -> None:
             audio_game = game
         audio.set_music_enabled(presentation.options["music_enabled"])
         audio.set_sound_enabled(presentation.options["sound_enabled"])
-        audio.set_paused(presentation.mode != "playing")
+        audio.set_paused(presentation.mode not in ("playing", "victory"))
 
         dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
         if game is not None and presentation.mode == "playing":
             game.update(dt)
+        if game is not None and presentation.mode in ("playing", "victory"):
             audio.update(dt, game)
+        if game is not None and presentation.mode == "playing":
             presentation.observe(game)
             resume_save_elapsed += dt
             if game.level_complete:
