@@ -39,7 +39,7 @@ CRYSTAL_SPEC = ObjectSpec(
     "rift-resonant-crystal", 46, 38, (1780, 1940, 320, 470),
     ((1800, 335), (1920, 455)), snap_radius=34,
 )
-CRYSTAL_RELAY_PLATE = (1920.0, 455.0, 78.0, 72.0)
+CRYSTAL_RELAY_PLATE = (1920.0, 455.0, 54.0, 54.0)
 
 
 class LevelNinePuzzle:
