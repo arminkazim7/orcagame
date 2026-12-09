@@ -248,8 +248,6 @@ class AudioManager:
         self.current_boss_id = None
         self._step = 0
         self._music_countdown = 0.0
-        if not self.music_enabled or self.paused:
-            return True
         if not self._ensure_channels() or self._music_channels is None:
             return False
         for channel in self._music_channels:
@@ -433,9 +431,6 @@ class AudioManager:
                 self.play_sound("levelComplete")
                 self.play_victory_fanfare()
                 self._level_was_completed = True
-            boss_id = self._active_boss_id(game) if game.boss_started else None
-            if boss_id and self.current_boss_id != boss_id:
-                self.play_boss_music(boss_id)
         if self.paused:
             return
         if self._fanfare_notes:
