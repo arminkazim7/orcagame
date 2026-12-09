@@ -170,3 +170,24 @@ def test_level_two_keyboard_bindings_allow_player_two_to_complete_harmony_duet()
     game.puzzle.update(1 / 60, game.player, game.partner)
 
     assert game.puzzle.states["garden-harmony-cache"]
+
+
+
+def test_pearl_shell_moves_continuously_under_swimmer_push_and_latches_plate():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+    puzzle.states["crosscurrent-anemone"] = True
+    pusher = game.player
+    start_x = puzzle.shell_positions["garden-shell-weight"]["x"]
+
+    for _ in range(120):
+        x = puzzle.shell_positions["garden-shell-weight"]["x"]
+        y = puzzle.shell_positions["garden-shell-weight"]["y"]
+        pusher.x = x - 32 - pusher.width + 10
+        pusher.y = y - pusher.height / 2
+        pusher.vx, pusher.vy = 180.0, 0.0
+        puzzle.update(1 / 60, pusher)
+
+    assert puzzle.shell_positions["garden-shell-weight"]["x"] > start_x + 100
+    assert puzzle.states["garden-shell-weight"] == 2
+    assert puzzle.states["shell-plate"] is True
