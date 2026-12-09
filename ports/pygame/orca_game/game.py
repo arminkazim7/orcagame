@@ -297,12 +297,8 @@ class Game:
                 self.walkers.apply_pressure_burst(2180.0, 345.0, 720.0, (1.0, 0.0), half_angle=0.42, strength=320.0)
         if self.shades:
             shade_actors = []
-            for player_index, shade in enumerate(self.shades):
-                shade.update(
-                    dt,
-                    lambda device_id, actor, index=player_index:
-                        self.puzzle.interact_from_shade(device_id, actor),
-                )
+            for shade in self.shades:
+                shade.update(dt, self.puzzle.interact_from_shade)
                 if shade.actor is not None:
                     shade_actors.append(shade.actor)
             self.puzzle.update_shade_occupancy(shade_actors)
