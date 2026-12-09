@@ -167,51 +167,59 @@ class LevelOnePuzzle:
 # Coral Coast — Dive 2 (Anemone Gardens)
 LEVEL_TWO_SEQUENCE = ("blue-anemone", "crosscurrent-anemone", "hollow-anemone")
 REQUIRED_LEVEL_TWO = (
-    "blue-anemone",
-    "crosscurrent-anemone",
-    "hollow-anemone",
-    "garden-lantern",
-    "garden-shell-weight",
-    "shell-plate",
-)
-LEVEL_TWO_DEVICES = (
-    PuzzleDevice("blue-anemone", 700, 390, "Blue basin anemone"),
-    PuzzleDevice("crosscurrent-anemone", 2100, 255, "Crosscurrent anemone"),
-    PuzzleDevice("hollow-anemone", 3300, 390, "Lantern hollow anemone"),
-    PuzzleDevice("shell-plate", 3070, 430, "Pearl-shell pressure plate"),
-    PuzzleDevice("garden-lantern", 4100, 270, "Light the garden lantern"),
+    "blue-anemone", "crosscurrent-anemone", "hollow-anemone",
+    "garden-lantern", "garden-shell-weight", "shell-plate",
 )
 LEVEL_TWO_CURRENT = CurrentField(3140, 330, 330, 140, 170, -90, 1.24, "shell-plate")
 
 
 class LevelTwoPuzzle:
-    """Port of the required Anemone Gardens sequence and shell-weight route.
-
-    Optional whistle resonance, glowfish-school cooperation and harmony-cache
-    interactions remain separate unported features; they do not block the main
-    six-part campaign objective.
-    """
+    """Anemone Gardens route plus optional crystal, glowfish and harmony systems."""
 
     interaction_radius = 112.0
     shell_stops = ((2870.0, 430.0), (2970.0, 430.0), (3070.0, 430.0))
+    school_route = (
+        (700.0, 390.0, "blue-anemone"),
+        (2100.0, 255.0, "crosscurrent-anemone"),
+        (3070.0, 430.0, "shell-plate"),
+        (3300.0, 390.0, "hollow-anemone"),
+        (4100.0, 270.0, "garden-lantern"),
+    )
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
-            "blue-anemone": False,
-            "crosscurrent-anemone": False,
-            "hollow-anemone": False,
-            "garden-lantern": False,
-            "garden-shell-weight": 0,
-            "shell-plate": False,
+            "blue-anemone": False, "crosscurrent-anemone": False,
+            "hollow-anemone": False, "garden-lantern": False,
+            "garden-shell-weight": 0, "shell-plate": False,
+            "garden-resonator": False, "garden-ecosystem-plate": False,
+            "garden-ecosystem-cache": False, "garden-harmony-fallback": False,
+            "garden-harmony-cache": False,
         }
         self._static_devices = LEVEL_TWO_DEVICES
         self.sequence_index = 0
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+        self.school_x, self.school_y = 430.0, 320.0
+        self.school_follow_seconds = 0.0
+        self.school_owner_index: int | None = None
+        self.school_plate_seconds = 0.0
+        self.elapsed_ms = 0.0
+        self.call_cooldowns: dict[int, float] = {}
+        self.call_history: list[tuple[int, str, float]] = []
+        self.call_waves: list[tuple[float, float, str, int, float]] = []
+        self.harmony_fallback_revealed = False
+        self.harmony_cache_revealed = False
 
     @property
     def devices(self) -> tuple[PuzzleDevice, ...]:
-        return self._static_devices + (self._shell_device(),)
+        optional = (
+            PuzzleDevice("garden-resonator", 1420, 292, "Garden resonance crystal"),
+            PuzzleDevice("garden-ecosystem-plate", 3650, 420, "Glowfish garden plate"),
+            PuzzleDevice("garden-ecosystem-cache", 4050, 220, "Glowfish garden cache", hidden=not self.states["garden-ecosystem-plate"]),
+            PuzzleDevice("garden-harmony-fallback", 1680, 330, "Solo harmony release"),
+            PuzzleDevice("garden-harmony-cache", 1900, 330, "Harmony duet cache", hidden=not self.harmony_cache_revealed),
+        )
+        return self._static_devices + (self._shell_device(),) + optional
 
     @property
     def shell_position(self) -> int:
@@ -230,13 +238,86 @@ class LevelTwoPuzzle:
     def progress(self) -> tuple[int, int]:
         complete = sum(
             self.shell_position == 2 if key == "garden-shell-weight"
-            else bool(self.states[key])
-            for key in REQUIRED_LEVEL_TWO
+            else bool(self.states[key]) for key in REQUIRED_LEVEL_TWO
         )
         return complete, len(REQUIRED_LEVEL_TWO)
 
-    def update(self, delta_time: float) -> None:
-        del delta_time
+    def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
+        dt = max(0.0, min(float(delta_time), 0.1))
+        self.elapsed_ms += dt * 1000
+        self.call_cooldowns = {i: t - dt * 1000 for i, t in self.call_cooldowns.items() if t > dt * 1000}
+        self.call_waves = [(x, y, call, owner, remaining - dt * 1000)
+                           for x, y, call, owner, remaining in self.call_waves if remaining > dt * 1000]
+        self.call_history = [entry for entry in self.call_history if self.elapsed_ms - entry[2] <= 700]
+        if self.school_follow_seconds > 0 and player is not None:
+            self.school_follow_seconds = max(0.0, self.school_follow_seconds - dt)
+            facing = player.facing
+            target_x = player.center_x - facing * 50
+            target_y = player.center_y
+            speed = 230.0
+        else:
+            next_route = next(((x, y, device_id) for x, y, device_id in self.school_route
+                               if not self.states.get(device_id, False)), None)
+            if next_route is None:
+                target = (4100.0, 270.0)
+            else:
+                target_x, target_y, device_id = next_route
+                # The authored school crosses the creature-only plate on its
+                # final garden leg before continuing to the lantern.
+                if device_id == "garden-lantern" and not self.states["garden-ecosystem-plate"]:
+                    target_x, target_y = 3650.0, 420.0
+                target = (target_x, target_y)
+            target_x, target_y = target
+            speed = 145.0
+        dx, dy = target_x - self.school_x, target_y - self.school_y
+        distance = math.hypot(dx, dy)
+        if distance > 1:
+            travel = min(distance, speed * dt)
+            self.school_x += dx / distance * travel
+            self.school_y += dy / distance * travel
+
+        # The source plate accepts creatures only and latches after 500 ms.
+        on_plate = math.hypot(self.school_x - 3650, self.school_y - 420) <= 58
+        if on_plate:
+            self.school_plate_seconds += dt
+            if self.school_plate_seconds >= 0.5 and not self.states["garden-ecosystem-plate"]:
+                self.states["garden-ecosystem-plate"] = True
+                self.last_hint = "The glowfish school settles on the hidden plate. A garden cache is revealed!"
+        else:
+            self.school_plate_seconds = 0.0
+
+        if partner is not None and not self.states["garden-harmony-cache"]:
+            calls = self.call_history
+            for actor, call, at in calls:
+                if any(other_actor != actor and other_call != call and abs(other_at - at) <= 700
+                       for other_actor, other_call, other_at in calls):
+                    self.states["garden-harmony-cache"] = True
+                    self.harmony_cache_revealed = True
+                    self.last_hint = "Whistle and pulse harmonize. The duet cache is open!"
+                    break
+        elif partner is None and self.states["garden-harmony-fallback"] and self.call_history:
+            self.states["garden-harmony-cache"] = True
+            self.harmony_cache_revealed = True
+            self.last_hint = "The solo harmony release opens the hidden cache."
+
+    def emit_call(self, player: Player, call: str, actor_index: int = 0) -> bool:
+        if call not in ("whistle", "pulse") or self.call_cooldowns.get(actor_index, 0) > 0:
+            return False
+        self.call_cooldowns[actor_index] = 560.0
+        self.call_history.append((actor_index, call, self.elapsed_ms))
+        self.call_waves.append((player.center_x, player.center_y, call, actor_index, 720.0))
+        if call == "whistle":
+            if math.hypot(self.school_x - player.center_x, self.school_y - player.center_y) <= 900:
+                self.school_follow_seconds = 8.0
+                self.school_owner_index = actor_index
+                self.last_hint = "The glowfish school answers your whistle. Lead them through the garden!"
+            if (not self.states["garden-resonator"] and self.states["blue-anemone"]
+                    and math.hypot(1420 - player.center_x, 292 - player.center_y) <= 420):
+                self.states["garden-resonator"] = True
+                self.last_hint = "The garden crystal answers your whistle with a clear resonance."
+            elif not self.states["blue-anemone"] and math.hypot(1420 - player.center_x, 292 - player.center_y) <= 420:
+                self.last_hint = "Wake the blue basin anemone before calling to the garden crystal."
+        return True
 
     def _shell_device(self) -> PuzzleDevice:
         x, y = self.shell_stops[self.shell_position]
@@ -249,23 +330,30 @@ class LevelTwoPuzzle:
         ]
         if self.shell_position < 2:
             candidates.append(self._shell_device())
-
-        best = None
-        best_distance = self.interaction_radius
+        candidates.extend((
+            PuzzleDevice("garden-resonator", 1420, 292, "Garden resonance crystal")
+            if not self.states["garden-resonator"] else None,
+            PuzzleDevice("garden-ecosystem-cache", 4050, 220, "Glowfish garden cache")
+            if self.states["garden-ecosystem-plate"] and not self.states["garden-ecosystem-cache"] else None,
+            PuzzleDevice("garden-harmony-fallback", 1680, 330, "Solo harmony release")
+            if not self.states["garden-harmony-fallback"] else None,
+            PuzzleDevice("garden-harmony-cache", 1900, 330, "Harmony duet cache")
+            if self.harmony_cache_revealed and not self.states["garden-harmony-cache"] else None,
+        ))
+        candidates = [device for device in candidates if device is not None]
+        best, best_distance = None, self.interaction_radius
         for device in candidates:
             distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
             if distance <= best_distance:
-                best = device
-                best_distance = distance
+                best, best_distance = device, distance
         self.nearby = best
         return best
 
     def interact(self, player: Player) -> str:
         device = self.nearest(player)
         if device is None:
-            self.last_hint = "Swim closer to an anemone or the pearl shell."
+            self.last_hint = "Swim closer to an anemone, pearl shell or optional garden cache."
             return self.last_hint
-
         if device.id == "garden-shell-weight":
             if not self.states["crosscurrent-anemone"]:
                 self.last_hint = "Wake the crosscurrent anemone before pushing the pearl shell."
@@ -277,48 +365,53 @@ class LevelTwoPuzzle:
             else:
                 self.last_hint = f"Pearl shell moved to stop {self.shell_position + 1}/2."
             return self.last_hint
-
         if device.id in LEVEL_TWO_SEQUENCE:
             expected = LEVEL_TWO_SEQUENCE[self.sequence_index] if self.sequence_index < len(LEVEL_TWO_SEQUENCE) else None
             if device.id != expected:
-                self.last_hint = (
-                    "Wake the blue basin anemone first."
-                    if self.sequence_index == 0
-                    else "Follow the anemone sequence: blue basin, crosscurrent, then hollow."
-                )
+                self.last_hint = "Wake the blue basin anemone first." if self.sequence_index == 0 else "Follow the anemone sequence: blue basin, crosscurrent, then hollow."
                 return self.last_hint
             self.states[device.id] = True
             self.sequence_index += 1
             self.last_hint = f"{device.label} awakened ({self.sequence_index}/3)."
             return self.last_hint
-
         if device.id == "garden-lantern":
             if self.sequence_index < len(LEVEL_TWO_SEQUENCE):
                 self.last_hint = "Complete the three-anemone sequence first."
-                return self.last_hint
-            if not self.states["shell-plate"]:
+            elif not self.states["shell-plate"]:
                 self.last_hint = "Push the pearl shell onto its pressure plate first."
-                return self.last_hint
-            self.states["garden-lantern"] = True
-            self.last_hint = "Garden lantern lit. The route is complete."
+            else:
+                self.states["garden-lantern"] = True
+                self.last_hint = "Garden lantern lit. The route is complete."
             return self.last_hint
-
+        if device.id == "garden-resonator":
+            self.last_hint = "Whistle (C) near the crystal to awaken it." if not self.states["garden-resonator"] else "The crystal is already resonating."
+            return self.last_hint
+        if device.id == "garden-ecosystem-cache":
+            self.states["garden-ecosystem-cache"] = True
+            self.last_hint = "Glowfish garden cache opened!"
+            return self.last_hint
+        if device.id == "garden-harmony-fallback":
+            self.states["garden-harmony-fallback"] = True
+            self.states["garden-harmony-cache"] = True
+            self.harmony_cache_revealed = True
+            self.last_hint = "Solo harmony release opens the harmony cache!"
+            return self.last_hint
+        if device.id == "garden-harmony-cache":
+            self.states["garden-harmony-cache"] = True
+            self.last_hint = "Harmony duet cache opened!"
+            return self.last_hint
         return "This garden device cannot be activated yet."
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = 0.0
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if not self.states["shell-plate"]:
-            return
-        current = LEVEL_TWO_CURRENT
-        if (
-            current.x <= player.center_x <= current.x + current.width
-            and current.y <= player.center_y <= current.y + current.height
-        ):
-            player.current_flow_x = current.vx
-            player.current_flow_y = current.vy
-            player.current_surf_multiplier = current.surf_multiplier
+        if self.states["shell-plate"]:
+            current = LEVEL_TWO_CURRENT
+            if (current.x <= player.center_x <= current.x + current.width
+                    and current.y <= player.center_y <= current.y + current.height):
+                player.current_flow_x, player.current_flow_y = current.vx, current.vy
+                player.current_surf_multiplier = current.surf_multiplier
 
 
 

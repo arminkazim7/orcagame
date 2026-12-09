@@ -67,6 +67,10 @@ class Game:
         self.partner_shoot_cooldown = 0.0
         self.partner_interact_was_held = False
         self.partner_sonar_was_held = False
+        self.call_whistle_was_held = False
+        self.call_pulse_was_held = False
+        self.partner_call_whistle_was_held = False
+        self.partner_call_pulse_was_held = False
         if self.coop_enabled:
             self.partner = Player(x=min(self.world.width - 80, self.player.x + 82), y=self.player.y, character_type="raccoon")
             self.partner.invulnerability_seconds = 1.1
@@ -135,7 +139,7 @@ class Game:
             if self.is_bonus
             else "Awaken all six reef devices to open the exit."
             if level_number == 1
-            else "Follow the anemone sequence and move the pearl shell onto its plate."
+            else "Follow the anemone sequence and move the pearl shell onto its plate. Optional: whistle with C to call the glowfish/crystal; use V for a harmony pulse."
             if level_number == 2
             else "Restore the Tide Heart and Glow Heart. Use Q to reveal the hidden echo shell."
             if level_number == 3
@@ -238,7 +242,12 @@ class Game:
         self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
         if self.partner is not None:
             self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
-        if self.world.number in (16, 17):
+        if self.world.number == 2:
+            previous_optional_hint = self.puzzle.last_hint
+            self.puzzle.update(dt, self.player, self.partner)
+            if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
+                self._set_message(self.puzzle.last_hint)
+        elif self.world.number in (16, 17):
             self.puzzle.update(dt, self.player)
             if getattr(self.puzzle, "thermal_warning", ""):
                 self._set_message(self.puzzle.thermal_warning, 2.4)
@@ -322,9 +331,11 @@ class Game:
             self._update_partner_shooting(dt)
         self._update_projectiles(dt)
         self._try_sonar()
+        self._try_calls()
         self._try_interact()
         if self.partner is not None:
             self._try_partner_sonar()
+            self._try_calls(self.partner, self.partner_input, actor_index=1)
             self._try_interact(self.partner, self.partner_input, self.partner_interact_was_held)
             self.partner_interact_was_held = self.partner_input.is_down("interact")
         if self.shade is not None and self.shade.is_recording:
@@ -406,6 +417,35 @@ class Game:
             self.active_platforms.append(self._seedshot_shelf)
         elif not self.puzzle.states["seedshot-bud"] and has_shelf:
             self.active_platforms.remove(self._seedshot_shelf)
+
+    def _try_calls(self, player: Player | None = None, controls: InputState | None = None, *, actor_index: int = 0) -> None:
+        if self.world.number != 2:
+            return
+        player = player or self.player
+        controls = controls or self.input
+        is_partner = actor_index == 1
+        whistle_held = controls.is_down("call_whistle")
+        pulse_held = controls.is_down("call_pulse")
+        whistle_previous = self.partner_call_whistle_was_held if is_partner else self.call_whistle_was_held
+        pulse_previous = self.partner_call_pulse_was_held if is_partner else self.call_pulse_was_held
+        if whistle_held and not whistle_previous:
+            previous_hint = self.puzzle.last_hint
+            if self.puzzle.emit_call(player, "whistle", actor_index):
+                self._set_message(
+                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Whistle call sent."
+                )
+        if pulse_held and not pulse_previous:
+            previous_hint = self.puzzle.last_hint
+            if self.puzzle.emit_call(player, "pulse", actor_index):
+                self._set_message(
+                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Harmony pulse sent."
+                )
+        if is_partner:
+            self.partner_call_whistle_was_held = whistle_held
+            self.partner_call_pulse_was_held = pulse_held
+        else:
+            self.call_whistle_was_held = whistle_held
+            self.call_pulse_was_held = pulse_held
 
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")

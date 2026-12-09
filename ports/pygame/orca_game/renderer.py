@@ -80,6 +80,7 @@ class Renderer:
             self._draw_level_eleven_living_systems(screen, game)
             self._draw_level_twelve_living_systems(screen, game)
             self._draw_level_thirteen_air_holes(screen, game)
+            self._draw_level_two_living_systems(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -1058,6 +1059,42 @@ class Renderer:
                 prompt = self.small_font.render("E  INTERACT", True, (255, 224, 168))
                 screen.blit(prompt, (round(x - prompt.get_width() / 2), round(y + 29)))
 
+
+    def _draw_level_two_living_systems(self, screen: pygame.Surface, game: Game) -> None:
+        if game.world.number != 2:
+            return
+        puzzle = game.puzzle
+        camera = game.camera
+        sx, sy = camera.world_to_screen(puzzle.school_x, puzzle.school_y)
+        centre = (round(sx), round(sy))
+        # A small luminous school follows the authored route or the diver's whistle.
+        pygame.draw.circle(screen, (24, 67, 82), centre, 25)
+        for index, offset in enumerate((-19, -7, 6, 18)):
+            fish_x = centre[0] + offset
+            fish_y = centre[1] + round(math.sin(game.elapsed_seconds * 3 + index) * 4)
+            fish = pygame.Rect(fish_x - 8, fish_y - 4, 16, 8)
+            pygame.draw.ellipse(screen, (113, 231, 220), fish)
+            pygame.draw.polygon(screen, (113, 231, 220), [
+                (fish.left + 2, fish.centery), (fish.left - 5, fish.top - 2),
+                (fish.left - 5, fish.bottom + 2),
+            ])
+            pygame.draw.circle(screen, (244, 255, 218), (fish.right - 4, fish.centery - 1), 1)
+        if puzzle.school_follow_seconds > 0:
+            pygame.draw.circle(screen, (147, 245, 232), centre, 31, width=2)
+        plate_x, plate_y = camera.world_to_screen(3650, 420)
+        plate = pygame.Rect(round(plate_x - 62), round(plate_y - 20), 124, 40)
+        pygame.draw.ellipse(screen, (20, 54, 72), plate)
+        pygame.draw.ellipse(
+            screen,
+            (121, 237, 197) if puzzle.states["garden-ecosystem-plate"] else (100, 161, 174),
+            plate,
+            width=3,
+        )
+        for x, y, call, owner, remaining in puzzle.call_waves:
+            wx, wy = camera.world_to_screen(x, y)
+            radius = round(12 + (720 - remaining) / 22)
+            colour = (150, 236, 255) if call == "whistle" else (255, 220, 151)
+            pygame.draw.circle(screen, colour, (round(wx), round(wy)), radius, width=2)
 
     def _draw_level_ten_living_systems(self, screen: pygame.Surface, game: Game) -> None:
         """Render growing kelp, its companion and the two authored root anchors."""
