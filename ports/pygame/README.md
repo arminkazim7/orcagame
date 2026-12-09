@@ -26,7 +26,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Level 18 (Hadal Depths) | Pressure Throne layout, pressure-depth exposure, Hadal Sovereign |
 | Level 19 (Nordic Realms) | Ordered Rune Fjords route, occlusion-aware ray-traced gate/prism, independent Norn's Shade co-op traces and validated resume saves |
 | Level 20 (Nordic Realms) | World Tree roots, hidden runes, polarity anchors, mirror/prism route |
-| Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; optional player-indexed Dawn/Dusk cache with solo fallback |
+| Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; player-indexed Dawn/Dusk cache with co-op activation and a slot-count-validated solo fallback |
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Menus and options | Title/realm/stage menus, profile, difficulty, accessibility options, touch controls |
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
@@ -46,7 +46,7 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 3 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
+| 3 | Level 21 | Implemented: Player 1's dawn and Player 2's dusk plates auto-activate the cache in co-op; the solo fallback activates only after the runtime confirms fewer than two active player slots (never while the slot count is unknown); fallback state persists, while live occupancy and slot count are recalculated after resume |
 | 4 | Level 7 acoustic memory | Implemented: four-pulse co-op buffer, ordered one-per-update replay, live/replayed traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown |
 | 5 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
 | 6 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
@@ -239,7 +239,7 @@ Reconnect the western root weight with its cradle, then open the World Tree curr
 
 Activate the first and second fjord runes in order, then use **Q** near the third rune to reveal it before interacting. Restore all three runes, set the sanctum gravity anchor to **attract (+)** and open the World Root current. The root is pulled continuously into its cradle. Once it is seated, rotate the Ragnarok wheel twice to orientation 2; its beam lights the sanctum prism. Use **Q** near the hidden aurora receiver to reveal it, then interact to awaken the aurora seal. Enter the final arena and use **Q** near the Frost Jötunn rune station to expose its heart for a short attack window. The station has a recharge period between exposures.
 
-To open the optional sanctum duet cache in co-op, Player 1 must remain on the dawn rune at **(3750, 330)** while Player 2 simultaneously holds the dusk rune at **(4000, 330)**. The two roles are player-indexed, not interchangeable; leaving either plate releases the cache output. When fewer than two player slots are active, the nearby solo release switch is the fallback. Its activation is saved, but live dawn/dusk occupancy is recalculated after resume or a player-slot change. The cache is optional and never gates campaign completion.
+To open the optional sanctum duet cache in co-op, Player 1 must remain on the dawn rune at **(3750, 330)** while Player 2 simultaneously holds the dusk rune at **(4000, 330)**. The two roles are player-indexed, not interchangeable; leaving either plate releases the cache output. When fewer than two player slots are active, the nearby solo release switch is the fallback. The fallback switch state is saved, but live dawn/dusk occupancy is recalculated after resume or a player-slot change. Until the first simulation update has counted the active player slots, the slot count is treated as unknown and the fallback cannot open the cache; this prevents a co-op session from being briefly mistaken for solo immediately after startup or restore. If a co-op partner leaves, the stored fallback can activate once the next update confirms that fewer than two slots remain active. The cache is optional and never gates campaign completion.
 
 ### Echo bonus stages
 
