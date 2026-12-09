@@ -256,7 +256,7 @@ class LevelFifteenPuzzle:
         self.frost_exposure_seconds = self.frost_exposure_by_player[0]
         self.frost_recovery_remaining = self.frost_recovery_by_player[0]
         self.frost_damage_cooldown = self.frost_damage_cooldown_by_player[0]
-        self.frost_damage_due = actors and actors[0] in damage_actors
+        self.frost_damage_due = bool(actors and actors[0] in damage_actors)
         self.boss_station_safe_seconds = self.boss_station_safe_seconds_by_player[0]
         if len(actors) <= 1:
             return self.frost_damage_due
