@@ -111,9 +111,9 @@ def test_legacy_level_seven_acoustic_events_are_consumed_by_audio_manager():
         game.puzzle.audio_events.append(("sharp", 0.9))
         audio = AudioManager()
         played = []
-        audio.play_acoustic_tone = lambda signature, intensity: played.append((signature, intensity))
+        audio.play_acoustic_tone = lambda signature, intensity, *, pan=0.0: played.append((signature, intensity, pan))
         audio.update(1 / 60, game)
-        assert played == [("sharp", 0.9)]
+        assert played == [("sharp", 0.9, 0.0)]
         assert game.puzzle.audio_events == []
         audio.dispose()
     finally:
