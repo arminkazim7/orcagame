@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–7 have playable Pygame runtime slices; the Primordial Convergence finale is now integrated as the eighth bonus-campaign stage. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N**, **M**, **G**, **H**, **J** or **K** from the Pygame app to launch Echo 1–7 respectively.
+The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–7 have playable Pygame runtime slices; the Primordial Convergence finale is now integrated as the eighth bonus-campaign stage. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N**, **M**, **G**, **H**, **J** or **K** from the Pygame app to launch Echo 1–7 respectively. The Convergence finale (stage 8) is reached from the Echo stage selector once all seven Echoes are cleared.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -34,12 +34,37 @@ Level 18 has no authored `PUZZLE_LEVELS[18]` entry in the JavaScript catalogue; 
 
 This remains an incremental port, not a feature-complete replacement.
 
+### Feature status at a glance
+
+Audited against the Python source in `orca_game/` (last review 2026-12-09). “Partial” means a playable level-specific slice exists but not the generalized JavaScript system.
+
+| Area | Status |
+|---|---|
+| Campaign levels 1–21 (layouts, puzzles, enemies, pickups, exits) | Ported; end-to-end playthrough acceptance pending |
+| Seven campaign guardians | Ported with five shared attack families; per-boss parity not accepted |
+| 15 regular enemy types + sprite sheets | Ported; AI timing parity tuning pending |
+| Echo 1–7 and Convergence finale | Ported as playable slices on the `orca_bonus` rule engines |
+| Level 2 whistle/glowfish/creature/duet optional route | Ported |
+| Level 7 acoustic-memory chamber and synthesized echo audio | Ported (transient) |
+| Level 15 frost pocket and boss-station timing | Ported |
+| Levels 14 / 16 object physics (floes, pressure core) | Partial: authored stops / bounded impulses |
+| Magnetic cores, relics, resonant crystal | Partial: stop-based interaction |
+| Level 18 powered domes | Blocked by missing source puzzle data |
+| Norn's Shade (Level 19) | Solo only, transient |
+| Title/realm/stage menus, profile, options, difficulty, touch controls | Ported |
+| Local two-player co-op | Partial (shared lives/puzzles; some enemy/boss targeting is Player 1 only) |
+| Progress save and mid-level resume (desktop JSON) | Ported; JS-save migration and browser storage missing |
+| General sound effects, music, adaptive motifs | Not ported (only the Level 7 echo tones) |
+| Tide Trials, online multiplayer, screen reader, input remapping | Not ported |
+| Test suite / desktop / Pygbag runs | Not recorded as passing |
+
 ### Echo bonus runtime integration
 
-- **Echo 1 — Tidal Chorus**, **Echo 2 — Echo Foundry** and **Echo 3 — Void Hunt** are selectable with **B**, **N** and **M** respectively. They run on converted Pygame world layouts without changing the numbered campaign.
+- **Echo 1 — Tidal Chorus**, **Echo 2 — Echo Foundry** and **Echo 3 — Void Crown** are selectable with **B**, **N** and **M** respectively; Echo 4–7 use **G**, **H**, **J** and **K** (see *Echo bonus stages* below). They run on converted Pygame world layouts without changing the numbered campaign.
 - Echo 1 supports its ordered chorus pearls, tidal vane, crown mirror, gravity anchor/pearl/cradle and seedshot-activated Coral Echo Prism. The authored pearl sequence and device prerequisites are enforced.
 - Echo 2 supports both foundry weights and cradles, resonance bridge, gravity anchor, colossus drum, seal mirror and seedshot-activated prism. Its ordered prerequisites and powered currents are active.
 - Echo 3 supports sonar-revealed hidden void signatures, their activation sequence, void-heart binding, gravity anchor, orbit shard/cradle and alternating VOID TIDE currents. Its empowered guardian vulnerability follows the authored timed exposure window.
+- **Echo 4 — Thornheart**, **Echo 5 — Whiteout Prisms**, **Echo 6 — Pressure Cycle** and **Echo 7 — Ragnarok Seal** (**G**, **H**, **J**, **K**) run through the same adapter with their authored puzzles and guardian rule engines, covered by `tests/test_bonus_runtime.py`. They share the stop-based simplifications described below.
 - The **Coral Warden — Crown of Tides**, **Echo Colossus** and **Void Emperor** encounters run through their original `orca_bonus` rule engines, including boss-specific attack cycles, vulnerability windows, player-shot resolution, enemy projectiles, phase scaling and HUD captions. Their original Echo guardian sprite sheets are used by the shared boss renderer; Echo Titan recall markers and Void Emperor decoys/veil are displayed.
 - Each Echo stage can be completed by restoring its puzzle, defeating its empowered guardian and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
 - These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
@@ -75,7 +100,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 12 includes the Kelp Cathedral tide/light route, ordered spore pillars, seed-stone cradle, kelp sprite task, conditional currents, anchors and Kelp Guardian encounter.
 - Level 13 includes the Frozen Labyrinth cyan/amber mirror route, hidden frost receiver and under-ice breathing-hole air/refill mechanic.
 - Level 14 includes the ordered three-floe mooring route, crossing-current valves and optional refraction puzzle.
-- Level 15 includes ordered aurora beacons, hidden archive receiver, two-colour prism route, Ice Leviathan encounter and a partial frost-pocket exposure/recovery model.
+- Level 15 includes ordered aurora beacons, hidden archive receiver, two-colour prism route, the frost pocket (9 s exposure limit, 5 s recovery, periodic exposure damage, vault frost-relay thermal control with −30/−20 hysteresis) and the Ice Leviathan encounter, whose core station requires 500 ms of safe recovery and follows the source 3.2 s cooldown / 1.9 s vulnerability window.
 - Level 16 includes the north-station valve, warning/pressure emitter, bounded pressure-reactive core and cradle, buoyant basin, deflector, hidden sponge receiver and conditional current corridors.
 - Level 17 includes the hidden smoker receiver, ordered basalt baffles, pressure burst/core/cradle, SURGE/QUIET cycle, thermal exposure fields and conditional currents.
 - Level 18 includes the Pressure Throne layout, pressure-depth exposure/damage cadence and Hadal Sovereign encounter. Its source data has no level-18 puzzle-device catalogue; the three conditional safe domes therefore have no powered activation path in this port.
@@ -87,7 +112,6 @@ This remains an incremental port, not a feature-complete replacement.
 
 - Several movable objects still advance between authored stop positions on interaction rather than using continuous rigid-body/magnetic simulation: Level 2 pearl shell, Level 4/5 relics and weight, Level 6 magnetic core, and Level 9 resonant crystal. Level 2's optional glowfish school is independently simulated along its authored route and whistle-follow behavior. Level 14 floes also use authored mooring stops rather than full buoyancy/drift physics.
 - Level 16's pressure-reactive core uses bounded impulse/movement logic; full collision-aware fluid/rigid-body pressure simulation is not implemented.
-- Level 15's frost pocket tracks exposure/recovery, but the source thermal-control activation/damage model and boss-station safe-state timing are incomplete.
 - Level 18's three conditional domes remain unpowered because the source level has no corresponding puzzle-device states. This is a source-data limitation as well as a gameplay gap.
 - Level 19's Norn shade trace is transient (not saved/loaded or shared with co-op). Its reflected beam is a deterministic authored route, not a general ray tracer.
 - Level 21's optional sanctum cache supports the source dawn/dusk co-op duet: Player 1 must hold the dawn plate while Player 2 holds dusk; a solo release remains available as fallback.
@@ -100,9 +124,8 @@ The following are genuine feature gaps or acceptance tasks; implemented systems 
 
 - **Level and campaign acceptance:** complete end-to-end playthroughs of Levels 1–21 and source-parity review across the full campaign.
 - **Enemy and guardian parity:** tune and verify all 15 regular enemy AI implementations and all seven campaign guardian attack, phase and vulnerability behaviours against the JavaScript reference.
-- **Level 2 optional content:** whistle-resonance crystal, glowfish-school cooperation, creature plate/cache and harmony duet/cache.
 - **Advanced physics:** continuous rigid-body and magnetic-field behaviour for movable objects and drifting floes, plus collision-aware pressure-core physics. Several current object interactions use authored stop positions or bounded movement.
-- **Level 15 / Level 18 gaps:** complete the thermal-control and boss-station safe-state model in Level 15. Level 18's powered-dome route is blocked by missing source puzzle-device states; the port currently reflects that source-data limitation.
+- **Level 18 gap:** the powered-dome route is blocked by missing source puzzle-device states; the port currently reflects that source-data limitation.
 - **Optional memory and duet mechanics:** persistent/co-op Norn's Shade recordings for Level 19.
 - **Broader environmental systems:** reusable, cross-level bioluminescence and light propagation, pressure/breath survival, and environmental simulation systems are not yet ported as generalized systems. Current support is limited to authored level-specific slices (for example, Level 13 breathing-hole air refill, Level 15 frost exposure/recovery, and the pressure/thermal mechanics in Levels 16–18); these do not provide a shared system that can be configured across source-game contexts. The Tide Trials mode/content is not integrated.
 - **Co-op parity:** online multiplayer, touch input for Player 2, and complete Player 2 enemy/boss targeting and special-mechanic parity are not implemented.
@@ -222,11 +245,12 @@ Push each floe into its mooring, then open its crossing-current valve. The seque
 
 ### Level 15 — Aurora Vault
 
-Restore the low, vault and crown aurora beacons in order. Align the prism wheel to orientation 2, use sonar near the final chamber to reveal the hidden archive receiver, then activate it after both cyan and amber prisms light. Once the vault is restored, use sonar near the Ice Leviathan core station to expose its heart before firing. The frost pocket currently tracks exposure and recovery but does not yet reproduce the source thermal-control damage/relay model or boss-station safe-state timing.
+Restore the low, vault and crown aurora beacons in order. Align the prism wheel to orientation 2, use sonar near the final chamber to reveal the hidden archive receiver, then activate it after both cyan and amber prisms light. Once the vault is restored, use sonar near the Ice Leviathan core station to expose its heart before firing. Stay out of the frost pocket once its exposure meter fills; activate the vault frost relay for thermal control, and recover in safe water for 500 ms before the core station will expose the Ice Leviathan's heart.
 
 ### Level 16 — Hadal Depths
 
-Open the north station valve and clear its warning cone. The directional burst propels the pressure-reactive core; swim into it from the left to help guide it into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port now schedules the authored warning, applies a directional pressure impulse to the player/core, advances the core within its bounds and models the rising basin's buoyancy/drag. Full collision-aware rigid-body pressure physics is still out of scope. 
+Open the north station valve and clear its warning cone. The directional burst propels the pressure-reactive core; swim into it from the left to help guide it into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port now schedules the authored warning, applies a directional pressure impulse to the player/core, advances the core within its bounds and models the rising basin's buoyancy/drag. Full collision-aware rigid-body pressure physics is still out of scope.
+
 ### Level 17 — Black Smoker Fields
 
 Use sonar near the start to reveal the hidden smoker receiver. Align the western basalt baffle to orientation 2, open the smoker burst valve, and let its warning resolve into a directional pressure pulse that propels the basalt core into its cradle. Align the eastern baffle to orientation 3 and stabilize the smoker regulator. The smoker plume cycles through SURGE/QUIET; its hot plume and the valve's cooling lane track thermal exposure and recovery. The three current corridors follow the baffles and pulse phase.
@@ -267,7 +291,7 @@ The Pygame implementation uses authored stop positions for movable objects and s
 Campaign completion, best score/completion counts, profile name, selected character, difficulty, accessibility/co-op options, completed Echo guardians and the Convergence completion flag are automatically saved to a versioned JSON file. The desktop save path is `%APPDATA%\\orca-adventure\\progress.json` on Windows, `~/Library/Application Support/orca-adventure/progress.json` on macOS, or `$XDG_DATA_HOME/orca-adventure/progress.json` (default `~/.local/share/orca-adventure/progress.json`) on Linux. Set `ORCA_ADVENTURE_SAVE` to override the path.
 
 The loader validates the complete document before applying it, migrates the initial unversioned Pygame document shape, rejects unknown versions and malformed values, and writes through a temporary file followed by atomic replacement. An invalid existing file is left untouched rather than silently overwritten. A separate atomic `resume.json` snapshot is also written during an active run. Press **R** on the title screen after relaunch to resume the last campaign or Echo stage. It restores player/co-op partner motion and power-ups, lives, score, collectibles, checkpoint, projectiles, and puzzle fields that can be represented safely as JSON primitives. Writes are throttled to about once per second and use atomic replacement. Enemy and boss AI state, transient Norn's Shade recordings, and puzzle fields containing live runtime objects are restarted rather than reconstructed; this is a practical mid-level resume, not a byte-for-byte simulation snapshot. Browser local-storage persistence and manual in-game import/export are not implemented yet.
-\n## Run tests
+## Run tests
 
 From this directory:
 
