@@ -327,7 +327,8 @@ class Game:
         elif self.world.number == 16:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 17:
-            self.puzzle.update(dt, self.player)
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
             if getattr(self.puzzle, "thermal_warning", ""):
                 self._set_message(self.puzzle.thermal_warning, 2.4)
         elif self.is_bonus:
@@ -367,6 +368,8 @@ class Game:
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
             previous_hint = self.puzzle.last_hint
+            # The diver who last commanded the companion owns its follow target.
+            # Either local player can issue commands; the companion is simulated once.
             self.puzzle.update_companion(dt, self.player)
             if self.world.number == 12 and self.puzzle.last_hint != previous_hint:
                 self._set_message(self.puzzle.last_hint)
@@ -425,7 +428,8 @@ class Game:
                 self.partner.invulnerability_seconds = 1.0
                 self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
-            environmental_damage = self.puzzle.update_environment(self.player, dt)
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            environmental_damage = self.puzzle.update_environment(active_players, dt)
             if environmental_damage:
                 self._take_damage("aurora frost exposure")
         self.player.kelp_anchor_launch_impulse = False
