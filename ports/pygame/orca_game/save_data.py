@@ -44,7 +44,7 @@ DEFAULT_CONTROL_BINDINGS = {
     "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt", "call_whistle": "1", "call_pulse": "2", "call_contact": "3"},
 }
 DEFAULT_TOUCH_LAYOUT = {"left": [0.09, 0.88], "right": [0.21, 0.88], "down": [0.66, 0.88], "up": [0.78, 0.88], "shoot": [0.90, 0.88], "interact": [0.84, 0.74], "sonar": [0.34, 0.88]}
-DEFAULT_TOUCH_LAYOUT_PLAYER2 = {"left": [0.91, 0.88], "right": [0.79, 0.88], "down": [0.34, 0.88], "up": [0.22, 0.88], "shoot": [0.10, 0.88], "interact": [0.16, 0.74], "sonar": [0.66, 0.88]}
+DEFAULT_TOUCH_LAYOUT_PLAYER2 = {"left": [0.91, 0.66], "right": [0.79, 0.66], "down": [0.34, 0.66], "up": [0.22, 0.66], "shoot": [0.10, 0.66], "interact": [0.16, 0.52], "sonar": [0.66, 0.66]}
 
 
 def default_save() -> dict[str, Any]:
