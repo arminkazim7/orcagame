@@ -175,3 +175,41 @@ def test_non_environment_levels_keep_normal_swimming_velocity_during_update():
     game.update(1 / 60)
 
     assert game.player.vx > 0
+
+
+
+def test_player_two_owns_root_anchor_without_player_one_releasing_it():
+    puzzle = LevelTenPuzzle()
+    anchor = LEVEL_TEN_ANCHORS[0]
+    player_one = at(anchor.x + 300, anchor.y)
+    player_two = at(anchor.x, anchor.y)
+
+    assert puzzle.update_anchor(player_two, True)
+    assert puzzle.anchor_owner is player_two
+    assert puzzle.anchor_held == anchor
+    assert puzzle.update_anchor(player_one, False) is False
+    assert puzzle.anchor_held == anchor
+    assert puzzle.anchor_owner is player_two
+    assert puzzle.update_anchor(player_two, True)
+    assert puzzle.update_anchor(player_two, False)
+    assert puzzle.anchor_held is None
+    assert puzzle.anchor_owner is None
+
+
+def test_local_coop_partner_can_lead_kelp_sprite_and_be_affected_by_kelp():
+    from orca_game.game import Game
+
+    game = Game(level_number=10, coop=True)
+    puzzle = game.puzzle
+    puzzle.companion_x, puzzle.companion_y = 1200.0, 400.0
+    game.player.x, game.player.y = 2500.0, 100.0
+    game.partner.x, game.partner.y = 1150.0, 400.0
+    game._step(1 / 60)
+    assert puzzle.companion_y > 390.0
+
+    puzzle.states["side-root-switch"] = True
+    puzzle.fields["side-root-tangle"] = 1.0
+    game.player.x, game.player.y = 100.0, 100.0
+    game.partner.x, game.partner.y = 2520.0, 400.0
+    game._step(1 / 60)
+    assert "side-root-tangle" in puzzle.kelp_contacts
