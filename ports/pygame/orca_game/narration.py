@@ -18,7 +18,9 @@ class Narrator:
         self.error = ""
         self._queue: queue.Queue[str | None] = queue.Queue(maxsize=8)
         self._thread: threading.Thread | None = None
+        self._attempted = False
         if self.enabled:
+            self._attempted = True
             try:
                 import pyttsx3  # noqa: F401
                 self.available = True
@@ -44,7 +46,8 @@ class Narrator:
 
     def set_enabled(self, enabled: bool) -> None:
         enabled = bool(enabled)
-        if enabled and not self.available and self._thread is None:
+        if enabled and not self._attempted:
+            self._attempted = True
             try:
                 import pyttsx3  # noqa: F401
                 self.available = True
@@ -66,6 +69,11 @@ class Narrator:
 
     def close(self) -> None:
         if self._thread is not None:
+            while not self._queue.empty():
+                try:
+                    self._queue.get_nowait()
+                except queue.Empty:
+                    break
             try:
                 self._queue.put_nowait(None)
             except queue.Full:
