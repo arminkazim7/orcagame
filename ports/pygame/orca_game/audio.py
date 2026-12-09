@@ -347,7 +347,11 @@ class AudioManager:
         self.play_music(track)
         if game.boss_started:
             boss_id = self._active_boss_id(game)
-            if boss_id:
+            boss = (
+                getattr(getattr(game, "bonus_encounter", None), "boss", None)
+                if game.is_bonus else getattr(getattr(game, "bosses", None), "boss", None)
+            )
+            if boss_id and not getattr(boss, "defeated", False):
                 self.play_boss_music(boss_id)
 
     @staticmethod
