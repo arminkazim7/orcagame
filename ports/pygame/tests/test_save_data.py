@@ -190,3 +190,33 @@ def test_progress_store_uses_injected_browser_local_storage():
     assert store.load() == default_save()
     assert store.save_if_changed(data)
     assert SaveDataStore(browser_storage=storage).load() == data
+
+
+
+def test_version_one_pygame_progress_migrates_to_current_version():
+    old = default_save()
+    old["version"] = 1
+
+    migrated = migrate_save(old)
+
+    assert migrated["version"] == SAVE_VERSION
+    assert validate_save(migrated) == (True, [])
+
+
+def test_portable_import_recognizes_javascript_save_without_converting_live_run():
+    from orca_game.save_data import parse_portable_save
+
+    progress, resume, source = parse_portable_save(json.dumps(javascript_save()))
+
+    assert source == "JavaScript save (progress/profile only)"
+    assert progress["completed_levels"] == [1, 3]
+    assert resume is None
+
+
+def test_javascript_sonar_caption_setting_maps_without_sound_radar_override():
+    data = javascript_save()
+    data["settings"] = {"soundRadarEnabled": True, "sonarCaptionsEnabled": False}
+
+    migrated = migrate_save(data)
+
+    assert migrated["options"]["sonar_hints"] is False
