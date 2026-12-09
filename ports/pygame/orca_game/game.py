@@ -215,6 +215,7 @@ class Game:
         self.interact_was_held = False
         self.sonar_was_held = False
         self.journal_events: list[dict[str, str]] = []
+        self.journal_discovered: set[str] = set()
         self.shoot_cooldown = 0.0
         self.projectiles: list[Projectile] = []
         self.freeze_seconds = 0.0
@@ -652,11 +653,12 @@ class Game:
         active_boss = self.bonus_encounter.boss if self.is_bonus and self.bonus_encounter is not None else self.bosses.boss
         guardians = (active_boss,) if active_boss is not None else ()
         origin = (actor.x + actor.width / 2, actor.y + actor.height / 2)
-        result = nearest_species(self.walkers.enemies, guardians, origin, (), radius=680.0)
+        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=680.0)
         if result is None:
             return
         species, _distance = result
-        if not any(event["id"] == species[0] for event in self.journal_events):
+        if species[0] not in self.journal_discovered:
+            self.journal_discovered.add(species[0])
             self.journal_events.append({"id": species[0], "name": species[1], "kind": species[3]})
             self._set_message(f"Journal entry recorded: {species[1]}.")
 
