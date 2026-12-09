@@ -164,3 +164,35 @@ def test_seed_stream_matches_javascript_tide_trial_fixtures(tier, realm_id, vari
     assert trial["variant"] == variant
     assert trial["share_code"] == "TT1-0-" + {"easy": "E", "medium": "M", "hard": "H"}[tier]
     assert trial["id"] == "tide-0-" + {"easy": "E", "medium": "M", "hard": "H"}[tier]
+
+
+@pytest.mark.parametrize(
+    ("tier", "expected_types", "expected_devices"),
+    [
+        ("easy", ["interact", "interact"], ["current-switch", "tide-lantern"]),
+        ("medium", ["interact", "interact", "interact"], ["low-resonator", "high-resonator", "tide-gate"]),
+        ("hard", ["push", "push", "interact", "interact"], ["echo-core", "echo-core", "echo-switch", "echo-gate"]),
+    ],
+)
+def test_solver_returns_source_action_contract(tier, expected_types, expected_devices):
+    actions = solve_tide_trial(generate_tide_trial(tier, seed=7))
+    assert [action["type"] for action in actions] == expected_types
+    assert [action["deviceId"] for action in actions] == expected_devices
+
+
+def test_validator_rejects_seed_stream_and_share_code_tampering():
+    trial = generate_tide_trial("medium", seed=0)
+    wrong_variant = {**trial, "variant": (trial["variant"] + 1) % 4}
+    assert validate_tide_trial(wrong_variant)[0] is False
+
+    wrong_code = {**trial, "shareCode": "TT1-1-M"}
+    assert validate_tide_trial(wrong_code)[0] is False
+
+    wrong_date = {**generate_tide_trial("easy", trial_date="2026-12-09"), "date": "2026-12-10"}
+    assert validate_tide_trial(wrong_date)[0] is False
+
+
+def test_layout_validator_rejects_malformed_start_coordinates():
+    trial = generate_tide_trial("easy", seed=9)
+    malformed = {**trial["layout"], "start": {"x": "72", "y": 420}}
+    assert validate_tide_trial_layout(trial["puzzle"], malformed)[0] is False
