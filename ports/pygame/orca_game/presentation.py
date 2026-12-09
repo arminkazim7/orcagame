@@ -29,6 +29,9 @@ class Presentation:
         self.echo_mode = False
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
+        self.completed_levels: set[int] = set()
+        self.records: dict[str, dict[str, int]] = {}
+        self.save_notice = ""
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
         self.editing_name = False
@@ -75,6 +78,32 @@ class Presentation:
         self._last_deaths = game.deaths
         return game
 
+    def export_progress(self) -> dict:
+        """Return the portable profile/progression document (no transient runtime state)."""
+        from .save_data import SAVE_VERSION
+        return {
+            "version": SAVE_VERSION,
+            "profile_name": self.profile_name,
+            "character": self.character,
+            "difficulty": self.difficulty,
+            "options": dict(self.options),
+            "completed_levels": sorted(self.completed_levels),
+            "echo_cleared": sorted(self.echo_cleared),
+            "convergence_complete": self.convergence_complete,
+            "records": {key: dict(value) for key, value in self.records.items()},
+        }
+
+    def restore_progress(self, data: dict) -> None:
+        """Apply a document only after SaveDataStore has migrated and validated it."""
+        self.profile_name = data["profile_name"]
+        self.character_index = CHARACTERS.index(data["character"])
+        self.difficulty_index = self.difficulties.index(data["difficulty"])
+        self.options = dict(data["options"])
+        self.completed_levels = set(data["completed_levels"])
+        self.echo_cleared = set(data["echo_cleared"])
+        self.convergence_complete = data["convergence_complete"]
+        self.records = {key: dict(value) for key, value in data["records"].items()}
+
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
             return
@@ -83,6 +112,13 @@ class Presentation:
                 self.echo_cleared.add(game.bonus_stage)
             elif game.is_convergence:
                 self.convergence_complete = True
+            elif not game.is_bonus:
+                level = game.world.number
+                self.completed_levels.add(level)
+                key = str(level)
+                record = self.records.setdefault(key, {"best_score": 0, "completions": 0})
+                record["best_score"] = max(record["best_score"], int(game.score))
+                record["completions"] += 1
             self.mode = "victory"
         elif game.deaths > self._last_deaths:
             self._last_deaths = game.deaths
@@ -383,6 +419,9 @@ class Presentation:
             centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
+            centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
+            if self.save_notice:
+                centred(self.save_notice[:72], 505, small, (255, 190, 130))
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
