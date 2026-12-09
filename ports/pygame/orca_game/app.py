@@ -10,6 +10,7 @@ from .game import Game
 from .presentation import Presentation
 from .renderer import Renderer
 from .save_data import SaveDataStore
+from .resume_data import ResumeDataStore, restore_game, snapshot_game
 
 LEVEL_KEYS = {
     pygame.K_F1: 1, pygame.K_F2: 2, pygame.K_F3: 3,
@@ -40,6 +41,11 @@ async def main() -> None:
     renderer = Renderer()
     presentation = Presentation()
     save_store = SaveDataStore()
+    resume_store = ResumeDataStore()
+    resume_snapshot = resume_store.load()
+    if resume_store.last_error:
+        presentation.save_notice = "Resume unavailable: " + resume_store.last_error
+    presentation.resume_available = resume_snapshot is not None
     presentation.restore_progress(save_store.load())
     if save_store.last_error:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
@@ -50,6 +56,25 @@ async def main() -> None:
                 presentation.mode = "quit"
                 if game is not None:
                     game.stop()
+                continue
+
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_r and presentation.mode == "title" and resume_snapshot is not None:
+                try:
+                    game = Game(
+                        level_number=resume_snapshot["level"],
+                        difficulty=resume_snapshot["difficulty"],
+                        bonus_stage=resume_snapshot["bonus_stage"],
+                        coop=resume_snapshot["coop"],
+                    )
+                    restore_game(game, resume_snapshot)
+                    game.profile_name = presentation.profile_name
+                    game.accessibility = dict(presentation.options)
+                    presentation.mode = "playing"
+                    presentation._last_deaths = game.deaths
+                    resume_snapshot = None
+                    presentation.resume_available = False
+                except (ValueError, TypeError, KeyError) as error:
+                    presentation.save_notice = "Resume failed: " + str(error)
                 continue
 
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
@@ -91,6 +116,12 @@ async def main() -> None:
         if game is not None and presentation.mode == "playing":
             game.update(dt)
             presentation.observe(game)
+            if game.level_complete:
+                resume_store.clear()
+                resume_snapshot = None
+                presentation.resume_available = False
+            else:
+                resume_store.save_if_changed(snapshot_game(game))
             save_store.save_if_changed(presentation.export_progress())
             if save_store.last_error:
                 presentation.save_notice = "Save warning: " + save_store.last_error
@@ -102,6 +133,8 @@ async def main() -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
+    if game is not None and not game.level_complete:
+        resume_store.save_if_changed(snapshot_game(game))
     save_store.save_if_changed(presentation.export_progress())
     pygame.quit()
 
