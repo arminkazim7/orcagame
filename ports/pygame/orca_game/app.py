@@ -100,6 +100,8 @@ async def main() -> None:
                         game.stop()
                     game = imported_game
                     game.profile_name = presentation.profile_name
+                    game.profile_title = presentation.profile_title
+                    game.player_palette = presentation.palette
                     game.accessibility = dict(presentation.options)
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
@@ -256,6 +258,8 @@ async def main() -> None:
             if game is not None:
                 game.accessibility = dict(presentation.options)
                 game.profile_name = presentation.profile_name
+                game.profile_title = presentation.profile_title
+                game.player_palette = presentation.palette
             save_store.save_if_changed(presentation.export_progress())
             if save_store.last_error:
                 presentation.save_notice = "Save warning: " + save_store.last_error
