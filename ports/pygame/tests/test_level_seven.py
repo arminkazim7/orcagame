@@ -246,3 +246,43 @@ def test_replay_does_not_change_beacon_or_cache_device_state():
     assert puzzle.states == before
     assert "memory-cache" in puzzle.revealed
     assert puzzle.states["memory-cache"] is False
+
+
+
+def test_resume_validation_rejects_unhashable_echo_surface_ids():
+    puzzle = LevelSevenPuzzle()
+    puzzle.sonar(player_at(2150, 315))
+
+    echo_snapshot = puzzle.resume_state()
+    assert echo_snapshot["recordings"][0]["echoes"]
+    echo_snapshot["recordings"][0]["echoes"][0]["surface_id"] = ["memory-west-stone"]
+    assert LevelSevenPuzzle.validate_resume_state(echo_snapshot) is False
+
+    trace_snapshot = puzzle.resume_state()
+    assert trace_snapshot["echo_traces"]
+    trace_snapshot["echo_traces"][0]["surface_id"] = {"id": "memory-west-stone"}
+    assert LevelSevenPuzzle.validate_resume_state(trace_snapshot) is False
+
+
+def test_resume_validation_rejects_last_replayed_pulse_after_elapsed_time():
+    puzzle = LevelSevenPuzzle()
+    puzzle.sonar(player_at(2150, 315))
+    puzzle.sonar(player_at(2580, 315))
+    puzzle.interact(player_at(2380, 370))
+    puzzle.update(0.0)
+
+    snapshot = puzzle.resume_state()
+    assert snapshot["last_replayed"] is not None
+    snapshot["last_replayed"]["recorded_at"] = snapshot["elapsed"] + 0.1
+
+    assert LevelSevenPuzzle.validate_resume_state(snapshot) is False
+
+
+def test_sonar_keeps_pending_audio_events_bounded():
+    puzzle = LevelSevenPuzzle()
+    puzzle.audio_events = [("stale", 0.0)] * 100
+
+    puzzle.sonar(player_at(2150, 315))
+
+    assert len(puzzle.audio_events) == 64
+    assert puzzle.audio_events[-1] == ("pulse", 1.0)
