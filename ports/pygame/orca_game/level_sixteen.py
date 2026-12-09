@@ -42,6 +42,16 @@ class LevelSixteenPuzzle:
     core_mass = 2.4
     core_restitution = 0.18
     core_bounds = (1000.0, 1320.0, 320.0, 360.0)
+    water_surface_sample_count = 17
+    water_wave_speed = 76.0
+    water_wave_damping = 2.8
+    water_wave_max_offset = 22.0
+    water_wave_max_velocity = 150.0
+    resume_state_fields = (
+        "core_vx", "core_vy", "core_angle", "core_angular_velocity",
+        "water_surface_y", "water_surface_offsets", "water_surface_velocities",
+        "pressure_warning_seconds", "pressure_pulse_seconds", "pressure_cooldown_seconds",
+    )
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
@@ -73,6 +83,146 @@ class LevelSixteenPuzzle:
         self.core_angle = 0.0
         self.core_angular_velocity = 0.0
         self.water_surface_y = 395.0
+        self.water_surface_offsets = [0.0] * self.water_surface_sample_count
+        self.water_surface_velocities = [0.0] * self.water_surface_sample_count
+
+    @property
+    def water_surface_points(self) -> tuple[tuple[float, float], ...]:
+        """World-space samples for the bounded, one-dimensional free surface."""
+        x, _, width, _ = self.water_volume
+        spacing = width / (self.water_surface_sample_count - 1)
+        return tuple(
+            (x + index * spacing, self.water_surface_y + self.water_surface_offsets[index])
+            for index in range(self.water_surface_sample_count)
+        )
+
+    def _water_interpolate(self, samples: list[float], x: float) -> float:
+        water_x, _, width, _ = self.water_volume
+        position = max(0.0, min(self.water_surface_sample_count - 1,
+                                (x - water_x) / width * (self.water_surface_sample_count - 1)))
+        index = min(int(position), self.water_surface_sample_count - 2)
+        fraction = position - index
+        return samples[index] * (1.0 - fraction) + samples[index + 1] * fraction
+
+    def water_surface_height_at(self, x: float) -> float:
+        return self.water_surface_y + self._water_interpolate(self.water_surface_offsets, x)
+
+    def water_surface_velocity_at(self, x: float) -> float:
+        return self._water_interpolate(self.water_surface_velocities, x)
+
+    @staticmethod
+    def _clip_polygon_to_convex(
+        subject: list[tuple[float, float]],
+        clipper: list[tuple[float, float]],
+    ) -> list[tuple[float, float]]:
+        """Clip a polygon against a convex polygon using oriented half-planes."""
+        if len(subject) < 3 or len(clipper) < 3:
+            return []
+        signed_area = sum(
+            clipper[index][0] * clipper[(index + 1) % len(clipper)][1]
+            - clipper[(index + 1) % len(clipper)][0] * clipper[index][1]
+            for index in range(len(clipper))
+        )
+        orientation = 1.0 if signed_area >= 0 else -1.0
+        output = subject[:]
+        for index, edge_start in enumerate(clipper):
+            edge_end = clipper[(index + 1) % len(clipper)]
+            edge_x = edge_end[0] - edge_start[0]
+            edge_y = edge_end[1] - edge_start[1]
+
+            def distance(point: tuple[float, float]) -> float:
+                return orientation * (
+                    edge_x * (point[1] - edge_start[1])
+                    - edge_y * (point[0] - edge_start[0])
+                )
+
+            if not output:
+                break
+            clipped: list[tuple[float, float]] = []
+            previous = output[-1]
+            previous_distance = distance(previous)
+            previous_inside = previous_distance >= -1e-8
+            for current in output:
+                current_distance = distance(current)
+                current_inside = current_distance >= -1e-8
+                if current_inside != previous_inside:
+                    denominator = previous_distance - current_distance
+                    fraction = 0.0 if abs(denominator) < 1e-10 else previous_distance / denominator
+                    clipped.append((
+                        previous[0] + (current[0] - previous[0]) * fraction,
+                        previous[1] + (current[1] - previous[1]) * fraction,
+                    ))
+                if current_inside:
+                    clipped.append(current)
+                previous, previous_distance, previous_inside = current, current_distance, current_inside
+            output = clipped
+        return output
+
+    def _submerged_core_geometry(self) -> tuple[float, tuple[float, float]]:
+        """Integrate the rotated core against each piecewise-linear water column."""
+        water_x, water_y, water_width, water_height = self.water_volume
+        bottom = water_y + water_height
+        surface = self.water_surface_points
+        core_polygon = self._core_polygon()
+        total_area = weighted_x = weighted_y = 0.0
+        for index in range(len(surface) - 1):
+            x0, y0 = surface[index]
+            x1, y1 = surface[index + 1]
+            if x1 <= water_x or x0 >= water_x + water_width:
+                continue
+            column = self._clip_polygon_to_convex(
+                core_polygon,
+                [(x0, y0), (x1, y1), (x1, bottom), (x0, bottom)],
+            )
+            area, centre = self._polygon_area_centroid(column)
+            if area <= 0:
+                continue
+            total_area += area
+            weighted_x += centre[0] * area
+            weighted_y += centre[1] * area
+        if total_area <= 1e-8:
+            return 0.0, (self.core.x, self.core.y)
+        return total_area, (weighted_x / total_area, weighted_y / total_area)
+
+    def _disturb_water_surface(self, x: float, vertical_impulse: float) -> None:
+        """Inject a bounded local wave impulse into the surface samples."""
+        water_x, _, water_width, _ = self.water_volume
+        spacing = water_width / (self.water_surface_sample_count - 1)
+        radius = spacing * 3.0
+        for index in range(self.water_surface_sample_count):
+            sample_x = water_x + index * spacing
+            weight = max(0.0, 1.0 - abs(sample_x - x) / radius)
+            if weight <= 0:
+                continue
+            self.water_surface_velocities[index] = max(
+                -self.water_wave_max_velocity,
+                min(self.water_wave_max_velocity,
+                    self.water_surface_velocities[index] + vertical_impulse * weight),
+            )
+
+    def _update_water_surface(self, dt: float) -> None:
+        """Advance a damped shallow-water wave strip with fixed basin endpoints."""
+        spacing = self.water_volume[2] / (self.water_surface_sample_count - 1)
+        previous = self.water_surface_offsets[:]
+        speed_squared = self.water_wave_speed * self.water_wave_speed
+        damping = math.exp(-self.water_wave_damping * dt)
+        for index in range(self.water_surface_sample_count):
+            if index == 0:
+                curvature = 2.0 * (previous[1] - previous[0]) / (spacing * spacing)
+            elif index == self.water_surface_sample_count - 1:
+                curvature = 2.0 * (previous[-2] - previous[-1]) / (spacing * spacing)
+            else:
+                curvature = (previous[index - 1] - 2.0 * previous[index] + previous[index + 1]) / (spacing * spacing)
+            velocity = (self.water_surface_velocities[index] + speed_squared * curvature * dt) * damping
+            offset = previous[index] + velocity * dt
+            if abs(offset) > self.water_wave_max_offset:
+                offset = math.copysign(self.water_wave_max_offset, offset)
+                velocity = 0.0
+            self.water_surface_offsets[index] = offset
+            self.water_surface_velocities[index] = max(
+                -self.water_wave_max_velocity,
+                min(self.water_wave_max_velocity, velocity),
+            )
 
     @property
     def core(self) -> LevelSixteenDevice:
@@ -185,20 +335,25 @@ class LevelSixteenPuzzle:
             return False
         return distance < 1 or (dx * direction_x + dy * direction_y) / distance >= math.cos(half_angle)
 
-    def _fire_pressure_burst(self, player: Player | None = None) -> None:
-        # The authored emitter targets north-pressure-core only (objectIds).
+    def _fire_pressure_burst(
+        self, player: Player | None = None, partner: Player | None = None
+    ) -> None:
+        # The authored emitter targets the north-pressure-core and any diver
+        # standing in its visible warning cone.
         ox, oy, radius, half_angle, strength = self.emitter
         self.pressure_pulse_seconds = 0.26
-        if player is not None and self._inside_cone(
-            ox, oy, player.center_x, player.center_y, 1, 0, radius, half_angle
-        ):
-            player.vx = max(-360.0, min(360.0, player.vx + strength))
+        for actor in (player, partner):
+            if actor is not None and self._inside_cone(
+                ox, oy, actor.center_x, actor.center_y, 1, 0, radius, half_angle
+            ):
+                actor.vx = max(-360.0, min(360.0, actor.vx + strength))
         if self._inside_cone(ox, oy, self.core.x, self.core.y, 1, 0, radius, half_angle):
             impulse = min(360.0, max(-360.0, strength))
             self.core_vx = max(-360.0, min(360.0, self.core_vx + impulse))
             lever_y = -self.core_half_height * 0.72
             inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
             self.core_angular_velocity = max(-2.8, min(2.8, self.core_angular_velocity - lever_y * impulse / max(inertia, 1.0)))
+            self._disturb_water_surface(self.core.x, -impulse * 0.035)
         self.pressure_cooldown_seconds = 1.2
         self.last_hint = "PRESSURE BURST — the north core is moving toward its cradle."
     def _sync_cradle(self) -> None:
@@ -316,66 +471,147 @@ class LevelSixteenPuzzle:
             self.core_vy -= impulse * ny / self.core_mass
             self.core_angular_velocity -= cross * impulse / inertia
 
-    def _apply_water(self, dt: float, player: Player | None = None) -> None:
-        """Apply buoyancy and drag from the actual submerged polygon area."""
+    def _apply_player_water(self, dt: float, player: Player | None) -> None:
+        """Apply local water-surface buoyancy and velocity coupling to a diver."""
+        if player is None:
+            return
         x, y, width, height = self.water_volume
-        target_surface = 350.0 if self.states["north-station-valve"] else 395.0
-        self.water_surface_y += max(-75.0 * dt, min(75.0 * dt, target_surface - self.water_surface_y))
-        if (player and player.x + player.width > x and player.x < x + width
-                and player.y + player.height > self.water_surface_y and player.y < y + height):
-            submerged = max(0.0, min(1.0, (player.y + player.height - max(player.y, self.water_surface_y)) / player.height))
-            if submerged > 0:
-                player.vy = max(-260.0, min(260.0, player.vy - 48.0 * submerged * dt))
-                damping = math.exp(-2.2 * submerged * dt)
-                player.vx *= damping
-                player.vy *= damping
+        if (player.x + player.width <= x or player.x >= x + width
+                or player.y + player.height <= self.water_surface_height_at(player.center_x)
+                or player.y >= y + height):
+            return
+        surface_y = self.water_surface_height_at(player.center_x)
+        submerged = max(
+            0.0,
+            min(1.0, (player.y + player.height - max(player.y, surface_y)) / player.height),
+        )
+        if submerged <= 0:
+            return
+        surface_velocity = self.water_surface_velocity_at(player.center_x)
+        player.vy = max(-260.0, min(260.0, player.vy - 48.0 * submerged * dt))
+        damping = math.exp(-2.2 * submerged * dt)
+        player.vx *= damping
+        player.vy = surface_velocity + (player.vy - surface_velocity) * damping
 
-        polygon = self._core_polygon()
-        submerged_polygon = self._clip_below_surface(polygon, self.water_surface_y)
-        submerged_area, buoyancy_centre = self._polygon_area_centroid(submerged_polygon)
+    def _apply_core_water(self, dt: float) -> float:
+        """Apply polygon-area buoyancy, angular torque and relative fluid drag."""
+        submerged_area, buoyancy_centre = self._submerged_core_geometry()
         full_area = 4.0 * self.core_half_width * self.core_half_height
         submerged_fraction = max(0.0, min(1.0, submerged_area / full_area))
-        if submerged_fraction > 0:
-            buoyancy_acceleration = 210.0 * submerged_fraction / self.core_mass
-            self.core_vy -= buoyancy_acceleration * dt
-            rx = buoyancy_centre[0] - self.core.x
-            inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
-            self.core_angular_velocity += rx * (-self.core_mass * buoyancy_acceleration) / inertia * dt
-            self.core_vx *= math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
-            self.core_vy *= math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
-            self.core_angular_velocity *= math.exp(-3.2 * submerged_fraction * dt / self.core_mass)
+        if submerged_fraction <= 0:
+            return 0.0
+
+        buoyancy_acceleration = 210.0 * submerged_fraction / self.core_mass
+        self.core_vy -= buoyancy_acceleration * dt
+        rx = buoyancy_centre[0] - self.core.x
+        inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
+        self.core_angular_velocity += (
+            rx * (-self.core_mass * buoyancy_acceleration) / inertia * dt
+        )
+
+        local_fluid_velocity = self.water_surface_velocity_at(buoyancy_centre[0])
+        damping = math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
+        self.core_vx *= damping
+        self.core_vy = local_fluid_velocity + (self.core_vy - local_fluid_velocity) * damping
+        self.core_angular_velocity *= math.exp(-3.2 * submerged_fraction * dt / self.core_mass)
+
+        # The moving core displaces the local surface and sheds a small trailing wave.
+        cosine, sine = math.cos(self.core_angle), math.sin(self.core_angle)
+        projected_half_width = (
+            self.core_half_width * abs(cosine) + self.core_half_height * abs(sine)
+        )
+        for index, (sample_x, _) in enumerate(self.water_surface_points):
+            normalized = (sample_x - self.core.x) / max(projected_half_width, 1.0)
+            weight = max(0.0, 1.0 - abs(normalized))
+            if weight <= 0:
+                continue
+            wave_acceleration = (
+                -0.22 * self.core_vy - 0.12 * self.core_vx * normalized
+            ) * weight
+            self.water_surface_velocities[index] = max(
+                -self.water_wave_max_velocity,
+                min(self.water_wave_max_velocity,
+                    self.water_surface_velocities[index] + wave_acceleration * dt),
+            )
+        return submerged_fraction
+
+    def _apply_water(self, dt: float, player: Player | None = None) -> None:
+        """Compatibility helper applying the basin fluid to one diver and the core."""
+        self._apply_player_water(dt, player)
+        self._apply_core_water(dt)
 
     def _resolve_basin_walls(self) -> None:
-        """Resolve rotated-box contacts against the four basin boundaries."""
+        """Resolve rotated-box wall contacts with point velocity and angular impulses."""
         min_x, max_x, min_y, max_y = self.core_bounds
-        cosine, sine = abs(math.cos(self.core_angle)), abs(math.sin(self.core_angle))
-        extent_x = self.core_half_width * cosine + self.core_half_height * sine
-        extent_y = self.core_half_width * sine + self.core_half_height * cosine
-        inset_x, inset_y = extent_x - self.core_half_width, extent_y - self.core_half_height
-        left_limit, right_limit = min_x + inset_x, max_x - inset_x
-        top_limit, bottom_limit = min_y + inset_y, max_y - inset_y
-        contacts = (
-            (self.core.x < left_limit, left_limit - self.core.x, 1.0, 0.0),
-            (self.core.x > right_limit, right_limit - self.core.x, -1.0, 0.0),
-            (self.core.y < top_limit, top_limit - self.core.y, 0.0, 1.0),
-            (self.core.y > bottom_limit, bottom_limit - self.core.y, 0.0, -1.0),
+        # core_bounds describe the unrotated centre travel range; these are the
+        # corresponding fixed wall planes for the actual rotated rectangle.
+        walls = (
+            ("left", min_x - self.core_half_width, (1.0, 0.0)),
+            ("right", max_x + self.core_half_width, (-1.0, 0.0)),
+            ("top", min_y - self.core_half_height, (0.0, 1.0)),
+            ("bottom", max_y + self.core_half_height, (0.0, -1.0)),
         )
-        for touching, correction, nx, ny in contacts:
-            if not touching:
-                continue
-            self.core.x += nx * abs(correction)
-            self.core.y += ny * abs(correction)
-            if nx:
-                self.core_vx = abs(self.core_vx) * self.core_restitution if nx > 0 else -abs(self.core_vx) * self.core_restitution
-                self.core_vy *= 0.96
+        inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
+        for side, wall, normal in walls:
+            polygon = self._core_polygon()
+            nx, ny = normal
+            if side == "left":
+                contact = min(polygon, key=lambda point: point[0])
+                penetration = wall - contact[0]
+            elif side == "right":
+                contact = max(polygon, key=lambda point: point[0])
+                penetration = contact[0] - wall
+            elif side == "top":
+                contact = min(polygon, key=lambda point: point[1])
+                penetration = wall - contact[1]
             else:
-                self.core_vy = abs(self.core_vy) * self.core_restitution if ny > 0 else -abs(self.core_vy) * self.core_restitution
-                self.core_vx *= 0.96
-            self.core_angular_velocity *= 0.72
+                contact = max(polygon, key=lambda point: point[1])
+                penetration = contact[1] - wall
+            if penetration <= 0:
+                continue
+
+            old_x, old_y = self.core.x, self.core.y
+            rx, ry = contact[0] - old_x, contact[1] - old_y
+            self.core.x += nx * penetration
+            self.core.y += ny * penetration
+
+            contact_vx = self.core_vx - self.core_angular_velocity * ry
+            contact_vy = self.core_vy + self.core_angular_velocity * rx
+            normal_speed = contact_vx * nx + contact_vy * ny
+            if normal_speed >= 0:
+                continue
+
+            normal_arm = rx * ny - ry * nx
+            inverse_mass = 1.0 / self.core_mass + normal_arm * normal_arm / inertia
+            impulse = -(1.0 + self.core_restitution) * normal_speed / inverse_mass
+            self.core_vx += impulse * nx / self.core_mass
+            self.core_vy += impulse * ny / self.core_mass
+            self.core_angular_velocity += normal_arm * impulse / inertia
+
+            # A modest Coulomb friction impulse exchanges tangential motion with
+            # the fixed wall without artificially erasing all angular velocity.
+            tangent = (-ny, nx)
+            tangent_speed = contact_vx * tangent[0] + contact_vy * tangent[1]
+            tangent_arm = rx * tangent[1] - ry * tangent[0]
+            tangent_inverse_mass = 1.0 / self.core_mass + tangent_arm * tangent_arm / inertia
+            friction_impulse = max(
+                -0.28 * impulse,
+                min(0.28 * impulse, -tangent_speed / tangent_inverse_mass),
+            )
+            self.core_vx += friction_impulse * tangent[0] / self.core_mass
+            self.core_vy += friction_impulse * tangent[1] / self.core_mass
+            self.core_angular_velocity += tangent_arm * friction_impulse / inertia
+
         self.core_angular_velocity = max(-3.2, min(3.2, self.core_angular_velocity))
 
-    def update(self, delta_time: float, player: Player | None = None) -> None:
+    def update(
+        self,
+        delta_time: float,
+        player: Player | None = None,
+        partner: Player | None = None,
+    ) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
+        actors = tuple(actor for actor in (player, partner) if actor is not None)
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
         if self.pressure_cooldown_seconds <= 1e-9:
             self.pressure_cooldown_seconds = 0.0
@@ -384,7 +620,7 @@ class LevelSixteenPuzzle:
             if self.pressure_warning_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.0
                 if self.states["north-station-valve"]:
-                    self._fire_pressure_burst()
+                    self._fire_pressure_burst(player, partner)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
         current_regions = (
@@ -395,15 +631,24 @@ class LevelSixteenPuzzle:
         for active, x, y, width, height, vx, vy in current_regions:
             if not active:
                 continue
-            if player and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
-                player.vx = max(-300.0, min(300.0, player.vx + vx * step))
-                player.vy = max(-260.0, min(260.0, player.vy + vy * step))
-            if (self.core.x + 27 > x and self.core.x - 27 < x + width
-                    and self.core.y + 22 > y and self.core.y - 22 < y + height
-                    and self.states["north-station-valve"]):
+            for actor in actors:
+                if (actor.x < x + width and actor.x + actor.width > x
+                        and actor.y < y + height and actor.y + actor.height > y):
+                    actor.vx = max(-300.0, min(300.0, actor.vx + vx * step))
+                    actor.vy = max(-260.0, min(260.0, actor.vy + vy * step))
+            core_polygon = self._core_polygon()
+            core_left = min(point[0] for point in core_polygon)
+            core_right = max(point[0] for point in core_polygon)
+            core_top = min(point[1] for point in core_polygon)
+            core_bottom = max(point[1] for point in core_polygon)
+            if (core_left < x + width and core_right > x and core_top < y + height
+                    and core_bottom > y and self.states["north-station-valve"]):
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + vx * step))
 
-        self._apply_water(step, player)
+        for actor in actors:
+            self._apply_player_water(step, actor)
+        self._apply_core_water(step)
+        self._update_water_surface(step)
         if self.core_vx or self.core_vy or self.core_angular_velocity:
             self.core.x += self.core_vx * step
             self.core.y += self.core_vy * step
@@ -418,14 +663,85 @@ class LevelSixteenPuzzle:
                 self.core_angular_velocity = 0.0
         # Resolve static contacts too: a swimmer can push a resting core.
         self._resolve_basin_walls()
-        if player is not None:
-            self._resolve_player_contact(player)
+        for actor in actors:
+            self._resolve_player_contact(actor)
         self._sync_cradle()
 
-        if player and self.states["hidden-sponge-receiver"]:
-            if player.x < 2720 and player.x + player.width > 1900 and player.y < 460 and player.y + player.height > 280:
-                player.vx = max(-300.0, min(300.0, player.vx + 92.0 * step))
-                player.vy = max(-260.0, min(260.0, player.vy - 12.0 * step))
+        if self.states["hidden-sponge-receiver"]:
+            for actor in actors:
+                if (actor.x < 2720 and actor.x + actor.width > 1900
+                        and actor.y < 460 and actor.y + actor.height > 280):
+                    actor.vx = max(-300.0, min(300.0, actor.vx + 92.0 * step))
+                    actor.vy = max(-260.0, min(260.0, actor.vy - 12.0 * step))
+
+    def resume_state(self) -> dict[str, object]:
+        """Capture the pressure core and basin surface for a mid-level resume."""
+        return {
+            "version": 1,
+            "core_position": [self.core.x, self.core.y],
+            "core_velocity": [self.core_vx, self.core_vy],
+            "core_angle": self.core_angle,
+            "core_angular_velocity": self.core_angular_velocity,
+            "water_surface_y": self.water_surface_y,
+            "water_surface_offsets": self.water_surface_offsets[:],
+            "water_surface_velocities": self.water_surface_velocities[:],
+        }
+
+    @classmethod
+    def validate_resume_state(cls, value: object) -> bool:
+        if not isinstance(value, dict) or set(value) != {
+            "version", "core_position", "core_velocity", "core_angle",
+            "core_angular_velocity", "water_surface_y",
+            "water_surface_offsets", "water_surface_velocities",
+        }:
+            return False
+        if type(value.get("version")) is not int or value["version"] != 1:
+            return False
+
+        def finite_number(number: object) -> bool:
+            return type(number) in (int, float) and math.isfinite(number)
+
+        position, velocity = value.get("core_position"), value.get("core_velocity")
+        if (not isinstance(position, list) or len(position) != 2
+                or not all(finite_number(item) for item in position)
+                or not isinstance(velocity, list) or len(velocity) != 2
+                or not all(finite_number(item) for item in velocity)):
+            return False
+        min_x, max_x, min_y, max_y = cls.core_bounds
+        if not (min_x - 1 <= position[0] <= max_x + 1
+                and min_y - 1 <= position[1] <= max_y + 1
+                and abs(velocity[0]) <= 420 and abs(velocity[1]) <= 420):
+            return False
+        if (not finite_number(value.get("core_angle"))
+                or not -math.pi <= value["core_angle"] <= math.pi
+                or not finite_number(value.get("core_angular_velocity"))
+                or abs(value["core_angular_velocity"]) > 3.2
+                or not finite_number(value.get("water_surface_y"))
+                or not cls.water_volume[1] <= value["water_surface_y"] <= cls.water_volume[1] + cls.water_volume[3]):
+            return False
+        offsets, velocities = value.get("water_surface_offsets"), value.get("water_surface_velocities")
+        if (not isinstance(offsets, list) or len(offsets) != cls.water_surface_sample_count
+                or not isinstance(velocities, list) or len(velocities) != cls.water_surface_sample_count
+                or not all(finite_number(item) and abs(item) <= cls.water_wave_max_offset for item in offsets)
+                or not all(finite_number(item) and abs(item) <= cls.water_wave_max_velocity for item in velocities)):
+            return False
+        return True
+
+    def restore_resume_state(self, value: dict[str, object]) -> None:
+        if not self.validate_resume_state(value):
+            raise ValueError("Invalid Level 16 pressure-core resume state.")
+        self.core.x, self.core.y = map(float, value["core_position"])
+        self.core_vx, self.core_vy = map(float, value["core_velocity"])
+        self.core_angle = float(value["core_angle"])
+        self.core_angular_velocity = float(value["core_angular_velocity"])
+        self.water_surface_y = float(value["water_surface_y"])
+        self.water_surface_offsets = [float(item) for item in value["water_surface_offsets"]]
+        self.water_surface_velocities = [float(item) for item in value["water_surface_velocities"]]
+        # Warning, burst and cooldown windows are intentionally transient.
+        self.pressure_warning_seconds = 0.0
+        self.pressure_pulse_seconds = 0.0
+        self.pressure_cooldown_seconds = 0.0
+        self.nearby = None
 
     def update_currents(self, player: Player) -> None:
         # These authored lanes apply force directly; no surf bonus is defined.
