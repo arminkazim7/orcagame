@@ -330,6 +330,8 @@ class Presentation:
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
                 elif key == pygame.K_r and game is not None:
+                    if getattr(game, "is_tide_trial", False):
+                        return self._start_tide_trial()
                     return self.begin(level=game.world.number if not game.is_bonus else None,
                                       bonus=game.bonus_stage if game.is_bonus else None)
                 elif key == pygame.K_m:
@@ -340,7 +342,7 @@ class Presentation:
                         self.mode = "tides"
                     elif game is not None and not game.is_bonus and game.world.number < 21:
                         return self.begin(level=game.world.number + 1)
-                    if game is not None and game.is_bonus and game.bonus_stage <= 7:
+                    elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                         self.echo_mode = True
                         self.stage_index = game.bonus_stage
                         self.mode = "stages"
@@ -442,7 +444,7 @@ class Presentation:
                     self.mode = "tides"
                 elif game is not None and not game.is_bonus and game.world.number < 21:
                     return self.begin(level=game.world.number + 1)
-                if game is not None and game.is_bonus and game.bonus_stage <= 7:
+                elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                     self.echo_mode = True
                     self.stage_index = game.bonus_stage
                     self.mode = "stages"
