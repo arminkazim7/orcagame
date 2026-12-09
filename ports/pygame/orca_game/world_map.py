@@ -210,8 +210,8 @@ def draw_world_map(
 
     # Compact progress strip below the chart.
     cleared = len(valid)
-    progress_width = round(rect.width * cleared / 21)
     bar = pygame.Rect(rect.left + 8, rect.bottom + 12, round(rect.width * 0.42), 6)
+    progress_width = round(bar.width * cleared / 21)
     pygame.draw.rect(screen, (15, 54, 68), bar, border_radius=3)
     if progress_width:
         pygame.draw.rect(screen, (72, 196, 184), pygame.Rect(bar.x, bar.y, min(bar.width, progress_width), bar.height),
