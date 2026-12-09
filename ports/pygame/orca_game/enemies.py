@@ -575,13 +575,19 @@ class WalkerSystem:
         vx: float,
         vy: float,
         *,
+        x: float | None = None,
+        y: float | None = None,
         radius: float = 5.0,
         colour: tuple[int, int, int] = (255, 107, 107),
         ttl: float = 3.0,
     ) -> None:
+        """Spawn at the source-authored muzzle, defaulting to the enemy centre."""
         self.projectiles.append(
             EnemyProjectile(
-                enemy.center_x, enemy.center_y, vx, vy,
+                enemy.center_x if x is None else x,
+                enemy.center_y if y is None else y,
+                vx,
+                vy,
                 radius=radius, colour=colour, ttl=ttl,
             )
         )
@@ -668,8 +674,17 @@ class WalkerSystem:
             if enemy.fireTimer <= 0 and abs(dx) < enemy.range:
                 enemy.fireTimer = enemy.fireCooldown
                 direction = 1 if dx >= 0 else -1
-                self._spawn_projectile(enemy, direction * projectile_speed, -40,
-                                       radius=5, colour=(142, 240, 142), ttl=4.0)
+                # JavaScript shooter muzzle is 8 px below the sprite top, not centre.
+                self._spawn_projectile(
+                    enemy,
+                    direction * projectile_speed,
+                    -40,
+                    x=enemy.center_x,
+                    y=enemy.y + 8,
+                    radius=5,
+                    colour=(142, 240, 142),
+                    ttl=4.0,
+                )
 
     def update(
         self,
