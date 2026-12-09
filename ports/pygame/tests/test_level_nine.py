@@ -23,6 +23,8 @@ def push_crystal_to_relay(puzzle: LevelNinePuzzle) -> None:
         pusher.vx = 147.0
         pusher.vy = 180.0
         puzzle.update(1 / 60, pusher)
+        if puzzle.states["current-anchor"]:
+            break
 
 
 def test_rift_below_requires_three_anchors_and_resonant_crystal_relay():
