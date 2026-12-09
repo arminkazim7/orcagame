@@ -270,7 +270,7 @@ class Presentation:
                 elif key == pygame.K_DOWN:
                     self.palette_index = (self.palette_index - 1) % len(PALETTES)
                 elif key == pygame.K_v:
-                    self.profile_title = PROFILE_TITLES[(PROFILE_TITLES.index(self.profile_title) + 1) % len(PROFILE_TITLES)]
+                    self.profile_title = PROFILE_TITLES[(PROFILE_TITLES.index(self.profile_title) + 1) % len(PROFILE_TITLES)] if self.profile_title in PROFILE_TITLES else PROFILE_TITLES[0]
                 elif key == pygame.K_n:
                     self.editing_name = not self.editing_name
                     (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
@@ -495,11 +495,11 @@ class Presentation:
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
             centred("T  ·  TIDE TRIALS", 445, small, accent)
             if self.resume_available:
-                centred("R  ·  RESUME LAST RUN", 445, small, accent)
-            centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
+                centred("R  ·  RESUME LAST RUN", 465, small, accent)
+            centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 485, small, muted)
             if self.save_notice:
-                centred(self.save_notice[:72], 495, small, (255, 190, 130))
-            centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
+                centred(self.save_notice[:72], 510, small, (255, 190, 130))
+            centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 535, small, muted)
         elif self.mode == "trials":
             spec = TRIALS[self.trial_index % len(TRIALS)]
             centred("TIDE TRIALS", 70, title_font, accent)
@@ -576,6 +576,11 @@ class Presentation:
             centred("R  ·  RESTART STAGE     O  ·  OPTIONS", 315, font)
             centred("M  ·  MAIN MENU", 380, font, accent)
             centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 435, small, muted)
+        elif self.mode == "trial_failed":
+            centred("TIDE TRIAL EXPIRED", 125, title_font, accent)
+            centred("The current has carried the clock away.", 235, font)
+            centred("ENTER / R  ·  RETRY TRIAL", 325, font, accent)
+            centred("M  ·  MAIN MENU", 385, small)
         elif self.mode == "trial_failed":
             centred("TIDE TRIAL EXPIRED", 125, title_font, accent)
             centred("The current has carried the clock away.", 235, font)
