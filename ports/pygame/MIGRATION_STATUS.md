@@ -68,7 +68,7 @@
 - [ ] Full co-op parity, including Player 2 enemy/boss targeting, special-mechanic ownership and touch input.
 - [ ] Full character palette variants, deeper profile customization and character-specific victory effects.
 - [ ] Screen-reader narration, complete input remapping and device-specific touch-layout calibration.
-- [x] Save portability: imports JavaScript SaveManager v1–v3 profile/progression (not its JavaScript live `gameplayState`), migrates the original Pygame v1/unversioned progress format, persists Pygame progress and resume snapshots in browser `localStorage`, and supports manual portable JSON import/export (Ctrl+I / Ctrl+E). Campaign regular-enemy and guardian AI/projectiles/RNG are included in resume snapshots. Echo bonus guardian AI and transient Norn’s Shade traces remain outside encounter snapshots.
+- [x] Save portability: imports JavaScript SaveManager v1–v3 profile/progression (not its JavaScript live `gameplayState`), migrates the original Pygame v1/v2/unversioned progress formats, upgrades the browser v2 progress key to v3, and persists Pygame progress and resume snapshots in browser `localStorage`, and supports manual portable JSON import/export (Ctrl+I / Ctrl+E). Campaign regular-enemy and guardian AI/projectiles/RNG are included in resume snapshots. Echo bonus guardian AI and transient Norn’s Shade traces remain outside encounter snapshots.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
 
 ## Verification record
