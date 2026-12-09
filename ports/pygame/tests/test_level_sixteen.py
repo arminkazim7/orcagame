@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 from orca_game.game import Game
 from orca_game.level_sixteen import LEVEL_SIXTEEN_REQUIRED, LevelSixteenPuzzle
 from orca_game.models import Player
@@ -158,11 +160,69 @@ def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():
 
 def test_pressure_core_resolves_player_contact_with_mass_weighted_impulse():
     puzzle = LevelSixteenPuzzle()
-    player = Player(x=960.0, y=320.0, vx=80.0, vy=0.0)
+    player = Player(x=930.0, y=320.0, vx=80.0, vy=0.0)
     puzzle.core_vx = 30.0
 
     puzzle.update(0.05, player)
 
-    assert player.x < 960.0
-    assert player.vx > 80.0
+    assert player.x < 930.0
+    assert player.vx < 80.0  # contact impulse opposes the diver's approach
+    assert puzzle.core_vx > 30.0
+    assert puzzle.core_angular_velocity != 0.0
+
+
+
+def test_rotated_core_uses_polygon_submersion_and_generates_buoyancy_torque():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.core_angle = 0.55
+    puzzle.core.y = 370.0
+    puzzle.water_surface_y = 375.0
+
+    polygon = puzzle._core_polygon()
+    submerged = puzzle._clip_below_surface(polygon, puzzle.water_surface_y)
+    area, centre = puzzle._polygon_area_centroid(submerged)
+
+    assert 0 < area < 4 * puzzle.core_half_width * puzzle.core_half_height
+    assert abs(centre[0] - puzzle.core.x) > 0.1
+    puzzle._apply_water(0.05)
+    assert puzzle.core_vy < 0
+    assert puzzle.core_angular_velocity != 0.0
+
+
+def test_rotated_core_stays_inside_basin_and_wall_contact_damps_spin():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.core.x = 1001.0
+    puzzle.core.y = 340.0
+    puzzle.core_angle = 0.7
+    puzzle.core_vx = -90.0
+    puzzle.core_angular_velocity = 1.2
+
+    puzzle.update(0.05)
+
+    extent_x = puzzle.core_half_width * abs(math.cos(puzzle.core_angle)) + puzzle.core_half_height * abs(math.sin(puzzle.core_angle))
+    assert puzzle.core.x - extent_x >= puzzle.core_bounds[0] - puzzle.core_half_width - 1e-6
     assert puzzle.core_vx > 0
+    assert abs(puzzle.core_angular_velocity) < 1.2
+
+
+def test_player_contact_with_rotated_core_uses_oriented_collision_bounds():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.core_angle = 0.6
+    player = Player(x=930.0, y=315.0, vx=90.0, vy=0.0)
+    puzzle.core_vx = 20.0
+
+    puzzle.update(0.05, player)
+
+    assert player.x < 930.0
+    assert puzzle.core_vx > 20.0
+
+
+
+def test_swimmer_can_push_a_stationary_pressure_core():
+    puzzle = LevelSixteenPuzzle()
+    player = Player(x=930.0, y=320.0, vx=100.0, vy=0.0)
+
+    puzzle.update(0.05, player)
+
+    assert player.x < 930.0
+    assert puzzle.core_vx > 0.0
