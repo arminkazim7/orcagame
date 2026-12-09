@@ -265,7 +265,7 @@ class LevelSevenPuzzle:
             return False
         if data["last_replayed"] is not None and not valid_pulse(data["last_replayed"]):
             return False
-        if (data["playback_index"] == 0) != (data["last_replayed"] is None):
+        if data["playback_index"] > 0 and data["last_replayed"] is None:
             return False
         if (not isinstance(data["revealed"], list)
                 or any(not isinstance(item, str) for item in data["revealed"])
