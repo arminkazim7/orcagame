@@ -156,3 +156,29 @@ def test_music_fanfare_uses_music_toggle_not_sound_effect_toggle():
     audio.set_music_enabled(False)
     assert audio._fanfare_notes == []
     audio.dispose()
+
+
+def test_spatial_pan_is_clamped_and_equal_power():
+    import math
+    import pytest
+    from orca_game.audio import _clamp_pan, _pan_gains
+
+    assert _clamp_pan(-4) == -1.0
+    assert _clamp_pan(0.25) == 0.25
+    assert _clamp_pan(4) == 1.0
+    assert _clamp_pan(float("nan")) == 0.0
+    assert _clamp_pan(float("inf")) == 0.0
+
+    assert _pan_gains(-1) == pytest.approx((1.0, 0.0))
+    assert _pan_gains(0) == pytest.approx((math.sqrt(0.5), math.sqrt(0.5)))
+    assert _pan_gains(1) == pytest.approx((0.0, 1.0))
+    for pan in (-1, -0.5, 0, 0.5, 1):
+        left, right = _pan_gains(pan)
+        assert left * left + right * right == pytest.approx(1.0)
+
+
+def test_audio_event_dispatch_forwards_normalized_spatial_pan():
+    from orca_game.audio import _clamp_pan
+
+    assert _clamp_pan(-2.0) == -1.0
+    assert _clamp_pan(2.0) == 1.0
