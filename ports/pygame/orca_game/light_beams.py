@@ -94,12 +94,20 @@ def _valid_prism(prism: Any) -> bool:
         return False
     if not isinstance(_value(prism, "id"), str):
         return False
-    if not all(math.isfinite(float(_value(prism, key, math.nan))) for key in ("x", "y")):
-        return False
+    for key in ("x", "y", "radius"):
+        number = _value(prism, key, 26.0 if key == "radius" else math.nan)
+        if type(number) not in (int, float) or not math.isfinite(number):
+            return False
+        if key == "radius" and number <= 0:
+            return False
     for output in outputs:
         angle = _value(output, "angle", math.nan)
         colour = _value(output, "color", None)
-        if type(angle) not in (int, float) or not math.isfinite(angle) or not isinstance(colour, str) or not colour:
+        if (type(angle) not in (int, float) or not math.isfinite(angle)
+                or not isinstance(colour, str) or not colour):
+            return False
+        intensity = _value(output, "intensity", 1.0)
+        if type(intensity) not in (int, float) or not math.isfinite(intensity):
             return False
     return True
 
