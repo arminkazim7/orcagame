@@ -1,4 +1,4 @@
-| 4 || 5 || 6 || 7 |# Orca Adventure — Python/Pygame migration
+| 9 || 10 || 11 || 12 || 13 || 4 || 5 || 6 || 7 |# Orca Adventure — Python/Pygame migration
 
 This is a separate Python implementation of Orca Adventure. The original JavaScript browser game remains intact and is still the reference implementation.
 
@@ -31,7 +31,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Menus and options | Title/realm/stage menus, profile, difficulty, accessibility options, touch controls |
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
-| Saves | Versioned desktop/browser progress and resume, JavaScript progress migration, portable JSON import/export |
+| Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1/v2 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 
 ### Regular-enemy encounters
 
@@ -51,7 +51,6 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 | 6 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
 | 7 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
 | 8 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input, full boss targeting and broader special-mechanic parity remain missing; no online multiplayer |
-| 9 | Save portability | Implemented: JavaScript SaveManager v1–v3 profile/progression import, Pygame v1/v2/unversioned progress migration, browser localStorage v2-key upgrade, Ctrl+I/Ctrl+E JSON transfer, and campaign enemy/guardian AI, projectiles and RNG resume. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 | 10 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
 | 11 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
 | 12 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
