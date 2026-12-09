@@ -61,3 +61,90 @@ def test_malformed_prism_is_ignored_without_breaking_the_source_ray():
 
     assert len(result["segments"]) == 1
     assert result["segments"][0]["hit_type"] == "range"
+
+
+
+def test_solid_rectangle_occludes_ray_but_nonblocking_geometry_does_not():
+    network = {
+        "sources": [{
+            "id": "lantern",
+            "x": 0.0,
+            "y": 0.0,
+            "direction": {"x": 1.0, "y": 0.0},
+            "maxDistance": 100.0,
+        }],
+        "receivers": [{"id": "receiver", "x": 80.0, "y": 0.0, "radius": 8.0}],
+    }
+
+    blocked = trace_light_network(
+        network, {}, [{"id": "opaque-wall", "x": 40.0, "y": -10.0, "w": 5.0, "h": 20.0}]
+    )
+    ignored = trace_light_network(
+        network, {}, [{
+            "id": "glass-wall",
+            "x": 40.0,
+            "y": -10.0,
+            "w": 5.0,
+            "h": 20.0,
+            "blocksLight": False,
+        }]
+    )
+
+    assert blocked["segments"][0]["hit_type"] == "obstacle"
+    assert blocked["segments"][0]["hit_id"] == "opaque-wall"
+    assert blocked["receivers"][0]["active"] is False
+    assert ignored["receivers"][0]["active"] is True
+
+
+def test_receiver_rejects_a_ray_with_the_wrong_wavelength():
+    network = {
+        "sources": [{
+            "id": "amber-lantern",
+            "x": 0.0,
+            "y": 0.0,
+            "direction": {"x": 1.0, "y": 0.0},
+            "maxDistance": 100.0,
+            "color": "#ffb45e",
+        }],
+        "receivers": [{
+            "id": "cyan-receiver",
+            "x": 60.0,
+            "y": 0.0,
+            "radius": 8.0,
+            "color": "#62e7ff",
+        }],
+    }
+
+    result = trace_light_network(network, {})
+
+    assert result["segments"][0]["hit_type"] == "receiver"
+    assert result["receivers"][0]["active"] is False
+
+
+def test_ray_segments_stay_within_the_authored_work_budget():
+    network = {
+        "sources": [{
+            "id": "lantern",
+            "x": 0.0,
+            "y": 0.0,
+            "direction": {"x": 1.0, "y": 0.0},
+            "maxDistance": 200.0,
+        }],
+        "prisms": [{
+            "id": "four-way-splitter",
+            "x": 20.0,
+            "y": 0.0,
+            "radius": 5.0,
+            "outputs": [
+                {"angle": -0.2, "color": "#62e7ff"},
+                {"angle": 0.2, "color": "#ffb45e"},
+                {"angle": -0.4, "color": "#ffffff"},
+                {"angle": 0.4, "color": "#c5a0ff"},
+            ],
+        }],
+        "maxSegments": 2,
+    }
+
+    result = trace_light_network(network, {})
+
+    assert len(result["segments"]) <= 2
