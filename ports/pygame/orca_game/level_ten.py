@@ -98,6 +98,7 @@ class LevelTenPuzzle:
         self.fields = {field.id:field.initial_growth for field in LEVEL_TEN_FIELDS}
         self.kelp_contacts: set[str] = set()
         self.anchor_held: RootAnchor|None = None
+        self.anchor_owner: Player | None = None
 
     @property
     def completed(self)->bool:
@@ -217,14 +218,14 @@ class LevelTenPuzzle:
 
     def update_currents(self,player:Player)->None:
         player.current_flow_x=player.current_flow_y=0.0; player.current_surf_multiplier=1.0
-        if self.anchor_held is not None or player.kelp_anchor_launch_impulse:return
+        if (self.anchor_held is not None and self.anchor_owner is player) or player.kelp_anchor_launch_impulse:return
         for current in LEVEL_TEN_CURRENTS:
             if self.states[current.device_id]!=current.active_value:continue
             if player.x < current.x+current.width and player.x+player.width > current.x and player.y < current.y+current.height and player.y+player.height > current.y:
                 player.current_flow_x=current.vx; player.current_flow_y=current.vy; break
 
     def update_environment(self,player:Player,dt:float)->None:
-        if self.anchor_held is not None:return
+        if self.anchor_held is not None and self.anchor_owner is player:return
         if player.current_flow_x or player.current_flow_y:
             player.vx=max(-300.0,min(300.0,player.vx+player.current_flow_x*dt))
             player.vy=max(-260.0,min(260.0,player.vy+player.current_flow_y*dt))
