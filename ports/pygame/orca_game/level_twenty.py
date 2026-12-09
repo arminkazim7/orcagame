@@ -185,27 +185,21 @@ class LevelTwentyPuzzle:
                 player.current_flow_x = vx
                 return
 
-    def update_environment(self, player: Player, delta_time: float) -> None:
+    def update_environment(self, player: Player | tuple[Player, ...], delta_time: float) -> None:
         if not self.states["root-current-valve"]:
             return
-        # The western polarity coil attracts its weight into the west cradle.
+        actors = player if isinstance(player, (tuple, list)) else (player,)
+        # Shared weights advance once, while each diver receives their own field.
         if self.states["yggdrasil-gravity-anchor"] == 1:
             self.west_weight_x = min(1200.0, self.west_weight_x + 220.0 * delta_time)
-        # Once the second rune is restored, the eastern repel coil drives its
-        # weight away from the coil and into the east cradle.
         if self.states["hidden-root-rune-b"] and self.states["yggdrasil-repel-anchor"] == 2:
             self.east_weight_x = min(3600.0, self.east_weight_x + 220.0 * delta_time)
-
         x, y, radius, strength = PLAYER_GRAVITY_FIELD
-        distance = math.hypot(player.center_x - x, player.center_y - y)
-        if distance < radius and distance > 1:
-            polarity = int(self.states["yggdrasil-gravity-anchor"])
-            if polarity == 1:
-                force = strength * (1.0 - distance / radius)
-            elif polarity == 2:
-                force = -strength * (1.0 - distance / radius)
-            else:
-                force = 0.0
-            player.vx += ((x - player.center_x) / distance) * force * delta_time
-            player.vy += ((y - player.center_y) / distance) * force * delta_time
+        polarity = int(self.states["yggdrasil-gravity-anchor"])
+        for actor in actors:
+            distance = math.hypot(actor.center_x - x, actor.center_y - y)
+            if distance < radius and distance > 1:
+                force = strength * (1.0 - distance / radius) * (1 if polarity == 1 else -1 if polarity == 2 else 0)
+                actor.vx += ((x - actor.center_x) / distance) * force * delta_time
+                actor.vy += ((y - actor.center_y) / distance) * force * delta_time
         self._refresh_derived()

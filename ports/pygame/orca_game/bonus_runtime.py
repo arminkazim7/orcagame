@@ -351,8 +351,19 @@ class EchoEncounter:
     def name(self) -> str:
         return self.boss.defn["name"]
 
-    def update(self, dt: float, player: Player, shots: list[Projectile], world_width: float, world_height: float, *, window_open: bool = True) -> list[str]:
-        emitted: list[str] = []
+    def update(
+        self, dt: float, player: Player | tuple[Player, ...], shots: list[Projectile],
+        world_width: float, world_height: float, *, window_open: bool = True,
+    ) -> list[tuple[str, Player]]:
+        """Advance the guardian against both divers and return actor-owned hits."""
+        players = player if isinstance(player, (tuple, list)) else (player,)
+        players = tuple(actor for actor in players if actor is not None)
+        if not players:
+            return []
+        # Guardian targeting follows the nearest active diver, like campaign bosses.
+        centre_x = self.boss.x + self.boss.w / 2
+        centre_y = self.boss.y + self.boss.h / 2
+        target = min(players, key=lambda actor: math.hypot(actor.center_x - centre_x, actor.center_y - centre_y))
         player_shots = [
             {"x": p.x, "y": p.y, "vx": p.vx, "vy": p.vy,
              "radius": p.radius, "damage": p.damage, "consumed": not p.alive}
@@ -360,7 +371,6 @@ class EchoEncounter:
         ]
 
         def fire(x: float, y: float, vx: float, vy: float, opts: dict) -> None:
-            emitted.append("shot")
             self.projectiles.append(BonusProjectile(
                 x, y, vx, vy, int(opts.get("damage", 1)), float(opts.get("gravity", 0)),
                 _colour(str(opts.get("color", "#ff9d73"))), float(opts.get("radius", 6)),
@@ -369,7 +379,7 @@ class EchoEncounter:
 
         api = BossApi(
             fire_projectile=fire,
-            player_bounds={"x": player.x, "y": player.y, "w": player.width, "h": player.height},
+            player_bounds={"x": target.x, "y": target.y, "w": target.width, "h": target.height},
             arena=self.arena, player_projectiles=player_shots, window_open=window_open,
         )
         update_boss(self.boss, dt, api)
@@ -381,7 +391,7 @@ class EchoEncounter:
                 p.alive = False
             shot_index += 1
 
-        hits = []
+        hits: list[tuple[str, Player]] = []
         for projectile in self.projectiles:
             if not projectile.alive:
                 continue
@@ -393,13 +403,15 @@ class EchoEncounter:
                     or projectile.y < 0 or projectile.y > world_height):
                 projectile.alive = False
                 continue
-            if (player.invulnerability_seconds <= 0
-                    and player.x < projectile.x + projectile.radius
-                    and player.x + player.width > projectile.x - projectile.radius
-                    and player.y < projectile.y + projectile.radius
-                    and player.y + player.height > projectile.y - projectile.radius):
-                projectile.alive = False
-                hits.append("Echo guardian projectile")
+            for actor in players:
+                if (actor.invulnerability_seconds <= 0
+                        and actor.x < projectile.x + projectile.radius
+                        and actor.x + actor.width > projectile.x - projectile.radius
+                        and actor.y < projectile.y + projectile.radius
+                        and actor.y + actor.height > projectile.y - projectile.radius):
+                    projectile.alive = False
+                    hits.append(("Echo guardian projectile", actor))
+                    break
         self.projectiles = [p for p in self.projectiles if p.alive]
         return hits
 

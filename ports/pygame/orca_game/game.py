@@ -327,7 +327,8 @@ class Game:
         elif self.world.number == 16:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 17:
-            self.puzzle.update(dt, self.player)
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
             if getattr(self.puzzle, "thermal_warning", ""):
                 self._set_message(self.puzzle.thermal_warning, 2.4)
         elif self.is_bonus:
@@ -367,6 +368,8 @@ class Game:
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
             previous_hint = self.puzzle.last_hint
+            # The diver who last commanded the companion owns its follow target.
+            # Either local player can issue commands; the companion is simulated once.
             self.puzzle.update_companion(dt, self.player)
             if self.world.number == 12 and self.puzzle.last_hint != previous_hint:
                 self._set_message(self.puzzle.last_hint)
@@ -425,9 +428,13 @@ class Game:
                 self.partner.invulnerability_seconds = 1.0
                 self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
-            environmental_damage = self.puzzle.update_environment(self.player, dt)
-            if environmental_damage:
-                self._take_damage("aurora frost exposure")
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            environmental_damage = self.puzzle.update_environment(active_players, dt)
+            if isinstance(environmental_damage, (tuple, list)):
+                for actor in environmental_damage:
+                    self._take_damage("aurora frost exposure", actor)
+            elif environmental_damage:
+                self._take_damage("aurora frost exposure", self.player)
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
@@ -481,11 +488,12 @@ class Game:
             if self.bonus_encounter is not None:
                 previous_health = self.bonus_encounter.boss.health
                 previous_defeated = self.bonus_encounter.boss.defeated
-                for hit in self.bonus_encounter.update(
-                    dt, self.player, self.projectiles, self.world.width, self.world.height,
+                active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+                for hit, actor in self.bonus_encounter.update(
+                    dt, active_players, self.projectiles, self.world.width, self.world.height,
                     window_open=self.puzzle.is_boss_vulnerable(),
                 ):
-                    self._take_damage(hit)
+                    self._take_damage(hit, actor)
                 if self.bonus_encounter.boss.health < previous_health:
                     self._emit_audio_event("bossDamage")
                 if self.bonus_encounter.boss.defeated and not previous_defeated:
@@ -618,7 +626,7 @@ class Game:
         held = self.input.is_down("sonar")
         if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
             self._emit_audio_event("sonar")
-            if isinstance(self.puzzle, LevelSevenPuzzle):
+            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
                 self.puzzle.sonar(self.player, player_index=0)
             else:
                 self.puzzle.sonar(self.player)
@@ -722,7 +730,7 @@ class Game:
         held = self.partner_input.is_down("sonar")
         if held and not self.partner_sonar_was_held and hasattr(self.puzzle, "sonar"):
             self._emit_audio_event("sonar", intensity=0.72)
-            if isinstance(self.puzzle, LevelSevenPuzzle):
+            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
                 self.puzzle.sonar(self.partner, player_index=1)
             else:
                 self.puzzle.sonar(self.partner)

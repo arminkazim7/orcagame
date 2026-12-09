@@ -104,3 +104,18 @@ def test_level_twenty_game_runtime_selects_root_puzzle_and_level():
     assert game.boss_arena is None
     game.update(0.05)
     assert game.puzzle.progress == (0, len(LEVEL_TWENTY_REQUIRED))
+
+
+def test_nordic_gravity_affects_both_divers_but_advances_shared_weight_once():
+    puzzle = LevelTwentyPuzzle()
+    puzzle.states["root-current-valve"] = True
+    puzzle.states["yggdrasil-gravity-anchor"] = 1
+    player_one = Player(x=900, y=300)
+    player_two = Player(x=900, y=300)
+    before_weight = puzzle.west_weight_x
+
+    puzzle.update_environment((player_one, player_two), 0.1)
+
+    assert player_one.vx > 0
+    assert player_two.vx > 0
+    assert puzzle.west_weight_x == before_weight + 22.0

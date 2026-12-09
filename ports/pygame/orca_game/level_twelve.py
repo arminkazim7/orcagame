@@ -99,6 +99,8 @@ class LevelTwelvePuzzle:
         self.companion_mode = "follow"
         self.companion_wait_position = self.companion_recovery
         self.anchor_held: CathedralAnchor | None = None
+        self.anchor_owner: Player | None = None
+        self.companion_owner: Player | None = None
         self.boss_window_seconds = 0.0
         self.beam_segments: list[dict[str, object]] = []
         self.update(0.0)
@@ -151,6 +153,7 @@ class LevelTwelvePuzzle:
 
     def interact(self, player: Player) -> str:
         if self._near_companion(player):
+            self.companion_owner = player
             modes = ("follow", "wait", "assist")
             self.companion_mode = modes[(modes.index(self.companion_mode) + 1) % len(modes)]
             if self.companion_mode == "wait":
@@ -210,6 +213,7 @@ class LevelTwelvePuzzle:
         return x + dx / distance * step, y + dy / distance * step
 
     def update_companion(self, dt: float, player: Player) -> None:
+        player = self.companion_owner or player
         if math.hypot(player.center_x - self.companion_x, player.center_y - self.companion_y) > self.companion_recover_distance:
             self.companion_x, self.companion_y = self.companion_recovery
             self.companion_mode = "follow"
@@ -265,7 +269,7 @@ class LevelTwelvePuzzle:
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
-        if self.anchor_held is not None or player.kelp_anchor_launch_impulse:
+        if self.anchor_owner is player or player.kelp_anchor_launch_impulse:
             return
         for current in CATHEDRAL_CURRENTS:
             if not self.states[current.device_id]:
@@ -276,15 +280,19 @@ class LevelTwelvePuzzle:
                 player.current_flow_y = current.vy
                 break
 
-    def update_environment(self, player: Player, dt: float) -> None:
-        if self.anchor_held is not None:
-            return
-        if player.current_flow_x or player.current_flow_y:
-            player.vx = max(-300.0, min(300.0, player.vx + player.current_flow_x * dt))
-            player.vy = max(-260.0, min(260.0, player.vy + player.current_flow_y * dt))
+    def update_environment(self, player: Player | tuple[Player, ...], dt: float) -> None:
+        actors = player if isinstance(player, (tuple, list)) else (player,)
+        for actor in actors:
+            if self.anchor_owner is actor:
+                continue
+            if actor.current_flow_x or actor.current_flow_y:
+                actor.vx = max(-300.0, min(300.0, actor.vx + actor.current_flow_x * dt))
+                actor.vy = max(-260.0, min(260.0, actor.vy + actor.current_flow_y * dt))
 
     def update_anchor(self, player: Player, held: bool) -> bool:
         if self.anchor_held is not None:
+            if self.anchor_owner is not player:
+                return False
             anchor = self.anchor_held
             if held:
                 player.x = anchor.x - player.width / 2
@@ -292,6 +300,7 @@ class LevelTwelvePuzzle:
                 player.vx = player.vy = 0.0
                 return True
             player.kelp_anchor_id = None
+            self.anchor_owner = None
             active = next((field for field in CATHEDRAL_CURRENTS
                            if field.device_id in self.states and self.states[field.device_id]
                            and field.x <= anchor.x <= field.x + field.width
@@ -310,6 +319,7 @@ class LevelTwelvePuzzle:
         if math.hypot(player.center_x - anchor.x, player.center_y - anchor.y) > anchor.radius:
             return False
         self.anchor_held = anchor
+        self.anchor_owner = player
         player.kelp_anchor_id = anchor.id
         player.x = anchor.x - player.width / 2
         player.y = anchor.y - player.height / 2
