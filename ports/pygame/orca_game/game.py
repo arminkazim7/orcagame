@@ -367,8 +367,18 @@ class Game:
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
             previous_hint = self.puzzle.last_hint
-            self.puzzle.update_companion(dt, self.player)
-            if self.world.number == 12 and self.puzzle.last_hint != previous_hint:
+            active_divers = (self.player, self.partner) if self.partner is not None else (self.player,)
+            companion_guide = min(
+                active_divers,
+                key=lambda diver: math.hypot(
+                    diver.center_x - self.puzzle.companion_x,
+                    diver.center_y - self.puzzle.companion_y,
+                ),
+            )
+            # The sprite follows the diver actually travelling with it; either
+            # player can now lead it to a task or recover it when separated.
+            self.puzzle.update_companion(dt, companion_guide)
+            if self.world.number in (11, 12) and self.puzzle.last_hint != previous_hint:
                 self._set_message(self.puzzle.last_hint)
             if self.puzzle.progress != previous_progress and self.puzzle.completed:
                 message = (
@@ -425,9 +435,11 @@ class Game:
                 self.partner.invulnerability_seconds = 1.0
                 self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
-            environmental_damage = self.puzzle.update_environment(self.player, dt)
-            if environmental_damage:
-                self._take_damage("aurora frost exposure")
+            active_divers = (self.player, self.partner) if self.partner is not None else (self.player,)
+            for diver in active_divers:
+                environmental_damage = self.puzzle.update_environment(diver, dt)
+                if environmental_damage:
+                    self._take_damage("environmental exposure", diver)
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
