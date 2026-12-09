@@ -286,3 +286,43 @@ def test_tide_trial_best_times_are_validated_and_persisted(tmp_path):
     valid, errors = validate_save(data)
     assert not valid
     assert any("tide_records" in error for error in errors)
+
+def test_v4_profile_save_migrates_with_cosmetic_defaults_and_preserves_progress():
+    old = default_save()
+    old["version"] = 4
+    old["completed_levels"] = [2, 7, 19]
+    old.pop("profile_palette")
+    old.pop("trail_style")
+    old.pop("victory_effect")
+    migrated = migrate_save(old)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["profile_palette"] == "classic"
+    assert migrated["trail_style"] == "bubbles"
+    assert migrated["victory_effect"] == "aurora"
+    assert migrated["completed_levels"] == [2, 7, 19]
+    assert validate_save(migrated) == (True, [])
+
+
+def test_profile_cosmetics_are_validated():
+    data = default_save()
+    data.update(profile_palette="arctic", trail_style="stardust", victory_effect="burst")
+    assert validate_save(data) == (True, [])
+    data["profile_palette"] = "invisible"
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("profile_palette" in error for error in errors)
+
+
+def test_browser_progress_v4_key_migrates_to_v5_storage_key():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY
+    storage = FakeLocalStorage()
+    old = default_save()
+    old["version"] = 4
+    old.pop("profile_palette")
+    old.pop("trail_style")
+    old.pop("victory_effect")
+    storage.items["orca-adventure:pygame:progress:v4"] = json.dumps(old)
+    loaded = SaveDataStore(browser_storage=storage).load()
+    assert loaded["version"] == SAVE_VERSION
+    assert loaded["profile_palette"] == "classic"
+    assert BROWSER_PROGRESS_KEY in storage.items

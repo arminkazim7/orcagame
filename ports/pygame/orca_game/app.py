@@ -101,6 +101,9 @@ async def main() -> None:
                     game = imported_game
                     game.profile_name = presentation.profile_name
                     game.profile_title = presentation.profile_title
+                    game.profile_palette = presentation.profile_palette
+                    game.trail_style = presentation.trail_style
+                    game.victory_effect = presentation.victory_effect
                     game.accessibility = {**presentation.options, "palette": presentation.palette}
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
@@ -200,6 +203,9 @@ async def main() -> None:
                     restore_game(game, resume_snapshot)
                     game.profile_name = presentation.profile_name
                     game.profile_title = presentation.profile_title
+                    game.profile_palette = presentation.profile_palette
+                    game.trail_style = presentation.trail_style
+                    game.victory_effect = presentation.victory_effect
                     game.accessibility = {**presentation.options, "palette": presentation.palette}
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths

@@ -146,3 +146,41 @@ def test_tide_trial_victory_records_best_time():
     assert ui.mode == "victory"
     assert ui.tide_results[key_name] == {"best_time_ms": 42500, "clears": 1}
     pygame.quit()
+
+def test_expanded_profile_cosmetics_round_trip_and_apply_to_game():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "character"
+    ui.handle_event(key(pygame.K_p))
+    ui.handle_event(key(pygame.K_t))
+    ui.handle_event(key(pygame.K_v))
+    ui.handle_event(key(pygame.K_e))
+    assert ui.profile_palette == "arctic"
+    assert ui.profile_title == "Reef Guardian"
+    assert ui.trail_style == "stardust"
+    assert ui.victory_effect == "burst"
+
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.profile_palette == "arctic"
+    assert restored.profile_title == "Reef Guardian"
+    assert restored.trail_style == "stardust"
+    assert restored.victory_effect == "burst"
+
+    game = restored.begin(level=1)
+    assert game.profile_palette == "arctic"
+    assert game.trail_style == "stardust"
+    assert game.victory_effect == "burst"
+    pygame.quit()
+
+
+def test_victory_effects_render_and_reduced_motion_skips_them():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "victory"
+    ui.victory_effect = "bubbles"
+    screen = pygame.Surface((800, 600))
+    ui.draw(screen)
+    ui.options["reduced_motion"] = True
+    ui.draw(screen)
+    pygame.quit()

@@ -33,9 +33,9 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; player-indexed Dawn/Dusk cache with co-op activation and a slot-count-validated solo fallback |
 | Echo 1–7 bonus stages | Seven authored routes and distinct empowered guardian rule engines; continuous swimmer-pushed and gravity-field object movement with solid/bounds collision and cradle-state detection; bounded geometric light tracing with mirror reflections and platform occlusion; overlapping conditional currents combine with capped vector flow. Visual/gameplay and source-parity acceptance remain pending. |
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
-| Menus and options | Title/realm/stage menus, customizable diver profile, four presentation palettes, difficulty, accessibility options, touch controls, animated victory celebration |
+| Menus and options | Title/realm/stage menus, customizable diver profile with five sprite tints and cosmetic swim trails, difficulty, accessibility options, touch controls and selectable reduced-motion-aware victory celebrations |
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
-| Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1/v2 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
+| Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1–v4 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 
 ### Regular-enemy encounters
 
@@ -65,7 +65,7 @@ This is reusable system coverage, not a claim that every world has a darkness, b
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
 | 3 | Local co-op | Partial: shared lives/puzzles, regular-enemy and campaign-guardian targeting/hits, and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; breath and pressure survival now track either diver independently; no online multiplayer |
 | 4 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; synthesized effects support optional equal-power stereo panning from normalized pan values or source/listener world positions (mono output falls back to centered playback). |
-| 5 | Presentation | Implemented: four selectable palettes, saved profile title/name/character customization, reduced-motion-aware victory confetti and pulse, and daily Tide Trials with easy/medium/hard generated objectives, UTC seed, share codes and personal best times. Tide Trials use a dedicated safe arena; full source solver/layout parity and browser/visual acceptance remain pending. |
+| 5 | Presentation | Implemented: four realm palettes plus five character sprite tints, saved profile title/name/character, cosmetic swim trails and selectable victory celebrations, and daily Tide Trials with easy/medium/hard generated objectives, UTC seed, share codes and personal best times. Tide Trials use a dedicated safe arena; full source solver/layout parity and browser/visual acceptance remain pending. |
 | 6 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
 | 7 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21 and Echo 1–7, remaining source-parity review, full pytest run, desktop and Pygbag runs |
 
@@ -107,11 +107,11 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the Echo bonus campaign. The Echo selector remains locked until all 21 campaign stages are completed. Its Convergence finale slot unlocks after all seven Echo guardians are defeated and that progress is saved. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
 
-The character/profile screen lets you select Orca, Raccoon, Octopus or Fox, enter a profile display name, choose one of five diver titles, and cycle four palettes (Ocean Classic, Twilight Reef, Abyss Glow and Sunrise Current). Profile choices and Tide Trial best times are stored in save schema v4. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance, optional local co-op, independent background music and sound-effect toggles, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows. Victory adds a short confetti-and-pulse celebration; Reduced motion suppresses it.
+The character/profile screen lets you select Orca, Raccoon, Octopus or Fox, enter a profile display name, choose a diver title, and cycle five character sprite tints (Classic, Arctic, Coral, Kelp and Twilight), three cosmetic swim trails, and three victory celebrations. Use **P** for tint, **T** for title, **V** for trail and **E** for celebration. Profile choices and daily Tide Trial best times are stored in save schema v5, with v4 and earlier saves migrated automatically. The four realm palettes remain a separate world-environment preference. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance, optional local co-op, independent background music and sound-effect toggles, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows. Victory celebrations and swim trails are suppressed by Reduced motion.
 
 Touch controls can be enabled in Options. They provide left/right/up/down movement, sonar, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
 
-Profile name, selected character, difficulty, audio toggles and supported accessibility/co-op options are persisted in the desktop/browser progression save. Pygame save schema version 4 migrates earlier v1/v2/v3 progression records and browser storage keys. Migration from the JavaScript save format is supported for profile/progression only. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
+Profile name, selected character, character tint, title, swim trail, victory celebration, realm palette, daily Tide Trial records, difficulty, audio toggles and supported accessibility/co-op options are persisted in the desktop/browser progression save. Pygame save schema version 5 migrates earlier v1–v4 progression records and browser storage keys. Migration from the JavaScript save format is supported for profile/progression only. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
 
 ### Local co-op
 
@@ -164,7 +164,9 @@ Controls:
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
 | Open Daily Tide Trials (title screen) | T |
 | Change profile title (profile screen) | T |
-| Change palette (profile screen) | P |
+| Change character tint (profile screen) | P |
+| Change cosmetic swim trail (profile screen) | V |
+| Change victory celebration (profile screen) | E |
 | Pause / resume | P or Esc |
 | Open options during play | O |
 | Import portable JSON / JavaScript SaveManager save | Ctrl + I |
