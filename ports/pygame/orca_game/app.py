@@ -226,7 +226,7 @@ async def main() -> None:
                     resume_snapshot = None
                     presentation.resume_available = False
                     continue
-                if event.key in ECHO_KEYS:
+                if event.key in ECHO_KEYS and event.mod & pygame.KMOD_CTRL:
                     game = presentation.begin(bonus=ECHO_KEYS[event.key])
                     resume_snapshot = None
                     presentation.resume_available = False
@@ -243,7 +243,7 @@ async def main() -> None:
                 if game.shade is not None and event.key == pygame.K_KP2 and game.partner is not None:
                     game.play_shade(1)
                     continue
-                if event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
+                if game.partner is None and event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
                     game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
                     continue
 
