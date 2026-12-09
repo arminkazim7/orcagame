@@ -61,7 +61,7 @@
 - [ ] Source-parity and end-to-end verification for all seven campaign guardian encounters.
 - [x] Level 2 optional whistle-resonance crystal, whistle-led glowfish-school cooperation, creature-only pressure plate/cache and whistle/pulse harmony duet/cache with solo fallback. Regression coverage verifies resonance prerequisites/range, school call-follow and plate latch/cache reveal, different-player duet calls, solo fallback and optional-route independence.
 - [ ] Full continuous physics for magnetic/pushable objects and drifting floes, and collision-aware pressure-core physics.
-- [ ] Level 15 thermal-control activation/damage model and boss-station safe-state timing. Level 18 powered domes remain unavailable because the source level has no corresponding puzzle-device states.
+- [x] Level 15 frost pocket: source 9-second exposure limit, 5-second recovery, periodic exposure damage, vault frost-relay activation with -30/-20 thermal-control hysteresis, and Ice Leviathan station gating on 500 ms of safe recovery plus its 3.2-second cooldown/1.9-second vulnerability window. Level 18 powered domes remain unavailable because the source level has no corresponding puzzle-device states.
 - [ ] Level 19 Norn's Shade save/load and co-op ownership.
 - [ ] Generalized bioluminescence/light, pressure/breath survival and environmental systems beyond the implemented level-specific slices; Tide Trials are not integrated.
 - [ ] Full co-op parity, including Player 2 enemy/boss targeting, special-mechanic ownership and touch input.
