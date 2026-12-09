@@ -314,11 +314,15 @@ class LevelTwoPuzzle:
         # The pearl shell is a continuous swimmer-pushed body; its plate state
         # is derived from its live position rather than an interaction counter.
         self.objects.positions = self.object_positions
-        stops = self.objects.step(dt, (player, partner), {})
+        stops = self.objects.step(
+            dt, (player, partner), {},
+            locked=frozenset(("garden-shell-weight",)) if self.states["shell-plate"] else frozenset(),
+        )
         shell_state = stops["garden-shell-weight"]
-        if shell_state >= 0:
+        if shell_state >= 0 and not self.states["shell-plate"]:
             self.states["garden-shell-weight"] = shell_state
         if inside_plate(self.object_positions["garden-shell-weight"], (3070, 430, 110, 64)):
+            self.states["garden-shell-weight"] = 2
             self.states["shell-plate"] = True
 
     def emit_call(self, player: Player, call: str, actor_index: int = 0) -> bool:
