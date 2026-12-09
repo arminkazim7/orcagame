@@ -10,6 +10,7 @@ from orca_game.level_nineteen import (
     NornsShadeSystem,
 )
 from orca_game.models import Player
+from orca_game.resume_data import snapshot_game
 from orca_game.world import create_campaign_level
 
 
@@ -170,6 +171,44 @@ def test_optional_norn_cache_requires_shade_occupancy_and_live_switch():
     puzzle.interact(at(1740, 330))
     assert puzzle.states["shade-memory-cache"] is True
     assert puzzle.completed is False, "the memory route is optional and never gates campaign completion"
+
+
+def test_fjord_beam_uses_the_two_authored_segments_only_when_gate_is_aligned():
+    puzzle = LevelNineteenPuzzle()
+
+    assert puzzle.states["fjord-prism"] is False
+    assert len(puzzle.beam_segments) == 1
+    assert puzzle.beam_segments[0]["from"] == (3650.0, 205.0)
+    assert puzzle.beam_segments[0]["to"] == (4250.0, 330.0)
+    assert puzzle.beam_segments[0]["harmful"] is False
+
+    puzzle.states["fjord-gate"] = 1
+    puzzle.update(0.0)
+    assert puzzle.states["fjord-prism"] is True
+    assert [(beam["from"], beam["to"]) for beam in puzzle.beam_segments] == [
+        ((3650.0, 205.0), (4250.0, 330.0)),
+        ((4250.0, 330.0), (4650.0, 330.0)),
+    ]
+
+
+def test_norns_shade_is_solo_only_and_never_enters_resume_snapshot():
+    solo = Game(level_number=19)
+    try:
+        assert solo.toggle_shade_recording()
+        snapshot = snapshot_game(solo)
+        assert "shade" not in snapshot
+        assert "shade_frames" not in snapshot
+    finally:
+        solo.stop()
+
+    coop = Game(level_number=19, coop=True)
+    try:
+        assert coop.toggle_shade_recording() is False
+        assert coop.play_shade() is False
+        assert coop.shade.mode == "idle"
+        assert "solo mechanic" in coop.status_message.lower()
+    finally:
+        coop.stop()
 
 
 def test_level_nineteen_runtime_selects_runes_shade_and_optional_gate():

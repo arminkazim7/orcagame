@@ -131,6 +131,12 @@ async def main() -> None:
                     resume_snapshot = None
                     presentation.resume_available = False
                     continue
+                if game.shade is not None and event.key == pygame.K_r:
+                    game.toggle_shade_recording()
+                    continue
+                if game.shade is not None and event.key == pygame.K_t:
+                    game.play_shade()
+                    continue
                 if event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
                     game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
                     continue

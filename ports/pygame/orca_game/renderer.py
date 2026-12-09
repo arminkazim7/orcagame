@@ -1585,6 +1585,8 @@ class Renderer:
         status = small.render(status_text, True, secondary)
         message = small.render(game.status_message, True, primary)
         controls_text = "P1 WASD / F shoot / E interact / Q sonar"
+        if game.shade is not None:
+            controls_text += "   ·   R record/stop shade / T replay"
         if game.partner is not None:
             controls_text += "   ·   P2 Arrows / RCtrl shoot / RShift interact / RAlt sonar"
         controls_text += "   ·   P pause / O options"
