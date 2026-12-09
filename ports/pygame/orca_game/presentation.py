@@ -107,6 +107,8 @@ class Presentation:
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
+        game.input.configure_bindings(self.control_bindings["player1"])
+        game.partner_input.configure_bindings(self.control_bindings["player2"])
         game.select_character(self.character)
         if game.partner is not None:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
@@ -196,6 +198,8 @@ class Presentation:
     def _start_tide_trial(self) -> Game:
         trial = generate_tide_trial(TIERS[self.tide_tier_index])
         game = Game(tide_trial=trial, difficulty=self.difficulty, coop=self.options["local_coop"])
+        game.input.configure_bindings(self.control_bindings["player1"])
+        game.partner_input.configure_bindings(self.control_bindings["player2"])
         game.select_character(self.character)
         game.profile_name = self.profile_name
         game.profile_title = self.profile_title
