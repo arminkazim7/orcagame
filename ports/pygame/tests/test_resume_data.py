@@ -235,3 +235,16 @@ def test_resume_store_uses_injected_browser_local_storage():
     assert ResumeDataStore(browser_storage=storage).load() == source
     store.clear()
     assert ResumeDataStore(browser_storage=storage).load() is None
+
+
+def test_guardian_resume_rejects_boss_for_different_campaign_level():
+    source = Game(3)
+    source.bosses.spawn("coral-warden", "easy", source.boss_arena)
+    source.boss_started = True
+    snapshot = snapshot_game(source)
+    snapshot["encounters"]["bosses"]["boss"]["id"] = "ruin-colossus"
+
+    valid, reason = validate_resume(snapshot)
+
+    assert not valid
+    assert "campaign level" in reason.lower()
