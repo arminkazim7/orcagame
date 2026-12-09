@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import math
 import random
 from collections.abc import Callable, Iterable
@@ -493,7 +493,7 @@ class BossSystem:
         return {
             "version": 1,
             "boss": boss_state,
-            "projectiles": [vars(projectile).copy() for projectile in self.projectiles],
+            "projectiles": [asdict(projectile) for projectile in self.projectiles],
             "last_defeated_id": self.last_defeated_id,
             "rng_state": self.rng.getstate(),
         }
