@@ -284,9 +284,10 @@ def sys_platform_is_macos() -> bool:
 class SaveDataStore:
     """Atomic JSON persistence with a small API suitable for desktop and tests."""
 
-    def __init__(self, path: str | Path | None = None) -> None:
+    def __init__(self, path: str | Path | None = None, *, browser_storage=None) -> None:
         import sys
-        self._browser = sys.platform == "emscripten" and path is None
+        self._storage = browser_storage
+        self._browser = browser_storage is not None or (sys.platform == "emscripten" and path is None)
         self.enabled = True
         self.path = Path(path) if path is not None else default_save_path()
         self.last_error: str | None = None
@@ -294,7 +295,9 @@ class SaveDataStore:
         self._blocked = False
 
     @staticmethod
-    def _local_storage():
+    def _local_storage(self):
+        if self._storage is not None:
+            return self._storage
         from platform import window
         return window.localStorage
 
@@ -308,14 +311,14 @@ class SaveDataStore:
                 if not self.path.exists():
                     return default_save()
                 raw = self.path.read_text(encoding="utf-8")
-            if len(raw.encode("utf-8")) > 256_000:
-                raise ValueError("Save file exceeds the 256 KB limit.")
+            if len(raw.encode("utf-8")) > 1_000_000:
+                raise ValueError("Save file exceeds the 1 MB limit.")
             result = migrate_save(json.loads(raw))
             self._last_written = self._canonical(result)
             self.last_error = None
             self._blocked = False
             return result
-        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
+        except Exception as error:
             self.last_error = str(error)
             self._blocked = True
             return default_save()
@@ -355,7 +358,7 @@ class SaveDataStore:
             return False
         try:
             self.save(migrated)
-        except OSError as error:
+        except Exception as error:
             self.last_error = str(error)
             self._blocked = True
             return False
