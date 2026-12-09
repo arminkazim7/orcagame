@@ -217,3 +217,17 @@ def test_touch_layout_calibration_updates_normalized_saved_position():
     restored.restore_progress(ui.export_progress())
     assert restored.touch_layout["left"] == [0.5, 0.5]
     pygame.quit()
+
+
+
+def test_spoken_interface_summary_tracks_menu_selection_and_bindings():
+    pygame.init()
+    ui = Presentation()
+    assert "Orca Adventure" in ui.narration_text()
+    ui.mode = "worlds"
+    ui.world_index = 1
+    assert "Sunken Ruins" in ui.narration_text()
+    ui.mode = "controls"
+    ui.controls_index = 0
+    assert "left is a" in ui.narration_text()
+    pygame.quit()
