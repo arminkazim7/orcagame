@@ -26,6 +26,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; optional player-indexed Dawn/Dusk cache with solo fallback |
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Menus and options | Title/realm/stage menus, profile, difficulty, accessibility options, touch controls |
+| Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
 | Saves | Versioned desktop/browser progress and resume, JavaScript progress migration, portable JSON import/export |
 
 ### Not ported or partial
@@ -45,7 +46,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | 11 | Local co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
 | 12 | Save portability | Implemented: JavaScript SaveManager v1–v3 profile/progression import, browser localStorage, Ctrl+I/Ctrl+E JSON transfer, and campaign enemy/guardian AI, projectiles and RNG resume. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 | 13 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
-| 14 | Audio | Missing: sound effects, music, adaptive motifs (only Level 7 echo tones) |
+| 14 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
 | 15 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
 | 16 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
 | 17 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
@@ -88,11 +89,11 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the Echo bonus campaign. The Echo stage selector includes a Convergence finale slot that unlocks after all seven Echo guardians are defeated in the current session. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
 
-The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance and optional local co-op, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
+The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance, optional local co-op, independent background music and sound-effect toggles, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
 
 Touch controls can be enabled in Options. They provide left/right/up/down movement, sonar, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
 
-Profile name, selected character, difficulty and supported accessibility/co-op options are persisted in the desktop progression save. Migration from the JavaScript save format is not implemented. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
+Profile name, selected character, difficulty, audio toggles and supported accessibility/co-op options are persisted in the desktop/browser progression save. Pygame save schema version 3 migrates the earlier v1/v2 progression records and browser storage key. Migration from the JavaScript save format is supported for profile/progression only. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
 
 ### Local co-op
 
