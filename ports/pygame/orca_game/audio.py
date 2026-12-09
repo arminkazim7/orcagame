@@ -417,6 +417,7 @@ class AudioManager:
                     self.play_acoustic_tone(str(signature), float(intensity))
                 acoustic_events.clear()
             if game.level_complete and not self._level_was_completed:
+                self.stop_music()
                 self.play_sound("levelComplete")
                 self.play_victory_fanfare()
                 self._level_was_completed = True
