@@ -287,7 +287,7 @@ class SaveDataStore:
         self._storage = browser_storage
         self._browser = browser_storage is not None or (sys.platform == "emscripten" and path is None)
         self.enabled = True
-        self.path = Path(path) if path is not None else default_save_path()
+        self.path = Path(path) if path is not None else (Path("progress.json") if self._browser else default_save_path())
         self.last_error: str | None = None
         self._last_written: str | None = None
         self._blocked = False
