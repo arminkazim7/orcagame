@@ -1,9 +1,7 @@
 """Aurora Vault puzzle and Ice Leviathan encounter for campaign level 15.
 
-Authored beacons, dependencies, optical route, thermal pocket and boss station
-are transcribed from src/worlds/puzzle-data.js (level 15). The frost exposure
-system is represented as a documented parity gap pending the shared thermal
-environment runtime.
+Authored beacons, dependencies, optical route, frost exposure and boss-station
+timing are transcribed from src/worlds/puzzle-data.js (level 15).
 """
 from __future__ import annotations
 
