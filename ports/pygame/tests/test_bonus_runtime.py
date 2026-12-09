@@ -327,10 +327,15 @@ def test_echo_movable_objects_travel_continuously_between_authored_stops():
     puzzle = EchoPuzzle(2)
     device = next(item for item in puzzle.definition["devices"] if item["id"] == "foundry-west-weight")
     position = puzzle.movable_objects.positions[device["id"]]
-    player = Player(x=position["x"] - 16, y=position["y"] - 12, vx=180)
-    puzzle.update(0.05, (player,), ())
+    start_x = position["x"]
+    player = Player(x=start_x - 16, y=position["y"] - 12, vx=180)
+    for _ in range(10):
+        position = puzzle.movable_objects.positions[device["id"]]
+        player.x = position["x"] - player.width / 2
+        player.y = position["y"] - player.height / 2
+        puzzle.update(0.05, (player,), ())
     moved = puzzle.movable_objects.positions[device["id"]]["x"]
-    assert position["x"] < moved < device["stops"][1]["x"]
+    assert start_x < moved < device["stops"][1]["x"]
     assert puzzle.states[device["id"]] == -1
 
 
