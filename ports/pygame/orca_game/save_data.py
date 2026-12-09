@@ -30,6 +30,7 @@ DEFAULT_OPTIONS = {
     "local_coop": False,
     "music_enabled": True,
     "sound_enabled": True,
+    "screen_reader": False,
 }
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
 PROFILE_TITLES = {"Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion", "Wayfinder", "Tidecaller", "Abyss Champion"}
