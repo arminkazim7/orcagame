@@ -124,8 +124,8 @@ async def main() -> None:
         try:
             active_resume = (
                 snapshot_game(game)
-                if game is not None and not game.level_complete
-                else resume_snapshot
+                if game is not None and not game.level_complete and not getattr(game, "trial_id", None)
+                else (None if game is not None and getattr(game, "trial_id", None) else resume_snapshot)
             )
             payload = create_portable_save(presentation.export_progress(), active_resume)
             serialized = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
@@ -282,7 +282,7 @@ async def main() -> None:
         if game is not None and presentation.mode == "playing":
             presentation.observe(game)
             resume_save_elapsed += dt
-            if game.level_complete:
+            if game.level_complete or getattr(game, "trial_id", None):
                 resume_store.clear()
                 resume_snapshot = None
                 presentation.resume_available = False
@@ -300,8 +300,10 @@ async def main() -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
-    if game is not None and not game.level_complete:
+    if game is not None and not game.level_complete and not getattr(game, "trial_id", None):
         resume_store.save_if_changed(snapshot_game(game))
+    else:
+        resume_store.clear()
     save_store.save_if_changed(presentation.export_progress())
     audio.dispose()
     pygame.quit()
