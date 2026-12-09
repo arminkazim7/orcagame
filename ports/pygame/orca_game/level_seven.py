@@ -84,7 +84,7 @@ class LevelSevenPuzzle:
 
     @property
     def playback_active(self) -> bool:
-        return bool(self.playback)
+        return bool(self.playback) or self.playback_wave is not None
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = 0.0
@@ -103,11 +103,21 @@ class LevelSevenPuzzle:
             {**trace, "remaining": float(trace["remaining"]) - dt}
             for trace in self.playback_echoes if float(trace["remaining"]) > dt
         ]
+        if self.playback_wave is not None:
+            self.playback_wave = {
+                **self.playback_wave,
+                "remaining": float(self.playback_wave["remaining"]) - dt,
+            }
         if self.cache_reveal_remaining == 0.0 and not self.states["memory-cache"]:
             self.revealed.discard("memory-cache")
 
         if not self.playback:
-            self.playback_wave = None
+            if self.playback_wave is not None and float(self.playback_wave["remaining"]) <= 0:
+                self.playback_wave = None
+                if self._evaluate_memory_solution():
+                    self.last_hint = "The stone and hollow echoes align. A memory cache has appeared."
+                else:
+                    self.last_hint = "The recorded echoes fade. Try two separated positions and capture both return types."
             return
         self.playback_elapsed += dt
         while self.playback and self.playback_elapsed >= self.replay_interval:
@@ -126,13 +136,6 @@ class LevelSevenPuzzle:
                 trace = {**echo, "remaining": 1.8}
                 self.playback_echoes.append(trace)
                 self.audio_events.append((str(echo["signature"]), float(echo["intensity"])))
-        if not self.playback and self.playback_wave is not None:
-            if float(self.playback_wave["remaining"]) <= 0:
-                self.playback_wave = None
-                if self._evaluate_memory_solution():
-                    self.last_hint = "The stone and hollow echoes align. A memory cache has appeared."
-                else:
-                    self.last_hint = "The recorded echoes fade. Try two separated positions and capture both return types."
 
     def sonar(self, player: Player, player_index: int = 0) -> tuple[str, ...]:
         origin = (player.center_x, player.center_y)
