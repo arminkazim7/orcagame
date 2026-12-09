@@ -70,6 +70,8 @@ class LevelSixteenPuzzle:
         self.pressure_cooldown_seconds = 0.0
         self.core_vx = 0.0
         self.core_vy = 0.0
+        self.core_angle = 0.0
+        self.core_angular_velocity = 0.0
         self.water_surface_y = 395.0
 
     @property
@@ -188,7 +190,11 @@ class LevelSixteenPuzzle:
         ox, oy, radius, half_angle, strength = self.emitter
         self.pressure_pulse_seconds = 0.26
         if self._inside_cone(ox, oy, self.core.x, self.core.y, 1, 0, radius, half_angle):
-            self.core_vx = max(-360.0, min(360.0, self.core_vx + strength))
+            impulse = min(360.0, max(-360.0, strength))
+            self.core_vx = max(-360.0, min(360.0, self.core_vx + impulse))
+            lever_y = -self.core_half_height * 0.72
+            inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
+            self.core_angular_velocity = max(-2.8, min(2.8, self.core_angular_velocity - lever_y * impulse / max(inertia, 1.0)))
         self.pressure_cooldown_seconds = 1.2
         self.last_hint = "PRESSURE BURST — the north core is moving toward its cradle."
     def _sync_cradle(self) -> None:
@@ -202,8 +208,112 @@ class LevelSixteenPuzzle:
             self.core_vx = self.core_vy = self.core_angular_velocity = 0.0
             self.core_angle = 0.0
 
+    def _core_polygon(self) -> list[tuple[float, float]]:
+        """Return the rotated core corners in world coordinates."""
+        cosine, sine = math.cos(self.core_angle), math.sin(self.core_angle)
+        return [
+            (self.core.x + x * cosine - y * sine,
+             self.core.y + x * sine + y * cosine)
+            for x, y in (
+                (-self.core_half_width, -self.core_half_height),
+                (self.core_half_width, -self.core_half_height),
+                (self.core_half_width, self.core_half_height),
+                (-self.core_half_width, self.core_half_height),
+            )
+        ]
+
+    @staticmethod
+    def _clip_below_surface(polygon: list[tuple[float, float]], surface_y: float) -> list[tuple[float, float]]:
+        """Clip a convex polygon to the submerged half-plane y >= surface_y."""
+        if not polygon:
+            return []
+        clipped: list[tuple[float, float]] = []
+        previous = polygon[-1]
+        previous_inside = previous[1] >= surface_y
+        for current in polygon:
+            current_inside = current[1] >= surface_y
+            if current_inside != previous_inside:
+                dy = current[1] - previous[1]
+                fraction = 0.0 if abs(dy) < 1e-9 else (surface_y - previous[1]) / dy
+                clipped.append((previous[0] + (current[0] - previous[0]) * fraction, surface_y))
+            if current_inside:
+                clipped.append(current)
+            previous, previous_inside = current, current_inside
+        return clipped
+
+    @staticmethod
+    def _polygon_area_centroid(polygon: list[tuple[float, float]]) -> tuple[float, tuple[float, float]]:
+        """Return absolute area and centroid for a simple polygon."""
+        if len(polygon) < 3:
+            return 0.0, (0.0, 0.0)
+        twice_area = cx = cy = 0.0
+        for index, point in enumerate(polygon):
+            nxt = polygon[(index + 1) % len(polygon)]
+            cross = point[0] * nxt[1] - nxt[0] * point[1]
+            twice_area += cross
+            cx += (point[0] + nxt[0]) * cross
+            cy += (point[1] + nxt[1]) * cross
+        if abs(twice_area) < 1e-8:
+            return 0.0, (0.0, 0.0)
+        return abs(twice_area) / 2, (cx / (3 * twice_area), cy / (3 * twice_area))
+
+    @staticmethod
+    def _project_polygon(polygon: list[tuple[float, float]], axis: tuple[float, float]) -> tuple[float, float]:
+        values = [point[0] * axis[0] + point[1] * axis[1] for point in polygon]
+        return min(values), max(values)
+
+    def _resolve_player_contact(self, player: Player) -> None:
+        """SAT collision and angular impulse between the rotated core and diver."""
+        if self.states["north-pressure-core"] == 1:
+            return
+        core_polygon = self._core_polygon()
+        actor_polygon = [
+            (player.x, player.y), (player.x + player.width, player.y),
+            (player.x + player.width, player.y + player.height),
+            (player.x, player.y + player.height),
+        ]
+        cosine, sine = math.cos(self.core_angle), math.sin(self.core_angle)
+        axes = [(1.0, 0.0), (0.0, 1.0), (cosine, sine), (-sine, cosine)]
+        minimum_overlap = math.inf
+        normal = (0.0, 0.0)
+        for axis in axes:
+            a0, a1 = self._project_polygon(core_polygon, axis)
+            b0, b1 = self._project_polygon(actor_polygon, axis)
+            overlap = min(a1, b1) - max(a0, b0)
+            if overlap <= 0:
+                return
+            if overlap < minimum_overlap:
+                minimum_overlap = overlap
+                ac = self.core.x * axis[0] + self.core.y * axis[1]
+                bc = player.center_x * axis[0] + player.center_y * axis[1]
+                sign = 1.0 if bc >= ac else -1.0
+                normal = (axis[0] * sign, axis[1] * sign)
+
+        nx, ny = normal
+        total_mass = self.core_mass + 1.0
+        player.x += nx * minimum_overlap * self.core_mass / total_mass
+        player.y += ny * minimum_overlap * self.core_mass / total_mass
+        self.core.x -= nx * minimum_overlap / total_mass
+        self.core.y -= ny * minimum_overlap / total_mass
+
+        support = max(core_polygon, key=lambda point: point[0] * nx + point[1] * ny)
+        rx, ry = support[0] - self.core.x, support[1] - self.core.y
+        cross = rx * ny - ry * nx
+        inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
+        contact_vx = self.core_vx - self.core_angular_velocity * ry
+        contact_vy = self.core_vy + self.core_angular_velocity * rx
+        relative_speed = (player.vx - contact_vx) * nx + (player.vy - contact_vy) * ny
+        if relative_speed < 0:
+            inverse_mass = 1.0 + 1.0 / self.core_mass + cross * cross / inertia
+            impulse = -(1.0 + self.core_restitution) * relative_speed / inverse_mass
+            player.vx += impulse * nx
+            player.vy += impulse * ny
+            self.core_vx -= impulse * nx / self.core_mass
+            self.core_vy -= impulse * ny / self.core_mass
+            self.core_angular_velocity -= cross * impulse / inertia
+
     def _apply_water(self, dt: float, player: Player | None = None) -> None:
-        # The basin affects every swimming player plus the linked core in objectIds.
+        """Apply buoyancy and drag from the actual submerged polygon area."""
         x, y, width, height = self.water_volume
         target_surface = 350.0 if self.states["north-station-valve"] else 395.0
         self.water_surface_y += max(-75.0 * dt, min(75.0 * dt, target_surface - self.water_surface_y))
@@ -215,22 +325,51 @@ class LevelSixteenPuzzle:
                 damping = math.exp(-2.2 * submerged * dt)
                 player.vx *= damping
                 player.vy *= damping
-        if (self.core.x + self.core_half_width > x and self.core.x - self.core_half_width < x + width
-                and self.core.y + self.core_half_height > self.water_surface_y
-                and self.core.y - self.core_half_height < y + height):
-            submerged_depth = max(
-                0.0,
-                min(self.core.y + self.core_half_height, y + height)
-                - max(self.core.y - self.core_half_height, self.water_surface_y),
-            )
-            submerged = max(0.0, min(1.0, submerged_depth / (2 * self.core_half_height)))
-            # Approximate displaced-fluid lift and drag with mass scaling.
-            self.core_vy = max(-180.0, min(
-                180.0, self.core_vy - (48.0 / self.core_mass) * submerged * dt
-            ))
-            damping = math.exp(-2.2 * submerged * dt / self.core_mass)
-            self.core_vx *= damping
-            self.core_vy *= damping
+
+        polygon = self._core_polygon()
+        submerged_polygon = self._clip_below_surface(polygon, self.water_surface_y)
+        submerged_area, buoyancy_centre = self._polygon_area_centroid(submerged_polygon)
+        full_area = 4.0 * self.core_half_width * self.core_half_height
+        submerged_fraction = max(0.0, min(1.0, submerged_area / full_area))
+        if submerged_fraction > 0:
+            buoyancy_acceleration = 210.0 * submerged_fraction / self.core_mass
+            self.core_vy -= buoyancy_acceleration * dt
+            rx = buoyancy_centre[0] - self.core.x
+            inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
+            self.core_angular_velocity += rx * (-self.core_mass * buoyancy_acceleration) / inertia * dt
+            self.core_vx *= math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
+            self.core_vy *= math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
+            self.core_angular_velocity *= math.exp(-3.2 * submerged_fraction * dt / self.core_mass)
+
+    def _resolve_basin_walls(self) -> None:
+        """Resolve rotated-box contacts against the four basin boundaries."""
+        min_x, max_x, min_y, max_y = self.core_bounds
+        cosine, sine = abs(math.cos(self.core_angle)), abs(math.sin(self.core_angle))
+        extent_x = self.core_half_width * cosine + self.core_half_height * sine
+        extent_y = self.core_half_width * sine + self.core_half_height * cosine
+        inset_x, inset_y = extent_x - self.core_half_width, extent_y - self.core_half_height
+        left_limit, right_limit = min_x + inset_x, max_x - inset_x
+        top_limit, bottom_limit = min_y + inset_y, max_y - inset_y
+        contacts = (
+            (self.core.x < left_limit, left_limit - self.core.x, 1.0, 0.0),
+            (self.core.x > right_limit, right_limit - self.core.x, -1.0, 0.0),
+            (self.core.y < top_limit, top_limit - self.core.y, 0.0, 1.0),
+            (self.core.y > bottom_limit, bottom_limit - self.core.y, 0.0, -1.0),
+        )
+        for touching, correction, nx, ny in contacts:
+            if not touching:
+                continue
+            self.core.x += nx * abs(correction)
+            self.core.y += ny * abs(correction)
+            if nx:
+                self.core_vx = abs(self.core_vx) * self.core_restitution if nx > 0 else -abs(self.core_vx) * self.core_restitution
+                self.core_vy *= 0.96
+            else:
+                self.core_vy = abs(self.core_vy) * self.core_restitution if ny > 0 else -abs(self.core_vy) * self.core_restitution
+                self.core_vx *= 0.96
+            self.core_angular_velocity *= 0.72
+        self.core_angular_velocity = max(-3.2, min(3.2, self.core_angular_velocity))
+
     def update(self, delta_time: float, player: Player | None = None) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
@@ -241,10 +380,9 @@ class LevelSixteenPuzzle:
             if self.pressure_warning_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.0
                 if self.states["north-station-valve"]:
-                    self._fire_pressure_burst(player)
+                    self._fire_pressure_burst()
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
-        # Apply the three authored current corridors to players and the linked pushable core.
         current_regions = (
             (self.states["north-deflector"] == 2, 820, 280, 820, 180, 120, 0),
             (self.states["hidden-sponge-receiver"], 1900, 280, 820, 180, 105, 0),
@@ -262,64 +400,23 @@ class LevelSixteenPuzzle:
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + vx * step))
 
         self._apply_water(step, player)
-        if self.core_vx or self.core_vy:
-            min_x, max_x, min_y, max_y = self.core_bounds
-            next_x = self.core.x + self.core_vx * step
-            next_y = self.core.y + self.core_vy * step
-
-            # Axis-separated wall contacts preserve tangential motion.
-            if next_x < min_x:
-                self.core.x = min_x
-                self.core_vx = abs(self.core_vx) * self.core_restitution
-            elif next_x > max_x:
-                self.core.x = max_x
-                self.core_vx = -abs(self.core_vx) * self.core_restitution
-            else:
-                self.core.x = next_x
-            if next_y < min_y:
-                self.core.y = min_y
-                self.core_vy = abs(self.core_vy) * self.core_restitution
-            elif next_y > max_y:
-                self.core.y = max_y
-                self.core_vy = -abs(self.core_vy) * self.core_restitution
-            else:
-                self.core.y = next_y
-
+        if self.core_vx or self.core_vy or self.core_angular_velocity:
+            self.core.x += self.core_vx * step
+            self.core.y += self.core_vy * step
+            self.core_angle = (self.core_angle + self.core_angular_velocity * step + math.pi) % (2 * math.pi) - math.pi
             damping = math.exp(-0.9 * step / self.core_mass)
             self.core_vx *= damping
             self.core_vy *= damping
-
-            # Resolve player/core overlap with a mass-weighted normal impulse.
-            if player is not None and self.states["north-pressure-core"] == 0:
-                dx = player.center_x - self.core.x
-                dy = player.center_y - self.core.y
-                overlap_x = self.core_half_width + player.width / 2 - abs(dx)
-                overlap_y = self.core_half_height + player.height / 2 - abs(dy)
-                if overlap_x > 0 and overlap_y > 0:
-                    if overlap_x < overlap_y:
-                        normal = 1.0 if dx >= 0 else -1.0
-                        player.x += normal * overlap_x * self.core_mass / (self.core_mass + 1.0)
-                        self.core.x -= normal * overlap_x / (self.core_mass + 1.0)
-                        relative = player.vx - self.core_vx
-                        if relative * normal < 0:
-                            impulse = -(1 + self.core_restitution) * relative / (1 + 1 / self.core_mass)
-                            player.vx += impulse * normal
-                            self.core_vx -= impulse * normal / self.core_mass
-                    else:
-                        normal = 1.0 if dy >= 0 else -1.0
-                        player.y += normal * overlap_y * self.core_mass / (self.core_mass + 1.0)
-                        self.core.y -= normal * overlap_y / (self.core_mass + 1.0)
-                        relative = player.vy - self.core_vy
-                        if relative * normal < 0:
-                            impulse = -(1 + self.core_restitution) * relative / (1 + 1 / self.core_mass)
-                            player.vy += impulse * normal
-                            self.core_vy -= impulse * normal / self.core_mass
-
+            self.core_angular_velocity *= math.exp(-1.25 * step / self.core_mass)
+            self._resolve_basin_walls()
+            if player is not None:
+                self._resolve_player_contact(player)
             if math.hypot(self.core_vx, self.core_vy) < 2:
                 self.core_vx = self.core_vy = 0.0
+            if abs(self.core_angular_velocity) < 0.015:
+                self.core_angular_velocity = 0.0
         self._sync_cradle()
 
-        # The authored sponge-gallery pressure field is a sustained player acceleration.
         if player and self.states["hidden-sponge-receiver"]:
             if player.x < 2720 and player.x + player.width > 1900 and player.y < 460 and player.y + player.height > 280:
                 player.vx = max(-300.0, min(300.0, player.vx + 92.0 * step))
