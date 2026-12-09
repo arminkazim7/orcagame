@@ -184,3 +184,36 @@ def test_victory_effects_render_and_reduced_motion_skips_them():
     ui.options["reduced_motion"] = True
     ui.draw(screen)
     pygame.quit()
+
+
+
+def test_keyboard_controls_can_be_remapped_and_saved():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.mode = "options"
+    ui.handle_event(key(pygame.K_k))
+    assert ui.mode == "controls"
+    ui.handle_event(key(pygame.K_RETURN))
+    ui.handle_event(key(pygame.K_j))
+    assert ui.control_bindings["player1"]["left"] == "j"
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.control_bindings["player1"]["left"] == "j"
+    pygame.quit()
+
+
+def test_touch_layout_calibration_updates_normalized_saved_position():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.mode = "controls"
+    ui.handle_event(key(pygame.K_t))
+    assert ui.mode == "touch_layout"
+    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300))
+    ui.handle_event(event)
+    assert ui.touch_layout["left"] == [0.5, 0.5]
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.touch_layout["left"] == [0.5, 0.5]
+    pygame.quit()
