@@ -12,9 +12,9 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 3
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v3"
-LEGACY_BROWSER_PROGRESS_KEYS = ("orca-adventure:pygame:progress:v2",)
+SAVE_VERSION = 4
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v4"
+LEGACY_BROWSER_PROGRESS_KEYS = ("orca-adventure:pygame:progress:v3", "orca-adventure:pygame:progress:v2")
 DEFAULT_OPTIONS = {
     "high_contrast": False,
     "large_text": False,
@@ -33,12 +33,17 @@ def default_save() -> dict[str, Any]:
         "version": SAVE_VERSION,
         "profile_name": "Ocean Explorer",
         "character": "orca",
+        "profile_palette": "classic",
+        "profile_title": "Wayfinder",
+        "trail_style": "bubbles",
+        "victory_effect": "aurora",
         "difficulty": "easy",
         "options": dict(DEFAULT_OPTIONS),
         "completed_levels": [],
         "echo_cleared": [],
         "convergence_complete": False,
         "records": {},
+        "trial_records": {},
     }
 
 
@@ -53,6 +58,14 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("profile_name must contain 1–24 characters.")
     if data.get("character") not in CHARACTERS:
         errors.append("character is not supported.")
+    if data.get("profile_palette") not in {"classic", "arctic", "coral", "kelp", "twilight"}:
+        errors.append("profile_palette is not supported.")
+    if data.get("profile_title") not in {"Wayfinder", "Reef Guardian", "Tidecaller", "Abyss Champion"}:
+        errors.append("profile_title is not supported.")
+    if data.get("trail_style") not in {"none", "bubbles", "stardust", "coral"}:
+        errors.append("trail_style is not supported.")
+    if data.get("victory_effect") not in {"aurora", "burst", "bubbles"}:
+        errors.append("victory_effect is not supported.")
     if data.get("difficulty") not in {"easy", "hard"}:
         errors.append("difficulty must be easy or hard.")
     options = data.get("options")
@@ -82,6 +95,17 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
             for level in records
         ):
             errors.append("records may only exist for completed campaign levels.")
+    trials = data.get("trial_records")
+    if not isinstance(trials, dict) or any(
+        key not in {"tidal-sprint", "sonar-relay", "guardian-gauntlet"}
+        or not isinstance(value, dict)
+        or type(value.get("best_time_ms")) is not int
+        or not 1 <= value["best_time_ms"] <= 3_600_000
+        or type(value.get("completions")) is not int
+        or not 1 <= value["completions"] <= 2_000_000_000
+        for key, value in trials.items()
+    ):
+        errors.append("trial_records must contain valid Tide Trial best times.")
     echoes = data.get("echo_cleared")
     if (data.get("convergence_complete") is True
             and isinstance(echoes, list)
@@ -192,11 +216,12 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "character", "difficulty", "completed_levels",
-            "echo_cleared", "convergence_complete", "records",
+            "echo_cleared", "convergence_complete", "records", "profile_palette",
+            "profile_title", "trail_style", "victory_effect", "trial_records",
         ):
             if key in data:
                 migrated[key] = json.loads(json.dumps(data[key]))
