@@ -214,11 +214,20 @@ class LevelSixteenPuzzle:
                 damping = math.exp(-2.2 * submerged * dt)
                 player.vx *= damping
                 player.vy *= damping
-        if (self.core.x + 27 > x and self.core.x - 27 < x + width
-                and self.core.y + 22 > self.water_surface_y and self.core.y - 22 < y + height):
-            submerged = max(0.0, min(1.0, (self.core.y + 22 - max(self.core.y - 22, self.water_surface_y)) / 44.0))
-            self.core_vy = max(-180.0, min(180.0, self.core_vy - 48.0 * submerged * dt))
-            damping = math.exp(-2.2 * submerged * dt)
+        if (self.core.x + self.core_half_width > x and self.core.x - self.core_half_width < x + width
+                and self.core.y + self.core_half_height > self.water_surface_y
+                and self.core.y - self.core_half_height < y + height):
+            submerged_depth = max(
+                0.0,
+                min(self.core.y + self.core_half_height, y + height)
+                - max(self.core.y - self.core_half_height, self.water_surface_y),
+            )
+            submerged = max(0.0, min(1.0, submerged_depth / (2 * self.core_half_height)))
+            # Approximate displaced-fluid lift and drag with mass scaling.
+            self.core_vy = max(-180.0, min(
+                180.0, self.core_vy - (48.0 / self.core_mass) * submerged * dt
+            ))
+            damping = math.exp(-2.2 * submerged * dt / self.core_mass)
             self.core_vx *= damping
             self.core_vy *= damping
     def update(self, delta_time: float, player: Player | None = None) -> None:
