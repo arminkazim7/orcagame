@@ -726,7 +726,7 @@ class LevelSixteenPuzzle:
                 or not finite_number(value.get("core_angular_velocity"))
                 or abs(value["core_angular_velocity"]) > 3.2
                 or not finite_number(value.get("water_surface_y"))
-                or not cls.water_volume[1] <= value["water_surface_y"] <= cls.water_volume[1] + cls.water_volume[3]):
+                or not 350.0 <= value["water_surface_y"] <= 395.0):
             return False
         offsets, velocities = value.get("water_surface_offsets"), value.get("water_surface_velocities")
         if (not isinstance(offsets, list) or len(offsets) != cls.water_surface_sample_count
