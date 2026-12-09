@@ -209,7 +209,7 @@ class Game:
             recorded = shade.stop_recording()
             self._set_message(
                 f"Norn's Shade {player_index + 1} trace saved. "
-                f"Press {'T' if player_index == 0 else 'KP2'} to replay."
+                f"Press {'T' if player_index == 0 else 'Keypad 2'} to replay."
                 if recorded else "Trace too short — record a longer route."
             )
             return recorded
