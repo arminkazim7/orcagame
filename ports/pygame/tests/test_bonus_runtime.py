@@ -123,6 +123,24 @@ def test_game_selects_echo_one_two_three_without_replacing_campaign():
 
 def _interact_device(puzzle, player, device_id):
     definition = next(item for item in puzzle.definition["devices"] if item["id"] == device_id)
+    if definition["type"] == "move":
+        if not puzzle._requirements_met(definition):
+            return puzzle.interact(player)
+        target = int(definition.get("target", 1))
+        stop = definition["stops"][target]
+        position = puzzle.movable_objects.positions[device_id]
+        direction_x = 1 if stop["x"] > position["x"] else -1
+        direction_y = 1 if stop["y"] > position["y"] else -1
+        player.vx = direction_x * 180
+        player.vy = direction_y * 150
+        for _ in range(180):
+            position = puzzle.movable_objects.positions[device_id]
+            player.x = position["x"] - player.width / 2
+            player.y = position["y"] - player.height / 2
+            puzzle.update(0.05, (player,), ())
+            if puzzle.states[device_id] == target:
+                break
+        return puzzle.last_hint
     player.x = float(definition["x"]) - player.width / 2
     player.y = float(definition["y"]) - player.height / 2
     return puzzle.interact(player)
@@ -302,3 +320,41 @@ def test_echo_selector_requires_all_campaign_stages():
     assert game is not None
     assert game.is_bonus is True
     assert game.bonus_stage == 1
+
+
+
+def test_echo_movable_objects_travel_continuously_between_authored_stops():
+    puzzle = EchoPuzzle(2)
+    device = next(item for item in puzzle.definition["devices"] if item["id"] == "foundry-west-weight")
+    position = puzzle.movable_objects.positions[device["id"]]
+    player = Player(x=position["x"] - 16, y=position["y"] - 12, vx=180)
+    puzzle.update(0.05, (player,), ())
+    moved = puzzle.movable_objects.positions[device["id"]]["x"]
+    assert position["x"] < moved < device["stops"][1]["x"]
+    assert puzzle.states[device["id"]] == -1
+
+
+def test_echo_light_route_uses_ray_geometry_and_platform_occlusion():
+    puzzle = EchoPuzzle(5)
+    puzzle.states["whiteout-mirror-a"] = 1
+    puzzle._trace_light()
+    assert "whiteout-prism-a" in puzzle.lit_receivers
+
+    puzzle.light_obstacles = ({"x": 900, "y": 325, "w": 80, "h": 30},)
+    puzzle._trace_light()
+    assert "whiteout-prism-a" not in puzzle.lit_receivers
+    assert puzzle.activate_projectile(1450, 340)
+    assert puzzle.states["whiteout-prism-a"] is False
+
+
+def test_echo_current_fields_combine_overlaps_with_a_bounded_result():
+    puzzle = EchoPuzzle(1)
+    puzzle.definition["currents"] = [
+        {"x": 0, "y": 0, "w": 500, "h": 500, "vx": 220, "vy": 0},
+        {"x": 0, "y": 0, "w": 500, "h": 500, "vx": 220, "vy": 0},
+    ]
+    player = Player(x=100, y=100)
+    puzzle.update_currents(player)
+    assert player.current_flow_x == 260
+    assert player.current_flow_y == 0
+    assert player.is_surfing_current is True
