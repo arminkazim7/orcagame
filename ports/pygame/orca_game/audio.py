@@ -40,6 +40,13 @@ BOSS_IDS = {
     "hadal-sovereign": 6,
     "frost-jotunn": 7,
     "primordial-convergence": 8,
+    "coral-warden-ascendant": "echo-1",
+    "ruin-colossus-echo": "echo-2",
+    "abyss-emperor-void": "echo-3",
+    "kelp-guardian-thorn": "echo-4",
+    "ice-leviathan-whiteout": "echo-5",
+    "hadal-sovereign-pressure": "echo-6",
+    "frost-jotunn-ragnarok": "echo-7",
 }
 ACOUSTIC_TONES = {
     "pulse": (260.0, 720.0),
@@ -253,7 +260,12 @@ class AudioManager:
         track_number = BOSS_IDS.get(str(boss_id))
         if track_number is None:
             return False
-        result = self.play_music("convergence" if track_number == 8 else f"boss-{track_number}")
+        track_id = (
+            track_number if isinstance(track_number, str)
+            else "convergence" if track_number == 8
+            else f"boss-{track_number}"
+        )
+        result = self.play_music(track_id)
         self.current_boss_id = str(boss_id)
         return result
 
