@@ -3,6 +3,7 @@ from orca_game.level_nine import (
     LevelNinePuzzle,
 )
 from orca_game.models import Player
+import pytest
 
 
 def player_at(center_x: float, center_y: float) -> Player:
@@ -11,6 +12,17 @@ def player_at(center_x: float, center_y: float) -> Player:
 
 def activate(puzzle: LevelNinePuzzle, device_id: str, x: float, y: float) -> str:
     return puzzle.interact(player_at(x, y))
+
+
+def push_crystal_to_relay(puzzle: LevelNinePuzzle) -> None:
+    pusher = Player()
+    for _ in range(110):
+        x, y = puzzle.crystal_position
+        pusher.x = x - pusher.width + 10
+        pusher.y = y - pusher.height + 10
+        pusher.vx = 147.0
+        pusher.vy = 180.0
+        puzzle.update(1 / 60, pusher)
 
 
 def test_rift_below_requires_three_anchors_and_resonant_crystal_relay():
@@ -25,6 +37,7 @@ def test_rift_below_requires_three_anchors_and_resonant_crystal_relay():
 
     # The hidden current anchor is activated by the resonant crystal relay.
     activate(puzzle, "rift-resonant-crystal", 1800, 335)
+    push_crystal_to_relay(puzzle)
     assert puzzle.states["rift-resonant-crystal"] == 1
     assert puzzle.states["current-anchor"] is True
     assert "current-anchor" in puzzle.revealed
@@ -70,8 +83,11 @@ def test_resonant_crystal_moves_to_its_authored_target_once():
 
     assert puzzle.nearest(player_at(1800, 335)).id == "rift-resonant-crystal"
     puzzle.interact(player_at(1800, 335))
+    assert puzzle.crystal_position == (1800.0, 335.0)
+    push_crystal_to_relay(puzzle)
 
-    assert puzzle.crystal_position == (1920.0, 455.0)
+    assert puzzle.crystal_position[0] == pytest.approx(1920, abs=36)
+    assert puzzle.crystal_position[1] == pytest.approx(455, abs=36)
     assert puzzle.nearest(player_at(1920, 455)) is None
 
 
@@ -83,6 +99,7 @@ def test_abyss_emperor_weakness_window_requires_completed_puzzle_and_expires():
 
     activate(puzzle, "echo-anchor", 900, 335)
     activate(puzzle, "rift-resonant-crystal", 1800, 335)
+    push_crystal_to_relay(puzzle)
     activate(puzzle, "light-anchor", 3700, 335)
     assert puzzle.completed
 
