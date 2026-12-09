@@ -134,6 +134,8 @@ class Presentation:
         if self.mode != "playing":
             return
         if game.level_complete:
+            if getattr(game, "tide_trial", None) is not None:
+                game.tide_trial.complete(game.score)
             if game.is_bonus and game.bonus_stage in range(1, 8):
                 self.echo_cleared.add(game.bonus_stage)
             elif game.is_convergence:
