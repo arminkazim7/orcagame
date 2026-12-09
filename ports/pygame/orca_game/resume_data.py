@@ -1,0 +1,216 @@
+"""Validated checkpoint-independent mid-level resume snapshots.
+
+Snapshots deliberately contain JSON primitives only. Dynamic puzzle fields are
+captured when safely serializable; transient enemy/boss AI and Norn shade traces
+are restarted rather than deserialized from executable objects.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import tempfile
+from dataclasses import asdict, fields
+from pathlib import Path
+from typing import Any
+
+from .models import Player, Projectile
+from .save_data import default_save_path
+
+RESUME_VERSION = 1
+PLAYER_FIELDS = {item.name for item in fields(Player)}
+CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
+
+
+def _safe(value: Any, depth: int = 0) -> Any:
+    if depth > 12:
+        raise ValueError("Snapshot nesting is too deep.")
+    if value is None or type(value) in (bool, int, str):
+        return value
+    if type(value) is float:
+        if not math.isfinite(value):
+            raise ValueError("Snapshot contains a non-finite number.")
+        return value
+    if isinstance(value, dict) and all(isinstance(k, str) for k in value):
+        if len(value) > 2000:
+            raise ValueError("Snapshot mapping is too large.")
+        return {k: _safe(v, depth + 1) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        if len(value) > 4000:
+            raise ValueError("Snapshot sequence is too large.")
+        values = [_safe(v, depth + 1) for v in value]
+        return sorted(values) if isinstance(value, set) else values
+    raise TypeError("Snapshot field is not JSON-safe.")
+
+
+def _player_state(player: Player) -> dict[str, Any]:
+    return _safe(asdict(player))
+
+
+def snapshot_game(game: Any) -> dict[str, Any]:
+    """Build a bounded snapshot of the active campaign/Echo run."""
+    puzzle_state: dict[str, Any] = {}
+    for key, value in vars(game.puzzle).items():
+        if key.startswith("_") or key in {"nearby", "devices"}:
+            continue
+        try:
+            puzzle_state[key] = _safe(value)
+        except (TypeError, ValueError):
+            continue
+    return {
+        "version": RESUME_VERSION,
+        "bonus_stage": game.bonus_stage,
+        "level": game.world.number,
+        "difficulty": game.difficulty,
+        "coop": game.partner is not None,
+        "player": _player_state(game.player),
+        "partner": _player_state(game.partner) if game.partner else None,
+        "elapsed_seconds": float(game.elapsed_seconds),
+        "lives": int(game.lives),
+        "score": int(game.score),
+        "deaths": int(game.deaths),
+        "badges": sorted(game.badges),
+        "collected_ids": sorted(game.collected_ids),
+        "checkpoint": list(game.checkpoint) if game.checkpoint else None,
+        "projectiles": [_safe(asdict(item)) for item in game.projectiles],
+        "puzzle_state": puzzle_state,
+    }
+
+
+def validate_resume(data: Any) -> tuple[bool, str]:
+    if not isinstance(data, dict) or data.get("version") != RESUME_VERSION:
+        return False, "Unsupported or malformed resume snapshot."
+    bonus = data.get("bonus_stage")
+    level = data.get("level")
+    if bonus is not None:
+        if type(bonus) is not int or bonus not in range(1, 9):
+            return False, "Invalid bonus stage."
+    elif type(level) is not int or level not in range(1, 22):
+        return False, "Invalid campaign level."
+    if data.get("difficulty") not in ("easy", "hard") or type(data.get("coop")) is not bool:
+        return False, "Invalid run settings."
+    for key in ("player",):
+        player = data.get(key)
+        if not isinstance(player, dict) or set(player) != PLAYER_FIELDS:
+            return False, "Invalid player snapshot."
+        if player.get("character_type") not in CHARACTERS:
+            return False, "Invalid player character."
+        for field in ("x", "y", "vx", "vy", "size_scale", "jump_scale"):
+            value = player.get(field)
+            if type(value) not in (int, float) or not math.isfinite(value):
+                return False, "Invalid player coordinates or motion."
+    if data["coop"]:
+        partner = data.get("partner")
+        if not isinstance(partner, dict) or set(partner) != PLAYER_FIELDS:
+            return False, "Missing co-op partner snapshot."
+    elif data.get("partner") is not None:
+        return False, "Unexpected co-op partner."
+    for key in ("elapsed_seconds",):
+        if type(data.get(key)) not in (int, float) or not math.isfinite(data[key]) or data[key] < 0:
+            return False, "Invalid elapsed time."
+    for key, maximum in (("lives", 99), ("score", 2_000_000_000), ("deaths", 2_000_000_000)):
+        if type(data.get(key)) is not int or not 0 <= data[key] <= maximum:
+            return False, "Invalid run counters."
+    if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
+        return False, "Invalid puzzle or projectile state."
+    try:
+        _safe(data)
+    except (TypeError, ValueError):
+        return False, "Snapshot contains unsupported values."
+    return True, ""
+
+
+def restore_game(game: Any, data: dict[str, Any]) -> None:
+    valid, reason = validate_resume(data)
+    if not valid:
+        raise ValueError(reason)
+    for player, saved in ((game.player, data["player"]), (game.partner, data["partner"])):
+        if player is None or saved is None:
+            continue
+        for key, value in saved.items():
+            setattr(player, key, value)
+    game.elapsed_seconds = float(data["elapsed_seconds"])
+    game.lives, game.score, game.deaths = data["lives"], data["score"], data["deaths"]
+    game.badges = set(data["badges"])
+    game.collected_ids = set(data["collected_ids"])
+    checkpoint = data.get("checkpoint")
+    if checkpoint is not None and len(checkpoint) == 2 and all(type(v) in (int, float) and math.isfinite(v) for v in checkpoint):
+        game.checkpoint = (float(checkpoint[0]), float(checkpoint[1]))
+    game.projectiles = [Projectile(**item) for item in data["projectiles"]]
+    for key, value in data["puzzle_state"].items():
+        if key not in vars(game.puzzle) or key.startswith("_") or key in {"nearby", "devices"}:
+            continue
+        current = vars(game.puzzle)[key]
+        if isinstance(current, dict) and isinstance(value, dict):
+            setattr(game.puzzle, key, value)
+        elif isinstance(current, list) and isinstance(value, list):
+            setattr(game.puzzle, key, value)
+        elif type(current) in (bool, int, float, str) and type(value) is type(current):
+            setattr(game.puzzle, key, value)
+    game._sync_puzzle_geometry()
+    game.camera.follow(game.player, game.partner)
+
+
+class ResumeDataStore:
+    """Atomic sidecar store for an in-progress run."""
+    def __init__(self, path: str | Path | None = None) -> None:
+        base = Path(path) if path is not None else default_save_path()
+        self.path = Path(path) if path is not None else base.with_name("resume.json")
+        self.last_error: str | None = None
+        self._last = None
+
+    def load(self) -> dict[str, Any] | None:
+        if not self.path.exists():
+            return None
+        try:
+            raw = self.path.read_text(encoding="utf-8")
+            if len(raw.encode("utf-8")) > 256_000:
+                raise ValueError("Resume file exceeds 256 KB.")
+            data = json.loads(raw)
+            valid, reason = validate_resume(data)
+            if not valid:
+                raise ValueError(reason)
+            self._last = json.dumps(data, sort_keys=True, separators=(",", ":"))
+            self.last_error = None
+            return data
+        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
+            self.last_error = str(error)
+            return None
+
+    def save_if_changed(self, data: dict[str, Any]) -> bool:
+        valid, reason = validate_resume(data)
+        if not valid:
+            self.last_error = reason
+            return False
+        serialized = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        if len(serialized.encode("utf-8")) > 256_000:
+            self.last_error = "Resume file exceeds 256 KB."
+            return False
+        canonical = json.dumps(data, sort_keys=True, separators=(",", ":"))
+        if canonical == self._last:
+            return False
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                stream.write(serialized)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.path)
+        except Exception:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+            raise
+        self._last = canonical
+        self.last_error = None
+        return True
+
+    def clear(self) -> None:
+        try:
+            self.path.unlink(missing_ok=True)
+            self._last = None
+            self.last_error = None
+        except OSError as error:
+            self.last_error = str(error)
