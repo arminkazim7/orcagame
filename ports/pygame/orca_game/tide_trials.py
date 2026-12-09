@@ -211,7 +211,7 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
     } for item in puzzle["devices"]]
     code = f"TT1-{_base36(daily_seed)}-{_CODES[tier]}"
     trial = {
-        "id": f"tide-{_base36(daily_seed)}-{_CODES[tier]}",
+        "id": f"tide-{_base36(daily_seed).lower()}-{_CODES[tier]}",
         "date": normalized, "seed": daily_seed, "tier": tier, "realm": dict(realm),
         "variant": variant, "title": puzzle["title"], "template_id": puzzle["id"],
         "puzzle": puzzle, "layout": layout, "devices": devices,
@@ -246,6 +246,10 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
         return False, "Trial puzzle template is missing or inconsistent."
     if puzzle.get("realmId") != trial["realm"]["id"]:
         return False, "Trial puzzle realm does not match challenge metadata."
+    if puzzle != _build_puzzle(trial["tier"], trial["realm"], trial["variant"]):
+        return False, "Puzzle template, device geometry or objective prerequisites differ from the authored tier template."
+    if layout != _create_layout():
+        return False, "Trial arena geometry differs from the supported layout."
     valid, errors = validate_tide_trial_layout(puzzle, layout)
     if not valid:
         return False, errors[0]
