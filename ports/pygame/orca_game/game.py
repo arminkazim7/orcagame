@@ -109,8 +109,6 @@ class Game:
         if self.is_tide_trial:
             self.puzzle = TideTrialPuzzle(tide_trial, self.world.width)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
-            if level_number == 13:
-                self.breath_system = None
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
         self.breath_system = (
@@ -120,6 +118,8 @@ class Game:
             )
             if level_number == 13 else None
         )
+        if self.is_tide_trial:
+            self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
         self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
         # Keep the original P1 attribute for callers that only need the first trace.
