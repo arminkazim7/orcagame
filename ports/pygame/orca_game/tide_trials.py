@@ -1,4 +1,4 @@
-"""Deterministic daily Tide Trials and their small, source-inspired puzzle runtime."""
+"""Deterministic daily Tide Trials with validated arenas and solver-proof generation."""
 from __future__ import annotations
 
 from dataclasses import dataclass
