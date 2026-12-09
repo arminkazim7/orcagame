@@ -164,7 +164,8 @@ class LevelNinePuzzle:
     def update(self, delta_time: float, players: tuple[Player | None, ...] = ()) -> None:
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - max(0.0, delta_time))
         self.crystal_objects.positions = self.crystal_positions
-        stops = self.crystal_objects.step(delta_time, players, {})
+        locked = frozenset(("rift-resonant-crystal",)) if self.states["current-anchor"] else frozenset()
+        stops = self.crystal_objects.step(delta_time, players, {}, locked=locked)
         self.states["rift-resonant-crystal"] = max(0, stops["rift-resonant-crystal"])
         if inside_plate(self.crystal_positions["rift-resonant-crystal"], CRYSTAL_RELAY_PLATE):
             self.states["current-anchor"] = True
