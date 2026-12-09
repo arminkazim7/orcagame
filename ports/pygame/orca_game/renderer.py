@@ -1611,6 +1611,7 @@ class Renderer:
 
     def _draw_player(self, screen: pygame.Surface, game: Game) -> None:
         x, y = game.camera.world_to_screen(game.player.x, game.player.y)
+        self._draw_profile_trail(screen, game, game.player, x, y)
         if not self.character_sprites.draw(
             screen,
             game.player,
@@ -1618,6 +1619,7 @@ class Renderer:
             screen_y=y,
             animation_time=game.elapsed_seconds,
             shooting=game.input.is_down("shoot"),
+            palette=getattr(game, "profile_palette", "classic"),
         ):
             warning = self.small_font.render(
                 f"{game.player.character_type.upper()} ORIGINAL SPRITES FAILED TO LOAD",
@@ -1631,14 +1633,39 @@ class Renderer:
         if player is None:
             return
         x, y = game.camera.world_to_screen(player.x, player.y)
+        self._draw_profile_trail(screen, game, player, x, y)
         if not self.character_sprites.draw(
             screen, player, screen_x=x, screen_y=y,
             animation_time=game.elapsed_seconds,
             shooting=game.partner_input.is_down("shoot"),
+            palette=getattr(game, "profile_palette", "classic"),
         ):
             pygame.draw.ellipse(screen, (255, 215, 120), (round(x), round(y), round(player.width), round(player.height)))
         label = self.small_font.render("P2", True, (255, 235, 155))
         screen.blit(label, (round(x + player.width / 2 - label.get_width() / 2), round(y - 17)))
+
+    def _draw_profile_trail(self, screen: pygame.Surface, game: Game, player, x: float, y: float) -> None:
+        """Draw a small cosmetic wake behind the diver; it never affects physics."""
+        style = getattr(game, "trail_style", "none")
+        if style == "none":
+            return
+        colours = {"bubbles": (130, 225, 245), "stardust": (220, 195, 255), "coral": (255, 170, 140)}
+        colour = colours.get(style)
+        if colour is None:
+            return
+        phase = game.elapsed_seconds * 4.0
+        for index in range(3):
+            offset = index * 13
+            px = round(x + player.width / 2 - player.facing * (24 + offset))
+            py = round(y + player.height / 2 + math.sin(phase - index) * 5)
+            radius = 2 + index % 2
+            if style == "bubbles":
+                pygame.draw.circle(screen, colour, (px, py), radius, width=1)
+            elif style == "stardust":
+                pygame.draw.line(screen, colour, (px - radius, py), (px + radius, py), 1)
+                pygame.draw.line(screen, colour, (px, py - radius), (px, py + radius), 1)
+            else:
+                pygame.draw.circle(screen, colour, (px, py), radius)
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         settings = getattr(game, "accessibility", {})
