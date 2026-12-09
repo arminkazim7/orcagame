@@ -35,7 +35,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Menus and options | Title/realm/stage menus, expanded cosmetic profile, difficulty, accessibility options, touch controls and Tide Trials selector |
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
-| Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1/v2 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
+| Save portability and resume | JavaScript SaveManager v1–v3 profile/progression import; Pygame unversioned/v1–v3 progress migration and browser localStorage key upgrade; Ctrl+I/Ctrl+E portable JSON transfer (desktop dialogs and Pygbag upload/download); validated campaign resume for enemy/guardian AI, projectiles and RNG. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 
 ### Regular-enemy encounters
 
@@ -105,7 +105,7 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 ### Tide Trials
 
-Press **T** on the title screen to open three timed challenge routes: **Tidal Sprint** (Level 7, target 150 seconds), **Sonar Relay** (Level 14, target 180 seconds) and **Rune Relay** (Level 19, target 210 seconds). Complete the stage's puzzle, guardian encounter and exit route to record a finish. The victory screen reports whether the target was met; the selector keeps each route's personal best and completion count. Trials use the existing authored campaign stages with a timer challenge layered on top, rather than separate duplicate maps. Trial runs do not mark campaign stages complete and are not written as resumable campaign snapshots.
+Press **T** on the title screen to open three timed challenge routes: **Tidal Sprint** (Level 7, target 150 seconds), **Sonar Relay** (Level 14, target 180 seconds) and **Rune Relay** (Level 19, target 210 seconds). Complete the stage's authored puzzle objectives and exit route to record a finish. The victory screen reports whether the target was met; the selector keeps each route's personal best and completion count. Trials use the existing authored campaign stages with a timer challenge layered on top, rather than separate duplicate maps. Trial runs do not mark campaign stages complete and are not written as resumable campaign snapshots.
 
 ### Menus, profiles and accessibility
 
@@ -166,6 +166,8 @@ Controls:
 | Record / stop Norn's Shade (Level 19, Player 2) | Keypad 1 |
 | Replay Norn's Shade (Level 19, Player 2) | Keypad 2 |
 | Select Orca / Raccoon / Octopus / Fox | 1 / 2 / 3 / 4 |
+| Open Tide Trials (title screen) | T |
+| Cycle profile palette / title / trail / victory effect | P / T / V / E (profile screen) |
 | Pause / resume | P or Esc |
 | Open options during play | O |
 | Import portable JSON / JavaScript SaveManager save | Ctrl + I |
