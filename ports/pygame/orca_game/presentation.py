@@ -593,6 +593,43 @@ class Presentation:
                 self.mode = "playing"
         return None
 
+    def narration_text(self, game: Game | None = None) -> str:
+        """Describe the current screen and selection for spoken UI feedback."""
+        if self.mode == "title":
+            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to choose a world, C for character, O for accessibility options, K from options to configure controls, or T for daily trials."
+        if self.mode == "worlds":
+            name = "Echo bonus realms" if self.echo_mode else WORLDS[self.world_index][0]
+            return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
+        if self.mode == "stages":
+            if self.echo_mode:
+                return f"Echo stage selection. Stage {self.stage_index + 1}. {len(self.echo_cleared)} of seven guardians cleared. Enter to play."
+            first, last = WORLDS[self.world_index][1:]
+            return f"{WORLDS[self.world_index][0]}. Stage {min(last, first + self.stage_index)} of {last}. Enter to play."
+        if self.mode == "options":
+            if self.option_index < len(self.option_names):
+                name, label = self.option_names[self.option_index]
+                return f"Accessibility and options. {label}: {'on' if self.options[name] else 'off'}. Use up and down to select, Enter to toggle. Press K to remap controls."
+            return f"Difficulty for next stage: {self.difficulty}."
+        if self.mode == "controls":
+            player = "player1" if self.controls_player == 0 else "player2"
+            action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
+            binding = self.control_bindings[player][action]
+            if self.binding_capture:
+                return f"Player {self.controls_player + 1}. Press a key to assign {action.replace('_', ' ')}. Escape cancels."
+            return f"Keyboard controls. Player {self.controls_player + 1}. {action.replace('_', ' ')} is {binding}. Enter to remap, Tab to switch player, T for touch layout."
+        if self.mode == "touch_layout":
+            action = self.touch_action_names[self.touch_layout_index]
+            return f"Touch layout calibration. Selected {action}. Tap the screen to place this control. Use left and right arrows to select another control."
+        if self.mode == "pause":
+            return "Paused. Enter or P to resume, R to restart, O for options, M for main menu."
+        if self.mode == "recovery":
+            return "Checkpoint recovered. Three lives restored. Enter to continue or R to restart."
+        if self.mode == "victory":
+            return f"Stage complete. Score {game.score if game else 0}. Press Enter to continue or M for the main menu."
+        if self.mode == "playing" and game is not None:
+            return f"Playing {game.world.world_name}, stage {game.world.number}. Score {game.score}. Lives {game.lives}."
+        return self.mode.replace("_", " ").title()
+
     def draw(self, screen: pygame.Surface, game: Game | None = None) -> None:
         if self.mode == "playing":
             if self.options["touch_controls"]:
