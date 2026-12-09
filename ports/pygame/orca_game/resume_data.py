@@ -246,7 +246,6 @@ class ResumeDataStore:
         self.last_error: str | None = None
         self._last = None
 
-    @staticmethod
     def _local_storage(self):
         if self._storage is not None:
             return self._storage
