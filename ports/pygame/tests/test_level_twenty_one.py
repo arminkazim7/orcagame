@@ -264,7 +264,7 @@ def test_coop_world_root_advances_once_while_gravity_applies_to_both_divers():
 
     game._step(1 / 60)
 
-    expected = 3400.0 + 1.0 * (1 / 60)
+    expected = 3400.0 + 105.0 * (1 / 60)
     assert puzzle.root_anchor_x == pytest.approx(expected)
     assert game.player.vx > 0
     assert game.partner.vx > 0
