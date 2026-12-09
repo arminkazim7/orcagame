@@ -35,8 +35,9 @@ class InputState:
         normalized = {action: str(key).lower() for action, key in bindings.items()}
         if any(not key for key in normalized.values()) or len(set(normalized.values())) != len(normalized):
             raise ValueError("Each action must have a distinct, non-empty key.")
-        self.bindings = normalized
-        self.release_all()
+        if normalized != self.bindings:
+            self.bindings = normalized
+            self.release_all()
 
     def press_key(self, key_name: str) -> None:
         self.held_keys.add(key_name.lower())
