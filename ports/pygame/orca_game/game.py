@@ -159,7 +159,9 @@ class Game:
         self.checkpoint: tuple[float, float] | None = None
 
         self.status_message = (
-            f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
+            f"TIDE TRIAL · {self.tide_trial['title']} · {self.tide_trial['tier'].upper()}"
+            if self.is_tide_trial
+            else f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
             if self.is_bonus
             else "Awaken all six reef devices to open the exit."
             if level_number == 1
