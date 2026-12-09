@@ -170,3 +170,8 @@ class LevelNinePuzzle:
             self.states["current-anchor"] = True
             self.revealed.add("current-anchor")
             self.last_hint = "The resonant crystal settles below the sound wall. Its relay answers the hidden current anchor."
+        self.devices = tuple(
+            PuzzleDevice(device.id, *self.crystal_position, device.label)
+            if device.id == "rift-resonant-crystal" else device
+            for device in self.devices
+        )
