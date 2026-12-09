@@ -287,7 +287,18 @@ def test_norns_shade_traces_round_trip_and_resume_as_independent_playbacks():
         assert source.shades[0].stop_recording()
         assert source.shades[1].stop_recording()
 
+        source.puzzle.states.update({
+            "shore-rune": True,
+            "tide-rune": True,
+            "sky-rune": True,
+            "fjord-gate": 1,
+        })
+        source.puzzle.update(0.0)
+        assert source.puzzle.states["fjord-prism"] is True
+
         snapshot = snapshot_game(source)
+        assert "beam_segments" not in snapshot["puzzle_state"]
+        assert "light_obstacles" not in snapshot["puzzle_state"]
         valid, reason = validate_resume(snapshot)
         assert valid, reason
         assert len(snapshot["shade_traces"]) == 2
@@ -301,6 +312,8 @@ def test_norns_shade_traces_round_trip_and_resume_as_independent_playbacks():
             assert target.shades[1].is_playing
             assert target.shades[0].frames == source.shades[0].frames
             assert target.shades[1].frames == source.shades[1].frames
+            assert target.puzzle.states["fjord-prism"] is True
+            assert target.puzzle.beam_segments[-1]["hit_type"] == "receiver"
             target.update(0.05)
             assert target.shades[0].actor is not None
             assert target.shades[1].actor is not None
