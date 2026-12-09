@@ -70,10 +70,12 @@
 - [ ] Full co-op parity: regular-enemy and campaign-guardian targeting/hits support either diver, and Level 19 Norn's Shade has per-slot ownership; Player 2 touch input and broader special-mechanic ownership/parity remain outstanding.
 - [x] Presentation upgrades: four selectable realm-safe palettes, saved diver title/name/character profile customization, reduced-motion-aware victory confetti/pulse, and daily Tide Trials with deterministic UTC seed, easy/medium/hard objectives, base-36 share codes and saved best times. The Tide Trial generator follows the source realm/tier/template model but does not yet port the JavaScript solver's full layout validation or solver-proven solution pipeline; desktop/browser visual acceptance remains pending.
 - [ ] Screen-reader narration, complete input remapping and device-specific touch-layout calibration.
-- [x] Save portability: imports JavaScript SaveManager v1–v3 profile/progression (not its JavaScript live `gameplayState`), migrates the original Pygame v1/v2/unversioned progress formats, upgrades browser progress keys v2/v3 to v4, persists Pygame progress and resume snapshots in browser `localStorage`, and supports manual portable JSON import/export (Ctrl+I / Ctrl+E). Campaign regular-enemy and guardian AI/projectiles/RNG are included in resume snapshots. Echo bonus guardian AI and transient Norn’s Shade traces remain outside encounter snapshots.
+- [x] Save portability: imports JavaScript SaveManager v1–v3 profile/progression (not its JavaScript live `gameplayState`), migrates the original Pygame v1/v2/v3/unversioned progress formats, upgrades browser progress keys v2/v3 to v4, persists Pygame progress and resume snapshots in browser `localStorage`, and supports manual portable JSON import/export (Ctrl+I / Ctrl+E). Campaign regular-enemy and guardian AI/projectiles/RNG are included in resume snapshots. Echo bonus guardian AI and transient Norn’s Shade traces remain outside encounter snapshots.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
 
-- [x] Tide Trials integration: deterministic UTC daily challenge generation, three difficulty templates, realm-themed campaign arenas, objective interaction, share-code reconstruction and per-day/tier best-time persistence. Full source solver parity remains pending.\n\n## Verification record
+- [x] Tide Trials integration: deterministic UTC daily challenge generation, three difficulty templates, realm-themed campaign arenas, objective interaction, share-code reconstruction and per-day/tier best-time persistence. Full source solver parity remains pending.
+
+## Verification record
 
 - Tests are committed under `ports/pygame/tests/` for the Python simulation, original player/enemy/guardian artwork, Levels 1–21 layout/puzzle integration and guardian weakness timing.
 - **The current committed pytest suite has not been run directly from this branch.**
