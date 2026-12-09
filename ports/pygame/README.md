@@ -29,25 +29,25 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 
 ### Not ported or partial
 
-| Area | Gap |
-|---|---|
-| Movable-object physics | Partial: relics, weights, magnetic cores (Levels 4–6), Level 2 pearl shell, Level 9 crystal and Echo objects advance between authored stops; no continuous rigid-body/magnetic simulation |
-| Level 14 floes | Partial: authored mooring stops, no buoyancy/drift physics |
-| Level 16 pressure core | Partial: bounded impulses, no collision-aware fluid/rigid-body physics |
-| Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
-| Level 21 | Partial: dawn/dusk duet cache has a solo fallback |
-| Level 7 acoustic memory | Partial: recording/playback is transient |
-| Echo 1–7 | Partial: playable slices on the `orca_bonus` rule engines with stop-based objects and simplified light/current routing |
-| 15 regular enemies | Partial: first parity fixes (shooter muzzle, bubble-mine RNG, three spawn heights); full AI tuning pending |
-| 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
-| Local co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
-| Save portability | Missing: JavaScript-save migration, browser storage, manual import/export; enemy/boss AI restarts on resume |
-| Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
-| Audio | Missing: sound effects, music, adaptive motifs (only Level 7 echo tones) |
-| Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
-| Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
+| # | Area | Gap |
+|---|---|---|
+| 1 | Movable-object physics | Partial: relics, weights, magnetic cores (Levels 4–6), Level 2 pearl shell, Level 9 crystal and Echo objects advance between authored stops; no continuous rigid-body/magnetic simulation |
+| 2 | Level 14 floes | Partial: authored mooring stops, no buoyancy/drift physics |
+| 3 | Level 16 pressure core | Partial: bounded impulses, no collision-aware fluid/rigid-body physics |
+| 4 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
+| 5 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
+| 6 | Level 21 | Partial: dawn/dusk duet cache has a solo fallback |
+| 7 | Level 7 acoustic memory | Partial: recording/playback is transient |
+| 8 | Echo 1–7 | Partial: playable slices on the `orca_bonus` rule engines with stop-based objects and simplified light/current routing |
+| 9 | 15 regular enemies | Partial: first parity fixes (shooter muzzle, bubble-mine RNG, three spawn heights); full AI tuning pending |
+| 10 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
+| 11 | Local co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
+| 12 | Save portability | Missing: JavaScript-save migration, browser storage, manual import/export; enemy/boss AI restarts on resume |
+| 13 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
+| 14 | Audio | Missing: sound effects, music, adaptive motifs (only Level 7 echo tones) |
+| 15 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
+| 16 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
+| 17 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
