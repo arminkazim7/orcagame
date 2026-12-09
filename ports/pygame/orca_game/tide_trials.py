@@ -47,6 +47,17 @@ def _valid_date(value: str) -> str:
     return value
 
 
+def _base36(value: int) -> str:
+    alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    if value == 0:
+        return "0"
+    digits = []
+    while value:
+        value, remainder = divmod(value, 36)
+        digits.append(alphabet[remainder])
+    return "".join(reversed(digits))
+
+
 def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed: int | None = None) -> dict:
     """Generate a stable UTC daily challenge; explicit seeds support share codes."""
     if tier not in TIERS:
@@ -87,7 +98,7 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
     for device in devices:
         device["x"] = min(0.94, max(0.12, device["x"] + variant * 0.006))
         device["y"] = 330 + (variant % 2) * 28
-    code = f"TT1-{daily_seed:X}-{_CODES[tier]}"
+    code = f"TT1-{_base36(daily_seed)}-{_CODES[tier]}"
     return {
         "id": f"tide-{daily_seed:08x}-{_CODES[tier]}",
         "date": normalized, "seed": daily_seed, "tier": tier, "realm": dict(realm),
@@ -99,18 +110,19 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
 def generate_daily_tide_trials(trial_date: str | None = None) -> dict[str, dict]:
     normalized = _valid_date(trial_date or datetime.now(timezone.utc).date().isoformat())
     seed = _hash_seed(normalized)
-    return {tier: generate_tide_trial(tier, seed=seed) for tier in TIERS} | {
-        tier: {**generate_tide_trial(tier, seed=seed), "date": normalized} for tier in TIERS
+    return {
+        tier: {**generate_tide_trial(tier, seed=seed), "date": normalized}
+        for tier in TIERS
     }
 
 
 def generate_tide_trial_from_share_code(code: str) -> dict:
     if not isinstance(code, str):
         raise ValueError("Tide Trials share code must be text")
-    match = re.fullmatch(r"TT1-([0-9A-F]{1,8})-([EMH])", code.strip().upper())
+    match = re.fullmatch(r"TT1-([0-9A-Z]{1,7})-([EMH])", code.strip().upper())
     if not match:
         raise ValueError("Invalid Tide Trials share code")
-    return generate_tide_trial(_FROM_CODE[match.group(2)], seed=int(match.group(1), 16))
+    return generate_tide_trial(_FROM_CODE[match.group(2)], seed=int(match.group(1), 36))
 
 
 @dataclass(frozen=True, slots=True)
