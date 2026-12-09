@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
+import math
 import re
 
 TIERS = ("easy", "medium", "hard")
@@ -501,6 +502,19 @@ class TideTrialPuzzle:
             self.states[key] = True
             self.last_hint = device.label + " activated."
         return self.last_hint
+
+    def apply_solver_push(self, device_id: str, target_state: int) -> None:
+        """Apply one pushable-object stop and latch its linked cradle."""
+        if device_id != "echo-core" or target_state not in (1, 2) or target_state != self.states.get(device_id, 0) + 1:
+            raise ValueError("Invalid Tide Trial push action")
+        self.states[device_id] = target_state
+        target_id = "west-cradle" if target_state == 1 else "east-cradle"
+        target = next(item for item in self.trial["devices"] if item["id"] == target_id)
+        core = next(item for item in self.devices if item.id == device_id)
+        core.x = target["x"] * self.trial_world_width
+        self.states[target_id] = True
+        self.last_interaction_id = device_id
+        self.last_hint = "Echo core seated in " + target_id.replace("-", " ") + "."
 
     def sonar(self, *_args, **_kwargs):
         self.last_hint = "Tide Trial devices are marked. Follow their objective order."
