@@ -7,6 +7,7 @@ from orca_game.level_twenty_one import (
     LevelTwentyOnePuzzle,
 )
 from orca_game.models import Player
+from orca_game.resume_data import restore_game, snapshot_game
 from orca_game.world import create_campaign_level
 
 
@@ -117,7 +118,7 @@ def test_level_twenty_one_game_runtime_selects_puzzle_and_frost_jotunn():
 
 
 
-def test_sanctum_dawn_dusk_roles_require_both_assigned_divers():
+def test_sanctum_dawn_dusk_roles_auto_activate_only_for_assigned_divers():
     puzzle = LevelTwentyOnePuzzle()
     dawn_diver = at(3750, 330)
     dusk_diver = at(4000, 330)
@@ -126,29 +127,60 @@ def test_sanctum_dawn_dusk_roles_require_both_assigned_divers():
     assert puzzle.states["sanctum-dawn-role"] is True
     assert puzzle.states["sanctum-dusk-role"] is False
     assert not puzzle.duet_ready
-    assert "sanctum-duet-cache" not in puzzle.revealed
+    assert puzzle.states["sanctum-duet-cache"] is False
 
     # A single diver cannot satisfy both player-indexed source roles.
     puzzle.update(1 / 60, dawn_diver, dawn_diver)
     assert not puzzle.duet_ready
+    assert puzzle.states["sanctum-duet-cache"] is False
 
     puzzle.update(1 / 60, dawn_diver, dusk_diver)
     assert puzzle.duet_ready
+    assert puzzle.states["sanctum-duet-cache"] is True
     assert "sanctum-duet-cache" in puzzle.revealed
+
+    # Releasing either assigned role releases the external cache output.
+    puzzle.update(1 / 60, dawn_diver, None)
     assert puzzle.states["sanctum-duet-cache"] is False
 
-    assert "opens" in puzzle.interact(at(4160, 245)).lower()
-    assert puzzle.states["sanctum-duet-cache"] is True
 
-
-def test_optional_solo_release_remains_a_fallback_to_duet_cache():
+def test_solo_fallback_is_ignored_in_coop_and_activates_when_only_one_slot_remains():
     puzzle = LevelTwentyOnePuzzle()
+    coop_player = at(3750, 330)
+    partner = at(4000, 330)
+    puzzle.update(1 / 60, coop_player, partner)
+
     puzzle.interact(at(3875, 245))
     assert puzzle.solo_release_used
-    assert "sanctum-duet-cache" in puzzle.revealed
     assert puzzle.states["sanctum-duet-cache"] is False
-    puzzle.interact(at(4160, 245))
+
+    # The stored fallback becomes effective only after the partner slot leaves.
+    puzzle.update(1 / 60, coop_player, None)
     assert puzzle.states["sanctum-duet-cache"] is True
+    assert "sanctum-duet-cache" in puzzle.revealed
+
+
+def test_solo_fallback_persists_but_live_duet_occupancy_resets_on_resume():
+    solo = Game(level_number=21)
+    try:
+        solo.puzzle.interact(at(3875, 245))
+        solo.update(1 / 60)
+        assert solo.puzzle.states["sanctum-duet-cache"] is True
+        snapshot = snapshot_game(solo)
+    finally:
+        solo.stop()
+
+    resumed = Game(level_number=21)
+    try:
+        restore_game(resumed, snapshot)
+        assert resumed.puzzle.solo_release_used
+        assert resumed.puzzle.states["sanctum-dawn-role"] is False
+        assert resumed.puzzle.states["sanctum-dusk-role"] is False
+        assert resumed.puzzle.states["sanctum-duet-cache"] is False
+        resumed.update(1 / 60)
+        assert resumed.puzzle.states["sanctum-duet-cache"] is True
+    finally:
+        resumed.stop()
 
 
 def test_level_twenty_one_runtime_updates_duet_with_both_players():
@@ -158,4 +190,5 @@ def test_level_twenty_one_runtime_updates_duet_with_both_players():
     game.update(1 / 60)
 
     assert game.puzzle.duet_ready
+    assert game.puzzle.states["sanctum-duet-cache"] is True
     assert "sanctum-duet-cache" in game.puzzle.revealed
