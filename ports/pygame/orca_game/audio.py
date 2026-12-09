@@ -281,9 +281,13 @@ class AudioManager:
             return
         self.music_enabled = enabled
         if not enabled:
-            if self._ensure_channels() and self._music_channels is not None:
-                for channel in self._music_channels:
-                    channel.stop()
+            if self._ensure_channels():
+                if self._music_channels is not None:
+                    for channel in self._music_channels:
+                        channel.stop()
+                if self._motif_channel is not None:
+                    self._motif_channel.stop()
+            self._fanfare_notes.clear()
         elif self.current_track is not None:
             self._step = 0
             self._music_countdown = 0.0
@@ -434,11 +438,19 @@ class AudioManager:
         if self.paused:
             return
         if self._fanfare_notes:
-            self._fanfare_countdown -= dt
-            if self._fanfare_countdown <= 0:
-                note = self._fanfare_notes.pop(0)
-                self._play_effect_tone(note, 0.15, 0.17, "sine")
-                self._fanfare_countdown = 0.17
+            if not self.music_enabled:
+                self._fanfare_notes.clear()
+            else:
+                self._fanfare_countdown -= dt
+                if self._fanfare_countdown <= 0:
+                    note = self._fanfare_notes.pop(0)
+                    sound = self._tone(note, 0.15, 0.17 * self.master_volume, "sine")
+                    if sound is not None and self._motif_channel is not None:
+                        try:
+                            self._motif_channel.play(sound)
+                        except pygame.error:
+                            pass
+                    self._fanfare_countdown = 0.17
         if not self.music_enabled or self.current_track is None:
             return
         if not self._ensure_channels() or self._music_channels is None:
