@@ -229,7 +229,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
     elif data.get("version") in (1, 2, 3, 4) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
-            "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", 
+            "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",
             "echo_cleared", "convergence_complete", "records",
         ):
             if key in data:
