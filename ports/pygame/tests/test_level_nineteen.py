@@ -232,6 +232,33 @@ def test_norns_shade_traces_are_independent_for_both_coop_slots():
         game.stop()
 
 
+def test_player_two_sigil_interaction_is_recorded_on_the_player_two_trace():
+    game = Game(level_number=19, coop=True)
+    try:
+        assert game.partner is not None
+        game.puzzle.states["shore-rune"] = True
+        game.puzzle.revealed.add("shade-memory-sigil")
+        game.partner.x, game.partner.y = 1087.0, 223.0
+        assert game.toggle_shade_recording(1)
+
+        game.partner_input.press_key("e")
+        game._try_interact(game.partner, game.partner_input, False)
+        game.partner_input.release_key("e")
+        game.shades[1].record(0.05, game.partner)
+        assert game.toggle_shade_recording(1)
+
+        assert any(
+            frame["interactDeviceId"] == "shade-memory-sigil"
+            for frame in game.shades[1].frames
+        )
+        assert all(
+            frame["interactDeviceId"] is None
+            for frame in game.shades[0].frames
+        )
+    finally:
+        game.stop()
+
+
 def test_both_norn_shades_can_hold_the_optional_memory_plate():
     puzzle = LevelNineteenPuzzle()
     first = {"x": 1287.0, "y": 355.0, "width": 66.0, "height": 43.0}
