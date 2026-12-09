@@ -83,11 +83,12 @@ class Renderer:
             self._draw_bonus_puzzle(screen, game)
         else:
             self._draw_devices(screen, game)
-            self._draw_level_ten_living_systems(screen, game)
-            self._draw_level_eleven_living_systems(screen, game)
-            self._draw_level_twelve_living_systems(screen, game)
-            self._draw_level_thirteen_air_holes(screen, game)
-            self._draw_level_two_living_systems(screen, game)
+            if not getattr(game, "is_tide_trial", False):
+                self._draw_level_ten_living_systems(screen, game)
+                self._draw_level_eleven_living_systems(screen, game)
+                self._draw_level_twelve_living_systems(screen, game)
+                self._draw_level_thirteen_air_holes(screen, game)
+                self._draw_level_two_living_systems(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
