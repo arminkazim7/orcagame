@@ -148,3 +148,19 @@ def test_solver_is_bounded_and_replay_rejects_incomplete_hard_plan():
         solve_tide_trial(trial, max_states=1)
     replay = replay_tide_trial_solution(trial, [{"type": "interact", "deviceId": "echo-gate"}])
     assert replay["solved"] is False
+
+
+@pytest.mark.parametrize(
+    ("tier", "realm_id", "variant"),
+    [
+        ("easy", "sunken-ruins", 0),
+        ("medium", "arctic-ice-shelf", 2),
+        ("hard", "deep-sea-trench", 0),
+    ],
+)
+def test_seed_stream_matches_javascript_tide_trial_fixtures(tier, realm_id, variant):
+    trial = generate_tide_trial(tier, seed=0)
+    assert trial["realm"]["id"] == realm_id
+    assert trial["variant"] == variant
+    assert trial["share_code"] == "TT1-0-" + {"easy": "E", "medium": "M", "hard": "H"}[tier]
+    assert trial["id"] == "tide-0-" + {"easy": "E", "medium": "M", "hard": "H"}[tier]
