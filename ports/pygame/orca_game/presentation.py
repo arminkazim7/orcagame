@@ -264,13 +264,22 @@ class Presentation:
             if self.mode == "controls" and self.binding_capture:
                 if key != pygame.K_ESCAPE:
                     player = "player1" if self.controls_player == 0 else "player2"
+                    other_player = "player2" if player == "player1" else "player1"
                     action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
                     key_name = pygame.key.name(key).lower()
-                    previous = next((name for name, value in self.control_bindings[player].items() if value == key_name), None)
-                    old_key = self.control_bindings[player][action]
-                    self.control_bindings[player][action] = key_name
-                    if previous is not None and previous != action:
-                        self.control_bindings[player][previous] = old_key
+                    reserved = {"escape", "p", "o", "r", "t", "1", "2", "3", "4"}
+                    reserved.update(f"f{number}" for number in range(1, 22))
+                    if key_name in reserved:
+                        self.save_notice = f"{key_name.upper()} is reserved by a game or menu shortcut."
+                    elif key_name in self.control_bindings[other_player].values():
+                        self.save_notice = f"{key_name.upper()} is already assigned to Player {2 if other_player == 'player2' else 1}."
+                    else:
+                        previous = next((name for name, value in self.control_bindings[player].items() if value == key_name), None)
+                        old_key = self.control_bindings[player][action]
+                        self.control_bindings[player][action] = key_name
+                        if previous is not None and previous != action:
+                            self.control_bindings[player][previous] = old_key
+                        self.save_notice = f"Player {self.controls_player + 1}: {action.replace('_', ' ')} bound to {key_name.upper()}."
                 self.binding_capture = False
                 return None
             if self.mode == "controls":
