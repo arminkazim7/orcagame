@@ -186,7 +186,7 @@ class Game:
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
         self._norns_gate = Platform(1660, 170, 52, 185, False, "norns-shade-cache-gate")
         self.active_platforms = list(self.world.platforms)
-        if level_number == 19:
+        if self.is_bonus or level_number == 19:
             self.puzzle.light_obstacles = self.active_platforms
         self._kelp_gate_platforms = {
             field.id: Platform(*field.gate, False, f"kelp-gate-{field.id}")
@@ -292,6 +292,9 @@ class Game:
             self.puzzle.update(dt, self.player)
             if getattr(self.puzzle, "thermal_warning", ""):
                 self._set_message(self.puzzle.thermal_warning, 2.4)
+        elif self.is_bonus:
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players, self.active_platforms)
         else:
             self.puzzle.update(dt)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
