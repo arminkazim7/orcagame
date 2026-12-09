@@ -1,7 +1,5 @@
 """Interactive seven-realm campaign atlas for the Pygame presentation layer."""
 from __future__ import annotations
-
-import math
 import pygame
 
 WORLDS = (
@@ -31,7 +29,7 @@ def level_position(level: int, rect: pygame.Rect) -> tuple[int, int]:
 
 
 def hit_test_world_map(
-    pos: tuple[int, int], _unused: tuple[int, int], size: tuple[int, int],
+    pos: tuple[int, int], size: tuple[int, int],
     completed: set[int] | list[int] | tuple[int, ...],
 ) -> int | None:
     width, height = size
