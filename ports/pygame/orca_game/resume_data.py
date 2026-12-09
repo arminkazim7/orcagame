@@ -52,7 +52,7 @@ def snapshot_game(game: Any) -> dict[str, Any]:
     """Build a bounded snapshot of the active campaign/Echo run."""
     puzzle_state: dict[str, Any] = {}
     for key, value in vars(game.puzzle).items():
-        if key.startswith("_") or key in {"nearby", "devices"}:
+        if key.startswith("_") or key in {"nearby", "devices"} or key in getattr(game.puzzle, "resume_state_fields", ()):
             continue
         try:
             puzzle_state[key] = _safe(value)
@@ -75,6 +75,7 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "checkpoint": list(game.checkpoint) if game.checkpoint else None,
         "projectiles": [_safe(asdict(item)) for item in game.projectiles],
         "puzzle_state": puzzle_state,
+        **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
     }
 
 
@@ -130,6 +131,12 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
+    if "puzzle_resume" in data:
+        if data.get("level") != 7 or not isinstance(data["puzzle_resume"], dict):
+            return False, "Invalid specialized puzzle resume state."
+        from .level_seven import LevelSevenPuzzle
+        if not LevelSevenPuzzle.validate_resume_state(data["puzzle_resume"]):
+            return False, "Invalid Level 7 acoustic-memory resume state."
     if (not isinstance(data.get("badges"), list) or any(type(v) is not int or not 1 <= v <= 21 for v in data["badges"])
             or not isinstance(data.get("collected_ids"), list) or any(not isinstance(v, str) or len(v) > 128 for v in data["collected_ids"])):
         return False, "Invalid collectible or badge state."
@@ -188,6 +195,11 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    if "puzzle_resume" in data:
+        restore_puzzle = getattr(game.puzzle, "restore_resume_state", None)
+        if not callable(restore_puzzle):
+            raise ValueError("This level cannot restore its specialized puzzle state.")
+        restore_puzzle(data["puzzle_resume"])
     reset_occupancy = getattr(game.puzzle, "reset_transient_occupancy", None)
     if callable(reset_occupancy):
         reset_occupancy()
