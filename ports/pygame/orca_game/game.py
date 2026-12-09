@@ -250,6 +250,7 @@ class Game:
         self.partner_shoot_cooldown = max(0.0, self.partner_shoot_cooldown - dt)
         if self.partner is not None:
             self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
+        pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if self.world.number == 2:
             previous_optional_hint = self.puzzle.last_hint
             self.puzzle.update(dt, self.player, self.partner)
@@ -268,6 +269,12 @@ class Game:
                 self._set_message(self.puzzle.thermal_warning, 2.4)
         else:
             self.puzzle.update(dt)
+        pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
+        if not pressure_was_active and pressure_is_active:
+            if self.world.number == 16:
+                self.walkers.apply_pressure_burst(700.0, 340.0, 760.0, (1.0, 0.0), half_angle=0.48, strength=300.0)
+            elif self.world.number == 17:
+                self.walkers.apply_pressure_burst(2180.0, 345.0, 720.0, (1.0, 0.0), half_angle=0.42, strength=320.0)
         if self.shade is not None:
             self.shade.update(dt, self.puzzle.interact_from_shade)
             self.puzzle.update_shade_occupancy(self.shade.actor)
@@ -362,15 +369,16 @@ class Game:
             if pressure["damage"]:
                 self._take_damage("depth pressure")
 
-        for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
-            if event == "stomp":
+        active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+        for event in self.walkers.update(dt, active_players, self.active_platforms):
+            if event.kind == "stomp":
                 self._emit_audio_event("enemyDefeat")
                 self.score += 250
-                self._set_message(f"{enemy.type.title()} defeated by a stomp. +250 points.")
-            elif event == "contact":
-                self._take_damage(enemy.type)
-            elif event == "projectile":
-                self._take_damage(f"{enemy.type} projectile")
+                self._set_message(f"{event.enemy.type.title()} defeated by a stomp.")
+            elif event.kind == "contact":
+                self._take_damage(event.enemy.type, event.player, amount=event.damage)
+            elif event.kind == "projectile":
+                self._take_damage("enemy projectile", event.player, amount=event.damage)
 
         self._update_shooting(dt)
         if self.partner is not None:
@@ -496,6 +504,7 @@ class Game:
         if pulse_held and not pulse_previous:
             previous_hint = self.puzzle.last_hint
             if self.puzzle.emit_call(player, "pulse", actor_index):
+                self.walkers.apply_call_pulse(player.center_x, player.center_y)
                 self._emit_audio_event("call", call="pulse")
                 self._set_message(
                     self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Harmony pulse sent."
@@ -758,7 +767,7 @@ class Game:
         player.protection_hits = 1
         self._set_message(f"{power_up.replace('-', ' ').title()} collected.")
 
-    def _take_damage(self, source: str, player: Player | None = None) -> bool:
+    def _take_damage(self, source: str, player: Player | None = None, *, amount: int = 1) -> bool:
         player = player or self.player
         if player.invulnerability_seconds > 0:
             return False
@@ -774,9 +783,10 @@ class Game:
         player.invulnerability_seconds = 1.1
         player.vy = -230.0
         player.vx = -player.facing * 110.0
-        self.lives -= 1
+        damage = max(1, int(amount))
+        self.lives = max(0, self.lives - damage)
         self._emit_audio_event("playerDamage")
-        self._set_message(f"Hit by {source}. Lives remaining: {self.lives}.")
+        self._set_message(f"Hit by {source} ({damage}). Lives remaining: {self.lives}.")
         if self.lives <= 0:
             self._recover_at_checkpoint()
         return True

@@ -17,7 +17,7 @@
 - [x] Original Orca, Raccoon, Octopus and Fox classic SVG sprite sheets; correct animation-row mapping, lazy loading, frame scaling/caching and facing flips.
 - [x] Number-key character selection (1–4); player renderer does not substitute a procedural blob when source art fails; it displays an asset error.
 - [x] All 15 original regular-enemy SVG sheets copied unchanged; shared four-column frame loader with per-enemy idle/move/telegraph/attack/hurt state selection.
-- [x] Initial movement, attack and projectile implementations for all 15 regular enemy IDs, including patrol/hover, bites, charges, dashes, lunge, blink, ranged volleys and burst attacks.
+- [x] Source-parity implementation for all 15 regular enemy IDs: authored definitions and section-scaled spawn counts; patrol/hover, bites, charges, dashes, lunge and blink state machines; exact ranged projectile families/cadence and source muzzle/facing; easy/hard count, speed and contact-damage scaling; nearest-diver AI, contact/stomp/projectile collision for either co-op diver; sonar-call fish nudges and Level 16/17 directional pressure-stun impulses. Regression tests cover the source-specific RNG/spawn cases, all attack families, co-op targeting/hits, and transient stun/damping.
 - [x] Original SVG sheets for all seven main-campaign guardians, all seven empowered Echo guardians and the Primordial Convergence; shared six-row boss loader and animation state selection.
 - [x] Main campaign guardian definitions, easy/hard health tuning, phase-two cadence, projectiles and five attack families: fire-lob, ice-spread, dash-charge, radial-summon and teleport-barrage.
 - [x] First source-parity corrections: regular shooter projectiles now originate 8 px below the sprite top as in `src/enemies/index.js`; bubble mines no longer consume an unused random direction roll and spawn at the source's platform-relative height; Undertow Eels and Frost Wisps also use the source's grounded spawn height; Kelp Guardian radial volleys use the source's per-shard angular jitter and RNG-selected minion side. Regression tests cover the muzzle offset, bubble-mine RNG consumption and spawn heights for all three affected enemy types, deterministic radial spread and phase-two projectile counts/cadence for all seven campaign guardians. These targeted fixes do not complete the full 15-enemy / seven-guardian parity review.
@@ -58,14 +58,14 @@
 ## Not yet ported / acceptance pending
 
 - [ ] Complete end-to-end playthroughs of Levels 1–21 and source-parity reviews across the campaign.
-- [ ] Source-parity tuning and verification of all 15 regular enemy movement/attack implementations.
+- [x] Source-parity implementation and regression coverage for all 15 regular enemy movement/attack implementations and their shared combat interactions.
 - [ ] Source-parity and end-to-end verification for all seven campaign guardian encounters.
 - [x] Level 2 optional whistle-resonance crystal, whistle-led glowfish-school cooperation, creature-only pressure plate/cache and whistle/pulse harmony duet/cache with solo fallback. Regression coverage verifies resonance prerequisites/range, school call-follow and plate latch/cache reveal, different-player duet calls, solo fallback and optional-route independence.
 - [ ] Full continuous physics for magnetic/pushable objects and drifting floes, and collision-aware pressure-core physics.
 - [x] Level 15 frost pocket: source 9-second exposure limit, 5-second recovery, periodic exposure damage, vault frost-relay activation with -30/-20 thermal-control hysteresis, and Ice Leviathan station gating on 500 ms of safe recovery plus its 3.2-second cooldown/1.9-second vulnerability window. Level 18 powered domes remain unavailable because the source level has no corresponding puzzle-device states.
 - [ ] Level 19 Norn's Shade save/load and co-op ownership.
 - [ ] Generalized bioluminescence/light, pressure/breath survival and environmental systems beyond the implemented level-specific slices; Tide Trials are not integrated.
-- [ ] Full co-op parity, including Player 2 enemy/boss targeting, special-mechanic ownership and touch input.
+- [ ] Full co-op parity, including Player 2 boss targeting, special-mechanic ownership and touch input. Regular-enemy target selection, contact and projectile hits now support either diver.
 - [ ] Full character palette variants, deeper profile customization and character-specific victory effects.
 - [ ] Screen-reader narration, complete input remapping and device-specific touch-layout calibration.
 - [x] Save portability: imports JavaScript SaveManager v1–v3 profile/progression (not its JavaScript live `gameplayState`), migrates the original Pygame v1/v2/unversioned progress formats, upgrades the browser v2 progress key to v3, persists Pygame progress and resume snapshots in browser `localStorage`, and supports manual portable JSON import/export (Ctrl+I / Ctrl+E). Campaign regular-enemy and guardian AI/projectiles/RNG are included in resume snapshots. Echo bonus guardian AI and transient Norn’s Shade traces remain outside encounter snapshots.
