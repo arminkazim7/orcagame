@@ -851,7 +851,7 @@ class WalkerSystem:
             "version", "level", "difficulty", "enemies", "projectiles", "rng_state"
         }:
             return False
-        if data.get("version") != 1 or data.get("level") != self.level.number or data.get("difficulty") != self.difficulty:
+        if type(data.get("version")) is not int or data.get("version") != 1 or data.get("level") != self.level.number or data.get("difficulty") != self.difficulty:
             return False
         enemies, projectiles = data.get("enemies"), data.get("projectiles")
         if not isinstance(enemies, list) or len(enemies) > 250 or not isinstance(projectiles, list) or len(projectiles) > 500:
