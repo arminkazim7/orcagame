@@ -192,7 +192,8 @@ class Renderer:
 
     def _draw_platforms(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
-        palette = PALETTES.get(getattr(game, "accessibility", {}).get("palette", "ocean"), PALETTES["ocean"])
+        palette_id = getattr(game, "accessibility", {}).get("palette", "ocean")
+        palette = PALETTES.get(palette_id, PALETTES["ocean"])
         theme = dict(game.world.theme)
         terrain = _hex_colour(theme["terrain"] if palette_id == "ocean" else palette["terrain"])
         trim = _hex_colour(theme["trim"] if palette_id == "ocean" else palette["trim"])
