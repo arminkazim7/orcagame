@@ -471,8 +471,9 @@ class Presentation:
         font = pygame.font.Font(None, int(34 * scale))
         small = pygame.font.Font(None, int(24 * scale))
         high = self.options["high_contrast"]
-        primary = (255, 255, 255) if high else (218, 247, 245)
-        accent = (255, 245, 90) if high else (255, 195, 126)
+        palette = PALETTES.get(self.palette, PALETTES["ocean"])
+        primary = (255, 255, 255) if high else palette["primary"]
+        accent = (255, 245, 90) if high else palette["accent"]
         muted = (220, 230, 238) if high else (161, 197, 211)
 
         def centred(value: str, y: int, chosen_font: pygame.font.Font = font, colour=primary) -> None:
