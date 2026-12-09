@@ -177,6 +177,7 @@ def test_player_two_has_independent_fjord_gravity_and_arctic_frost_safety():
         puzzle.states[device_id] = value
 
     # Player 2 accumulates frost exposure independently of Player 1.
+    partner.x, partner.y = 3000 - partner.width / 2, 330 - partner.height / 2
     puzzle.update_environment((arctic.player, partner), 1.0)
     assert puzzle.frost_exposure_by_player[0] == 0
     assert puzzle.frost_exposure_by_player[1] > 0
