@@ -1670,6 +1670,8 @@ class Renderer:
             f"Lives {game.lives}   Score {game.score}   Badges {len(game.badges)}/21   "
             f"Objectives {solved}/{total}"
         )
+        if getattr(game, "tide_trial", None) is not None:
+            status_text += f"   TIDE TRIAL {game.tide_trial.remaining:05.1f}s"
         if game.world.number == 13:
             status_text += f"   Air {round(game.puzzle.air)}%"
             if game.partner is not None and game.breath_system is not None:
