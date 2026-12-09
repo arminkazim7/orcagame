@@ -85,7 +85,7 @@ This remains an incremental port, not a feature-complete replacement.
 
 ### Known simplifications and partial ports
 
-- Several movable objects still advance between authored stop positions on interaction rather than using continuous rigid-body/magnetic simulation: Level 2 pearl shell, Level 4/5 relics and weight, Level 6 magnetic core, and Level 9 resonant crystal. Level 2's optional glowfish school is independently simulated along its authored route and whistle-follow behavior. Level 14 floes also use authored mooring stops rather than full buoyancy/drift physics.
+- Several movable objects still advance between authored stop positions on interaction rather than using continuous rigid-body/magnetic simulation: Level 2 pearl shell, Level 4/5 relics and weight, Level 6 magnetic core, and Level 9 resonant crystal. Level 2's optional glowfish school is independently simulated along its authored route and whistle-follow behavior. Level 14 floes now use bounded buoyancy, drag, player impulses, current drift and settling moorings; rotation uses conservative axis-aligned collision bounds.
 - Level 16's pressure-reactive core uses bounded impulse/movement logic; full collision-aware fluid/rigid-body pressure simulation is not implemented.
 - Level 15's frost pocket tracks exposure/recovery, but the source thermal-control activation/damage model and boss-station safe-state timing are incomplete.
 - Level 18's three conditional domes remain unpowered because the source level has no corresponding puzzle-device states. This is a source-data limitation as well as a gameplay gap.
@@ -218,7 +218,7 @@ Wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-r
 
 ### Level 14 — Drifting Ice Fields
 
-Push each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. In this Python slice the floes move between authored stops; continuous buoyancy, angular drift and water-volume physics are not yet reproduced.
+Push each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. The Python port simulates each floe continuously: buoyancy returns it toward its waterline, water drag damps linear and angular motion, diver contact and interaction impulses push it, and enabled crossing currents add drift. Floes become moored only after reaching and settling at their authored target; their position, velocity and orientation are included in mid-level resume snapshots. Rotation is visualized with conservative axis-aligned platform collision bounds.
 
 ### Level 15 — Aurora Vault
 
