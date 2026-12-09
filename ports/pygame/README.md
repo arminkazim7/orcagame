@@ -111,7 +111,7 @@ The character/profile screen lets you select Orca, Raccoon, Octopus or Fox, ente
 
 Touch controls can be enabled in Options. They provide left/right/up/down movement, sonar, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
 
-Profile name, selected character, difficulty, audio toggles and supported accessibility/co-op options are persisted in the desktop/browser progression save. Pygame save schema version 3 migrates the earlier v1/v2 progression records and browser storage key. Migration from the JavaScript save format is supported for profile/progression only. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
+Profile name, selected character, difficulty, audio toggles and supported accessibility/co-op options are persisted in the desktop/browser progression save. Pygame save schema version 4 migrates earlier v1/v2/v3 progression records and browser storage keys. Migration from the JavaScript save format is supported for profile/progression only. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
 
 ### Local co-op
 
