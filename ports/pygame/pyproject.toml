@@ -16,7 +16,7 @@ web = ["pygbag"]
 
 [tool.setuptools]
 packages = ["orca_game", "orca_bonus"]
-package-dir = {"" = ".", "orca_bonus" = "../../orca_bonus"}
+package-dir = {"" = "."}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

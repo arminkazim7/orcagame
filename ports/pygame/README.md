@@ -40,7 +40,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | 5 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
 | 6 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
 | 7 | Level 7 acoustic memory | Implemented: bounded recordings, in-flight playback/waves, echo traces and cache-reveal timer persist in mid-level resume snapshots |
-| 8 | Echo 1–7 | Partial: playable slices on the `orca_bonus` rule engines with stop-based objects and simplified light/current routing |
+| 8 | Echo 1–7 | Partial: playable slices on the local `orca_bonus/` rule engines with stop-based objects and simplified light/current routing |
 | 9 | 15 regular enemies | Partial: first parity fixes (shooter muzzle, bubble-mine RNG, three spawn heights); full AI tuning pending |
 | 10 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
 | 11 | Local co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |

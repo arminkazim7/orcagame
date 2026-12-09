@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "ports/pygame/**"
-      - "orca_bonus/**"
+      - "ports/pygame/orca_bonus/**"
       - ".github/workflows/pygame-port.yml"
   pull_request:
     branches: [main]
@@ -25,7 +25,7 @@ jobs:
       - name: Install Pygame port and test dependencies
         run: python -m pip install -e "ports/pygame[test]"
       - name: Compile Pygame and bonus packages
-        run: python -m compileall -q ports/pygame/orca_game orca_bonus
+        run: python -m compileall -q ports/pygame/orca_game ports/pygame/orca_bonus
       - name: Run Pygame tests
         working-directory: ports/pygame
         run: python -m pytest -q

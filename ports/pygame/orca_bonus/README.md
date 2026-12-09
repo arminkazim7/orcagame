@@ -32,7 +32,7 @@ convergence = create_boss(final["boss"]["id"], final["boss"]["arena"])
 
 ## Validation
 
-From the repository root:
+From `ports/pygame/`:
 
 ```bash
 python -m pip install pytest
