@@ -23,7 +23,7 @@ class Target:
 def test_catalogue_matches_seven_realms_and_stable_discovery_ids():
     assert len(REALM_REWARDS) == 7
     assert len(SPECIES_CATALOG) == 22
-    assert len({entry[0] for entry in SPECIES_CATALOG}) == 21
+    assert len({entry[0] for entry in SPECIES_CATALOG}) == 22
     assert "antarctic-icefish" in sanitize_species_ids(["antarctic-icefish", "unknown", "reef-crab"])
 
 
