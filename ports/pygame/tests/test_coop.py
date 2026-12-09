@@ -155,3 +155,36 @@ def test_player_two_can_command_and_own_the_following_companion(level_number):
     before_x = puzzle.companion_x
     puzzle.update_companion(0.1, game.player)
     assert puzzle.companion_x < before_x
+
+
+
+def test_player_two_has_independent_fjord_gravity_and_arctic_frost_safety():
+    fjord = Game(level_number=19, coop=True)
+    fjord.puzzle.states["tide-rune"] = True
+    fjord.puzzle.states["fjord-gravity-anchor"] = 1
+    fjord.player.x = fjord.partner.x = 2600.0
+    fjord.player.y = fjord.partner.y = 308.5
+    fjord.puzzle.update_environment((fjord.player, fjord.partner), 0.05)
+    assert fjord.player.vx > 0
+    assert fjord.partner.vx > 0
+
+    arctic = Game(level_number=15, coop=True)
+    partner = arctic.partner
+    assert partner is not None
+    puzzle = arctic.puzzle
+    from orca_game.level_fifteen import LEVEL_FIFTEEN_REQUIRED
+    for device_id, value in LEVEL_FIFTEEN_REQUIRED:
+        puzzle.states[device_id] = value
+
+    # Player 2 accumulates frost exposure independently of Player 1.
+    puzzle.update_environment((arctic.player, partner), 1.0)
+    assert puzzle.frost_exposure_by_player[0] == 0
+    assert puzzle.frost_exposure_by_player[1] > 0
+
+    # The Ice Leviathan station checks the diver's own recovery state.
+    arctic.player.x, arctic.player.y = 4480 - arctic.player.width / 2, 330 - arctic.player.height / 2
+    partner.x, partner.y = 4480 - partner.width / 2, 330 - partner.height / 2
+    puzzle.boss_station_safe_seconds_by_player[1] = puzzle.boss_station_min_safe_seconds
+    arctic.partner_input.press_key("right alt")
+    arctic._try_partner_sonar()
+    assert puzzle.boss_window_seconds > 0
