@@ -247,3 +247,39 @@ def test_new_game_receives_saved_player_specific_keyboard_maps():
     assert game.partner_input.is_down("left")
     assert not game.input.is_down("right")
     pygame.quit()
+
+
+
+def test_player_two_touch_controls_route_to_partner_input():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.options["local_coop"] = True
+    game = ui.begin(level=1)
+    assert game.partner is not None
+    pos = (round(ui.touch_layout_player2["left"][0] * 800), round(ui.touch_layout_player2["left"][1] * 600))
+    down = pygame.event.Event(pygame.FINGERDOWN, finger_id=23)
+    up = pygame.event.Event(pygame.FINGERUP, finger_id=23)
+    ui._handle_touch(down, pos, game)
+    assert game.partner_input.is_down("left")
+    assert not game.input.is_down("left")
+    ui._handle_touch(up, pos, game)
+    assert not game.partner_input.is_down("left")
+    pygame.quit()
+
+
+def test_player_two_touch_layout_calibration_is_independent_and_persistent():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.mode = "controls"
+    ui.controls_player = 1
+    ui.handle_event(key(pygame.K_t))
+    assert ui.touch_layout_player == 1
+    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(500, 300)))
+    assert ui.touch_layout_player2["left"] == [0.625, 0.5]
+    assert ui.touch_layout["left"] == [0.09, 0.88]
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.touch_layout_player2["left"] == [0.625, 0.5]
+    pygame.quit()

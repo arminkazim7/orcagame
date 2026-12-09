@@ -8,7 +8,7 @@ from .game import Game
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
-from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT
+from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -81,10 +81,12 @@ class Presentation:
             ("screen_reader", "Spoken interface narration (desktop)"),
         )
         self._last_deaths = 0
-        self._touches: dict[object, str] = {}
-        self._mouse_key: str | None = None
+        self._touches: dict[object, tuple[str, str]] = {}
+        self._mouse_key: tuple[str, str] | None = None
         self.control_bindings = {player: dict(values) for player, values in DEFAULT_CONTROL_BINDINGS.items()}
         self.touch_layout = {name: list(point) for name, point in DEFAULT_TOUCH_LAYOUT.items()}
+        self.touch_layout_player2 = {name: list(point) for name, point in DEFAULT_TOUCH_LAYOUT_PLAYER2.items()}
+        self.touch_layout_player = 0
         self.controls_player = 0
         self.controls_index = 0
         self.binding_capture = False
@@ -139,6 +141,7 @@ class Presentation:
             "options": dict(self.options),
             "control_bindings": {player: dict(values) for player, values in self.control_bindings.items()},
             "touch_layout": {name: list(point) for name, point in self.touch_layout.items()},
+            "touch_layout_player2": {name: list(point) for name, point in self.touch_layout_player2.items()},
             "completed_levels": sorted(self.completed_levels),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
@@ -163,6 +166,7 @@ class Presentation:
         self.options = dict(data["options"])
         self.control_bindings = {player: dict(values) for player, values in data.get("control_bindings", DEFAULT_CONTROL_BINDINGS).items()}
         self.touch_layout = {name: list(point) for name, point in data.get("touch_layout", DEFAULT_TOUCH_LAYOUT).items()}
+        self.touch_layout_player2 = {name: list(point) for name, point in data.get("touch_layout_player2", DEFAULT_TOUCH_LAYOUT_PLAYER2).items()}
         self.completed_levels = set(data["completed_levels"])
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
@@ -247,15 +251,15 @@ class Presentation:
             if self.mode == "touch_layout":
                 self._set_touch_position(event.pos)
             elif self.mode == "playing" and self.options["touch_controls"] and game is not None:
-                self._mouse_key = self._touch_key(event.pos)
+                self._mouse_key = self._touch_binding(event.pos)
                 if self._mouse_key:
-                    game.input.press_key(self._mouse_key)
+                    self._input_for_touch_player(game, self._mouse_key[0]).press_key(self._mouse_key[1])
             else:
                 return self._menu_click(event.pos, game)
             return None
         if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if game is not None and self._mouse_key:
-                game.input.release_key(self._mouse_key)
+                self._input_for_touch_player(game, self._mouse_key[0]).release_key(self._mouse_key[1])
             self._mouse_key = None
             return None
 
@@ -298,6 +302,7 @@ class Presentation:
                 elif key == pygame.K_t:
                     self.mode = "touch_layout"
                     self.touch_layout_capture = True
+                    self.touch_layout_player = self.controls_player
                 elif key == pygame.K_r:
                     player = "player1" if self.controls_player == 0 else "player2"
                     self.control_bindings[player] = dict(DEFAULT_CONTROL_BINDINGS[player])
@@ -306,6 +311,8 @@ class Presentation:
                 if key == pygame.K_ESCAPE:
                     self.mode = "controls"
                     self.touch_layout_capture = False
+                elif key == pygame.K_TAB:
+                    self.touch_layout_player = 1 - self.touch_layout_player
                 elif key in (pygame.K_LEFT, pygame.K_UP):
                     self.touch_layout_index = (self.touch_layout_index - 1) % len(self.touch_action_names)
                 elif key in (pygame.K_RIGHT, pygame.K_DOWN):
@@ -462,38 +469,56 @@ class Presentation:
             game.input.release_key(pygame.key.name(event.key))
         return None
 
+    def _input_for_touch_player(self, game: Game, player: str):
+        return game.input if player == "player1" else game.partner_input
+
     def _handle_touch(self, event: pygame.event.Event, pos: tuple[int, int], game: Game) -> None:
         finger = getattr(event, "finger_id", 0)
         if event.type == pygame.FINGERDOWN:
-            key = self._touch_key(pos)
-            if key:
-                self._touches[finger] = key
-                game.input.press_key(key)
+            binding = self._touch_binding(pos)
+            if binding:
+                player, key = binding
+                self._touches[finger] = binding
+                self._input_for_touch_player(game, player).press_key(key)
         elif event.type == pygame.FINGERUP:
-            key = self._touches.pop(finger, None)
-            if key:
-                game.input.release_key(key)
+            binding = self._touches.pop(finger, None)
+            if binding:
+                player, key = binding
+                self._input_for_touch_player(game, player).release_key(key)
         elif event.type == pygame.FINGERMOTION:
             old = self._touches.get(finger)
-            new = self._touch_key(pos)
+            new = self._touch_binding(pos)
             if old != new:
                 if old:
-                    game.input.release_key(old)
+                    self._input_for_touch_player(game, old[0]).release_key(old[1])
                 if new:
-                    game.input.press_key(new)
+                    self._input_for_touch_player(game, new[0]).press_key(new[1])
                     self._touches[finger] = new
                 else:
                     self._touches.pop(finger, None)
 
-    def _touch_key(self, pos: tuple[int, int]) -> str | None:
+    def _touch_binding(self, pos: tuple[int, int]) -> tuple[str, str] | None:
         x, y = pos
         width, height = pygame.display.get_window_size()
         radius = min(37, max(20, round(min(width, height) * 0.06)))
-        buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), self.control_bindings["player1"][name]) for name in self.touch_action_names)
-        for bx, by, key in buttons:
-            if (x - bx) ** 2 + (y - by) ** 2 <= (radius + 5) ** 2:
-                return key
-        return None
+        players = ("player1", "player2") if self.options["local_coop"] else ("player1",)
+        layouts = {"player1": self.touch_layout, "player2": self.touch_layout_player2}
+        candidates = []
+        for player in players:
+            for name in self.touch_action_names:
+                bx = round(layouts[player][name][0] * width)
+                by = round(layouts[player][name][1] * height)
+                distance = (x - bx) ** 2 + (y - by) ** 2
+                if distance <= (radius + 5) ** 2:
+                    candidates.append((distance, player, self.control_bindings[player][name]))
+        if not candidates:
+            return None
+        _, player, key = min(candidates)
+        return player, key
+
+    def _touch_key(self, pos: tuple[int, int]) -> str | None:
+        binding = self._touch_binding(pos)
+        return binding[1] if binding else None
 
     def _set_touch_position(self, pos: tuple[int, int]) -> None:
         width, height = pygame.display.get_window_size()
@@ -501,7 +526,8 @@ class Presentation:
         x, y = pos
         margin_x = min(0.45, (radius + 5) / max(1, width))
         margin_y = min(0.45, (radius + 5) / max(1, height))
-        self.touch_layout[self.touch_action_names[self.touch_layout_index]] = [
+        layout = self.touch_layout if self.touch_layout_player == 0 else self.touch_layout_player2
+        layout[self.touch_action_names[self.touch_layout_index]] = [
             round(max(margin_x, min(1 - margin_x, x / max(1, width))), 4),
             round(max(margin_y, min(1 - margin_y, y / max(1, height))), 4),
         ]
@@ -616,7 +642,7 @@ class Presentation:
             return f"Keyboard controls. Player {self.controls_player + 1}. {action.replace('_', ' ')} is {binding}. Enter to remap, Tab to switch player, T for touch layout."
         if self.mode == "touch_layout":
             action = self.touch_action_names[self.touch_layout_index]
-            return f"Touch layout calibration. Selected {action}. Tap the screen to place this control. Use left and right arrows to select another control."
+            return f"Touch layout calibration. Player {self.touch_layout_player + 1}. Selected {action}. Tap the screen to place this control. Tab switches player; left and right arrows select another control."
         if self.mode == "pause":
             return "Paused. Enter or P to resume, R to restart, O for options, M for main menu."
         if self.mode == "recovery":
@@ -755,14 +781,18 @@ class Presentation:
             centred("Choose a control with ← / →, then tap where it should go.", 125, small)
             centred(f"Selected: {self.touch_action_names[self.touch_layout_index].upper()}", 170, font, accent)
             centred("Tap the screen to place this control. Changes are saved with your profile.", 215, small)
-            for name in self.touch_action_names:
-                x = round(self.touch_layout[name][0] * width)
-                y = round(self.touch_layout[name][1] * height)
-                selected = name == self.touch_action_names[self.touch_layout_index]
-                radius = min(37, max(20, round(min(width, height) * 0.06)))
-                pygame.draw.circle(screen, accent if selected else primary, (x, y), radius, width=3)
-                marker = pygame.font.Font(None, 16).render(name.upper()[:3], True, accent if selected else primary)
-                screen.blit(marker, (x - marker.get_width() // 2, y - marker.get_height() // 2))
+            layouts = (self.touch_layout, self.touch_layout_player2)
+            for player_index, layout in enumerate(layouts):
+                player_colour = accent if player_index == self.touch_layout_player else muted
+                for name in self.touch_action_names:
+                    x = round(layout[name][0] * width)
+                    y = round(layout[name][1] * height)
+                    selected = player_index == self.touch_layout_player and name == self.touch_action_names[self.touch_layout_index]
+                    radius = min(37, max(20, round(min(width, height) * 0.06)))
+                    pygame.draw.circle(screen, accent if selected else player_colour, (x, y), radius, width=3)
+                    marker = pygame.font.Font(None, 16).render(name.upper()[:3], True, accent if selected else player_colour)
+                    screen.blit(marker, (x - marker.get_width() // 2, y - marker.get_height() // 2))
+            centred(f"PLAYER {self.touch_layout_player + 1}  ·  TAB SWITCHES PLAYER", 260, small, accent)
             centred("ESC  ·  BACK TO KEYBOARD CONTROLS", height - 38, small)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
@@ -819,11 +849,16 @@ class Presentation:
         width, height = screen.get_size()
         layer = pygame.Surface((width, height), pygame.SRCALPHA)
         labels = {"left": "◀", "right": "▶", "down": "▼", "up": "▲", "shoot": "SH", "interact": "IN", "sonar": "SO"}
-        buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), labels[name]) for name in self.touch_action_names)
+        layouts = (self.touch_layout, self.touch_layout_player2) if self.options["local_coop"] else (self.touch_layout,)
+        colours = ((235, 250, 255, 85), (90, 190, 255, 85))
+        outlines = ((255, 255, 255, 190), (120, 220, 255, 220))
         radius = min(37, max(20, round(min(width, height) * 0.06)))
-        for x, y, label in buttons:
-            pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), radius)
-            pygame.draw.circle(layer, (255, 255, 255, 190), (x, y), radius, 2)
-            image = pygame.font.Font(None, max(18, round(radius * 0.78))).render(label, True, (255, 255, 255))
-            layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
+        for player_index, layout in enumerate(layouts):
+            for name in self.touch_action_names:
+                x = round(layout[name][0] * width)
+                y = round(layout[name][1] * height)
+                pygame.draw.circle(layer, colours[player_index], (x, y), radius)
+                pygame.draw.circle(layer, outlines[player_index], (x, y), radius, 2)
+                image = pygame.font.Font(None, max(18, round(radius * 0.78))).render(labels[name], True, (255, 255, 255))
+                layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
         screen.blit(layer, (0, 0))

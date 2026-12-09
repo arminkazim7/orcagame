@@ -13,9 +13,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 6
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v6"
+SAVE_VERSION = 7
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v7"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v6",
     "orca-adventure:pygame:progress:v5",
     "orca-adventure:pygame:progress:v4",
     "orca-adventure:pygame:progress:v3",
@@ -43,6 +44,7 @@ DEFAULT_CONTROL_BINDINGS = {
     "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt", "call_whistle": "1", "call_pulse": "2", "call_contact": "3"},
 }
 DEFAULT_TOUCH_LAYOUT = {"left": [0.09, 0.88], "right": [0.21, 0.88], "down": [0.66, 0.88], "up": [0.78, 0.88], "shoot": [0.90, 0.88], "interact": [0.84, 0.74], "sonar": [0.34, 0.88]}
+DEFAULT_TOUCH_LAYOUT_PLAYER2 = {"left": [0.91, 0.66], "right": [0.79, 0.66], "down": [0.34, 0.66], "up": [0.22, 0.66], "shoot": [0.10, 0.66], "interact": [0.16, 0.52], "sonar": [0.66, 0.66]}
 
 
 def default_save() -> dict[str, Any]:
@@ -60,6 +62,7 @@ def default_save() -> dict[str, Any]:
         "options": dict(DEFAULT_OPTIONS),
         "control_bindings": json.loads(json.dumps(DEFAULT_CONTROL_BINDINGS)),
         "touch_layout": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT)),
+        "touch_layout_player2": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT_PLAYER2)),
         "completed_levels": [],
         "echo_cleared": [],
         "convergence_complete": False,
@@ -116,6 +119,12 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
                    or any(type(value) not in (int, float) or not 0.04 <= value <= 0.96 for value in point)
                    for point in touch.values())):
         errors.append("touch_layout must contain normalized screen positions for all seven controls.")
+    touch2 = data.get("touch_layout_player2")
+    if (not isinstance(touch2, dict) or set(touch2) != set(DEFAULT_TOUCH_LAYOUT_PLAYER2)
+            or any(not isinstance(point, list) or len(point) != 2
+                   or any(type(value) not in (int, float) or not 0.04 <= value <= 0.96 for value in point)
+                   for point in touch2.values())):
+        errors.append("touch_layout_player2 must contain normalized screen positions for all seven controls.")
     for field, maximum in (("completed_levels", 21), ("echo_cleared", 7)):
         values = data.get(field)
         if (not isinstance(values, list) or len(values) > maximum
@@ -250,11 +259,11 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2, 3, 4, 5) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3, 4, 5, 6) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",
-            "echo_cleared", "convergence_complete", "records", "control_bindings", "touch_layout",
+            "echo_cleared", "convergence_complete", "records", "control_bindings", "touch_layout", "touch_layout_player2",
         ):
             if key in data:
                 migrated[key] = json.loads(json.dumps(data[key]))

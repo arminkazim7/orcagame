@@ -352,3 +352,24 @@ def test_legacy_v5_progress_migrates_with_default_accessibility_layouts():
     assert migrated["options"]["screen_reader"] is False
     assert migrated["control_bindings"]["player1"]["left"] == "a"
     assert migrated["touch_layout"]["left"] == [0.09, 0.88]
+
+
+
+def test_v6_accessibility_save_migrates_with_player_two_touch_defaults():
+    data = default_save()
+    data["version"] = 6
+    data.pop("touch_layout_player2")
+    migrated = migrate_save(data)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["touch_layout_player2"]["left"] == [0.91, 0.66]
+    assert validate_save(migrated) == (True, [])
+
+
+def test_both_player_touch_layouts_are_validated_and_persisted():
+    data = default_save()
+    data["touch_layout_player2"]["left"] = [0.8, 0.5]
+    assert validate_save(data) == (True, [])
+    data["touch_layout_player2"]["left"] = [1.2, 0.5]
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("touch_layout_player2" in error for error in errors)
