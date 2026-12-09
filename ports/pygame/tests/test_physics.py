@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 import pytest
@@ -116,3 +117,46 @@ def test_solid_platform_blocks_horizontal_swimming():
 
     assert player.x == pytest.approx(platform.x - player.width)
     assert player.vx == 0
+
+
+
+def test_rotated_one_way_platform_catches_diver_on_its_actual_top_edge():
+    angle = math.pi / 6
+    normal = (math.sin(angle), -math.cos(angle))
+    anchor_x, anchor_y = 300.0, 400.0
+    platform = Platform(200.0, anchor_y, 200.0, 16.0, True, "rotated-floe", angle=angle)
+    player = Player(
+        x=anchor_x + normal[0] * 2.0,
+        y=anchor_y + normal[1] * 2.0 - 43.0,
+        vx=-normal[0] * 200.0,
+        vy=-normal[1] * 200.0,
+    )
+
+    SwimPhysics(water_drag=0.0).update(player, 1 / 30, Controls(set()), [platform])
+
+    assert player.grounded
+    assert player.vx * normal[0] + player.vy * normal[1] == pytest.approx(0.0, abs=1e-6)
+    bottom_left = (player.x, player.y + player.height)
+    distance = (
+        (bottom_left[0] - anchor_x) * normal[0]
+        + (bottom_left[1] - anchor_y) * normal[1]
+    )
+    assert distance == pytest.approx(0.0, abs=1e-6)
+
+
+def test_rotated_one_way_platform_allows_upward_swimming_from_below():
+    angle = math.pi / 6
+    normal = (math.sin(angle), -math.cos(angle))
+    anchor_x, anchor_y = 300.0, 400.0
+    platform = Platform(200.0, anchor_y, 200.0, 16.0, True, "rotated-floe", angle=angle)
+    player = Player(
+        x=anchor_x - normal[0] * 4.0,
+        y=anchor_y - normal[1] * 4.0 - 43.0,
+        vx=normal[0] * 200.0,
+        vy=normal[1] * 200.0,
+    )
+
+    SwimPhysics(water_drag=0.0).update(player, 1 / 30, Controls(set()), [platform])
+
+    assert not player.grounded
+    assert player.vx * normal[0] + player.vy * normal[1] > 0.0

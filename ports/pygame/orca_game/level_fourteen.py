@@ -99,6 +99,60 @@ class LevelFourteenPuzzle:
     def floe_angle(self, floe_id: str) -> float:
         return self.floe_motion[floe_id]["angle"]
 
+    def floe_transform(self, floe_id: str) -> tuple[float, float, float]:
+        """Return the floe centre and its world-space rotation."""
+        motion = self.floe_motion[floe_id]
+        return motion["x"], motion["y"], motion["angle"]
+
+    def player_is_riding_floe(self, player: Player, floe_id: str) -> bool:
+        """Check contact with the actual rotated upper platform edge."""
+        if not player.grounded:
+            return False
+        floe = next(item for item in FLOES if item.id == floe_id)
+        x, y, angle = self.floe_transform(floe_id)
+        cosine, sine = math.cos(angle), math.sin(angle)
+        centre = (
+            x - sine * floe.height / 2,
+            y + cosine * floe.height / 2,
+        )
+        tangent = (cosine, sine)
+        normal = (sine, -cosine)
+        corners = (
+            (player.x, player.y),
+            (player.x + player.width, player.y),
+            (player.x + player.width, player.y + player.height),
+            (player.x, player.y + player.height),
+        )
+        along = [
+            (px - centre[0]) * tangent[0] + (py - centre[1]) * tangent[1]
+            for px, py in corners
+        ]
+        above = [
+            (px - centre[0]) * normal[0] + (py - centre[1]) * normal[1]
+            for px, py in corners
+        ]
+        support_distance = min(above)
+        overlaps_edge = max(along) >= -floe.width / 2 and min(along) <= floe.width / 2
+        return overlaps_edge and -5.0 <= support_distance <= 5.0
+
+    def carry_player_with_floe(
+        self,
+        player: Player,
+        floe_id: str,
+        previous_transform: tuple[float, float, float],
+    ) -> None:
+        """Carry a rider through both floe translation and angular drift."""
+        old_x, old_y, old_angle = previous_transform
+        new_x, new_y, new_angle = self.floe_transform(floe_id)
+        relative_x = player.center_x - old_x
+        relative_y = player.center_y - old_y
+        rotation = new_angle - old_angle
+        cosine, sine = math.cos(rotation), math.sin(rotation)
+        carried_x = new_x + relative_x * cosine - relative_y * sine
+        carried_y = new_y + relative_x * sine + relative_y * cosine
+        player.x = carried_x - player.width / 2
+        player.y = carried_y - player.height / 2
+
     def _refresh_moorings(self) -> None:
         for side in ("west", "middle", "east"):
             floe_id = f"{side}-floe"
@@ -186,19 +240,44 @@ class LevelFourteenPuzzle:
             ay = (floe.y - y) * BUOYANCY_STIFFNESS
             torque = 0.0
 
-            # Contact impulses are transferred from either diver to the ice.
+            # Resolve diver pushes in the floe's local frame so rotated ice
+            # responds along its actual sides rather than its old AABB.
+            cosine, sine = math.cos(motion["angle"]), math.sin(motion["angle"])
+            tangent = (cosine, sine)
+            across = (-sine, cosine)
             for player in players:
-                px, py = player.x, player.y
-                vertical_overlap = py < y + floe.height * 0.45 and py + player.height > y - floe.height * 0.45
-                if not vertical_overlap:
+                relative_x = player.center_x - x
+                relative_y = player.center_y - y
+                along_centre = relative_x * tangent[0] + relative_y * tangent[1]
+                across_centre = relative_x * across[0] + relative_y * across[1]
+                half_along = (
+                    abs(tangent[0]) * player.width / 2
+                    + abs(tangent[1]) * player.height / 2
+                )
+                half_across = (
+                    abs(across[0]) * player.width / 2
+                    + abs(across[1]) * player.height / 2
+                )
+                if not (
+                    across_centre - half_across < floe.height * 0.45
+                    and across_centre + half_across > -floe.height * 0.45
+                ):
                     continue
-                left_gap = (x - floe.width / 2) - (px + player.width)
-                right_gap = px - (x + floe.width / 2)
-                if player.center_x < x and -player.width <= left_gap <= 15.0 and player.vx > 12.0:
-                    ax += min(520.0, player.vx * 2.2)
+                relative_speed = (
+                    (player.vx - motion["vx"]) * tangent[0]
+                    + (player.vy - motion["vy"]) * tangent[1]
+                )
+                left_gap = -floe.width / 2 - (along_centre + half_along)
+                right_gap = (along_centre - half_along) - floe.width / 2
+                if along_centre < 0 and -player.width <= left_gap <= 15.0 and relative_speed > 12.0:
+                    impulse = min(520.0, relative_speed * 2.2)
+                    ax += tangent[0] * impulse
+                    ay += tangent[1] * impulse
                     torque += 0.45
-                elif player.center_x > x and -player.width <= right_gap <= 15.0 and player.vx < -12.0:
-                    ax += max(-520.0, player.vx * 2.2)
+                elif along_centre > 0 and -player.width <= right_gap <= 15.0 and relative_speed < -12.0:
+                    impulse = max(-520.0, relative_speed * 2.2)
+                    ax += tangent[0] * impulse
+                    ay += tangent[1] * impulse
                     torque -= 0.45
 
             # Each crossing valve powers only its authored corridor.
