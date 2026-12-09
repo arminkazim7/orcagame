@@ -188,6 +188,9 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         current = vars(game.puzzle)[key]
         if _compatible(current, value):
             setattr(game.puzzle, key, value)
+    reset_occupancy = getattr(game.puzzle, "reset_transient_occupancy", None)
+    if callable(reset_occupancy):
+        reset_occupancy()
     game._sync_puzzle_geometry()
     game.camera.follow(game.player, game.partner)
 

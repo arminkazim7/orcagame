@@ -36,7 +36,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | 3 | Level 16 pressure core | Partial: polygon buoyancy, angular response, rotated SAT contact and basin-wall collision; fluid remains a bounded single-body approximation |
 | 4 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
 | 5 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
-| 6 | Level 21 | Partial: dawn/dusk duet cache has a solo fallback |
+| 6 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
 | 7 | Level 7 acoustic memory | Partial: recording/playback is transient |
 | 8 | Echo 1–7 | Partial: playable slices on the `orca_bonus` rule engines with stop-based objects and simplified light/current routing |
 | 9 | 15 regular enemies | Partial: first parity fixes (shooter muzzle, bubble-mine RNG, three spawn heights); full AI tuning pending |
@@ -215,7 +215,7 @@ Reconnect the western root weight with its cradle, then open the World Tree curr
 
 Activate the first and second fjord runes in order, then use **Q** near the third rune to reveal it before interacting. Restore all three runes, set the sanctum gravity anchor to **attract (+)** and open the World Root current. The root is pulled continuously into its cradle. Once it is seated, rotate the Ragnarok wheel twice to orientation 2; its beam lights the sanctum prism. Use **Q** near the hidden aurora receiver to reveal it, then interact to awaken the aurora seal. Enter the final arena and use **Q** near the Frost Jötunn rune station to expose its heart for a short attack window. The station has a recharge period between exposures.
 
-To open the optional sanctum duet cache, Player 1 must remain on the dawn rune at **(3750, 330)** while Player 2 simultaneously holds the dusk rune at **(4000, 330)**. The two roles are player-indexed, not interchangeable; leaving either plate breaks the harmony. A nearby solo release switch remains as an accessibility/fallback route.
+To open the optional sanctum duet cache in co-op, Player 1 must remain on the dawn rune at **(3750, 330)** while Player 2 simultaneously holds the dusk rune at **(4000, 330)**. The two roles are player-indexed, not interchangeable; leaving either plate releases the cache output. When fewer than two player slots are active, the nearby solo release switch is the fallback. Its activation is saved, but live dawn/dusk occupancy is recalculated after resume or a player-slot change. The cache is optional and never gates campaign completion.
 
 ### Echo bonus stages
 

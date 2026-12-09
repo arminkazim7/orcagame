@@ -52,8 +52,10 @@ class LevelTwentyOnePuzzle:
             PuzzleDevice("hidden-aurora-receiver", 3650, 330, "Hidden aurora seal", hidden=True),
             PuzzleDevice("sanctum-wheel", 4250, 330, "Ragnarok wheel"),
             PuzzleDevice("sanctum-prism", 4650, 330, "Sanctum prism"),
-            PuzzleDevice("sanctum-solo-switch", 3875, 245, "Optional solo sanctum release"),
-            PuzzleDevice("sanctum-duet-cache", 4160, 245, "Optional sanctum duet cache", hidden=True),
+            PuzzleDevice("sanctum-dawn-role", 3750, 330, "Hold the dawn rune"),
+            PuzzleDevice("sanctum-dusk-role", 4000, 330, "Hold the dusk rune"),
+            PuzzleDevice("sanctum-solo-switch", 3875, 245, "Use the solo sanctum release"),
+            PuzzleDevice("sanctum-duet-cache", 4160, 245, "Sanctum duet cache", hidden=True),
         )
         self.states: dict[str, bool | int] = {
             device.id: False for device in self.devices
@@ -61,6 +63,7 @@ class LevelTwentyOnePuzzle:
         self.states["ragnarok-gravity-anchor"] = 0
         self.states["sanctum-wheel"] = 0
         self.states["root-anchor"] = 0
+        self._active_player_count = 1
         self.root_anchor_x = ROOT_ANCHOR_START[0]
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
@@ -70,8 +73,12 @@ class LevelTwentyOnePuzzle:
         self.boss_window_ms = 0.0
         self.boss_cooldown_ms = 0.0
         self.duet_ready = False
-        self.solo_release_used = False
         self._refresh_derived()
+
+    @property
+    def solo_release_used(self) -> bool:
+        """Persistent fallback-switch state; the group only consumes it in solo mode."""
+        return bool(self.states["sanctum-solo-switch"])
 
     @property
     def completed(self) -> bool:
@@ -94,7 +101,7 @@ class LevelTwentyOnePuzzle:
     def nearest(self, player: Player) -> PuzzleDevice | None:
         excluded = {
             "root-anchor", "root-cradle", "sanctum-prism",
-            "sanctum-dawn-role", "sanctum-dusk-role",
+            "sanctum-dawn-role", "sanctum-dusk-role", "sanctum-duet-cache",
         }
         best = None
         best_distance = self.interaction_radius
@@ -156,15 +163,15 @@ class LevelTwentyOnePuzzle:
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = f"Ragnarok wheel rotated to orientation {self.states[key]}."
         elif key == "sanctum-solo-switch":
-            self.solo_release_used = True
-            self.revealed.add("sanctum-duet-cache")
-            self.last_hint = "Solo release engaged. The optional sanctum cache is revealed."
+            self.states[key] = True
+            if self._active_player_count < 2:
+                self.states["sanctum-duet-cache"] = True
+                self.revealed.add("sanctum-duet-cache")
+                self.last_hint = "Solo release engaged. The optional sanctum cache opens."
+            else:
+                self.last_hint = "Solo release stored. It will work if only one diver remains."
         elif key == "sanctum-duet-cache":
-            if not (self.duet_ready or self.solo_release_used):
-                self.last_hint = "Hold the dawn rune as Diver 1 and the dusk rune as Diver 2 at the same time, or use the solo release."
-                return self.last_hint
-            self.states["sanctum-duet-cache"] = True
-            self.last_hint = "Dawn and dusk harmonize. The sanctum duet cache opens!"
+            self.last_hint = "The cache responds automatically while both assigned runes are held."
         self._refresh_derived()
         return self.last_hint
 
@@ -224,8 +231,10 @@ class LevelTwentyOnePuzzle:
         self.boss_window_ms = max(0.0, self.boss_window_ms - dt_ms)
         self.boss_cooldown_ms = max(0.0, self.boss_cooldown_ms - dt_ms)
 
-        # Match the source cooperative group: player 1 owns dawn, player 2
-        # owns dusk, and both player-only plates must be occupied together.
+        # Role occupancy is live state: slot 0 owns dawn and slot 1 owns dusk.
+        # The fallback only powers the output when fewer than two player slots
+        # are active, matching the source cooperative-group runtime.
+        self._active_player_count = int(player is not None) + int(partner is not None)
         dawn_x, dawn_y = 3750.0, 330.0
         dusk_x, dusk_y = 4000.0, 330.0
         self.states["sanctum-dawn-role"] = bool(
@@ -239,16 +248,39 @@ class LevelTwentyOnePuzzle:
             and abs(partner.center_y - dusk_y) <= 27.0
         )
         was_ready = self.duet_ready
+        was_active = bool(self.states["sanctum-duet-cache"])
         self.duet_ready = (
-            self.states["sanctum-dawn-role"]
+            self._active_player_count >= 2
+            and self.states["sanctum-dawn-role"]
             and self.states["sanctum-dusk-role"]
         )
-        if self.duet_ready:
+        solo_mode = self._active_player_count < 2
+        output_active = (
+            bool(self.states["sanctum-solo-switch"])
+            if solo_mode else self.duet_ready
+        )
+        self.states["sanctum-duet-cache"] = output_active
+        if output_active:
             self.revealed.add("sanctum-duet-cache")
-            if not was_ready:
-                self.last_hint = "Dawn and dusk resonate together. The sanctum duet cache is revealed!"
-        elif was_ready:
-            self.last_hint = "The dawn/dusk harmony fades. Both divers must hold their runes together."
+        else:
+            self.revealed.discard("sanctum-duet-cache")
+        if output_active and not was_active:
+            mode = "solo release" if solo_mode else "dawn and dusk"
+            self.last_hint = f"{mode.title()} opens the optional sanctum cache!"
+        elif was_active and not output_active:
+            self.last_hint = "The sanctum cache's release condition is no longer active."
+        elif self.duet_ready and not was_ready:
+            self.last_hint = "Dawn and dusk resonate together. The sanctum duet cache opens!"
+        self._refresh_derived()
+
+    def reset_transient_occupancy(self) -> None:
+        """Clear live player-role occupancy after loading a resume snapshot."""
+        self._active_player_count = 1
+        self.states["sanctum-dawn-role"] = False
+        self.states["sanctum-dusk-role"] = False
+        self.duet_ready = False
+        self.states["sanctum-duet-cache"] = False
+        self.revealed.discard("sanctum-duet-cache")
         self._refresh_derived()
 
     def update_currents(self, player: Player) -> None:

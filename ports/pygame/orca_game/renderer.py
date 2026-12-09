@@ -860,6 +860,25 @@ class Renderer:
                 angle = int(active) * math.pi / 4
                 dx, dy = math.cos(angle) * 15, math.sin(angle) * 15
                 pygame.draw.line(screen, (241, 247, 255), (round(x - dx), round(y - dy)), (round(x + dx), round(y + dy)), 4)
+            elif device.id in ("sanctum-dawn-role", "sanctum-dusk-role"):
+                plate = pygame.Rect(round(x - 55), round(y - 27), 110, 54)
+                pygame.draw.rect(screen, (19, 42, 69), plate.inflate(8, 8), border_radius=8)
+                plate_colour = (255, 215, 151) if device.id == "sanctum-dawn-role" else (160, 207, 255)
+                pygame.draw.rect(screen, plate_colour if active else (106, 139, 165), plate, width=3, border_radius=6)
+                rune_label = "DAWN · P1" if device.id == "sanctum-dawn-role" else "DUSK · P2"
+                label = self.small_font.render(rune_label, True, (235, 246, 255))
+                screen.blit(label, (plate.centerx - label.get_width() // 2, plate.centery - label.get_height() // 2))
+            elif device.id == "sanctum-solo-switch":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (20, 46, 66), centre, 25)
+                pygame.draw.circle(screen, (255, 219, 163) if active else (112, 149, 171), centre, 19, width=4)
+                pygame.draw.line(screen, (255, 235, 190), (centre[0] - 10, centre[1]), (centre[0] + 10, centre[1]), 3)
+                pygame.draw.line(screen, (255, 235, 190), (centre[0], centre[1] - 10), (centre[0], centre[1] + 10), 3)
+            elif device.id == "sanctum-duet-cache":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (20, 46, 66), centre, 28)
+                pygame.draw.circle(screen, (236, 214, 166) if active else (111, 143, 166), centre, 21, width=4)
+                pygame.draw.circle(screen, (255, 244, 211), centre, 7, width=2)
             elif device.id == "fjord-prism":
                 prism = (round(x), round(y))
                 pygame.draw.circle(screen, (15, 50, 67), prism, 25)
