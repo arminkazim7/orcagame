@@ -1703,10 +1703,11 @@ class Renderer:
                 status_text += f" / P2 {round(game.pressure_depth_partner.exposure)}%"
         if game.shade is not None:
             status_text += f"   Shade {game.shade.mode.upper()}"
+        status = small.render(status_text, True, secondary)
+        trial_label = None
         if getattr(game, "trial_id", None):
             target = float(getattr(game, "trial_target_seconds", 0.0) or 0.0)
-            status_text += f"   TRIAL {game.elapsed_seconds:.1f}/{target:.0f}s"
-        status = small.render(status_text, True, secondary)
+            trial_label = small.render(f"TRIAL {game.elapsed_seconds:.1f}/{target:.0f}s", True, secondary)
         message = small.render(game.status_message, True, primary)
         controls_text = "P1 WASD / F shoot / E interact / Q sonar"
         if game.shade is not None:
@@ -1718,6 +1719,8 @@ class Renderer:
         screen.blit(title, (22, 14))
         screen.blit(subtitle, (22, 43))
         screen.blit(status, (22, 68))
+        if trial_label is not None:
+            screen.blit(trial_label, (screen.get_width() - trial_label.get_width() - 22, 68))
         screen.blit(message, (22, 93))
         screen.blit(controls, (22, self.height - controls.get_height() - 12))
 
