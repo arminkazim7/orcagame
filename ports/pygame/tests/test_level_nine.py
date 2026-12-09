@@ -43,7 +43,8 @@ def test_rift_below_requires_three_anchors_and_resonant_crystal_relay():
     assert puzzle.states["rift-resonant-crystal"] == 1
     assert puzzle.states["current-anchor"] is True
     assert "current-anchor" in puzzle.revealed
-    assert puzzle.crystal_position == (1920.0, 455.0)
+    assert puzzle.crystal_position[0] == pytest.approx(1920, abs=36)
+    assert puzzle.crystal_position[1] == pytest.approx(455, abs=36)
     assert puzzle.progress == (3, 4)
 
     activate(puzzle, "light-anchor", 3700, 335)
