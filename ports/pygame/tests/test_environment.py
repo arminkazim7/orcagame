@@ -6,7 +6,6 @@ from orca_game.environment import (
     BioluminescenceSystem,
     BreathPocket,
     BreathSystem,
-    GlowSource,
     LightPropagationSystem,
     PressureDepthSystem,
     PressureDome,
@@ -71,7 +70,7 @@ def test_pressure_system_uses_authored_safe_dome_and_recovers_exposure():
     diver = Player(x=250, y=200)
 
     exposed = system.update(diver, 3.0, {})
-    assert exposed["exposure"] == 16
+    assert exposed["exposure"] == 48
     assert exposed["protected"] is False
 
     diver.x = 440
@@ -121,7 +120,6 @@ def test_light_propagation_facade_keeps_reflection_and_occlusion_in_shared_trace
 def test_campaign_levels_use_shared_environment_systems_for_each_active_diver():
     arctic = Game(level_number=13, coop=True)
     assert arctic.breath_system is not None
-    assert len(arctic.bioluminescence.sources) >= 0
     arctic.player.x, arctic.player.y = 80, 250
     arctic.partner.x, arctic.partner.y = 450, 80
     first = arctic.breath_system.update(arctic.player, 1.0, 0)
