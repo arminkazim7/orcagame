@@ -1033,6 +1033,7 @@ class Game:
             player.vx = player.vy = 0.0
             player.grounded = support is not None
             player.invulnerability_seconds = 1.1
+            self.freeze_seconds = max(self.freeze_seconds, 0.6)
         self._set_message(
             f"Player {2 if is_partner else 1} fell into the deep. Lives remaining: {self.lives}."
         )
