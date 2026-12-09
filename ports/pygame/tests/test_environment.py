@@ -69,11 +69,12 @@ def test_pressure_system_uses_authored_safe_dome_and_recovers_exposure():
     )
     diver = Player(x=250, y=200)
 
-    exposed = system.update(diver, 1.0, {})
+    exposed = system.update(diver, 3.0, {})
     assert exposed["exposure"] == 16
     assert exposed["protected"] is False
 
     diver.x = 440
+    diver.y = 80
     protected = system.update(diver, 1.0, {"valve": True})
     assert protected["protected"] is True
     assert protected["dome_id"] == "powered"
