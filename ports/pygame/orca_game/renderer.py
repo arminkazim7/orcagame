@@ -1661,7 +1661,9 @@ class Renderer:
         profile = getattr(game, "profile_name", "")
         subtitle_text = (
             f"BONUS CAMPAIGN — ECHO {game.bonus_stage}"
-            if game.is_bonus else f"{game.world.world_name} — Stage {game.world.number}"
+            if game.is_bonus else f"TIDE TRIAL — {game.tide_trial['tier'].upper()} · {game.tide_trial['title']}"
+            if getattr(game, "is_tide_trial", False)
+            else f"{game.world.world_name} — Stage {game.world.number}"
         )
         subtitle_text += f"   ·   P1 {game.player.character_type.title()}"
         if game.partner is not None:
@@ -1674,7 +1676,7 @@ class Renderer:
             f"Lives {game.lives}   Score {game.score}   Badges {len(game.badges)}/21   "
             f"Objectives {solved}/{total}"
         )
-        if game.world.number == 13:
+        if game.world.number == 13 and hasattr(game.puzzle, "air"):
             status_text += f"   Air {round(game.puzzle.air)}%"
             if game.partner is not None and game.breath_system is not None:
                 status_text += f" / P2 {round(game.breath_system.state_for(1).air)}%"
