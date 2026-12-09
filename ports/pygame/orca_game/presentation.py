@@ -6,6 +6,7 @@ import pygame
 
 from .game import Game
 from .sprite_manifest import SUPPORTED_CHARACTERS
+from .tide_trials import TRIALS, TideTrialRun
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -29,6 +30,7 @@ class Presentation:
         self.world_index = 0
         self.stage_index = 0
         self.echo_mode = False
+        self.trial_index = 0
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
         self.completed_levels: set[int] = set()
@@ -148,6 +150,12 @@ class Presentation:
             self._last_deaths = game.deaths
             self.mode = "recovery"
 
+    def begin_trial(self) -> Game:
+        spec = TRIALS[self.trial_index % len(TRIALS)]
+        game = self.begin(level=spec.level)
+        game.tide_trial = TideTrialRun(spec, game.score)
+        return game
+
     def _start_selected_stage(self) -> Game | None:
         if self.echo_mode:
             if not self.bonus_unlocked:
@@ -200,11 +208,22 @@ class Presentation:
             if self.mode == "title":
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "worlds"
+                elif key == pygame.K_t:
+                    self.mode = "trials"
                 elif key == pygame.K_c:
                     self.mode = "character"
                 elif key == pygame.K_o:
                     self.options_return_mode = "title"
                     self.mode = "options"
+            elif self.mode == "trials":
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.trial_index = (self.trial_index - 1) % len(TRIALS)
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.trial_index = (self.trial_index + 1) % len(TRIALS)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    return self.begin_trial()
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
             elif self.mode == "worlds":
                 if key in (pygame.K_LEFT, pygame.K_a):
                     self.world_index = (self.world_index - 1) % len(WORLDS)
@@ -371,6 +390,13 @@ class Presentation:
             elif y >= 420:
                 self.options_return_mode = "title"
                 self.mode = "options"
+        elif self.mode == "trials":
+            if x < 300:
+                self.trial_index = (self.trial_index - 1) % len(TRIALS)
+            elif x > 660:
+                self.trial_index = (self.trial_index + 1) % len(TRIALS)
+            else:
+                return self.begin_trial()
         elif self.mode == "worlds":
             if y > 390:
                 self.echo_mode = not self.echo_mode
@@ -458,12 +484,21 @@ class Presentation:
             centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
+            centred("T  ·  TIDE TRIALS", 445, small, accent)
             if self.resume_available:
                 centred("R  ·  RESUME LAST RUN", 445, small, accent)
             centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
             if self.save_notice:
                 centred(self.save_notice[:72], 495, small, (255, 190, 130))
             centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
+        elif self.mode == "trials":
+            spec = TRIALS[self.trial_index % len(TRIALS)]
+            centred("TIDE TRIALS", 70, title_font, accent)
+            centred(spec.name.upper(), 185, title_font)
+            centred(f"Campaign stage {spec.level}  ·  Time limit {int(spec.time_limit)} seconds", 255, font, muted)
+            centred(f"Medals by score: bronze {spec.bronze_score}  ·  silver {spec.silver_score}  ·  gold {spec.gold_score}", 315, small)
+            centred("← / →  CHOOSE TRIAL     ENTER  START", 390, small, accent)
+            centred("ESC  ·  BACK TO TITLE", 438, small)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
@@ -543,6 +578,9 @@ class Presentation:
                 stage_name = ("The Convergence — Heart of All Realms" if game.is_convergence else f"Echo {game.bonus_stage}" if game.is_bonus else f"{game.world.world_name} · Stage {game.world.number}")
                 centred(stage_name, 210, font)
                 centred(f"Score  {game.score}     Badges  {len(game.badges)}", 270, font, muted)
+                if getattr(game, "tide_trial", None) is not None:
+                    trial = game.tide_trial
+                    centred(f"TIDE TRIAL: {trial.medal.upper()} MEDAL  ·  {trial.final_score} POINTS  ·  {trial.elapsed:.1f}s", 305, small, accent)
             centred("ENTER  ·  NEXT STAGE / REALM SELECT", 345, font, accent)
             centred("M  ·  MAIN MENU", 405, small)
         if self.options["touch_controls"] and self.mode != "playing":
