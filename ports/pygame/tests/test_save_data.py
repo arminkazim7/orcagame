@@ -286,3 +286,39 @@ def test_tide_trial_best_times_are_validated_and_persisted(tmp_path):
     valid, errors = validate_save(data)
     assert not valid
     assert any("tide_records" in error for error in errors)
+
+
+def test_v4_profile_save_migrates_all_cosmetics_and_tide_records():
+    old = default_save()
+    old["version"] = 4
+    old["profile_title"] = "Wayfinder"
+    old["profile_palette"] = "twilight"
+    old["trail_style"] = "coral"
+    old["victory_effect"] = "bubbles"
+    old["tide_records"] = {
+        "2026-12-09:hard": {"best_time_ms": 42000, "clears": 2}
+    }
+
+    migrated = migrate_save(old)
+
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["profile_title"] == "Wayfinder"
+    assert migrated["profile_palette"] == "twilight"
+    assert migrated["trail_style"] == "coral"
+    assert migrated["victory_effect"] == "bubbles"
+    assert migrated["tide_records"] == old["tide_records"]
+    assert validate_save(migrated) == (True, [])
+
+
+def test_save_validation_rejects_unknown_profile_cosmetics():
+    data = default_save()
+    data["profile_palette"] = "neon"
+    data["trail_style"] = "fire"
+    data["victory_effect"] = "screen-shake"
+
+    valid, errors = validate_save(data)
+
+    assert not valid
+    assert any("profile_palette" in error for error in errors)
+    assert any("trail_style" in error for error in errors)
+    assert any("victory_effect" in error for error in errors)
