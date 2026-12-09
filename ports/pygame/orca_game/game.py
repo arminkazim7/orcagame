@@ -654,10 +654,12 @@ class Game:
             projectile.x += projectile.vx * dt
             projectile.y += projectile.vy * dt
             if projectile.x < 0 or projectile.x > self.world.width:
+                self._emit_audio_event("seedshotRetract")
                 projectile.alive = False
                 continue
 
             if self.is_bonus and self.puzzle.activate_projectile(projectile.x, projectile.y):
+                self._emit_audio_event("seedshotGrow")
                 projectile.alive = False
                 self._set_message(self.puzzle.last_hint)
                 continue
@@ -671,6 +673,7 @@ class Game:
                 None,
             )
             if device:
+                self._emit_audio_event("seedshotGrow")
                 if self.puzzle.activate_seedshot_bud():
                     self._set_message(self.puzzle.last_hint)
                 elif self.puzzle.last_hint:
