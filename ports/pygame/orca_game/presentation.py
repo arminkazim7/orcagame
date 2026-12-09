@@ -419,23 +419,7 @@ class Presentation:
                     self.mode = "options"
                     game.input.release_all()
                     self._touches.clear()
-            elif self.mode == "controls":
-            centred("KEYBOARD CONTROLS", 48, title_font, accent)
-            player = "player1" if self.controls_player == 0 else "player2"
-            centred(f"PLAYER {self.controls_player + 1}  ·  TAB TO SWITCH", 100, font, accent)
-            actions = tuple(DEFAULT_CONTROL_BINDINGS[player])
-            for index, action in enumerate(actions):
-                marker = "▶" if index == self.controls_index else " "
-                value = "PRESS A KEY..." if self.binding_capture and index == self.controls_index else self.control_bindings[player][action].upper()
-                centred(f"{marker} {action.replace(chr(95), chr(32)).title()}: {value}", 145 + index * 30, small)
-            centred("ENTER REMAP  ·  R RESET PLAYER  ·  T TOUCH LAYOUT  ·  ESC BACK", 490, small, accent)
-        elif self.mode == "touch_layout":
-            centred("TOUCH CONTROL LAYOUT", 50, title_font, accent)
-            centred("Choose a control with ← / →, then tap where it should go.", 125, small)
-            centred(f"Selected: {self.touch_action_names[self.touch_layout_index].upper()}", 170, font, accent)
-            centred("Tap the screen to place it. Changes are saved with your profile.", 215, small)
-            centred("ESC  ·  BACK TO KEYBOARD CONTROLS", 270, small)
-        elif self.mode == "pause":
+            elif self.mode == "pause":
                 if key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
                 elif key == pygame.K_m:
@@ -750,6 +734,31 @@ class Presentation:
             centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 38, font, accent)
             centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 510, small)
             centred("K  ·  REMAP KEYBOARD & CALIBRATE TOUCH CONTROLS", 485, small, accent)
+        elif self.mode == "controls":
+            centred("KEYBOARD CONTROLS", 48, title_font, accent)
+            player = "player1" if self.controls_player == 0 else "player2"
+            centred(f"PLAYER {self.controls_player + 1}  ·  TAB TO SWITCH", 100, font, accent)
+            actions = tuple(DEFAULT_CONTROL_BINDINGS[player])
+            for index, action in enumerate(actions):
+                marker = "▶" if index == self.controls_index else " "
+                value = "PRESS A KEY..." if self.binding_capture and index == self.controls_index else self.control_bindings[player][action].upper()
+                centred(f"{marker} {action.replace(chr(95), chr(32)).title()}: {value}", 145 + index * 30, small)
+            centred("ENTER REMAP  ·  R RESET PLAYER  ·  T TOUCH LAYOUT  ·  ESC BACK", 490, small, accent)
+            if self.save_notice:
+                centred(self.save_notice[:72], 525, small, (255, 190, 130))
+        elif self.mode == "touch_layout":
+            centred("TOUCH CONTROL LAYOUT", 50, title_font, accent)
+            centred("Choose a control with ← / →, then tap where it should go.", 125, small)
+            centred(f"Selected: {self.touch_action_names[self.touch_layout_index].upper()}", 170, font, accent)
+            centred("Tap the screen to place this control. Changes are saved with your profile.", 215, small)
+            for name in self.touch_action_names:
+                x = round(self.touch_layout[name][0] * width)
+                y = round(self.touch_layout[name][1] * height)
+                selected = name == self.touch_action_names[self.touch_layout_index]
+                pygame.draw.circle(screen, accent if selected else primary, (x, y), 30, width=3)
+                marker = small.render(name.upper(), True, accent if selected else primary)
+                screen.blit(marker, (x - marker.get_width() // 2, y + 34))
+            centred("ESC  ·  BACK TO KEYBOARD CONTROLS", height - 38, small)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
             centred("ENTER / P  ·  RESUME", 250, font)
