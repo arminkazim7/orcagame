@@ -95,22 +95,22 @@ This remains an incremental port, not a feature-complete replacement.
 
 ## What is not ported or not yet accepted
 
-- **Bonus progression and final encounter:** Echo 1–7 have direct Pygame stage selection, authored puzzle/device routes and empowered guardian rule engines. Completing all seven in one presentation session unlocks the playable Primordial Convergence finale; persistent bonus progression/save integration remains outstanding.
-- Complete Level 1–21 end-to-end playthroughs and source-parity acceptance. Level data/runtime modules and regression tests exist, but that is not equivalent to verified gameplay acceptance.
-- Source-parity tuning of the 15 regular enemy AI implementations and the seven campaign guardian attack/phase/vulnerability implementations.
-- Level 2's optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
-- Full continuous physics for magnetic/pushable objects and drifting floes; collision-aware pressure-core physics.
-- Completion of the Level 15 thermal-control/boss-station model and a functional powered-dome route for Level 18 (subject to the missing source puzzle data).
-- Full acoustic-memory audio/replay behavior, Norn shade save/load and co-op ownership, and Level 21's dawn/dusk duet.
-- General-purpose bioluminescence/light, pressure/breath survival and environmental systems across all source contexts; the current port implements only the level-specific slices listed above. Tide Trials are not integrated.
-- Local two-player co-op.
-- Complete score, unlock/progression, world-atlas and campaign-completion systems.
-- Validated save/load and migration of the existing JavaScript save format.
-- Save-backed profiles, persistent unlock progression and platform-specific screen-reader narration remain future presentation work.
-- Full synthesized music, adaptive level motifs and sound-effect system.
-- Full source-vs-Python behavior/tuning review and acceptance of desktop and browser builds.
+The following are genuine feature gaps or acceptance tasks; implemented systems are intentionally not repeated here.
 
-The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until they are run and their results are documented.
+- **Level and campaign acceptance:** complete end-to-end playthroughs of Levels 1–21 and source-parity review across the full campaign.
+- **Enemy and guardian parity:** tune and verify all 15 regular enemy AI implementations and all seven campaign guardian attack, phase and vulnerability behaviours against the JavaScript reference.
+- **Level 2 optional content:** whistle-resonance crystal, glowfish-school cooperation, creature plate/cache and harmony duet/cache.
+- **Advanced physics:** continuous rigid-body and magnetic-field behaviour for movable objects and drifting floes, plus collision-aware pressure-core physics. Several current object interactions use authored stop positions or bounded movement.
+- **Level 15 / Level 18 gaps:** complete the thermal-control and boss-station safe-state model in Level 15. Level 18's powered-dome route is blocked by missing source puzzle-device states; the port currently reflects that source-data limitation.
+- **Optional memory and duet mechanics:** synthesized audio/pulse attribution for Level 7 acoustic memory; persistent/co-op Norn's Shade recordings for Level 19; and Level 21's dawn/dusk duet-specific rune ownership and timing.
+- **Broader environmental systems:** generalized bioluminescence/light, pressure/breath survival and environmental simulations beyond the currently authored level-specific implementations. Tide Trials are not integrated.
+- **Co-op parity:** online multiplayer, touch input for Player 2, and complete Player 2 enemy/boss targeting and special-mechanic parity are not implemented.
+- **Presentation and accessibility:** full character palette variants, deeper profile customization, character-specific victory effects, screen-reader narration, complete input remapping and device-specific touch-layout calibration.
+- **Audio:** synthesized music, adaptive level motifs and the complete sound-effect system.
+- **Save portability:** migration of the JavaScript save format, browser local-storage persistence and in-game manual import/export. Desktop JSON progression saves and partial mid-level resume snapshots are implemented; enemy/boss AI and transient runtime objects restart on resume.
+- **Verification:** run and record the full pytest suite, end-to-end desktop playthroughs, actual desktop rendering/SVG rasterization, and Pygbag packaging/browser execution. These acceptance gates remain pending until verified.
+
+The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
 ## Porting guide
 
