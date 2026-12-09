@@ -56,12 +56,12 @@ Puzzle runtimes gate damage through their authored sonar/weak-point windows. Bos
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module drives Echo 1–7 objects and the Level 5 iron relic with swimmer push, attract/repel fields, solid blocking, bounds and cradle-stop detection. Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement. |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 3 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; no online multiplayer |
+| 3 | Local co-op | Partial: shared lives/puzzles, regular-enemy and campaign-guardian targeting/hits, and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; no online multiplayer |
 | 4 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
 | 5 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
 | 6 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
 | 7 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| 8 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21 and Echo 1–7, source-parity review, full pytest run, desktop and Pygbag runs |
+| 8 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21 and Echo 1–7, remaining source-parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
