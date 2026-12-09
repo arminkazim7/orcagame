@@ -215,7 +215,7 @@ Reconnect the western root weight with its cradle, then open the World Tree curr
 
 Activate the first and second fjord runes in order, then use **Q** near the third rune to reveal it before interacting. Restore all three runes, set the sanctum gravity anchor to **attract (+)** and open the World Root current. The root is pulled continuously into its cradle. Once it is seated, rotate the Ragnarok wheel twice to orientation 2; its beam lights the sanctum prism. Use **Q** near the hidden aurora receiver to reveal it, then interact to awaken the aurora seal. Enter the final arena and use **Q** near the Frost Jötunn rune station to expose its heart for a short attack window. The station has a recharge period between exposures.
 
-To open the optional sanctum duet cache, Player 1 must remain on the dawn rune at **(3750, 330)** while Player 2 simultaneously holds the dusk rune at **(4000, 330)**. The two roles are player-indexed, not interchangeable; leaving either plate breaks the harmony. A nearby solo release switch remains as an accessibility/fallback route.
+To open the optional sanctum duet cache in co-op, Player 1 must remain on the dawn rune at **(3750, 330)** while Player 2 simultaneously holds the dusk rune at **(4000, 330)**. The two roles are player-indexed, not interchangeable; leaving either plate releases the cache output. When fewer than two player slots are active, the nearby solo release switch is the fallback. Its activation is saved, but live dawn/dusk occupancy is recalculated after resume or a player-slot change. The cache is optional and never gates campaign completion.
 
 ### Echo bonus stages
 
