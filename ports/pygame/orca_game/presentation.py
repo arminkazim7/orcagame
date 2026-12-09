@@ -521,13 +521,13 @@ class Presentation:
             centred("ENTER  ·  WORLD & STAGE SELECT", 295, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 345, font)
             centred("T  ·  TIDE TRIALS", 395, font, accent)
-            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 445, small)
+            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 440, small)
             if self.resume_available:
-                centred("R  ·  RESUME LAST RUN", 445, small, accent)
-            centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
+                centred("R  ·  RESUME LAST RUN", 462, small, accent)
+            centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 485, small, muted)
             if self.save_notice:
-                centred(self.save_notice[:72], 495, small, (255, 190, 130))
-            centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
+                centred(self.save_notice[:72], 508, small, (255, 190, 130))
+            centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 532, small, muted)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
