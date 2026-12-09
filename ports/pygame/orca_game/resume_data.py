@@ -153,7 +153,9 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         # Validate against a fresh system for the exact saved stage/difficulty;
         # constructors are deterministic and validation does not touch the live game.
         from .world import create_campaign_level
-        walker_probe = WalkerSystem(create_campaign_level(level), difficulty=data["difficulty"])
+        walker_probe = WalkerSystem.__new__(WalkerSystem)
+        walker_probe.level = create_campaign_level(level)
+        walker_probe.difficulty = data["difficulty"]
         boss_probe = BossSystem()
         if not walker_probe.validate_resume_state(encounters["walkers"]):
             return False, "Invalid regular-enemy resume state."
