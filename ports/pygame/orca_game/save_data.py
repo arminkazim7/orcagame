@@ -106,9 +106,9 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
     if (not isinstance(bindings, dict) or set(bindings) != {"player1", "player2"}
             or any(not isinstance(bindings.get(player), dict) or set(bindings[player]) != actions
                    or any(not isinstance(key, str) or not key or len(key) > 24 for key in bindings[player].values())
-                   or len(set(bindings[player].values())) != len(actions) for player in ("player1", "player2"))):
+                   or len({key.lower() for key in bindings[player].values()}) != len(actions) for player in ("player1", "player2"))):
         errors.append("control_bindings must map every action to a unique key for both players.")
-    elif set(bindings["player1"].values()) & set(bindings["player2"].values()):
+    elif {key.lower() for key in bindings["player1"].values()} & {key.lower() for key in bindings["player2"].values()}:
         errors.append("Player 1 and Player 2 keyboard bindings must not overlap.")
     touch = data.get("touch_layout")
     if (not isinstance(touch, dict) or set(touch) != set(DEFAULT_TOUCH_LAYOUT)
