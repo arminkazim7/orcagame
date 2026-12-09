@@ -63,6 +63,7 @@ class SwimPhysics:
         """Advance the player by at most 1/30 second and resolve collisions."""
         dt = min(max(float(delta_time), 0.0), MAX_PHYSICS_STEP)
         surfaces = tuple(platforms)
+        previous_x, previous_y = player.x, player.y
 
         left = controls.is_down("left")
         right = controls.is_down("right")
@@ -121,12 +122,83 @@ class SwimPhysics:
                 player.x + player.width > surface.x
                 and player.x < surface.x + _platform_width(surface)
                 and abs(feet - surface.y) <= 0.5
+                and abs(surface.angle) <= 1e-8
                 for surface in surfaces
             )
+        player.grounded = (
+            player.grounded
+            or self._resolve_rotated_one_way(player, surfaces, previous_x, previous_y)
+        )
 
         player.animation_state = (
             "swim" if abs(player.vx) > 12 or abs(player.vy) > 12 else "idle"
         )
+
+    @staticmethod
+    def _resolve_rotated_one_way(
+        player: Player,
+        platforms: tuple[Platform, ...],
+        previous_x: float,
+        previous_y: float,
+    ) -> bool:
+        """Resolve landing and support on rotated one-way platform top edges."""
+        grounded = False
+        current_corners = (
+            (player.x, player.y),
+            (player.x + player.width, player.y),
+            (player.x + player.width, player.y + player.height),
+            (player.x, player.y + player.height),
+        )
+        previous_corners = (
+            (previous_x, previous_y),
+            (previous_x + player.width, previous_y),
+            (previous_x + player.width, previous_y + player.height),
+            (previous_x, previous_y + player.height),
+        )
+
+        for surface in platforms:
+            if not surface.one_way or abs(surface.angle) <= 1e-8:
+                continue
+
+            cosine, sine = math.cos(surface.angle), math.sin(surface.angle)
+            tangent = (cosine, sine)
+            normal = (sine, -cosine)
+            anchor = (surface.x + surface.width / 2, surface.y)
+
+            def projections(
+                corners: tuple[tuple[float, float], ...],
+            ) -> tuple[float, float, float]:
+                along = [
+                    (px - anchor[0]) * tangent[0] + (py - anchor[1]) * tangent[1]
+                    for px, py in corners
+                ]
+                above = [
+                    (px - anchor[0]) * normal[0] + (py - anchor[1]) * normal[1]
+                    for px, py in corners
+                ]
+                return min(above), min(along), max(along)
+
+            previous_support, _, _ = projections(previous_corners)
+            current_support, along_min, along_max = projections(current_corners)
+            if along_max < -surface.width / 2 or along_min > surface.width / 2:
+                continue
+
+            normal_velocity = player.vx * normal[0] + player.vy * normal[1]
+            # A one-way floe catches a diver only when approaching its top
+            # face (or resting on it); swimming upward from below remains free.
+            if previous_support < -2.0 or current_support > 0.75 or normal_velocity > 1e-6:
+                continue
+
+            penetration = max(0.0, -current_support)
+            if penetration:
+                player.x += normal[0] * penetration
+                player.y += normal[1] * penetration
+            if normal_velocity < 0.0:
+                player.vx -= normal_velocity * normal[0]
+                player.vy -= normal_velocity * normal[1]
+            grounded = True
+
+        return grounded
 
     @staticmethod
     def _resolve_horizontal(
@@ -166,6 +238,8 @@ class SwimPhysics:
         previous_bottom: float,
     ) -> None:
         for surface in platforms:
+            if surface.one_way and abs(surface.angle) > 1e-8:
+                continue
             if (
                 player.x + player.width <= surface.x
                 or player.x >= surface.x + _platform_width(surface)

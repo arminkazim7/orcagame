@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 
@@ -15,10 +16,15 @@ class Platform:
     height: float
     one_way: bool = False
     id: str = ""
+    # Radians, positive clockwise in screen coordinates. For a one-way
+    # platform this rotates the top collision edge about its centre.
+    angle: float = 0.0
 
     def __post_init__(self) -> None:
         if self.width <= 0 or self.height <= 0:
             raise ValueError("Platform width and height must be positive")
+        if not math.isfinite(self.angle):
+            raise ValueError("Platform angle must be finite")
 
 
 @dataclass(slots=True)

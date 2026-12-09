@@ -301,27 +301,22 @@ class Game:
         if self.world.number == 11:
             self.puzzle.update_entities_current(dt)
         if self.world.number == 14:
-            old_floe_positions = {floe.id: self.puzzle.floe_position(floe.id) for floe in FLOES}
+            old_floe_transforms = {
+                floe.id: self.puzzle.floe_transform(floe.id) for floe in FLOES
+            }
             riders = [self.player] + ([self.partner] if self.partner is not None else [])
-            riding: dict[int, tuple[str, float, float]] = {}
+            riding: dict[int, tuple[str, tuple[float, float, float]]] = {}
             for actor in riders:
                 for floe in FLOES:
-                    old_x, old_y = old_floe_positions[floe.id]
-                    top = old_y + floe.height / 2
-                    if (actor.grounded and actor.y + actor.height <= top + 2.0
-                            and actor.y + actor.height >= top - 4.0
-                            and actor.x + actor.width > old_x - floe.width / 2
-                            and actor.x < old_x + floe.width / 2):
-                        riding[id(actor)] = (floe.id, old_x, old_y)
+                    if self.puzzle.player_is_riding_floe(actor, floe.id):
+                        riding[id(actor)] = (floe.id, old_floe_transforms[floe.id])
                         break
             self.puzzle.update_floes(dt, tuple(riders))
             for actor in riders:
                 ride = riding.get(id(actor))
                 if ride is not None:
-                    floe_id, old_x, old_y = ride
-                    new_x, new_y = self.puzzle.floe_position(floe_id)
-                    actor.x += new_x - old_x
-                    actor.y += new_y - old_y
+                    floe_id, old_transform = ride
+                    self.puzzle.carry_player_with_floe(actor, floe_id, old_transform)
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 
@@ -448,8 +443,18 @@ class Game:
                 old_platform = self._ice_floe_platforms[floe.id]
                 if old_platform in self.active_platforms:
                     self.active_platforms.remove(old_platform)
-                x, y = self.puzzle.floe_position(floe.id)
-                platform = Platform(x - floe.width / 2, y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id)
+                x, y, angle = self.puzzle.floe_transform(floe.id)
+                surface_x = x - math.sin(angle) * floe.height / 2
+                surface_y = y + math.cos(angle) * floe.height / 2
+                platform = Platform(
+                    surface_x - floe.width / 2,
+                    surface_y,
+                    floe.width,
+                    16,
+                    True,
+                    "platform-" + floe.id,
+                    angle=angle,
+                )
                 self._ice_floe_platforms[floe.id] = platform
                 self.active_platforms.append(platform)
             return
