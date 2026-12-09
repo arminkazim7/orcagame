@@ -155,3 +155,15 @@ def test_player_two_receives_hadal_currents_pressure_burst_and_thermal_exposure(
     player_one.x, player_one.y = 100, 100
     puzzle.update(0.05, player_one, player_two)
     assert player_two.vx > 0
+
+
+
+def test_game_runtime_passes_both_divers_to_hadal_special_mechanics():
+    game = Game(level_number=17, coop=True)
+    game.player.x, game.player.y = 100.0, 100.0
+    game.partner.x, game.partner.y = 2500.0, 300.0
+    game.update(1 / 60)
+
+    assert game.partner.vx > 0
+    assert game.puzzle.partner_thermal_exposure["smoker-hot-plume"] > 0
+    assert game.puzzle.thermal_exposure["smoker-hot-plume"] == 0
