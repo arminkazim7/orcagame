@@ -193,6 +193,9 @@ class Game:
         """Start or stop the Level 19 Norn shade trace."""
         if self.shade is None:
             return False
+        if self.partner is not None:
+            self._set_message("Norn's Shade is a solo mechanic. Disable local co-op to record a trace.")
+            return False
         if self.shade.is_recording:
             recorded = self.shade.stop_recording()
             self._set_message("Norn's Shade trace saved. Press T to replay." if recorded else "Trace too short — record a longer route.")
@@ -205,6 +208,9 @@ class Game:
     def play_shade(self) -> bool:
         """Replay the latest bounded Norn shade trace."""
         if self.shade is None:
+            return False
+        if self.partner is not None:
+            self._set_message("Norn's Shade is a solo mechanic. Disable local co-op to replay a trace.")
             return False
         started = self.shade.start_playback()
         self._set_message("Norn's Shade is replaying." if started else "Record and stop a route before replaying Norn's Shade.")
