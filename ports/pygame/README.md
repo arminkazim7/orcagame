@@ -135,7 +135,7 @@ Player 2 uses a separate character sprite and independent movement, shooting coo
 Install from this directory:
 
 ~~~powershell
-py -m pip install -e ".[test,web,accessibility]"
+py -m pip install -e ".[test,web]"
 ~~~
 
 Node.js and npm are not required for the Python test suite.
