@@ -10,7 +10,7 @@ import math
 
 from .models import Player
 from .puzzle import PuzzleDevice
-from .light_beams import trace_light_network
+from .environment import LightPropagationSystem
 
 
 LEVEL_NINETEEN_REQUIRED = (
@@ -323,6 +323,7 @@ class LevelNineteenPuzzle:
         self.last_interaction_id: str | None = None
         self.beam_segments: list[dict[str, object]] = []
         self.light_obstacles: tuple[object, ...] | list[object] = ()
+        self.light_tracer = LightPropagationSystem(LEVEL_NINETEEN_LIGHT_NETWORK)
         self.update(0.0)
 
     @property
@@ -521,9 +522,7 @@ class LevelNineteenPuzzle:
 
     def _refresh_light_network(self) -> None:
         """Trace the lantern through the live mirror and platform geometry."""
-        result = trace_light_network(
-            LEVEL_NINETEEN_LIGHT_NETWORK, self.states, self.light_obstacles
-        )
+        result = self.light_tracer.update(self.states, self.light_obstacles)
         self.beam_segments = result["segments"]
         self.states["fjord-prism"] = any(
             receiver["id"] == "fjord-prism" and receiver["active"]
