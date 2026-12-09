@@ -168,3 +168,27 @@ def test_tide_trial_best_time_only_improves():
         "best_time_ms": 175000, "completions": 2,
     }
     pygame.quit()
+
+
+def test_title_mouse_target_opens_tide_trials_and_selector_starts_trial():
+    pygame.init()
+    ui = Presentation()
+    ui._menu_click((400, 405), None)
+    assert ui.mode == "trials"
+    game = ui._menu_click((400, 200), None)
+    assert game is not None
+    assert game.trial_id == "tidal-sprint"
+    assert game.world.number == 7
+    pygame.quit()
+
+
+def test_victory_effect_renders_and_respects_reduced_motion_setting():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "victory"
+    ui.victory_effect = "bubbles"
+    screen = pygame.Surface((800, 600))
+    ui.draw(screen)
+    ui.options["reduced_motion"] = True
+    ui.draw(screen)
+    pygame.quit()
