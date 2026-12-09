@@ -302,3 +302,16 @@ def test_bubble_mine_fixed_direction_does_not_consume_source_rng_roll():
     assert mine.elapsed == pytest.approx(0.1 * math.tau)
     assert mine.burstCooldown == pytest.approx(1.7)
     assert next(system.rng.values) == pytest.approx(0.3)
+
+@pytest.mark.parametrize("enemy_type", ["undertowEel", "bubbleMine", "frostWisp"])
+def test_aerial_movers_with_grounded_source_spawn_height_stay_near_platform(enemy_type):
+    level = replace(create_campaign_level(1), enemy_spawn_points=[])
+    system = WalkerSystem(level, rng=FixedRandom())
+    system.enemies.clear()
+    system._choose_type = lambda _roll: enemy_type
+
+    system._spawn_level_walkers()
+
+    assert system.enemies
+    assert all(enemy.type == enemy_type for enemy in system.enemies)
+    assert system.enemies[0].y == pytest.approx(level.platforms[0].y - 28)
