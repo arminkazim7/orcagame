@@ -438,6 +438,8 @@ class Game:
                 self.partner.invulnerability_seconds = 1.0
                 self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
+            if hasattr(self.puzzle, "update_environment_state"):
+                self.puzzle.update_environment_state(dt)
             active_divers = (self.player, self.partner) if self.partner is not None else (self.player,)
             for diver in active_divers:
                 environmental_damage = self.puzzle.update_environment(diver, dt)
