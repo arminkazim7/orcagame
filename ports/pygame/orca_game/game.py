@@ -410,7 +410,7 @@ class Game:
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")
         if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
-            self.puzzle.sonar(self.player)
+            self.puzzle.sonar(self.player, player_index=0)
             hint = self.puzzle.last_hint
             if getattr(self, "accessibility", {}).get("sonar_hints", True):
                 self._set_message(hint)
@@ -507,7 +507,7 @@ class Game:
             return
         held = self.partner_input.is_down("sonar")
         if held and not self.partner_sonar_was_held and hasattr(self.puzzle, "sonar"):
-            self.puzzle.sonar(self.partner)
+            self.puzzle.sonar(self.partner, player_index=1)
             hint = self.puzzle.last_hint
             self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Partner sonar pulse emitted.")
         self.partner_sonar_was_held = held
