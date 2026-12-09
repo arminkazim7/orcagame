@@ -4,7 +4,7 @@ This is a separate Python implementation of Orca Adventure. The original JavaScr
 
 ## Current migration slice
 
-The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–3 now have playable Pygame runtime slices; Echo 4–7 and Convergence remain unintegrated. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N** or **M** from the Pygame app to launch Echo 1, 2 or 3 respectively.
+The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–7 have playable Pygame runtime slices; the Primordial Convergence finale is now integrated as the eighth bonus-campaign stage. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N**, **M**, **G**, **H**, **J** or **K** from the Pygame app to launch Echo 1–7 respectively.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -44,7 +44,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Each Echo stage can be completed by restoring its puzzle, defeating its empowered guardian and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
 - These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
 
-**Still not integrated:** Echo 4–7 puzzle/runtime interactions and empowered guardian encounters, the Primordial Convergence arena and cycle, bonus-campaign unlock/progression/save state, and generalized bonus light/magnetic/phase systems. Their SVG artwork and standalone Python rules are data/assets, not evidence that these stages are playable. Desktop/browser playthrough and full test-suite results still need to be recorded.
+**Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters in a presentation session unlocks the Convergence finale in the stage selector. This unlock record is currently session-only; persistent save/load and cross-session progression remain outstanding. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
 
 ### Original artwork
 
@@ -61,8 +61,8 @@ This remains an incremental port, not a feature-complete replacement.
 - Authored campaign geometry, decorations, enemy spawns, pickups and world themes for regular campaign levels 1–21 across seven worlds.
 - All 15 regular enemy IDs have initial Python movement/attack implementations. Their timing, targeting and edge cases still need source-parity tuning.
 - All seven regular campaign guardians are registered in the Pygame boss system: Coral Warden (level 3), Ruin Colossus (6), Abyss Emperor (9), Kelp Guardian (12), Ice Leviathan (15), Hadal Sovereign (18) and Frost Jötunn (21). The shared runtime currently uses five broad attack families; exact per-boss source behavior and full encounter parity have not been accepted.
-- Echo 1–7 bonus stages are selectable separately from campaign levels. Each uses its authored puzzle data and empowered guardian rule engine, with Echo-specific boss telegraphs, vulnerability states and HUD cues. Echo stages use direct shortcuts rather than a persistent unlock progression.
-- Original classic character art for Orca, Raccoon, Octopus and Fox; original SVG sheets for all 15 regular enemies and all seven campaign guardians are packaged. The seven empowered Echo guardian sheets are used by Echo 1–7; the Primordial Convergence sheet is packaged but its finale is not yet playable.
+- Echo 1–7 bonus stages are selectable separately from campaign levels. Each uses its authored puzzle data and empowered guardian rule engine, with Echo-specific boss telegraphs, vulnerability states and HUD cues. All seven can be replayed via development shortcuts; completing all seven during the current presentation session unlocks the Convergence finale in the stage selector.
+- Original classic character art for Orca, Raccoon, Octopus and Fox; original SVG sheets for all 15 regular enemies and all seven campaign guardians are packaged. The seven empowered Echo guardian sheets are used by Echo 1–7, and the Primordial Convergence sheet is used by the integrated finale.
 - Levels 1–3 include their authored core puzzle routes, combat, collectibles, power-ups, lives, hazards, checkpoints and exits. Level 2's optional whistle/glowfish/harmony side content is not complete.
 - Level 4 includes three reflected lantern-beam routes, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions; the exposed statue-eye beam damages the player.
 - Level 5 includes reservoir and west-current sluices, magnetic polarity, a gated iron relic/cradle, east waterwheel sluice, archive weight/pressure cradle and current regions.
@@ -95,7 +95,7 @@ This remains an incremental port, not a feature-complete replacement.
 
 ## What is not ported or not yet accepted
 
-- **Bonus progression and final encounter:** Echo 1–7 now have direct Pygame stage selection and their authored puzzle/device routes plus empowered guardian rule engines. There is not yet a campaign unlock chain, persistent bonus progression/save integration, or a playable Primordial Convergence finale. Packaged Convergence artwork and standalone rules are not a playable encounter.
+- **Bonus progression and final encounter:** Echo 1–7 have direct Pygame stage selection, authored puzzle/device routes and empowered guardian rule engines. Completing all seven in one presentation session unlocks the playable Primordial Convergence finale; persistent bonus progression/save integration remains outstanding.
 - Complete Level 1–21 end-to-end playthroughs and source-parity acceptance. Level data/runtime modules and regression tests exist, but that is not equivalent to verified gameplay acceptance.
 - Source-parity tuning of the 15 regular enemy AI implementations and the seven campaign guardian attack/phase/vulnerability implementations.
 - Level 2's optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
@@ -118,7 +118,7 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 ### Menus, profiles and accessibility
 
-The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the seven Echo bonus encounters. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
+The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the Echo bonus campaign. The Echo stage selector includes a Convergence finale slot that unlocks after all seven Echo guardians are defeated in the current session. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
 
 The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance and optional local co-op, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
 
@@ -244,7 +244,7 @@ Reconnect the western root weight with its cradle, then open the World Tree curr
 
 Activate the first and second fjord runes in order, then use **Q** near the third rune to reveal it before interacting. Restore all three runes, set the sanctum gravity anchor to **attract (+)** and open the World Root current. The root is pulled continuously into its cradle. Once it is seated, rotate the Ragnarok wheel twice to orientation 2; its beam lights the sanctum prism. Use **Q** near the hidden aurora receiver to reveal it, then interact to awaken the aurora seal. Enter the final arena and use **Q** near the Frost Jötunn rune station to expose its heart for a short attack window. The station has a recharge period between exposures.
 
-The optional solo sanctum release opens the local cache. The Pygame port currently models this solo interaction; the source game's two-player dawn/dusk duet is not available until local co-op is ported.
+The optional solo sanctum release opens the local cache. The source game's dawn/dusk two-player duet remains deferred; local keyboard co-op is integrated, but the duet-specific rune ownership and timing are not yet reproduced.
 
 ### Echo bonus stages
 
@@ -258,7 +258,7 @@ The seven Echo stages are separate bonus encounters. Use **B**, **N**, **M**, **
 - **Echo 6 — Pressure Cycle:** open both pressure valves, ride the timed surge to seat the core, tune the gravity anchor, set the relief wheel and release the seal. The Pressure Sovereign's armour opens after its dash-and-mine sequence.
 - **Echo 7 — Ragnarok Seal:** restore the three runes in order (sonar reveals the final rune), open the root current, seat the root anchor, align the mirror, charge the prism and reveal the aurora seal. The empowered Jötunn shows a rune sequence; strike the runes in order to expose its heart.
 
-The Pygame implementation uses authored stop positions for movable objects and simplified current/light routing; it does not yet reproduce every continuous magnetic, optical or environmental simulation from the JavaScript reference. Echo selection is not yet tied to campaign unlocks or save data, and the Primordial Convergence finale remains outstanding.
+The Pygame implementation uses authored stop positions for movable objects and simplified current/light routing; it does not yet reproduce every continuous magnetic, optical or environmental simulation from the JavaScript reference. The Convergence unlock is session-only and is not yet stored in campaign save data.
 \n## Run tests
 
 From this directory:

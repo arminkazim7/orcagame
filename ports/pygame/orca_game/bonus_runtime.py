@@ -1,4 +1,4 @@
-"""Runtime adapters for the first three playable Echo bonus stages.
+"""Runtime adapters for the seven Echo stages and the Convergence finale.
 
 The adapter deliberately keeps the original bonus rule engine as the source of
 truth while translating its plain-data world and projectile APIs to Pygame.
@@ -16,7 +16,7 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 if (_REPOSITORY_ROOT / "orca_bonus").is_dir() and str(_REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPOSITORY_ROOT))
 
-from orca_bonus import create_bonus_level
+from orca_bonus import create_bonus_level, create_final_level
 from orca_bonus.bosses import BossApi, bonus_hud, create_boss, update_boss
 
 from .models import Platform, Player, Projectile
@@ -53,7 +53,7 @@ def _colour(value: str) -> tuple[int, int, int]:
 
 def create_echo_world(index: int = 1) -> CampaignLevel:
     """Convert any Echo level-builder output to the Pygame world's typed records."""
-    raw = create_bonus_level(index)
+    raw = create_final_level() if index == 8 else create_bonus_level(index)
     world = raw["world"]
     platforms = tuple(
         Platform(float(p["x"]), float(p["y"]), float(p["w"]), float(p["h"]),
@@ -99,7 +99,7 @@ class EchoPuzzle:
 
     def __init__(self, index: int) -> None:
         self.index = index
-        self.level = create_bonus_level(index)
+        self.level = create_final_level() if index == 8 else create_bonus_level(index)
         raw = self.level["puzzle"]
         self.definition = raw
         self.devices = [
@@ -212,6 +212,9 @@ class EchoPuzzle:
         if not self._requirements_met(definition):
             self.last_hint = definition.get("blockedHint", "Another part of the chorus must be restored first.")
             return self.last_hint
+        if definition.get("external"):
+            self.last_hint = "Align the light route, then charge this prism with a seedshot."
+            return self.last_hint
         if device.id in self.sequence:
             expected = self.sequence[self.sequence_index] if self.sequence_index < len(self.sequence) else None
             if device.id != expected and not self.states[device.id]:
@@ -286,7 +289,7 @@ class EchoEncounter:
         x, y, w, h = arena
         self.stage = stage
         self.arena = {"x": x, "y": y, "w": w, "h": h}
-        raw = create_bonus_level(stage)
+        raw = create_final_level() if stage == 8 else create_bonus_level(stage)
         self.boss = create_boss(str(raw["boss"]["id"]), self.arena, difficulty)
         self.projectiles: list[BonusProjectile] = []
 

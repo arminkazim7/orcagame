@@ -47,10 +47,11 @@ class Game:
 
     def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False) -> None:
         self.is_bonus = bonus_stage is not None
+        self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
         if self.is_bonus:
-            if bonus_stage not in (1, 2, 3, 4, 5, 6, 7):
-                raise NotImplementedError("Pygame currently enables Echo stages 1–7")
+            if bonus_stage not in (1, 2, 3, 4, 5, 6, 7, 8):
+                raise NotImplementedError("Pygame supports Echo stages 1–7 and the Convergence finale")
             self.world = create_echo_world(bonus_stage)
             level_number = self.world.number
         else:
@@ -784,7 +785,12 @@ class Game:
             return
         self.level_complete = True
         if self.is_bonus:
-            self._set_message("Echo 1 complete — the Tidal Chorus has been restored.", 60.0)
+            completion = (
+                "The Primordial Convergence is defeated — all seven realms are harmonized."
+                if self.is_convergence
+                else f"Echo {self.bonus_stage} complete — its empowered guardian has fallen."
+            )
+            self._set_message(completion, 60.0)
         else:
             self._set_message(f"{self.world.world_name} — Dive {self.world.number} complete.", 60.0)
 
