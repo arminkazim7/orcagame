@@ -9,6 +9,7 @@ from .sprite_manifest import SUPPORTED_CHARACTERS
 from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
 from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
+from .world_map import draw_world_map, hit_test_world_map, unlocked_campaign_levels
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -33,6 +34,7 @@ class Presentation:
         self.mode = "title"
         self.world_index = 0
         self.stage_index = 0
+        self.selected_level = 1
         self.echo_mode = False
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
@@ -318,11 +320,21 @@ class Presentation:
                 elif key in (pygame.K_RIGHT, pygame.K_DOWN):
                     self.touch_layout_index = (self.touch_layout_index + 1) % len(self.touch_action_names)
                 return None
-            if self.mode == "title":
+            if self.mode == "atlas":
+                unlocked = unlocked_campaign_levels(self.completed_levels)
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.selected_level = unlocked[(unlocked.index(self.selected_level) - 1) % len(unlocked)] if self.selected_level in unlocked else unlocked[-1]
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.selected_level = unlocked[(unlocked.index(self.selected_level) + 1) % len(unlocked)] if self.selected_level in unlocked else unlocked[0]
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    return self.begin(level=self.selected_level)
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
+            elif self.mode == "title":
                 if key == pygame.K_t:
                     self.mode = "tides"
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
-                    self.mode = "worlds"
+                    self.mode = "atlas"
                 elif key == pygame.K_c:
                     self.mode = "character"
                 elif key == pygame.K_o:
@@ -539,7 +551,7 @@ class Presentation:
             self._set_touch_position(pos)
         elif self.mode == "title":
             if 280 <= y < 355:
-                self.mode = "worlds"
+                self.mode = "atlas"
             elif 355 <= y < 420:
                 self.mode = "character"
             elif y >= 440:
@@ -547,6 +559,13 @@ class Presentation:
             elif y >= 420:
                 self.options_return_mode = "title"
                 self.mode = "options"
+        elif self.mode == "atlas":
+            selected = hit_test_world_map(pos, (x, y), pygame.display.get_window_size(), self.completed_levels)
+            if selected is not None:
+                self.selected_level = selected
+                return self.begin(level=selected)
+            if y > pygame.display.get_window_size()[1] - 58:
+                self.mode = "title"
         elif self.mode == "worlds":
             if y > 390:
                 self.echo_mode = not self.echo_mode
@@ -619,7 +638,9 @@ class Presentation:
     def narration_text(self, game: Game | None = None) -> str:
         """Describe the current screen and selection for spoken UI feedback."""
         if self.mode == "title":
-            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to choose a world, C for character, O for accessibility options, K from options to configure controls, or T for daily trials."
+            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map. Use left and right arrows to select an unlocked level, then Enter to dive. Escape returns to the title."
+        if self.mode == "atlas":
+            return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Click an unlocked marker or use left and right arrows, then Enter to dive."
         if self.mode == "worlds":
             name = "Echo bonus realms" if self.echo_mode else WORLDS[self.world_index][0]
             return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
@@ -680,7 +701,7 @@ class Presentation:
             centred("ORCA ADVENTURE", 92, title_font, accent)
             centred("A journey through seven ocean realms", 170, font)
             centred(f"Profile: {self.profile_name}  ·  {self.profile_title}", 245, small, muted)
-            centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
+            centred("ENTER  ·  EXPEDITION WORLD MAP", 315, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
             centred("T  ·  DAILY TIDE TRIALS", 450, small, accent)
@@ -690,6 +711,8 @@ class Presentation:
             if self.save_notice:
                 centred(self.save_notice[:72], 495, small, (255, 190, 130))
             centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
+        elif self.mode == "atlas":
+            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"])
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
