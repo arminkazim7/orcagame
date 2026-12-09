@@ -156,3 +156,13 @@ def test_level_two_duet_rejects_two_calls_from_the_same_player():
     puzzle.update(1 / 60, game.player, game.partner)
 
     assert not puzzle.states["garden-harmony-cache"]
+
+def test_level_two_keyboard_bindings_allow_player_two_to_complete_harmony_duet():
+    game = Game(level_number=2, coop=True)
+    game.input.press_key("v")
+    game._try_calls()
+    game.partner_input.press_key("1")
+    game._try_calls(game.partner, game.partner_input, actor_index=1)
+    game.puzzle.update(1 / 60, game.player, game.partner)
+
+    assert game.puzzle.states["garden-harmony-cache"]
