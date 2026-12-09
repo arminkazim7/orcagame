@@ -1703,6 +1703,9 @@ class Renderer:
                 status_text += f" / P2 {round(game.pressure_depth_partner.exposure)}%"
         if game.shade is not None:
             status_text += f"   Shade {game.shade.mode.upper()}"
+        if getattr(game, "trial_id", None):
+            target = float(getattr(game, "trial_target_seconds", 0.0) or 0.0)
+            status_text += f"   TRIAL {game.elapsed_seconds:.1f}/{target:.0f}s"
         status = small.render(status_text, True, secondary)
         message = small.render(game.status_message, True, primary)
         controls_text = "P1 WASD / F shoot / E interact / Q sonar"
