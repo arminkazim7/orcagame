@@ -70,9 +70,13 @@ class LevelFifteenPuzzle:
         self.frost_recovery_remaining = 0.0
         self.frost_damage_cooldown = 0.0
         self.frost_damage_due = False
+        self.frost_exposure_by_player = [0.0, 0.0]
+        self.frost_recovery_by_player = [0.0, 0.0]
+        self.frost_damage_cooldown_by_player = [0.0, 0.0]
+        self.boss_station_safe_seconds = 0.0
+        self.boss_station_safe_seconds_by_player = [0.0, 0.0]
         self.frost_control_active = False
         self.boss_station_cooldown = 0.0
-        self.boss_station_safe_seconds = 0.0
         self._refresh_light_network()
 
     @property
@@ -142,7 +146,9 @@ class LevelFifteenPuzzle:
         self._refresh_light_network()
         return self.last_hint
 
-    def sonar(self, player: Player) -> tuple[str, ...]:
+    def sonar(self, player: Player, player_index: int = 0) -> tuple[str, ...]:
+        if type(player_index) is not int or player_index not in (0, 1):
+            raise ValueError("player_index must identify Player 1 or Player 2.")
         distance = math.hypot(player.center_x - 4250.0, player.center_y - 330.0)
         station_distance = math.hypot(
             player.center_x - self.boss_station_position[0],
@@ -154,12 +160,14 @@ class LevelFifteenPuzzle:
         elif self.completed and station_distance <= self.boss_station_radius:
             if self.boss_station_cooldown > 0:
                 self.last_hint = "AURORA CORE STATION RECHARGING — hold in the recovery state."
-            elif self.boss_station_safe_seconds < self.boss_station_min_safe_seconds:
+            elif self.boss_station_safe_seconds_by_player[player_index] < self.boss_station_min_safe_seconds:
                 self.last_hint = "AURORA CORE STATION UNSTABLE — recover from frost exposure before exposing the heart."
             else:
                 self.boss_window_seconds = self.boss_weakness_window_seconds
                 self.boss_station_cooldown = self.boss_station_cooldown_seconds
-                self.boss_station_safe_seconds = 0.0
+                self.boss_station_safe_seconds_by_player[player_index] = 0.0
+                if player_index == 0:
+                    self.boss_station_safe_seconds = 0.0
                 self.last_hint = "ICE LEVIATHAN HEART EXPOSED — FIRE!"
         else:
             self.last_hint = "Sonar traces the aurora vault. Approach the Ice Leviathan core station in a stable recovery state to expose its heart."
@@ -190,41 +198,69 @@ class LevelFifteenPuzzle:
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
 
-    def update_environment(self, player: Player, delta_time: float) -> bool:
-        """Advance frost exposure, thermal-control hysteresis and recovery safety."""
+    def update_environment(
+        self, player: Player | tuple[Player, ...], delta_time: float,
+    ) -> bool | tuple[Player, ...]:
+        """Advance independent frost exposure and safe recovery for each diver."""
+        actors = player if isinstance(player, (tuple, list)) else (player,)
         dt = max(0.0, float(delta_time))
         x, y, width, height = self.frost_bounds
-        inside = (
-            self.states["vault-beacon"]
-            and player.x < x + width and player.x + player.width > x
-            and player.y < y + height and player.y + player.height > y
-        )
         if self.states["vault-frost-relay"]:
             if not self.frost_control_active and self.frost_temperature <= self.frost_control_activate_at:
                 self.frost_control_active = True
             elif self.frost_control_active and self.frost_temperature >= self.frost_control_release_at:
                 self.frost_control_active = False
 
-        self.frost_damage_due = False
-        self.frost_damage_cooldown = max(0.0, self.frost_damage_cooldown - dt)
-        if inside:
-            self.frost_exposure_seconds = min(self.frost_max_exposure_seconds, self.frost_exposure_seconds + dt)
-            self.frost_recovery_remaining = self.frost_recovery_seconds
-            if self.frost_exposure_seconds >= self.frost_max_exposure_seconds and self.frost_damage_cooldown <= 0:
-                self.frost_damage_due = True
-                self.frost_damage_cooldown = self.frost_damage_interval_seconds
-            self.boss_station_safe_seconds = 0.0
-        else:
-            if self.frost_recovery_remaining > 0:
-                self.frost_recovery_remaining = max(0.0, self.frost_recovery_remaining - dt)
-            recovery_rate = self.frost_max_exposure_seconds / self.frost_recovery_seconds
-            self.frost_exposure_seconds = max(0.0, self.frost_exposure_seconds - recovery_rate * dt)
-            recovering = self.frost_exposure_seconds > 0.0 or self.frost_recovery_remaining > 0.0
-            if recovering:
-                self.boss_station_safe_seconds = 0.0
+        damage_actors = []
+        for player_index in range(2):
+            actor = actors[player_index] if player_index < len(actors) else None
+            if actor is None:
+                continue
+            inside = (
+                self.states["vault-beacon"]
+                and actor.x < x + width and actor.x + actor.width > x
+                and actor.y < y + height and actor.y + actor.height > y
+            )
+            self.frost_damage_cooldown_by_player[player_index] = max(
+                0.0, self.frost_damage_cooldown_by_player[player_index] - dt
+            )
+            if inside:
+                self.frost_exposure_by_player[player_index] = min(
+                    self.frost_max_exposure_seconds,
+                    self.frost_exposure_by_player[player_index] + dt,
+                )
+                self.frost_recovery_by_player[player_index] = self.frost_recovery_seconds
+                if (self.frost_exposure_by_player[player_index] >= self.frost_max_exposure_seconds
+                        and self.frost_damage_cooldown_by_player[player_index] <= 0):
+                    damage_actors.append(actor)
+                    self.frost_damage_cooldown_by_player[player_index] = self.frost_damage_interval_seconds
+                self.boss_station_safe_seconds_by_player[player_index] = 0.0
             else:
-                self.boss_station_safe_seconds += dt
-        return self.frost_damage_due
+                self.frost_recovery_by_player[player_index] = max(
+                    0.0, self.frost_recovery_by_player[player_index] - dt
+                )
+                recovery_rate = self.frost_max_exposure_seconds / self.frost_recovery_seconds
+                self.frost_exposure_by_player[player_index] = max(
+                    0.0, self.frost_exposure_by_player[player_index] - recovery_rate * dt
+                )
+                recovering = (
+                    self.frost_exposure_by_player[player_index] > 0.0
+                    or self.frost_recovery_by_player[player_index] > 0.0
+                )
+                if recovering:
+                    self.boss_station_safe_seconds_by_player[player_index] = 0.0
+                else:
+                    self.boss_station_safe_seconds_by_player[player_index] += dt
+
+        # Preserve the Player 1 scalar attributes consumed by existing HUD/tests.
+        self.frost_exposure_seconds = self.frost_exposure_by_player[0]
+        self.frost_recovery_remaining = self.frost_recovery_by_player[0]
+        self.frost_damage_cooldown = self.frost_damage_cooldown_by_player[0]
+        self.frost_damage_due = actors and actors[0] in damage_actors
+        self.boss_station_safe_seconds = self.boss_station_safe_seconds_by_player[0]
+        if len(actors) <= 1:
+            return self.frost_damage_due
+        return tuple(damage_actors)
 
     def update(self, delta_time: float) -> None:
         dt = max(0.0, delta_time)
