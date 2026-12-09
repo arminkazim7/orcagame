@@ -199,8 +199,10 @@ class LevelSixPuzzle:
         )
         core_position = self.object_positions["colossus-magnetic-core"]
         self.states["colossus-magnetic-core"] = stops["colossus-magnetic-core"] if stops["colossus-magnetic-core"] >= 0 else int(self.states["colossus-magnetic-core"])
-        self.states["colossus-core-cradle-west"] = inside_plate(core_position, (1800, 350, 118, 72))
-        self.states["colossus-core-cradle-east"] = inside_plate(core_position, (2350, 350, 118, 72))
+        if inside_plate(core_position, (1800, 350, 118, 72)):
+            self.states["colossus-core-cradle-west"] = True
+        if inside_plate(core_position, (2350, 350, 118, 72)):
+            self.states["colossus-core-cradle-east"] = True
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
         self.states["colossus-prism"] = False
         self.beam_segments = []
