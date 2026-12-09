@@ -642,8 +642,8 @@ class Game:
                 else:
                     self.puzzle.sonar(self.player)
                 hint = self.puzzle.last_hint or hint
-            self._record_journal_scan(self.player)
             self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Sonar pulse emitted.")
+            self._record_journal_scan(self.player)
         self.sonar_was_held = held
 
     def _record_journal_scan(self, actor: Player) -> None:
@@ -763,8 +763,8 @@ class Game:
                 else:
                     self.puzzle.sonar(self.partner)
                 hint = self.puzzle.last_hint or hint
-            self._record_journal_scan(self.partner)
             self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Partner sonar pulse emitted.")
+            self._record_journal_scan(self.partner)
         self.partner_sonar_was_held = held
 
     def _update_partner_shooting(self, dt: float) -> None:
