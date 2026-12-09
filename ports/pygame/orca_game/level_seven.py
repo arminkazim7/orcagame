@@ -261,7 +261,7 @@ class LevelSevenPuzzle:
     def interact(self, player: Player) -> str:
         distance_to_console = math.hypot(player.center_x - self.console[0], player.center_y - self.console[1])
         if distance_to_console <= self.console[2]:
-            if self.playback:
+            if self.playback_active:
                 self.playback.clear()
                 self.playback_wave = None
                 self.playback_waves.clear()
