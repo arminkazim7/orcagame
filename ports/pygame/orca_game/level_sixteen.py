@@ -735,7 +735,9 @@ class LevelSixteenPuzzle:
         if (not isinstance(offsets, list) or len(offsets) != cls.water_surface_sample_count
                 or not isinstance(velocities, list) or len(velocities) != cls.water_surface_sample_count
                 or not all(finite_number(item) and abs(item) <= cls.water_wave_max_offset for item in offsets)
-                or not all(finite_number(item) and abs(item) <= cls.water_wave_max_velocity for item in velocities)):
+                or not all(finite_number(item) and abs(item) <= cls.water_wave_max_velocity for item in velocities)
+                or abs(offsets[0]) > 1e-8 or abs(offsets[-1]) > 1e-8
+                or abs(velocities[0]) > 1e-8 or abs(velocities[-1]) > 1e-8):
             return False
         return True
 
