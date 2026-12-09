@@ -35,6 +35,7 @@ def default_save() -> dict[str, Any]:
         "profile_name": "Ocean Explorer",
         "character": "orca",
         "palette": "classic",
+        "profile_title": "Reef Guardian",
         "difficulty": "easy",
         "options": dict(DEFAULT_OPTIONS),
         "completed_levels": [],
@@ -57,6 +58,9 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("character is not supported.")
     if data.get("palette") not in PROFILE_PALETTES:
         errors.append("palette is not supported.")
+    title = data.get("profile_title")
+    if not isinstance(title, str) or not title.strip() or len(title) > 24:
+        errors.append("profile_title must contain 1–24 characters.")
     if data.get("difficulty") not in {"easy", "hard"}:
         errors.append("difficulty must be easy or hard.")
     options = data.get("options")
@@ -199,7 +203,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
     elif data.get("version") in (1, 2, 3) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
-            "profile_name", "character", "palette", "difficulty", "completed_levels",
+            "profile_name", "character", "palette", "profile_title", "difficulty", "completed_levels",
             "echo_cleared", "convergence_complete", "records",
         ):
             if key in data:
