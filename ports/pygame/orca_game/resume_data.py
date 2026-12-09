@@ -90,8 +90,10 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         return False, "Invalid campaign level."
     if data.get("difficulty") not in ("easy", "hard") or type(data.get("coop")) is not bool:
         return False, "Invalid run settings."
-    for key in ("player",):
+    for key in ("player", "partner"):
         player = data.get(key)
+        if key == "partner" and player is None:
+            continue
         if not isinstance(player, dict) or set(player) != PLAYER_FIELDS:
             return False, "Invalid player snapshot."
         if player.get("character_type") not in CHARACTERS:
