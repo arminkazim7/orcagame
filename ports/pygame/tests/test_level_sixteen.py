@@ -5,6 +5,7 @@ import math
 from orca_game.game import Game
 from orca_game.level_sixteen import LEVEL_SIXTEEN_REQUIRED, LevelSixteenPuzzle
 from orca_game.models import Player
+from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.world import create_campaign_level
 
 
@@ -12,11 +13,16 @@ def at(x: float, y: float) -> Player:
     return Player(x=x - 33, y=y - 21.5)
 
 
-def advance(puzzle: LevelSixteenPuzzle, seconds: float, player: Player | None = None) -> None:
+def advance(
+    puzzle: LevelSixteenPuzzle,
+    seconds: float,
+    player: Player | None = None,
+    partner: Player | None = None,
+) -> None:
     remaining = seconds
     while remaining > 1e-9:
         step = min(0.05, remaining)
-        puzzle.update(step, player)
+        puzzle.update(step, player, partner)
         remaining -= step
 
 
@@ -225,4 +231,113 @@ def test_swimmer_can_push_a_stationary_pressure_core():
     puzzle.update(0.05, player)
 
     assert player.x < 930.0
+    assert puzzle.core_vx > 0.0
+
+
+
+def test_pressure_burst_reaches_both_active_divers_in_warning_cone():
+    puzzle = LevelSixteenPuzzle()
+    player = at(700.0, 340.0)
+    partner = at(730.0, 340.0)
+
+    puzzle.interact(at(700.0, 340.0))
+    advance(puzzle, 0.35, player, partner)
+
+    assert puzzle.pressure_pulse_seconds > 0
+    assert player.vx > 0
+    assert partner.vx > 0
+
+
+def test_shallow_water_surface_propagates_local_waves_and_keeps_fixed_ends():
+    puzzle = LevelSixteenPuzzle()
+    puzzle._disturb_water_surface(1120.0, -30.0)
+
+    initial_velocity = puzzle.water_surface_velocities[:]
+    assert any(abs(value) > 0 for value in initial_velocity)
+
+    advance(puzzle, 0.35)
+    offsets = puzzle.water_surface_offsets
+
+    assert len(puzzle.water_surface_points) == puzzle.water_surface_sample_count
+    assert max(abs(value) for value in offsets) > 0
+    assert offsets[0] == 0.0
+    assert offsets[-1] == 0.0
+    assert puzzle.water_surface_velocities[0] == 0.0
+    assert puzzle.water_surface_velocities[-1] == 0.0
+    assert any(
+        abs(offsets[index]) > 1e-5
+        for index, value in enumerate(initial_velocity)
+        if abs(value) <= 1e-9 and 0 < index < len(offsets) - 1
+    )
+
+
+def test_core_motion_displaces_local_water_and_fluid_velocity_couples_to_diver():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.core.y = 380.0
+    puzzle.core_vy = 65.0
+    puzzle.water_surface_y = 380.0
+
+    puzzle.update(0.05)
+    assert any(abs(value) > 0 for value in puzzle.water_surface_velocities)
+
+    player = Player(x=1100.0, y=350.0, vy=0.0)
+    puzzle.water_surface_offsets[5] = -8.0
+    puzzle.water_surface_velocities[5] = 45.0
+    before = player.vy
+    puzzle._apply_player_water(0.05, player)
+    assert player.vy != before
+
+
+def test_level_sixteen_core_and_wave_state_round_trip_through_resume():
+    source = Game(level_number=16)
+    source.puzzle.core.x = 1110.0
+    source.puzzle.core.y = 348.0
+    source.puzzle.core_vx = 74.0
+    source.puzzle.core_vy = -18.0
+    source.puzzle.core_angle = 0.42
+    source.puzzle.core_angular_velocity = -0.31
+    source.puzzle.water_surface_y = 377.0
+    source.puzzle.water_surface_offsets[6] = -7.5
+    source.puzzle.water_surface_velocities[6] = 28.0
+
+    snapshot = snapshot_game(source)
+    valid, reason = validate_resume(snapshot)
+    assert valid, reason
+
+    target = Game(level_number=16)
+    restore_game(target, snapshot)
+
+    assert target.puzzle.core.x == source.puzzle.core.x
+    assert target.puzzle.core.y == source.puzzle.core.y
+    assert target.puzzle.core_vx == source.puzzle.core_vx
+    assert target.puzzle.core_vy == source.puzzle.core_vy
+    assert target.puzzle.core_angle == source.puzzle.core_angle
+    assert target.puzzle.core_angular_velocity == source.puzzle.core_angular_velocity
+    assert target.puzzle.water_surface_y == source.puzzle.water_surface_y
+    assert target.puzzle.water_surface_offsets == source.puzzle.water_surface_offsets
+    assert target.puzzle.water_surface_velocities == source.puzzle.water_surface_velocities
+
+    malformed = dict(snapshot)
+    malformed["puzzle_resume"] = dict(snapshot["puzzle_resume"])
+    malformed["puzzle_resume"]["water_surface_offsets"] = [1000.0] * source.puzzle.water_surface_sample_count
+    assert not validate_resume(malformed)[0]
+
+
+def test_coop_divers_each_receive_level_sixteen_water_forces_and_core_contacts():
+    puzzle = LevelSixteenPuzzle()
+    player = Player(x=1000.0, y=330.0)
+    partner = Player(x=1005.0, y=330.0)
+
+    puzzle.states["north-station-valve"] = True
+    advance(puzzle, 0.4, player, partner)
+
+    assert player.vy < 0
+    assert partner.vy < 0
+
+    puzzle = LevelSixteenPuzzle()
+    player = Player(x=930.0, y=320.0, vx=80.0, vy=0.0)
+    partner = Player(x=930.0, y=370.0, vx=80.0, vy=0.0)
+    puzzle.update(0.05, player, partner)
+
+    assert player.x < 930.0 or partner.x < 930.0
     assert puzzle.core_vx > 0.0
