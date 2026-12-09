@@ -257,3 +257,32 @@ def test_browser_progress_v2_key_migrates_to_v3_storage_key():
     assert loaded["options"]["sound_enabled"] is True
     assert BROWSER_PROGRESS_KEY in storage.items
     assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == SAVE_VERSION
+
+
+def test_v3_profile_save_migrates_with_new_customization_defaults():
+    legacy = default_save()
+    legacy["version"] = 3
+    legacy.pop("profile_title")
+    legacy.pop("palette")
+    legacy.pop("tide_records")
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["profile_title"] == "Ocean Explorer"
+    assert migrated["palette"] == "ocean"
+    assert migrated["tide_records"] == {}
+
+
+def test_tide_trial_best_times_are_validated_and_persisted(tmp_path):
+    data = default_save()
+    data["tide_records"] = {
+        "2026-12-09:hard": {"best_time_ms": 42350, "clears": 2}
+    }
+    assert validate_save(data) == (True, [])
+    store = SaveDataStore(tmp_path / "tide-progress.json")
+    store.save(data)
+    assert SaveDataStore(store.path).load()["tide_records"] == data["tide_records"]
+
+    data["tide_records"]["not-a-date:hard"] = {"best_time_ms": 1, "clears": 1}
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("tide_records" in error for error in errors)
