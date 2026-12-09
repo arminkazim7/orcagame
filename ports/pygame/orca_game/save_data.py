@@ -100,7 +100,7 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("difficulty must be easy or hard.")
     options = data.get("options")
     if not isinstance(options, dict) or set(options) != set(DEFAULT_OPTIONS) or any(type(options[k]) is not bool for k in DEFAULT_OPTIONS):
-        errors.append("options must contain the eight known boolean settings.")
+        errors.append("options must contain the known boolean settings.")
     bindings = data.get("control_bindings")
     actions = set(DEFAULT_CONTROL_BINDINGS["player1"])
     if (not isinstance(bindings, dict) or set(bindings) != {"player1", "player2"}
@@ -108,6 +108,8 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
                    or any(not isinstance(key, str) or not key or len(key) > 24 for key in bindings[player].values())
                    or len(set(bindings[player].values())) != len(actions) for player in ("player1", "player2"))):
         errors.append("control_bindings must map every action to a unique key for both players.")
+    elif set(bindings["player1"].values()) & set(bindings["player2"].values()):
+        errors.append("Player 1 and Player 2 keyboard bindings must not overlap.")
     touch = data.get("touch_layout")
     if (not isinstance(touch, dict) or set(touch) != set(DEFAULT_TOUCH_LAYOUT)
             or any(not isinstance(point, list) or len(point) != 2
