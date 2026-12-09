@@ -279,6 +279,8 @@ class Game:
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
                 self._set_message(self.puzzle.last_hint)
+        elif self.world.number == 4:
+            self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 5:
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.completed and not getattr(self, "_archive_announced", False):

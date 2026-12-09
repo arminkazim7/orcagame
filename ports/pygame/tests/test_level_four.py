@@ -18,6 +18,22 @@ def _interact_at(puzzle: LevelFourPuzzle, device_id: str, times: int = 1) -> str
     return message
 
 
+def _settle_relic(puzzle: LevelFourPuzzle, frames: int = 600) -> None:
+    """Let the coil draw the relic in while the swimmer stays out of reach."""
+    far = Player(x=10.0, y=10.0)
+    for _ in range(frames):
+        puzzle.update(1 / 60, far)
+
+
+def _push_shield(puzzle: LevelFourPuzzle, frames: int = 300) -> None:
+    pusher = Player()
+    for _ in range(frames):
+        pusher.x = puzzle.shield_x - 32 - pusher.width + 10
+        pusher.y = puzzle.shield_y - pusher.height / 2
+        pusher.vx = 180.0
+        puzzle.update(1 / 60, pusher)
+
+
 def _beam(puzzle: LevelFourPuzzle, source_id: str) -> dict[str, object]:
     return next(segment for segment in puzzle.beam_segments if segment["source"] == source_id)
 
@@ -76,10 +92,10 @@ def test_three_guardian_mirror_paths_activate_all_required_receivers():
     _interact_at(puzzle, "forecourt-magnet")
     assert puzzle.states["forecourt-magnet"] == 1
 
-    _interact_at(puzzle, "forecourt-iron-relic")
+    _settle_relic(puzzle)
     assert puzzle.states["forecourt-iron-relic"] == 1
     assert puzzle.states["forecourt-magnetic-cradle"] is True
-    assert next(item for item in puzzle.devices if item.id == "forecourt-iron-relic").x == 1650
+    assert next(item for item in puzzle.devices if item.id == "forecourt-iron-relic").x == pytest.approx(1650, abs=20.0)
 
     _interact_at(puzzle, "forecourt-mirror", 1)
     _interact_at(puzzle, "gallery-mirror", 3)
@@ -100,7 +116,7 @@ def test_mirror_orientation_really_redirects_the_forecourt_beam():
     assert before["hit_id"] == "forecourt-mirror"
 
     _interact_at(puzzle, "forecourt-magnet")
-    _interact_at(puzzle, "forecourt-iron-relic")
+    _settle_relic(puzzle)
     _interact_at(puzzle, "forecourt-mirror")
     puzzle.update(0.0)
 
@@ -122,12 +138,12 @@ def test_optional_shield_moves_off_the_harmful_statue_eye_beam():
     assert initial["hit_id"] == "sentinel-shield"
     assert initial["to"][1] == pytest.approx(320.0)
 
-    _interact_at(puzzle, "sentinel-shield")
+    _push_shield(puzzle)
     exposed = _beam(puzzle, "statue-eye-beam")
 
     assert exposed["hit_type"] == "range"
     assert exposed["to"][1] > 500
-    assert next(item for item in puzzle.devices if item.id == "sentinel-shield").x == 3200
+    assert next(item for item in puzzle.devices if item.id == "sentinel-shield").x == pytest.approx(3200, abs=15.0)
 
 
 def test_game_applies_damage_when_player_crosses_the_authored_harmful_beam():
@@ -158,3 +174,32 @@ def test_sunken_ruins_level_five_is_available_after_static_layout_port():
     assert level.id == "level-05"
     assert level.world_id == "sunken-ruins"
     assert level.name == "Sunken Ruins — Dive 2"
+
+
+def test_relic_is_drawn_continuously_and_only_while_the_coil_is_on():
+    puzzle = LevelFourPuzzle()
+    _settle_relic(puzzle, 120)
+    assert puzzle.relic_x == 2050, "an unpowered coil exerts no force"
+    puzzle.states["forecourt-magnet"] = 1
+    xs = []
+    far = Player(x=10.0, y=10.0)
+    for _ in range(30):
+        puzzle.update(1 / 60, far)
+        xs.append(puzzle.relic_x)
+    assert 1650 < xs[-1] < 2050 and puzzle.states["forecourt-iron-relic"] == -1
+    assert all(b <= a for a, b in zip(xs, xs[1:]))
+
+
+def test_swimmer_pushes_relic_and_object_positions_survive_resume():
+    from orca_game.resume_data import restore_game, snapshot_game
+
+    game = Game(level_number=4)
+    game.puzzle.object_positions["sentinel-shield"]["x"] = 3100.0
+    other = Game(level_number=4)
+    restore_game(other, snapshot_game(game))
+    other.puzzle.update(0.0)
+    assert other.puzzle.shield_x == 3100.0
+    pusher = Player(x=2050 - 26 - 66 + 10, y=420 - 24)
+    pusher.vx = -180.0
+    other.puzzle.update(1 / 60, pusher)
+    assert other.puzzle.relic_x < 2050

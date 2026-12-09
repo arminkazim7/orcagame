@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import math
 
 from .models import Player
+from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 
 
 @dataclass(frozen=True, slots=True)
@@ -641,6 +642,18 @@ def _ray_rect_distance(
     return low if 1e-4 < low <= maximum else None
 
 
+FORECOURT_RELIC = ObjectSpec(
+    "forecourt-iron-relic", 52, 38, (1500, 2100, 380, 445), ((2050, 420), (1650, 420)),
+)
+SENTINEL_SHIELD = ObjectSpec(
+    "sentinel-shield", 64, 48, (2980, 3210, 300, 340), ((3000, 320), (3200, 320)),
+)
+FORECOURT_FIELD = MagneticFieldSpec(
+    "forecourt-relic-field", "forecourt-magnet", 1650, 420, 700, 220, ("forecourt-iron-relic",),
+)
+FORECOURT_CRADLE = (1650.0, 420.0, 132.0, 68.0)
+
+
 class LevelFourPuzzle:
     """Mirror, receiver and magnetic-relic puzzle for Sunken Ruins — Dive 1.
 
@@ -687,12 +700,29 @@ class LevelFourPuzzle:
             "sentinel-deflector": 0,
             "sentinel-sensor": False,
         }
-        self.relic_x = 2050.0
-        self.shield_x = 3000.0
+        self.objects = MovableObjectSet((FORECOURT_RELIC, SENTINEL_SHIELD), (FORECOURT_FIELD,))
+        # Public so the resume snapshot saves it; re-bound on every update after a restore.
+        self.object_positions = self.objects.positions
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.beam_segments: list[dict[str, object]] = []
         self.update(0.0)
+
+    @property
+    def relic_x(self) -> float:
+        return self.object_positions["forecourt-iron-relic"]["x"]
+
+    @property
+    def relic_y(self) -> float:
+        return self.object_positions["forecourt-iron-relic"]["y"]
+
+    @property
+    def shield_x(self) -> float:
+        return self.object_positions["sentinel-shield"]["x"]
+
+    @property
+    def shield_y(self) -> float:
+        return self.object_positions["sentinel-shield"]["y"]
 
     @property
     def devices(self) -> tuple[PuzzleDevice, ...]:
@@ -705,11 +735,11 @@ class LevelFourPuzzle:
             PuzzleDevice("court-mirror", 3630, 340, "Guardian statue mirror"),
             PuzzleDevice("forecourt-magnet", 1100, 230, "Switch the forecourt magnetic coil"),
             PuzzleDevice("forecourt-magnetic-cradle", 1650, 420, "Forecourt iron cradle"),
-            PuzzleDevice("forecourt-iron-relic", self.relic_x, 420, "Guide the iron relic to the cradle"),
+            PuzzleDevice("forecourt-iron-relic", self.relic_x, self.relic_y, "Guide the iron relic to the cradle"),
             PuzzleDevice("forecourt-prism", 1450, 340, "Forecourt light receiver"),
             PuzzleDevice("gallery-prism", 2870, 340, "Gallery light receiver"),
             PuzzleDevice("guardian-prism", 4320, 340, "Guardian light receiver"),
-            PuzzleDevice("sentinel-shield", self.shield_x, 320, "Slide the iron shield"),
+            PuzzleDevice("sentinel-shield", self.shield_x, self.shield_y, "Slide the iron shield"),
             PuzzleDevice("sentinel-deflector", 3650, 280, "Aim the optional sentry deflector"),
             PuzzleDevice("sentinel-sensor", 3650, 430, "Optional sentry sensor"),
         )
@@ -771,10 +801,7 @@ class LevelFourPuzzle:
             if self.states["forecourt-magnet"] != 1:
                 self.last_hint = "Switch on the forecourt magnetic coil before moving the iron relic."
                 return self.last_hint
-            self.relic_x = 1650.0
-            self.states[key] = 1
-            self.states["forecourt-magnetic-cradle"] = True
-            self.last_hint = "The iron relic is seated in the magnetic cradle."
+            self.last_hint = "Swim into the iron relic to push it, or let the coil's attraction draw it into the cradle."
         elif key in ("forecourt-mirror", "gallery-mirror", "court-mirror"):
             if key == "forecourt-mirror" and not self.states["forecourt-magnetic-cradle"]:
                 self.last_hint = "Use the magnetic coil to seat the iron relic in the forecourt cradle first."
@@ -782,9 +809,7 @@ class LevelFourPuzzle:
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = f"{device.label} rotated to position {self.states[key]}."
         elif key == "sentinel-shield":
-            self.shield_x = 3200.0
-            self.states[key] = 1
-            self.last_hint = "The iron shield has moved. The statue eye beam is exposed."
+            self.last_hint = "Swim into the iron shield to slide it across the statue beam."
         elif key == "sentinel-deflector":
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = f"Sentinel deflector aligned to position {self.states[key]}."
@@ -829,10 +854,9 @@ class LevelFourPuzzle:
                 if distance is not None and (nearest is None or distance < nearest[0]):
                     nearest = (distance, "receiver", receiver_id)
 
-            shield_y = 320.0
             obstacle_distance = _ray_rect_distance(
                 ox, oy, dx, dy,
-                (self.shield_x, shield_y, 64.0, 48.0),
+                (self.shield_x, self.shield_y, 64.0, 48.0),
                 remaining,
             )
             if obstacle_distance is not None and (
@@ -873,8 +897,16 @@ class LevelFourPuzzle:
             remaining = max(0.0, remaining - 0.05)
             last_mirror = mirror_id
 
-    def update(self, delta_time: float) -> None:
-        del delta_time
+    def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
+        self.objects.positions = self.object_positions
+        stops = self.objects.step(
+            delta_time, (player, partner), {"forecourt-magnet": self.states["forecourt-magnet"]},
+        )
+        self.states["forecourt-iron-relic"] = stops["forecourt-iron-relic"]
+        self.states["sentinel-shield"] = stops["sentinel-shield"]
+        self.states["forecourt-magnetic-cradle"] = inside_plate(
+            self.object_positions["forecourt-iron-relic"], FORECOURT_CRADLE,
+        )
         # Receiver state is derived from the beam graph; it is never latched.
         for receiver_id in self._RECEIVERS:
             self.states[receiver_id] = False
