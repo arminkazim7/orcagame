@@ -485,11 +485,12 @@ class Game:
             if self.bonus_encounter is not None:
                 previous_health = self.bonus_encounter.boss.health
                 previous_defeated = self.bonus_encounter.boss.defeated
-                for hit in self.bonus_encounter.update(
-                    dt, self.player, self.projectiles, self.world.width, self.world.height,
+                active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+                for hit, actor in self.bonus_encounter.update(
+                    dt, active_players, self.projectiles, self.world.width, self.world.height,
                     window_open=self.puzzle.is_boss_vulnerable(),
                 ):
-                    self._take_damage(hit)
+                    self._take_damage(hit, actor)
                 if self.bonus_encounter.boss.health < previous_health:
                     self._emit_audio_event("bossDamage")
                 if self.bonus_encounter.boss.defeated and not previous_defeated:
