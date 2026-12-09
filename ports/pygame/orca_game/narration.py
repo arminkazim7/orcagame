@@ -159,3 +159,4 @@ class Narrator:
                 self._queue.put_nowait(None)
             except queue.Full:
                 pass
+            self._thread.join(timeout=1.0)
