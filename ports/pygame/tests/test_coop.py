@@ -189,3 +189,42 @@ def test_player_two_has_independent_fjord_gravity_and_arctic_frost_safety():
     arctic.partner_input.press_key("right alt")
     arctic._try_partner_sonar()
     assert puzzle.boss_window_seconds > 0
+
+
+@pytest.mark.parametrize("falling_player_index", [0, 1])
+def test_either_diver_takes_shared_life_penalty_and_respawns_after_void_fall(falling_player_index):
+    game = Game(level_number=1, coop=True)
+    partner = game.partner
+    assert partner is not None
+    falling_player = game.player if falling_player_index == 0 else partner
+    other_player = partner if falling_player_index == 0 else game.player
+    other_position = (other_player.x, other_player.y)
+    lives_before = game.lives
+
+    falling_player.y = 700
+    game._check_void_fall(falling_player)
+
+    assert game.lives == lives_before - 1
+    assert (falling_player.x, falling_player.y) == game.world.start
+    assert (other_player.x, other_player.y) == other_position
+    assert falling_player.invulnerability_seconds == pytest.approx(1.1)
+
+    # The per-diver recovery window prevents repeated life loss while respawning.
+    game._check_void_fall(falling_player)
+    assert game.lives == lives_before - 1
+
+
+def test_partner_void_fall_uses_shared_checkpoint_recovery_when_lives_run_out():
+    game = Game(level_number=1, coop=True)
+    partner = game.partner
+    assert partner is not None
+    game.lives = 1
+    game.checkpoint = (240.0, 300.0)
+    partner.y = 700
+
+    game._check_void_fall(partner)
+
+    assert game.lives == 3
+    assert game.deaths == 1
+    assert (game.player.x, game.player.y) == game.checkpoint
+    assert partner.x == pytest.approx(game.checkpoint[0] + 82)
