@@ -81,7 +81,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 18 includes the Pressure Throne layout, pressure-depth exposure/damage cadence and Hadal Sovereign encounter. Its source data has no level-18 puzzle-device catalogue; the three conditional safe domes therefore have no powered activation path in this port.
 - Level 19 includes ordered Rune Fjords runes, a deterministic authored gate-to-prism beam route, tide current, optional player gravity field, sonar material returns and a bounded solo Norn's Shade recording/replay/cache route.
 - Level 20 includes both World Tree root/cradle routes, hidden ordered runes, polarity anchors, conditional currents, player gravity and the mirror/prism route.
-- Level 21 includes the Ragnarok Sanctum rune route, World Root attraction/cradle, wheel/prism beam, hidden aurora receiver, Frost Jötunn encounter and optional solo cache release.
+- Level 21 includes the Ragnarok Sanctum rune route, World Root attraction/cradle, wheel/prism beam, hidden aurora receiver, Frost Jötunn encounter and optional player-indexed dawn/dusk duet cache with solo release fallback.
 
 ### Known simplifications and partial ports
 
@@ -90,7 +90,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 15's frost pocket tracks exposure/recovery, but the source thermal-control activation/damage model and boss-station safe-state timing are incomplete.
 - Level 18's three conditional domes remain unpowered because the source level has no corresponding puzzle-device states. This is a source-data limitation as well as a gameplay gap.
 - Level 19's Norn shade trace is transient (not saved/loaded or shared with co-op). Its reflected beam is a deterministic authored route, not a general ray tracer.
-- Level 21's optional sanctum release is solo-only; the source dawn/dusk two-player duet is deferred with local co-op.
+- Level 21's optional sanctum cache supports the source dawn/dusk co-op duet: Player 1 must hold the dawn plate while Player 2 holds dusk; a solo release remains available as fallback.
 - Level 7 acoustic-memory recording, material-return replay, synthesized audio and two-player pulse attribution are implemented; recording/playback remain transient.
 - Targeted enemy/guardian parity fixes now match the JavaScript shooter muzzle offset, bubble-mine spawn RNG consumption and source-authored spawn heights for Undertow Eel, Bubble Mine and Frost Wisp, plus Kelp Guardian radial-volley angular jitter/minion-side randomness. Regression tests also exercise bubble-mine RNG consumption, the three affected spawn heights and phase-two attack counts/cadence for all seven campaign guardians. This is a first correction slice, not completion of the full 15-enemy and seven-guardian source-parity review.
 
@@ -103,7 +103,7 @@ The following are genuine feature gaps or acceptance tasks; implemented systems 
 - **Level 2 optional content:** whistle-resonance crystal, glowfish-school cooperation, creature plate/cache and harmony duet/cache.
 - **Advanced physics:** continuous rigid-body and magnetic-field behaviour for movable objects and drifting floes, plus collision-aware pressure-core physics. Several current object interactions use authored stop positions or bounded movement.
 - **Level 15 / Level 18 gaps:** complete the thermal-control and boss-station safe-state model in Level 15. Level 18's powered-dome route is blocked by missing source puzzle-device states; the port currently reflects that source-data limitation.
-- **Optional memory and duet mechanics:** persistent/co-op Norn's Shade recordings for Level 19; and Level 21's dawn/dusk duet-specific rune ownership and timing.
+- **Optional memory and duet mechanics:** persistent/co-op Norn's Shade recordings for Level 19.
 - **Broader environmental systems:** reusable, cross-level bioluminescence and light propagation, pressure/breath survival, and environmental simulation systems are not yet ported as generalized systems. Current support is limited to authored level-specific slices (for example, Level 13 breathing-hole air refill, Level 15 frost exposure/recovery, and the pressure/thermal mechanics in Levels 16–18); these do not provide a shared system that can be configured across source-game contexts. The Tide Trials mode/content is not integrated.
 - **Co-op parity:** online multiplayer, touch input for Player 2, and complete Player 2 enemy/boss targeting and special-mechanic parity are not implemented.
 - **Presentation and accessibility:** full character palette variants, deeper profile customization, character-specific victory effects, screen-reader narration, complete input remapping and device-specific touch-layout calibration.
@@ -246,7 +246,7 @@ Reconnect the western root weight with its cradle, then open the World Tree curr
 
 Activate the first and second fjord runes in order, then use **Q** near the third rune to reveal it before interacting. Restore all three runes, set the sanctum gravity anchor to **attract (+)** and open the World Root current. The root is pulled continuously into its cradle. Once it is seated, rotate the Ragnarok wheel twice to orientation 2; its beam lights the sanctum prism. Use **Q** near the hidden aurora receiver to reveal it, then interact to awaken the aurora seal. Enter the final arena and use **Q** near the Frost Jötunn rune station to expose its heart for a short attack window. The station has a recharge period between exposures.
 
-The optional solo sanctum release opens the local cache. The source game's dawn/dusk two-player duet remains deferred; local keyboard co-op is integrated, but the duet-specific rune ownership and timing are not yet reproduced.
+To open the optional sanctum duet cache, Player 1 must remain on the dawn rune at **(3750, 330)** while Player 2 simultaneously holds the dusk rune at **(4000, 330)**. The two roles are player-indexed, not interchangeable; leaving either plate breaks the harmony. A nearby solo release switch remains as an accessibility/fallback route.
 
 ### Echo bonus stages
 

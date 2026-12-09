@@ -52,7 +52,7 @@
 - Level 5 and Level 6 current zones apply the authored player flow after their corresponding sluice/valve is opened.
 - Level 6's authored static layout has no one-way platforms. Its badge has been placed on the broad solid colossus-court floor to preserve a reachable campaign badge.
 
-- [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, optional solo cache release, Frost Jötunn guardian and timed rune-heart weakness station. The source dawn/dusk co-op duet remains deferred; local co-op exists, but its duet-specific rune ownership and timing are not yet reproduced.
+- [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, player-indexed dawn/dusk role plates and optional solo cache fallback, Frost Jötunn guardian and timed rune-heart weakness station.
 
 ## Not yet ported / acceptance pending
 
@@ -62,7 +62,7 @@
 - [x] Level 2 optional whistle-resonance crystal, whistle-led glowfish-school cooperation, creature-only pressure plate/cache and whistle/pulse harmony duet/cache with solo fallback. Regression coverage verifies resonance prerequisites/range, school call-follow and plate latch/cache reveal, different-player duet calls, solo fallback and optional-route independence.
 - [ ] Full continuous physics for magnetic/pushable objects and drifting floes, and collision-aware pressure-core physics.
 - [ ] Level 15 thermal-control activation/damage model and boss-station safe-state timing. Level 18 powered domes remain unavailable because the source level has no corresponding puzzle-device states.
-- [ ] Level 19 Norn's Shade save/load and co-op ownership; Level 21 dawn/dusk duet-specific rune ownership and timing.
+- [ ] Level 19 Norn's Shade save/load and co-op ownership.
 - [ ] Generalized bioluminescence/light, pressure/breath survival and environmental systems beyond the implemented level-specific slices; Tide Trials are not integrated.
 - [ ] Full co-op parity, including Player 2 enemy/boss targeting, special-mechanic ownership and touch input.
 - [ ] Full character palette variants, deeper profile customization and character-specific victory effects.
