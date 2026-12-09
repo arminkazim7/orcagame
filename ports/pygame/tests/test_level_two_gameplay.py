@@ -53,3 +53,79 @@ def test_game_starts_level_three_with_the_four_heart_puzzle_and_coral_warden():
     assert game.world.boss_id == "coral-warden"
     assert game.bosses.boss is None
     assert game.boss_arena == (3300, 480, 1500, 210)
+
+def test_level_two_whistle_resonance_crystal_requires_blue_anemone_and_range():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+    player = game.player
+    player.x, player.y = 1420 - player.width / 2, 292 - player.height / 2
+
+    puzzle.emit_call(player, "whistle", 0)
+    assert not puzzle.states["garden-resonator"]
+
+    puzzle.states["blue-anemone"] = True
+    puzzle.emit_call(player, "whistle", 0)
+    assert puzzle.states["garden-resonator"]
+
+
+def test_level_two_glowfish_school_can_latch_creature_plate_and_reveal_cache():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+    puzzle.school_x, puzzle.school_y = 3650, 420
+
+    puzzle.update(0.25, game.player)
+    assert not puzzle.states["garden-ecosystem-plate"]
+    puzzle.update(0.25, game.player)
+    assert puzzle.states["garden-ecosystem-plate"]
+    assert not puzzle.states["garden-ecosystem-cache"]
+
+    game.player.x, game.player.y = 4050 - game.player.width / 2, 220 - game.player.height / 2
+    assert puzzle.interact(game.player) == "Glowfish garden cache opened!"
+    assert puzzle.states["garden-ecosystem-cache"]
+
+
+def test_level_two_whistle_calls_glowfish_school_to_follow_player_temporarily():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+    start = (puzzle.school_x, puzzle.school_y)
+
+    assert puzzle.emit_call(game.player, "whistle", 0)
+    assert puzzle.school_follow_seconds == 8.0
+    puzzle.update(0.1, game.player)
+
+    assert (puzzle.school_x, puzzle.school_y) != start
+    assert puzzle.school_follow_seconds == 7.9
+
+
+def test_level_two_harmony_cache_requires_different_players_and_matching_calls():
+    game = Game(level_number=2, coop=True)
+    puzzle = game.puzzle
+    assert puzzle.emit_call(game.player, "whistle", 0)
+    assert puzzle.emit_call(game.partner, "pulse", 1)
+    puzzle.update(1 / 60, game.player, game.partner)
+
+    assert puzzle.states["garden-harmony-cache"]
+
+
+def test_level_two_solo_harmony_release_opens_optional_cache():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+    game.player.x, game.player.y = 1680 - game.player.width / 2, 330 - game.player.height / 2
+
+    assert puzzle.interact(game.player) == "Solo harmony release opens the harmony cache!"
+    assert puzzle.states["garden-harmony-fallback"]
+    assert puzzle.states["garden-harmony-cache"]
+
+
+def test_level_two_optional_content_never_changes_required_route_progress():
+    game = Game(level_number=2)
+    puzzle = game.puzzle
+    before = puzzle.progress
+
+    puzzle.states["garden-resonator"] = True
+    puzzle.states["garden-ecosystem-plate"] = True
+    puzzle.states["garden-ecosystem-cache"] = True
+    puzzle.states["garden-harmony-cache"] = True
+
+    assert puzzle.progress == before == (0, 6)
+    assert not puzzle.completed
