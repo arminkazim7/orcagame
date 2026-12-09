@@ -256,10 +256,17 @@ class LevelTwoPuzzle:
             target_y = player.center_y
             speed = 230.0
         else:
-            target = next(((x, y) for x, y, device_id in self.school_route
-                           if self.states.get(device_id) != (True if device_id != "shell-plate" else True)), None)
-            if target is None:
+            next_route = next(((x, y, device_id) for x, y, device_id in self.school_route
+                               if not self.states.get(device_id, False)), None)
+            if next_route is None:
                 target = (4100.0, 270.0)
+            else:
+                target_x, target_y, device_id = next_route
+                # The authored school crosses the creature-only plate on its
+                # final garden leg before continuing to the lantern.
+                if device_id == "garden-lantern" and not self.states["garden-ecosystem-plate"]:
+                    target_x, target_y = 3650.0, 420.0
+                target = (target_x, target_y)
             target_x, target_y = target
             speed = 145.0
         dx, dy = target_x - self.school_x, target_y - self.school_y
