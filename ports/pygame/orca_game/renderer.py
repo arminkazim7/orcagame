@@ -478,14 +478,13 @@ class Renderer:
             colour = (180, 205, 235) if trace["signature"] == "sharp" else (207, 165, 255)
             colour = tuple(round(channel * intensity) for channel in colour)
             pygame.draw.line(screen, colour, (round(x1), round(y1)), (round(x2), round(y2)), 2)
-        if puzzle.playback_wave is not None:
-            wave = puzzle.playback_wave
+        for wave in puzzle.playback_waves:
             ox, oy = wave["origin"]
             px, py = game.camera.world_to_screen(ox, oy)
             progress = 1.0 - max(0.0, float(wave["remaining"])) / float(wave["duration"])
             radius = max(4, round(float(wave["range"]) * progress))
-            pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), radius, width=3)
             colour = (232, 214, 255) if wave["player_index"] == 0 else (134, 220, 255)
+            pygame.draw.circle(screen, colour, (round(px), round(py)), radius, width=3)
             pygame.draw.circle(screen, colour, (round(px), round(py)), 9, width=2)
 
     def _draw_norns_shade(self, screen: pygame.Surface, game: Game) -> None:
