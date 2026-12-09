@@ -270,3 +270,16 @@ def test_lionfish_and_lanternfish_cooldowns_only_decrement_once_per_update():
 
     assert lionfish.spineTimer == pytest.approx(0.4)
     assert lanternfish.lureTimer == pytest.approx(0.4)
+
+def test_shooter_projectile_uses_source_muzzle_offset_below_sprite_top():
+    system, platform, player = make_enemy_system()
+    shooter = system._create_enemy("shooter", 909, 200, 180, platform)
+    shooter.fireTimer = 0
+
+    system._update_attacks(shooter, 0, player)
+
+    assert len(system.projectiles) == 1
+    projectile = system.projectiles[0]
+    assert projectile.x == pytest.approx(shooter.x + shooter.width / 2)
+    assert projectile.y == pytest.approx(shooter.y + 8)
+    assert projectile.y != pytest.approx(shooter.center_y)
