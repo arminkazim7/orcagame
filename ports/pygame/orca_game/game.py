@@ -217,6 +217,7 @@ class Game:
         self.projectiles: list[Projectile] = []
         self.freeze_seconds = 0.0
         self.fall_recovery_seconds = 0.0
+        self.partner_fall_recovery_seconds = 0.0
 
         self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
@@ -290,6 +291,7 @@ class Game:
         self.shoot_cooldown = max(0.0, self.shoot_cooldown - dt)
         self.freeze_seconds = max(0.0, self.freeze_seconds - dt)
         self.fall_recovery_seconds = max(0.0, self.fall_recovery_seconds - dt)
+        self.partner_fall_recovery_seconds = max(0.0, self.partner_fall_recovery_seconds - dt)
 
         remaining = dt
         while remaining > 1e-9 and not self.level_complete:
@@ -423,10 +425,6 @@ class Game:
             if self.partner.vy < 0 and self.partner.y <= 48:
                 self.partner.vy = 0.0
             self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
-            if self.partner.y > GROUND_Y + 120:
-                self.partner.x, self.partner.y = self.world.start
-                self.partner.invulnerability_seconds = 1.0
-                self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
             active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
             environmental_damage = self.puzzle.update_environment(active_players, dt)
@@ -525,7 +523,9 @@ class Game:
         self.projectiles = [item for item in self.projectiles if item.alive]
         self._apply_hazards()
         self._apply_light_hazards()
-        self._check_void_fall()
+        self._check_void_fall(self.player)
+        if self.partner is not None:
+            self._check_void_fall(self.partner)
         self._collect_items()
         self._check_exit()
 
@@ -990,17 +990,53 @@ class Game:
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
-    def _check_void_fall(self) -> None:
-        if self.player.y <= GROUND_Y + 120 or self.fall_recovery_seconds > 0:
+    def _check_void_fall(self, player: Player | None = None) -> None:
+        """Apply the shared fall penalty and respawn the diver who fell."""
+        player = player or self.player
+        is_partner = player is self.partner
+        cooldown = self.partner_fall_recovery_seconds if is_partner else self.fall_recovery_seconds
+        if player.y <= GROUND_Y + 120 or cooldown > 0:
             return
-        self.lives -= 1
+
+        self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
-        self.fall_recovery_seconds = 0.6
+        if is_partner:
+            self.partner_fall_recovery_seconds = 0.6
+        else:
+            self.fall_recovery_seconds = 0.6
         if self.lives <= 0:
             self._recover_at_checkpoint()
             return
-        self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
-        self._set_message(f"Fell into the deep. Lives remaining: {self.lives}.")
+
+        if not is_partner:
+            self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
+        else:
+            # Mirror the Player 1 start-respawn placement without moving Player 1.
+            x, saved_y = self.world.start
+            feet = saved_y + player.height - 2
+            supports = [
+                platform for platform in self.world.platforms
+                if x + player.width > platform.x
+                and x < platform.x + platform.width
+                and platform.y >= feet
+            ]
+            support = min(supports, key=lambda platform: platform.y, default=None)
+            if support is None:
+                support = next((
+                    platform for platform in self.world.platforms
+                    if not platform.one_way
+                    and x + player.width > platform.x
+                    and x < platform.x + platform.width
+                ), None)
+            player.x = x
+            player.y = support.y - player.height if support else saved_y
+            player.vx = player.vy = 0.0
+            player.grounded = support is not None
+            player.invulnerability_seconds = 1.1
+            self.freeze_seconds = max(self.freeze_seconds, 0.6)
+        self._set_message(
+            f"Player {2 if is_partner else 1} fell into the deep. Lives remaining: {self.lives}."
+        )
 
     def _check_exit(self) -> None:
         x, y, width, height = self.world.exit_bounds
