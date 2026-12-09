@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import math
+import struct
 import pygame
 
 from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
@@ -32,8 +34,48 @@ ECHO_KEYS = {
 PLAYER_TWO_KEYS = {"left", "right", "up", "down", "right ctrl", "right shift", "right alt"}
 
 
+
+def _play_level_seven_audio(game: Game) -> None:
+    """Synthesize short sonar and material-return tones from Level 7 events."""
+    events = getattr(game.puzzle, "audio_events", None)
+    if not events:
+        return
+    pending = list(events)
+    events.clear()
+    if not pygame.mixer.get_init():
+        return
+    sample_rate = pygame.mixer.get_init()[0]
+    frequencies = {
+        "pulse": (260.0, 720.0), "sharp": (980.0, 760.0),
+        "ring": (540.0, 880.0), "damped": (190.0, 130.0),
+    }
+    for signature, intensity in pending:
+        start_hz, end_hz = frequencies.get(signature, (420.0, 620.0))
+        duration = 0.16 if signature == "pulse" else 0.22
+        count = max(1, int(sample_rate * duration))
+        samples = bytearray()
+        volume = max(0.0, min(1.0, float(intensity))) * 0.22
+        for index in range(count):
+            progress = index / count
+            envelope = min(1.0, progress * 18.0) * max(0.0, 1.0 - progress) ** 1.7
+            frequency = start_hz + (end_hz - start_hz) * progress
+            sample = int(32767 * volume * envelope * math.sin(2.0 * math.pi * frequency * index / sample_rate))
+            samples.extend(struct.pack("<h", sample))
+        try:
+            sound = pygame.mixer.Sound(buffer=bytes(samples))
+            channel = pygame.mixer.find_channel(True)
+            if channel is not None:
+                channel.play(sound)
+        except pygame.error:
+            break
+
 async def main() -> None:
     pygame.init()
+    try:
+        if not pygame.mixer.get_init():
+            pygame.mixer.init(frequency=22050, size=-16, channels=1, buffer=512)
+    except pygame.error:
+        pass
     pygame.display.set_caption("Orca Adventure")
     screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE)
     clock = pygame.time.Clock()
@@ -122,6 +164,8 @@ async def main() -> None:
         dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
         if game is not None and presentation.mode == "playing":
             game.update(dt)
+            if game.world.number == 7:
+                _play_level_seven_audio(game)
             presentation.observe(game)
             resume_save_elapsed += dt
             if game.level_complete:
