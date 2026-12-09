@@ -250,3 +250,18 @@ def test_level_twenty_one_runtime_updates_duet_with_both_players():
     assert game.puzzle.duet_ready
     assert game.puzzle.states["sanctum-duet-cache"] is True
     assert "sanctum-duet-cache" in game.puzzle.revealed
+
+
+def test_ragnarok_gravity_affects_both_divers_but_advances_world_root_once():
+    puzzle = LevelTwentyOnePuzzle()
+    puzzle.states["root-valve"] = True
+    puzzle.states["ragnarok-gravity-anchor"] = 1
+    player_one = Player(x=3000, y=300)
+    player_two = Player(x=3000, y=300)
+    before_root = puzzle.root_anchor_x
+
+    puzzle.update_environment((player_one, player_two), 0.1)
+
+    assert player_one.vx > 0
+    assert player_two.vx > 0
+    assert puzzle.root_anchor_x == before_root + 22.0

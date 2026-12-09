@@ -98,6 +98,8 @@ class LevelTenPuzzle:
         self.fields = {field.id:field.initial_growth for field in LEVEL_TEN_FIELDS}
         self.kelp_contacts: set[str] = set()
         self.anchor_held: RootAnchor|None = None
+        self.anchor_owner: Player | None = None
+        self.companion_owner: Player | None = None
 
     @property
     def completed(self)->bool:
@@ -129,6 +131,7 @@ class LevelTenPuzzle:
 
     def interact(self,player:Player)->str:
         if self._nearest_companion(player):
+            self.companion_owner = player
             modes=("follow","wait","assist")
             self.companion_mode=modes[(modes.index(self.companion_mode)+1)%len(modes)]
             if self.companion_mode=="wait": self.companion_wait_position=self.companion_position
@@ -158,6 +161,7 @@ class LevelTenPuzzle:
         return self.last_hint
 
     def update_companion(self,dt:float,player:Player)->None:
+        player = self.companion_owner or player
         if math.hypot(player.center_x-self.companion_x,player.center_y-self.companion_y)>self.companion_recover_distance:
             self.companion_x,self.companion_y=self.companion_recovery
             self.companion_mode="follow"
@@ -184,12 +188,15 @@ class LevelTenPuzzle:
 
     def update_anchor(self,player:Player,held:bool)->bool:
         if self.anchor_held is not None:
+            if self.anchor_owner is not player:
+                return False
             anchor=self.anchor_held
             if held:
                 player.x=anchor.x-player.width/2; player.y=anchor.y-player.height/2
                 player.vx=player.vy=0.0
                 return True
             player.kelp_anchor_id=None
+            self.anchor_owner = None
             flow_x=flow_y=0.0
             for current in LEVEL_TEN_CURRENTS:
                 if self.states[current.device_id] != current.active_value:
@@ -209,7 +216,7 @@ class LevelTenPuzzle:
         if not held:return False
         anchor=min(LEVEL_TEN_ANCHORS,key=lambda a:math.hypot(player.center_x-a.x,player.center_y-a.y))
         if math.hypot(player.center_x-anchor.x,player.center_y-anchor.y)>anchor.radius:return False
-        self.anchor_held=anchor; player.kelp_anchor_id=anchor.id
+        self.anchor_held=anchor; self.anchor_owner=player; player.kelp_anchor_id=anchor.id
         player.x=anchor.x-player.width/2; player.y=anchor.y-player.height/2
         player.vx=player.vy=0.0
         self.last_hint="Holding the root anchor. Release E to launch along its current."
@@ -217,25 +224,28 @@ class LevelTenPuzzle:
 
     def update_currents(self,player:Player)->None:
         player.current_flow_x=player.current_flow_y=0.0; player.current_surf_multiplier=1.0
-        if self.anchor_held is not None or player.kelp_anchor_launch_impulse:return
+        if self.anchor_owner is player or player.kelp_anchor_launch_impulse:return
         for current in LEVEL_TEN_CURRENTS:
             if self.states[current.device_id]!=current.active_value:continue
             if player.x < current.x+current.width and player.x+player.width > current.x and player.y < current.y+current.height and player.y+player.height > current.y:
                 player.current_flow_x=current.vx; player.current_flow_y=current.vy; break
 
-    def update_environment(self,player:Player,dt:float)->None:
-        if self.anchor_held is not None:return
-        if player.current_flow_x or player.current_flow_y:
-            player.vx=max(-300.0,min(300.0,player.vx+player.current_flow_x*dt))
-            player.vy=max(-260.0,min(260.0,player.vy+player.current_flow_y*dt))
+    def update_environment(self,player:Player|tuple[Player,...],dt:float)->None:
+        actors = player if isinstance(player, (tuple, list)) else (player,)
         contacts=set()
-        for field in LEVEL_TEN_FIELDS:
-            growth=self.fields[field.id]
-            if growth<=0.05 or field.entangle_strength<=0:continue
-            grown_height=field.height*(0.28+growth*0.72); grown_top=field.y+field.height-grown_height
-            if player.x<field.x+field.width and player.x+player.width>field.x and player.y<field.y+field.height and player.y+player.height>grown_top:
-                contacts.add(field.id); damping=math.exp(-field.entangle_strength*growth*max(0.0,dt))
-                player.vx*=damping; player.vy*=damping
+        for actor in actors:
+            if self.anchor_owner is actor:
+                continue
+            if actor.current_flow_x or actor.current_flow_y:
+                actor.vx=max(-300.0,min(300.0,actor.vx+actor.current_flow_x*dt))
+                actor.vy=max(-260.0,min(260.0,actor.vy+actor.current_flow_y*dt))
+            for field in LEVEL_TEN_FIELDS:
+                growth=self.fields[field.id]
+                if growth<=0.05 or field.entangle_strength<=0:continue
+                grown_height=field.height*(0.28+growth*0.72); grown_top=field.y+field.height-grown_height
+                if actor.x<field.x+field.width and actor.x+actor.width>field.x and actor.y<field.y+field.height and actor.y+actor.height>grown_top:
+                    contacts.add(field.id); damping=math.exp(-field.entangle_strength*growth*max(0.0,dt))
+                    actor.vx*=damping; actor.vy*=damping
         self.kelp_contacts=contacts
 
     def update(self,dt:float)->None:

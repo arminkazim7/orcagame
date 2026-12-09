@@ -13,9 +13,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 5
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v5"
+SAVE_VERSION = 8
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v8"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v7",
+    "orca-adventure:pygame:progress:v6",
+    "orca-adventure:pygame:progress:v5",
     "orca-adventure:pygame:progress:v4",
     "orca-adventure:pygame:progress:v3",
     "orca-adventure:pygame:progress:v2",
@@ -29,6 +32,7 @@ DEFAULT_OPTIONS = {
     "local_coop": False,
     "music_enabled": True,
     "sound_enabled": True,
+    "screen_reader": False,
 }
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
 PROFILE_TITLES = {"Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion", "Wayfinder", "Tidecaller", "Abyss Champion"}
@@ -36,6 +40,12 @@ PROFILE_PALETTES = {"classic", "arctic", "coral", "kelp", "twilight"}
 TRAIL_STYLES = {"none", "bubbles", "stardust", "coral"}
 VICTORY_EFFECTS = {"aurora", "burst", "bubbles"}
 PALETTE_IDS = {"ocean", "twilight", "abyss", "sunrise"}
+DEFAULT_CONTROL_BINDINGS = {
+    "player1": {"left": "a", "right": "d", "up": "w", "down": "s", "shoot": "x", "interact": "e", "sonar": "q", "call_whistle": "c", "call_pulse": "v", "call_contact": "b"},
+    "player2": {"left": "left", "right": "right", "up": "up", "down": "down", "shoot": "right ctrl", "interact": "right shift", "sonar": "right alt", "call_whistle": "1", "call_pulse": "2", "call_contact": "3"},
+}
+DEFAULT_TOUCH_LAYOUT = {"left": [0.09, 0.88], "right": [0.21, 0.88], "down": [0.66, 0.88], "up": [0.78, 0.88], "shoot": [0.90, 0.88], "interact": [0.84, 0.74], "sonar": [0.34, 0.88]}
+DEFAULT_TOUCH_LAYOUT_PLAYER2 = {"left": [0.91, 0.66], "right": [0.79, 0.66], "down": [0.34, 0.66], "up": [0.22, 0.66], "shoot": [0.10, 0.66], "interact": [0.16, 0.52], "sonar": [0.66, 0.66]}
 
 
 def default_save() -> dict[str, Any]:
@@ -51,7 +61,11 @@ def default_save() -> dict[str, Any]:
         "character": "orca",
         "difficulty": "easy",
         "options": dict(DEFAULT_OPTIONS),
+        "control_bindings": json.loads(json.dumps(DEFAULT_CONTROL_BINDINGS)),
+        "touch_layout": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT)),
+        "touch_layout_player2": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT_PLAYER2)),
         "completed_levels": [],
+        "journal_species": [],
         "echo_cleared": [],
         "convergence_complete": False,
         "records": {},
@@ -91,7 +105,33 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("difficulty must be easy or hard.")
     options = data.get("options")
     if not isinstance(options, dict) or set(options) != set(DEFAULT_OPTIONS) or any(type(options[k]) is not bool for k in DEFAULT_OPTIONS):
-        errors.append("options must contain the eight known boolean settings.")
+        errors.append("options must contain the known boolean settings.")
+    bindings = data.get("control_bindings")
+    actions = set(DEFAULT_CONTROL_BINDINGS["player1"])
+    if (not isinstance(bindings, dict) or set(bindings) != {"player1", "player2"}
+            or any(not isinstance(bindings.get(player), dict) or set(bindings[player]) != actions
+                   or any(not isinstance(key, str) or not key or len(key) > 24 for key in bindings[player].values())
+                   or len({key.lower() for key in bindings[player].values()}) != len(actions) for player in ("player1", "player2"))):
+        errors.append("control_bindings must map every action to a unique key for both players.")
+    elif {key.lower() for key in bindings["player1"].values()} & {key.lower() for key in bindings["player2"].values()}:
+        errors.append("Player 1 and Player 2 keyboard bindings must not overlap.")
+    touch = data.get("touch_layout")
+    if (not isinstance(touch, dict) or set(touch) != set(DEFAULT_TOUCH_LAYOUT)
+            or any(not isinstance(point, list) or len(point) != 2
+                   or any(type(value) not in (int, float) or not 0.04 <= value <= 0.96 for value in point)
+                   for point in touch.values())):
+        errors.append("touch_layout must contain normalized screen positions for all seven controls.")
+    touch2 = data.get("touch_layout_player2")
+    if (not isinstance(touch2, dict) or set(touch2) != set(DEFAULT_TOUCH_LAYOUT_PLAYER2)
+            or any(not isinstance(point, list) or len(point) != 2
+                   or any(type(value) not in (int, float) or not 0.04 <= value <= 0.96 for value in point)
+                   for point in touch2.values())):
+        errors.append("touch_layout_player2 must contain normalized screen positions for all seven controls.")
+    from .journal import sanitize_species_ids, SPECIES_IDS
+    journal_species = data.get("journal_species")
+    if (not isinstance(journal_species, list) or len(journal_species) > len(SPECIES_IDS)
+            or sanitize_species_ids(journal_species) != journal_species):
+        errors.append("journal_species must contain unique known Expedition Journal IDs.")
     for field, maximum in (("completed_levels", 21), ("echo_cleared", 7)):
         values = data.get(field)
         if (not isinstance(values, list) or len(values) > maximum
@@ -170,6 +210,9 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
     elif isinstance(completed, list):
         completed_ids.update(v for v in completed if type(v) is int and 1 <= v <= 21)
     result["completed_levels"] = sorted(completed_ids)
+    from .journal import sanitize_species_ids
+    raw_journal = progression.get("journalSpecies", player.get("journalSpecies", []))
+    result["journal_species"] = sanitize_species_ids(raw_journal)
 
     bonus = progression.get("completedBonusLevels", progression.get("completed_bonus_levels", []))
     if isinstance(bonus, list):
@@ -226,11 +269,11 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2, 3, 4) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",
-            "echo_cleared", "convergence_complete", "records",
+            "echo_cleared", "convergence_complete", "records", "journal_species", "control_bindings", "touch_layout", "touch_layout_player2",
         ):
             if key in data:
                 migrated[key] = json.loads(json.dumps(data[key]))
@@ -249,6 +292,8 @@ def migrate_save(data: Any) -> dict[str, Any]:
         migrated["difficulty"] = data.get("difficulty", migrated["difficulty"])
         migrated["completed_levels"] = data.get("completed_levels", [])
         migrated["echo_cleared"] = data.get("echo_cleared", [])
+        from .journal import sanitize_species_ids
+        migrated["journal_species"] = sanitize_species_ids(data.get("journal_species", []))
         migrated["convergence_complete"] = data.get("convergence_complete", False)
         migrated["options"].update(data.get("options", {}) if isinstance(data.get("options"), dict) else {})
         migrated["records"] = data.get("records", {})
