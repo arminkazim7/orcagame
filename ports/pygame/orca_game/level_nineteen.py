@@ -493,23 +493,25 @@ class LevelNineteenPuzzle:
         ):
             player.current_flow_x = vx
 
-    def update_environment(self, player: Player, delta_time: float) -> None:
+    def update_environment(self, player: Player | tuple[Player, ...], delta_time: float) -> None:
         if not self.states["tide-rune"]:
             return
         polarity = int(self.states["fjord-gravity-anchor"])
         if polarity not in (1, 2):
             return
+        actors = player if isinstance(player, (tuple, list)) else (player,)
         x, y, radius, strength, stop_radius = FJORD_GRAVITY_FIELD
-        dx, dy = x - player.center_x, y - player.center_y
-        distance = math.hypot(dx, dy)
-        if distance <= stop_radius or distance >= radius or distance <= 1e-9:
-            return
-        falloff = 1.0 - distance / radius
         direction = 1.0 if polarity == 1 else -1.0
-        acceleration = strength * falloff * direction
         step = max(0.0, min(float(delta_time), 1.0 / 15.0))
-        player.vx = max(-300.0, min(300.0, player.vx + dx / distance * acceleration * step))
-        player.vy = max(-260.0, min(260.0, player.vy + dy / distance * acceleration * step))
+        for actor in actors:
+            dx, dy = x - actor.center_x, y - actor.center_y
+            distance = math.hypot(dx, dy)
+            if distance <= stop_radius or distance >= radius or distance <= 1e-9:
+                continue
+            falloff = 1.0 - distance / radius
+            acceleration = strength * falloff * direction
+            actor.vx = max(-300.0, min(300.0, actor.vx + dx / distance * acceleration * step))
+            actor.vy = max(-260.0, min(260.0, actor.vy + dy / distance * acceleration * step))
 
     def update(self, delta_time: float) -> None:
         dt = max(0.0, float(delta_time))
