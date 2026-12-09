@@ -74,7 +74,7 @@ The Python port remains a separate implementation; the JavaScript browser game i
 
 ### Campaign levels and shortcuts
 
-Press **T** on the title screen to open Daily Tide Trials. Choose Easy, Medium or Hard, then complete the realm-themed objective and reach the exit. Challenges are seeded from the UTC date and expose a `TT1-…` share code; daily best times are saved. Tide Trial runs use their own safe arena and do not overwrite the campaign resume snapshot. The Echo selector unlocks after all 21 campaign stages are completed. Echo 1–7 can also be started with the **B**, **N**, **M**, **G**, **H**, **J**, **K** development shortcuts while playing; the Convergence finale unlocks in the selector once all seven Echoes are cleared.
+Press **T** on the title screen to open Daily Tide Trials. Choose Easy, Medium or Hard, then complete the realm-themed objective and reach the exit. Challenges are seeded from the UTC date and expose a `TT1-…` share code; daily best times are saved. Tide Trial runs use their own safe arena and do not overwrite the campaign resume snapshot. The Echo selector unlocks after all 21 campaign stages are completed. Echo 1–7 can also be started with the **Ctrl+B**, **Ctrl+N**, **Ctrl+M**, **Ctrl+G**, **Ctrl+H**, **Ctrl+J**, **Ctrl+K** development shortcuts while playing; the Convergence finale unlocks in the selector once all seven Echoes are cleared.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -259,7 +259,7 @@ To open the optional sanctum duet cache in co-op, Player 1 must remain on the da
 
 ### Echo bonus stages
 
-The seven Echo stages are separate bonus encounters. They unlock in the stage selector after all 21 campaign stages are completed. During play, the **B**, **N**, **M**, **G**, **H**, **J** and **K** development shortcuts can start Echo 1–7 directly.
+The seven Echo stages are separate bonus encounters. They unlock in the stage selector after all 21 campaign stages are completed. During play, the **Ctrl+B**, **Ctrl+N**, **Ctrl+M**, **Ctrl+G**, **Ctrl+H**, **Ctrl+J** and **Ctrl+K** development shortcuts can start Echo 1–7 directly.
 
 - **Echo 1 — Tidal Chorus:** restore the three pearls in order, aim the tidal vane and crown mirror, charge the coral prism, then set the gravity anchor and seat its pearl.
 - **Echo 2 — Echo Foundry:** seat both foundry weights, open the resonance bridge, strike the drum, align the seal mirror and charge the prism.
