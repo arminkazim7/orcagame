@@ -9,6 +9,7 @@
 
 - [x] Separate Python package and project metadata; original JavaScript browser game remains unchanged.
 - [x] Seven-realm expedition world map with connected campaign route, per-level clear/available/locked states, guardian markers, mouse-to-dive selection, keyboard level navigation, and screen-reader announcement.
+- [x] Expedition Journal: 22 stable creature/guardian IDs across seven realms, nearest-target sonar discovery, field notes and source references, per-realm progress/pod-marking rewards, accessible keyboard navigation, and persistent version-8 saves with v1–v7 migration.
 - [x] Pygame CE desktop entry point and Pygbag-compatible asynchronous browser loop.
 - [x] Keyboard action mapping and F1–F21 level shortcuts (each function key selects the correspondingly numbered level).
 - [x] Player, platform, projectile, enemy and guardian models.
