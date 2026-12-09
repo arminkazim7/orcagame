@@ -22,7 +22,7 @@ class Target:
 
 def test_catalogue_matches_seven_realms_and_stable_discovery_ids():
     assert len(REALM_REWARDS) == 7
-    assert len(SPECIES_CATALOG) == 21
+    assert len(SPECIES_CATALOG) == 22
     assert len({entry[0] for entry in SPECIES_CATALOG}) == 21
     assert "antarctic-icefish" in sanitize_species_ids(["antarctic-icefish", "unknown", "reef-crab"])
 
@@ -37,9 +37,9 @@ def test_realm_progress_awards_marking_only_when_every_entry_is_logged():
 
 
 def test_sonar_scan_selects_nearest_unknown_and_ignores_dead_targets():
-    far = Target(500, 0)
-    near = Target(80, 0)
-    dead = Target(5, 0, dead=True)
+    far = Target(500, 0, type="flyer")
+    near = Target(80, 0, type="walker")
+    dead = Target(5, 0, type="shooter", dead=True)
     found = nearest_species([far, near, dead], [], (0, 0), [], radius=200)
     assert found[0][0] == "reef-crab"
     found_next = nearest_species([near, far], [], (0, 0), ["reef-crab"], radius=600)
