@@ -46,7 +46,6 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 3 | Level 21 | Implemented: Player 1's dawn and Player 2's dusk plates auto-activate the cache in co-op; the solo fallback activates only after the runtime confirms fewer than two active player slots (never while the slot count is unknown); fallback state persists, while live occupancy and slot count are recalculated after resume |
 | 4 | Level 7 acoustic memory | Implemented: four-pulse co-op buffer, ordered one-per-update replay, live/replayed traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown |
 | 5 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
 | 6 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
