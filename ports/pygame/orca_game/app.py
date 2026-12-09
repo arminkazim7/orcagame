@@ -248,11 +248,14 @@ async def main() -> None:
                 resume_snapshot = None
                 presentation.resume_available = False
 
+            if game is not None:
+                game.input.configure_bindings(presentation.control_bindings["player1"])
+                game.partner_input.configure_bindings(presentation.control_bindings["player2"])
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
                 key_name = pygame.key.name(event.key)
-                if key_name in PLAYER_TWO_KEYS and game.partner is not None:
+                if game.partner is not None and game.partner_input.accepts_key(key_name):
                     game.partner_input.press_key(key_name)
-                elif event.key not in (pygame.K_ESCAPE, pygame.K_p, pygame.K_F2):
+                elif game.input.accepts_key(key_name):
                     game.input.press_key(key_name)
             elif event.type == pygame.KEYUP and game is not None:
                 key_name = pygame.key.name(event.key)
