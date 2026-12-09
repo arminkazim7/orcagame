@@ -139,3 +139,29 @@ def test_level_sixteen_authored_layout_and_runtime_selection():
     assert game.world.number == 16
     assert isinstance(game.puzzle, LevelSixteenPuzzle)
     assert game.boss_arena is None
+
+
+
+def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():
+    puzzle = LevelSixteenPuzzle()
+    puzzle.core.x = 1319.0
+    puzzle.core_vx = 160.0
+    puzzle.core_vy = -40.0
+
+    puzzle.update(0.05)
+
+    assert puzzle.core.x == 1320.0
+    assert puzzle.core_vx < 0
+    assert puzzle.core.y < 340.0
+
+
+def test_pressure_core_resolves_player_contact_with_mass_weighted_impulse():
+    puzzle = LevelSixteenPuzzle()
+    player = Player(x=1010.0, y=320.0, vx=-80.0, vy=0.0)
+    puzzle.core_vx = 30.0
+
+    puzzle.update(0.05, player)
+
+    assert player.x < 1010.0
+    assert player.vx > -80.0
+    assert puzzle.core_vx > 0
