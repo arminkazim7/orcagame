@@ -285,6 +285,28 @@ class Game:
                 self._set_message(message, 5.0)
         if self.world.number == 11:
             self.puzzle.update_entities_current(dt)
+        if self.world.number == 14:
+            old_floe_positions = {floe.id: self.puzzle.floe_position(floe.id) for floe in FLOES}
+            riders = [self.player] + ([self.partner] if self.partner is not None else [])
+            riding: dict[int, tuple[str, float, float]] = {}
+            for actor in riders:
+                for floe in FLOES:
+                    old_x, old_y = old_floe_positions[floe.id]
+                    top = old_y + floe.height / 2
+                    if (actor.grounded and actor.y + actor.height <= top + 2.0
+                            and actor.y + actor.height >= top - 4.0
+                            and actor.x + actor.width > old_x - floe.width / 2
+                            and actor.x < old_x + floe.width / 2):
+                        riding[id(actor)] = (floe.id, old_x, old_y)
+                        break
+            self.puzzle.update_floes(dt, tuple(riders))
+            for actor in riders:
+                ride = riding.get(id(actor))
+                if ride is not None:
+                    floe_id, old_x, old_y = ride
+                    new_x, new_y = self.puzzle.floe_position(floe_id)
+                    actor.x += new_x - old_x
+                    actor.y += new_y - old_y
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 

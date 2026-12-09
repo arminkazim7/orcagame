@@ -32,7 +32,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | # | Area | Gap |
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
-| 2 | Level 14 floes | Partial: authored mooring stops, no buoyancy/drift physics |
+| 2 | Level 14 floes | Partial: continuous buoyancy, drag, angular drift, current and diver impulses; collision remains axis-aligned and rotation is visual only |
 | 3 | Level 16 pressure core | Partial: bounded impulses, no collision-aware fluid/rigid-body physics |
 | 4 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
 | 5 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
@@ -184,7 +184,7 @@ Wake the seedling bud, rotate the kelp fan to orientation 1, activate the side-r
 
 ### Level 14 — Drifting Ice Fields
 
-Push each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. In this Python slice the floes move between authored stops; continuous buoyancy, angular drift and water-volume physics are not yet reproduced.
+Push each floe into its mooring, then open its crossing-current valve. The sequence is west → middle → east; each crossing unlocks the next floe. The optional refraction mirror is not required for the exit. The Python port simulates each floe continuously: buoyancy returns it toward its waterline, water drag damps linear and angular motion, diver contact and interaction impulses push it, and enabled crossing currents add drift. Floes become moored only after reaching and settling at their authored target; their position, velocity and orientation are included in mid-level resume snapshots. Rotation is visualized with conservative axis-aligned platform collision bounds.
 
 ### Level 15 — Aurora Vault
 
