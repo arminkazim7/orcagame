@@ -103,21 +103,38 @@ async def main() -> None:
     browser_import_pending = False
 
     def apply_import(source: str) -> None:
-        nonlocal resume_snapshot
+        nonlocal resume_snapshot, game
         try:
             progress, imported_resume, source_kind = parse_portable_save(source)
             # Validate the full document before replacing either persistent store.
+            imported_game = None
+            if source_kind == "Pygame transfer" and imported_resume is not None:
+                imported_game = Game(
+                    level_number=imported_resume["level"],
+                    difficulty=imported_resume["difficulty"],
+                    bonus_stage=imported_resume["bonus_stage"],
+                    coop=imported_resume["coop"],
+                )
+                restore_game(imported_game, imported_resume)
             save_store.save(progress)
             presentation.restore_progress(progress)
             if source_kind == "Pygame transfer":
                 if imported_resume is None:
                     resume_store.clear()
                     resume_snapshot = None
+                    presentation.resume_available = False
                 else:
                     if not resume_store.save_if_changed(imported_resume) and resume_store.last_error:
                         raise OSError(resume_store.last_error)
-                    resume_snapshot = imported_resume
-                presentation.resume_available = resume_snapshot is not None
+                    if game is not None:
+                        game.stop()
+                    game = imported_game
+                    game.profile_name = presentation.profile_name
+                    game.accessibility = dict(presentation.options)
+                    presentation.mode = "playing"
+                    presentation._last_deaths = game.deaths
+                    resume_snapshot = None
+                    presentation.resume_available = False
             # A JavaScript SaveManager file carries a different simulation and
             # encounter model. Import its progress/profile without pretending
             # that the JavaScript runtime snapshot is a Pygame resume snapshot.
@@ -126,7 +143,7 @@ async def main() -> None:
                 if source_kind.startswith("JavaScript")
                 else "Save imported."
             )
-        except (ValueError, TypeError, OSError, UnicodeError) as error:
+        except Exception as error:
             presentation.save_notice = "Import failed: " + str(error)
 
     def export_save() -> None:
