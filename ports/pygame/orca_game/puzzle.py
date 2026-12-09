@@ -316,10 +316,10 @@ class LevelTwoPuzzle:
         self.objects.positions = self.object_positions
         stops = self.objects.step(dt, (player, partner), {})
         shell_state = stops["garden-shell-weight"]
-        self.states["garden-shell-weight"] = max(0, shell_state)
-        self.states["shell-plate"] = inside_plate(
-            self.object_positions["garden-shell-weight"], (3070, 430, 110, 64)
-        )
+        if shell_state >= 0:
+            self.states["garden-shell-weight"] = shell_state
+        if inside_plate(self.object_positions["garden-shell-weight"], (3070, 430, 110, 64)):
+            self.states["shell-plate"] = True
 
     def emit_call(self, player: Player, call: str, actor_index: int = 0) -> bool:
         if call not in ("whistle", "pulse") or self.call_cooldowns.get(actor_index, 0) > 0:
