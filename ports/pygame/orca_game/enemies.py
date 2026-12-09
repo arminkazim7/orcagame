@@ -379,7 +379,13 @@ class WalkerSystem:
             )
             if point:
                 y = point.y
-            elif enemy_type in AERIAL_TYPES:
+            elif enemy_type in {
+                "flyer", "razorfin", "electricRay", "angelfish", "clownfish",
+                "piranha", "swordfish", "lionfish", "lanternfish", "barracuda",
+            }:
+                # Match src/enemies/index.js spawn-height list. Undertow eels,
+                # bubble mines and frost wisps are aerial movers but spawn at
+                # the regular platform-relative height.
                 y = platform.y - (150 if enemy_type == "electricRay" else 120)
             else:
                 y = platform.y - 28
