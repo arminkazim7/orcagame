@@ -1,0 +1,29 @@
+import pygame
+
+from orca_game.world_map import hit_test_world_map, level_position, unlocked_campaign_levels
+
+
+def test_campaign_unlocks_follow_completed_progression():
+    assert unlocked_campaign_levels(set()) == [1]
+    assert unlocked_campaign_levels({1, 2, 3}) == [1, 2, 3, 4]
+    assert unlocked_campaign_levels({1, 2, 3, 4, 5, 6, 7}) == list(range(1, 9))
+    assert unlocked_campaign_levels(set(range(1, 22))) == list(range(1, 22))
+
+
+def test_map_hit_testing_only_selects_unlocked_nodes():
+    size = (1000, 700)
+    rect = pygame.Rect(round(size[0] * 0.08), round(size[1] * 0.19),
+                       round(size[0] * 0.84), round(size[1] * 0.66))
+    first = level_position(1, rect)
+    fourth = level_position(4, rect)
+    assert hit_test_world_map(first, first, size, set()) == 1
+    assert hit_test_world_map(fourth, fourth, size, set()) is None
+    assert hit_test_world_map(fourth, fourth, size, {1, 2, 3}) == 4
+
+
+def test_world_map_positions_cover_all_seven_realms():
+    rect = pygame.Rect(80, 120, 840, 460)
+    points = [level_position(level, rect) for level in range(1, 22)]
+    assert len(set(points)) == 21
+    assert points[0][1] < points[3][1] < points[-1][1]
+    assert all(rect.left <= x <= rect.right and rect.top <= y <= rect.bottom for x, y in points)
