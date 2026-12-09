@@ -16,6 +16,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Core gameplay | Swimming, drag, currents, solid/one-way platforms, camera, hazards, pickups, power-ups, checkpoints, lives |
 | Art | 4 characters (keys 1–4), 15 enemy sheets, 7 guardian + 7 Echo + Convergence sheets; no procedural fallback |
 | Regular-enemy encounters | All 15 source-authored types; section-scaled spawns, species movement/attacks and projectile patterns, Easy/Hard tuning, nearest-diver co-op targeting, call nudges and pressure knockback/stuns; regression-covered |
+| Campaign guardians | All seven source-authored definitions and per-guardian attack configurations; phase-two cadence/volley scaling, bounded patrol/dash/teleport, summon RNG, puzzle-gated vulnerability and timed defeat; nearest-diver targeting and authored projectile damage against either co-op diver; regression-covered |
 | Levels 1–3 (Coral Coast) | Layouts, puzzles, Coral Warden, Level 2 whistle/glowfish/creature/duet route |
 | Level 4 (Sunken Ruins) | Mirror beams, receivers, statue-eye beam damage |
 | Levels 7–9 (Deep Sea Trench) | Echo Caverns beacons and optional acoustic-memory chamber, Vent Labyrinth, Rift Below anchor/crystal route and Abyss Emperor |
@@ -37,11 +38,17 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 
 ### Regular-enemy encounters
 
-The Pygame encounter runtime now implements source-parity behaviour for all 15 regular enemy types: Walker, Flyer, Shooter, Razorfin, Electric Ray, Undertow Eel, Bubble Mine, Frost Wisp, Angelfish, Clownfish, Piranha, Swordfish, Lionfish, Lanternfish and Barracuda.
+The Pygame encounter runtime implements source-parity behaviour for all 15 regular enemy types: Walker, Flyer, Shooter, Razorfin, Electric Ray, Undertow Eel, Bubble Mine, Frost Wisp, Angelfish, Clownfish, Piranha, Swordfish, Lionfish, Lanternfish and Barracuda.
 
 The implementation covers the authored enemy-selection bands and extended-course spawn density, grounded patrol and aerial movement states, species-specific bites, charges, dashes, lunges, chases, blinks and ranged attacks, plus projectile patterns and attack cadence. Spawn heights, fixed facing, random-number consumption and the shooter muzzle position follow the JavaScript reference. Easy/Hard settings tune enemy counts, movement/projectile speeds, firing cadence and contact damage.
 
-Regular enemies select the nearest active co-op diver. Stomp, contact and projectile events identify the diver they affect. Call pulses nudge reactive fish, and the Level 16/17 pressure bursts apply directional knockback and temporary stuns. This work is separate from campaign guardian parity: the seven main-campaign guardian encounters still need their own source-parity review and end-to-end acceptance.
+Regular enemies select the nearest active co-op diver. Stomp, contact and projectile events identify the diver they affect. Call pulses nudge reactive fish, and the Level 16/17 pressure bursts apply directional knockback and temporary stuns.
+
+### Campaign guardians
+
+All seven campaign guardians have their own source-authored dimensions, health, movement speed, attack interval, projectile properties and pattern assignment: Coral Warden, Ruin Colossus, Abyss Emperor, Kelp Guardian, Ice Leviathan, Hadal Sovereign and Frost Jötunn. The five source attack families retain their per-guardian parameters, phase-two cadence and volley changes, including seeded radial spread, minion summons, dash telegraphs and arena-bounded teleports.
+
+Puzzle runtimes gate damage through their authored sonar/weak-point windows. Boss attacks target the nearest active diver; projectile collision can hit either diver, respects that diver's invulnerability, and applies the projectile's authored damage amount. Defeat timing and the falling exit-unlock lifecycle are retained. Regression tests cover each guardian's source definition, attack family, phase-two volley/cadence, Kelp Guardian RNG behaviour, co-op target selection and partner damage. End-to-end playthrough and visual acceptance remain pending.
 
 ### Not ported or partial
 
@@ -49,8 +56,7 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module drives Echo 1–7 objects and the Level 5 iron relic with swimmer push, attract/repel fields, solid blocking, bounds and cradle-stop detection. Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement. |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 3 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
-| 4 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input, full boss targeting and broader special-mechanic parity remain missing; no online multiplayer |
+| 4 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; no online multiplayer |
 | 5 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
 | 6 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
 | 7 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
