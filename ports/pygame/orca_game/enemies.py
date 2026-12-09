@@ -7,7 +7,7 @@ to four reef walkers because the source spawn table keeps walker as its fallback
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, fields
 import math
 import random
 from collections.abc import Iterable
@@ -830,6 +830,109 @@ class WalkerSystem:
             enemy.patrol_max = max(lower + enemy.width, upper)
         self.enemies.append(enemy)
         return enemy
+
+    @staticmethod
+    def _tuple_state(value):
+        return tuple(WalkerSystem._tuple_state(item) for item in value) if isinstance(value, list) else value
+
+    def resume_state(self) -> dict[str, object]:
+        """Serialize active enemies, their projectiles and the AI RNG state."""
+        return {
+            "version": 1,
+            "level": self.level.number,
+            "difficulty": self.difficulty,
+            "enemies": [asdict(enemy) for enemy in self.enemies],
+            "projectiles": [asdict(projectile) for projectile in self.projectiles],
+            "rng_state": self.rng.getstate(),
+        }
+
+    def validate_resume_state(self, data: object) -> bool:
+        if not isinstance(data, dict) or set(data) != {
+            "version", "level", "difficulty", "enemies", "projectiles", "rng_state"
+        }:
+            return False
+        if data.get("version") != 1 or data.get("level") != self.level.number or data.get("difficulty") != self.difficulty:
+            return False
+        enemies, projectiles = data.get("enemies"), data.get("projectiles")
+        if not isinstance(enemies, list) or len(enemies) > 250 or not isinstance(projectiles, list) or len(projectiles) > 500:
+            return False
+        enemy_fields = {item.name for item in fields(Walker)}
+        projectile_fields = {item.name for item in fields(EnemyProjectile)}
+        numeric_enemy = {
+            "x", "y", "patrol_min", "patrol_max", "speed", "width", "height", "vx", "vy",
+            "elapsed", "hit_flash", "touch_cooldown", "hoverAmp", "hoverFreq", "zigzagTimer",
+            "biteCooldown", "biteTimer", "biteVx", "biteVy", "chargeCooldown", "chargeTimer",
+            "chargeVx", "chargeVy", "chargeTargetX", "chargeTargetY", "chargeRange",
+            "spineCooldown", "spineTimer", "spineRange", "lureCooldown", "lureTimer",
+            "lureRange", "chaseCooldown", "chaseTimer", "chaseVx", "chaseVy",
+            "chaseTargetX", "chaseTargetY", "chaseRange", "dashTimer", "dashDuration",
+            "fireCooldown", "fireTimer", "range", "lungeCooldown", "lungeTimer", "lungeVx",
+            "lungeVy", "lungeTargetX", "lungeTargetY", "lungeRange", "burstCooldown",
+            "burstTimer", "burstRange", "blinkCooldown", "blinkTimer", "blinkRange",
+        }
+        integer_enemy = {"id", "level", "hp"}
+        boolean_enemy = {"dead", "dashing"}
+        string_enemy = {
+            "type", "difficulty_key", "biteState", "chargeState", "lungeState",
+            "blinkState", "chaseState",
+        }
+        seen_ids: set[int] = set()
+        for enemy in enemies:
+            if not isinstance(enemy, dict) or set(enemy) != enemy_fields:
+                return False
+            if type(enemy["id"]) is not int or enemy["id"] < 1 or enemy["id"] in seen_ids:
+                return False
+            seen_ids.add(enemy["id"])
+            if type(enemy["level"]) is not int or enemy["level"] != self.level.number or enemy["difficulty_key"] != self.difficulty:
+                return False
+            if enemy["type"] not in ENEMY_PALETTES or enemy["direction"] not in (-1, 1):
+                return False
+            if any(type(enemy[k]) is not int or (k == "hp" and enemy[k] < 0) for k in integer_enemy):
+                return False
+            if any(type(enemy[k]) is not bool for k in boolean_enemy):
+                return False
+            if any(not isinstance(enemy[k], str) for k in string_enemy):
+                return False
+            if any(type(enemy[k]) not in (int, float) or not math.isfinite(enemy[k]) for k in numeric_enemy):
+                return False
+            if enemy["shardTimer"] is not None and (
+                type(enemy["shardTimer"]) not in (int, float) or not math.isfinite(enemy["shardTimer"])
+            ):
+                return False
+            palette = enemy["palette"]
+            if not isinstance(palette, (list, tuple)) or len(palette) != 3 or any(type(v) is not int or not 0 <= v <= 255 for v in palette):
+                return False
+        numeric_projectile = {"x", "y", "vx", "vy", "radius", "ttl"}
+        for projectile in projectiles:
+            if not isinstance(projectile, dict) or set(projectile) != projectile_fields:
+                return False
+            if any(type(projectile[k]) not in (int, float) or not math.isfinite(projectile[k]) for k in numeric_projectile):
+                return False
+            if type(projectile["damage"]) is not int or projectile["damage"] < 0 or type(projectile["alive"]) is not bool:
+                return False
+            colour = projectile["colour"]
+            if not isinstance(colour, (list, tuple)) or len(colour) != 3 or any(type(v) is not int or not 0 <= v <= 255 for v in colour):
+                return False
+        try:
+            probe = random.Random()
+            probe.setstate(self._tuple_state(data["rng_state"]))
+        except (TypeError, ValueError):
+            return False
+        return True
+
+    def restore_resume_state(self, data: dict[str, object]) -> None:
+        """Restore only validated data into the existing level's encounter system."""
+        if not self.validate_resume_state(data):
+            raise ValueError("Invalid enemy encounter resume state.")
+        self.enemies = [
+            Walker(**{**enemy, "palette": tuple(enemy["palette"])})
+            for enemy in data["enemies"]
+        ]
+        self.projectiles = [
+            EnemyProjectile(**{**projectile, "colour": tuple(projectile["colour"])})
+            for projectile in data["projectiles"]
+        ]
+        self.rng.setstate(self._tuple_state(data["rng_state"]))
 
     def living(self) -> tuple[Walker, ...]:
         return tuple(enemy for enemy in self.enemies if not enemy.dead)
