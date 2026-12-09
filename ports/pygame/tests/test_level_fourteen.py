@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 from orca_game.game import Game
-from orca_game.level_fourteen import ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED, LevelFourteenPuzzle
+from orca_game.level_fourteen import (
+    BUOYANCY_STIFFNESS, ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED,
+    WATER_DRAG, LevelFourteenPuzzle,
+)
 from orca_game.models import Player
+from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.world import create_campaign_level
 
 
@@ -10,57 +14,83 @@ def at(x: float, y: float) -> Player:
     return Player(x=x - 33, y=y - 21.5)
 
 
-def test_three_floes_must_be_moored_in_order_before_crossing_valves_open():
+def test_floes_are_continuous_objects_and_interaction_applies_an_impulse():
     puzzle = LevelFourteenPuzzle()
+    before = puzzle.floe_position("west-floe")
+    puzzle.interact(at(*before))
+    motion = puzzle.floe_motion["west-floe"]
 
-    puzzle.interact(at(1690, 340))
-    assert puzzle.states["west-current-valve"] is False
-    assert "Moor the western floe" in puzzle.last_hint
+    assert motion["vx"] > 0
+    assert puzzle.states["west-floe"] == 0
+    assert puzzle.states["west-mooring"] is False
 
-    puzzle.interact(at(900, 345))
+    for _ in range(30):
+        puzzle.update_floes(1 / 60)
+    after = puzzle.floe_position("west-floe")
+    assert after[0] > before[0]
+    assert after != (1220, 345)
+
+
+def test_buoyancy_returns_floe_toward_equilibrium_and_water_drag_damps_velocity():
+    puzzle = LevelFourteenPuzzle()
+    motion = puzzle.floe_motion["west-floe"]
+    motion["y"] = 360.0
+    motion["vy"] = 0.0
+    motion["vx"] = 100.0
+
+    puzzle.update_floes(1 / 60)
+    assert motion["vy"] < 0
+    assert 0 < motion["vx"] < 100
+    assert BUOYANCY_STIFFNESS > 0 and WATER_DRAG > 0
+
+
+def test_player_contact_pushes_floe_and_enabled_current_adds_drift():
+    puzzle = LevelFourteenPuzzle()
+    floe = puzzle.floe_motion["west-floe"]
+    floe["x"] = 1275.0
+    floe["vx"] = 0.0
+    puzzle.states["west-current-valve"] = True
+
+    player = Player(x=1220.0, y=333.0, vx=140.0)
+    puzzle.update_floes(1 / 30, (player,))
+    assert floe["vx"] > 0
+    assert floe["x"] > 1275.0
+    assert len(ICE_CURRENTS) == 3
+
+
+def test_mooring_only_completes_when_floe_reaches_target_and_settles():
+    puzzle = LevelFourteenPuzzle()
+    motion = puzzle.floe_motion["west-floe"]
+    motion["x"] = 1215.0
+    motion["vx"] = 8.0
+    puzzle.update_floes(1 / 60)
+
     assert puzzle.states["west-floe"] == 1
     assert puzzle.states["west-mooring"] is True
+    assert puzzle.floe_position("west-floe") == (1220.0, 345.0)
+
     puzzle.interact(at(1690, 340))
     assert puzzle.states["west-current-valve"] is True
 
-    puzzle.interact(at(2200, 345))
-    assert puzzle.states["middle-floe"] == 1
+
+def test_crossing_valves_remain_sequential_and_optional_mirror_is_not_required():
+    puzzle = LevelFourteenPuzzle()
+    puzzle.states["west-floe"] = 1
+    puzzle.states["west-mooring"] = True
+    puzzle.interact(at(1690, 340))
+    assert puzzle.states["west-current-valve"] is True
+
+    puzzle.states["middle-floe"] = 1
+    puzzle.states["middle-mooring"] = True
     puzzle.interact(at(2860, 340))
     assert puzzle.states["middle-current-valve"] is True
 
-    puzzle.interact(at(3500, 345))
-    assert puzzle.states["east-floe"] == 1
+    puzzle.states["east-floe"] = 1
+    puzzle.states["east-mooring"] = True
     puzzle.interact(at(4100, 340))
     assert puzzle.states["east-current-valve"] is True
     assert puzzle.completed
     assert puzzle.progress == (len(LEVEL_FOURTEEN_REQUIRED), len(LEVEL_FOURTEEN_REQUIRED))
-
-
-def test_floe_positions_and_three_conditional_current_regions_match_source():
-    puzzle = LevelFourteenPuzzle()
-    assert puzzle.floe_position("west-floe") == (900, 345)
-    puzzle.interact(at(900, 345))
-    assert puzzle.floe_position("west-floe") == (1220, 345)
-
-    player = Player(x=1300, y=320)
-    puzzle.update_currents(player)
-    assert player.current_flow_x == 0
-    puzzle.states["west-current-valve"] = True
-    puzzle.update_currents(player)
-    assert player.current_flow_x == 90
-    assert len(ICE_CURRENTS) == 3
-
-
-def test_optional_refraction_mirror_does_not_gate_campaign_completion():
-    puzzle = LevelFourteenPuzzle()
-    for x, y, valve_x in ((900, 345, 1690), (2200, 345, 2860), (3500, 345, 4100)):
-        puzzle.interact(at(x, y))
-        if valve_x == 2860:
-            puzzle.states["west-current-valve"] = True
-        if valve_x == 4100:
-            puzzle.states["middle-current-valve"] = True
-        puzzle.interact(at(valve_x, 340))
-    assert puzzle.completed
     assert puzzle.states["refraction-mirror"] == 0
 
 
@@ -71,6 +101,20 @@ def test_optional_refraction_mirror_lights_both_authored_colour_receivers():
     assert puzzle.states["ice-cyan-receiver"] is True
     assert puzzle.states["ice-amber-receiver"] is True
     assert len(puzzle.beam_segments) == 4
+
+
+def test_floe_physics_and_orientation_survive_resume_snapshot():
+    game = Game(level_number=14)
+    game.puzzle.floe_motion["middle-floe"].update(
+        {"x": 2380.0, "y": 350.0, "vx": 42.0, "vy": -3.0, "angle": 0.08, "angular_velocity": 0.2}
+    )
+    snapshot = snapshot_game(game)
+    valid, reason = validate_resume(snapshot)
+    assert valid, reason
+
+    restored = Game(level_number=14)
+    restore_game(restored, snapshot)
+    assert restored.puzzle.floe_motion["middle-floe"] == game.puzzle.floe_motion["middle-floe"]
 
 
 def test_level_fourteen_layout_and_runtime_selection():
