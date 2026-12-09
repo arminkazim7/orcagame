@@ -512,3 +512,18 @@ def test_shooter_aims_left_using_source_x_origin_when_player_is_left():
 
     assert len(system.projectiles) == 1
     assert system.projectiles[0].vx < 0
+
+
+
+def test_undertow_eel_lunge_cooldown_pauses_outside_cruise_state():
+    system, platform, player = make_enemy_system()
+    eel = system._create_enemy("undertowEel", 1101, 180, 300, platform)
+    eel.lungeState = "windup"
+    eel.lungeTimer = 1.0
+    eel.lungeCooldown = 1.4
+
+    system._update_aerial_enemy(eel, 0.1, player)
+
+    assert eel.lungeState == "windup"
+    assert eel.lungeTimer == pytest.approx(0.9)
+    assert eel.lungeCooldown == pytest.approx(1.4)
