@@ -53,23 +53,21 @@
 
 - [x] Level 21 — Ragnarok Sanctum: authored Nordic Realms Dive 3 layout, ordered fjord runes and sonar-revealed sky rune, attract gravity anchor, World Root movement into its linked cradle, sanctum wheel/prism beam, hidden aurora seal, optional solo cache release, Frost Jötunn guardian and timed rune-heart weakness station. The source dawn/dusk co-op duet remains deferred; local co-op exists, but its duet-specific rune ownership and timing are not yet reproduced.
 
-## Not yet ported
+## Not yet ported / acceptance pending
 
-- [x] Level 20 — Roots of Yggdrasil: authored Nordic Realms Dive 2 geometry, twin root weights and pressure cradles, ordered sonar-revealed runes, polarity anchors, conditional current corridors, player gravity field and mirror-to-prism completion route. The linked root weights move continuously under their authored attractor/repeller fields; the western polarity field also affects the swimmer.\n- [x] Level 15 — Aurora Vault: ordered low/vault/crown aurora beacons, hidden archive receiver revealed by sonar, two-wavelength prism route, frost-pocket exposure tracking and Ice Leviathan boss arena. The source thermal-control activation/damage model and boss-station safe-state timing are not yet fully reproduced.
-- [ ] Complete Level 10–16 end-to-end playthroughs and source-parity reviews.
-- [ ] Exact source-parity/tuning review of the 15 regular enemy movement and attack implementations.
+- [ ] Complete end-to-end playthroughs of Levels 1–21 and source-parity reviews across the campaign.
+- [ ] Source-parity tuning and verification of all 15 regular enemy movement/attack implementations.
 - [ ] Source-parity and end-to-end verification for all seven campaign guardian encounters.
-- [x] Seven empowered Echo guardian rule engines and distinct encounters are connected to the Pygame runtime; complete visual/source-parity acceptance remains pending.
-- [x] Primordial Convergence finale is integrated as bonus stage 8 with its fragment/light/gravity puzzle and combined multi-phase guardian cycle; full gameplay acceptance remains pending.
 - [ ] Level 2 optional whistle-resonance crystal, glowfish-school cooperation/creature plate/cache and harmony duet/cache.
-- [ ] Remaining advanced puzzle/environment runtimes: bioluminescence, pressure domes, gravity systems, additional companion systems, shades, Tide Trials and other systems. Level 7 acoustic memory is only partially ported: material-return capture is simplified and no synthesized replay audio or co-op pulse attribution exists.
-- [ ] Full character palette variants, profile customization and character-specific victory effects.
-- [x] Initial local two-player keyboard co-op is integrated; special mechanics and parity gaps remain documented.
-- [x] Initial score/progression persistence: completed campaign levels, best scores/completion counts, profile/options, seven Echo clears and Convergence completion are saved in a versioned JSON document. The finale unlock now survives desktop restarts.
-- [x] Validated desktop profile/progression save/load with atomic writes, strict schema validation, rejection of unknown versions and migration of the initial unversioned Pygame save shape.
-- [x] Initial mid-level resume snapshots: active campaign/Echo stage, player and co-op partner state, core counters, checkpoint, collectibles, projectiles and JSON-safe puzzle fields restore from an atomic sidecar file. Enemy/boss AI and non-JSON runtime objects restart; browser local-storage persistence and manual import/export remain outstanding.
-- [ ] Full menus, character selection screen, world atlas, profile, recovery/victory screens, touch controls and accessibility.
+- [ ] Full continuous physics for magnetic/pushable objects and drifting floes, and collision-aware pressure-core physics.
+- [ ] Level 15 thermal-control activation/damage model and boss-station safe-state timing. Level 18 powered domes remain unavailable because the source level has no corresponding puzzle-device states.
+- [ ] Level 7 acoustic-memory synthesized replay audio and co-op pulse attribution; Level 19 Norn's Shade save/load and co-op ownership; Level 21 dawn/dusk duet-specific rune ownership and timing.
+- [ ] Generalized bioluminescence/light, pressure/breath survival and environmental systems beyond the implemented level-specific slices; Tide Trials are not integrated.
+- [ ] Full co-op parity, including Player 2 enemy/boss targeting, special-mechanic ownership and touch input.
+- [ ] Full character palette variants, deeper profile customization and character-specific victory effects.
+- [ ] Screen-reader narration, complete input remapping and device-specific touch-layout calibration.
 - [ ] Synthesized music, adaptive motifs and complete sound-effect system.
+- [ ] JavaScript save-format migration, browser local-storage persistence and in-game manual import/export. Desktop JSON saves and partial mid-level resume snapshots are implemented.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
 
 ## Verification record
