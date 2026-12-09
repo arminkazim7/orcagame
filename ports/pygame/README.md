@@ -28,6 +28,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Level 19 (Nordic Realms) | Ordered Rune Fjords route, occlusion-aware ray-traced gate/prism, independent Norn's Shade co-op traces and validated resume saves |
 | Level 20 (Nordic Realms) | World Tree roots, hidden runes, polarity anchors, mirror/prism route |
 | Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; player-indexed Dawn/Dusk cache with co-op activation and a slot-count-validated solo fallback |
+| Echo 1–7 bonus stages | Seven authored routes and distinct empowered guardian rule engines; continuous swimmer-pushed and gravity-field object movement with solid/bounds collision and cradle-state detection; bounded geometric light tracing with mirror reflections and platform occlusion; overlapping conditional currents combine with capped vector flow. Visual/gameplay and source-parity acceptance remain pending. |
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Menus and options | Title/realm/stage menus, profile, difficulty, accessibility options, touch controls |
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
@@ -45,9 +46,8 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 
 | # | Area | Gap |
 |---|---|---|
-| 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
+| 1 | Movable-object physics | Partial: the shared `movable_objects` module drives Echo 1–7 objects and the Level 5 iron relic with swimmer push, attract/repel fields, solid blocking, bounds and cradle-stop detection. Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement. |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 3 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
 | 4 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
 | 5 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
 | 6 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input, full boss targeting and broader special-mechanic parity remain missing; no online multiplayer |
