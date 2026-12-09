@@ -13,6 +13,7 @@ Audited against `orca_game/` on 2026-12-09.
 | Runtime | pygame-ce, fixed 60 Hz simulation and Pygbag-compatible asynchronous loop. |
 | Campaign | 21 campaign levels across seven worlds, plus seven Echo bonus encounters and The Convergence finale. |
 | World map | Interactive seven-realm expedition atlas with connected level routes, clear/ready/locked states, guardian seals, mouse selection and keyboard navigation. |
+| Expedition Journal | 22 creature and guardian records grouped by realm; sonar discoveries, field notes, source references, saved discovery IDs and seven realm-completion pod markings. Open with `J` from the title/map. |
 | Core systems | Swimming, currents, collisions, hazards, pickups, power-ups, checkpoints, lives, puzzle devices and camera. |
 | Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours and co-op targeting. Regression coverage is present; full encounter playthrough/visual acceptance remains pending. |
 | Level content | Authored campaign layouts and puzzle runtimes; see the source modules and [migration status](MIGRATION_STATUS.md) for the detailed implementation inventory. |
