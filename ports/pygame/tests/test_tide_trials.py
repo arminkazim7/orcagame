@@ -8,6 +8,8 @@ from orca_game.tide_trials import (
     generate_tide_trial,
     generate_tide_trial_from_share_code,
     TideTrialPuzzle,
+    solve_tide_trial,
+    validate_tide_trial,
 )
 
 
@@ -79,3 +81,35 @@ def test_hard_trial_requires_core_cradles_and_switch():
     for name in ("west-cradle", "east-cradle", "echo-switch", "echo-gate"):
         puzzle.interact(diver_at(by_id[name].x, by_id[name].y))
     assert puzzle.completed
+
+
+
+@pytest.mark.parametrize("tier", TIERS)
+def test_generated_trials_are_solver_valid_and_runtime_executable_for_many_seeds(tier):
+    for seed in range(64):
+        trial = generate_tide_trial(tier, seed=seed)
+        assert validate_tide_trial(trial) == (True, "")
+        puzzle = TideTrialPuzzle(trial, 1000)
+        by_id = {device.id: device for device in puzzle.devices}
+        for action in solve_tide_trial(trial):
+            device = by_id[action]
+            puzzle.interact(diver_at(device.x, device.y))
+        assert puzzle.completed, (tier, seed, puzzle.states)
+
+
+def test_solver_validation_rejects_duplicate_ids_nonfinite_coordinates_and_unknown_realms():
+    trial = generate_tide_trial("easy", seed=17)
+
+    duplicate = {**trial, "devices": [dict(item) for item in trial["devices"]]}
+    duplicate["devices"][1]["id"] = duplicate["devices"][0]["id"]
+    assert validate_tide_trial(duplicate)[0] is False
+
+    nonfinite = {**trial, "devices": [dict(item) for item in trial["devices"]]}
+    nonfinite["devices"][0]["x"] = float("nan")
+    assert validate_tide_trial(nonfinite)[0] is False
+
+    unknown_realm = {**trial, "realm": {"id": "unknown"}}
+    assert validate_tide_trial(unknown_realm)[0] is False
+
+    with pytest.raises(ValueError, match="Invalid Tide Trial"):
+        solve_tide_trial(duplicate)
