@@ -322,6 +322,10 @@ class AudioManager:
         """Start the stage's realm/Echo theme and prime adaptive motif state."""
         stage = ("echo", int(game.bonus_stage)) if game.is_bonus else ("campaign", int(game.world.number))
         self._stage_key = stage
+        if self._ensure_channels() and self._motif_channel is not None:
+            self._motif_channel.stop()
+        self._fanfare_notes.clear()
+        self._fanfare_countdown = 0.0
         self._motif_notes.clear()
         self.played_motif_notes.clear()
         states = getattr(game.puzzle, "states", {})
