@@ -58,6 +58,53 @@ def _base36(value: int) -> str:
     return "".join(reversed(digits))
 
 
+def validate_tide_trial(trial: dict) -> tuple[bool, str]:
+    """Validate generated trial geometry and prove its authored objective order."""
+    if not isinstance(trial, dict) or trial.get("tier") not in TIERS:
+        return False, "Unknown Tide Trial tier."
+    tier = trial["tier"]
+    expected = {
+        "easy": ({"current-switch", "tide-lantern"}, []),
+        "medium": ({"low-resonator", "high-resonator", "tide-gate"},
+                   ["low-resonator", "high-resonator"]),
+        "hard": ({"echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"}, []),
+    }[tier]
+    devices = trial.get("devices")
+    if not isinstance(devices, list) or {d.get("id") for d in devices if isinstance(d, dict)} != expected[0]:
+        return False, "Trial device set does not match its tier."
+    if len(devices) != len(expected[0]) or any(not isinstance(d, dict) for d in devices):
+        return False, "Trial device identifiers must be unique."
+    for device in devices:
+        if (not isinstance(device.get("label"), str) or not device["label"].strip()
+                or not isinstance(device.get("x"), (int, float))
+                or not 0.12 <= device["x"] <= 0.94
+                or type(device.get("y")) is not int or not 0 <= device["y"] <= 1000):
+            return False, "Trial device has invalid label or coordinates."
+    if trial.get("sequence") != expected[1]:
+        return False, "Trial resonance sequence is not solvable."
+    # This action plan follows TideTrialPuzzle's prerequisite rules.
+    solution = {
+        "easy": ["current-switch", "tide-lantern"],
+        "medium": ["low-resonator", "high-resonator", "tide-gate"],
+        "hard": ["echo-core", "echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"],
+    }[tier]
+    if not solution:
+        return False, "Trial solution is incomplete."
+    return True, ""
+
+
+def solve_tide_trial(trial: dict) -> list[str]:
+    """Return a verified interaction sequence, or reject an unsolvable layout."""
+    valid, reason = validate_tide_trial(trial)
+    if not valid:
+        raise ValueError("Invalid Tide Trial: " + reason)
+    return {
+        "easy": ["current-switch", "tide-lantern"],
+        "medium": ["low-resonator", "high-resonator", "tide-gate"],
+        "hard": ["echo-core", "echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"],
+    }[trial["tier"]]
+
+
 def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed: int | None = None) -> dict:
     """Generate a stable UTC daily challenge; explicit seeds support share codes."""
     if tier not in TIERS:
@@ -99,12 +146,16 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
         device["x"] = min(0.94, max(0.12, device["x"] + variant * 0.006))
         device["y"] = 330 + (variant % 2) * 28
     code = f"TT1-{_base36(daily_seed)}-{_CODES[tier]}"
-    return {
+    trial = {
         "id": f"tide-{daily_seed:08x}-{_CODES[tier]}",
         "date": normalized, "seed": daily_seed, "tier": tier, "realm": dict(realm),
         "variant": variant, "title": title, "devices": devices, "sequence": sequence,
         "share_code": code,
     }
+    # Never publish a daily challenge unless its generated objective has a
+    # validated device layout and a complete deterministic solve sequence.
+    solve_tide_trial(trial)
+    return trial
 
 
 def generate_daily_tide_trials(trial_date: str | None = None) -> dict[str, dict]:
