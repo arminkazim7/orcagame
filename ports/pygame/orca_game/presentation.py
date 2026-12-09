@@ -17,6 +17,15 @@ WORLDS = (
     ("Nordic Realms", 19, 21),
 )
 CHARACTERS = tuple(SUPPORTED_CHARACTERS)
+PALETTES = ("classic", "arctic", "coral", "kelp", "twilight")
+PROFILE_TITLES = ("Wayfinder", "Reef Guardian", "Tidecaller", "Abyss Champion")
+TRAIL_STYLES = ("none", "bubbles", "stardust", "coral")
+VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
+TIDE_TRIALS = (
+    ("tidal-sprint", "Tidal Sprint", 7, 150.0, "Echo Caverns"),
+    ("sonar-relay", "Sonar Relay", 14, 180.0, "Drifting Ice Fields"),
+    ("guardian-gauntlet", "Guardian Gauntlet", 19, 210.0, "Rune Fjords"),
+)
 
 
 class Presentation:
@@ -35,6 +44,16 @@ class Presentation:
         self.resume_available = False
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
+        self.profile_palette = "classic"
+        self.profile_title = "Wayfinder"
+        self.trail_style = "bubbles"
+        self.victory_effect = "aurora"
+        self.palette_index = 0
+        self.title_index = 0
+        self.trail_index = 1
+        self.effect_index = 0
+        self.trial_index = 0
+        self.trial_records = {}
         self.editing_name = False
         self.difficulty_index = 0
         self.difficulties = ("easy", "hard")
@@ -77,8 +96,13 @@ class Presentation:
         """Echo content unlocks after every campaign stage has been completed."""
         return set(range(1, 22)).issubset(self.completed_levels)
 
-    def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
+    def begin(self, *, level: int | None = None, bonus: int | None = None, trial: str | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
+        game.trial_id = trial
+        game.profile_palette = self.profile_palette
+        game.profile_title = self.profile_title
+        game.trail_style = self.trail_style
+        game.victory_effect = self.victory_effect
         game.select_character(self.character)
         if game.partner is not None:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
@@ -95,24 +119,38 @@ class Presentation:
             "version": SAVE_VERSION,
             "profile_name": self.profile_name,
             "character": self.character,
+            "profile_palette": self.profile_palette,
+            "profile_title": self.profile_title,
+            "trail_style": self.trail_style,
+            "victory_effect": self.victory_effect,
             "difficulty": self.difficulty,
             "options": dict(self.options),
             "completed_levels": sorted(self.completed_levels),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
             "records": {key: dict(value) for key, value in self.records.items()},
+            "trial_records": {key: dict(value) for key, value in self.trial_records.items()},
         }
 
     def restore_progress(self, data: dict) -> None:
         """Apply a document only after SaveDataStore has migrated and validated it."""
         self.profile_name = data["profile_name"]
         self.character_index = CHARACTERS.index(data["character"])
+        self.profile_palette = data["profile_palette"]
+        self.palette_index = PALETTES.index(self.profile_palette)
+        self.profile_title = data["profile_title"]
+        self.title_index = PROFILE_TITLES.index(self.profile_title)
+        self.trail_style = data["trail_style"]
+        self.trail_index = TRAIL_STYLES.index(self.trail_style)
+        self.victory_effect = data["victory_effect"]
+        self.effect_index = VICTORY_EFFECTS.index(self.victory_effect)
         self.difficulty_index = self.difficulties.index(data["difficulty"])
         self.options = dict(data["options"])
         self.completed_levels = set(data["completed_levels"])
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
         self.records = {key: dict(value) for key, value in data["records"].items()}
+        self.trial_records = {key: dict(value) for key, value in data["trial_records"].items()}
 
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
@@ -122,6 +160,11 @@ class Presentation:
                 self.echo_cleared.add(game.bonus_stage)
             elif game.is_convergence:
                 self.convergence_complete = True
+            elif getattr(game, "trial_id", None):
+                key = game.trial_id
+                record = self.trial_records.setdefault(key, {"best_time_ms": 3600000, "completions": 0})
+                record["best_time_ms"] = min(record["best_time_ms"], max(1, round(game.elapsed_seconds * 1000)))
+                record["completions"] += 1
             elif not game.is_bonus:
                 level = game.world.number
                 self.completed_levels.add(level)
