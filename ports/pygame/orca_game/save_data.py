@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 4
+SAVE_VERSION = 5
 BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v4"
 LEGACY_BROWSER_PROGRESS_KEYS = (
     "orca-adventure:pygame:progress:v3",
@@ -30,7 +30,10 @@ DEFAULT_OPTIONS = {
     "sound_enabled": True,
 }
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
-PROFILE_TITLES = {"Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion"}
+PROFILE_TITLES = {"Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion", "Wayfinder", "Tidecaller", "Abyss Champion"}
+PROFILE_PALETTES = {"classic", "arctic", "coral", "kelp", "twilight"}
+TRAIL_STYLES = {"none", "bubbles", "stardust", "coral"}
+VICTORY_EFFECTS = {"aurora", "burst", "bubbles"}
 PALETTE_IDS = {"ocean", "twilight", "abyss", "sunrise"}
 
 
@@ -39,6 +42,9 @@ def default_save() -> dict[str, Any]:
         "version": SAVE_VERSION,
         "profile_name": "Ocean Explorer",
         "profile_title": "Ocean Explorer",
+        "profile_palette": "classic",
+        "trail_style": "bubbles",
+        "victory_effect": "aurora",
         "palette": "ocean",
         "tide_records": {},
         "character": "orca",
@@ -64,6 +70,12 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("profile_title is not supported.")
     if data.get("palette") not in PALETTE_IDS:
         errors.append("palette is not supported.")
+    if data.get("profile_palette") not in PROFILE_PALETTES:
+        errors.append("profile_palette is not supported.")
+    if data.get("trail_style") not in TRAIL_STYLES:
+        errors.append("trail_style is not supported.")
+    if data.get("victory_effect") not in VICTORY_EFFECTS:
+        errors.append("victory_effect is not supported.")
     if not isinstance(data.get("tide_records"), dict) or any(
         not isinstance(key, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}:(easy|medium|hard)", key)
         or not isinstance(value, dict)
@@ -213,10 +225,10 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2, 3) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3, 4) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
-            "profile_name", "profile_title", "palette", "tide_records", "character", "difficulty", "completed_levels",
+            "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", 
             "echo_cleared", "convergence_complete", "records",
         ):
             if key in data:
@@ -227,6 +239,9 @@ def migrate_save(data: Any) -> dict[str, Any]:
         migrated = default_save()
         migrated["profile_name"] = data.get("profile_name", migrated["profile_name"])
         migrated["profile_title"] = data.get("profile_title", migrated["profile_title"])
+        migrated["profile_palette"] = data.get("profile_palette", migrated["profile_palette"])
+        migrated["trail_style"] = data.get("trail_style", migrated["trail_style"])
+        migrated["victory_effect"] = data.get("victory_effect", migrated["victory_effect"])
         migrated["palette"] = data.get("palette", migrated["palette"])
         migrated["tide_records"] = data.get("tide_records", {})
         migrated["character"] = data.get("character", migrated["character"])
