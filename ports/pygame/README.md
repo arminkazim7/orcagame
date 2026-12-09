@@ -14,6 +14,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 |---|---|
 | Runtime | Pygame CE, Pygbag-compatible async loop, fixed 60 Hz steps |
 | Core gameplay | Swimming, drag, currents, solid/one-way platforms, camera, hazards, pickups, power-ups, checkpoints, lives |
+| Environmental systems | Shared bounded light-propagation tracer (reflection, prism branching, receiver activation and platform occlusion); authored bioluminescent local emitters; reusable per-diver breath budgets and pressure-depth exposure/safe-dome simulation. Integrated in Trench/Echo/Fjord lighting, Arctic breathing routes and Hadal pressure survival; authored coverage remains level-scoped. |
 | Art | 4 characters (keys 1–4), 15 enemy sheets, 7 guardian + 7 Echo + Convergence sheets; no procedural fallback |
 | Regular-enemy encounters | All 15 source-authored types; section-scaled spawns, species movement/attacks and projectile patterns, Easy/Hard tuning, nearest-diver co-op targeting, call nudges and pressure knockback/stuns; regression-covered |
 | Campaign guardians | All seven source-authored definitions and per-guardian attack configurations; phase-two cadence/volley scaling, bounded patrol/dash/teleport, summon RNG, puzzle-gated vulnerability and timed defeat; nearest-diver targeting and authored projectile damage against either co-op diver; regression-covered |
@@ -22,11 +23,11 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Levels 7–9 (Deep Sea Trench) | Echo Caverns beacons and optional acoustic-memory chamber, Vent Labyrinth, Rift Below anchor/crystal route and Abyss Emperor |
 | Level 7 acoustic memory | Four-pulse co-op recording buffer, ordered replay, live/replayed sonar traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown; malformed surface IDs and future replay timestamps are rejected, and pending sonar audio events are bounded to 64 |
 | Levels 10–12 (Kelp Forest) | Kelp sprite companion, growing kelp, root anchors, tide/light route, Kelp Guardian |
-| Levels 13 and 15 (Arctic) | Frozen Labyrinth breathing holes, aurora prisms, frost pocket thermal control, Ice Leviathan station timing |
+| Levels 13 and 15 (Arctic) | Frozen Labyrinth per-diver breath survival and breathing holes, aurora prisms, frost pocket thermal control, Ice Leviathan station timing |
 | Level 14 (Arctic Ice Shelf) | Three continuous buoyant floes, current-powered drift, diver impulses, moorings and rotation-aware one-way platform collision with rider carry |
 | Level 16 (Hadal Depths) | Rotating pressure core coupled to a bounded shallow-water surface, pressure bursts, basin-wall contact and co-op diver interaction |
 | Level 17 (Hadal Depths) | Smoker receiver, basalt baffles, SURGE/QUIET cycle, thermal exposure |
-| Level 18 (Hadal Depths) | Pressure Throne layout, pressure-depth exposure, Hadal Sovereign |
+| Level 18 (Hadal Depths) | Pressure Throne layout, reusable pressure-depth exposure and conditional safe domes for either diver, Hadal Sovereign |
 | Level 19 (Nordic Realms) | Ordered Rune Fjords route, occlusion-aware ray-traced gate/prism, independent Norn's Shade co-op traces and validated resume saves |
 | Level 20 (Nordic Realms) | World Tree roots, hidden runes, polarity anchors, mirror/prism route |
 | Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; player-indexed Dawn/Dusk cache with co-op activation and a slot-count-validated solo fallback |
@@ -58,10 +59,10 @@ Puzzle runtimes gate damage through their authored sonar/weak-point windows. Bos
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
 | 3 | Local co-op | Partial: shared lives/puzzles, regular-enemy and campaign-guardian targeting/hits, and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; no online multiplayer |
 | 4 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
-| 5 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
-| 6 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
-| 7 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| 8 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21 and Echo 1–7, remaining source-parity review, full pytest run, desktop and Pygbag runs |
+| 4 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
+| 5 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
+| 6 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
+| 7 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21 and Echo 1–7, remaining source-parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
