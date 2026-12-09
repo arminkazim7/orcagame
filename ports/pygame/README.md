@@ -47,15 +47,15 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 5 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
-| 6 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
-| 7 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
-| 8 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input, full boss targeting and broader special-mechanic parity remain missing; no online multiplayer |
-| 10 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
-| 11 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
-| 12 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
-| 13 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| 14 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
+| 3 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
+| 4 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
+| 5 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
+| 6 | Local co-op | Partial: shared lives/puzzles, regular-enemy targeting/hits and Level 19 Norn's Shade support either diver; Player 2 touch input, full boss targeting and broader special-mechanic parity remain missing; no online multiplayer |
+| 7 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
+| 8 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
+| 9 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
+| 10 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
+| 11 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
