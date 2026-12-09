@@ -240,10 +240,14 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
 class ResumeDataStore:
     """Atomic sidecar store for an in-progress run."""
     def __init__(self, path: str | Path | None = None, *, browser_storage=None) -> None:
-        base = Path(path) if path is not None else default_save_path()
-        self.path = Path(path) if path is not None else base.with_name("resume.json")
         self._storage = browser_storage
         self._browser = browser_storage is not None or (sys.platform == "emscripten" and path is None)
+        if path is not None:
+            self.path = Path(path)
+        elif self._browser:
+            self.path = Path("resume.json")
+        else:
+            self.path = default_save_path().with_name("resume.json")
         self.enabled = True
         self.last_error: str | None = None
         self._last = None
