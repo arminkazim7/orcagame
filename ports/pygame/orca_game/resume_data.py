@@ -77,6 +77,9 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "projectiles": [_safe(asdict(item)) for item in game.projectiles],
         "puzzle_state": puzzle_state,
         **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
+        **({"shade_traces": [
+            _safe(shade.resume_state()) for shade in game.shades
+        ]} if getattr(game, "shades", None) else {}),
         **({"encounters": _safe({
             "walkers": game.walkers.resume_state(),
             "bosses": game.bosses.resume_state(),
@@ -150,6 +153,15 @@ def validate_resume(data: Any) -> tuple[bool, str]:
                 return False, "Invalid Level 16 pressure-core resume state."
         else:
             return False, "This campaign level does not support specialized puzzle resume state."
+    if "shade_traces" in data:
+        if data.get("level") != 19 or not isinstance(data["shade_traces"], list) or len(data["shade_traces"]) != 2:
+            return False, "Norn's Shade traces do not match the saved campaign level."
+        if not data["coop"] and data["shade_traces"][1] is not None:
+            return False, "A solo run cannot contain a Player 2 shade trace."
+        from .level_nineteen import NornsShadeSystem
+        for trace in data["shade_traces"]:
+            if trace is not None and not NornsShadeSystem.validate_resume_state(trace):
+                return False, "Invalid Norn's Shade trace."
     if "encounters" in data:
         if bonus is not None:
             return False, "Echo bonus encounter snapshots are not supported."
@@ -245,6 +257,14 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         if not callable(restore_puzzle):
             raise ValueError("This level cannot restore its specialized puzzle state.")
         restore_puzzle(data["puzzle_resume"])
+    if "shade_traces" in data:
+        for index, trace in enumerate(data["shade_traces"]):
+            if trace is not None:
+                game.shades[index].restore_resume_state(trace)
+                game.shades[index].start_playback()
+        game.puzzle.update_shade_occupancy([
+            shade.actor for shade in game.shades if shade.actor is not None
+        ])
     reset_occupancy = getattr(game.puzzle, "reset_transient_occupancy", None)
     if callable(reset_occupancy):
         reset_occupancy()
