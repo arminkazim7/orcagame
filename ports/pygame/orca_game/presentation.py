@@ -279,7 +279,7 @@ class Presentation:
                     self.stage_index = 0
                     self.mode = "worlds"
                 elif key == pygame.K_ESCAPE:
-                    self.mode = "worlds"
+                    self.mode = "worlds" if self.echo_mode else "atlas"
             elif self.mode == "tides":
                 if key in (pygame.K_LEFT, pygame.K_a):
                     self.tide_tier_index = (self.tide_tier_index - 1) % len(TIERS)
@@ -377,11 +377,11 @@ class Presentation:
                         self.stage_index = game.bonus_stage
                         self.mode = "stages"
                     else:
-                        self.mode = "worlds"
+                        self.mode = "worlds" if game is not None and game.is_bonus else "atlas"
                 elif key == pygame.K_m:
                     self.mode = "title"
                 elif key == pygame.K_ESCAPE:
-                    self.mode = "worlds"
+                    self.mode = "worlds" if game is not None and game.is_bonus else "atlas"
         elif event.type == pygame.KEYUP and self.mode != "playing" and game is not None:
             game.input.release_key(pygame.key.name(event.key))
         return None
@@ -490,7 +490,7 @@ class Presentation:
                     self.stage_index = game.bonus_stage
                     self.mode = "stages"
                 else:
-                    self.mode = "worlds"
+                    self.mode = "worlds" if game is not None and game.is_bonus else "atlas"
         elif self.mode == "pause":
             if 290 <= y <= 350:
                 self.options_return_mode = "pause"
