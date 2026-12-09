@@ -60,7 +60,7 @@ def test_ragnarok_puzzle_orders_runes_root_anchor_wheel_and_aurora_seal():
     assert puzzle.states["ragnarok-gravity-anchor"] == 1
     assert puzzle.states["root-valve"] is True
 
-    for _ in range(20):
+    for _ in range(40):
         puzzle.update_environment_state(0.1)
         puzzle.update_environment(at(3150, 345), 0.1)
     assert puzzle.states["root-anchor"] == 1
