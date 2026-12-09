@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 2
+SAVE_VERSION = 3
 BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v2"
 DEFAULT_OPTIONS = {
     "high_contrast": False,
@@ -21,6 +21,8 @@ DEFAULT_OPTIONS = {
     "touch_controls": False,
     "sonar_hints": True,
     "local_coop": False,
+    "music_enabled": True,
+    "sound_enabled": True,
 }
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
 
@@ -54,7 +56,7 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("difficulty must be easy or hard.")
     options = data.get("options")
     if not isinstance(options, dict) or set(options) != set(DEFAULT_OPTIONS) or any(type(options[k]) is not bool for k in DEFAULT_OPTIONS):
-        errors.append("options must contain the six known boolean settings.")
+        errors.append("options must contain the eight known boolean settings.")
     for field, maximum in (("completed_levels", 21), ("echo_cleared", 7)):
         values = data.get(field)
         if (not isinstance(values, list) or len(values) > maximum
@@ -169,6 +171,12 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
         # Pygame has one sonar-hints toggle, closest to JavaScript captions.
         # The independent sound-radar preference has no Pygame equivalent.
         result["options"]["sonar_hints"] = settings.get("sonarCaptionsEnabled", True) is not False
+        for source_key, target_key in (
+            ("musicEnabled", "music_enabled"),
+            ("soundEnabled", "sound_enabled"),
+        ):
+            if type(settings.get(source_key)) is bool:
+                result["options"][target_key] = settings[source_key]
     valid, errors = validate_save(result)
     if not valid:
         raise ValueError("Invalid JavaScript save after migration: " + " ".join(errors))
@@ -183,9 +191,16 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") == 1 and "profile_name" in data and "progression" not in data:
-        migrated = json.loads(json.dumps(data))
-        migrated["version"] = SAVE_VERSION
+    elif data.get("version") in (1, 2) and "profile_name" in data and "progression" not in data:
+        migrated = default_save()
+        for key in (
+            "profile_name", "character", "difficulty", "completed_levels",
+            "echo_cleared", "convergence_complete", "records",
+        ):
+            if key in data:
+                migrated[key] = json.loads(json.dumps(data[key]))
+        if isinstance(data.get("options"), dict):
+            migrated["options"].update(data["options"])
     elif "version" not in data:
         migrated = default_save()
         migrated["profile_name"] = data.get("profile_name", migrated["profile_name"])
