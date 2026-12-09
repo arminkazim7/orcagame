@@ -2,9 +2,49 @@
 
 This is a separate Python implementation of Orca Adventure. The original JavaScript browser game remains intact and is still the reference implementation.
 
-## Current migration slice
+## Status
 
-The main campaign contains **21 levels across seven regular worlds**. The source also defines seven Echo bonus stages and a final Convergence encounter. Echo 1–7 have playable Pygame runtime slices; the Primordial Convergence finale is now integrated as the eighth bonus-campaign stage. Bonus stages are separate from the 21-level regular campaign. The Pygame build currently supports the regular campaign levels 1–21. Levels 10–12 are Kelp Forest, 13–15 are Arctic Ice Shelf, 16–18 are Hadal Depths, and 19–21 are Nordic Realms. A world contains multiple levels; function-key shortcuts select levels, not worlds. Press **B**, **N**, **M**, **G**, **H**, **J** or **K** from the Pygame app to launch Echo 1–7 respectively. The Convergence finale (stage 8) is reached from the Echo stage selector once all seven Echoes are cleared.
+An incremental port, not a feature-complete replacement: the JavaScript game remains the reference. The campaign has **21 levels across seven regular worlds** (function keys select levels, not worlds); the seven Echo bonus stages and the Convergence finale are separate from it.
+
+### Feature status at a glance
+
+Audited against the Python source in `orca_game/` (last review 2026-12-09). “Partial” means a playable level-specific slice exists, not the generalized JavaScript system.
+
+| Area | Status |
+|---|---|
+| Runtime: Pygame CE, Pygbag-compatible async loop, fixed 60 Hz steps | Ported |
+| Swimming, drag, currents, platforms (solid/one-way), camera, hazards, pickups, power-ups, checkpoints, lives | Ported |
+| Original art: 4 characters (keys 1–4), 15 enemy sheets, 7 guardian + 7 Echo + Convergence sheets; no procedural fallback | Ported |
+| Coral Coast, Levels 1–3 (incl. Level 2 whistle/glowfish/creature/duet route) | Ported; Level 2 pearl shell is stop-based, the glowfish school is simulated along its route |
+| Sunken Ruins, Levels 4–6 (mirror beams, magnetic cores, sluices, pressure plates) | Ported; relics, weight and core advance between authored stops |
+| Deep Sea Trench, Levels 7–9 (sonar beacons, echo materials, acoustic-memory chamber with synthesized tones) | Ported; Level 7 recording/playback is transient, Level 9 crystal is stop-based |
+| Kelp Forest, Levels 10–12 (kelp sprite/companion, growing kelp, root anchors, tide/light route) | Ported |
+| Arctic Ice Shelf, Levels 13–15 (breathing holes, three-floe moorings, aurora prisms, frost pocket thermal control) | Ported; floes use authored stops |
+| Hadal Depths, Levels 16–18 (pressure core/buoyant basin, smoker surge, pressure-depth exposure) | Ported; Level 16 core uses bounded impulses; Level 18 domes blocked by missing source data |
+| Nordic Realms, Levels 19–21 (runes, World Root, gravity anchors, dawn/dusk duet) | Ported; Level 18 has no `PUZZLE_LEVELS[18]` source puzzle; Norn's Shade (R record/stop, T replay) is solo and transient, the Level 19 beam is an authored route (no general ray tracer), Level 21 duet cache has a solo fallback |
+| 15 regular enemy types | Ported; first parity fixes done (shooter muzzle, bubble-mine RNG, three spawn heights), full tuning pending |
+| 7 campaign guardians | Ported on five shared attack families; Kelp Guardian volley jitter and phase-two cadence tested, per-boss parity not accepted |
+| Echo 1 Tidal Chorus (B), Echo 2 Echo Foundry (N) | Ported slice: ordered pearls/weights, mirrors, gravity anchor, seedshot prism, Coral/Colossus guardians |
+| Echo 3 Void Crown (M) | Ported slice: sonar-revealed signatures, VOID TIDE currents, timed Void Emperor weakness |
+| Echo 4 Thornheart (G), Echo 5 Whiteout Prisms (H), Echo 6 Pressure Cycle (J), Echo 7 Ragnarok Seal (K) | Ported slice with authored puzzles and guardian rule engines |
+| Convergence finale | Ported: seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
+| Echo guardians | Run on the original `orca_bonus` rule engines with their own sprite sheets; stop-based movable objects, no general optical/magnetic simulation |
+| Title/realm/stage menus, profile, options, difficulty, touch controls | Ported |
+| Local two-player co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
+| Progress save and mid-level resume (desktop JSON) | Ported; JS-save migration and browser storage missing |
+| Continuous rigid-body/magnetic physics, collision-aware pressure core | Not ported (stop-based or bounded movement) |
+| Generalized bioluminescence, light propagation, pressure/breath survival | Not ported; only level-specific slices (e.g. Level 13 air, Level 15 frost, Levels 16–18 pressure/thermal) |
+| Character palette variants, deeper profile customization, victory effects | Not ported |
+| Sound effects, music, adaptive motifs | Not ported (only Level 7 echo tones) |
+| Tide Trials, screen-reader narration, full input remapping, touch-layout calibration | Not ported |
+| Campaign acceptance: end-to-end playthroughs of Levels 1–21, enemy/guardian parity review | Pending |
+| Full pytest run, desktop playthroughs, Pygbag run | Not recorded as passing |
+
+The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
+
+### Campaign levels and shortcuts
+
+Echo 1–7 start with **B**, **N**, **M**, **G**, **H**, **J**, **K**; the Convergence finale unlocks in the Echo selector once all seven are cleared.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -29,46 +69,6 @@ The main campaign contains **21 levels across seven regular worlds**. The source
 | F19 | Nordic Realms — Dive 1 | Restore the shore, tide and sky runes; align the fjord gate and route its light to the prism |
 | F20 | Nordic Realms — Dive 2 | Reconnect both World Tree roots, restore hidden runes and focus the mirror into the prism |
 | F21 | Nordic Realms — Dive 3 (Ragnarok Sanctum) | Restore the fjord runes, draw the World Root into its cradle, align the sanctum wheel, awaken the aurora seal and defeat Frost Jötunn |
-
-Level 18 has no authored `PUZZLE_LEVELS[18]` entry in the JavaScript catalogue; the Python port keeps its puzzle empty and implements pressure-depth exposure plus the authored Hadal Sovereign boss encounter. The three conditional safe-dome definitions remain unpowered because their referenced device states do not exist in source data. Level 19's optional Norn's Shade cache is playable in solo mode with **R** to record/stop and **T** to replay; its trace is transient and is not yet integrated with save/load or co-op ownership.
-
-This remains an incremental port, not a feature-complete replacement.
-
-### Feature status at a glance
-
-Audited against the Python source in `orca_game/` (last review 2026-12-09). “Partial” means a playable level-specific slice exists, not the generalized JavaScript system.
-
-| Area | Status |
-|---|---|
-| Runtime: Pygame CE, Pygbag-compatible async loop, fixed 60 Hz steps | Ported |
-| Swimming, drag, currents, platforms (solid/one-way), camera, hazards, pickups, power-ups, checkpoints, lives | Ported |
-| Original art: 4 characters (keys 1–4), 15 enemy sheets, 7 guardian + 7 Echo + Convergence sheets; no procedural fallback | Ported |
-| Coral Coast, Levels 1–3 (incl. Level 2 whistle/glowfish/creature/duet route) | Ported; Level 2 pearl shell is stop-based, the glowfish school is simulated along its route |
-| Sunken Ruins, Levels 4–6 (mirror beams, magnetic cores, sluices, pressure plates) | Ported; relics, weight and core advance between authored stops |
-| Deep Sea Trench, Levels 7–9 (sonar beacons, echo materials, acoustic-memory chamber with synthesized tones) | Ported; Level 7 recording/playback is transient, Level 9 crystal is stop-based |
-| Kelp Forest, Levels 10–12 (kelp sprite/companion, growing kelp, root anchors, tide/light route) | Ported |
-| Arctic Ice Shelf, Levels 13–15 (breathing holes, three-floe moorings, aurora prisms, frost pocket thermal control) | Ported; floes use authored stops |
-| Hadal Depths, Levels 16–18 (pressure core/buoyant basin, smoker surge, pressure-depth exposure) | Ported; Level 16 core uses bounded impulses; Level 18 domes blocked by missing source data |
-| Nordic Realms, Levels 19–21 (runes, World Root, gravity anchors, dawn/dusk duet) | Ported; Norn's Shade is solo and transient, the Level 19 beam is an authored route (no general ray tracer), Level 21 duet cache has a solo fallback |
-| 15 regular enemy types | Ported; first parity fixes done (shooter muzzle, bubble-mine RNG, three spawn heights), full tuning pending |
-| 7 campaign guardians | Ported on five shared attack families; Kelp Guardian volley jitter and phase-two cadence tested, per-boss parity not accepted |
-| Echo 1 Tidal Chorus (B), Echo 2 Echo Foundry (N) | Ported slice: ordered pearls/weights, mirrors, gravity anchor, seedshot prism, Coral/Colossus guardians |
-| Echo 3 Void Crown (M) | Ported slice: sonar-revealed signatures, VOID TIDE currents, timed Void Emperor weakness |
-| Echo 4 Thornheart (G), Echo 5 Whiteout Prisms (H), Echo 6 Pressure Cycle (J), Echo 7 Ragnarok Seal (K) | Ported slice with authored puzzles and guardian rule engines |
-| Convergence finale | Ported: seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
-| Echo guardians | Run on the original `orca_bonus` rule engines with their own sprite sheets; stop-based movable objects, no general optical/magnetic simulation |
-| Title/realm/stage menus, profile, options, difficulty, touch controls | Ported |
-| Local two-player co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
-| Progress save and mid-level resume (desktop JSON) | Ported; JS-save migration and browser storage missing |
-| Continuous rigid-body/magnetic physics, collision-aware pressure core | Not ported (stop-based or bounded movement) |
-| Generalized bioluminescence, light propagation, pressure/breath survival | Not ported; only level-specific slices (e.g. Level 13 air, Level 15 frost, Levels 16–18 pressure/thermal) |
-| Character palette variants, deeper profile customization, victory effects | Not ported |
-| Sound effects, music, adaptive motifs | Not ported (only Level 7 echo tones) |
-| Tide Trials, screen-reader narration, full input remapping, touch-layout calibration | Not ported |
-| Campaign acceptance: end-to-end playthroughs of Levels 1–21, enemy/guardian parity review | Pending |
-| Full pytest run, desktop playthroughs, Pygbag run | Not recorded as passing |
-
-The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
 ## Porting guide
 
