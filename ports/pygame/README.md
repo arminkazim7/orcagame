@@ -136,7 +136,7 @@ Enable **Local co-op (two players)** in Options before starting a stage. Both di
 | Player 1 | W/A/S/D | F or X | E | Q |
 | Player 2 | Arrow keys | Right Ctrl | Right Shift | Right Alt |
 
-Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Some legacy enemy and environmental systems still primarily target Player 1; full co-op parity for all enemy targeting, boss targeting, special level mechanics, touch-player-two input and Norn's Shade is not complete.
+Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. In Level 2, Player 2 can also whistle with **1** and emit a harmony pulse with **2** for the optional duet cache. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Some legacy enemy and environmental systems still primarily target Player 1; full co-op parity for all enemy targeting, boss targeting, special level mechanics, touch-player-two input and Norn's Shade is not complete.
 
 ## Requirements
 
@@ -167,6 +167,7 @@ Controls:
 | Swim up / down (Player 1) | W / S or Space |
 | Player 2 movement (when co-op enabled) | Arrow keys |
 | Player 2 shoot / interact / sonar | Right Ctrl / Right Shift / Right Alt |
+| Player 2 whistle / harmony pulse (Level 2) | 1 / 2 |
 | Interact with puzzle devices | E |
 | Pulse sonar / expose guardian weak point | Q |
 | Fire seedshots | F or X |
