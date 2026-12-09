@@ -25,12 +25,19 @@ def test_all_campaign_guardians_have_dedicated_music_ids():
     assert set(BOSS_IDS) == {
         "coral-warden", "ruin-colossus", "abyss-emperor", "kelp-guardian",
         "ice-leviathan", "hadal-sovereign", "frost-jotunn",
-        "primordial-convergence",
+        "primordial-convergence", "coral-warden-ascendant",
+        "ruin-colossus-echo", "abyss-emperor-void", "kelp-guardian-thorn",
+        "ice-leviathan-whiteout", "hadal-sovereign-pressure",
+        "frost-jotunn-ragnarok",
     }
     audio = AudioManager()
     for boss_id, track_number in BOSS_IDS.items():
         audio.play_boss_music(boss_id)
-        expected = "convergence" if track_number == 8 else f"boss-{track_number}"
+        expected = (
+            track_number if isinstance(track_number, str)
+            else "convergence" if track_number == 8
+            else f"boss-{track_number}"
+        )
         assert audio.current_track == expected
         assert audio.current_boss_id == boss_id
     audio.dispose()
