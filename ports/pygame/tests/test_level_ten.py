@@ -213,3 +213,22 @@ def test_local_coop_partner_can_lead_kelp_sprite_and_be_affected_by_kelp():
     game.partner.x, game.partner.y = 2520.0, 400.0
     game._step(1 / 60)
     assert "side-root-tangle" in puzzle.kelp_contacts
+
+
+
+def test_recovery_clears_player_two_owned_root_anchor():
+    from orca_game.game import Game
+
+    game = Game(level_number=10, coop=True)
+    anchor = LEVEL_TEN_ANCHORS[0]
+    game.partner.x = anchor.x - game.partner.width / 2
+    game.partner.y = anchor.y - game.partner.height / 2
+    assert game.puzzle.update_anchor(game.partner, True)
+    assert game.puzzle.anchor_owner is game.partner
+
+    game.partner.y = 9999
+    game._step(1 / 60)
+
+    assert game.puzzle.anchor_held is None
+    assert game.puzzle.anchor_owner is None
+    assert game.partner.kelp_anchor_id is None
