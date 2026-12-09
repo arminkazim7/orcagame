@@ -283,3 +283,22 @@ def test_shooter_projectile_uses_source_muzzle_offset_below_sprite_top():
     assert projectile.x == pytest.approx(shooter.x + shooter.width / 2)
     assert projectile.y == pytest.approx(shooter.y + 8)
     assert projectile.y != pytest.approx(shooter.center_y)
+
+def test_bubble_mine_fixed_direction_does_not_consume_source_rng_roll():
+    class SequenceRandom:
+        def __init__(self):
+            self.values = iter((0.1, 0.2, 0.3))
+
+        def random(self):
+            return next(self.values)
+
+    system = WalkerSystem(level_number(10), rng=FixedRandom())
+    system.rng = SequenceRandom()
+    mine = system._create_enemy(
+        "bubbleMine", 999, 300, 260, system.level.platforms[0]
+    )
+
+    assert mine.direction == 1
+    assert mine.elapsed == pytest.approx(0.1 * math.tau)
+    assert mine.burstCooldown == pytest.approx(1.7)
+    assert next(system.rng.values) == pytest.approx(0.3)
