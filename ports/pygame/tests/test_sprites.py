@@ -31,3 +31,13 @@ def test_all_four_original_playable_character_sheets_are_packaged():
         frames = [child for child in root if child.tag.endswith("svg")]
         assert len(frames) == frame_count
         assert states in "".join(root.itertext())
+
+def test_profile_palette_tints_are_defined_and_bounded():
+    from orca_game.sprites import PALETTE_TINTS
+    assert set(PALETTE_TINTS) == {"classic", "arctic", "coral", "kelp", "twilight"}
+    assert PALETTE_TINTS["classic"] is None
+    assert all(
+        isinstance(value, tuple) and len(value) == 3
+        and all(type(channel) is int and 0 <= channel <= 255 for channel in value)
+        for key, value in PALETTE_TINTS.items() if key != "classic"
+    )
