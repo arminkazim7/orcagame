@@ -100,6 +100,9 @@ class Walker:
     blinkState: str = "drift"
     blinkRange: float = 390.0
     shardTimer: float | None = None
+    pressureStunMs: float = 0.0
+    pressureVx: float = 0.0
+    pressureVy: float = 0.0
 
     @property
     def w(self) -> float:
@@ -145,6 +148,30 @@ class EnemyProjectile:
     colour: tuple[int, int, int] = (255, 107, 107)
     ttl: float = 4.0
     alive: bool = True
+    gravity: float = 0.0
+
+
+@dataclass(slots=True, eq=False)
+class EnemyEvent:
+    """Enemy event with target details and legacy pair-style iteration."""
+    kind: str
+    enemy: Walker | None
+    player: Player
+    damage: int = 1
+
+    def __iter__(self):
+        yield self.kind
+        yield self.enemy
+
+    def __getitem__(self, index: int):
+        return (self.kind, self.enemy)[index]
+
+    def __eq__(self, other):
+        if isinstance(other, tuple):
+            return (self.kind, self.enemy) == other
+        if isinstance(other, EnemyEvent):
+            return (self.kind, self.enemy, self.player, self.damage) == (other.kind, other.enemy, other.player, other.damage)
+        return NotImplemented
 
 
 ENEMY_PALETTES = {
@@ -170,8 +197,8 @@ AERIAL_TYPES = {
     "lionfish", "lanternfish", "barracuda",
 }
 DIFFICULTY = {
-    "easy": {"enemy_speed": 55.0, "flyer_speed": 45.0, "projectile_speed": 230.0, "fire_rate": 1.0, "count": 1.0},
-    "hard": {"enemy_speed": 80.0, "flyer_speed": 65.0, "projectile_speed": 300.0, "fire_rate": 0.7, "count": 1.5},
+    "easy": {"enemy_speed": 55.0, "flyer_speed": 45.0, "projectile_speed": 230.0, "fire_rate": 1.0, "count": 1.0, "contact_damage": 1},
+    "hard": {"enemy_speed": 80.0, "flyer_speed": 65.0, "projectile_speed": 300.0, "fire_rate": 0.7, "count": 1.5, "contact_damage": 2},
 }
 
 
@@ -249,8 +276,9 @@ class WalkerSystem:
         # The source bubble mine has a fixed rightward direction and does
         # not consume an RNG value for direction; preserve the shared spawn RNG
         # sequence so later enemies receive the same authored random rolls.
+        # Bubble mines and the stationary shooter have authored fixed facing.
         direction = (
-            1 if enemy_type == "bubbleMine"
+            1 if enemy_type in ("bubbleMine", "shooter")
             else (-1 if rng.random() < 0.5 else 1)
         )
         flyer_speed = settings["flyer_speed"]
@@ -359,12 +387,16 @@ class WalkerSystem:
         points = self.level.enemy_spawn_points
         if not self.level.platforms:
             return
+        # Match the source's legacy extended-course density.
+        section_multiplier = max(1, len(points) // 4) if points else 1
+        count *= section_multiplier
 
         for index in range(count):
             point = points[index % len(points)] if points else None
             platform = (
                 self.level.platforms[point.platform_index]
                 if point and 0 <= point.platform_index < len(self.level.platforms)
+                else self.level.platforms[0] if point
                 else self.level.platforms[index % len(self.level.platforms)]
             )
             enemy_type = self._choose_type(self.rng.random())
@@ -431,7 +463,19 @@ class WalkerSystem:
             enemy.x = enemy.patrol_max - enemy.width
             enemy.direction = -1
 
-    def _update_aerial_enemy(self, enemy: Walker, dt: float, player: Player) -> None:
+    @staticmethod
+    def _players(value: Player | Iterable[Player]) -> tuple[Player, ...]:
+        players = (value,) if isinstance(value, Player) else tuple(value)
+        if not players or any(not isinstance(player, Player) for player in players):
+            raise TypeError("WalkerSystem.update requires one or more Player instances")
+        return players
+
+    @staticmethod
+    def _nearest_player(players: tuple[Player, ...], enemy: Walker) -> Player:
+        return min(players, key=lambda actor: math.hypot(actor.center_x - enemy.center_x, actor.center_y - enemy.center_y))
+
+    def _update_aerial_enemy(self, enemy: Walker, dt: float, players: tuple[Player, ...] | Player) -> None:
+        players = self._players(players)
         enemy.elapsed += dt
         enemy_type = enemy.type
         enemy.biteCooldown -= dt
@@ -517,11 +561,12 @@ class WalkerSystem:
                     enemy.chaseCooldown = 3.0
         elif enemy_type == "undertowEel":
             enemy.lungeCooldown -= dt
-            dx = player.center_x - enemy.center_x
-            dy = player.center_y - enemy.center_y
             if enemy.lungeState == "cruise":
                 enemy.x += enemy.direction * enemy.speed * 0.55 * dt
                 hover()
+                player = self._nearest_player(players, enemy)
+                dx = player.center_x - enemy.center_x
+                dy = player.center_y - enemy.center_y
                 if enemy.lungeCooldown <= 0 and math.hypot(dx, dy) < enemy.lungeRange:
                     enemy.lungeState = "windup"
                     enemy.lungeTimer = 0.42
@@ -553,6 +598,7 @@ class WalkerSystem:
             if enemy.blinkState == "drift":
                 enemy.x += enemy.direction * enemy.speed * dt
                 hover()
+                player = self._nearest_player(players, enemy)
                 dx = player.center_x - enemy.center_x
                 dy = player.center_y - enemy.center_y
                 if enemy.blinkCooldown <= 0 and math.hypot(dx, dy) < enemy.blinkRange:
@@ -561,6 +607,7 @@ class WalkerSystem:
             else:
                 enemy.blinkTimer -= dt
                 if enemy.blinkTimer <= 0:
+                    player = self._nearest_player(players, enemy)
                     side = -1 if enemy.direction >= 0 else 1
                     enemy.x = max(enemy.patrol_min, min(enemy.patrol_max - enemy.width, player.x + side * 115))
                     enemy.y = max(70, player.y - 75)
@@ -591,6 +638,7 @@ class WalkerSystem:
         radius: float = 5.0,
         colour: tuple[int, int, int] = (255, 107, 107),
         ttl: float = 3.0,
+        gravity: float = 0.0,
     ) -> None:
         """Spawn at the source-authored muzzle, defaulting to the enemy centre."""
         self.projectiles.append(
@@ -599,7 +647,7 @@ class WalkerSystem:
                 enemy.center_y if y is None else y,
                 vx,
                 vy,
-                radius=radius, colour=colour, ttl=ttl,
+                radius=radius, colour=colour, ttl=ttl, gravity=gravity,
             )
         )
 
@@ -684,7 +732,7 @@ class WalkerSystem:
             enemy.fireTimer -= dt
             if enemy.fireTimer <= 0 and abs(dx) < enemy.range:
                 enemy.fireTimer = enemy.fireCooldown
-                direction = 1 if dx >= 0 else -1
+                direction = 1 if player.center_x - enemy.x >= 0 else -1
                 # JavaScript shooter muzzle is 8 px below the sprite top, not centre.
                 self._spawn_projectile(
                     enemy,
@@ -700,15 +748,16 @@ class WalkerSystem:
     def update(
         self,
         delta_time: float,
-        player: Player,
+        player: Player | Iterable[Player],
         platforms: Iterable[Platform],
         *,
         gravity: float = 1550.0,
-    ) -> list[tuple[str, Walker]]:
-        """Advance all active enemies; return stomp/contact/projectile hit events."""
+    ) -> list[EnemyEvent]:
+        """Advance enemies; AI selects the nearest diver and can hit either diver."""
         dt = max(0.0, min(float(delta_time), 1 / 30))
+        players = self._players(player)
         surfaces = tuple(platforms)
-        events: list[tuple[str, Walker]] = []
+        events: list[EnemyEvent] = []
 
         for enemy in self.enemies:
             if enemy.dead:
@@ -717,50 +766,127 @@ class WalkerSystem:
             enemy.hit_flash = max(0.0, enemy.hit_flash - dt)
             enemy.touch_cooldown = max(0.0, enemy.touch_cooldown - dt)
 
+            # Call and pressure impulses suspend normal AI/contact while damping.
+            if enemy.pressureStunMs > 0:
+                enemy.pressureStunMs = max(0.0, enemy.pressureStunMs - dt * 1000.0)
+                enemy.x += enemy.pressureVx * dt
+                enemy.y += enemy.pressureVy * dt
+                damping = math.exp(-5.0 * dt)
+                enemy.pressureVx *= damping
+                enemy.pressureVy *= damping
+                continue
+
             if enemy.type in AERIAL_TYPES:
-                self._update_aerial_enemy(enemy, dt, player)
+                self._update_aerial_enemy(enemy, dt, players)
             else:
                 self._update_grounded_enemy(enemy, dt, surfaces, gravity)
 
-            if enemy.touch_cooldown <= 0 and _overlaps(
-                enemy.x, enemy.y, enemy.width, enemy.height,
-                player.x, player.y, player.width, player.height,
-            ):
+            target = self._nearest_player(players, enemy)
+            for actor in players:
+                if enemy.dead or enemy.touch_cooldown > 0:
+                    break
+                if not _overlaps(
+                    enemy.x, enemy.y, enemy.width, enemy.height,
+                    actor.x, actor.y, actor.width, actor.height,
+                ):
+                    continue
                 falling_from_above = (
-                    player.vy > 0
-                    and player.y + player.height - enemy.y < enemy.height * 0.5
+                    actor.vy > 0
+                    and actor.y + actor.height - enemy.y < enemy.height * 0.5
                 )
                 if falling_from_above:
                     enemy.hp = 0
                     enemy.dead = True
-                    player.vy = -300.0
-                    player.grounded = False
-                    events.append(("stomp", enemy))
-                elif player.invulnerability_seconds <= 0:
+                    actor.vy = -300.0
+                    actor.grounded = False
+                    events.append(EnemyEvent("stomp", enemy, actor, 0))
+                elif actor.invulnerability_seconds <= 0:
                     enemy.touch_cooldown = self.CONTACT_GRACE_SECONDS
-                    events.append(("contact", enemy))
+                    damage = DIFFICULTY[enemy.difficulty_key]["contact_damage"]
+                    events.append(EnemyEvent("contact", enemy, actor, damage))
 
-            self._update_attacks(enemy, dt, player)
+            if not enemy.dead:
+                self._update_attacks(enemy, dt, target)
 
         for projectile in self.projectiles:
             if not projectile.alive:
                 continue
+            projectile.vy += projectile.gravity * dt
             projectile.x += projectile.vx * dt
             projectile.y += projectile.vy * dt
             projectile.ttl -= dt
-            if projectile.ttl <= 0 or projectile.x < -50 or projectile.x > self.level.width + 50 or projectile.y > self.level.height + 50:
+            if (projectile.ttl <= 0 or projectile.x < -50
+                    or projectile.x > self.level.width + 50
+                    or projectile.y > self.level.height + 50):
                 projectile.alive = False
                 continue
-            if player.invulnerability_seconds <= 0 and _overlaps(
-                player.x, player.y, player.width, player.height,
+            victim = next((actor for actor in players if actor.invulnerability_seconds <= 0 and _overlaps(
+                actor.x, actor.y, actor.width, actor.height,
                 projectile.x - projectile.radius, projectile.y - projectile.radius,
                 projectile.radius * 2, projectile.radius * 2,
-            ):
+            )), None)
+            if victim is not None:
                 projectile.alive = False
-                events.append(("projectile", next((e for e in self.enemies if not e.dead), self.enemies[0])))
+                events.append(EnemyEvent("projectile", None, victim, projectile.damage))
 
         self.projectiles = [projectile for projectile in self.projectiles if projectile.alive]
         return events
+
+    def apply_call_pulse(self, x: float, y: float) -> int:
+        """Apply the source's brief radial displacement to reactive small fish."""
+        if not math.isfinite(x) or not math.isfinite(y):
+            return 0
+        reactive = {"flyer", "clownfish", "angelfish", "lanternfish"}
+        affected = 0
+        for enemy in self.enemies:
+            if enemy.dead or enemy.type not in reactive or enemy.pressureStunMs > 0:
+                continue
+            dx, dy = enemy.center_x - x, enemy.center_y - y
+            distance = math.hypot(dx, dy)
+            if distance > 260.0:
+                continue
+            direction_x = dx / distance if distance > 1 else (1.0 if enemy.id % 2 == 0 else -1.0)
+            direction_y = dy / distance if distance > 1 else 0.0
+            enemy.pressureStunMs = 200.0
+            enemy.pressureVx = max(-180.0, min(180.0, direction_x * 180.0))
+            enemy.pressureVy = max(-90.0, min(70.0, direction_y * 90.0 - 24.0))
+            affected += 1
+        return affected
+
+    def apply_pressure_burst(
+        self,
+        x: float,
+        y: float,
+        radius: float,
+        direction: tuple[float, float],
+        *,
+        half_angle: float = 0.55,
+        strength: float = 0.0,
+        interrupt_strength: float = 1.0,
+    ) -> int:
+        """Stun and knock back enemies inside an authored directional pressure cone."""
+        if (not isinstance(direction, (tuple, list)) or len(direction) != 2
+                or not all(math.isfinite(value) for value in (x, y, radius, *direction)) or radius < 0):
+            return 0
+        strength = max(0.0, min(360.0, strength)) * max(0.0, min(1.0, interrupt_strength))
+        if strength <= 0:
+            return 0
+        direction_x, direction_y = direction
+        affected = 0
+        for enemy in self.enemies:
+            if enemy.dead:
+                continue
+            dx, dy = enemy.center_x - x, enemy.center_y - y
+            distance = math.hypot(dx, dy)
+            if distance > radius:
+                continue
+            if distance > 1 and (dx * direction_x + dy * direction_y) / distance < math.cos(half_angle):
+                continue
+            enemy.pressureStunMs = max(enemy.pressureStunMs, 550.0)
+            enemy.pressureVx = max(-420.0, min(420.0, direction_x * strength * 1.15))
+            enemy.pressureVy = max(-360.0, min(360.0, direction_y * strength * 1.15))
+            affected += 1
+        return affected
 
     def hit_by_projectile(
         self,
@@ -860,6 +986,8 @@ class WalkerSystem:
             return False
         enemy_fields = {item.name for item in fields(Walker)}
         projectile_fields = {item.name for item in fields(EnemyProjectile)}
+        legacy_enemy_fields = enemy_fields - {"pressureStunMs", "pressureVx", "pressureVy"}
+        legacy_projectile_fields = projectile_fields - {"gravity"}
         numeric_enemy = {
             "x", "y", "patrol_min", "patrol_max", "speed", "width", "height", "vx", "vy",
             "elapsed", "hit_flash", "touch_cooldown", "hoverAmp", "hoverFreq", "zigzagTimer",
@@ -867,6 +995,7 @@ class WalkerSystem:
             "chargeVx", "chargeVy", "chargeTargetX", "chargeTargetY", "chargeRange",
             "spineCooldown", "spineTimer", "spineRange", "lureCooldown", "lureTimer",
             "lureRange", "chaseCooldown", "chaseTimer", "chaseVx", "chaseVy",
+            "pressureStunMs", "pressureVx", "pressureVy",
             "chaseTargetX", "chaseTargetY", "chaseRange", "dashTimer", "dashDuration",
             "fireCooldown", "fireTimer", "range", "lungeCooldown", "lungeTimer", "lungeVx",
             "lungeVy", "lungeTargetX", "lungeTargetY", "lungeRange", "burstCooldown",
@@ -880,7 +1009,7 @@ class WalkerSystem:
         }
         seen_ids: set[int] = set()
         for enemy in enemies:
-            if not isinstance(enemy, dict) or set(enemy) != enemy_fields:
+            if not isinstance(enemy, dict) or set(enemy) not in (enemy_fields, legacy_enemy_fields):
                 return False
             if type(enemy["id"]) is not int or enemy["id"] < 1 or enemy["id"] in seen_ids:
                 return False
@@ -896,7 +1025,7 @@ class WalkerSystem:
                 return False
             if any(not isinstance(enemy[k], str) for k in string_enemy):
                 return False
-            if any(type(enemy[k]) not in (int, float) or not math.isfinite(enemy[k]) for k in numeric_enemy):
+            if any(type(enemy[k]) not in (int, float) or not math.isfinite(enemy[k]) for k in numeric_enemy if k in enemy):
                 return False
             if enemy["shardTimer"] is not None and (
                 type(enemy["shardTimer"]) not in (int, float) or not math.isfinite(enemy["shardTimer"])
@@ -907,9 +1036,10 @@ class WalkerSystem:
                 return False
         numeric_projectile = {"x", "y", "vx", "vy", "radius", "ttl"}
         for projectile in projectiles:
-            if not isinstance(projectile, dict) or set(projectile) != projectile_fields:
+            if not isinstance(projectile, dict) or set(projectile) not in (projectile_fields, legacy_projectile_fields):
                 return False
-            if any(type(projectile[k]) not in (int, float) or not math.isfinite(projectile[k]) for k in numeric_projectile):
+            projectile_numeric = numeric_projectile | ({"gravity"} if "gravity" in projectile else set())
+            if any(type(projectile[k]) not in (int, float) or not math.isfinite(projectile[k]) for k in projectile_numeric):
                 return False
             if type(projectile["damage"]) is not int or projectile["damage"] < 0 or type(projectile["alive"]) is not bool:
                 return False

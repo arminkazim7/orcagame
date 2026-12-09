@@ -315,3 +315,200 @@ def test_aerial_movers_with_grounded_source_spawn_height_stay_near_platform(enem
     assert system.enemies
     assert all(enemy.type == enemy_type for enemy in system.enemies)
     assert system.enemies[0].y == pytest.approx(level.platforms[0].y - 28)
+
+
+
+def test_extended_course_spawn_points_increase_section_density():
+    source = create_campaign_level(1)
+    points = source.enemy_spawn_points
+    extended = replace(source, enemy_spawn_points=tuple(points[i % len(points)] for i in range(8)))
+    system = WalkerSystem(extended, rng=FixedRandom(0.99))
+    assert len(system.enemies) == 8
+
+
+def test_shooter_uses_fixed_facing_without_consuming_direction_rng():
+    class SequenceRandom:
+        def __init__(self):
+            self.values = iter((0.11, 0.22, 0.33))
+
+        def random(self):
+            return next(self.values)
+
+    system = WalkerSystem(create_campaign_level(4), rng=FixedRandom())
+    system.rng = SequenceRandom()
+    shooter = system._create_enemy("shooter", 91, 250, 300, system.level.platforms[0])
+
+    assert shooter.direction == 1
+    assert shooter.elapsed == pytest.approx(0.11 * math.tau)
+    assert shooter.fireTimer == pytest.approx(0.6 + 0.22)
+    assert next(system.rng.values) == pytest.approx(0.33)
+
+
+def test_coop_ai_targets_the_nearest_player_for_undertow_lunge():
+    system, platform, _ = make_enemy_system()
+    eel = system._create_enemy("undertowEel", 501, 180, 300, platform)
+    eel.lungeCooldown = 0
+    system.enemies = [eel]
+    player_one = Player(x=900, y=100)
+    player_two = Player(x=190, y=300)
+
+    system.update(0, (player_one, player_two), system.level.platforms)
+
+    assert eel.lungeState == "windup"
+    assert eel.lungeTargetX == pytest.approx(player_two.center_x)
+    assert eel.lungeTargetY == pytest.approx(player_two.center_y)
+
+
+def test_contact_event_targets_player_two_and_applies_hard_damage_amount():
+    system = WalkerSystem(create_campaign_level(1), difficulty="hard", rng=FixedRandom())
+    enemy = system._create_enemy("walker", 601, 200, 300, system.level.platforms[0])
+    system.enemies = [enemy]
+    player_one = Player(x=900, y=100)
+    player_two = Player(x=enemy.x, y=enemy.y)
+
+    events = system.update(0, (player_one, player_two), system.level.platforms)
+
+    assert len(events) == 1
+    assert events[0].kind == "contact"
+    assert events[0].player is player_two
+    assert events[0].damage == 2
+
+
+def test_enemy_projectile_skips_invulnerable_player_one_and_hits_player_two():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    player_one = Player(x=100, y=100, invulnerability_seconds=0.5)
+    player_two = Player(x=100, y=100)
+    system.projectiles.append(EnemyProjectile(
+        x=player_one.center_x, y=player_one.center_y, vx=0, vy=0, damage=2
+    ))
+
+    events = system.update(0, (player_one, player_two), system.level.platforms)
+
+    assert len(events) == 1
+    assert events[0].kind == "projectile"
+    assert events[0].player is player_two
+    assert events[0].damage == 2
+    assert not system.projectiles
+
+
+def test_enemy_call_pulse_only_nudges_reactive_small_fish():
+    system, platform, _ = make_enemy_system()
+    flyer = system._create_enemy("flyer", 701, 180, 300, platform)
+    shooter = system._create_enemy("shooter", 702, 180, 300, platform)
+    system.enemies = [flyer, shooter]
+
+    affected = system.apply_call_pulse(flyer.center_x, flyer.center_y)
+
+    assert affected == 1
+    assert flyer.pressureStunMs == pytest.approx(200)
+    assert flyer.pressureVx < 0
+    assert shooter.pressureStunMs == 0
+
+
+def test_pressure_burst_stuns_only_enemies_inside_the_forward_cone():
+    system, platform, _ = make_enemy_system()
+    inside = system._create_enemy("walker", 801, 240, 300, platform)
+    outside = system._create_enemy("walker", 802, 90, 500, platform)
+    system.enemies = [inside, outside]
+
+    affected = system.apply_pressure_burst(
+        100, 310, 400, (1.0, 0.0), half_angle=0.3, strength=300
+    )
+
+    assert affected == 1
+    assert inside.pressureStunMs == pytest.approx(550)
+    assert inside.pressureVx == pytest.approx(345)
+    assert outside.pressureStunMs == 0
+
+
+def test_pressure_stun_suspends_patrol_and_damps_knockback_velocity():
+    system, platform, _ = make_enemy_system()
+    enemy = system._create_enemy("walker", 901, 200, 300, platform)
+    system.enemies = [enemy]
+    enemy.pressureStunMs = 200
+    enemy.pressureVx = 100
+    before_x = enemy.x
+    before_y = enemy.y
+
+    system.update(0.1, Player(x=1000, y=100), system.level.platforms)
+
+    assert enemy.x == pytest.approx(before_x + 10)
+    assert enemy.y == pytest.approx(before_y)
+    assert enemy.pressureStunMs == pytest.approx(100)
+    assert enemy.pressureVx == pytest.approx(100 * math.exp(-0.5))
+
+
+
+def test_undertow_eel_checks_lunge_range_after_patrol_step():
+    system, platform, _ = make_enemy_system()
+    eel = system._create_enemy("undertowEel", 1001, 180, 300, platform)
+    eel.direction = 1
+    eel.lungeCooldown = 0
+    system.enemies = [eel]
+    # The diver begins just outside 330 px and moves inside range after eel patrol.
+    target = Player(x=498, y=300)
+
+    system.update(0.1, target, system.level.platforms)
+
+    assert eel.lungeState == "windup"
+    assert eel.x > 180
+
+
+def test_enemy_projectile_remains_damaging_after_its_source_enemy_dies():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    source_enemy = system.enemies[0]
+    source_enemy.dead = True
+    player = Player(x=200, y=100)
+    system.projectiles.append(EnemyProjectile(
+        x=player.center_x, y=player.center_y, vx=0, vy=0
+    ))
+
+    events = system.update(0, player, system.level.platforms)
+
+    assert len(events) == 1
+    assert events[0].kind == "projectile"
+    assert events[0].player is player
+    assert not system.projectiles
+
+
+
+def test_hard_contact_damage_removes_two_shared_lives_in_game():
+    from orca_game.game import Game
+
+    game = Game(1, difficulty="hard", coop=True)
+    game.player.invulnerability_seconds = 0
+    game.partner.invulnerability_seconds = 0
+
+    assert game._take_damage("shooter", game.partner, amount=2)
+    assert game.lives == 1
+    assert game.partner.invulnerability_seconds == pytest.approx(1.1)
+
+
+def test_old_encounter_snapshots_restore_with_defaults_for_new_enemy_fields():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    system.projectiles.append(EnemyProjectile(100, 100, 20, -10))
+    snapshot = system.resume_state()
+    for enemy in snapshot["enemies"]:
+        enemy.pop("pressureStunMs")
+        enemy.pop("pressureVx")
+        enemy.pop("pressureVy")
+    for projectile in snapshot["projectiles"]:
+        projectile.pop("gravity")
+
+    restored = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    assert restored.validate_resume_state(snapshot)
+    restored.restore_resume_state(snapshot)
+    assert all(enemy.pressureStunMs == 0 for enemy in restored.enemies)
+    assert restored.projectiles[0].gravity == 0
+
+
+def test_shooter_aims_left_using_source_x_origin_when_player_is_left():
+    system, platform, _ = make_enemy_system()
+    shooter = system._create_enemy("shooter", 1002, 300, 180, platform)
+    shooter.fireTimer = 0
+    player = Player(x=80, y=180)
+
+    system._update_attacks(shooter, 0, player)
+
+    assert len(system.projectiles) == 1
+    assert system.projectiles[0].vx < 0
