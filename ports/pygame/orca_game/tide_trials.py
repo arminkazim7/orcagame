@@ -446,7 +446,27 @@ class TideTrialPuzzle:
         return self.progress[0] == self.progress[1]
 
     def update(self, *_args):
-        return None
+        """Apply linked-object plate occupancy and preserve authored latch behavior."""
+        core = next((item for item in self.devices if item.id == "echo-core"), None)
+        if core is None:
+            return
+        scale = self.trial_world_width / TRIAL_WIDTH
+        core_width, core_height = 56 * scale, 46
+        for plate in self.trial["puzzle"]["devices"]:
+            if plate.get("type") != "plate" or plate.get("linkedObject") != "echo-core":
+                continue
+            if plate.get("latch") is not True:
+                continue
+            plate_width = plate.get("w", 84) * scale
+            plate_height = plate.get("h", 28)
+            overlaps = (
+                core.x + core_width / 2 > plate["x"] * scale - plate_width / 2
+                and core.x - core_width / 2 < plate["x"] * scale + plate_width / 2
+                and core.y + core_height / 2 > plate["y"] - plate_height / 2
+                and core.y - core_height / 2 < plate["y"] + plate_height / 2
+            )
+            if overlaps:
+                self.states[plate["id"]] = True
 
     def update_currents(self, player):
         player.current_flow_x = 0.0
@@ -477,6 +497,7 @@ class TideTrialPuzzle:
             target_id = "west-cradle" if self.states[key] == 1 else "east-cradle"
             target_x = next(item["x"] for item in self.trial["devices"] if item["id"] == target_id)
             device.x = target_x * self.trial_world_width
+            self.update(0.0)
             self.last_hint = f"Echo core moved to cradle {self.states[key]}/2."
         elif key in ("west-cradle", "east-cradle"):
             if self.states.get("echo-core", 0) < 2:
@@ -529,7 +550,9 @@ class TideTrialPuzzle:
         target = next(item for item in self.trial["devices"] if item["id"] == target_id)
         core = next(item for item in self.devices if item.id == device_id)
         core.x = target["x"] * self.trial_world_width
-        self.states[target_id] = True
+        self.update(0.0)
+        if self.states.get(target_id) is not True:
+            raise ValueError("Echo core stop does not overlap its linked cradle")
         self.last_interaction_id = device_id
         self.last_hint = "Echo core seated in " + target_id.replace("-", " ") + "."
 
