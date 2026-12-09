@@ -178,7 +178,24 @@ def test_spatial_pan_is_clamped_and_equal_power():
 
 
 def test_audio_event_dispatch_forwards_normalized_spatial_pan():
-    from orca_game.audio import _clamp_pan
+    pygame.init()
+    try:
+        game = Game(level_number=1)
+        game.audio_events.append(("shoot", {"pan": 2.0}))
+        audio = AudioManager()
+        observed = []
+        audio.play_sound = lambda sound_id, *, pan=0.0: observed.append((sound_id, pan))
+        audio._dispatch_events(game)
+        assert observed == [("shoot", 1.0)]
+        assert game.audio_events == []
 
-    assert _clamp_pan(-2.0) == -1.0
-    assert _clamp_pan(2.0) == 1.0
+        game.audio_events.append(("sonar", {
+            "source_x": 160.0, "listener_x": 320.0, "pan_range": 320.0,
+        }))
+        observed.clear()
+        audio.play_sonar_ping = lambda *, intensity=1.0, pan=0.0: observed.append((intensity, pan))
+        audio._dispatch_events(game)
+        assert observed == [(1.0, -0.5)]
+        audio.dispose()
+    finally:
+        pygame.quit()
