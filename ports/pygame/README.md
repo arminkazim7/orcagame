@@ -92,6 +92,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 19's Norn shade trace is transient (not saved/loaded or shared with co-op). Its reflected beam is a deterministic authored route, not a general ray tracer.
 - Level 21's optional sanctum release is solo-only; the source dawn/dusk two-player duet is deferred with local co-op.
 - Level 7 acoustic-memory replay does not synthesize the source audio/pulse behavior or attribute pulses to two players.
+- Targeted enemy/guardian parity fixes now match the JavaScript shooter muzzle offset and Kelp Guardian radial-volley angular jitter/minion-side randomness. Regression tests also exercise phase-two attack counts and cadence for all seven campaign guardians. This is a first correction slice, not completion of the full 15-enemy and seven-guardian source-parity review.
 
 ## What is not ported or not yet accepted
 
