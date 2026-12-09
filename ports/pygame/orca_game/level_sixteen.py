@@ -37,6 +37,11 @@ class LevelSixteenPuzzle:
     sonar_range = 900.0
     emitter = (700.0, 340.0, 760.0, 0.48, 300.0)
     water_volume = (920.0, 280.0, 520.0, 180.0)
+    core_half_width = 27.0
+    core_half_height = 22.0
+    core_mass = 2.4
+    core_restitution = 0.18
+    core_bounds = (1000.0, 1320.0, 320.0, 360.0)
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
@@ -246,23 +251,61 @@ class LevelSixteenPuzzle:
                     and self.states["north-station-valve"]):
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + vx * step))
 
-        # Swimming into the pressure-reactive core adds a small bounded push.
-        if player and self.states["north-station-valve"] and self.states["north-pressure-core"] == 0:
-            overlaps = (player.x < self.core.x + 27 and player.x + player.width > self.core.x - 27
-                        and player.y < self.core.y + 22 and player.y + player.height > self.core.y - 22)
-            if overlaps and player.center_x < self.core.x and player.vx > 0:
-                self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.2))
-
         self._apply_water(step, player)
         if self.core_vx or self.core_vy:
+            min_x, max_x, min_y, max_y = self.core_bounds
             next_x = self.core.x + self.core_vx * step
             next_y = self.core.y + self.core_vy * step
-            self.core.x = max(1000.0, min(1320.0, next_x))
-            self.core.y = max(320.0, min(360.0, next_y))
-            damping = math.exp(-0.9 * step)
+
+            # Axis-separated wall contacts preserve tangential motion.
+            if next_x < min_x:
+                self.core.x = min_x
+                self.core_vx = abs(self.core_vx) * self.core_restitution
+            elif next_x > max_x:
+                self.core.x = max_x
+                self.core_vx = -abs(self.core_vx) * self.core_restitution
+            else:
+                self.core.x = next_x
+            if next_y < min_y:
+                self.core.y = min_y
+                self.core_vy = abs(self.core_vy) * self.core_restitution
+            elif next_y > max_y:
+                self.core.y = max_y
+                self.core_vy = -abs(self.core_vy) * self.core_restitution
+            else:
+                self.core.y = next_y
+
+            damping = math.exp(-0.9 * step / self.core_mass)
             self.core_vx *= damping
             self.core_vy *= damping
-            if self.core.x != next_x or self.core.y != next_y or math.hypot(self.core_vx, self.core_vy) < 8:
+
+            # Resolve player/core overlap with a mass-weighted normal impulse.
+            if player is not None and self.states["north-pressure-core"] == 0:
+                dx = player.center_x - self.core.x
+                dy = player.center_y - self.core.y
+                overlap_x = self.core_half_width + player.width / 2 - abs(dx)
+                overlap_y = self.core_half_height + player.height / 2 - abs(dy)
+                if overlap_x > 0 and overlap_y > 0:
+                    if overlap_x < overlap_y:
+                        normal = 1.0 if dx >= 0 else -1.0
+                        player.x += normal * overlap_x * self.core_mass / (self.core_mass + 1.0)
+                        self.core.x -= normal * overlap_x / (self.core_mass + 1.0)
+                        relative = player.vx - self.core_vx
+                        if relative * normal < 0:
+                            impulse = -(1 + self.core_restitution) * relative / (1 + 1 / self.core_mass)
+                            player.vx += impulse * normal
+                            self.core_vx -= impulse * normal / self.core_mass
+                    else:
+                        normal = 1.0 if dy >= 0 else -1.0
+                        player.y += normal * overlap_y * self.core_mass / (self.core_mass + 1.0)
+                        self.core.y -= normal * overlap_y / (self.core_mass + 1.0)
+                        relative = player.vy - self.core_vy
+                        if relative * normal < 0:
+                            impulse = -(1 + self.core_restitution) * relative / (1 + 1 / self.core_mass)
+                            player.vy += impulse * normal
+                            self.core_vy -= impulse * normal / self.core_mass
+
+            if math.hypot(self.core_vx, self.core_vy) < 2:
                 self.core_vx = self.core_vy = 0.0
         self._sync_cradle()
 
