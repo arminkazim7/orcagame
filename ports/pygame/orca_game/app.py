@@ -84,12 +84,16 @@ async def main() -> None:
                 game.accessibility = dict(presentation.options)
                 game.profile_name = presentation.profile_name
             save_store.save_if_changed(presentation.export_progress())
+            if save_store.last_error:
+                presentation.save_notice = "Save warning: " + save_store.last_error
 
         dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
         if game is not None and presentation.mode == "playing":
             game.update(dt)
             presentation.observe(game)
             save_store.save_if_changed(presentation.export_progress())
+            if save_store.last_error:
+                presentation.save_notice = "Save warning: " + save_store.last_error
         if game is not None:
             renderer.draw(screen, game)
         else:
