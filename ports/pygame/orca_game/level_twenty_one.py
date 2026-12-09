@@ -299,7 +299,7 @@ class LevelTwentyOnePuzzle:
             dt = max(0.0, min(float(delta_time), 0.1))
             self.root_anchor_x = min(
                 ROOT_ANCHOR_TARGET_X,
-                self.root_anchor_x + ROOT_GRAVITY_FIELD[4] * dt,
+                self.root_anchor_x + ROOT_CURRENT[4] * dt,
             )
 
     def update_environment(self, player: Player, delta_time: float) -> None:
