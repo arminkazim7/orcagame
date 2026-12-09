@@ -186,7 +186,7 @@ class PressureDepthSystem:
                 and player.y < y + height and player.y + player.height > y)
 
     def update(self, player: Player, delta_time: float, puzzle_states: Mapping[str, Any]) -> dict[str, Any]:
-        dt = max(0.0, min(float(delta_time), 0.25))
+        dt = max(0.0, float(delta_time))
         in_zone = self._overlaps(self.zone, player)
         dome = next((
             item for item in self.domes
