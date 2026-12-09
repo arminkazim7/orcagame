@@ -258,7 +258,13 @@ The seven Echo stages are separate bonus encounters. Use **B**, **N**, **M**, **
 - **Echo 6 — Pressure Cycle:** open both pressure valves, ride the timed surge to seat the core, tune the gravity anchor, set the relief wheel and release the seal. The Pressure Sovereign's armour opens after its dash-and-mine sequence.
 - **Echo 7 — Ragnarok Seal:** restore the three runes in order (sonar reveals the final rune), open the root current, seat the root anchor, align the mirror, charge the prism and reveal the aurora seal. The empowered Jötunn shows a rune sequence; strike the runes in order to expose its heart.
 
-The Pygame implementation uses authored stop positions for movable objects and simplified current/light routing; it does not yet reproduce every continuous magnetic, optical or environmental simulation from the JavaScript reference. The Convergence unlock is session-only and is not yet stored in campaign save data.
+The Pygame implementation uses authored stop positions for movable objects and simplified current/light routing; it does not yet reproduce every continuous magnetic, optical or environmental simulation from the JavaScript reference.
+
+### Progress saves
+
+Campaign completion, best score/completion counts, profile name, selected character, difficulty, accessibility/co-op options, completed Echo guardians and the Convergence completion flag are automatically saved to a versioned JSON file. The desktop save path is `%APPDATA%\\orca-adventure\\progress.json` on Windows, `~/Library/Application Support/orca-adventure/progress.json` on macOS, or `$XDG_DATA_HOME/orca-adventure/progress.json` (default `~/.local/share/orca-adventure/progress.json`) on Linux. Set `ORCA_ADVENTURE_SAVE` to override the path.
+
+The loader validates the complete document before applying it, migrates the initial unversioned Pygame document shape, rejects unknown versions and malformed values, and writes through a temporary file followed by atomic replacement. An invalid existing file is left untouched rather than silently overwritten. These are progression/profile saves only: active player position, puzzle device state, enemies, projectiles and mid-level resume are not serialized. Pygbag/browser local-storage persistence and manual in-game import/export are not implemented yet.
 \n## Run tests
 
 From this directory:

@@ -61,3 +61,46 @@ def test_options_return_to_the_screen_that_opened_them():
     ui.handle_event(key(pygame.K_ESCAPE))
     assert ui.mode == "pause"
     pygame.quit()
+
+
+def test_presentation_progress_round_trips_profile_options_and_unlocks():
+    pygame.init()
+    source = Presentation()
+    source.profile_name = "Reef Pilot"
+    source.character_index = 3
+    source.difficulty_index = 1
+    source.options["high_contrast"] = True
+    source.completed_levels.update({1, 2, 21})
+    source.echo_cleared.update(range(1, 8))
+    source.convergence_complete = True
+    source.records["21"] = {"best_score": 9000, "completions": 1}
+
+    target = Presentation()
+    target.restore_progress(source.export_progress())
+    assert target.profile_name == "Reef Pilot"
+    assert target.character == "fox"
+    assert target.difficulty == "hard"
+    assert target.options["high_contrast"] is True
+    assert target.completed_levels == {1, 2, 21}
+    assert target.echo_cleared == {1, 4, 7}
+    assert target.convergence_complete is True
+    assert target.records["21"]["best_score"] == 9000
+    pygame.quit()
+
+
+def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
+    pygame.init()
+    ui = Presentation()
+    game = ui.begin(level=1)
+    game.score = 1250
+    game.level_complete = True
+    ui.observe(game)
+    assert ui.completed_levels == {1}
+    assert ui.records["1"] == {"best_score": 1250, "completions": 1}
+
+    ui.mode = "playing"
+    echo = ui.begin(bonus=3)
+    echo.level_complete = True
+    ui.observe(echo)
+    assert ui.echo_cleared == {3}
+    pygame.quit()

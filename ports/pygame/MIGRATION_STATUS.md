@@ -65,8 +65,8 @@
 - [ ] Remaining advanced puzzle/environment runtimes: bioluminescence, pressure domes, gravity systems, additional companion systems, shades, Tide Trials and other systems. Level 7 acoustic memory is only partially ported: material-return capture is simplified and no synthesized replay audio or co-op pulse attribution exists.
 - [ ] Full character palette variants, profile customization and character-specific victory effects.
 - [x] Initial local two-player keyboard co-op is integrated; special mechanics and parity gaps remain documented.
-- [ ] Complete score/progression/unlock manager and campaign completion persistence. The seven-Echo unlock for Convergence currently lasts only for the active presentation session.
-- [ ] Validated save/load and migration of existing save format.
+- [x] Initial score/progression persistence: completed campaign levels, best scores/completion counts, profile/options, seven Echo clears and Convergence completion are saved in a versioned JSON document. The finale unlock now survives desktop restarts.
+- [x] Validated desktop save/load with atomic writes, strict schema validation, rejection of unknown versions and migration of the initial unversioned Pygame save shape. Full mid-level state resume, manual import/export and browser local-storage persistence remain outstanding.
 - [ ] Full menus, character selection screen, world atlas, profile, recovery/victory screens, touch controls and accessibility.
 - [ ] Synthesized music, adaptive motifs and complete sound-effect system.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
