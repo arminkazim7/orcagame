@@ -64,6 +64,7 @@ def test_level_two_whistle_resonance_crystal_requires_blue_anemone_and_range():
     assert not puzzle.states["garden-resonator"]
 
     puzzle.states["blue-anemone"] = True
+    puzzle.update(0.6, player)
     puzzle.emit_call(player, "whistle", 0)
     assert puzzle.states["garden-resonator"]
 
