@@ -424,7 +424,8 @@ class Presentation:
                 centred("R  ·  RESUME LAST RUN", 445, small, accent)
             centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
             if self.save_notice:
-                centred(self.save_notice[:72], 505, small, (255, 190, 130))
+                centred(self.save_notice[:72], 495, small, (255, 190, 130))
+            centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
@@ -479,6 +480,7 @@ class Presentation:
             centred("ENTER / P  ·  RESUME", 250, font)
             centred("R  ·  RESTART STAGE     O  ·  OPTIONS", 315, font)
             centred("M  ·  MAIN MENU", 380, font, accent)
+            centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 435, small, muted)
         elif self.mode == "recovery":
             centred("POD RECOVERED", 110, title_font, accent)
             centred("Your checkpoint is safe. Three lives restored.", 220, font)
