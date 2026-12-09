@@ -19,6 +19,10 @@ WORLDS = (
     ("Nordic Realms", 19, 21),
 )
 CHARACTERS = tuple(SUPPORTED_CHARACTERS)
+PROFILE_PALETTES = ("classic", "arctic", "coral", "kelp", "twilight")
+PROFILE_TITLES = ("Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion", "Wayfinder", "Tidecaller", "Abyss Champion")
+TRAIL_STYLES = ("none", "bubbles", "stardust", "coral")
+VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 
 
 class Presentation:
@@ -38,6 +42,13 @@ class Presentation:
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
         self.profile_title = "Ocean Explorer"
+        self.profile_palette = "classic"
+        self.trail_style = "bubbles"
+        self.victory_effect = "aurora"
+        self.palette_index = 0
+        self.title_index = 0
+        self.trail_index = 1
+        self.effect_index = 0
         self.palette = "ocean"
         self.editing_name = False
         self.tide_tier_index = 0
@@ -90,6 +101,9 @@ class Presentation:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
         game.profile_name = self.profile_name
         game.profile_title = self.profile_title
+        game.profile_palette = self.profile_palette
+        game.trail_style = self.trail_style
+        game.victory_effect = self.victory_effect
         game.accessibility = {**self.options, "palette": self.palette}
         self.mode = "playing"
         self._last_deaths = game.deaths
@@ -102,6 +116,9 @@ class Presentation:
             "version": SAVE_VERSION,
             "profile_name": self.profile_name,
             "profile_title": self.profile_title,
+            "profile_palette": self.profile_palette,
+            "trail_style": self.trail_style,
+            "victory_effect": self.victory_effect,
             "palette": self.palette,
             "tide_records": {key: dict(value) for key, value in self.tide_results.items()},
             "character": self.character,
@@ -117,6 +134,13 @@ class Presentation:
         """Apply a document only after SaveDataStore has migrated and validated it."""
         self.profile_name = data["profile_name"]
         self.profile_title = data.get("profile_title", "Ocean Explorer")
+        self.profile_palette = data.get("profile_palette", "classic")
+        self.palette_index = PROFILE_PALETTES.index(self.profile_palette)
+        self.trail_style = data.get("trail_style", "bubbles")
+        self.trail_index = TRAIL_STYLES.index(self.trail_style)
+        self.victory_effect = data.get("victory_effect", "aurora")
+        self.effect_index = VICTORY_EFFECTS.index(self.victory_effect)
+        self.title_index = PROFILE_TITLES.index(self.profile_title)
         self.palette = data.get("palette", "ocean")
         self.tide_results = {key: dict(value) for key, value in data.get("tide_records", {}).items()}
         self.character_index = CHARACTERS.index(data["character"])
@@ -271,11 +295,17 @@ class Presentation:
                 elif key == pygame.K_RIGHT:
                     self.character_index = (self.character_index + 1) % len(CHARACTERS)
                 elif key == pygame.K_p:
-                    names = tuple(PALETTES)
-                    self.palette = names[(names.index(self.palette) + 1) % len(names)]
+                    self.palette_index = (self.palette_index + 1) % len(PROFILE_PALETTES)
+                    self.profile_palette = PROFILE_PALETTES[self.palette_index]
                 elif key == pygame.K_t:
-                    titles = ("Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion")
-                    self.profile_title = titles[(titles.index(self.profile_title) + 1) % len(titles)]
+                    self.title_index = (self.title_index + 1) % len(PROFILE_TITLES)
+                    self.profile_title = PROFILE_TITLES[self.title_index]
+                elif key == pygame.K_v:
+                    self.trail_index = (self.trail_index + 1) % len(TRAIL_STYLES)
+                    self.trail_style = TRAIL_STYLES[self.trail_index]
+                elif key == pygame.K_e:
+                    self.effect_index = (self.effect_index + 1) % len(VICTORY_EFFECTS)
+                    self.victory_effect = VICTORY_EFFECTS[self.effect_index]
                 elif key == pygame.K_n:
                     self.editing_name = not self.editing_name
                     (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
@@ -561,10 +591,11 @@ class Presentation:
             centred(self.character.upper(), 185, title_font)
             centred("← / →  CHANGE CHARACTER", 255, font)
             centred(f"Profile name: {self.profile_name}", 325, font, muted)
-            centred(f"Title: {self.profile_title}   ·   Palette: {PALETTES[self.palette]['label']}", 355, small, muted)
-            centred("N  ·  EDIT NAME     P  ·  CHANGE PALETTE", 395, small)
-            centred("T  ·  CHANGE PROFILE TITLE", 425, small)
-            centred("ENTER  ·  SAVE PROFILE", 455, small, accent)
+            centred(f"Title: {self.profile_title}   ·   Sprite tint: {self.profile_palette.title()}", 355, small, muted)
+            centred(f"Swim trail: {self.trail_style.title()}   ·   Victory: {self.victory_effect.title()}", 380, small, muted)
+            centred("N  ·  EDIT NAME     P  ·  SPRITE PALETTE", 410, small)
+            centred("T  ·  TITLE     V  ·  SWIM TRAIL     E  ·  VICTORY EFFECT", 435, small)
+            centred("ENTER  ·  SAVE PROFILE", 465, small, accent)
         elif self.mode == "tides":
             tier = TIERS[self.tide_tier_index]
             trial = generate_tide_trial(tier)
@@ -614,18 +645,27 @@ class Presentation:
             centred("Touch controls can be enabled in options", height - 34, small, muted)
 
     def _draw_victory_effects(self, screen: pygame.Surface) -> None:
-        """Draw a bounded confetti burst without affecting gameplay."""
+        """Draw the selected bounded celebration; reduced-motion mode skips it."""
         import math
         elapsed = (pygame.time.get_ticks() % 6000) / 1000.0
         width, height = screen.get_size()
-        colours = ((255, 215, 132), (131, 235, 222), (205, 174, 255), (255, 157, 177))
-        for index in range(44):
-            phase = index * 2.399963 + elapsed * (0.8 + (index % 5) * 0.13)
-            x = int((index * 83 + math.sin(phase) * 34) % max(1, width))
-            y = int((index * 47 + elapsed * (45 + index % 6 * 13)) % max(1, height))
-            pygame.draw.circle(screen, colours[index % len(colours)], (x, y), 2 + index % 4)
-        pulse = 22 + int((math.sin(elapsed * 3.2) + 1) * 12)
-        pygame.draw.circle(screen, (255, 235, 175), (width // 2, 185), pulse, 2)
+        palettes = {
+            "aurora": ((90, 245, 220), (150, 170, 255), (255, 220, 150)),
+            "burst": ((255, 205, 105), (255, 125, 155), (225, 245, 255)),
+            "bubbles": ((125, 220, 255), (180, 245, 230), (235, 220, 255)),
+        }
+        colours = palettes.get(self.victory_effect, palettes["aurora"])
+        for index in range(28):
+            angle = index * 2.399963 + elapsed * 0.4
+            radius = 70 + (index % 7) * 25
+            x = round(width / 2 + math.cos(angle) * radius)
+            y = round(height / 2 + math.sin(angle) * radius * 0.58)
+            size = 2 + index % 4
+            colour = colours[index % len(colours)]
+            if self.victory_effect == "bubbles":
+                pygame.draw.circle(screen, colour, (x, y), size + 2, width=1)
+            else:
+                pygame.draw.circle(screen, colour, (x, y), size)
 
     def draw_touch_controls(self, screen: pygame.Surface) -> None:
         width, height = screen.get_size()
