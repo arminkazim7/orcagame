@@ -51,14 +51,19 @@ All seven campaign guardians have their own source-authored dimensions, health, 
 
 Puzzle runtimes gate damage through their authored sonar/weak-point windows. Boss attacks target the nearest active diver; projectile collision can hit either diver, respects that diver's invulnerability, and applies the projectile's authored damage amount. Defeat timing and the falling exit-unlock lifecycle are retained. Regression tests cover each guardian's source definition, attack family, phase-two volley/cadence, Kelp Guardian RNG behaviour, co-op target selection and partner damage. End-to-end playthrough and visual acceptance remain pending.
 
+### Environmental systems
+
+The shared `orca_game.environment` module provides reusable environmental primitives instead of keeping survival and illumination logic inside individual level classes. `BreathSystem` maintains independent air, warning, grace and damage timers per diver and accepts authored zone/breathing-pocket geometry. `PressureDepthSystem` accepts an authored pressure zone, conditional safe domes and configurable exposure/recovery/grace/damage rates; Level 18 configures it and maintains independent Player 1/Player 2 instances. `BioluminescenceSystem` derives bounded local emitters from authored glow decorations and the renderer draws cached soft light falloffs. `LightPropagationSystem` wraps the shared bounded tracer used by Level 19 and Echo routes for mirror reflection, prism branches, receiver activation and platform occlusion.
+
+This is reusable system coverage, not a claim that every world has a darkness, breath or crush-depth mechanic: authored hazard zones and light networks remain level-specific, Level 13 retains its fixed authored optical route, and broader cross-world environmental authoring and visual tuning still need acceptance. Focused environmental regressions were added; they have not been executed in this environment.
+
 ### Not ported or partial
 
 | # | Area | Gap |
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module drives Echo 1–7 objects and the Level 5 iron relic with swimmer push, attract/repel fields, solid blocking, bounds and cradle-stop detection. Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement. |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 3 | Local co-op | Partial: shared lives/puzzles, regular-enemy and campaign-guardian targeting/hits, and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; no online multiplayer |
-| 4 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
+| 3 | Local co-op | Partial: shared lives/puzzles, regular-enemy and campaign-guardian targeting/hits, and Level 19 Norn's Shade support either diver; Player 2 touch input and broader special-mechanic ownership/parity remain missing; breath and pressure survival now track either diver independently; no online multiplayer |
 | 4 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
 | 5 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
 | 6 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
