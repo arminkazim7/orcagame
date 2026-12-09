@@ -277,6 +277,8 @@ async def main() -> None:
         dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
         if game is not None and presentation.mode == "playing":
             game.update(dt)
+            if getattr(game, "tide_trial", None) is not None:
+                game.tide_trial.update(dt, game.score)
         if game is not None and presentation.mode in ("playing", "victory"):
             audio.update(dt, game)
         if game is not None and presentation.mode == "playing":
