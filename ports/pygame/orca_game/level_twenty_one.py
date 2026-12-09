@@ -63,7 +63,7 @@ class LevelTwentyOnePuzzle:
         self.states["ragnarok-gravity-anchor"] = 0
         self.states["sanctum-wheel"] = 0
         self.states["root-anchor"] = 0
-        self._active_player_count: int | None = 1
+        self._active_player_count: int | None = None
         self.root_anchor_x = ROOT_ANCHOR_START[0]
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
