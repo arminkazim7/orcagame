@@ -61,7 +61,6 @@
 
 ## Known simplifications
 
-- Level 2 pearl shell, Level 4–6 magnetic/pushable objects, and the Level 9 resonant crystal advance between authored stops when the player interacts; continuous rigid-body/magnetic-field object physics is not yet implemented.
 - Level 5 and Level 6 current zones apply the authored player flow after their corresponding sluice/valve is opened.
 - Level 6's authored static layout has no one-way platforms. Its badge has been placed on the broad solid colossus-court floor to preserve a reachable campaign badge.
 
@@ -72,7 +71,7 @@
 
 - [ ] Complete end-to-end playthroughs of Levels 1–21 and source-parity reviews across the campaign.
 - [ ] End-to-end playthrough and visual acceptance for all seven campaign guardian encounters.
-- [ ] Full continuous rigid-body physics for the remaining magnetic/pushable objects. Continuous bounded models now cover Echo 1–7 objects, the Level 5 iron relic, Level 14 floes and the Level 16 pressure core. Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement. These are purpose-built bounded models, not a general-purpose rigid-body solver.
+- [x] Continuous bounded movable-object physics: Level 2 pearl shell and Level 9 resonant crystal respond to swimmer impulses; Level 6 magnetic core is driven between its cradles by the attractor/repeller fields. Level 4 relic, both Level 5 objects, Echo 1–7 objects, Level 14 floes and Level 16 pressure core also use continuous simulation. Authored stops now identify objective/resting states rather than teleport destinations. These are purpose-built bounded models, not a general-purpose rigid-body solver.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
 
 
