@@ -96,3 +96,61 @@ def test_level_fifteen_authored_layout_and_ice_leviathan_runtime():
     assert game.world.number == 15
     assert isinstance(game.puzzle, LevelFifteenPuzzle)
     assert game.boss_arena == (3100, 480, 1700, 210)
+
+
+
+def test_frost_exposure_causes_periodic_damage_and_recovery_clears_exposure():
+    puzzle = LevelFifteenPuzzle()
+    puzzle.states["vault-beacon"] = True
+    player = Player(x=2800, y=300)
+
+    assert not puzzle.update_environment(player, 8.9)
+    assert puzzle.frost_exposure_seconds == 8.9
+    assert puzzle.update_environment(player, 0.1)
+    assert puzzle.frost_exposure_seconds == 9.0
+    assert not puzzle.update_environment(player, 1.0)
+
+    outside = Player(x=100, y=300)
+    for _ in range(5):
+        puzzle.update_environment(outside, 1.0)
+    assert puzzle.frost_exposure_seconds == 0.0
+    assert puzzle.boss_station_safe_seconds >= puzzle.boss_station_min_safe_seconds
+
+
+def test_vault_frost_relay_uses_source_activation_and_release_thresholds():
+    puzzle = LevelFifteenPuzzle()
+    puzzle.interact(at(3000, 335))
+
+    assert puzzle.states["vault-frost-relay"]
+    assert puzzle.frost_control_active
+    puzzle.frost_temperature = -19.0
+    puzzle.update_environment(Player(x=100, y=300), 0.1)
+    assert not puzzle.frost_control_active
+
+
+def test_ice_leviathan_station_requires_recovery_and_respects_cooldown():
+    puzzle = LevelFifteenPuzzle()
+    solve_beacons_and_wheel(puzzle)
+    puzzle.sonar(at(4250, 330))
+    puzzle.interact(at(4250, 330))
+    station_player = at(4480, 330)
+
+    puzzle.sonar(station_player)
+    assert not puzzle.is_boss_vulnerable()
+    assert "recover" in puzzle.last_hint.lower()
+
+    for _ in range(6):
+        puzzle.update_environment(Player(x=100, y=300), 1.0)
+    puzzle.sonar(station_player)
+    assert puzzle.is_boss_vulnerable()
+
+    puzzle.update(puzzle.boss_weakness_window_seconds)
+    puzzle.sonar(station_player)
+    assert not puzzle.is_boss_vulnerable()
+    assert "recharging" in puzzle.last_hint.lower()
+
+    for _ in range(4):
+        puzzle.update(1.0)
+    puzzle.update_environment(Player(x=100, y=300), 0.5)
+    puzzle.sonar(station_player)
+    assert puzzle.is_boss_vulnerable()
