@@ -104,3 +104,32 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     ui.observe(echo)
     assert ui.echo_cleared == {3}
     pygame.quit()
+
+
+def test_profile_palette_and_title_round_trip_and_apply_to_player():
+    pygame.init()
+    source = Presentation()
+    source.palette_index = 2
+    source.profile_title = "Abyss Voyager"
+    game = source.begin(level=1)
+    assert game.player_palette == "abyss"
+    assert game.profile_title == "Abyss Voyager"
+    target = Presentation()
+    target.restore_progress(source.export_progress())
+    assert target.palette == "abyss"
+    assert target.profile_title == "Abyss Voyager"
+    pygame.quit()
+
+
+def test_tide_trial_menu_launches_selected_timed_campaign_challenge():
+    pygame.init()
+    ui = Presentation()
+    ui.handle_event(key(pygame.K_t))
+    assert ui.mode == "trials"
+    ui.handle_event(key(pygame.K_RIGHT))
+    game = ui.handle_event(key(pygame.K_RETURN))
+    assert game is not None
+    assert game.world.number == 12
+    assert game.tide_trial.spec.id == "kelp-gauntlet"
+    assert ui.mode == "playing"
+    pygame.quit()
