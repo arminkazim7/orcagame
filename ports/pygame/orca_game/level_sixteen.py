@@ -201,18 +201,27 @@ class LevelSixteenPuzzle:
             )
 
     def _update_water_surface(self, dt: float) -> None:
-        """Advance a damped shallow-water wave strip with fixed basin endpoints."""
+        """Advance the valve-driven mean waterline and damped basin wave strip."""
+        target_surface = 350.0 if self.states["north-station-valve"] else 395.0
+        self.water_surface_y += max(
+            -75.0 * dt,
+            min(75.0 * dt, target_surface - self.water_surface_y),
+        )
         spacing = self.water_volume[2] / (self.water_surface_sample_count - 1)
         previous = self.water_surface_offsets[:]
         speed_squared = self.water_wave_speed * self.water_wave_speed
         damping = math.exp(-self.water_wave_damping * dt)
-        for index in range(self.water_surface_sample_count):
-            if index == 0:
-                curvature = 2.0 * (previous[1] - previous[0]) / (spacing * spacing)
-            elif index == self.water_surface_sample_count - 1:
-                curvature = 2.0 * (previous[-2] - previous[-1]) / (spacing * spacing)
-            else:
-                curvature = (previous[index - 1] - 2.0 * previous[index] + previous[index + 1]) / (spacing * spacing)
+
+        # The basin walls pin the two ends of the free surface. Interior samples
+        # follow the one-dimensional wave equation with bounded propagation.
+        self.water_surface_offsets[0] = 0.0
+        self.water_surface_offsets[-1] = 0.0
+        self.water_surface_velocities[0] = 0.0
+        self.water_surface_velocities[-1] = 0.0
+        for index in range(1, self.water_surface_sample_count - 1):
+            curvature = (
+                previous[index - 1] - 2.0 * previous[index] + previous[index + 1]
+            ) / (spacing * spacing)
             velocity = (self.water_surface_velocities[index] + speed_squared * curvature * dt) * damping
             offset = previous[index] + velocity * dt
             if abs(offset) > self.water_wave_max_offset:
