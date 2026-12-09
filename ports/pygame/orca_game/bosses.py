@@ -501,10 +501,12 @@ class BossSystem:
     def validate_resume_state(self, data: object) -> bool:
         if not isinstance(data, dict) or set(data) != {
             "version", "boss", "projectiles", "last_defeated_id", "rng_state"
-        } or data.get("version") != 1:
+        } or type(data.get("version")) is not int or data.get("version") != 1:
             return False
         known_ids = set(BOSS_DEFINITIONS)
-        if data["last_defeated_id"] is not None and data["last_defeated_id"] not in known_ids:
+        if data["last_defeated_id"] is not None and (
+            not isinstance(data["last_defeated_id"], str) or data["last_defeated_id"] not in known_ids
+        ):
             return False
         boss = data["boss"]
         if boss is not None:
@@ -514,9 +516,10 @@ class BossSystem:
                 "dash_state", "hit_flash", "animation_time", "defeated",
                 "defeat_timer", "defeat_event_sent", "minions_spawned",
             }
-            if not isinstance(boss, dict) or set(boss) != expected or boss["id"] not in known_ids:
+            if (not isinstance(boss, dict) or set(boss) != expected
+                    or not isinstance(boss["id"], str) or boss["id"] not in known_ids):
                 return False
-            if boss["difficulty"] not in ("easy", "hard"):
+            if not isinstance(boss["difficulty"], str) or boss["difficulty"] not in ("easy", "hard"):
                 return False
             arena = boss["arena"]
             if not isinstance(arena, (list, tuple)) or len(arena) != 4 or any(
@@ -532,7 +535,8 @@ class BossSystem:
             expected_health = BOSS_DEFINITIONS[boss["id"]].easy_health * (2 if boss["difficulty"] == "hard" else 1)
             if boss["max_health"] != expected_health or boss["health"] > boss["max_health"]:
                 return False
-            if boss["direction"] not in (-1, 1) or boss["phase"] not in (1, 2):
+            if (type(boss["direction"]) is not int or boss["direction"] not in (-1, 1)
+                    or type(boss["phase"]) is not int or boss["phase"] not in (1, 2)):
                 return False
             if any(type(boss[key]) is not bool for key in ("defeated", "defeat_event_sent")):
                 return False
