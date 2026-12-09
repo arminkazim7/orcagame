@@ -69,6 +69,7 @@ class LevelTwentyOnePuzzle:
         self.beam_segments: list[dict[str, object]] = []
         self.boss_window_ms = 0.0
         self.boss_cooldown_ms = 0.0
+        self.duet_ready = False
         self._refresh_derived()
 
     @property
@@ -154,9 +155,14 @@ class LevelTwentyOnePuzzle:
             self.states[key] = (int(self.states[key]) + 1) % 4
             self.last_hint = f"Ragnarok wheel rotated to orientation {self.states[key]}."
         elif key == "sanctum-solo-switch":
-            self.states["sanctum-duet-cache"] = True
             self.revealed.add("sanctum-duet-cache")
-            self.last_hint = "The optional sanctum cache opens."
+            self.last_hint = "Solo release engaged. The optional sanctum cache is revealed."
+        elif key == "sanctum-duet-cache":
+            if not self.duet_ready:
+                self.last_hint = "Hold the dawn rune as Diver 1 and the dusk rune as Diver 2 at the same time."
+                return self.last_hint
+            self.states["sanctum-duet-cache"] = True
+            self.last_hint = "Dawn and dusk harmonize. The sanctum duet cache opens!"
         self._refresh_derived()
         return self.last_hint
 
@@ -208,10 +214,39 @@ class LevelTwentyOnePuzzle:
                 },
             ]
 
-    def update(self, delta_time: float) -> None:
+    def update(
+        self, delta_time: float, player: Player | None = None,
+        partner: Player | None = None,
+    ) -> None:
         dt_ms = max(0.0, min(float(delta_time), 0.1)) * 1000.0
         self.boss_window_ms = max(0.0, self.boss_window_ms - dt_ms)
         self.boss_cooldown_ms = max(0.0, self.boss_cooldown_ms - dt_ms)
+
+        # Match the source cooperative group: player 1 owns dawn, player 2
+        # owns dusk, and both player-only plates must be occupied together.
+        dawn_x, dawn_y = 3750.0, 330.0
+        dusk_x, dusk_y = 4000.0, 330.0
+        self.states["sanctum-dawn-role"] = bool(
+            player is not None
+            and abs(player.center_x - dawn_x) <= 55.0
+            and abs(player.center_y - dawn_y) <= 27.0
+        )
+        self.states["sanctum-dusk-role"] = bool(
+            partner is not None
+            and abs(partner.center_x - dusk_x) <= 55.0
+            and abs(partner.center_y - dusk_y) <= 27.0
+        )
+        was_ready = self.duet_ready
+        self.duet_ready = (
+            self.states["sanctum-dawn-role"]
+            and self.states["sanctum-dusk-role"]
+        )
+        if self.duet_ready:
+            self.revealed.add("sanctum-duet-cache")
+            if not was_ready:
+                self.last_hint = "Dawn and dusk resonate together. The sanctum duet cache is revealed!"
+        elif was_ready:
+            self.last_hint = "The dawn/dusk harmony fades. Both divers must hold their runes together."
         self._refresh_derived()
 
     def update_currents(self, player: Player) -> None:
