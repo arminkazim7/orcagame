@@ -479,6 +479,7 @@ class LevelSixteenPuzzle:
             self.core_vx -= impulse * nx / self.core_mass
             self.core_vy -= impulse * ny / self.core_mass
             self.core_angular_velocity -= cross * impulse / inertia
+        self.core_angular_velocity = max(-3.2, min(3.2, self.core_angular_velocity))
 
     def _apply_player_water(self, dt: float, player: Player | None) -> None:
         """Apply local water-surface buoyancy and velocity coupling to a diver."""
@@ -674,6 +675,8 @@ class LevelSixteenPuzzle:
         self._resolve_basin_walls()
         for actor in actors:
             self._resolve_player_contact(actor)
+        # A diver may push the core into a wall during SAT resolution.
+        self._resolve_basin_walls()
         self._sync_cradle()
 
         if self.states["hidden-sponge-receiver"]:
