@@ -65,20 +65,19 @@ def test_game_connects_the_ruin_colossus_boss_to_level_six():
     assert BOSS_DEFINITIONS["ruin-colossus"].name == "Ruin Colossus"
 
 
-def test_magnetic_core_requires_the_attractor_then_repeller():
+def test_magnetic_core_moves_continuously_under_the_attractor_field():
     puzzle = LevelSixPuzzle()
+    far = Player(x=10, y=10)
+    initial_x = puzzle.core_x
 
     _interact_at(puzzle, "colossus-magnetic-core")
-    assert puzzle.states["colossus-magnetic-core"] == 0
     assert "western coil" in puzzle.last_hint
-
     _interact_at(puzzle, "colossus-attractor")
-    _interact_at(puzzle, "colossus-magnetic-core")
+    puzzle.update(1 / 60, far)
+
+    assert initial_x > puzzle.core_x > 1800
     assert puzzle.states["colossus-magnetic-core"] == 0
-    assert "swim into" in puzzle.last_hint.lower()
-    _complete_sanctuary(puzzle)
-    assert puzzle.states["colossus-magnetic-core"] == 2
-    assert puzzle.states["colossus-core-cradle-west"] is False
+    assert not puzzle.states["colossus-core-cradle-west"]
 
 
 def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():
