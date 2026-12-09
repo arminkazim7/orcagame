@@ -58,11 +58,17 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). “P
 | Convergence finale | Ported: seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Echo guardians | Run on the original `orca_bonus` rule engines with their own sprite sheets; stop-based movable objects, no general optical/magnetic simulation |
 | Title/realm/stage menus, profile, options, difficulty, touch controls | Ported |
-| Local two-player co-op | Partial: shared lives/puzzles; some enemy/boss targeting is Player 1 only |
+| Local two-player co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
 | Progress save and mid-level resume (desktop JSON) | Ported; JS-save migration and browser storage missing |
+| Continuous rigid-body/magnetic physics, collision-aware pressure core | Not ported (stop-based or bounded movement) |
+| Generalized bioluminescence, light propagation, pressure/breath survival | Not ported; only level-specific slices (e.g. Level 13 air, Level 15 frost, Levels 16–18 pressure/thermal) |
+| Character palette variants, deeper profile customization, victory effects | Not ported |
 | Sound effects, music, adaptive motifs | Not ported (only Level 7 echo tones) |
-| Tide Trials, online multiplayer, screen reader, input remapping | Not ported |
+| Tide Trials, screen-reader narration, full input remapping, touch-layout calibration | Not ported |
+| Campaign acceptance: end-to-end playthroughs of Levels 1–21, enemy/guardian parity review | Pending |
 | Full pytest run, desktop playthroughs, Pygbag run | Not recorded as passing |
+
+The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
 ### Known simplifications and partial ports
 
@@ -73,24 +79,6 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). “P
 - Level 21's optional sanctum cache supports the source dawn/dusk co-op duet: Player 1 must hold the dawn plate while Player 2 holds dusk; a solo release remains available as fallback.
 - Level 7 acoustic-memory recording, material-return replay, synthesized audio and two-player pulse attribution are implemented; recording/playback remain transient.
 - Targeted enemy/guardian parity fixes now match the JavaScript shooter muzzle offset, bubble-mine spawn RNG consumption and source-authored spawn heights for Undertow Eel, Bubble Mine and Frost Wisp, plus Kelp Guardian radial-volley angular jitter/minion-side randomness. Regression tests also exercise bubble-mine RNG consumption, the three affected spawn heights and phase-two attack counts/cadence for all seven campaign guardians. This is a first correction slice, not completion of the full 15-enemy and seven-guardian source-parity review.
-
-## What is not ported or not yet accepted
-
-The following are genuine feature gaps or acceptance tasks; implemented systems are intentionally not repeated here.
-
-- **Level and campaign acceptance:** complete end-to-end playthroughs of Levels 1–21 and source-parity review across the full campaign.
-- **Enemy and guardian parity:** tune and verify all 15 regular enemy AI implementations and all seven campaign guardian attack, phase and vulnerability behaviours against the JavaScript reference.
-- **Advanced physics:** continuous rigid-body and magnetic-field behaviour for movable objects and drifting floes, plus collision-aware pressure-core physics. Several current object interactions use authored stop positions or bounded movement.
-- **Level 18 gap:** the powered-dome route is blocked by missing source puzzle-device states; the port currently reflects that source-data limitation.
-- **Optional memory and duet mechanics:** persistent/co-op Norn's Shade recordings for Level 19.
-- **Broader environmental systems:** reusable, cross-level bioluminescence and light propagation, pressure/breath survival, and environmental simulation systems are not yet ported as generalized systems. Current support is limited to authored level-specific slices (for example, Level 13 breathing-hole air refill, Level 15 frost exposure/recovery, and the pressure/thermal mechanics in Levels 16–18); these do not provide a shared system that can be configured across source-game contexts. The Tide Trials mode/content is not integrated.
-- **Co-op parity:** online multiplayer, touch input for Player 2, and complete Player 2 enemy/boss targeting and special-mechanic parity are not implemented.
-- **Presentation and accessibility:** full character palette variants, deeper profile customization, character-specific victory effects, screen-reader narration, complete input remapping and device-specific touch-layout calibration.
-- **Audio:** synthesized music, adaptive level motifs and the complete sound-effect system.
-- **Save portability:** migration of the JavaScript save format, browser local-storage persistence and in-game manual import/export. Desktop JSON progression saves and partial mid-level resume snapshots are implemented; enemy/boss AI and transient runtime objects restart on resume.
-- **Verification:** run and record the full pytest suite, end-to-end desktop playthroughs, actual desktop rendering/SVG rasterization, and Pygbag packaging/browser execution. These acceptance gates remain pending until verified.
-
-The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
 ## Porting guide
 
