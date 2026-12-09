@@ -82,7 +82,7 @@ class BreathSystem:
         return self.states[player_index]
 
     def update(self, player: Player, delta_time: float, player_index: int = 0) -> dict[str, Any]:
-        dt = max(0.0, min(float(delta_time), 0.25))
+        dt = max(0.0, float(delta_time))
         state = self.state_for(player_index)
         in_zone = self._overlaps(self.zone, player)
         pocket = next((
