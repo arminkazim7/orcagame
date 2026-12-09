@@ -257,3 +257,15 @@ def test_browser_progress_v2_key_migrates_to_v3_storage_key():
     assert loaded["options"]["sound_enabled"] is True
     assert BROWSER_PROGRESS_KEY in storage.items
     assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == SAVE_VERSION
+
+
+def test_v3_profile_migrates_with_default_palette_and_title():
+    old = default_save()
+    old["version"] = 3
+    old.pop("palette", None)
+    old.pop("profile_title", None)
+    migrated = migrate_save(old)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["palette"] == "classic"
+    assert migrated["profile_title"] == "Reef Guardian"
+    assert validate_save(migrated) == (True, [])
