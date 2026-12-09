@@ -1,64 +1,130 @@
-"""Optional spoken UI narration for desktop accessibility.
+"""Screen-reader announcements and speech output for desktop and Pygbag.
 
-Install the `accessibility` extra to enable local speech synthesis. The module
-fails closed when the optional speech engine or an audio backend is unavailable.
+Desktop builds prefer installed screen-reader speech/Braille APIs through
+accessible-output3, then fall back to the operating system speech engine.
+Pygbag uses the browser Web Speech API; no desktop speech dependency is loaded
+in WebAssembly builds.
 """
 from __future__ import annotations
 
 import queue
+import sys
 import threading
 
 
+def _browser_available() -> bool:
+    if sys.platform != "emscripten":
+        return False
+    try:
+        from platform import window
+        return bool(window.speechSynthesis and window.SpeechSynthesisUtterance)
+    except Exception:
+        return False
+
+
+def _browser_speak(message: str) -> None:
+    from platform import window
+    synthesis = window.speechSynthesis
+    constructor = window.SpeechSynthesisUtterance
+    try:
+        utterance = constructor.new()
+    except AttributeError:
+        utterance = constructor()
+    utterance.text = message[:500]
+    synthesis.cancel()
+    synthesis.speak(utterance)
+
+
 class Narrator:
-    """Queue concise UI announcements without blocking the Pygame frame loop."""
+    """Deliver concise UI announcements without blocking the Pygame frame loop."""
 
     def __init__(self, enabled: bool = False) -> None:
         self.enabled = bool(enabled)
         self.available = False
         self.error = ""
+        self.backend = ""
+        self._browser = sys.platform == "emscripten"
         self._queue: queue.Queue[str | None] = queue.Queue(maxsize=8)
         self._thread: threading.Thread | None = None
         self._attempted = False
         if self.enabled:
-            self._attempted = True
+            self._start()
+
+    def _start(self) -> None:
+        if self._attempted:
+            return
+        self._attempted = True
+        if self._browser:
+            self.available = _browser_available()
+            self.backend = "browser Web Speech API" if self.available else ""
+            if not self.available:
+                self.error = "This browser does not expose speechSynthesis."
+            return
+        try:
+            import accessible_output3.outputs.auto  # noqa: F401
+            self.backend = "installed screen reader"
+        except Exception:
             try:
                 import pyttsx3  # noqa: F401
-                self.available = True
-                self._thread = threading.Thread(target=self._run, name="orca-narrator", daemon=True)
-                self._thread.start()
+                self.backend = "system speech synthesis"
             except Exception as exc:
                 self.error = str(exc)
+                return
+        self.available = True
+        self._thread = threading.Thread(target=self._run, name="orca-narrator", daemon=True)
+        self._thread.start()
 
     def _run(self) -> None:
+        engine = None
+        screen_reader = False
         try:
-            import pyttsx3
-            engine = pyttsx3.init()
+            try:
+                from accessible_output3.outputs.auto import Auto
+                engine = Auto()
+                screen_reader = True
+            except Exception:
+                import pyttsx3
+                engine = pyttsx3.init()
             while True:
                 message = self._queue.get()
                 if message is None:
                     break
-                engine.stop()
-                engine.say(message)
-                engine.runAndWait()
+                if screen_reader:
+                    engine.speak(message, interrupt=True)
+                else:
+                    engine.stop()
+                    engine.say(message)
+                    engine.runAndWait()
         except Exception as exc:
             self.available = False
             self.error = str(exc)
+        finally:
+            if engine is not None and not screen_reader:
+                try:
+                    engine.stop()
+                except Exception:
+                    pass
 
     def set_enabled(self, enabled: bool) -> None:
-        enabled = bool(enabled)
-        if enabled and not self._attempted:
-            self._attempted = True
+        self.enabled = bool(enabled)
+        if self.enabled and not self.available and not self._attempted:
+            self._start()
+        if not self.enabled and self._browser and self.available:
             try:
-                import pyttsx3  # noqa: F401
-                self.available = True
-                self._thread = threading.Thread(target=self._run, name="orca-narrator", daemon=True)
-                self._thread.start()
-            except Exception as exc:
-                self.error = str(exc)
-        self.enabled = enabled
+                from platform import window
+                window.speechSynthesis.cancel()
+            except Exception:
+                pass
 
     def speak(self, message: str) -> None:
         if not self.enabled or not self.available or not message:
+            return
+        if self._browser:
+            try:
+                _browser_speak(message)
+            except Exception as exc:
+                self.available = False
+                self.error = str(exc)
             return
         try:
             while self._queue.full():
@@ -68,6 +134,14 @@ class Narrator:
             pass
 
     def close(self) -> None:
+        if self._browser:
+            if self.available:
+                try:
+                    from platform import window
+                    window.speechSynthesis.cancel()
+                except Exception:
+                    pass
+            return
         if self._thread is not None:
             while not self._queue.empty():
                 try:
