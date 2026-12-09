@@ -66,7 +66,8 @@
 - [ ] Full character palette variants, profile customization and character-specific victory effects.
 - [x] Initial local two-player keyboard co-op is integrated; special mechanics and parity gaps remain documented.
 - [x] Initial score/progression persistence: completed campaign levels, best scores/completion counts, profile/options, seven Echo clears and Convergence completion are saved in a versioned JSON document. The finale unlock now survives desktop restarts.
-- [x] Validated desktop save/load with atomic writes, strict schema validation, rejection of unknown versions and migration of the initial unversioned Pygame save shape. Full mid-level state resume, manual import/export and browser local-storage persistence remain outstanding.
+- [x] Validated desktop save/load with atomic writes, strict schema validation, rejection of unknown versions and migration of unversioned/v1 Pygame saves.
+- [x] Persist the last interrupted campaign/Echo stage and offer title-screen restart with **R**. This restarts from the stage beginning; full mid-level state resume, manual import/export and browser local-storage persistence remain outstanding.
 - [ ] Full menus, character selection screen, world atlas, profile, recovery/victory screens, touch controls and accessibility.
 - [ ] Synthesized music, adaptive motifs and complete sound-effect system.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
@@ -101,4 +102,4 @@ py -m pygbag .
 
 ## Bonus-content port boundary
 
-The repository has a separately packaged `orca_bonus` Python module for the seven Echo level builders, seven Echo guardian rule engines and the Primordial Convergence arena/attack cycle. Echo 1–7 are integrated into the Pygame loop with authored puzzle adapters and guardian encounters. The Convergence arena, authored fragment/light/gravity puzzle and Primordial Convergence encounter are integrated as bonus stage 8. Completing all seven Echo encounters unlocks the finale within the current presentation session; persistence across launches is not yet implemented. Full visual/gameplay acceptance and save-backed progression remain outstanding.
+The repository has a separately packaged `orca_bonus` Python module for the seven Echo level builders, seven Echo guardian rule engines and the Primordial Convergence arena/attack cycle. Echo 1–7 are integrated into the Pygame loop with authored puzzle adapters and guardian encounters. The Convergence arena, authored fragment/light/gravity puzzle and Primordial Convergence encounter are integrated as bonus stage 8. Completing all seven Echo encounters unlocks the finale, and Echo clears/Convergence unlock persist in desktop saves. The title screen can restart the last interrupted stage from its beginning. Full visual/gameplay acceptance and complete mid-level state resume remain outstanding.
