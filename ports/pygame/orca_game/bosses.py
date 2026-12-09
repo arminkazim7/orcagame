@@ -257,7 +257,7 @@ class BossSystem:
         world_height: float = 840,
         spawn_minion: Callable[[str, float, float], object] | None = None,
         boss_vulnerable: bool = True,
-    ) -> list[tuple[str, Boss]]:
+    ) -> list[BossEvent]:
         """Advance the boss and projectiles; return projectile-hit/defeat events."""
         boss = self.boss
         if boss is None:
