@@ -363,3 +363,15 @@ def test_echo_current_fields_combine_overlaps_with_a_bounded_result():
     assert player.current_flow_x == 260
     assert player.current_flow_y == 0
     assert player.is_surfing_current is True
+
+
+
+def test_echo_gravity_field_moves_pushable_objects_continuously():
+    puzzle = EchoPuzzle(1)
+    puzzle.states["tidal-vane"] = 1
+    puzzle.states["tidal-gravity-anchor"] = 1
+    start_x = puzzle.movable_objects.positions["tidal-gravity-pearl"]["x"]
+    puzzle.update(0.05, (), ())
+    moved_x = puzzle.movable_objects.positions["tidal-gravity-pearl"]["x"]
+    assert start_x < moved_x < 1050
+    assert puzzle.states["tidal-gravity-pearl"] == 0
