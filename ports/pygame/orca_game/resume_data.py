@@ -235,16 +235,19 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
 
 class ResumeDataStore:
     """Atomic sidecar store for an in-progress run."""
-    def __init__(self, path: str | Path | None = None) -> None:
+    def __init__(self, path: str | Path | None = None, *, browser_storage=None) -> None:
         base = Path(path) if path is not None else default_save_path()
         self.path = Path(path) if path is not None else base.with_name("resume.json")
-        self._browser = sys.platform == "emscripten" and path is None
+        self._storage = browser_storage
+        self._browser = browser_storage is not None or (sys.platform == "emscripten" and path is None)
         self.enabled = True
         self.last_error: str | None = None
         self._last = None
 
     @staticmethod
-    def _local_storage():
+    def _local_storage(self):
+        if self._storage is not None:
+            return self._storage
         from platform import window
         return window.localStorage
 
@@ -267,7 +270,7 @@ class ResumeDataStore:
             self._last = json.dumps(data, sort_keys=True, separators=(",", ":"))
             self.last_error = None
             return data
-        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
+        except Exception as error:
             self.last_error = str(error)
             return None
 
@@ -303,7 +306,7 @@ class ResumeDataStore:
                     except OSError:
                         pass
                     raise
-        except OSError as error:
+        except Exception as error:
             self.last_error = str(error)
             return False
         self._last = canonical
