@@ -30,8 +30,13 @@ Audited against `orca_game/` on 2026-12-09.
 
 | Area | Remaining work |
 |---|---|
-| Level 18 powered domes | The JavaScript reference has no `PUZZLE_LEVELS[18]` device definitions, so the conditional domes remain unpowered. |
-| Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21 and Echo 1–7; finish the remaining source-parity review. |
+| F-03 Sound radar | Partial: stereo panning and sonar/material-return audio exist. The full source feature still needs independent radar/caption settings, direction/distance captions and off-screen edge indicators. |
+| F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. Surface crossing, momentum-based breach, spyhop/camera look-ahead and authored air-hole/surface integration are not ported. |
+| F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
+| JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
+| Echo encounter resume | Echo guardian AI and transient encounter state restart on resume rather than continuing mid-fight. |
+| Level 18 powered domes | The JavaScript reference has no `PUZZLE_LEVELS[18]` device definitions, so the conditional domes remain unpowered; this mirrors the source data. |
+| Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
 | Verification | Run the full pytest suite, launch the desktop build, package/run Pygbag in a browser, and record visual/gameplay acceptance. |
 
 The [migration status checklist](MIGRATION_STATUS.md) tracks implemented slices and outstanding work in more detail. Tests exist under `tests/`, but the committed full suite, desktop playthroughs and Pygbag/browser runtime have not yet been recorded as passing. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
