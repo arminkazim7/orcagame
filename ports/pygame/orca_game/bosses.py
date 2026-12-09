@@ -250,8 +250,11 @@ class BossSystem:
             ):
                 projectile.alive = False
                 # Source PuzzleSystem shields the guardian until a sonar pulse exposes its core.
-                if boss_vulnerable and self.damage(max(1, int(getattr(projectile, "damage", 1)))):
-                    events.append(("defeating", boss))
+                if boss_vulnerable and not boss.defeated:
+                    defeating = self.damage(max(1, int(getattr(projectile, "damage", 1))))
+                    events.append(("damaged", boss))
+                    if defeating:
+                        events.append(("defeating", boss))
 
         self._update_projectiles(dt, player, world_width, world_height, events)
         return events

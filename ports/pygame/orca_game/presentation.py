@@ -45,6 +45,8 @@ class Presentation:
             "touch_controls": False,
             "sonar_hints": True,
             "local_coop": False,
+            "music_enabled": True,
+            "sound_enabled": True,
         }
         self.option_index = 0
         self.options_return_mode = "title"
@@ -55,6 +57,8 @@ class Presentation:
             ("touch_controls", "On-screen touch controls"),
             ("sonar_hints", "Extra sonar guidance"),
             ("local_coop", "Local co-op (two players)"),
+            ("music_enabled", "Background music"),
+            ("sound_enabled", "Sound effects"),
         )
         self._last_deaths = 0
         self._touches: dict[object, str] = {}
@@ -357,7 +361,7 @@ class Presentation:
                 self.editing_name = True
                 pygame.key.start_text_input()
         elif self.mode == "options":
-            row = max(0, min(len(self.option_names), (y - 130) // 45))
+            row = max(0, min(len(self.option_names), (y - 108) // 38))
             self.option_index = int(row)
             if self.option_index == len(self.option_names):
                 self.difficulty_index = (self.difficulty_index + 1) % len(self.difficulties)
@@ -470,11 +474,11 @@ class Presentation:
             for index, (name, label) in enumerate(self.option_names):
                 marker = "▶" if index == self.option_index else " "
                 state = "ON" if self.options[name] else "OFF"
-                centred(f"{marker} {label}: {state}", 140 + index * 45, font if index == self.option_index else small,
+                centred(f"{marker} {label}: {state}", 112 + index * 38, font if index == self.option_index else small,
                         accent if index == self.option_index else primary)
             marker = "▶" if self.option_index == len(self.option_names) else " "
-            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 140 + len(self.option_names) * 45, font, accent)
-            centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 475, small)
+            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 38, font, accent)
+            centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 454, small)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
             centred("ENTER / P  ·  RESUME", 250, font)

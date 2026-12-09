@@ -1,0 +1,158 @@
+import pygame
+
+from orca_game.audio import (
+    BOSS_IDS,
+    SOUND_SPECS,
+    TRACKS,
+    AudioManager,
+)
+from orca_game.game import Game
+
+
+def test_generated_tracks_cover_campaign_echo_boss_and_convergence():
+    expected = {
+        *(f"realm-{i}" for i in range(1, 8)),
+        *(f"echo-{i}" for i in range(1, 8)),
+        *(f"boss-{i}" for i in range(1, 8)),
+        "convergence",
+    }
+    assert set(TRACKS) == expected
+    assert all(len(track["melody"]) == len(track["bass"]) == 16 for track in TRACKS.values())
+    assert all(track["bpm"] > 0 for track in TRACKS.values())
+
+
+def test_all_campaign_guardians_have_dedicated_music_ids():
+    assert set(BOSS_IDS) == {
+        "coral-warden", "ruin-colossus", "abyss-emperor", "kelp-guardian",
+        "ice-leviathan", "hadal-sovereign", "frost-jotunn",
+        "primordial-convergence", "coral-warden-ascendant",
+        "ruin-colossus-echo", "abyss-emperor-void", "kelp-guardian-thorn",
+        "ice-leviathan-whiteout", "hadal-sovereign-pressure",
+        "frost-jotunn-ragnarok",
+    }
+    audio = AudioManager()
+    for boss_id, track_number in BOSS_IDS.items():
+        audio.play_boss_music(boss_id)
+        expected = (
+            track_number if isinstance(track_number, str)
+            else "convergence" if track_number == 8
+            else f"boss-{track_number}"
+        )
+        assert audio.current_track == expected
+        assert audio.current_boss_id == boss_id
+    audio.dispose()
+
+
+def test_stage_music_is_selected_for_campaign_echo_and_convergence():
+    pygame.init()
+    try:
+        audio = AudioManager()
+        campaign = Game(level_number=14)
+        audio.start_stage(campaign)
+        assert audio.current_track == "realm-5"
+
+        echo = Game(bonus_stage=4)
+        audio.start_stage(echo)
+        assert audio.current_track == "echo-4"
+
+        final = Game(bonus_stage=8)
+        audio.start_stage(final)
+        assert audio.current_track == "convergence"
+        audio.dispose()
+    finally:
+        pygame.quit()
+
+
+def test_puzzle_device_changes_generate_adaptive_motif_notes():
+    pygame.init()
+    try:
+        game = Game(level_number=1)
+        audio = AudioManager()
+        audio.start_stage(game)
+        device_id = next(
+            key for key, value in game.puzzle.states.items()
+            if isinstance(value, bool) and value is False
+        )
+        observed = []
+        audio._play_motif_note = observed.append
+        game.puzzle.states[device_id] = True
+        audio._sync_motif(game)
+        assert len(observed) == 1
+        assert observed[0] > 0
+        assert audio.played_motif_notes == []
+        audio.dispose()
+    finally:
+        pygame.quit()
+
+
+def test_gameplay_audio_events_are_transient_and_dispatched():
+    pygame.init()
+    try:
+        game = Game(level_number=1)
+        game.input.press_key("f")
+        game._update_shooting(1 / 60)
+        assert game.audio_events == [("shoot", {})]
+
+        audio = AudioManager()
+        played = []
+        audio.play_sound = played.append
+        audio.update(1 / 60, game)
+        assert played == ["shoot"]
+        assert game.audio_events == []
+        audio.dispose()
+    finally:
+        pygame.quit()
+
+
+def test_legacy_level_seven_acoustic_events_are_consumed_by_audio_manager():
+    pygame.init()
+    try:
+        game = Game(level_number=7)
+        game.puzzle.audio_events.append(("sharp", 0.9))
+        audio = AudioManager()
+        played = []
+        audio.play_acoustic_tone = lambda signature, intensity: played.append((signature, intensity))
+        audio.update(1 / 60, game)
+        assert played == [("sharp", 0.9)]
+        assert game.puzzle.audio_events == []
+        audio.dispose()
+    finally:
+        pygame.quit()
+
+
+def test_effect_catalog_and_audio_mute_controls_are_independent():
+    audio = AudioManager(music_enabled=False, sound_enabled=True)
+    assert "shoot" in SOUND_SPECS
+    assert "bossDefeat" in SOUND_SPECS
+    audio.set_music_enabled(True)
+    assert audio.music_enabled is True
+    assert audio.sound_enabled is True
+    audio.set_sound_enabled(False)
+    assert audio.sound_enabled is False
+    assert audio.play_sound("shoot") is False
+    assert audio.play_sound("not-a-sound") is False
+    audio.dispose()
+
+
+
+def test_music_fanfare_uses_music_toggle_not_sound_effect_toggle():
+    class FakeChannel:
+        def __init__(self):
+            self.played = []
+
+        def play(self, sound):
+            self.played.append(sound)
+
+    audio = AudioManager(music_enabled=True, sound_enabled=False)
+    channel = FakeChannel()
+    audio._motif_channel = channel
+    audio._tone = lambda *args, **kwargs: object()
+
+    audio.play_victory_fanfare()
+    audio.update(0.01)
+
+    assert len(channel.played) == 1
+    assert audio.play_sound("shoot") is False
+    audio.set_music_enabled(False)
+    assert audio._fanfare_notes == []
+    audio.dispose()
