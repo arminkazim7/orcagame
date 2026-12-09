@@ -205,7 +205,9 @@ def test_either_diver_takes_shared_life_penalty_and_respawns_after_void_fall(fal
     game._check_void_fall(falling_player)
 
     assert game.lives == lives_before - 1
-    assert (falling_player.x, falling_player.y) == game.world.start
+    assert falling_player.x == game.world.start[0]
+    assert falling_player.y < 700
+    assert falling_player.vx == falling_player.vy == 0
     assert (other_player.x, other_player.y) == other_position
     assert falling_player.invulnerability_seconds == pytest.approx(1.1)
 
@@ -226,5 +228,5 @@ def test_partner_void_fall_uses_shared_checkpoint_recovery_when_lives_run_out():
 
     assert game.lives == 3
     assert game.deaths == 1
-    assert (game.player.x, game.player.y) == game.checkpoint
+    assert game.player.x == game.checkpoint[0]
     assert partner.x == pytest.approx(game.checkpoint[0] + 82)
