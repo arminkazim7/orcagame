@@ -213,6 +213,7 @@ def test_touch_layout_calibration_updates_normalized_saved_position():
     event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300))
     ui.handle_event(event)
     assert ui.touch_layout["left"] == [0.5, 0.5]
+    assert ui._touch_key((400, 300)) == "a"
     restored = Presentation()
     restored.restore_progress(ui.export_progress())
     assert restored.touch_layout["left"] == [0.5, 0.5]
@@ -230,4 +231,19 @@ def test_spoken_interface_summary_tracks_menu_selection_and_bindings():
     ui.mode = "controls"
     ui.controls_index = 0
     assert "left is a" in ui.narration_text()
+    pygame.quit()
+
+
+
+def test_new_game_receives_saved_player_specific_keyboard_maps():
+    pygame.init()
+    ui = Presentation()
+    ui.control_bindings["player1"]["left"] = "j"
+    ui.control_bindings["player2"]["left"] = "f"
+    game = ui.begin(level=1)
+    game.input.press_key("j")
+    game.partner_input.press_key("f")
+    assert game.input.is_down("left")
+    assert game.partner_input.is_down("left")
+    assert not game.input.is_down("right")
     pygame.quit()
