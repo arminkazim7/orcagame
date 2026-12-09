@@ -145,7 +145,7 @@ def test_player_two_can_command_and_own_the_following_companion(level_number):
     puzzle = game.puzzle
     puzzle.companion_x, puzzle.companion_y = 900.0, 300.0
     partner.x, partner.y = 900.0 - partner.width / 2, 300.0 - partner.height / 2
-    game.player.x, game.player.y = 100.0, 100.0
+    game.player.x, game.player.y = 1800.0, 100.0
 
     # Cycle follow -> wait -> assist -> follow while Player 2 is beside the sprite.
     for _ in range(3):
@@ -154,4 +154,4 @@ def test_player_two_can_command_and_own_the_following_companion(level_number):
     assert puzzle.companion_mode == "follow"
     before_x = puzzle.companion_x
     puzzle.update_companion(0.1, game.player)
-    assert puzzle.companion_x > before_x
+    assert puzzle.companion_x < before_x
