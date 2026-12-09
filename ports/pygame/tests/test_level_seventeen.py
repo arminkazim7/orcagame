@@ -135,3 +135,23 @@ def test_level_seventeen_runtime_selects_its_own_puzzle():
     assert game.puzzle.progress == (0, len(LEVEL_SEVENTEEN_REQUIRED))
     assert game.puzzle.completed is False
     assert game.boss_arena is None
+
+
+def test_player_two_receives_hadal_currents_pressure_burst_and_thermal_exposure():
+    puzzle = LevelSeventeenPuzzle()
+    player_one = Player(x=100, y=100)
+    player_two = Player(x=2500, y=300)
+
+    puzzle.update(0.05, player_one, player_two)
+    assert player_two.vx > 0
+    assert puzzle.partner_thermal_exposure["smoker-hot-plume"] > 0
+    assert puzzle.thermal_exposure["smoker-hot-plume"] == 0
+
+    puzzle.states["west-basalt-baffle"] = 2
+    puzzle.states["smoker-burst-valve"] = True
+    puzzle.pressure_warning_seconds = 0.01
+    player_two.x, player_two.y = 2180, 345
+    player_two.vx = 0
+    player_one.x, player_one.y = 100, 100
+    puzzle.update(0.05, player_one, player_two)
+    assert player_two.vx > 0
