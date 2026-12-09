@@ -67,7 +67,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 4 includes three reflected lantern-beam routes, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions; the exposed statue-eye beam damages the player.
 - Level 5 includes reservoir and west-current sluices, magnetic polarity, a gated iron relic/cradle, east waterwheel sluice, archive weight/pressure cradle and current regions.
 - Level 6 includes the sanctuary weight/pressure plate, attractor/repeller controls, magnetic core/cradles, observatory mirror/prism, pressure valves and current regions.
-- Level 7 includes three sonar-revealed beacons, a resonant crystal relay and an optional acoustic-memory console. Its recording/replay is a simplified sonar-origin puzzle; synthesized replay audio and co-op pulse attribution are not implemented.
+- Level 7 includes three sonar-revealed beacons, a resonant crystal relay and an optional acoustic-memory console. The optional chamber records material-specific echo returns per diver, replays timed expanding pulses and echo traces, and synthesizes sonar/return tones.
 - Level 8 includes the Vent Labyrinth device route, conditional currents, sonar material returns and revealed echo-surface rendering.
 - Level 9 includes the Rift Below anchor route, sonar-revealed hidden anchor, resonant-crystal relay, material-tagged echo surfaces and Abyss Emperor encounter.
 - Level 10 includes the Tangled Forest seedling/fan/root sequence, kelp sprite follow–wait–assist task, growing/entangling kelp, root anchors and conditional currents.
@@ -91,7 +91,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Level 18's three conditional domes remain unpowered because the source level has no corresponding puzzle-device states. This is a source-data limitation as well as a gameplay gap.
 - Level 19's Norn shade trace is transient (not saved/loaded or shared with co-op). Its reflected beam is a deterministic authored route, not a general ray tracer.
 - Level 21's optional sanctum release is solo-only; the source dawn/dusk two-player duet is deferred with local co-op.
-- Level 7 acoustic-memory replay does not synthesize the source audio/pulse behavior or attribute pulses to two players.
+- Level 7 acoustic-memory recording, material-return replay, synthesized audio and two-player pulse attribution are implemented; recording/playback remain transient.
 - Targeted enemy/guardian parity fixes now match the JavaScript shooter muzzle offset, bubble-mine spawn RNG consumption and source-authored spawn heights for Undertow Eel, Bubble Mine and Frost Wisp, plus Kelp Guardian radial-volley angular jitter/minion-side randomness. Regression tests also exercise bubble-mine RNG consumption, the three affected spawn heights and phase-two attack counts/cadence for all seven campaign guardians. This is a first correction slice, not completion of the full 15-enemy and seven-guardian source-parity review.
 
 ## What is not ported or not yet accepted
@@ -103,7 +103,7 @@ The following are genuine feature gaps or acceptance tasks; implemented systems 
 - **Level 2 optional content:** whistle-resonance crystal, glowfish-school cooperation, creature plate/cache and harmony duet/cache.
 - **Advanced physics:** continuous rigid-body and magnetic-field behaviour for movable objects and drifting floes, plus collision-aware pressure-core physics. Several current object interactions use authored stop positions or bounded movement.
 - **Level 15 / Level 18 gaps:** complete the thermal-control and boss-station safe-state model in Level 15. Level 18's powered-dome route is blocked by missing source puzzle-device states; the port currently reflects that source-data limitation.
-- **Optional memory and duet mechanics:** synthesized audio/pulse attribution for Level 7 acoustic memory; persistent/co-op Norn's Shade recordings for Level 19; and Level 21's dawn/dusk duet-specific rune ownership and timing.
+- **Optional memory and duet mechanics:** persistent/co-op Norn's Shade recordings for Level 19; and Level 21's dawn/dusk duet-specific rune ownership and timing.
 - **Broader environmental systems:** reusable, cross-level bioluminescence and light propagation, pressure/breath survival, and environmental simulation systems are not yet ported as generalized systems. Current support is limited to authored level-specific slices (for example, Level 13 breathing-hole air refill, Level 15 frost exposure/recovery, and the pressure/thermal mechanics in Levels 16–18); these do not provide a shared system that can be configured across source-game contexts. The Tide Trials mode/content is not integrated.
 - **Co-op parity:** online multiplayer, touch input for Player 2, and complete Player 2 enemy/boss targeting and special-mechanic parity are not implemented.
 - **Presentation and accessibility:** full character palette variants, deeper profile customization, character-specific victory effects, screen-reader narration, complete input remapping and device-specific touch-layout calibration.

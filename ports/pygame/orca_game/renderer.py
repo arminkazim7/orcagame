@@ -468,11 +468,25 @@ class Renderer:
         for pulse in puzzle.recordings:
             ox, oy = pulse["origin"]
             px, py = game.camera.world_to_screen(ox, oy)
-            pygame.draw.circle(screen, (215, 197, 255), (round(px), round(py)), 7, width=2)
-        if puzzle.playback_wave is not None:
-            ox, oy, _radius = puzzle.playback_wave
+            colour = (215, 197, 255) if pulse["player_index"] == 0 else (134, 220, 255)
+            pygame.draw.circle(screen, colour, (round(px), round(py)), 7, width=2)
+            tag = self.small_font.render(f"P{int(pulse['player_index']) + 1}", True, colour)
+            screen.blit(tag, (round(px) + 9, round(py) - 8))
+        for trace in (*puzzle.echo_traces, *puzzle.playback_echoes):
+            x1, y1 = game.camera.world_to_screen(trace["x1"], trace["y1"])
+            x2, y2 = game.camera.world_to_screen(trace["x2"], trace["y2"])
+            intensity = max(0.15, min(1.0, float(trace["intensity"])))
+            colour = (180, 205, 235) if trace["signature"] == "sharp" else (207, 165, 255)
+            colour = tuple(round(channel * intensity) for channel in colour)
+            pygame.draw.line(screen, colour, (round(x1), round(y1)), (round(x2), round(y2)), 2)
+        for wave in puzzle.playback_waves:
+            ox, oy = wave["origin"]
             px, py = game.camera.world_to_screen(ox, oy)
-            pygame.draw.circle(screen, (232, 214, 255), (round(px), round(py)), 42, width=2)
+            progress = 1.0 - max(0.0, float(wave["remaining"])) / float(wave["duration"])
+            radius = max(4, round(float(wave["range"]) * progress))
+            colour = (232, 214, 255) if wave["player_index"] == 0 else (134, 220, 255)
+            pygame.draw.circle(screen, colour, (round(px), round(py)), radius, width=3)
+            pygame.draw.circle(screen, colour, (round(px), round(py)), 9, width=2)
 
     def _draw_norns_shade(self, screen: pygame.Surface, game: Game) -> None:
         """Render Level 19's sonar returns, gravity rune field and translucent shade."""
