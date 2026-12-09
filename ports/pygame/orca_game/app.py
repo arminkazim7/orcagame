@@ -100,6 +100,10 @@ async def main() -> None:
                         game.stop()
                     game = imported_game
                     game.profile_name = presentation.profile_name
+                    game.profile_palette = presentation.profile_palette
+                    game.profile_title = presentation.profile_title
+                    game.trail_style = presentation.trail_style
+                    game.victory_effect = presentation.victory_effect
                     game.accessibility = dict(presentation.options)
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
