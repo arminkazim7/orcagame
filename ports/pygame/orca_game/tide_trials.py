@@ -185,7 +185,9 @@ class TideTrialPuzzle:
         import math
         candidates = [
             (math.hypot(player.center_x - item.x, player.center_y - item.y), item)
-            for item in self.devices if not (self.states[item.id] is True)
+            for item in self.devices
+            if self.states[item.id] is not True
+            and not (item.id == "echo-core" and self.states[item.id] >= 2)
         ]
         distance, device = min(candidates, default=(self.interaction_radius + 1, None), key=lambda pair: pair[0])
         self.nearby = device if distance <= self.interaction_radius else None
