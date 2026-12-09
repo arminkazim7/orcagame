@@ -125,6 +125,7 @@ class SaveDataStore:
         self.path = Path(path) if path is not None else default_save_path()
         self.last_error: str | None = None
         self._last_written: str | None = None
+        self._blocked = False
 
     def load(self) -> dict[str, Any]:
         if not self.path.exists():
@@ -136,9 +137,11 @@ class SaveDataStore:
             result = migrate_save(json.loads(raw))
             self._last_written = self._canonical(result)
             self.last_error = None
+            self._blocked = False
             return result
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
             self.last_error = str(error)
+            self._blocked = True
             return default_save()
 
     def save(self, data: dict[str, Any]) -> None:
@@ -162,8 +165,11 @@ class SaveDataStore:
             raise
         self._last_written = self._canonical(migrated)
         self.last_error = None
+        self._blocked = False
 
     def save_if_changed(self, data: dict[str, Any]) -> bool:
+        if self._blocked:
+            return False
         migrated = migrate_save(data)
         canonical = self._canonical(migrated)
         if canonical == self._last_written:
