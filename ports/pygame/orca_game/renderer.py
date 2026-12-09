@@ -35,6 +35,7 @@ class Renderer:
         self.boss_sprites = BossSpriteSheets()
         self._background_key: tuple[str, str] | None = None
         self.background: pygame.Surface | None = None
+        self._glow_cache: dict[tuple[int, tuple[int, int, int], int], pygame.Surface] = {}
         rng = random.Random(21)
         self.bubbles = [
             (rng.randrange(0, 4_800), rng.randrange(25, height - 20), rng.randrange(2, 6), rng.random() * math.tau)
@@ -59,6 +60,7 @@ class Renderer:
             self._background_key = game.world.background
         assert self.background is not None
         screen.blit(self.background, (0, 0))
+        self._draw_bioluminescence(screen, game)
         if not getattr(game, "accessibility", {}).get("reduced_motion", False):
             self._draw_bubbles(screen, game.elapsed_seconds, game.camera.x)
         self._draw_decorations(screen, game)
@@ -91,6 +93,23 @@ class Renderer:
         self._draw_hud(screen, game)
         if game.level_complete:
             self._draw_completion(screen, game)
+
+    def _draw_bioluminescence(self, screen: pygame.Surface, game: Game) -> None:
+        """Render bounded, soft local illumination from authored glow sources."""
+        for source, x, y in game.bioluminescence.visible_sources(game.camera, self.width, self.height):
+            radius = max(24, min(256, round(source.radius)))
+            intensity = round(source.intensity * 100)
+            key = (radius, source.colour, intensity)
+            glow = self._glow_cache.get(key)
+            if glow is None:
+                diameter = radius * 2
+                glow = pygame.Surface((diameter, diameter), pygame.SRCALPHA)
+                for ring in range(16, 0, -1):
+                    ring_radius = max(1, round(radius * ring / 16))
+                    alpha = max(1, round(intensity * (17 - ring) / 17 * 0.12))
+                    pygame.draw.circle(glow, (*source.colour, alpha), (radius, radius), ring_radius)
+                self._glow_cache[key] = glow
+            screen.blit(glow, (round(x) - radius, round(y) - radius))
 
     def _draw_pressure_domes(self, screen: pygame.Surface, game: Game) -> None:
         if game.world.number != 18:
@@ -1649,8 +1668,12 @@ class Renderer:
         )
         if game.world.number == 13:
             status_text += f"   Air {round(game.puzzle.air)}%"
+            if game.partner is not None and game.breath_system is not None:
+                status_text += f" / P2 {round(game.breath_system.state_for(1).air)}%"
         if game.pressure_depth is not None:
             status_text += f"   Pressure {round(game.pressure_depth.exposure)}%"
+            if game.pressure_depth_partner is not None:
+                status_text += f" / P2 {round(game.pressure_depth_partner.exposure)}%"
         if game.shade is not None:
             status_text += f"   Shade {game.shade.mode.upper()}"
         status = small.render(status_text, True, secondary)
