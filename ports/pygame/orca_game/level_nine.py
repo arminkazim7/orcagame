@@ -167,7 +167,7 @@ class LevelNinePuzzle:
         locked = frozenset(("rift-resonant-crystal",)) if self.states["current-anchor"] else frozenset()
         stops = self.crystal_objects.step(delta_time, players, {}, locked=locked)
         self.states["rift-resonant-crystal"] = max(0, stops["rift-resonant-crystal"])
-        if inside_plate(self.crystal_positions["rift-resonant-crystal"], CRYSTAL_RELAY_PLATE):
+        if self.states["rift-resonant-crystal"] == 1 and inside_plate(self.crystal_positions["rift-resonant-crystal"], CRYSTAL_RELAY_PLATE):
             self.states["current-anchor"] = True
             self.revealed.add("current-anchor")
             self.last_hint = "The resonant crystal settles below the sound wall. Its relay answers the hidden current anchor."
