@@ -17,6 +17,7 @@ from .level_seven import ECHO_SURFACES
 from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 from .level_nine import LEVEL_NINE_ECHO_SURFACES
 from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES, FJORD_GRAVITY_FIELD, SHADE_MEMORY_PLATE
+from .visuals import PALETTES
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -33,7 +34,7 @@ class Renderer:
         self.character_sprites = CharacterSpriteSheets()
         self.enemy_sprites = EnemySpriteSheets()
         self.boss_sprites = BossSpriteSheets()
-        self._background_key: tuple[str, str] | None = None
+        self._background_key: tuple[str, ...] | None = None
         self.background: pygame.Surface | None = None
         self._glow_cache: dict[tuple[int, tuple[int, int, int], int], pygame.Surface] = {}
         rng = random.Random(21)
@@ -55,9 +56,13 @@ class Renderer:
         return surface
 
     def draw(self, screen: pygame.Surface, game: Game) -> None:
-        if self._background_key != game.world.background:
-            self.background = self._make_background(game.world.background)
-            self._background_key = game.world.background
+        palette_id = getattr(game, "accessibility", {}).get("palette", "ocean")
+        palette = PALETTES.get(palette_id, PALETTES["ocean"])
+        background = game.world.background if palette_id == "ocean" else tuple(palette["background"])
+        background_key = (palette_id, *background)
+        if self._background_key != background_key:
+            self.background = self._make_background(background)
+            self._background_key = background_key
         assert self.background is not None
         screen.blit(self.background, (0, 0))
         self._draw_bioluminescence(screen, game)
@@ -78,11 +83,12 @@ class Renderer:
             self._draw_bonus_puzzle(screen, game)
         else:
             self._draw_devices(screen, game)
-            self._draw_level_ten_living_systems(screen, game)
-            self._draw_level_eleven_living_systems(screen, game)
-            self._draw_level_twelve_living_systems(screen, game)
-            self._draw_level_thirteen_air_holes(screen, game)
-            self._draw_level_two_living_systems(screen, game)
+            if not getattr(game, "is_tide_trial", False):
+                self._draw_level_ten_living_systems(screen, game)
+                self._draw_level_eleven_living_systems(screen, game)
+                self._draw_level_twelve_living_systems(screen, game)
+                self._draw_level_thirteen_air_holes(screen, game)
+                self._draw_level_two_living_systems(screen, game)
         self._draw_projectiles(screen, game)
         self._draw_exit(screen, game)
         self._draw_enemies(screen, game)
@@ -186,8 +192,11 @@ class Renderer:
 
     def _draw_platforms(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
-        terrain = _hex_colour(dict(game.world.theme)["terrain"])
-        trim = _hex_colour(dict(game.world.theme)["trim"])
+        palette_id = getattr(game, "accessibility", {}).get("palette", "ocean")
+        palette = PALETTES.get(palette_id, PALETTES["ocean"])
+        theme = dict(game.world.theme)
+        terrain = _hex_colour(theme["terrain"] if palette_id == "ocean" else palette["terrain"])
+        trim = _hex_colour(theme["trim"] if palette_id == "ocean" else palette["trim"])
         for platform in game.active_platforms:
             x, y = camera.world_to_screen(platform.x, platform.y)
             if x + platform.width < 0 or x > self.width:
@@ -1651,22 +1660,27 @@ class Renderer:
         muted = (255, 255, 255) if high else (207, 236, 235)
         title = font.render("ORCA ADVENTURE", True, primary)
         profile = getattr(game, "profile_name", "")
+        profile_title = getattr(game, "profile_title", "")
         subtitle_text = (
             f"BONUS CAMPAIGN — ECHO {game.bonus_stage}"
-            if game.is_bonus else f"{game.world.world_name} — Stage {game.world.number}"
+            if game.is_bonus else f"TIDE TRIAL — {game.tide_trial['tier'].upper()} · {game.tide_trial['title']}"
+            if getattr(game, "is_tide_trial", False)
+            else f"{game.world.world_name} — Stage {game.world.number}"
         )
         subtitle_text += f"   ·   P1 {game.player.character_type.title()}"
         if game.partner is not None:
             subtitle_text += f"   ·   P2 {game.partner.character_type.title()}"
         if profile:
             subtitle_text += f"   ·   {profile}"
+        if profile_title and profile_title != profile:
+            subtitle_text += f" ({profile_title})"
         subtitle = small.render(subtitle_text, True, secondary)
         solved, total = game.puzzle.progress
         status_text = (
             f"Lives {game.lives}   Score {game.score}   Badges {len(game.badges)}/21   "
             f"Objectives {solved}/{total}"
         )
-        if game.world.number == 13:
+        if game.world.number == 13 and hasattr(game.puzzle, "air"):
             status_text += f"   Air {round(game.puzzle.air)}%"
             if game.partner is not None and game.breath_system is not None:
                 status_text += f" / P2 {round(game.breath_system.state_for(1).air)}%"

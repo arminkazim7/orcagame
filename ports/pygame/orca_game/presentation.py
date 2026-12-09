@@ -6,6 +6,8 @@ import pygame
 
 from .game import Game
 from .sprite_manifest import SUPPORTED_CHARACTERS
+from .visuals import PALETTES
+from .tide_trials import TIERS, generate_tide_trial
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -35,7 +37,11 @@ class Presentation:
         self.resume_available = False
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
+        self.profile_title = "Ocean Explorer"
+        self.palette = "ocean"
         self.editing_name = False
+        self.tide_tier_index = 0
+        self.tide_results: dict[str, dict[str, int]] = {}
         self.difficulty_index = 0
         self.difficulties = ("easy", "hard")
         self.options = {
@@ -83,7 +89,8 @@ class Presentation:
         if game.partner is not None:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
         game.profile_name = self.profile_name
-        game.accessibility = dict(self.options)
+        game.profile_title = self.profile_title
+        game.accessibility = {**self.options, "palette": self.palette}
         self.mode = "playing"
         self._last_deaths = game.deaths
         return game
@@ -94,6 +101,9 @@ class Presentation:
         return {
             "version": SAVE_VERSION,
             "profile_name": self.profile_name,
+            "profile_title": self.profile_title,
+            "palette": self.palette,
+            "tide_records": {key: dict(value) for key, value in self.tide_results.items()},
             "character": self.character,
             "difficulty": self.difficulty,
             "options": dict(self.options),
@@ -106,6 +116,9 @@ class Presentation:
     def restore_progress(self, data: dict) -> None:
         """Apply a document only after SaveDataStore has migrated and validated it."""
         self.profile_name = data["profile_name"]
+        self.profile_title = data.get("profile_title", "Ocean Explorer")
+        self.palette = data.get("palette", "ocean")
+        self.tide_results = {key: dict(value) for key, value in data.get("tide_records", {}).items()}
         self.character_index = CHARACTERS.index(data["character"])
         self.difficulty_index = self.difficulties.index(data["difficulty"])
         self.options = dict(data["options"])
@@ -118,7 +131,14 @@ class Presentation:
         if self.mode != "playing":
             return
         if game.level_complete:
-            if game.is_bonus and game.bonus_stage in range(1, 8):
+            if getattr(game, "is_tide_trial", False):
+                trial = game.tide_trial
+                key = f"{trial['date'] or trial['seed']}:{trial['tier']}"
+                result = self.tide_results.setdefault(key, {"best_time_ms": 0, "clears": 0})
+                elapsed = max(1, round(game.elapsed_seconds * 1000))
+                result["best_time_ms"] = elapsed if not result["best_time_ms"] else min(result["best_time_ms"], elapsed)
+                result["clears"] += 1
+            elif game.is_bonus and game.bonus_stage in range(1, 8):
                 self.echo_cleared.add(game.bonus_stage)
             elif game.is_convergence:
                 self.convergence_complete = True
@@ -133,6 +153,17 @@ class Presentation:
         elif game.deaths > self._last_deaths:
             self._last_deaths = game.deaths
             self.mode = "recovery"
+
+    def _start_tide_trial(self) -> Game:
+        trial = generate_tide_trial(TIERS[self.tide_tier_index])
+        game = Game(tide_trial=trial, difficulty=self.difficulty, coop=self.options["local_coop"])
+        game.select_character(self.character)
+        game.profile_name = self.profile_name
+        game.profile_title = self.profile_title
+        game.accessibility = {**self.options, "palette": self.palette}
+        self.mode = "playing"
+        self._last_deaths = game.deaths
+        return game
 
     def _start_selected_stage(self) -> Game | None:
         if self.echo_mode:
@@ -184,7 +215,9 @@ class Presentation:
         if event.type == pygame.KEYDOWN:
             key = event.key
             if self.mode == "title":
-                if key in (pygame.K_RETURN, pygame.K_SPACE):
+                if key == pygame.K_t:
+                    self.mode = "tides"
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "worlds"
                 elif key == pygame.K_c:
                     self.mode = "character"
@@ -223,11 +256,26 @@ class Presentation:
                     self.mode = "worlds"
                 elif key == pygame.K_ESCAPE:
                     self.mode = "worlds"
+            elif self.mode == "tides":
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.tide_tier_index = (self.tide_tier_index - 1) % len(TIERS)
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.tide_tier_index = (self.tide_tier_index + 1) % len(TIERS)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    return self._start_tide_trial()
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
             elif self.mode == "character":
                 if key == pygame.K_LEFT:
                     self.character_index = (self.character_index - 1) % len(CHARACTERS)
                 elif key == pygame.K_RIGHT:
                     self.character_index = (self.character_index + 1) % len(CHARACTERS)
+                elif key == pygame.K_p:
+                    names = tuple(PALETTES)
+                    self.palette = names[(names.index(self.palette) + 1) % len(names)]
+                elif key == pygame.K_t:
+                    titles = ("Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion")
+                    self.profile_title = titles[(titles.index(self.profile_title) + 1) % len(titles)]
                 elif key == pygame.K_n:
                     self.editing_name = not self.editing_name
                     (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
@@ -271,6 +319,8 @@ class Presentation:
                 elif key == pygame.K_m:
                     self.mode = "title"
                 elif key == pygame.K_r and game is not None:
+                    if getattr(game, "is_tide_trial", False):
+                        return self._start_tide_trial()
                     return self.begin(level=game.world.number if not game.is_bonus else None,
                                       bonus=game.bonus_stage if game.is_bonus else None)
                 elif key == pygame.K_o:
@@ -280,15 +330,19 @@ class Presentation:
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
                 elif key == pygame.K_r and game is not None:
+                    if getattr(game, "is_tide_trial", False):
+                        return self._start_tide_trial()
                     return self.begin(level=game.world.number if not game.is_bonus else None,
                                       bonus=game.bonus_stage if game.is_bonus else None)
                 elif key == pygame.K_m:
                     self.mode = "title"
             elif self.mode == "victory":
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
-                    if game is not None and not game.is_bonus and game.world.number < 21:
+                    if game is not None and getattr(game, "is_tide_trial", False):
+                        self.mode = "tides"
+                    elif game is not None and not game.is_bonus and game.world.number < 21:
                         return self.begin(level=game.world.number + 1)
-                    if game is not None and game.is_bonus and game.bonus_stage <= 7:
+                    elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                         self.echo_mode = True
                         self.stage_index = game.bonus_stage
                         self.mode = "stages"
@@ -348,6 +402,8 @@ class Presentation:
                 self.mode = "worlds"
             elif 355 <= y < 420:
                 self.mode = "character"
+            elif y >= 440:
+                self.mode = "tides"
             elif y >= 420:
                 self.options_return_mode = "title"
                 self.mode = "options"
@@ -368,6 +424,15 @@ class Presentation:
                 self.mode = "worlds"
             else:
                 return self._start_selected_stage()
+        elif self.mode == "tides":
+            if y >= 440:
+                self.mode = "title"
+            elif x < 300:
+                self.tide_tier_index = (self.tide_tier_index - 1) % len(TIERS)
+            elif x > 660:
+                self.tide_tier_index = (self.tide_tier_index + 1) % len(TIERS)
+            else:
+                return self._start_tide_trial()
         elif self.mode == "character":
             if y > 430:
                 self.character_index = (self.character_index + 1) % len(CHARACTERS)
@@ -386,9 +451,11 @@ class Presentation:
             if y > 390:
                 self.mode = "title"
             elif y > 320:
-                if game is not None and not game.is_bonus and game.world.number < 21:
+                if game is not None and getattr(game, "is_tide_trial", False):
+                    self.mode = "tides"
+                elif game is not None and not game.is_bonus and game.world.number < 21:
                     return self.begin(level=game.world.number + 1)
-                if game is not None and game.is_bonus and game.bonus_stage <= 7:
+                elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                     self.echo_mode = True
                     self.stage_index = game.bonus_stage
                     self.mode = "stages"
@@ -423,8 +490,9 @@ class Presentation:
         font = pygame.font.Font(None, int(34 * scale))
         small = pygame.font.Font(None, int(24 * scale))
         high = self.options["high_contrast"]
-        primary = (255, 255, 255) if high else (218, 247, 245)
-        accent = (255, 245, 90) if high else (255, 195, 126)
+        palette = PALETTES.get(self.palette, PALETTES["ocean"])
+        primary = (255, 255, 255) if high else palette["primary"]
+        accent = (255, 245, 90) if high else palette["accent"]
         muted = (220, 230, 238) if high else (161, 197, 211)
 
         def centred(value: str, y: int, chosen_font: pygame.font.Font = font, colour=primary) -> None:
@@ -434,10 +502,11 @@ class Presentation:
         if self.mode == "title":
             centred("ORCA ADVENTURE", 92, title_font, accent)
             centred("A journey through seven ocean realms", 170, font)
-            centred(f"Profile: {self.profile_name}  ·  {self.character.title()}", 245, small, muted)
+            centred(f"Profile: {self.profile_name}  ·  {self.profile_title}", 245, small, muted)
             centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
+            centred("T  ·  DAILY TIDE TRIALS", 450, small, accent)
             if self.resume_available:
                 centred("R  ·  RESUME LAST RUN", 445, small, accent)
             centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
@@ -492,8 +561,20 @@ class Presentation:
             centred(self.character.upper(), 185, title_font)
             centred("← / →  CHANGE CHARACTER", 255, font)
             centred(f"Profile name: {self.profile_name}", 325, font, muted)
-            centred("N  ·  EDIT NAME     TYPE TO ENTER A NAME", 375, small)
-            centred("ENTER  ·  SAVE PROFILE", 430, small, accent)
+            centred(f"Title: {self.profile_title}   ·   Palette: {PALETTES[self.palette]['label']}", 355, small, muted)
+            centred("N  ·  EDIT NAME     P  ·  CHANGE PALETTE", 395, small)
+            centred("T  ·  CHANGE PROFILE TITLE", 425, small)
+            centred("ENTER  ·  SAVE PROFILE", 455, small, accent)
+        elif self.mode == "tides":
+            tier = TIERS[self.tide_tier_index]
+            trial = generate_tide_trial(tier)
+            centred("DAILY TIDE TRIALS", 70, title_font, accent)
+            centred(trial["date"] or "SHARED CHALLENGE", 150, font, muted)
+            centred(tier.upper() + " · " + trial["title"], 220, title_font)
+            centred(trial["realm"]["name"], 285, font, accent)
+            centred("← / →  CHANGE DIFFICULTY     ENTER  DIVE IN", 375, small, accent)
+            centred("Share code: " + trial["share_code"], 420, small, muted)
+            centred("ESC  ·  BACK", 465, small)
         elif self.mode == "options":
             centred("ACCESSIBILITY & OPTIONS", 45, title_font, accent)
             for index, (name, label) in enumerate(self.option_names):
@@ -521,10 +602,30 @@ class Presentation:
                 stage_name = ("The Convergence — Heart of All Realms" if game.is_convergence else f"Echo {game.bonus_stage}" if game.is_bonus else f"{game.world.world_name} · Stage {game.world.number}")
                 centred(stage_name, 210, font)
                 centred(f"Score  {game.score}     Badges  {len(game.badges)}", 270, font, muted)
-            centred("ENTER  ·  NEXT STAGE / REALM SELECT", 345, font, accent)
+            if game is not None and getattr(game, "is_tide_trial", False):
+                trial = game.tide_trial
+                centred(f"Tide Trial {trial['tier'].upper()} · {trial['realm']['name']}", 310, small, muted)
+                centred("Share code: " + trial["share_code"], 338, small, accent)
+            centred("ENTER  ·  NEXT STAGE / REALM SELECT", 375, font, accent)
             centred("M  ·  MAIN MENU", 405, small)
+        if self.mode == "victory" and not self.options["reduced_motion"]:
+            self._draw_victory_effects(screen)
         if self.options["touch_controls"] and self.mode != "playing":
             centred("Touch controls can be enabled in options", height - 34, small, muted)
+
+    def _draw_victory_effects(self, screen: pygame.Surface) -> None:
+        """Draw a bounded confetti burst without affecting gameplay."""
+        import math
+        elapsed = (pygame.time.get_ticks() % 6000) / 1000.0
+        width, height = screen.get_size()
+        colours = ((255, 215, 132), (131, 235, 222), (205, 174, 255), (255, 157, 177))
+        for index in range(44):
+            phase = index * 2.399963 + elapsed * (0.8 + (index % 5) * 0.13)
+            x = int((index * 83 + math.sin(phase) * 34) % max(1, width))
+            y = int((index * 47 + elapsed * (45 + index % 6 * 13)) % max(1, height))
+            pygame.draw.circle(screen, colours[index % len(colours)], (x, y), 2 + index % 4)
+        pulse = 22 + int((math.sin(elapsed * 3.2) + 1) * 12)
+        pygame.draw.circle(screen, (255, 235, 175), (width // 2, 185), pulse, 2)
 
     def draw_touch_controls(self, screen: pygame.Surface) -> None:
         width, height = screen.get_size()

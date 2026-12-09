@@ -34,6 +34,7 @@ from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
+from .tide_trials import TideTrialPuzzle
 
 
 def _overlaps(
@@ -46,7 +47,11 @@ def _overlaps(
 class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
-    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False) -> None:
+    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False, tide_trial: dict | None = None) -> None:
+        self.is_tide_trial = tide_trial is not None
+        self.tide_trial = dict(tide_trial) if tide_trial is not None else None
+        if tide_trial is not None:
+            level_number = int(tide_trial["realm"]["level"])
         self.is_bonus = bonus_stage is not None
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
@@ -59,6 +64,19 @@ class Game:
             if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
                 raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
             self.world = create_campaign_level(level_number)
+        if self.is_tide_trial:
+            self.world = replace(
+                self.world,
+                width=1_800,
+                start=(80.0, GROUND_Y - 48.0),
+                exit_bounds=(1_660.0, GROUND_Y - 90.0, 70.0, 90.0),
+                platforms=(Platform(0, GROUND_Y, 1_800, 80, False, "tide-trial-floor"),),
+                hazards=(),
+                decorations=(),
+                enemy_spawn_points=(),
+                collectibles=(),
+                boss_id=None,
+            )
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
@@ -101,6 +119,9 @@ class Game:
             else LevelTwentyOnePuzzle() if level_number == 21
             else LevelTenPuzzle()
         )
+        if self.is_tide_trial:
+            self.puzzle = TideTrialPuzzle(tide_trial, self.world.width)
+            self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
         self.breath_system = (
@@ -110,6 +131,8 @@ class Game:
             )
             if level_number == 13 else None
         )
+        if self.is_tide_trial:
+            self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
         self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
         # Keep the original P1 attribute for callers that only need the first trace.
@@ -149,7 +172,9 @@ class Game:
         self.checkpoint: tuple[float, float] | None = None
 
         self.status_message = (
-            f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
+            f"TIDE TRIAL · {self.tide_trial['title']} · {self.tide_trial['tier'].upper()}"
+            if self.is_tide_trial
+            else f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
             if self.is_bonus
             else "Awaken all six reef devices to open the exit."
             if level_number == 1
@@ -279,7 +304,9 @@ class Game:
         if self.partner is not None:
             self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
         pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-        if self.world.number == 2:
+        if self.is_tide_trial:
+            self.puzzle.update(dt, self.player, self.partner)
+        elif self.world.number == 2:
             previous_optional_hint = self.puzzle.last_hint
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
@@ -349,7 +376,7 @@ class Game:
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
                 )
                 self._set_message(message, 5.0)
-        if self.world.number == 11:
+        if self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
             self.puzzle.update_entities_current(dt)
         if self.world.number == 14:
             old_floe_transforms = {

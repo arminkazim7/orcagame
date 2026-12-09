@@ -100,7 +100,8 @@ async def main() -> None:
                         game.stop()
                     game = imported_game
                     game.profile_name = presentation.profile_name
-                    game.accessibility = dict(presentation.options)
+                    game.profile_title = presentation.profile_title
+                    game.accessibility = {**presentation.options, "palette": presentation.palette}
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
                     resume_snapshot = None
@@ -120,7 +121,7 @@ async def main() -> None:
         try:
             active_resume = (
                 snapshot_game(game)
-                if game is not None and not game.level_complete
+                if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False)
                 else resume_snapshot
             )
             payload = create_portable_save(presentation.export_progress(), active_resume)
@@ -198,7 +199,8 @@ async def main() -> None:
                     )
                     restore_game(game, resume_snapshot)
                     game.profile_name = presentation.profile_name
-                    game.accessibility = dict(presentation.options)
+                    game.profile_title = presentation.profile_title
+                    game.accessibility = {**presentation.options, "palette": presentation.palette}
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
                     resume_snapshot = None
@@ -254,8 +256,9 @@ async def main() -> None:
                 game.input.release_all()
                 game.partner_input.release_all()
             if game is not None:
-                game.accessibility = dict(presentation.options)
+                game.accessibility = {**presentation.options, "palette": presentation.palette}
                 game.profile_name = presentation.profile_name
+                game.profile_title = presentation.profile_title
             save_store.save_if_changed(presentation.export_progress())
             if save_store.last_error:
                 presentation.save_notice = "Save warning: " + save_store.last_error
@@ -282,7 +285,7 @@ async def main() -> None:
                 resume_store.clear()
                 resume_snapshot = None
                 presentation.resume_available = False
-            elif resume_save_elapsed >= 1.0:
+            elif resume_save_elapsed >= 1.0 and not getattr(game, "is_tide_trial", False):
                 resume_store.save_if_changed(snapshot_game(game))
                 resume_save_elapsed = 0.0
             save_store.save_if_changed(presentation.export_progress())
@@ -296,7 +299,7 @@ async def main() -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
-    if game is not None and not game.level_complete:
+    if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False):
         resume_store.save_if_changed(snapshot_game(game))
     save_store.save_if_changed(presentation.export_progress())
     audio.dispose()

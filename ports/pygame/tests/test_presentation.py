@@ -104,3 +104,45 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     ui.observe(echo)
     assert ui.echo_cleared == {3}
     pygame.quit()
+
+
+def test_profile_customization_round_trips_palette_and_title():
+    pygame.init()
+    source = Presentation()
+    source.profile_name = "Tide Runner"
+    source.profile_title = "Echo Seeker"
+    source.palette = "twilight"
+    target = Presentation()
+    target.restore_progress(source.export_progress())
+    assert target.profile_name == "Tide Runner"
+    assert target.profile_title == "Echo Seeker"
+    assert target.palette == "twilight"
+    pygame.quit()
+
+
+def test_tide_trial_menu_starts_a_generated_realm_challenge():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "title"
+    ui.handle_event(key(pygame.K_t))
+    assert ui.mode == "tides"
+    game = ui.handle_event(key(pygame.K_RETURN))
+    assert game is not None
+    assert game.is_tide_trial
+    assert game.tide_trial["tier"] == "easy"
+    assert game.puzzle.trial["title"] == game.tide_trial["title"]
+    assert ui.mode == "playing"
+    pygame.quit()
+
+
+def test_tide_trial_victory_records_best_time():
+    pygame.init()
+    ui = Presentation()
+    game = ui._start_tide_trial()
+    game.elapsed_seconds = 42.5
+    game.level_complete = True
+    ui.observe(game)
+    key_name = f"{game.tide_trial['date']}:{game.tide_trial['tier']}"
+    assert ui.mode == "victory"
+    assert ui.tide_results[key_name] == {"best_time_ms": 42500, "clears": 1}
+    pygame.quit()
