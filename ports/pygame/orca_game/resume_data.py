@@ -10,6 +10,7 @@ import json
 import math
 import os
 import tempfile
+import sys
 from dataclasses import asdict, fields
 from pathlib import Path
 from typing import Any
@@ -95,10 +96,24 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid player snapshot."
         if player.get("character_type") not in CHARACTERS:
             return False, "Invalid player character."
-        for field in ("x", "y", "vx", "vy", "size_scale", "jump_scale"):
+        numeric_fields = ("x", "y", "base_width", "base_height", "vx", "vy", "size_scale", "jump_scale", "current_flow_x", "current_flow_y", "current_surf_multiplier", "animation_time", "invulnerability_seconds")
+        boolean_fields = ("grounded", "is_surfing_current", "double_shot", "kelp_anchor_launch_impulse")
+        for field in numeric_fields:
             value = player.get(field)
             if type(value) not in (int, float) or not math.isfinite(value):
                 return False, "Invalid player coordinates or motion."
+        if any(type(player.get(field)) is not bool for field in boolean_fields):
+            return False, "Invalid player flags."
+        if type(player.get("facing")) is not int or player["facing"] not in (-1, 1):
+            return False, "Invalid player facing."
+        if type(player.get("protection_hits")) is not int or player["protection_hits"] < 0:
+            return False, "Invalid player protection state."
+        if player.get("active_power_up") is not None and not isinstance(player.get("active_power_up"), str):
+            return False, "Invalid player power-up."
+        if player.get("kelp_anchor_id") is not None and not isinstance(player.get("kelp_anchor_id"), str):
+            return False, "Invalid player anchor."
+        if not isinstance(player.get("animation_state"), str):
+            return False, "Invalid player animation state."
     if data["coop"]:
         partner = data.get("partner")
         if not isinstance(partner, dict) or set(partner) != PLAYER_FIELDS:
@@ -113,6 +128,20 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
+    if (not isinstance(data.get("badges"), list) or any(type(v) is not int or not 1 <= v <= 21 for v in data["badges"])
+            or not isinstance(data.get("collected_ids"), list) or any(not isinstance(v, str) or len(v) > 128 for v in data["collected_ids"])):
+        return False, "Invalid collectible or badge state."
+    checkpoint = data.get("checkpoint")
+    if checkpoint is not None and (not isinstance(checkpoint, list) or len(checkpoint) != 2
+            or any(type(v) not in (int, float) or not math.isfinite(v) for v in checkpoint)):
+        return False, "Invalid checkpoint."
+    for projectile in data["projectiles"]:
+        if not isinstance(projectile, dict) or set(projectile) != {"x", "y", "vx", "vy", "radius", "alive", "damage"}:
+            return False, "Invalid projectile snapshot."
+        if any(type(projectile[k]) not in (int, float) or not math.isfinite(projectile[k]) for k in ("x", "y", "vx", "vy", "radius")):
+            return False, "Invalid projectile motion."
+        if type(projectile["alive"]) is not bool or type(projectile["damage"]) is not int:
+            return False, "Invalid projectile flags."
     try:
         _safe(data)
     except (TypeError, ValueError):
@@ -156,11 +185,12 @@ class ResumeDataStore:
     def __init__(self, path: str | Path | None = None) -> None:
         base = Path(path) if path is not None else default_save_path()
         self.path = Path(path) if path is not None else base.with_name("resume.json")
+        self.enabled = sys.platform != "emscripten"
         self.last_error: str | None = None
         self._last = None
 
     def load(self) -> dict[str, Any] | None:
-        if not self.path.exists():
+        if not self.enabled or not self.path.exists():
             return None
         try:
             raw = self.path.read_text(encoding="utf-8")
@@ -178,6 +208,8 @@ class ResumeDataStore:
             return None
 
     def save_if_changed(self, data: dict[str, Any]) -> bool:
+        if not self.enabled:
+            return False
         valid, reason = validate_resume(data)
         if not valid:
             self.last_error = reason
@@ -208,6 +240,8 @@ class ResumeDataStore:
         return True
 
     def clear(self) -> None:
+        if not self.enabled:
+            return
         try:
             self.path.unlink(missing_ok=True)
             self._last = None
