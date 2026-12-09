@@ -32,6 +32,7 @@ class Presentation:
         self.completed_levels: set[int] = set()
         self.records: dict[str, dict[str, int]] = {}
         self.save_notice = ""
+        self.resume_available = False
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
         self.editing_name = False
@@ -419,6 +420,8 @@ class Presentation:
             centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
+            if self.resume_available:
+                centred("R  ·  RESUME LAST RUN", 445, small, accent)
             centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
             if self.save_notice:
                 centred(self.save_notice[:72], 505, small, (255, 190, 130))
