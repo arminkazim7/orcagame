@@ -243,7 +243,10 @@ class Game:
         if self.partner is not None:
             self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
         if self.world.number == 2:
+            previous_optional_hint = self.puzzle.last_hint
             self.puzzle.update(dt, self.player, self.partner)
+            if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
+                self._set_message(self.puzzle.last_hint)
         elif self.world.number in (16, 17):
             self.puzzle.update(dt, self.player)
             if getattr(self.puzzle, "thermal_warning", ""):
@@ -426,11 +429,17 @@ class Game:
         whistle_previous = self.partner_call_whistle_was_held if is_partner else self.call_whistle_was_held
         pulse_previous = self.partner_call_pulse_was_held if is_partner else self.call_pulse_was_held
         if whistle_held and not whistle_previous:
+            previous_hint = self.puzzle.last_hint
             if self.puzzle.emit_call(player, "whistle", actor_index):
-                self._set_message(self.puzzle.last_hint or "Whistle call sent.")
+                self._set_message(
+                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Whistle call sent."
+                )
         if pulse_held and not pulse_previous:
+            previous_hint = self.puzzle.last_hint
             if self.puzzle.emit_call(player, "pulse", actor_index):
-                self._set_message(self.puzzle.last_hint or "Resonance pulse sent.")
+                self._set_message(
+                    self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Harmony pulse sent."
+                )
         if is_partner:
             self.partner_call_whistle_was_held = whistle_held
             self.partner_call_pulse_was_held = pulse_held
