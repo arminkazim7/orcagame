@@ -350,7 +350,8 @@ class Presentation:
                     self.mode = "playing"
                 elif key == pygame.K_r and game is not None:
                     return self.begin(level=game.world.number if not game.is_bonus else None,
-                                      bonus=game.bonus_stage if game.is_bonus else None)
+                                      bonus=game.bonus_stage if game.is_bonus else None,
+                                      trial=getattr(game, "trial_id", None))
                 elif key == pygame.K_m:
                     self.mode = "title"
             elif self.mode == "victory":
