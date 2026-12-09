@@ -321,11 +321,13 @@ class Game:
                 self._set_message(self.puzzle.last_hint)
         elif self.world.number == 4:
             self.puzzle.update(dt, self.player, self.partner)
-        elif self.world.number in (5, 6, 9):
+        elif self.world.number == 5:
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.completed and not getattr(self, "_archive_announced", False):
                 self._archive_announced = True  # the relic/weight are physics-driven, not interactions
                 self._set_message("The archive lift is powered. Swim to the exit.")
+        elif self.world.number in (6, 9):
+            self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 16:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 17:
