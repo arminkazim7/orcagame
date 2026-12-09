@@ -21,6 +21,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Levels 10–12 (Kelp Forest) | Kelp sprite companion, growing kelp, root anchors, tide/light route, Kelp Guardian |
 | Levels 13 and 15 (Arctic) | Frozen Labyrinth breathing holes, aurora prisms, frost pocket thermal control, Ice Leviathan station timing |
 | Level 14 (Arctic Ice Shelf) | Three continuous buoyant floes, current-powered drift, diver impulses, moorings and rotation-aware one-way platform collision with rider carry |
+| Level 16 (Hadal Depths) | Rotating pressure core coupled to a bounded shallow-water surface, pressure bursts, basin-wall contact and co-op diver interaction |
 | Level 17 (Hadal Depths) | Smoker receiver, basalt baffles, SURGE/QUIET cycle, thermal exposure |
 | Level 18 (Hadal Depths) | Pressure Throne layout, pressure-depth exposure, Hadal Sovereign |
 | Level 20 (Nordic Realms) | World Tree roots, hidden runes, polarity anchors, mirror/prism route |
@@ -43,21 +44,20 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 | # | Area | Gap |
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
-| 2 | Level 16 pressure core | Partial: polygon buoyancy, angular response, rotated SAT contact and basin-wall collision; fluid remains a bounded single-body approximation |
-| 3 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 4 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
-| 5 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
-| 6 | Level 7 acoustic memory | Implemented: four-pulse co-op buffer, ordered one-per-update replay, live/replayed traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown |
-| 7 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
-| 8 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
-| 9 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
-| 10 | Local co-op | Partial: shared lives/puzzles and regular-enemy targeting/hits for either diver; Player 2 touch input, full boss targeting and special-mechanic parity missing; no online multiplayer |
-| 11 | Save portability | Implemented: JavaScript SaveManager v1–v3 profile/progression import, Pygame v1/v2/unversioned progress migration, browser localStorage v2-key upgrade, Ctrl+I/Ctrl+E JSON transfer, and campaign enemy/guardian AI, projectiles and RNG resume. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
-| 12 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
-| 13 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
-| 14 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
-| 15 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| 16 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
+| 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
+| 3 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
+| 4 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
+| 5 | Level 7 acoustic memory | Implemented: four-pulse co-op buffer, ordered one-per-update replay, live/replayed traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown |
+| 6 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
+| 7 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
+| 8 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
+| 9 | Local co-op | Partial: shared lives/puzzles and regular-enemy targeting/hits for either diver; Player 2 touch input, full boss targeting and special-mechanic parity missing; no online multiplayer |
+| 10 | Save portability | Implemented: JavaScript SaveManager v1–v3 profile/progression import, Pygame v1/v2/unversioned progress migration, browser localStorage v2-key upgrade, Ctrl+I/Ctrl+E JSON transfer, and campaign enemy/guardian AI, projectiles and RNG resume. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
+| 11 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
+| 12 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
+| 13 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
+| 14 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
+| 15 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
@@ -214,9 +214,9 @@ Restore the low, vault and crown aurora beacons in order. Align the prism wheel 
 
 ### Level 16 — Hadal Depths
 
-The north pressure core uses a rotated rectangular rigid-body approximation. Pressure bursts apply linear and angular impulse; submerged polygon area drives buoyancy and drag; diver contact uses separating-axis collision and angular impulse; rotated bounds collide against the basin walls. The fluid is still an authored single-body volume rather than a general multi-body fluid solver.
+The north pressure core uses a bounded rotated rigid-body model coupled to a 17-sample shallow-water surface. The station valve eases the mean waterline; the core displaces local water and sends damped waves along the basin. Polygon/surface clipping supplies buoyancy and centroid torque, while relative fluid velocity drives drag. Pressure bursts apply impulses to the core and either diver; SAT contacts exchange momentum with both co-op divers, and rotated basin-wall contact impulses include angular response and friction. Core pose, linear/angular velocity and the water surface are preserved in validated resume snapshots. This is a level-authored one-core shallow-water model, not a general-purpose fluid solver.
 
-Open the north station valve and clear its warning cone. The directional burst propels the pressure-reactive core; swim into it from the left to help guide it into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port schedules the authored warning, applies directional pressure impulses to the player/core, and simulates the rising basin with polygon buoyancy, angular response and collision-aware rigid-body contacts. General multi-body fluid simulation remains out of scope.
+Open the north station valve and clear its warning cone. The directional burst propels the pressure-reactive core; swim into it from the left to help guide it into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port schedules the authored warning, applies directional pressure impulses to both active divers and the core, and simulates the rising basin with a wave-coupled fluid surface, polygon buoyancy, angular response and collision-aware rigid-body contacts. Core and fluid state are restored through validated resume snapshots. General multi-body fluid simulation remains out of scope.
 
 ### Level 17 — Black Smoker Fields
 
