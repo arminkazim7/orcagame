@@ -1,9 +1,13 @@
-"""Python port of the Orca Adventure bonus (Echo) levels, Echo guardians and the final Convergence arena."""
-from .levels import (BONUS_LEVELS, create_bonus_level, create_final_level, create_level)
-from .bosses import (BONUS_RULES, Boss, BossApi, bonus_hud, create_boss, damage_boss,
-                     update_boss, validate_bonus_state)
-from .data import BONUS_BACKDROPS, BONUS_BOSS_IDS, BONUS_PUZZLE_LEVELS, FINAL_CONVERGENCE_PUZZLE
+"""Compatibility facade for the canonical orca_bonus package."""
+import sys as _sys
 
-__all__ = ["BONUS_LEVELS", "create_bonus_level", "create_final_level", "create_level", "BONUS_RULES", "Boss",
-           "BossApi", "bonus_hud", "create_boss", "damage_boss", "update_boss", "validate_bonus_state",
-           "BONUS_BACKDROPS", "BONUS_BOSS_IDS", "BONUS_PUZZLE_LEVELS", "FINAL_CONVERGENCE_PUZZLE"]
+from . import orca_bonus as _orca_bonus
+from .orca_bonus import *
+from .orca_bonus import __all__
+
+# Preserve legacy submodule imports without keeping duplicate implementations.
+for _module_name in ("bosses", "data"):
+    _canonical_name = f"{_orca_bonus.__name__}.{_module_name}"
+    _sys.modules.setdefault(f"{__name__}.{_module_name}", _sys.modules[_canonical_name])
+
+del _module_name, _canonical_name, _sys
