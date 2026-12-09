@@ -200,6 +200,8 @@ async def main() -> None:
                     )
                     restore_game(game, resume_snapshot)
                     game.profile_name = presentation.profile_name
+                    game.profile_title = presentation.profile_title
+                    game.player_palette = presentation.palette
                     game.accessibility = dict(presentation.options)
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
