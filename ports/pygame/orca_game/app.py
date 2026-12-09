@@ -29,7 +29,7 @@ ECHO_KEYS = {
     pygame.K_b: 1, pygame.K_n: 2, pygame.K_m: 3,
     pygame.K_g: 4, pygame.K_h: 5, pygame.K_j: 6, pygame.K_k: 7,
 }
-PLAYER_TWO_KEYS = {"left", "right", "up", "down", "right ctrl", "right shift", "right alt"}
+PLAYER_TWO_KEYS = {"left", "right", "up", "down", "right ctrl", "right shift", "right alt", "1", "2"}
 
 
 async def main() -> None:
