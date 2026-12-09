@@ -31,7 +31,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 
 | # | Area | Gap |
 |---|---|---|
-| 1 | Movable-object physics | Partial: relics, weights, magnetic cores (Levels 4–6), Level 2 pearl shell, Level 9 crystal and Echo objects advance between authored stops; no continuous rigid-body/magnetic simulation |
+| 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
 | 2 | Level 14 floes | Partial: authored mooring stops, no buoyancy/drift physics |
 | 3 | Level 16 pressure core | Partial: bounded impulses, no collision-aware fluid/rigid-body physics |
 | 4 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
