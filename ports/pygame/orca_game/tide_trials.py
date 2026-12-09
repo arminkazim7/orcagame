@@ -143,7 +143,9 @@ def validate_tide_trial_layout(config, layout):
             continue
         ids.add(device["id"])
         if (not all(type(device.get(k)) in (int, float) and math.isfinite(device[k]) for k in ("x", "y"))
-                or not 54 <= device["x"] <= 906 or not 48 <= device["y"] <= 720):
+                or not 54 <= device["x"] <= 906 or not 48 <= device["y"] <= 720
+                or (device.get("w") is not None and (type(device["w"]) not in (int, float) or not math.isfinite(device["w"]) or not 0 < device["w"] <= 220))
+                or (device.get("h") is not None and (type(device["h"]) not in (int, float) or not math.isfinite(device["h"]) or not 0 < device["h"] <= 160))):
             errors.append("Device is outside the safe playfield")
             continue
         box = _rect(device)
@@ -163,21 +165,28 @@ def validate_tide_trial_layout(config, layout):
         reqs = device.get("requiresDevices")
         if reqs is not None and (not isinstance(reqs, list) or any(not isinstance(i, dict) or i.get("deviceId") not in ids for i in reqs)):
             errors.append("Device has an invalid prerequisite reference")
-        if device.get("type") == "plate" and device.get("linkedObject") not in ids:
-            errors.append("Plate links to an unknown object")
+        if device.get("type") == "plate":
+            linked = device.get("linkedObjects", [device.get("linkedObject")] if device.get("linkedObject") else [])
+            if not isinstance(linked, list) or any(item not in ids for item in linked):
+                errors.append("Plate links to an unknown object")
     if errors:
         return False, errors
     for index, left in enumerate(config["devices"]):
         for right in config["devices"][index + 1:]:
-            linked = ((left.get("type") == "plate" and left.get("linkedObject") == right["id"])
-                      or (right.get("type") == "plate" and right.get("linkedObject") == left["id"]))
+            left_links = left.get("linkedObjects", [left.get("linkedObject")] if left.get("linkedObject") else [])
+            right_links = right.get("linkedObjects", [right.get("linkedObject")] if right.get("linkedObject") else [])
+            linked = ((left.get("type") == "plate" and right["id"] in left_links)
+                      or (right.get("type") == "plate" and left["id"] in right_links))
             if _overlap(_rect(left), _rect(right)) and not linked:
                 errors.append("Unlinked devices overlap")
     start = layout["start"]
     exit_data = layout["exit"]
     start_box = (start.get("x", math.nan), start.get("y", math.nan) - 12, 56, 54)
     exit_box = (exit_data.get("x", math.nan), exit_data.get("y", math.nan), exit_data.get("w", 36), exit_data.get("h", 52))
-    if not all(math.isfinite(v) for v in start_box + exit_box) or start_box[0] < 0 or start_box[1] < 0 or exit_box[0] < 0 or exit_box[1] < 0 or exit_box[0] + exit_box[2] > 960 or exit_box[1] + exit_box[3] > 840:
+    if (not all(math.isfinite(v) for v in start_box + exit_box)
+            or start_box[0] < 0 or start_box[1] < 0 or start_box[0] + start_box[2] > 960 or start_box[1] + start_box[3] > 840
+            or exit_box[2] <= 0 or exit_box[3] <= 0 or exit_box[0] < 0 or exit_box[1] < 0
+            or exit_box[0] + exit_box[2] > 960 or exit_box[1] + exit_box[3] > 840):
         errors.append("Start or exit is outside the playfield")
     if any(_overlap(start_box, (r["x"], r["y"], r["w"], r["h"])) or _overlap(exit_box, (r["x"], r["y"], r["w"], r["h"])) for r in layout["hazards"]):
         errors.append("Start or exit intersects a hazard")
