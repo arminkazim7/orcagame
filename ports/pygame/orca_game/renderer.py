@@ -1659,6 +1659,7 @@ class Renderer:
         muted = (255, 255, 255) if high else (207, 236, 235)
         title = font.render("ORCA ADVENTURE", True, primary)
         profile = getattr(game, "profile_name", "")
+        profile_title = getattr(game, "profile_title", "")
         subtitle_text = (
             f"BONUS CAMPAIGN — ECHO {game.bonus_stage}"
             if game.is_bonus else f"TIDE TRIAL — {game.tide_trial['tier'].upper()} · {game.tide_trial['title']}"
@@ -1670,6 +1671,8 @@ class Renderer:
             subtitle_text += f"   ·   P2 {game.partner.character_type.title()}"
         if profile:
             subtitle_text += f"   ·   {profile}"
+        if profile_title and profile_title != profile:
+            subtitle_text += f" ({profile_title})"
         subtitle = small.render(subtitle_text, True, secondary)
         solved, total = game.puzzle.progress
         status_text = (
