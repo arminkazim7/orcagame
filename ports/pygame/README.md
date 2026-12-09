@@ -29,6 +29,14 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Audio | Runtime-synthesized realm/Echo/boss music, original gameplay sound effects, sonar/acoustic cues and adaptive puzzle-state motifs; separate music and effects toggles |
 | Saves | Versioned desktop/browser progress and resume, JavaScript progress migration, portable JSON import/export |
 
+### Regular-enemy encounters
+
+The Pygame encounter runtime now implements source-parity behaviour for all 15 regular enemy types: Walker, Flyer, Shooter, Razorfin, Electric Ray, Undertow Eel, Bubble Mine, Frost Wisp, Angelfish, Clownfish, Piranha, Swordfish, Lionfish, Lanternfish and Barracuda.
+
+The implementation covers the authored enemy-selection bands and extended-course spawn density, grounded patrol and aerial movement states, species-specific bites, charges, dashes, lunges, chases, blinks and ranged attacks, plus projectile patterns and attack cadence. Spawn heights, fixed facing, random-number consumption and the shooter muzzle position follow the JavaScript reference. Easy/Hard settings tune enemy counts, movement/projectile speeds, firing cadence and contact damage.
+
+Regular enemies select the nearest active co-op diver. Stomp, contact and projectile events identify the diver they affect. Call pulses nudge reactive fish, and the Level 16/17 pressure bursts apply directional knockback and temporary stuns. This work is separate from campaign guardian parity: the seven main-campaign guardian encounters still need their own source-parity review and end-to-end acceptance.
+
 ### Not ported or partial
 
 | # | Area | Gap |
@@ -104,7 +112,7 @@ Enable **Local co-op (two players)** in Options before starting a stage. Both di
 | Player 1 | W/A/S/D | F or X | E | Q |
 | Player 2 | Arrow keys | Right Ctrl | Right Shift | Right Alt |
 
-Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. In Level 2, Player 2 can also whistle with **1** and emit a harmony pulse with **2** for the optional duet cache. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Some legacy enemy and environmental systems still primarily target Player 1; full co-op parity for all enemy targeting, boss targeting, special level mechanics, touch-player-two input and Norn's Shade is not complete.
+Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. In Level 2, Player 2 can also whistle with **1** and emit a harmony pulse with **2** for the optional duet cache. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Regular enemies now target the nearest active diver, and their contact and projectile hits can affect either player. Remaining co-op gaps include Player 2 touch input, full boss targeting, special-mechanic ownership and Norn's Shade.
 
 ## Requirements
 
@@ -162,12 +170,12 @@ Controls:
 | Arctic Ice Shelf — Level 13: Frozen Labyrinth | F13 |
 | Arctic Ice Shelf — Level 14: Drifting Ice Fields | F14 |
 | Arctic Ice Shelf — Level 15: Aurora Vault | F15 |
-| Hadal Depths — Level 16: Pressure Stations | F16 (where supported) |
-| Hadal Depths — Level 17: Black Smoker Fields | F17 (where supported) |
-| Hadal Depths — Level 18: Pressure Throne | F18 (where supported) |
-| Nordic Realms — Level 19: Rune Fjords | F19 (where supported) |
-| Nordic Realms — Level 20: Roots of Yggdrasil | F20 (where supported) |
-| Nordic Realms — Level 21: Ragnarok Sanctum | F21 (where supported) |
+| Hadal Depths — Level 16: Pressure Stations | F16 |
+| Hadal Depths — Level 17: Black Smoker Fields | F17 |
+| Hadal Depths — Level 18: Pressure Throne | F18 |
+| Nordic Realms — Level 19: Rune Fjords | F19 |
+| Nordic Realms — Level 20: Roots of Yggdrasil | F20 |
+| Nordic Realms — Level 21: Ragnarok Sanctum | F21 |
 | Quit (window close) | Close the window |
 
 ### Level 4 — Forgotten Entrance
