@@ -10,6 +10,7 @@ from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
 from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
 from .world_map import draw_world_map, hit_test_world_map, unlocked_campaign_levels
+from .journal import SPECIES_CATALOG, REALM_REWARDS, realm_progress, sanitize_species_ids
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -39,6 +40,9 @@ class Presentation:
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
         self.completed_levels: set[int] = set()
+        self.journal_species: set[str] = set()
+        self.journal_realm_index = 0
+        self.journal_scroll = 0
         self.records: dict[str, dict[str, int]] = {}
         self.save_notice = ""
         self.resume_available = False
@@ -145,6 +149,7 @@ class Presentation:
             "touch_layout": {name: list(point) for name, point in self.touch_layout.items()},
             "touch_layout_player2": {name: list(point) for name, point in self.touch_layout_player2.items()},
             "completed_levels": sorted(self.completed_levels),
+            "journal_species": sorted(self.journal_species),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
             "records": {key: dict(value) for key, value in self.records.items()},
@@ -170,6 +175,7 @@ class Presentation:
         self.touch_layout = {name: list(point) for name, point in data.get("touch_layout", DEFAULT_TOUCH_LAYOUT).items()}
         self.touch_layout_player2 = {name: list(point) for name, point in data.get("touch_layout_player2", DEFAULT_TOUCH_LAYOUT_PLAYER2).items()}
         self.completed_levels = set(data["completed_levels"])
+        self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
         self.records = {key: dict(value) for key, value in data["records"].items()}
@@ -177,6 +183,9 @@ class Presentation:
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
             return
+        for event in getattr(game, "journal_events", []):
+            self.journal_species.add(event["id"])
+        game.journal_events.clear()
         if game.level_complete:
             if getattr(game, "is_tide_trial", False):
                 trial = game.tide_trial
@@ -320,7 +329,22 @@ class Presentation:
                 elif key in (pygame.K_RIGHT, pygame.K_DOWN):
                     self.touch_layout_index = (self.touch_layout_index + 1) % len(self.touch_action_names)
                 return None
-            if self.mode == "atlas":
+            if self.mode == "journal":
+                if key == pygame.K_ESCAPE:
+                    self.mode = "atlas"
+                elif key in (pygame.K_LEFT, pygame.K_a):
+                    self.journal_realm_index = (self.journal_realm_index - 1) % len(REALM_REWARDS)
+                    self.journal_scroll = 0
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.journal_realm_index = (self.journal_realm_index + 1) % len(REALM_REWARDS)
+                    self.journal_scroll = 0
+                elif key in (pygame.K_UP, pygame.K_w):
+                    self.journal_scroll = max(0, self.journal_scroll - 1)
+                elif key in (pygame.K_DOWN, pygame.K_s):
+                    realm = REALM_REWARDS[self.journal_realm_index][0]
+                    count = sum(entry[2] == realm for entry in SPECIES_CATALOG)
+                    self.journal_scroll = min(max(0, count - 4), self.journal_scroll + 1)
+            elif self.mode == "atlas":
                 unlocked = unlocked_campaign_levels(self.completed_levels)
                 if key in (pygame.K_LEFT, pygame.K_a):
                     self.selected_level = unlocked[(unlocked.index(self.selected_level) - 1) % len(unlocked)] if self.selected_level in unlocked else unlocked[-1]
@@ -330,6 +354,10 @@ class Presentation:
                     return self.begin(level=self.selected_level)
                 elif key == pygame.K_ESCAPE:
                     self.mode = "title"
+                elif key == pygame.K_j:
+                    self.journal_realm_index = 0
+                    self.journal_scroll = 0
+                    self.mode = "journal"
             elif self.mode == "title":
                 if key == pygame.K_t:
                     self.mode = "tides"
@@ -337,6 +365,10 @@ class Presentation:
                     self.mode = "atlas"
                 elif key == pygame.K_c:
                     self.mode = "character"
+                elif key == pygame.K_j:
+                    self.journal_realm_index = 0
+                    self.journal_scroll = 0
+                    self.mode = "journal"
                 elif key == pygame.K_o:
                     self.options_return_mode = "title"
                     self.mode = "options"
@@ -640,7 +672,11 @@ class Presentation:
         if self.mode == "title":
             return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map. Use left and right arrows to select an unlocked level, then Enter to dive. Escape returns to the title."
         if self.mode == "atlas":
-            return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Click an unlocked marker or use left and right arrows, then Enter to dive."
+            return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Press J for Expedition Journal. Click an unlocked marker or use left and right arrows, then Enter to dive."
+        if self.mode == "journal":
+            realm, found, total, reward, mark, complete = realm_progress(self.journal_species)[self.journal_realm_index]
+            state = "unlocked" if complete else "locked"
+            return f"Expedition Journal. {realm}. {found} of {total} discoveries. Reward {reward}: {state}. Use left and right arrows for realms, up and down to browse, Escape for atlas."
         if self.mode == "worlds":
             name = "Echo bonus realms" if self.echo_mode else WORLDS[self.world_index][0]
             return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
@@ -702,6 +738,7 @@ class Presentation:
             centred("A journey through seven ocean realms", 170, font)
             centred(f"Profile: {self.profile_name}  ·  {self.profile_title}", 245, small, muted)
             centred("ENTER  ·  EXPEDITION WORLD MAP", 315, font, accent)
+            centred("J  ·  EXPEDITION JOURNAL", 345, small, muted)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
             centred("T  ·  DAILY TIDE TRIALS", 450, small, accent)
@@ -713,6 +750,8 @@ class Presentation:
             centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
         elif self.mode == "atlas":
             draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"])
+        elif self.mode == "journal":
+            self._draw_journal(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
@@ -844,6 +883,42 @@ class Presentation:
             self._draw_victory_effects(screen)
         if self.options["touch_controls"] and self.mode != "playing":
             centred("Touch controls can be enabled in options", height - 34, small, muted)
+
+    def _draw_journal(self, screen, title_font, font, small, primary, accent, muted) -> None:
+        width, height = screen.get_size()
+        progress = realm_progress(self.journal_species)
+        total_found = len(self.journal_species)
+        total_entries = len(SPECIES_CATALOG)
+        def centred(value, y, chosen=font, colour=primary):
+            image = chosen.render(value, True, colour)
+            screen.blit(image, (width // 2 - image.get_width() // 2, y))
+        centred("EXPEDITION JOURNAL", 24, title_font, accent)
+        centred(f"FIELD NOTES  ·  {total_found}/{total_entries} DISCOVERIES RECORDED", 84, small, muted)
+        realm, found, total, reward, mark, complete = progress[self.journal_realm_index]
+        centred(f"{realm.upper()}  ·  {found}/{total} DISCOVERED", 126, font, accent)
+        bar = pygame.Rect(round(width * .18), 168, round(width * .64), 13)
+        pygame.draw.rect(screen, (37, 65, 82), bar, border_radius=6)
+        if found:
+            fill = pygame.Rect(bar.x, bar.y, round(bar.width * found / total), bar.height)
+            pygame.draw.rect(screen, (91, 211, 183), fill, border_radius=6)
+        reward_text = f"{mark} {reward}  ·  POD MARKING {'UNLOCKED' if complete else 'LOCKED'}"
+        centred(reward_text, 192, small, accent if complete else muted)
+        entries = [entry for entry in SPECIES_CATALOG if entry[2] == realm]
+        visible = entries[self.journal_scroll:self.journal_scroll + 4]
+        top = 230
+        for index, entry in enumerate(visible):
+            entry_id, name, _realm, kind, _key, fact, _source = entry
+            logged = entry_id in self.journal_species
+            card = pygame.Rect(round(width * .09), top + index * 68, round(width * .82), 60)
+            pygame.draw.rect(screen, (15, 54, 72) if logged else (24, 39, 54), card, border_radius=9)
+            pygame.draw.rect(screen, (88, 194, 179) if logged else (83, 106, 122), card, 2, border_radius=9)
+            label = name if logged else "Unknown creature"
+            icon = "♛" if logged and kind == "guardian" else "✦" if logged else "◈"
+            screen.blit(small.render(f"{icon}  {label}", True, accent if logged else muted), (card.x + 12, card.y + 7))
+            detail = fact if logged else "Pulse sonar near this creature or guardian during its encounter to record a field note."
+            detail = detail if len(detail) < 112 else detail[:109] + "..."
+            screen.blit(pygame.font.Font(None, 18).render(detail, True, primary if logged else muted), (card.x + 12, card.y + 34))
+        centred(f"← / → REALM     ↑ / ↓ ENTRIES     ESC ATLAS     {self.journal_realm_index + 1}/7", height - 38, small, accent)
 
     def _draw_victory_effects(self, screen: pygame.Surface) -> None:
         """Draw the selected bounded celebration; reduced-motion mode skips it."""
