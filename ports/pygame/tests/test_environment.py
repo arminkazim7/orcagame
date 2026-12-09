@@ -52,6 +52,7 @@ def test_breath_system_applies_grace_then_damage_and_resets_outside_zone():
     assert result["air"] == 0
     assert result["warning_started"] is True
     assert result["damage"] is False
+    assert system.update(diver, 0.1)["damage"] is False
     assert system.update(diver, 0.1)["damage"] is True
 
     diver.x = 700
