@@ -256,3 +256,77 @@ def test_all_campaign_guardians_use_phase_two_attack_counts_and_cadence(
     assert boss.attack_timer == pytest.approx(
         boss.definition.attack_interval * 0.65
     )
+
+
+
+@pytest.mark.parametrize(
+    ("boss_id", "expected"),
+    [
+        ("coral-warden", (1, 96, 92, 32, 40, 2.2, "fire-lob", 2, 900, 260, False)),
+        ("ruin-colossus", (2, 84, 100, 42, 30, 2.6, "ice-spread", 1, 0, 320, False)),
+        ("abyss-emperor", (3, 110, 54, 52, 55, 3.0, "dash-charge", 1, 300, 340, False)),
+        ("kelp-guardian", (4, 90, 104, 62, 35, 2.4, "radial-summon", 1, 0, 240, False)),
+        ("ice-leviathan", (5, 100, 110, 76, 45, 2.0, "teleport-barrage", 2, 0, 280, False)),
+        ("hadal-sovereign", (6, 116, 62, 88, 52, 1.9, "dash-charge", 2, 150, 360, True)),
+        ("frost-jotunn", (7, 108, 116, 96, 28, 2.1, "ice-spread", 2, 0, 350, False)),
+    ],
+)
+def test_each_campaign_guardian_matches_its_authored_source_definition(boss_id, expected):
+    definition = BOSS_DEFINITIONS[boss_id]
+    actual = (
+        definition.world,
+        definition.width,
+        definition.height,
+        definition.easy_health,
+        definition.walk_speed,
+        definition.attack_interval,
+        definition.pattern,
+        definition.projectile_damage,
+        definition.projectile_gravity,
+        definition.projectile_speed,
+        definition.pressure_interruptible,
+    )
+    assert actual == expected
+
+
+def test_campaign_guardian_attack_aims_at_nearest_active_coop_diver():
+    system = BossSystem()
+    boss = system.spawn("coral-warden", "easy", ARENA)
+    far_diver = Player(x=3450, y=340)
+    nearest_diver = Player(x=4140, y=340)
+    boss.attack_timer = 0
+
+    system.update(1 / 60, [far_diver, nearest_diver])
+
+    assert len(system.projectiles) == 2
+    # The first lob is offset 40 px left of the aim point. A positive vx
+    # proves the nearby diver on the right, rather than P1 on the left, was used.
+    assert system.projectiles[0].vx > 0
+
+
+def test_boss_projectile_hits_vulnerable_partner_and_preserves_authored_damage():
+    system = BossSystem()
+    boss = system.spawn("hadal-sovereign", "easy", ARENA)
+    player_one = Player(x=100, y=100)
+    player_one.invulnerability_seconds = 1.0
+    player_two = Player(x=500, y=100)
+    player_two.invulnerability_seconds = 0.0
+    system.projectiles.append(
+        BossProjectile(
+            x=player_two.center_x,
+            y=player_two.center_y,
+            vx=0,
+            vy=0,
+            damage=2,
+            gravity=0,
+            colour=(101, 240, 223),
+        )
+    )
+
+    events = system.update(1 / 60, [player_one, player_two])
+
+    assert len(events) == 1
+    assert events[0].kind == "projectile"
+    assert events[0].player is player_two
+    assert events[0].damage == 2
+    assert not system.projectiles
