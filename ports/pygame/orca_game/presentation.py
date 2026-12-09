@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import pygame
 
 from .game import Game
@@ -339,7 +340,8 @@ class Presentation:
                     self.mode = "title"
                 elif key == pygame.K_r and game is not None:
                     return self.begin(level=game.world.number if not game.is_bonus else None,
-                                      bonus=game.bonus_stage if game.is_bonus else None)
+                                      bonus=game.bonus_stage if game.is_bonus else None,
+                                      trial=getattr(game, "trial_id", None))
                 elif key == pygame.K_o:
                     self.options_return_mode = "pause"
                     self.mode = "options"
