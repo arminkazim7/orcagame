@@ -33,7 +33,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
 | 2 | Level 14 floes | Partial: continuous buoyancy, drag, angular drift, current and diver impulses; collision remains axis-aligned and rotation is visual only |
-| 3 | Level 16 pressure core | Partial: bounded impulses, no collision-aware fluid/rigid-body physics |
+| 3 | Level 16 pressure core | Partial: polygon buoyancy, angular response, rotated SAT contact and basin-wall collision; fluid remains a bounded single-body approximation |
 | 4 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
 | 5 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
 | 6 | Level 21 | Partial: dawn/dusk duet cache has a solo fallback |
@@ -191,6 +191,8 @@ Push each floe into its mooring, then open its crossing-current valve. The seque
 Restore the low, vault and crown aurora beacons in order. Align the prism wheel to orientation 2, use sonar near the final chamber to reveal the hidden archive receiver, then activate it after both cyan and amber prisms light. Once the vault is restored, use sonar near the Ice Leviathan core station to expose its heart before firing. Stay out of the frost pocket once its exposure meter fills; activate the vault frost relay for thermal control, and recover in safe water for 500 ms before the core station will expose the Ice Leviathan's heart.
 
 ### Level 16 — Hadal Depths
+
+The north pressure core uses a rotated rectangular rigid-body approximation. Pressure bursts apply linear and angular impulse; submerged polygon area drives buoyancy and drag; diver contact uses separating-axis collision and angular impulse; rotated bounds collide against the basin walls. The fluid is still an authored single-body volume rather than a general multi-body fluid solver.
 
 Open the north station valve and clear its warning cone. The directional burst propels the pressure-reactive core; swim into it from the left to help guide it into the north cradle. Turn the north deflector to orientation 2, use **Q** near the sponge gallery to reveal its hidden receiver, then activate it. Open the lower transit lock and set the relief wheel to orientation 1. The three resulting current corridors are shown as they become active. The Python port now schedules the authored warning, applies a directional pressure impulse to the player/core, advances the core within its bounds and models the rising basin's buoyancy/drag. Full collision-aware rigid-body pressure physics is still out of scope.
 

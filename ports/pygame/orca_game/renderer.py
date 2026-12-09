@@ -774,10 +774,25 @@ class Renderer:
                 pygame.draw.circle(screen, (18, 49, 66), receiver, 25)
                 pygame.draw.circle(screen, colour if active else (112, 149, 166), receiver, 18, width=4)
                 pygame.draw.circle(screen, colour, receiver, 6)
-            elif device.id in ("north-pressure-core", "smoker-core"):
+            elif device.id == "north-pressure-core":
+                angle = game.puzzle.core_angle
+                local = [(-27, -22), (27, -22), (27, 22), (-27, 22)]
+                def core_point(point: tuple[int, int]) -> tuple[int, int]:
+                    px, py = point
+                    return (round(x + px * math.cos(angle) - py * math.sin(angle)),
+                            round(y + px * math.sin(angle) + py * math.cos(angle)))
+                outline = [core_point(point) for point in local]
+                pygame.draw.polygon(screen, (17, 47, 66), [
+                    core_point((-32, -26)), core_point((32, -26)),
+                    core_point((32, 26)), core_point((-32, 26)),
+                ])
+                pygame.draw.polygon(screen, (115, 224, 206) if active else (122, 161, 179), outline)
+                pygame.draw.polygon(screen, (225, 251, 246), outline, width=2)
+                pygame.draw.line(screen, (20, 66, 83), core_point((-18, 0)), core_point((18, 0)), 3)
+            elif device.id == "smoker-core":
                 core = pygame.Rect(round(x - 27), round(y - 22), 54, 44)
                 pygame.draw.rect(screen, (17, 47, 66), core.inflate(10, 8), border_radius=8)
-                pygame.draw.rect(screen, (115, 224, 206) if active else (122, 161, 179), core, border_radius=6)
+                pygame.draw.rect(screen, (122, 161, 179), core, border_radius=6)
                 pygame.draw.rect(screen, (225, 251, 246), core, width=2, border_radius=6)
                 pygame.draw.line(screen, (20, 66, 83), (core.left + 9, core.centery), (core.right - 9, core.centery), 3)
             elif device.id in ("west-basalt-baffle", "east-basalt-baffle", "north-deflector"):

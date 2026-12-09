@@ -199,7 +199,8 @@ class LevelSixteenPuzzle:
         self.states["north-pressure-core"] = 1 if at_authored_stop else 0
         if at_authored_stop:
             self.core.x, self.core.y = 1320.0, 340.0
-            self.core_vx = self.core_vy = 0.0
+            self.core_vx = self.core_vy = self.core_angular_velocity = 0.0
+            self.core_angle = 0.0
 
     def _apply_water(self, dt: float, player: Player | None = None) -> None:
         # The basin affects every swimming player plus the linked core in objectIds.
