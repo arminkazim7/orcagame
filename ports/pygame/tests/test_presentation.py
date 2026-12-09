@@ -71,7 +71,7 @@ def test_presentation_progress_round_trips_profile_options_and_unlocks():
     source.difficulty_index = 1
     source.options["high_contrast"] = True
     source.completed_levels.update({1, 2, 21})
-    source.echo_cleared.update({1, 4, 7})
+    source.echo_cleared.update(range(1, 8))
     source.convergence_complete = True
     source.records["21"] = {"best_score": 9000, "completions": 1}
 
