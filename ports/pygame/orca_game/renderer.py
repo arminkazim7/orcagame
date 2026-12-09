@@ -1707,15 +1707,15 @@ class Renderer:
                 "abyss": (135, 174, 255), "aurora": (255, 159, 231),
             }.get(getattr(game, "player_palette", "classic"), (255, 205, 126))
             # Deterministic, time-based celebratory motes; no random state or assets.
+            motes = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
             for index in range(36):
                 phase = (pygame.time.get_ticks() / 1000.0 * (0.55 + (index % 5) * 0.08) + index * 0.618) % 1.0
                 x = round(self.width * (0.08 + ((index * 37) % 84) / 100))
                 y = round(self.height * (0.15 + phase * 0.72))
                 radius = 2 + index % 4
                 alpha = round(220 * (1.0 - phase))
-                mote = pygame.Surface((radius * 4, radius * 4), pygame.SRCALPHA)
-                pygame.draw.circle(mote, (*palette_rgb, alpha), (radius * 2, radius * 2), radius)
-                screen.blit(mote, (x - radius * 2, y - radius * 2))
+                pygame.draw.circle(motes, (*palette_rgb, alpha), (x, y), radius)
+            screen.blit(motes, (0, 0))
             pulse = 42 + round(12 * math.sin(pygame.time.get_ticks() / 1000.0 * 3.2))
             pygame.draw.circle(screen, palette_rgb, (self.width // 2, self.height // 2 - 8), pulse, width=2)
         title = self.font.render(
