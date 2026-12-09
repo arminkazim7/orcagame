@@ -51,7 +51,7 @@ def test_player_contact_pushes_floe_and_enabled_current_adds_drift():
     floe["vx"] = 0.0
     puzzle.states["west-current-valve"] = True
 
-    player = Player(x=1220.0, y=333.0, vx=140.0)
+    player = Player(x=1180.0, y=333.0, vx=140.0)
     puzzle.update_floes(1 / 30, (player,))
     assert floe["vx"] > 0
     assert floe["x"] > 1275.0
@@ -75,18 +75,16 @@ def test_mooring_only_completes_when_floe_reaches_target_and_settles():
 
 def test_crossing_valves_remain_sequential_and_optional_mirror_is_not_required():
     puzzle = LevelFourteenPuzzle()
-    puzzle.states["west-floe"] = 1
-    puzzle.states["west-mooring"] = True
+    for floe in puzzle.floe_motion.values():
+        floe["x"] = {"west-floe": 1220.0, "middle-floe": 2520.0, "east-floe": 3820.0}[next(
+            key for key, value in puzzle.floe_motion.items() if value is floe
+        )]
+        floe["vx"] = 0.0
+    puzzle.update(0.0)
     puzzle.interact(at(1690, 340))
     assert puzzle.states["west-current-valve"] is True
-
-    puzzle.states["middle-floe"] = 1
-    puzzle.states["middle-mooring"] = True
     puzzle.interact(at(2860, 340))
     assert puzzle.states["middle-current-valve"] is True
-
-    puzzle.states["east-floe"] = 1
-    puzzle.states["east-mooring"] = True
     puzzle.interact(at(4100, 340))
     assert puzzle.states["east-current-valve"] is True
     assert puzzle.completed
