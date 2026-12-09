@@ -281,8 +281,10 @@ def test_core_motion_displaces_local_water_and_fluid_velocity_couples_to_diver()
     assert any(abs(value) > 0 for value in puzzle.water_surface_velocities)
 
     player = Player(x=1100.0, y=350.0, vy=0.0)
-    puzzle.water_surface_offsets[5] = -8.0
-    puzzle.water_surface_velocities[5] = 45.0
+    puzzle.water_surface_offsets[6] = -8.0
+    puzzle.water_surface_offsets[7] = -8.0
+    puzzle.water_surface_velocities[6] = 45.0
+    puzzle.water_surface_velocities[7] = 45.0
     before = player.vy
     puzzle._apply_player_water(0.05, player)
     assert player.vy != before
@@ -341,3 +343,26 @@ def test_coop_divers_each_receive_level_sixteen_water_forces_and_core_contacts()
 
     assert player.x < 930.0 or partner.x < 930.0
     assert puzzle.core_vx > 0.0
+
+
+
+def test_game_routes_level_sixteen_physics_to_both_coop_divers():
+    game = Game(level_number=16, coop=True)
+    assert game.partner is not None
+    called: dict[str, Player | None] = {}
+    original_update = game.puzzle.update
+
+    def track_update(
+        delta_time: float,
+        player: Player | None = None,
+        partner: Player | None = None,
+    ) -> None:
+        called["player"] = player
+        called["partner"] = partner
+        original_update(delta_time, player, partner)
+
+    game.puzzle.update = track_update
+    game.update(1.0 / 60.0)
+
+    assert called["player"] is game.player
+    assert called["partner"] is game.partner
