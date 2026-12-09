@@ -71,10 +71,18 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         for key, value in records.items()
     ):
         errors.append("records must map campaign levels 1–21 to valid score/completion records.")
-    if isinstance(data.get("records"), dict) and isinstance(data.get("completed_levels"), list):
-        if any(int(level) not in data["completed_levels"] for level in data["records"] if level.isdigit()):
+    if isinstance(records, dict) and isinstance(data.get("completed_levels"), list):
+        if any(
+            not isinstance(level, str) or not level.isdigit()
+            or int(level) not in data["completed_levels"]
+            for level in records
+        ):
             errors.append("records may only exist for completed campaign levels.")
-    if data.get("convergence_complete") is True and set(data.get("echo_cleared", [])) != set(range(1, 8)):
+    echoes = data.get("echo_cleared")
+    if (data.get("convergence_complete") is True
+            and isinstance(echoes, list)
+            and all(type(value) is int for value in echoes)
+            and set(echoes) != set(range(1, 8))):
         errors.append("convergence_complete requires all seven Echo stages to be completed.")
     return not errors, errors
 
