@@ -2,6 +2,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from orca_game.config import GROUND_Y
+from orca_game.game import Game
+
 from orca_game.tide_trials import (
     TIERS,
     generate_daily_tide_trials,
@@ -17,6 +20,23 @@ from orca_game.tide_trials import (
 
 def diver_at(x, y=330):
     return SimpleNamespace(center_x=x, center_y=y)
+
+def push_core_to(puzzle, target_state):
+    core = next(item for item in puzzle.devices if item.id == "echo-core")
+    for _ in range(120):
+        if puzzle.states["echo-core"] == target_state:
+            break
+        diver = SimpleNamespace(
+            x=core.x - core.w / 2 - 26,
+            y=core.y - 12,
+            width=30,
+            height=24,
+            vx=300,
+            vy=0,
+            alive=True,
+        )
+        puzzle.update(0.1, diver)
+    assert puzzle.states["echo-core"] == target_state
 
 
 @pytest.mark.parametrize("tier", TIERS)
@@ -78,9 +98,10 @@ def test_hard_trial_requires_core_cradles_and_switch():
     puzzle = TideTrialPuzzle(trial, 1000)
     by_id = {item.id: item for item in puzzle.devices}
 
-    puzzle.interact(diver_at(by_id["echo-core"].x, by_id["echo-core"].y))
-    puzzle.interact(diver_at(by_id["echo-core"].x, by_id["echo-core"].y))
-    for name in ("west-cradle", "east-cradle", "echo-switch", "echo-gate"):
+    push_core_to(puzzle, 2)
+    assert puzzle.states["west-cradle"] is True
+    assert puzzle.states["east-cradle"] is True
+    for name in ("echo-switch", "echo-gate"):
         puzzle.interact(diver_at(by_id[name].x, by_id[name].y))
     assert puzzle.completed
 
@@ -92,7 +113,15 @@ def test_generated_trials_are_solver_valid_and_runtime_executable_for_many_seeds
         trial = generate_tide_trial(tier, seed=seed)
         assert validate_tide_trial(trial) == (True, "")
         puzzle = TideTrialPuzzle(trial, 1000)
+        by_id = {device.id: device for device in puzzle.devices}
         actions = solve_tide_trial(trial)
+        for action in actions:
+            if action["type"] == "push":
+                push_core_to(puzzle, action["targetState"])
+            else:
+                device = by_id[action["deviceId"]]
+                puzzle.interact(diver_at(device.x, device.y))
+        assert puzzle.completed, (tier, seed, puzzle.states)
         replay = replay_tide_trial_solution(trial, actions)
         assert replay["solved"], (tier, seed, replay["states"])
         assert trial["solution"]["verified"] is True
@@ -200,3 +229,18 @@ def test_layout_validator_rejects_malformed_start_coordinates():
     trial = generate_tide_trial("easy", seed=9)
     malformed = {**trial["layout"], "start": {"x": "72", "y": 420}}
     assert validate_tide_trial_layout(trial["puzzle"], malformed)[0] is False
+
+
+def test_playable_trial_uses_source_arena_and_scaled_device_coordinates():
+    trial = generate_tide_trial("hard", seed=20261209)
+    game = Game(tide_trial=trial)
+    assert game.world.width == 1800
+    assert game.world.height == 840
+    assert game.world.start == (135.0, 420.0)
+    assert game.world.exit_bounds == (1687.5, 412.0, 63.75, 52.0)
+    assert game.world.platforms[0].height == 360
+    source_devices = {item["id"]: item for item in trial["puzzle"]["devices"]}
+    for device in game.puzzle.devices:
+        source = source_devices[device.id]
+        assert device.x == pytest.approx(source["x"] * 1.875)
+        assert device.y == pytest.approx(source["y"] * GROUND_Y / 480.0)
