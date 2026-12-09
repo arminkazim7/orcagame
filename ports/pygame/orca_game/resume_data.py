@@ -144,6 +144,8 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         if not LevelSevenPuzzle.validate_resume_state(data["puzzle_resume"]):
             return False, "Invalid Level 7 acoustic-memory resume state."
     if "encounters" in data:
+        if bonus is not None:
+            return False, "Echo bonus encounter snapshots are not supported."
         encounters = data["encounters"]
         if (not isinstance(encounters, dict) or set(encounters) != {"walkers", "bosses", "boss_started"}
                 or type(encounters["boss_started"]) is not bool):
