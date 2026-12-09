@@ -78,7 +78,7 @@ class LevelSevenPuzzle:
         "recordings", "playback", "playback_elapsed", "playback_index",
         "playback_wave", "playback_waves", "playback_echoes", "echo_traces",
         "cache_reveal_remaining", "revealed", "last_replayed", "elapsed",
-        "last_hint",
+        "last_hint", "audio_events",
     })
 
     def resume_state(self) -> dict[str, object]:
