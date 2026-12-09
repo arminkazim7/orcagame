@@ -71,6 +71,102 @@ class LevelSevenPuzzle:
         self.last_replayed: dict[str, object] | None = None
         self.elapsed = 0.0
 
+    # These fields use a dedicated JSON-safe resume payload because nested
+    # tuple coordinates become lists in JSON and cannot be restored by the
+    # generic same-shape puzzle-field copier.
+    resume_state_fields = frozenset({
+        "recordings", "playback", "playback_elapsed", "playback_index",
+        "playback_wave", "playback_waves", "playback_echoes", "echo_traces",
+        "cache_reveal_remaining", "revealed", "last_replayed", "elapsed",
+        "last_hint",
+    })
+
+    def resume_state(self) -> dict[str, object]:
+        """Return the optional chamber's complete resumable state as JSON data."""
+        return {
+            "recordings": self.recordings,
+            "playback": self.playback,
+            "playback_elapsed": self.playback_elapsed,
+            "playback_index": self.playback_index,
+            "playback_wave": self.playback_wave,
+            "playback_waves": self.playback_waves,
+            "playback_echoes": self.playback_echoes,
+            "echo_traces": self.echo_traces,
+            "cache_reveal_remaining": self.cache_reveal_remaining,
+            "revealed": sorted(self.revealed),
+            "last_replayed": self.last_replayed,
+            "elapsed": self.elapsed,
+            "last_hint": self.last_hint,
+        }
+
+    @staticmethod
+    def validate_resume_state(data: object) -> bool:
+        if not isinstance(data, dict):
+            return False
+        expected = {
+            "recordings", "playback", "playback_elapsed", "playback_index",
+            "playback_wave", "playback_waves", "playback_echoes", "echo_traces",
+            "cache_reveal_remaining", "revealed", "last_replayed", "elapsed",
+            "last_hint",
+        }
+        if set(data) != expected:
+            return False
+        for key in ("recordings", "playback", "playback_waves", "playback_echoes", "echo_traces"):
+            if not isinstance(data[key], list) or len(data[key]) > 64:
+                return False
+        if len(data["recordings"]) > LevelSevenPuzzle.max_pulses:
+            return False
+        for key in ("playback_elapsed", "cache_reveal_remaining", "elapsed"):
+            value = data[key]
+            if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                return False
+        if type(data["playback_index"]) is not int or data["playback_index"] < 0:
+            return False
+        if data["playback_wave"] is not None and not isinstance(data["playback_wave"], dict):
+            return False
+        if data["last_replayed"] is not None and not isinstance(data["last_replayed"], dict):
+            return False
+        if (not isinstance(data["revealed"], list)
+                or any(not isinstance(item, str) or len(item) > 64 for item in data["revealed"])
+                or not isinstance(data["last_hint"], str)):
+            return False
+        for pulse in data["recordings"] + data["playback"]:
+            if not isinstance(pulse, dict):
+                return False
+            origin = pulse.get("origin")
+            if (not isinstance(origin, (list, tuple)) or len(origin) != 2
+                    or any(type(v) not in (int, float) or not math.isfinite(v) for v in origin)):
+                return False
+            if type(pulse.get("player_index")) is not int or pulse["player_index"] not in (0, 1):
+                return False
+            if type(pulse.get("range")) not in (int, float) or not math.isfinite(pulse["range"]) or pulse["range"] <= 0:
+                return False
+            if type(pulse.get("recorded_at")) not in (int, float) or not math.isfinite(pulse["recorded_at"]):
+                return False
+            if not isinstance(pulse.get("echoes"), (list, tuple)) or len(pulse["echoes"]) > LevelSevenPuzzle.max_echoes_per_pulse:
+                return False
+            if any(not isinstance(echo, dict) for echo in pulse["echoes"]):
+                return False
+        return True
+
+    def restore_resume_state(self, data: dict[str, object]) -> None:
+        """Restore recordings and an in-flight replay after resume validation."""
+        if not self.validate_resume_state(data):
+            raise ValueError("Invalid Level 7 acoustic-memory resume state.")
+        self.recordings = [dict(pulse) for pulse in data["recordings"]]
+        self.playback = [dict(pulse) for pulse in data["playback"]]
+        self.playback_elapsed = float(data["playback_elapsed"])
+        self.playback_index = int(data["playback_index"])
+        self.playback_wave = dict(data["playback_wave"]) if data["playback_wave"] is not None else None
+        self.playback_waves = [dict(wave) for wave in data["playback_waves"]]
+        self.playback_echoes = [dict(echo) for echo in data["playback_echoes"]]
+        self.echo_traces = [dict(trace) for trace in data["echo_traces"]]
+        self.cache_reveal_remaining = float(data["cache_reveal_remaining"])
+        self.revealed = set(data["revealed"])
+        self.last_replayed = dict(data["last_replayed"]) if data["last_replayed"] is not None else None
+        self.elapsed = float(data["elapsed"])
+        self.last_hint = str(data["last_hint"])
+
     @property
     def completed(self) -> bool:
         return all(self.states[key] == expected for key, expected in LEVEL_SEVEN_REQUIRED)
