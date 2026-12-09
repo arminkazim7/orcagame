@@ -139,7 +139,7 @@ class Game:
             if self.is_bonus
             else "Awaken all six reef devices to open the exit."
             if level_number == 1
-            else "Follow the anemone sequence and move the pearl shell onto its plate."
+            else "Follow the anemone sequence and move the pearl shell onto its plate. Optional: whistle with C to call the glowfish/crystal; use V for a harmony pulse."
             if level_number == 2
             else "Restore the Tide Heart and Glow Heart. Use Q to reveal the hidden echo shell."
             if level_number == 3
