@@ -8,6 +8,7 @@ from .game import Game
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
+from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -64,6 +65,7 @@ class Presentation:
             "local_coop": False,
             "music_enabled": True,
             "sound_enabled": True,
+            "screen_reader": False,
         }
         self.option_index = 0
         self.options_return_mode = "title"
@@ -76,10 +78,19 @@ class Presentation:
             ("local_coop", "Local co-op (two players)"),
             ("music_enabled", "Background music"),
             ("sound_enabled", "Sound effects"),
+            ("screen_reader", "Spoken interface narration"),
         )
         self._last_deaths = 0
         self._touches: dict[object, str] = {}
         self._mouse_key: str | None = None
+        self.control_bindings = {player: dict(values) for player, values in DEFAULT_CONTROL_BINDINGS.items()}
+        self.touch_layout = {name: list(point) for name, point in DEFAULT_TOUCH_LAYOUT.items()}
+        self.controls_player = 0
+        self.controls_index = 0
+        self.binding_capture = False
+        self.touch_layout_index = 0
+        self.touch_layout_capture = False
+        self.touch_action_names = ("left", "right", "down", "up", "shoot", "interact", "sonar")
 
     @property
     def character(self) -> str:
@@ -124,6 +135,8 @@ class Presentation:
             "character": self.character,
             "difficulty": self.difficulty,
             "options": dict(self.options),
+            "control_bindings": {player: dict(values) for player, values in self.control_bindings.items()},
+            "touch_layout": {name: list(point) for name, point in self.touch_layout.items()},
             "completed_levels": sorted(self.completed_levels),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
@@ -146,6 +159,8 @@ class Presentation:
         self.character_index = CHARACTERS.index(data["character"])
         self.difficulty_index = self.difficulties.index(data["difficulty"])
         self.options = dict(data["options"])
+        self.control_bindings = {player: dict(values) for player, values in data.get("control_bindings", DEFAULT_CONTROL_BINDINGS).items()}
+        self.touch_layout = {name: list(point) for name, point in data.get("touch_layout", DEFAULT_TOUCH_LAYOUT).items()}
         self.completed_levels = set(data["completed_levels"])
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
@@ -216,14 +231,18 @@ class Presentation:
         if event.type in (pygame.FINGERDOWN, pygame.FINGERUP, pygame.FINGERMOTION):
             width, height = pygame.display.get_window_size()
             pos = (int(event.x * width), int(event.y * height))
-            if self.mode == "playing" and self.options["touch_controls"] and game is not None:
+            if self.mode == "touch_layout" and event.type == pygame.FINGERDOWN:
+                self._set_touch_position(pos)
+            elif self.mode == "playing" and self.options["touch_controls"] and game is not None:
                 self._handle_touch(event, pos, game)
             elif event.type == pygame.FINGERDOWN:
                 return self._menu_click(pos, game)
             return None
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.mode == "playing" and self.options["touch_controls"] and game is not None:
+            if self.mode == "touch_layout":
+                self._set_touch_position(event.pos)
+            elif self.mode == "playing" and self.options["touch_controls"] and game is not None:
                 self._mouse_key = self._touch_key(event.pos)
                 if self._mouse_key:
                     game.input.press_key(self._mouse_key)
@@ -238,6 +257,47 @@ class Presentation:
 
         if event.type == pygame.KEYDOWN:
             key = event.key
+            if self.mode == "controls" and self.binding_capture:
+                if key != pygame.K_ESCAPE:
+                    player = "player1" if self.controls_player == 0 else "player2"
+                    action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
+                    key_name = pygame.key.name(key).lower()
+                    previous = next((name for name, value in self.control_bindings[player].items() if value == key_name), None)
+                    old_key = self.control_bindings[player][action]
+                    self.control_bindings[player][action] = key_name
+                    if previous is not None and previous != action:
+                        self.control_bindings[player][previous] = old_key
+                self.binding_capture = False
+                return None
+            if self.mode == "controls":
+                actions = tuple(DEFAULT_CONTROL_BINDINGS["player1"])
+                if key == pygame.K_ESCAPE:
+                    self.mode = self.options_return_mode
+                elif key == pygame.K_TAB:
+                    self.controls_player = 1 - self.controls_player
+                    self.controls_index = 0
+                elif key in (pygame.K_UP, pygame.K_w):
+                    self.controls_index = (self.controls_index - 1) % len(actions)
+                elif key in (pygame.K_DOWN, pygame.K_s):
+                    self.controls_index = (self.controls_index + 1) % len(actions)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.binding_capture = True
+                elif key == pygame.K_t:
+                    self.mode = "touch_layout"
+                    self.touch_layout_capture = True
+                elif key == pygame.K_r:
+                    player = "player1" if self.controls_player == 0 else "player2"
+                    self.control_bindings[player] = dict(DEFAULT_CONTROL_BINDINGS[player])
+                return None
+            if self.mode == "touch_layout":
+                if key == pygame.K_ESCAPE:
+                    self.mode = "controls"
+                    self.touch_layout_capture = False
+                elif key in (pygame.K_LEFT, pygame.K_UP):
+                    self.touch_layout_index = (self.touch_layout_index - 1) % len(self.touch_action_names)
+                elif key in (pygame.K_RIGHT, pygame.K_DOWN):
+                    self.touch_layout_index = (self.touch_layout_index + 1) % len(self.touch_action_names)
+                return None
             if self.mode == "title":
                 if key == pygame.K_t:
                     self.mode = "tides"
@@ -320,7 +380,10 @@ class Presentation:
                     pygame.key.stop_text_input()
                     self.mode = "title"
             elif self.mode == "options":
-                if key in (pygame.K_UP, pygame.K_w):
+                if key == pygame.K_k:
+                    self.mode = "controls"
+                    self.controls_index = 0
+                elif key in (pygame.K_UP, pygame.K_w):
                     self.option_index = (self.option_index - 1) % (len(self.option_names) + 1)
                 elif key in (pygame.K_DOWN, pygame.K_s):
                     self.option_index = (self.option_index + 1) % (len(self.option_names) + 1)
@@ -343,7 +406,23 @@ class Presentation:
                     self.mode = "options"
                     game.input.release_all()
                     self._touches.clear()
-            elif self.mode == "pause":
+            elif self.mode == "controls":
+            centred("KEYBOARD CONTROLS", 48, title_font, accent)
+            player = "player1" if self.controls_player == 0 else "player2"
+            centred(f"PLAYER {self.controls_player + 1}  ·  TAB TO SWITCH", 100, font, accent)
+            actions = tuple(DEFAULT_CONTROL_BINDINGS[player])
+            for index, action in enumerate(actions):
+                marker = "▶" if index == self.controls_index else " "
+                value = "PRESS A KEY..." if self.binding_capture and index == self.controls_index else self.control_bindings[player][action].upper()
+                centred(f"{marker} {action.replace(chr(95), chr(32)).title()}: {value}", 145 + index * 30, small)
+            centred("ENTER REMAP  ·  R RESET PLAYER  ·  T TOUCH LAYOUT  ·  ESC BACK", 490, small, accent)
+        elif self.mode == "touch_layout":
+            centred("TOUCH CONTROL LAYOUT", 50, title_font, accent)
+            centred("Choose a control with ← / →, then tap where it should go.", 125, small)
+            centred(f"Selected: {self.touch_action_names[self.touch_layout_index].upper()}", 170, font, accent)
+            centred("Tap the screen to place it. Changes are saved with your profile.", 215, small)
+            centred("ESC  ·  BACK TO KEYBOARD CONTROLS", 270, small)
+        elif self.mode == "pause":
                 if key in (pygame.K_ESCAPE, pygame.K_p, pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
                 elif key == pygame.K_m:
@@ -412,22 +491,26 @@ class Presentation:
     def _touch_key(self, pos: tuple[int, int]) -> str | None:
         x, y = pos
         width, height = pygame.display.get_window_size()
-        buttons = (
-            (74, height - 72, "a"), (174, height - 72, "d"),
-            (width - 305, height - 72, "s"),
-            (width - 205, height - 72, "w"),
-            (width - 105, height - 72, "x"),
-            (width - 155, height - 152, "e"),
-            (274, height - 72, "q"),
-        )
+        buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), self.control_bindings["player1"][name]) for name in self.touch_action_names)
         for bx, by, key in buttons:
             if (x - bx) ** 2 + (y - by) ** 2 <= 42 ** 2:
                 return key
         return None
 
+    def _set_touch_position(self, pos: tuple[int, int]) -> None:
+        width, height = pygame.display.get_window_size()
+        x, y = pos
+        self.touch_layout[self.touch_action_names[self.touch_layout_index]] = [
+            round(max(0.04, min(0.96, x / max(1, width))), 4),
+            round(max(0.04, min(0.96, y / max(1, height))), 4),
+        ]
+        self.touch_layout_capture = False
+
     def _menu_click(self, pos: tuple[int, int], game: Game | None) -> Game | None:
         x, y = pos
-        if self.mode == "title":
+        if self.mode == "touch_layout":
+            self._set_touch_position(pos)
+        elif self.mode == "title":
             if 280 <= y < 355:
                 self.mode = "worlds"
             elif 355 <= y < 420:
@@ -616,6 +699,7 @@ class Presentation:
             marker = "▶" if self.option_index == len(self.option_names) else " "
             centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 38, font, accent)
             centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 454, small)
+            centred("K  ·  REMAP KEYBOARD & CALIBRATE TOUCH CONTROLS", 485, small, accent)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
             centred("ENTER / P  ·  RESUME", 250, font)
@@ -670,12 +754,7 @@ class Presentation:
     def draw_touch_controls(self, screen: pygame.Surface) -> None:
         width, height = screen.get_size()
         layer = pygame.Surface((width, height), pygame.SRCALPHA)
-        buttons = (
-            (74, height - 72, "◀"), (174, height - 72, "▶"),
-            (274, height - 72, "Q"),
-            (width - 305, height - 72, "▼"), (width - 205, height - 72, "▲"),
-            (width - 105, height - 72, "●"), (width - 155, height - 152, "E"),
-        )
+        buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), name.upper()[:1]) for name in self.touch_action_names)
         for x, y, label in buttons:
             pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), 37)
             pygame.draw.circle(layer, (255, 255, 255, 190), (x, y), 37, 2)
