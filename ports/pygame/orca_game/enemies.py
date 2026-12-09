@@ -560,8 +560,8 @@ class WalkerSystem:
                     enemy.chaseState = "patrol"
                     enemy.chaseCooldown = 3.0
         elif enemy_type == "undertowEel":
-            enemy.lungeCooldown -= dt
             if enemy.lungeState == "cruise":
+                enemy.lungeCooldown -= dt
                 enemy.x += enemy.direction * enemy.speed * 0.55 * dt
                 hover()
                 player = self._nearest_player(players, enemy)
