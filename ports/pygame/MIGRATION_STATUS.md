@@ -66,7 +66,8 @@
 - [ ] Full character palette variants, profile customization and character-specific victory effects.
 - [x] Initial local two-player keyboard co-op is integrated; special mechanics and parity gaps remain documented.
 - [x] Initial score/progression persistence: completed campaign levels, best scores/completion counts, profile/options, seven Echo clears and Convergence completion are saved in a versioned JSON document. The finale unlock now survives desktop restarts.
-- [x] Validated desktop profile/progression save/load with atomic writes, strict schema validation, rejection of unknown versions and migration of the initial unversioned Pygame save shape.\n- [x] Initial mid-level resume snapshots: active campaign/Echo stage, player and co-op partner state, core counters, checkpoint, collectibles, projectiles and JSON-safe puzzle fields restore from an atomic sidecar file. Enemy/boss AI and non-JSON runtime objects restart; browser local-storage persistence and manual import/export remain outstanding.
+- [x] Validated desktop profile/progression save/load with atomic writes, strict schema validation, rejection of unknown versions and migration of the initial unversioned Pygame save shape.
+- [x] Initial mid-level resume snapshots: active campaign/Echo stage, player and co-op partner state, core counters, checkpoint, collectibles, projectiles and JSON-safe puzzle fields restore from an atomic sidecar file. Enemy/boss AI and non-JSON runtime objects restart; browser local-storage persistence and manual import/export remain outstanding.
 - [ ] Full menus, character selection screen, world atlas, profile, recovery/victory screens, touch controls and accessibility.
 - [ ] Synthesized music, adaptive motifs and complete sound-effect system.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
