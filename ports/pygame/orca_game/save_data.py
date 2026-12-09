@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 3
+SAVE_VERSION = 4
 BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v3"
 LEGACY_BROWSER_PROGRESS_KEYS = ("orca-adventure:pygame:progress:v2",)
 DEFAULT_OPTIONS = {
@@ -26,12 +26,16 @@ DEFAULT_OPTIONS = {
     "sound_enabled": True,
 }
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
+PROFILE_TITLES = {"Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion"}
+PALETTE_IDS = {"ocean", "twilight", "abyss", "sunrise"}
 
 
 def default_save() -> dict[str, Any]:
     return {
         "version": SAVE_VERSION,
         "profile_name": "Ocean Explorer",
+        "profile_title": "Ocean Explorer",
+        "palette": "ocean",
         "character": "orca",
         "difficulty": "easy",
         "options": dict(DEFAULT_OPTIONS),
@@ -51,6 +55,10 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
     name = data.get("profile_name")
     if not isinstance(name, str) or not name.strip() or len(name) > 24:
         errors.append("profile_name must contain 1–24 characters.")
+    if data.get("profile_title") not in PROFILE_TITLES:
+        errors.append("profile_title is not supported.")
+    if data.get("palette") not in PALETTE_IDS:
+        errors.append("palette is not supported.")
     if data.get("character") not in CHARACTERS:
         errors.append("character is not supported.")
     if data.get("difficulty") not in {"easy", "hard"}:
@@ -192,10 +200,10 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
-            "profile_name", "character", "difficulty", "completed_levels",
+            "profile_name", "profile_title", "palette", "character", "difficulty", "completed_levels",
             "echo_cleared", "convergence_complete", "records",
         ):
             if key in data:
@@ -205,6 +213,8 @@ def migrate_save(data: Any) -> dict[str, Any]:
     elif "version" not in data:
         migrated = default_save()
         migrated["profile_name"] = data.get("profile_name", migrated["profile_name"])
+        migrated["profile_title"] = data.get("profile_title", migrated["profile_title"])
+        migrated["palette"] = data.get("palette", migrated["palette"])
         migrated["character"] = data.get("character", migrated["character"])
         migrated["difficulty"] = data.get("difficulty", migrated["difficulty"])
         migrated["completed_levels"] = data.get("completed_levels", [])
