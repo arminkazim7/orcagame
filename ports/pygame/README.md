@@ -105,7 +105,7 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 ### Tide Trials
 
-Press **T** on the title screen to open three timed challenge routes: **Tidal Sprint** (Level 7, target 150 seconds), **Sonar Relay** (Level 14, target 180 seconds) and **Guardian Gauntlet** (Level 19, target 210 seconds). Complete the stage's puzzle, guardian encounter and exit route to record a finish. The victory screen reports whether the target was met; the selector keeps each route's personal best and completion count. Trials use the existing authored campaign stages with a timer challenge layered on top, rather than separate duplicate maps. Trial runs do not mark campaign stages complete and are not written as resumable campaign snapshots.
+Press **T** on the title screen to open three timed challenge routes: **Tidal Sprint** (Level 7, target 150 seconds), **Sonar Relay** (Level 14, target 180 seconds) and **Rune Relay** (Level 19, target 210 seconds). Complete the stage's puzzle, guardian encounter and exit route to record a finish. The victory screen reports whether the target was met; the selector keeps each route's personal best and completion count. Trials use the existing authored campaign stages with a timer challenge layered on top, rather than separate duplicate maps. Trial runs do not mark campaign stages complete and are not written as resumable campaign snapshots.
 
 ### Menus, profiles and accessibility
 
