@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 1
+SAVE_VERSION = 2
 DEFAULT_OPTIONS = {
     "high_contrast": False,
     "large_text": False,
@@ -35,6 +35,7 @@ def default_save() -> dict[str, Any]:
         "echo_cleared": [],
         "convergence_complete": False,
         "records": {},
+        "active_run": None,
     }
 
 
@@ -44,6 +45,14 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         return False, ["Save root must be a JSON object."]
     if data.get("version") != SAVE_VERSION:
         errors.append(f"Unsupported save version: {data.get('version')!r}.")
+    active = data.get("active_run")
+    if active is not None:
+        if (not isinstance(active, dict) or set(active) != {"kind", "stage"}
+                or active.get("kind") not in {"campaign", "echo"}
+                or type(active.get("stage")) is not int
+                or (active.get("kind") == "campaign" and not 1 <= active["stage"] <= 21)
+                or (active.get("kind") == "echo" and not 1 <= active["stage"] <= 8)):
+            errors.append("active_run must be null or a valid campaign/Echo stage descriptor.")
     name = data.get("profile_name")
     if not isinstance(name, str) or not name.strip() or len(name) > 24:
         errors.append("profile_name must contain 1–24 characters.")
@@ -88,12 +97,12 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
 
 
 def migrate_save(data: Any) -> dict[str, Any]:
-    """Migrate the initial unversioned Pygame save shape; never mutate input."""
+    """Migrate unversioned and v1 progression saves to the current schema."""
     if not isinstance(data, dict):
         raise ValueError("Save root must be a JSON object.")
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif "version" not in data:
+    elif data.get("version") == 1 or "version" not in data:
         migrated = default_save()
         migrated["profile_name"] = data.get("profile_name", migrated["profile_name"])
         migrated["character"] = data.get("character", migrated["character"])
@@ -103,6 +112,8 @@ def migrate_save(data: Any) -> dict[str, Any]:
         migrated["convergence_complete"] = data.get("convergence_complete", False)
         migrated["options"].update(data.get("options", {}) if isinstance(data.get("options"), dict) else {})
         migrated["records"] = data.get("records", {})
+        # v1 stored progression only, so there is no interrupted run to restore.
+        migrated["active_run"] = data.get("active_run") if data.get("version") == 1 else None
     else:
         raise ValueError(f"Unsupported save version: {data.get('version')!r}.")
     valid, errors = validate_save(migrated)
