@@ -165,7 +165,8 @@ class Presentation:
             elif getattr(game, "trial_id", None):
                 key = game.trial_id
                 record = self.trial_records.setdefault(key, {"best_time_ms": 3600000, "completions": 0})
-                record["best_time_ms"] = min(record["best_time_ms"], max(1, round(game.elapsed_seconds * 1000)))
+                elapsed_ms = min(3_600_000, max(1, round(game.elapsed_seconds * 1000)))
+                record["best_time_ms"] = min(record["best_time_ms"], elapsed_ms)
                 record["completions"] += 1
             elif not game.is_bonus:
                 level = game.world.number
