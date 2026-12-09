@@ -17,6 +17,7 @@ from .level_seven import ECHO_SURFACES
 from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 from .level_nine import LEVEL_NINE_ECHO_SURFACES
 from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES, FJORD_GRAVITY_FIELD, SHADE_MEMORY_PLATE
+from .visuals import PALETTES
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -33,7 +34,7 @@ class Renderer:
         self.character_sprites = CharacterSpriteSheets()
         self.enemy_sprites = EnemySpriteSheets()
         self.boss_sprites = BossSpriteSheets()
-        self._background_key: tuple[str, str] | None = None
+        self._background_key: tuple[str, ...] | None = None
         self.background: pygame.Surface | None = None
         self._glow_cache: dict[tuple[int, tuple[int, int, int], int], pygame.Surface] = {}
         rng = random.Random(21)
@@ -55,9 +56,12 @@ class Renderer:
         return surface
 
     def draw(self, screen: pygame.Surface, game: Game) -> None:
-        if self._background_key != game.world.background:
-            self.background = self._make_background(game.world.background)
-            self._background_key = game.world.background
+        palette_id = getattr(game, "accessibility", {}).get("palette", "ocean")
+        palette = PALETTES.get(palette_id, PALETTES["ocean"])
+        background_key = (palette_id, *game.world.background)
+        if self._background_key != background_key:
+            self.background = self._make_background(tuple(palette["background"]))
+            self._background_key = background_key
         assert self.background is not None
         screen.blit(self.background, (0, 0))
         self._draw_bioluminescence(screen, game)
@@ -186,8 +190,9 @@ class Renderer:
 
     def _draw_platforms(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
-        terrain = _hex_colour(dict(game.world.theme)["terrain"])
-        trim = _hex_colour(dict(game.world.theme)["trim"])
+        palette = PALETTES.get(getattr(game, "accessibility", {}).get("palette", "ocean"), PALETTES["ocean"])
+        terrain = _hex_colour(palette["terrain"])
+        trim = _hex_colour(palette["trim"])
         for platform in game.active_platforms:
             x, y = camera.world_to_screen(platform.x, platform.y)
             if x + platform.width < 0 or x > self.width:
