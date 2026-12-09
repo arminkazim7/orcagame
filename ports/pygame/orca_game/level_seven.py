@@ -61,6 +61,7 @@ class LevelSevenPuzzle:
         self.playback_elapsed = 0.0
         self.playback_index = 0
         self.playback_wave: dict[str, object] | None = None
+        self.playback_waves: list[dict[str, object]] = []
         self.playback_echoes: list[dict[str, object]] = []
         self.echo_traces: list[dict[str, object]] = []
         self.audio_events: list[tuple[str, float]] = []
@@ -84,7 +85,7 @@ class LevelSevenPuzzle:
 
     @property
     def playback_active(self) -> bool:
-        return bool(self.playback) or self.playback_wave is not None
+        return bool(self.playback) or bool(self.playback_waves)
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = 0.0
@@ -102,6 +103,10 @@ class LevelSevenPuzzle:
         self.playback_echoes = [
             {**trace, "remaining": float(trace["remaining"]) - dt}
             for trace in self.playback_echoes if float(trace["remaining"]) > dt
+        ]
+        self.playback_waves = [
+            {**wave, "remaining": float(wave["remaining"]) - dt}
+            for wave in self.playback_waves if float(wave["remaining"]) > dt
         ]
         if self.playback_wave is not None:
             self.playback_wave = {
@@ -131,6 +136,7 @@ class LevelSevenPuzzle:
                 "player_index": int(pulse["player_index"]), "remaining": 1.25,
                 "duration": 1.25,
             }
+            self.playback_waves.append(dict(self.playback_wave))
             self.audio_events.append(("pulse", 1.0))
             for echo in pulse["echoes"]:
                 trace = {**echo, "remaining": 1.8}
@@ -253,6 +259,7 @@ class LevelSevenPuzzle:
             if self.playback:
                 self.playback.clear()
                 self.playback_wave = None
+                self.playback_waves.clear()
                 self.playback_echoes.clear()
                 self.last_hint = "Acoustic memory playback cancelled. Recordings are preserved."
                 return self.last_hint
@@ -260,9 +267,10 @@ class LevelSevenPuzzle:
                 self.last_hint = "Record at least two sonar pulses inside the marked chamber before replaying."
                 return self.last_hint
             self.playback = [dict(pulse) for pulse in self.recordings]
-            self.playback_elapsed = 0.0
+            self.playback_elapsed = self.replay_interval
             self.playback_index = 0
             self.playback_wave = None
+            self.playback_waves.clear()
             self.playback_echoes.clear()
             self.last_hint = f"Replaying {len(self.playback)} recorded sonar pulses."
             return self.last_hint
