@@ -63,6 +63,30 @@ BOSS_DEFEAT_DURATION = 1.4
 HARD_HEALTH_MULTIPLIER = 2
 
 
+@dataclass(slots=True, eq=False)
+class BossEvent:
+    """Boss event with the affected diver and authored damage amount."""
+
+    kind: str
+    boss: Boss
+    player: Player | None = None
+    damage: int = 0
+
+    def __iter__(self):
+        # Preserve the historical (kind, boss) event interface.
+        yield self.kind
+        yield self.boss
+
+    def __eq__(self, other):
+        if isinstance(other, tuple):
+            return (self.kind, self.boss) == other
+        if isinstance(other, BossEvent):
+            return (self.kind, self.boss, self.player, self.damage) == (
+                other.kind, other.boss, other.player, other.damage
+            )
+        return NotImplemented
+
+
 @dataclass(slots=True)
 class BossProjectile:
     x: float
@@ -206,10 +230,27 @@ class BossSystem:
             return True
         return False
 
+    @staticmethod
+    def _players(value: Player | Iterable[Player]) -> tuple[Player, ...]:
+        players = (value,) if isinstance(value, Player) else tuple(value)
+        if not players or any(not isinstance(player, Player) for player in players):
+            raise TypeError("BossSystem.update requires one or more Player instances")
+        return players
+
+    @staticmethod
+    def _nearest_player(players: tuple[Player, ...], boss: Boss) -> Player:
+        return min(
+            players,
+            key=lambda player: math.hypot(
+                player.center_x - boss.center_x,
+                player.center_y - boss.center_y,
+            ),
+        )
+
     def update(
         self,
         delta_time: float,
-        player: Player,
+        player: Player | Iterable[Player],
         player_projectiles: Iterable[Projectile] = (),
         *,
         world_width: float = 4_800,
@@ -222,8 +263,9 @@ class BossSystem:
         if boss is None:
             return []
 
+        players = self._players(player)
         dt = min(max(float(delta_time), 0.0), 1 / 30)
-        events: list[tuple[str, Boss]] = []
+        events: list[BossEvent] = []
         boss.animation_time += dt
         boss.hit_flash = max(0.0, boss.hit_flash - dt)
 
@@ -233,12 +275,12 @@ class BossSystem:
             boss.x += math.sin(boss.defeat_timer * 40) * 2
             if boss.defeat_timer <= 0 and not boss.defeat_event_sent:
                 boss.defeat_event_sent = True
-                events.append(("defeated", boss))
-            self._update_projectiles(dt, player, world_width, world_height, events)
+                events.append(BossEvent("defeated", boss))
+            self._update_projectiles(dt, players, world_width, world_height, events)
             return events
 
         self._move_boss(boss, dt)
-        self._run_pattern(boss, dt, player, spawn_minion)
+        self._run_pattern(boss, dt, self._nearest_player(players, boss), spawn_minion)
 
         for projectile in player_projectiles:
             if not projectile.alive:
@@ -252,22 +294,22 @@ class BossSystem:
                 # Source PuzzleSystem shields the guardian until a sonar pulse exposes its core.
                 if boss_vulnerable and not boss.defeated:
                     defeating = self.damage(max(1, int(getattr(projectile, "damage", 1))))
-                    events.append(("damaged", boss))
+                    events.append(BossEvent("damaged", boss))
                     if defeating:
-                        events.append(("defeating", boss))
+                        events.append(BossEvent("defeating", boss))
 
-        self._update_projectiles(dt, player, world_width, world_height, events)
+        self._update_projectiles(dt, players, world_width, world_height, events)
         return events
 
     def _move_boss(self, boss: Boss, dt: float) -> None:
         arena_x, _, arena_width, _ = boss.arena
         if boss.dash_state is None:
+            # The JavaScript reference reverses at the arena edges without
+            # snapping the boss back onto the boundary.
             boss.x += boss.definition.walk_speed * boss.direction * dt
             if boss.x <= arena_x + 8:
-                boss.x = arena_x + 8
                 boss.direction = 1
             if boss.x + boss.w >= arena_x + arena_width - 8:
-                boss.x = arena_x + arena_width - boss.w - 8
                 boss.direction = -1
             return
 
@@ -362,13 +404,13 @@ class BossSystem:
             if boss.dash_state is None:
                 self._fire(
                     boss, cx, cy,
-                    _unit_sign(px - cx) * definition.projectile_speed,
+                    (0 if px == cx else _unit_sign(px - cx)) * definition.projectile_speed,
                     0,
                     ttl=5,
                 )
                 boss.dash_state = {"phase": "telegraph", "timer": 0.5}
             elif boss.dash_state.get("phase") == "telegraph":
-                boss.vx = _unit_sign(px - cx) * 420
+                boss.vx = _unit_sign(px - cx or 1) * 420
                 boss.dash_state = {"phase": "dashing", "timer": 0.7}
                 self._fire(
                     boss,
@@ -432,10 +474,10 @@ class BossSystem:
     def _update_projectiles(
         self,
         dt: float,
-        player: Player,
+        players: tuple[Player, ...],
         world_width: float,
         world_height: float,
-        events: list[tuple[str, Boss]],
+        events: list[BossEvent],
     ) -> None:
         boss = self.boss
         if boss is None:
@@ -453,21 +495,22 @@ class BossSystem:
                 projectile.ttl <= 0
                 or projectile.x < -50
                 or projectile.x > world_width + 50
-                or projectile.y < -100
                 or projectile.y > world_height + 50
             ):
                 projectile.alive = False
                 continue
 
-            if player.invulnerability_seconds > 0:
-                continue
-            if _overlaps(
-                player.x, player.y, player.width, player.height,
-                projectile.x - projectile.radius, projectile.y - projectile.radius,
-                projectile.radius * 2, projectile.radius * 2,
-            ):
-                projectile.alive = False
-                events.append(("projectile", boss))
+            for player in players:
+                if player.invulnerability_seconds > 0:
+                    continue
+                if _overlaps(
+                    player.x, player.y, player.width, player.height,
+                    projectile.x - projectile.radius, projectile.y - projectile.radius,
+                    projectile.radius * 2, projectile.radius * 2,
+                ):
+                    projectile.alive = False
+                    events.append(BossEvent("projectile", boss, player, projectile.damage))
+                    break
 
         self.projectiles = [item for item in self.projectiles if item.alive]
 
