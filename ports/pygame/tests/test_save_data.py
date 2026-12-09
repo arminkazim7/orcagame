@@ -262,6 +262,8 @@ def test_browser_progress_v2_key_migrates_to_v3_storage_key():
 def test_v3_profile_migrates_with_customization_defaults_and_empty_trial_records():
     old = default_save()
     old["version"] = 3
+    for field in ("profile_palette", "profile_title", "trail_style", "victory_effect", "trial_records"):
+        old.pop(field)
     migrated = migrate_save(old)
     assert migrated["version"] == SAVE_VERSION
     assert migrated["profile_palette"] == "classic"
@@ -287,3 +289,21 @@ def test_custom_profile_and_tide_trial_records_are_validated():
     valid, errors = validate_save(data)
     assert not valid
     assert any("trial_records" in error for error in errors)
+
+
+def test_browser_progress_v3_key_migrates_to_v4_storage_key():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY
+
+    storage = FakeLocalStorage()
+    old = default_save()
+    old["version"] = 3
+    for field in ("profile_palette", "profile_title", "trail_style", "victory_effect", "trial_records"):
+        old.pop(field)
+    storage.items["orca-adventure:pygame:progress:v3"] = json.dumps(old)
+
+    loaded = SaveDataStore(browser_storage=storage).load()
+
+    assert loaded["version"] == SAVE_VERSION
+    assert loaded["profile_palette"] == "classic"
+    assert loaded["trial_records"] == {}
+    assert BROWSER_PROGRESS_KEY in storage.items
