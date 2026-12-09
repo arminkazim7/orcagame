@@ -294,7 +294,6 @@ class SaveDataStore:
         self._last_written: str | None = None
         self._blocked = False
 
-    @staticmethod
     def _local_storage(self):
         if self._storage is not None:
             return self._storage
