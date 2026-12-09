@@ -112,7 +112,7 @@ def test_light_propagation_facade_keeps_reflection_and_occlusion_in_shared_trace
 
     assert blocked["segments"][0]["hit_type"] == "obstacle"
     assert blocked["receivers"][0]["active"] is False
-    open_path = system.update({})
+    open_path = system.configure(system.network, ())
     assert open_path["receivers"][0]["active"] is True
 
 
