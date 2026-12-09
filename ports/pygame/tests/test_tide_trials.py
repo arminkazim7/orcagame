@@ -8,6 +8,8 @@ from orca_game.tide_trials import (
     generate_tide_trial,
     generate_tide_trial_from_share_code,
     TideTrialPuzzle,
+    solve_tide_trial,
+    validate_tide_trial,
 )
 
 
@@ -79,3 +81,34 @@ def test_hard_trial_requires_core_cradles_and_switch():
     for name in ("west-cradle", "east-cradle", "echo-switch", "echo-gate"):
         puzzle.interact(diver_at(by_id[name].x, by_id[name].y))
     assert puzzle.completed
+
+
+@pytest.mark.parametrize(
+    ("tier", "expected"),
+    [
+        ("easy", ["current-switch", "tide-lantern"]),
+        ("medium", ["low-resonator", "high-resonator", "tide-gate"]),
+        ("hard", ["echo-core", "echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"]),
+    ],
+)
+def test_generated_daily_trials_have_validated_solve_sequences(tier, expected):
+    trial = generate_tide_trial(tier, trial_date="2026-12-09")
+    assert validate_tide_trial(trial) == (True, "")
+    assert solve_tide_trial(trial) == expected
+
+
+def test_trial_validator_rejects_missing_devices_bad_geometry_and_wrong_sequence():
+    trial = generate_tide_trial("medium", trial_date="2026-12-09")
+
+    missing = {**trial, "devices": trial["devices"][:-1]}
+    assert validate_tide_trial(missing)[0] is False
+
+    malformed = {**trial, "devices": [dict(item) for item in trial["devices"]]}
+    malformed["devices"][0]["x"] = 1.5
+    assert validate_tide_trial(malformed)[0] is False
+
+    wrong_order = {**trial, "sequence": ["high-resonator", "low-resonator"]}
+    assert validate_tide_trial(wrong_order)[0] is False
+
+    with pytest.raises(ValueError, match="Invalid Tide Trial"):
+        solve_tide_trial(wrong_order)
