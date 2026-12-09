@@ -22,20 +22,20 @@
 - [x] All seven source-authored campaign guardian definitions and per-boss attack configurations, Easy/Hard health, phase-two cadence/volley scaling, fire-lob, ice-spread, dash-charge, radial-summon and teleport-barrage patterns, seeded minion/radial RNG, bounded patrol/dash/teleport, puzzle-gated vulnerability and defeat timing. Boss AI targets the nearest active diver; authored boss-projectile damage and invulnerability checks apply independently to either diver.
 - [x] Cross-system parity regressions also cover the shooter muzzle/fixed facing and RNG sequence; bubble-mine fixed facing; source spawn heights; and Kelp Guardian radial jitter/minion-side selection. Seven campaign guardian parity remains pending as tracked below.
 - [x] Level 1 — The Living Reef: four authored reef walkers, six-device coral sequence, gate seal, current fields, optional seedshot shelf, seedshots, pickups, power-ups, one-hit protection, hazards, lives, checkpoint recovery and puzzle-gated exit.
-- [x] Level 2 — Anemone Gardens: four authored reef flyers, ordered anemone puzzle, pearl-shell two-stop route, linked pressure plate, lantern unlock and current field.
+- [x] Level 2 — Anemone Gardens: four authored reef flyers, ordered anemone puzzle, continuously swimmer-pushed pearl shell with bounded movement and a physically latched pressure plate, lantern unlock and current field.
 - [x] Level 3 — Heart of the Reef: four-heart sequence, sonar reveal of the hidden echo shell, current field and puzzle-gated Coral Warden arena.
 - [x] Level 3 Coral Warden encounter: source dimensions/health, patrol, fire-lob, health/phase display, damage, defeat animation and exit lock until the defeat animation finishes.
 - [x] Coral Warden weak-point rule: after all four hearts are restored, sonar exposes the core for 2,200 ms; shots are consumed but do not damage the boss while its core is shielded.
-- [x] Level 4 — Forgotten Entrance: three statue-mirror beam paths, receivers, magnetic relic/cradle, optional sentinel shield/deflector and harmful statue-eye beam damage.
-- [x] Level 5 — Flooded Archives: reservoir and west-current sluices, three-state magnetic polarity, gated iron relic/cradle, east waterwheel sluice, two-step archive weight/pressure cradle and four authored current regions.
-- [x] Level 6 — Colossus Sanctuary: sanctuary weight/pressure plate, attractor and repeller coils, magnetic core moved through west/east cradles, observatory mirror/prism path, two pressure valves and two authored current regions.
+- [x] Level 4 — Forgotten Entrance: three statue-mirror beam paths, receivers, continuous magnetic relic movement and swimmer-pushed shield, cradle occupancy, optional sentinel deflector and harmful statue-eye beam damage.
+- [x] Level 5 — Flooded Archives: reservoir and west-current sluices, three-state magnetic polarity, continuous magnetic iron-relic movement, east waterwheel sluice, continuously swimmer-pushed archive weight/pressure cradle and four authored current regions.
+- [x] Level 6 — Colossus Sanctuary: sanctuary weight/pressure plate, attractor and repeller fields that continuously move the magnetic core through physically occupied west/east cradles, observatory mirror/prism path, two pressure valves and two authored current regions.
 - [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.
 - [x] Level 7 — Echo Caverns: authored Deep Sea Trench layout, three sonar-revealed beacons, resonant crystal relay, collectibles, checkpoint and exit gating.
 - [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse co-op recording with per-diver attribution, source-style stone/hollow returns, ordered replay at one pulse per update, dashed replay echoes, synthesized sonar/material-return audio, replay/cancel, two-origin solution and temporary optional-cache reveal/open flow. Recording remains locked through the final replay wave; live/replay traces are bounded to 256, one-shot audio cues do not repeat after restore, and a deeply validated resume payload preserves recordings, queued/in-flight playback timing/waves, traces and the cache-reveal countdown.
 - [x] Audio system: synthesized music tracks for all seven campaign realms, seven Echo stages, seven campaign guardians, seven Echo guardians and the Convergence finale; original synthesized SFX for combat, pickups, damage, checkpoints, calls, sonar, seedshots and guardian encounters; adaptive notes on puzzle-device state changes; Level 7 acoustic-return playback; independent persistent music/effects settings and pause/resume handling. Audio uses generated waveforms and requires no copied sound assets; optional equal-power stereo panning for sound effects from normalized pan values or source/listener world positions, with centered mono fallback. Regression coverage checks pan clamping, equal-power gains and event dispatch. Audio uses generated waveforms and requires no copied sound assets.
 - [x] Level 8 Vent Labyrinth: four authored device states, three conditional current corridors, sonar range/material returns, revealed echo-surface rendering, and F8 runtime selection.
 - [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge.
-- [x] Level 9 — Rift Below: three rift anchors, sonar-revealed hidden current anchor, resonant crystal relay, stone/hollow/absorbing echo returns, Abyss Emperor arena and 1,500 ms sonar weakness window.
+- [x] Level 9 — Rift Below: three rift anchors, sonar-revealed hidden current anchor, continuously swimmer-pushed resonant crystal relay with bounded movement, stone/hollow/absorbing echo returns, Abyss Emperor arena and 1,500 ms sonar weakness window.
 - [x] Level 10 — Tangled Forest: seedling bud, gated four-position kelp fan, ordered side-root switch, kelp sprite follow/wait/assist commands and heart-root gate, growing/entangling kelp fields, two hold-and-launch root anchors, conditional currents and dynamic fan-gate collision.
 - [x] Level 11 — Spore Gardens: ordered amber/teal/violet spore bells, four-position crosswind fan, moving glowfish school and optional garden lure response, spore sprite follow/wait/assist behavior, Mooncap Frond and central bloom, grouped current response and hold/release spore anchor.
 - [x] Level 12 — Kelp Cathedral: tide valve and deflector light path, ordered three-spore-pillar sequence, pushable seed stone and root cradle, kelp sprite assist task, two conditional currents, dual hold-and-launch anchors, Kelp Guardian arena and sonar weakness window.
@@ -61,7 +61,7 @@
 
 ## Known simplifications
 
-- Level 2 pearl shell, Level 4–6 magnetic/pushable objects, and the Level 9 resonant crystal advance between authored stops when the player interacts; continuous rigid-body/magnetic-field object physics is not yet implemented.
+- Campaign movable objects use bounded, purpose-built swimmer-push and magnetic-field simulation with authored bounds, continuous positions and stop/cradle detection. This is not a general-purpose rigid-body solver; Levels 14 and 16 use their separate floe and shallow-water rigid-body models.
 - Level 5 and Level 6 current zones apply the authored player flow after their corresponding sluice/valve is opened.
 - Level 6's authored static layout has no one-way platforms. Its badge has been placed on the broad solid colossus-court floor to preserve a reachable campaign badge.
 
@@ -72,7 +72,7 @@
 
 - [ ] Complete end-to-end playthroughs of Levels 1–21 and source-parity reviews across the campaign.
 - [ ] End-to-end playthrough and visual acceptance for all seven campaign guardian encounters.
-- [ ] Full continuous rigid-body physics for the remaining magnetic/pushable objects. Continuous bounded models now cover Echo 1–7 objects, the Level 5 iron relic, Level 14 floes and the Level 16 pressure core. Level 2 pearl shell, Level 4 relic, Level 5 weight, Level 6 core and Level 9 crystal still use authored-stop movement. These are purpose-built bounded models, not a general-purpose rigid-body solver.
+- [ ] Tune and validate movable-object mass, collision response and source-parity across all campaign levels; the bounded continuous movement models are implemented, but remain purpose-built rather than a general-purpose rigid-body solver.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
 
 
