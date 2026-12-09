@@ -95,7 +95,7 @@ def test_gameplay_audio_events_are_transient_and_dispatched():
 
         audio = AudioManager()
         played = []
-        audio.play_sound = played.append
+        audio.play_sound = lambda sound_id, *, pan=0.0: played.append(sound_id)
         audio.update(1 / 60, game)
         assert played == ["shoot"]
         assert game.audio_events == []
