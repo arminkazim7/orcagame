@@ -117,8 +117,45 @@ def test_level_twenty_one_game_runtime_selects_puzzle_and_frost_jotunn():
 
 
 
-def test_optional_solo_release_reveals_sanctum_cache():
+def test_sanctum_dawn_dusk_roles_require_both_assigned_divers():
+    puzzle = LevelTwentyOnePuzzle()
+    dawn_diver = at(3750, 330)
+    dusk_diver = at(4000, 330)
+
+    puzzle.update(1 / 60, dawn_diver, None)
+    assert puzzle.states["sanctum-dawn-role"] is True
+    assert puzzle.states["sanctum-dusk-role"] is False
+    assert not puzzle.duet_ready
+    assert "sanctum-duet-cache" not in puzzle.revealed
+
+    # A single diver cannot satisfy both player-indexed source roles.
+    puzzle.update(1 / 60, dawn_diver, dawn_diver)
+    assert not puzzle.duet_ready
+
+    puzzle.update(1 / 60, dawn_diver, dusk_diver)
+    assert puzzle.duet_ready
+    assert "sanctum-duet-cache" in puzzle.revealed
+    assert puzzle.states["sanctum-duet-cache"] is False
+
+    assert "opens" in puzzle.interact(at(4160, 245)).lower()
+    assert puzzle.states["sanctum-duet-cache"] is True
+
+
+def test_optional_solo_release_remains_a_fallback_to_duet_cache():
     puzzle = LevelTwentyOnePuzzle()
     puzzle.interact(at(3875, 245))
-    assert puzzle.states["sanctum-duet-cache"] is True
+    assert puzzle.solo_release_used
     assert "sanctum-duet-cache" in puzzle.revealed
+    assert puzzle.states["sanctum-duet-cache"] is False
+    puzzle.interact(at(4160, 245))
+    assert puzzle.states["sanctum-duet-cache"] is True
+
+
+def test_level_twenty_one_runtime_updates_duet_with_both_players():
+    game = Game(level_number=21, coop=True)
+    game.player.x, game.player.y = 3750 - 33, 330 - 21.5
+    game.partner.x, game.partner.y = 4000 - 33, 330 - 21.5
+    game.update(1 / 60)
+
+    assert game.puzzle.duet_ready
+    assert "sanctum-duet-cache" in game.puzzle.revealed
