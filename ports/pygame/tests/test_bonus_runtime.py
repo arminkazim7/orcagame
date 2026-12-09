@@ -130,7 +130,8 @@ def _interact_device(puzzle, player, device_id):
         stop = definition["stops"][target]
         position = puzzle.movable_objects.positions[device_id]
         direction_x = 1 if stop["x"] > position["x"] else -1
-        direction_y = 1 if stop["y"] > position["y"] else -1
+        direction_y = 1 if stop["y"] > position["y"] else -1 if stop["y"] < position["y"] else 0
+        direction_x = 1 if stop["x"] > position["x"] else -1 if stop["x"] < position["x"] else 0
         player.vx = direction_x * 180
         player.vy = direction_y * 150
         for _ in range(180):
