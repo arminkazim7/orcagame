@@ -10,6 +10,7 @@ import math
 
 from .models import Player
 from .puzzle import PuzzleDevice
+from .light_beams import trace_light_network
 
 
 LEVEL_NINETEEN_REQUIRED = (
@@ -57,6 +58,25 @@ FJORD_GRAVITY_FIELD = (2850.0, 330.0, 500.0, 150.0, 18.0)
 SHADE_MEMORY_PLATE = (1320.0, 355.0, 116.0, 48.0)
 SHADE_MEMORY_SWITCH = "shade-secret-switch"
 SHADE_MEMORY_CACHE = "shade-memory-cache"
+
+LEVEL_NINETEEN_LIGHT_NETWORK = {
+    "sources": [{
+        "id": "fjord-lantern", "x": 3650.0, "y": 205.0,
+        "direction": {"x": 600.0, "y": 125.0}, "maxDistance": 1300.0,
+    }],
+    "mirrors": [{
+        "deviceId": "fjord-gate", "x": 4250.0, "y": 330.0, "radius": 26.0,
+        "normals": [
+            {"x": 1.0, "y": 0.0},
+            {"x": -0.103, "y": 0.995},
+            {"x": 1.0, "y": 0.0},
+            {"x": 1.0, "y": 0.0},
+        ],
+    }],
+    "receivers": [{"id": "fjord-prism", "x": 4650.0, "y": 330.0, "radius": 28.0}],
+    "maxBounces": 2,
+    "maxSegments": 8,
+}
 
 
 class NornsShadeSystem:
@@ -208,6 +228,57 @@ class NornsShadeSystem:
         self.actor = None
         self._last_player = None
 
+    def resume_state(self) -> dict[str, object] | None:
+        """Return a portable trace only after a complete route was recorded."""
+        if not self.has_trace:
+            return None
+        return {"version": 1, "frames": [dict(frame) for frame in self.frames]}
+
+    @classmethod
+    def validate_resume_state(cls, value: object) -> bool:
+        if not isinstance(value, dict) or set(value) != {"version", "frames"}:
+            return False
+        if type(value.get("version")) is not int or value["version"] != 1:
+            return False
+        frames = value.get("frames")
+        if not isinstance(frames, list) or not 2 <= len(frames) <= SHADE_MAX_SAMPLES:
+            return False
+        previous_time = -1.0
+        interactions = 0
+        allowed = set(SHADE_ALLOWED_INTERACTIONS)
+        for frame in frames:
+            if not isinstance(frame, dict) or set(frame) != {
+                "t", "x", "y", "w", "h", "interactDeviceId"
+            }:
+                return False
+            timestamp = frame.get("t")
+            if (type(timestamp) not in (int, float) or not math.isfinite(timestamp)
+                    or timestamp <= previous_time or timestamp > SHADE_MAX_DURATION_SECONDS * 1000):
+                return False
+            for key, maximum in (("x", None), ("y", None), ("w", 160.0), ("h", 160.0)):
+                number = frame.get(key)
+                if (type(number) not in (int, float) or not math.isfinite(number)
+                        or (key in ("w", "h") and not 0 < number <= maximum)):
+                    return False
+            device_id = frame.get("interactDeviceId")
+            if device_id is not None:
+                if not isinstance(device_id, str) or device_id not in allowed:
+                    return False
+                interactions += 1
+            previous_time = float(timestamp)
+        return interactions <= SHADE_MAX_INTERACTIONS
+
+    def restore_resume_state(self, value: object) -> None:
+        if not self.validate_resume_state(value):
+            raise ValueError("Invalid Norn's Shade trace.")
+        self.clear()
+        self.frames = [dict(frame) for frame in value["frames"]]
+        self.mode = "ready"
+        self.recorded_ms = float(self.frames[-1]["t"])
+        self.interaction_count = sum(
+            frame["interactDeviceId"] is not None for frame in self.frames
+        )
+
 
 class LevelNineteenPuzzle:
     """Three ordered runes, optional Norn shade cache and the fjord light path."""
@@ -249,6 +320,7 @@ class LevelNineteenPuzzle:
         self.last_hint = ""
         self.last_interaction_id: str | None = None
         self.beam_segments: list[dict[str, object]] = []
+        self.light_obstacles: tuple[object, ...] | list[object] = ()
         self.update(0.0)
 
     @property
@@ -358,15 +430,24 @@ class LevelNineteenPuzzle:
         self.last_hint = "The recorded shade replays the Norn memory sigil."
         return True
 
-    def update_shade_occupancy(self, actor: dict[str, object] | None) -> None:
-        if actor is None:
-            self.states["shade-memory-plate"] = False
-            return
-        x, y = float(actor["x"]), float(actor["y"])
-        width, height = float(actor["width"]), float(actor["height"])
+    def update_shade_occupancy(
+        self,
+        actors: dict[str, object] | list[dict[str, object]] | tuple[dict[str, object], ...] | None,
+    ) -> None:
+        """The optional plate accepts either player's shade, never a live diver."""
+        if actors is None:
+            candidates = ()
+        elif isinstance(actors, dict):
+            candidates = (actors,)
+        else:
+            candidates = tuple(actor for actor in actors if isinstance(actor, dict))
         px, py, pw, ph = SHADE_MEMORY_PLATE
-        self.states["shade-memory-plate"] = (
-            x < px + pw and x + width > px and y < py + ph and y + height > py
+        self.states["shade-memory-plate"] = any(
+            float(actor["x"]) < px + pw
+            and float(actor["x"]) + float(actor["width"]) > px
+            and float(actor["y"]) < py + ph
+            and float(actor["y"]) + float(actor["height"]) > py
+            for actor in candidates
         )
 
     def sonar(self, player: Player) -> tuple[str, ...]:
@@ -437,20 +518,12 @@ class LevelNineteenPuzzle:
         self._refresh_light_network()
 
     def _refresh_light_network(self) -> None:
-        self.states["fjord-prism"] = False
-        self.beam_segments = []
-        sx, sy = 3650.0, 205.0
-        mx, my = 4250.0, 330.0
-        if int(self.states["fjord-gate"]) == 1:
-            self.states["fjord-prism"] = True
-            self.beam_segments = [
-                {"source": "fjord-lantern", "from": (sx, sy), "to": (mx, my),
-                 "colour": "#e8f4ff", "width": 5.0, "harmful": False},
-                {"source": "fjord-gate", "from": (mx, my), "to": (4650.0, 330.0),
-                 "colour": "#a8ddff", "width": 5.0, "harmful": False},
-            ]
-        else:
-            self.beam_segments = [{
-                "source": "fjord-lantern", "from": (sx, sy), "to": (mx, my),
-                "colour": "#e8f4ff", "width": 5.0, "harmful": False,
-            }]
+        """Trace the lantern through the live mirror and platform geometry."""
+        result = trace_light_network(
+            LEVEL_NINETEEN_LIGHT_NETWORK, self.states, self.light_obstacles
+        )
+        self.beam_segments = result["segments"]
+        self.states["fjord-prism"] = any(
+            receiver["id"] == "fjord-prism" and receiver["active"]
+            for receiver in result["receivers"]
+        )
