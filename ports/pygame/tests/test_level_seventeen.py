@@ -167,3 +167,20 @@ def test_game_runtime_passes_both_divers_to_hadal_special_mechanics():
     assert game.partner.vx > 0
     assert game.puzzle.partner_thermal_exposure["smoker-hot-plume"] > 0
     assert game.puzzle.thermal_exposure["smoker-hot-plume"] == 0
+
+
+
+def test_player_two_thermal_warning_is_independent_from_player_one():
+    puzzle = LevelSeventeenPuzzle()
+    puzzle.states["smoker-burst-valve"] = True
+    player_one = Player(x=100, y=100)
+    player_two = Player(x=3000, y=300)
+    partner_warning_seen = False
+
+    for _ in range(230):
+        puzzle.update(0.05, player_one, player_two)
+        partner_warning_seen = partner_warning_seen or bool(puzzle.partner_thermal_warning)
+
+    assert partner_warning_seen
+    assert puzzle.partner_thermal_exposure["smoker-cooling-current"] >= 11.0
+    assert puzzle.thermal_exposure["smoker-cooling-current"] == 0.0
