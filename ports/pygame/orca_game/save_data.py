@@ -48,6 +48,7 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
     active = data.get("active_run")
     if active is not None:
         if (not isinstance(active, dict) or set(active) != {"kind", "stage"}
+                or not isinstance(active.get("kind"), str)
                 or active.get("kind") not in {"campaign", "echo"}
                 or type(active.get("stage")) is not int
                 or (active.get("kind") == "campaign" and not 1 <= active["stage"] <= 21)
