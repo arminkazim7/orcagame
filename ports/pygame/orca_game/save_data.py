@@ -125,12 +125,16 @@ class SaveDataStore:
     """Atomic JSON persistence with a small API suitable for desktop and tests."""
 
     def __init__(self, path: str | Path | None = None) -> None:
+        import sys
+        self.enabled = sys.platform != "emscripten"
         self.path = Path(path) if path is not None else default_save_path()
         self.last_error: str | None = None
         self._last_written: str | None = None
         self._blocked = False
 
     def load(self) -> dict[str, Any]:
+        if not self.enabled:
+            return default_save()
         if not self.path.exists():
             return default_save()
         try:
@@ -171,13 +175,18 @@ class SaveDataStore:
         self._blocked = False
 
     def save_if_changed(self, data: dict[str, Any]) -> bool:
-        if self._blocked:
+        if not self.enabled or self._blocked:
             return False
         migrated = migrate_save(data)
         canonical = self._canonical(migrated)
         if canonical == self._last_written:
             return False
-        self.save(migrated)
+        try:
+            self.save(migrated)
+        except OSError as error:
+            self.last_error = str(error)
+            self._blocked = True
+            return False
         return True
 
     @staticmethod
