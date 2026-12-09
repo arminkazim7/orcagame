@@ -131,7 +131,8 @@ def trace_light_network(
         return {"segments": [], "receivers": []}
 
     mirrors: list[dict[str, Any]] = []
-    for definition in network.get("mirrors", ()):
+    raw_mirrors = network.get("mirrors", ())
+    for definition in raw_mirrors if isinstance(raw_mirrors, (list, tuple)) else ():
         device_id = _value(definition, "deviceId", "")
         x_value, y_value = _value(definition, "x"), _value(definition, "y")
         radius_value = _value(definition, "radius", 26.0)
@@ -228,7 +229,8 @@ def trace_light_network(
                         or (abs(distance - nearest[0]) <= _EPSILON and kind == "prism")):
                     nearest = (distance, kind, item)
 
-            for obstacle in obstacles if isinstance(obstacles, (list, tuple)) else ():
+            raw_obstacles = obstacles if isinstance(obstacles, (list, tuple)) else ()
+            for obstacle in raw_obstacles:
                 if _value(obstacle, "blocksLight", _value(obstacle, "blocks_light", True)) is False:
                     continue
                 consider(_ray_rectangle(origin, direction, obstacle), "obstacle", obstacle)
