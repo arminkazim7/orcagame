@@ -24,6 +24,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Level 16 (Hadal Depths) | Rotating pressure core coupled to a bounded shallow-water surface, pressure bursts, basin-wall contact and co-op diver interaction |
 | Level 17 (Hadal Depths) | Smoker receiver, basalt baffles, SURGE/QUIET cycle, thermal exposure |
 | Level 18 (Hadal Depths) | Pressure Throne layout, pressure-depth exposure, Hadal Sovereign |
+| Level 19 (Nordic Realms) | Ordered Rune Fjords route, occlusion-aware ray-traced gate/prism, independent Norn's Shade co-op traces and validated resume saves |
 | Level 20 (Nordic Realms) | World Tree roots, hidden runes, polarity anchors, mirror/prism route |
 | Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; optional player-indexed Dawn/Dusk cache with solo fallback |
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
@@ -45,19 +46,18 @@ Regular enemies select the nearest active co-op diver. Stomp, contact and projec
 |---|---|---|
 | 1 | Movable-object physics | Partial: the shared `movable_objects` module (swimmer push, attract/repel fields, solid blocking, stop snapping) drives the Level 5 iron relic only. Level 4 relic, Level 5 weight, Level 6 core, Level 2 pearl shell, Level 9 crystal and Echo objects still advance between authored stops |
 | 2 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
-| 3 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
-| 4 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
-| 5 | Level 7 acoustic memory | Implemented: four-pulse co-op buffer, ordered one-per-update replay, live/replayed traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown |
-| 6 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
-| 7 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
-| 8 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
-| 9 | Local co-op | Partial: shared lives/puzzles and regular-enemy targeting/hits for either diver; Player 2 touch input, full boss targeting and special-mechanic parity missing; no online multiplayer |
-| 10 | Save portability | Implemented: JavaScript SaveManager v1–v3 profile/progression import, Pygame v1/v2/unversioned progress migration, browser localStorage v2-key upgrade, Ctrl+I/Ctrl+E JSON transfer, and campaign enemy/guardian AI, projectiles and RNG resume. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
-| 11 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
-| 12 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
-| 13 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
-| 14 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
-| 15 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
+| 3 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
+| 4 | Level 7 acoustic memory | Implemented: four-pulse co-op buffer, ordered one-per-update replay, live/replayed traces, optional cache reveal/open flow, and validated mid-level snapshots for recordings, playback timing/waves, traces and reveal countdown |
+| 5 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
+| 6 | 15 regular enemies | Source parity implemented: all 15 authored definitions, section-scaled spawn counts, patrol/hover and species attacks, projectile patterns, difficulty damage, co-op target selection, and call/pressure knockback; regression-covered |
+| 7 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
+| 8 | Local co-op | Partial: shared lives/puzzles and regular-enemy targeting/hits for either diver; Player 2 touch input, full boss targeting and special-mechanic parity missing; no online multiplayer |
+| 9 | Save portability | Implemented: JavaScript SaveManager v1–v3 profile/progression import, Pygame v1/v2/unversioned progress migration, browser localStorage v2-key upgrade, Ctrl+I/Ctrl+E JSON transfer, and campaign enemy/guardian AI, projectiles and RNG resume. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
+| 10 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
+| 11 | Audio | Implemented: synthesized seven-realm and seven-Echo themes, seven campaign-boss and seven Echo-guardian themes plus Convergence, gameplay SFX, sonar/Level 7 acoustic cues, adaptive puzzle-state motifs and independent persisted music/effects toggles. No external audio files; spatial stereo mixing is not implemented. |
+| 12 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
+| 13 | Accessibility and input | Missing: screen-reader narration, full input remapping, touch-layout calibration |
+| 14 | Acceptance | Pending: end-to-end playthroughs of Levels 1–21, parity review, full pytest run, desktop and Pygbag runs |
 
 The Python port remains a separate implementation; the JavaScript browser game is still the reference and has not been replaced. A pytest suite is present under `tests/`, but the current full suite, desktop playthroughs and Pygbag/browser runtime have not been recorded as passing. Treat those acceptance gates as pending until results are documented.
 
@@ -224,9 +224,9 @@ Use sonar near the start to reveal the hidden smoker receiver. Align the western
 
 ### Level 19 — Rune Fjords
 
-Restore the shore rune first, then the tide rune. Use sonar to reveal the sky rune after the tide rune is active. Align the fjord gate to orientation 1 so its reflected lantern beam reaches the fjord prism. The tide rune opens the central current; the optional gravity anchor can attract (one E press) or repel (two E presses) the swimmer while the tide route is active. Sonar also reveals four optional material returns: sharp stone, faceted crystal, muffled soft material and damped basalt.
+Restore the shore rune first, then the tide rune. Use sonar to reveal the sky rune after the tide rune is active. Align the fjord gate to orientation 1 so its reflected lantern beam reaches the fjord prism. The lantern is now traced through the live mirror and solid platform geometry: the receiver activates only when the reflected ray reaches it, and an intervening solid platform blocks the path. The tide rune opens the central current; the optional gravity anchor can attract (one E press) or repel (two E presses) the swimmer while the tide route is active. Sonar also reveals four optional material returns: sharp stone, faceted crystal, muffled soft material and damped basalt.
 
-The optional Norn's Shade cache is separate from the required rune route. It is a solo mechanic: when local co-op is enabled, recording and replay are disabled. After restoring the shore rune, use **Q** near the hidden Norn memory sigil to reveal it. Press **R** to start recording, swim to the sigil and interact with it during the trace, then swim to the memory plate and press **R** again to stop. Press **T** to replay. The shade replays the recorded sigil interaction and remains on the plate; while it holds the plate, the live player can cross the cache gate, activate the switch and open the hidden cache. Shade recordings are transient in this Pygame port and are not included in progress or resume saves.
+The optional Norn's Shade cache is separate from the required rune route. Each diver owns an independent recording and replay actor. Player 1 uses **R** to start/stop recording and **T** to replay; Player 2 uses **Keypad 1** to start/stop and **Keypad 2** to replay. After restoring the shore rune, use **Q** near the hidden Norn memory sigil to reveal it, interact with the sigil while recording, then swim to the memory plate before stopping the trace. Each playback replays its own recorded sigil interaction and remains at its final position. Either shade can hold the shade-only plate while a live diver crosses the cache gate, activates the switch and opens the optional cache. Traces are bounded to eight seconds, 160 samples and 24 recorded interactions; both player slots' traces are included in validated resume snapshots and automatically replay after restoration.
 
 ### Level 20 — Roots of Yggdrasil
 
