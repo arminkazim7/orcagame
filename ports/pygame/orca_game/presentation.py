@@ -488,18 +488,22 @@ class Presentation:
     def _touch_key(self, pos: tuple[int, int]) -> str | None:
         x, y = pos
         width, height = pygame.display.get_window_size()
+        radius = min(37, max(20, round(min(width, height) * 0.06)))
         buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), self.control_bindings["player1"][name]) for name in self.touch_action_names)
         for bx, by, key in buttons:
-            if (x - bx) ** 2 + (y - by) ** 2 <= 42 ** 2:
+            if (x - bx) ** 2 + (y - by) ** 2 <= (radius + 5) ** 2:
                 return key
         return None
 
     def _set_touch_position(self, pos: tuple[int, int]) -> None:
         width, height = pygame.display.get_window_size()
+        radius = min(37, max(20, round(min(width, height) * 0.06)))
         x, y = pos
+        margin_x = min(0.45, (radius + 5) / max(1, width))
+        margin_y = min(0.45, (radius + 5) / max(1, height))
         self.touch_layout[self.touch_action_names[self.touch_layout_index]] = [
-            round(max(0.04, min(0.96, x / max(1, width))), 4),
-            round(max(0.04, min(0.96, y / max(1, height))), 4),
+            round(max(margin_x, min(1 - margin_x, x / max(1, width))), 4),
+            round(max(margin_y, min(1 - margin_y, y / max(1, height))), 4),
         ]
         self.touch_layout_capture = False
 
@@ -755,7 +759,8 @@ class Presentation:
                 x = round(self.touch_layout[name][0] * width)
                 y = round(self.touch_layout[name][1] * height)
                 selected = name == self.touch_action_names[self.touch_layout_index]
-                pygame.draw.circle(screen, accent if selected else primary, (x, y), 30, width=3)
+                radius = min(37, max(20, round(min(width, height) * 0.06)))
+                pygame.draw.circle(screen, accent if selected else primary, (x, y), radius, width=3)
                 marker = small.render(name.upper(), True, accent if selected else primary)
                 screen.blit(marker, (x - marker.get_width() // 2, y + 34))
             centred("ESC  ·  BACK TO KEYBOARD CONTROLS", height - 38, small)
@@ -815,9 +820,10 @@ class Presentation:
         layer = pygame.Surface((width, height), pygame.SRCALPHA)
         labels = {"left": "◀", "right": "▶", "down": "▼", "up": "▲", "shoot": "SH", "interact": "IN", "sonar": "SO"}
         buttons = tuple((round(self.touch_layout[name][0] * width), round(self.touch_layout[name][1] * height), labels[name]) for name in self.touch_action_names)
+        radius = min(37, max(20, round(min(width, height) * 0.06)))
         for x, y, label in buttons:
-            pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), 37)
-            pygame.draw.circle(layer, (255, 255, 255, 190), (x, y), 37, 2)
-            image = pygame.font.Font(None, 30).render(label, True, (255, 255, 255))
+            pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), radius)
+            pygame.draw.circle(layer, (255, 255, 255, 190), (x, y), radius, 2)
+            image = pygame.font.Font(None, max(18, round(radius * 0.78))).render(label, True, (255, 255, 255))
             layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
         screen.blit(layer, (0, 0))
