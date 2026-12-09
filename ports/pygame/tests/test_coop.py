@@ -1,4 +1,5 @@
 import pygame
+import pytest
 
 from orca_game.camera import Camera
 from orca_game.controls import InputState
@@ -109,3 +110,48 @@ def test_partner_interacts_with_shared_puzzle_as_partner_actor():
     game._try_interact(partner, game.partner_input, False)
     assert ("interact", partner) in calls
     assert game.status_message == "Partner interaction received."
+
+
+@pytest.mark.parametrize("level_number,anchor_attr", [
+    (10, "LEVEL_TEN_ANCHORS"),
+    (11, "GARDEN_ANCHORS"),
+    (12, "CATHEDRAL_ANCHORS"),
+])
+def test_player_two_owns_and_releases_each_kelpscape_root_anchor(level_number, anchor_attr):
+    from orca_game import level_ten, level_eleven, level_twelve
+    module = {10: level_ten, 11: level_eleven, 12: level_twelve}[level_number]
+    anchor = getattr(module, anchor_attr)[0]
+    game = Game(level_number=level_number, coop=True)
+    partner = game.partner
+    assert partner is not None
+    partner.x, partner.y = anchor.x - partner.width / 2, anchor.y - partner.height / 2
+    original_player_position = (game.player.x, game.player.y)
+
+    assert game.puzzle.update_anchor(partner, True)
+    assert game.puzzle.anchor_owner is partner
+    assert not game.puzzle.update_anchor(game.player, True)
+    assert (game.player.x, game.player.y) == original_player_position
+    assert game.puzzle.update_anchor(partner, False)
+    assert game.puzzle.anchor_owner is None
+    assert partner.kelp_anchor_id is None
+    assert partner.kelp_anchor_launch_impulse
+
+
+@pytest.mark.parametrize("level_number", [10, 11, 12])
+def test_player_two_can_command_and_own_the_following_companion(level_number):
+    game = Game(level_number=level_number, coop=True)
+    partner = game.partner
+    assert partner is not None
+    puzzle = game.puzzle
+    puzzle.companion_x, puzzle.companion_y = 900.0, 300.0
+    partner.x, partner.y = 900.0 - partner.width / 2, 300.0 - partner.height / 2
+    game.player.x, game.player.y = 100.0, 100.0
+
+    # Cycle follow -> wait -> assist -> follow while Player 2 is beside the sprite.
+    for _ in range(3):
+        puzzle.interact(partner)
+    assert puzzle.companion_owner is partner
+    assert puzzle.companion_mode == "follow"
+    before_x = puzzle.companion_x
+    puzzle.update_companion(0.1, game.player)
+    assert puzzle.companion_x > before_x
