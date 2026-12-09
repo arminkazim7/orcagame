@@ -1708,7 +1708,7 @@ class Renderer:
             }.get(getattr(game, "player_palette", "classic"), (255, 205, 126))
             # Deterministic, time-based celebratory motes; no random state or assets.
             for index in range(36):
-                phase = (game.elapsed_seconds * (0.55 + (index % 5) * 0.08) + index * 0.618) % 1.0
+                phase = (pygame.time.get_ticks() / 1000.0 * (0.55 + (index % 5) * 0.08) + index * 0.618) % 1.0
                 x = round(self.width * (0.08 + ((index * 37) % 84) / 100))
                 y = round(self.height * (0.15 + phase * 0.72))
                 radius = 2 + index % 4
@@ -1716,7 +1716,7 @@ class Renderer:
                 mote = pygame.Surface((radius * 4, radius * 4), pygame.SRCALPHA)
                 pygame.draw.circle(mote, (*palette_rgb, alpha), (radius * 2, radius * 2), radius)
                 screen.blit(mote, (x - radius * 2, y - radius * 2))
-            pulse = 42 + round(12 * math.sin(game.elapsed_seconds * 3.2))
+            pulse = 42 + round(12 * math.sin(pygame.time.get_ticks() / 1000.0 * 3.2))
             pygame.draw.circle(screen, palette_rgb, (self.width // 2, self.height // 2 - 8), pulse, width=2)
         title = self.font.render(
             (f"ECHO {game.bonus_stage} — {game.world.world_name.upper()} COMPLETE" if game.is_bonus else f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE"),
