@@ -6,15 +6,13 @@ This guide is the working contract for extending Orca Adventure's Pygame CE impl
 
 Use these terms consistently:
 
-- **World**: a major themed campaign region. The confirmed campaign structure has **8 worlds**.
+- **World**: a major themed campaign region. The campaign structure is **seven regular worlds plus World 8 — Bonus stages**. The seven regular worlds are the records in `src/game-config.js`; World 8 is the separately registered Echo bonus campaign and its Convergence finale, not an eighth regular-world record.
 - **Level**: one playable course inside a world. Each world contains multiple levels.
 - **Campaign level number**: the stable one-based number used to identify a playable level across source data, Python code, tests, shortcuts and saves.
 
-Do not use “stage” as a synonym for a world or level. Do not infer the number of worlds from the number of implemented Python levels. A level number is not a world number.
+Do not use “stage” as a synonym for a regular campaign level. Keep the two catalogue layers distinct: Worlds 1–7 contain the 21 regular levels; World 8 — Bonus stages contains the seven Echo encounters and The Convergence finale. A level number is not a world number.
 
-The Python runtime currently plays levels 1–10: Coral Coast levels 1–3, Sunken Ruins levels 4–6, Deep Sea Trench levels 7–9 and Kelp Forest level 10. Level 10 includes the source-defined Tangled Forest device sequence, kelp sprite companion task, growing kelp fields, root anchors and conditional currents. Complete end-to-end acceptance and source-parity review before proceeding to Level 11.
-
-**Campaign catalogue reconciliation:** the current JavaScript `src/game-config.js` lists seven named world records and 21 regular campaign levels, while the confirmed product structure is eight worlds. Treat eight worlds as the product requirement. Before implementing world-atlas navigation, world unlock progression or final-world navigation, reconcile the missing eighth world with canonical design/source material. Do not invent its name, level range, guardian or unlock rule. Keep the discrepancy visible until resolved.
+The JavaScript source defines seven regular world records, each owning three of the 21 regular campaign levels. The player-facing campaign guide groups the seven Echo encounters and The Convergence finale as **World 8 — Bonus stages**. This is the intended eight-world presentation: seven regular worlds plus one bonus-world grouping, not a missing eighth regular-world record. Keep `GAME_CONFIG.worlds` limited to the seven regular realms; do not add a fabricated eighth realm, level range or regular guardian.
 
 ## 2. Repository map
 
@@ -35,7 +33,7 @@ Read the JavaScript implementation before translating a mechanic. Comments and c
 - `game.py`: active game state, update order, player/enemy/projectile interaction and level completion.
 - `world.py`: campaign-level data records and Python-authored layouts.
 - `models.py`, `physics.py`, `camera.py`, `controls.py`: data models, movement/collision, camera and normalized input.
-- `puzzle.py`, `level_five.py`, `level_six.py`, `level_seven.py`, `level_eight.py`, `level_nine.py`, `level_ten.py`: puzzle/runtime logic for campaign levels 1–10.
+- `puzzle.py` and the level-specific runtime modules: shared puzzle primitives and level-specific logic for campaign levels 1–21.
 - `enemies.py`, `bosses.py`: regular enemy and campaign guardian behavior.
 - `sprite_manifest.py`, `sprites.py`, `enemy_sprites.py`, `boss_sprites.py`: animation metadata and SVG sprite loading.
 - `renderer.py`: drawing and HUD.
@@ -136,6 +134,6 @@ Acceptance has separate gates: **automated tests**, **desktop visual/play test**
 
 ## 9. Current baseline and next work
 
-At the time of this update, Python supports playable levels 1–10: Coral Coast 1–3, Sunken Ruins 4–6, Deep Sea Trench 7–9 and Kelp Forest 10. Level 10 includes the Tangled Forest device sequence, companion task, growing kelp fields, root anchors and conditional currents. Levels 11–21 are not available in the Python runtime. The port includes player movement, core combat, 15 regular enemy implementations, two guardian encounters, original character/enemy/guardian art and level-specific puzzle slices. Advanced environmental systems, progression/persistence, menus, local co-op and full source-parity tuning remain incomplete.
+At the time of this update, Python has playable regular campaign levels 1–21 across Worlds 1–7, plus seven Echo bonus encounters and the Convergence finale grouped as World 8 — Bonus stages. The port includes player movement, core combat, 15 regular enemy implementations, seven campaign guardian definitions, original character/enemy/guardian art, level-specific puzzle logic, menus, audio, local co-op slices and progress/resume persistence. End-to-end acceptance remains pending; consult `MIGRATION_STATUS.md` and `README.md` for current implemented, partial and missing behavior.
 
-The next implementation unit should be the next unported level in campaign order, with its source data, puzzle rules and tests. Do not prioritize world-atlas or unlock UI until the campaign catalogue and eight-world metadata are reconciled.
+The next work should address the documented parity gaps and acceptance checks, not create another regular world. Keep the seven-record regular-world catalogue in sync with `src/game-config.js` and treat the Echo bonus campaign as World 8.
