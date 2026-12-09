@@ -1618,6 +1618,7 @@ class Renderer:
             screen_y=y,
             animation_time=game.elapsed_seconds,
             shooting=game.input.is_down("shoot"),
+            palette=getattr(game, "player_palette", "classic"),
         ):
             warning = self.small_font.render(
                 f"{game.player.character_type.upper()} ORIGINAL SPRITES FAILED TO LOAD",
@@ -1660,6 +1661,9 @@ class Renderer:
             subtitle_text += f"   ·   P2 {game.partner.character_type.title()}"
         if profile:
             subtitle_text += f"   ·   {profile}"
+        profile_title = getattr(game, "profile_title", "")
+        if profile_title:
+            subtitle_text += f"  ·  {profile_title}"
         subtitle = small.render(subtitle_text, True, secondary)
         solved, total = game.puzzle.progress
         status_text = (
@@ -1695,6 +1699,23 @@ class Renderer:
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
         overlay.fill((2, 20, 34, 185))
         screen.blit(overlay, (0, 0))
+        if not getattr(game, "accessibility", {}).get("reduced_motion", False):
+            palette_rgb = {
+                "classic": (255, 205, 126), "reef": (119, 255, 207),
+                "abyss": (135, 174, 255), "aurora": (255, 159, 231),
+            }.get(getattr(game, "player_palette", "classic"), (255, 205, 126))
+            # Deterministic, time-based celebratory motes; no random state or assets.
+            for index in range(36):
+                phase = (game.elapsed_seconds * (0.55 + (index % 5) * 0.08) + index * 0.618) % 1.0
+                x = round(self.width * (0.08 + ((index * 37) % 84) / 100))
+                y = round(self.height * (0.15 + phase * 0.72))
+                radius = 2 + index % 4
+                alpha = round(220 * (1.0 - phase))
+                mote = pygame.Surface((radius * 4, radius * 4), pygame.SRCALPHA)
+                pygame.draw.circle(mote, (*palette_rgb, alpha), (radius * 2, radius * 2), radius)
+                screen.blit(mote, (x - radius * 2, y - radius * 2))
+            pulse = 42 + round(12 * math.sin(game.elapsed_seconds * 3.2))
+            pygame.draw.circle(screen, palette_rgb, (self.width // 2, self.height // 2 - 8), pulse, width=2)
         title = self.font.render(
             (f"ECHO {game.bonus_stage} — {game.world.world_name.upper()} COMPLETE" if game.is_bonus else f"{game.world.world_name.upper()} — DIVE {(game.world.number - 1) % 3 + 1} COMPLETE"),
             True,
