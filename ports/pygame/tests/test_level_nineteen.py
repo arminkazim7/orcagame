@@ -9,8 +9,8 @@ from orca_game.level_nineteen import (
     LevelNineteenPuzzle,
     NornsShadeSystem,
 )
-from orca_game.models import Player
-from orca_game.resume_data import snapshot_game
+from orca_game.models import Platform, Player
+from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 from orca_game.world import create_campaign_level
 
 
@@ -173,42 +173,133 @@ def test_optional_norn_cache_requires_shade_occupancy_and_live_switch():
     assert puzzle.completed is False, "the memory route is optional and never gates campaign completion"
 
 
-def test_fjord_beam_uses_the_two_authored_segments_only_when_gate_is_aligned():
+def test_fjord_beam_reflects_into_receiver_only_at_target_orientation():
     puzzle = LevelNineteenPuzzle()
 
     assert puzzle.states["fjord-prism"] is False
-    assert len(puzzle.beam_segments) == 1
+    assert len(puzzle.beam_segments) == 2  # source reaches the unaligned mirror, then reflects away
+    assert puzzle.beam_segments[0]["source"] == "fjord-lantern"
     assert puzzle.beam_segments[0]["from"] == (3650.0, 205.0)
-    assert puzzle.beam_segments[0]["to"] == (4250.0, 330.0)
-    assert puzzle.beam_segments[0]["harmful"] is False
+    assert puzzle.beam_segments[0]["hit_type"] == "mirror"
+    assert all(not beam["harmful"] for beam in puzzle.beam_segments)
 
     puzzle.states["fjord-gate"] = 1
     puzzle.update(0.0)
     assert puzzle.states["fjord-prism"] is True
-    assert [(beam["from"], beam["to"]) for beam in puzzle.beam_segments] == [
-        ((3650.0, 205.0), (4250.0, 330.0)),
-        ((4250.0, 330.0), (4650.0, 330.0)),
-    ]
+    assert puzzle.beam_segments[0]["hit_type"] == "mirror"
+    assert puzzle.beam_segments[1]["hit_type"] == "receiver"
+    assert puzzle.beam_segments[1]["hit_id"] == "fjord-prism"
+    assert puzzle.beam_segments[1]["to"][0] > 4600
 
 
-def test_norns_shade_is_solo_only_and_never_enters_resume_snapshot():
-    solo = Game(level_number=19)
+def test_fjord_ray_is_occluded_by_live_solid_platform_geometry():
+    puzzle = LevelNineteenPuzzle()
+    puzzle.states["fjord-gate"] = 1
+    puzzle.light_obstacles = [Platform(4350.0, 300.0, 24.0, 60.0, False, "beam-blocker")]
+    puzzle.update(0.0)
+
+    assert puzzle.states["fjord-prism"] is False
+    assert puzzle.beam_segments[1]["hit_type"] == "obstacle"
+    assert puzzle.beam_segments[1]["hit_id"] == "beam-blocker"
+
+
+def test_norns_shade_traces_are_independent_for_both_coop_slots():
+    game = Game(level_number=19, coop=True)
     try:
-        assert solo.toggle_shade_recording()
-        snapshot = snapshot_game(solo)
-        assert "shade" not in snapshot
-        assert "shade_frames" not in snapshot
-    finally:
-        solo.stop()
+        assert game.partner is not None
+        assert game.toggle_shade_recording(0)
+        assert game.toggle_shade_recording(1)
+        assert game.shades[0].is_recording
+        assert game.shades[1].is_recording
 
-    coop = Game(level_number=19, coop=True)
-    try:
-        assert coop.toggle_shade_recording() is False
-        assert coop.play_shade() is False
-        assert coop.shade.mode == "idle"
-        assert "solo mechanic" in coop.status_message.lower()
+        game.player.x, game.player.y = 1087.0, 223.0
+        game.partner.x, game.partner.y = 1087.0, 223.0
+        game.shades[0].record_interaction("shade-memory-sigil")
+        game.shades[0].record(0.05, game.player)
+        game.shades[1].record(0.05, game.partner)
+
+        assert game.toggle_shade_recording(0)
+        assert game.toggle_shade_recording(1)
+        assert game.shades[0].has_trace and game.shades[1].has_trace
+        assert any(frame["interactDeviceId"] == "shade-memory-sigil" for frame in game.shades[0].frames)
+        assert all(frame["interactDeviceId"] is None for frame in game.shades[1].frames)
+
+        # Each diver owns and starts only their own replay.
+        assert game.play_shade(1)
+        assert game.shades[1].is_playing
+        assert game.shades[0].mode == "ready"
     finally:
-        coop.stop()
+        game.stop()
+
+
+def test_both_norn_shades_can_hold_the_optional_memory_plate():
+    puzzle = LevelNineteenPuzzle()
+    first = {"x": 1287.0, "y": 355.0, "width": 66.0, "height": 43.0}
+    second = {"x": 2000.0, "y": 200.0, "width": 66.0, "height": 43.0}
+
+    puzzle.update_shade_occupancy([first, second])
+    assert puzzle.states["shade-memory-plate"] is True
+    puzzle.update_shade_occupancy([second])
+    assert puzzle.states["shade-memory-plate"] is False
+    puzzle.update_shade_occupancy(None)
+    assert puzzle.states["shade-memory-plate"] is False
+
+
+def test_norns_shade_traces_round_trip_and_resume_as_independent_playbacks():
+    source = Game(level_number=19, coop=True)
+    try:
+        assert source.partner is not None
+        assert source.shades[0].start_recording(source.player)
+        assert source.shades[1].start_recording(source.partner)
+        for _ in range(4):
+            source.shades[0].record(0.05, source.player)
+            source.shades[1].record(0.05, source.partner)
+        source.shades[0].record_interaction("shade-memory-sigil")
+        source.shades[0].record(0.05, source.player)
+        source.shades[1].record(0.05, source.partner)
+        assert source.shades[0].stop_recording()
+        assert source.shades[1].stop_recording()
+
+        snapshot = snapshot_game(source)
+        valid, reason = validate_resume(snapshot)
+        assert valid, reason
+        assert len(snapshot["shade_traces"]) == 2
+        assert snapshot["shade_traces"][0] is not None
+        assert snapshot["shade_traces"][1] is not None
+
+        target = Game(level_number=19, coop=True)
+        try:
+            restore_game(target, snapshot)
+            assert target.shades[0].is_playing
+            assert target.shades[1].is_playing
+            assert target.shades[0].frames == source.shades[0].frames
+            assert target.shades[1].frames == source.shades[1].frames
+            target.update(0.05)
+            assert target.shades[0].actor is not None
+            assert target.shades[1].actor is not None
+        finally:
+            target.stop()
+
+        malformed = dict(snapshot)
+        malformed["shade_traces"] = list(snapshot["shade_traces"])
+        malformed["shade_traces"][1] = {
+            "version": 1,
+            "frames": [{
+                "t": 0.0, "x": 0.0, "y": 0.0, "w": 66.0, "h": 43.0,
+                "interactDeviceId": "unapproved-device",
+            }, {
+                "t": 50.0, "x": 1.0, "y": 0.0, "w": 66.0, "h": 43.0,
+                "interactDeviceId": None,
+            }],
+        }
+        assert not validate_resume(malformed)[0]
+
+        solo_snapshot = dict(snapshot)
+        solo_snapshot["coop"] = False
+        solo_snapshot["partner"] = None
+        assert not validate_resume(solo_snapshot)[0], "solo snapshots cannot include a second-player trace"
+    finally:
+        source.stop()
 
 
 def test_level_nineteen_runtime_selects_runes_shade_and_optional_gate():
