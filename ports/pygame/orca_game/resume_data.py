@@ -155,14 +155,22 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         # Validate against a fresh system for the exact saved stage/difficulty;
         # constructors are deterministic and validation does not touch the live game.
         from .world import create_campaign_level
+        campaign_level = create_campaign_level(level)
         walker_probe = WalkerSystem.__new__(WalkerSystem)
-        walker_probe.level = create_campaign_level(level)
+        walker_probe.level = campaign_level
         walker_probe.difficulty = data["difficulty"]
         boss_probe = BossSystem()
         if not walker_probe.validate_resume_state(encounters["walkers"]):
             return False, "Invalid regular-enemy resume state."
         if not boss_probe.validate_resume_state(encounters["bosses"]):
             return False, "Invalid guardian resume state."
+        saved_boss = encounters["bosses"]["boss"]
+        if saved_boss is not None and (
+            saved_boss["id"] != campaign_level.boss_id or not encounters["boss_started"]
+        ):
+            return False, "Guardian resume state does not match the saved campaign level."
+        if encounters["boss_started"] and campaign_level.boss_id is None:
+            return False, "A guardian cannot be active on a level without one."
     if (not isinstance(data.get("badges"), list) or any(type(v) is not int or not 1 <= v <= 21 for v in data["badges"])
             or not isinstance(data.get("collected_ids"), list) or any(not isinstance(v, str) or len(v) > 128 for v in data["collected_ids"])):
         return False, "Invalid collectible or badge state."
