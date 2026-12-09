@@ -21,7 +21,7 @@ def push_crystal_to_relay(puzzle: LevelNinePuzzle, frames: int = 180) -> None:
         pusher.y = y - pusher.height / 2
         pusher.vx, pusher.vy = 180.0, 150.0
         puzzle.update(1 / 60, (pusher,))
-        if puzzle.states["current-anchor"]:
+        if puzzle.states["current-anchor"] and puzzle.states["rift-resonant-crystal"] == 1:
             return
     assert puzzle.states["current-anchor"], "crystal did not reach the relay plate"
 
