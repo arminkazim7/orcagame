@@ -16,12 +16,17 @@ def _interact_at(puzzle: LevelSixPuzzle, device_id: str) -> str:
 
 
 def _complete_sanctuary(puzzle: LevelSixPuzzle) -> None:
+    far = Player(x=10, y=10)
     _interact_at(puzzle, "weight-gallery")
     _interact_at(puzzle, "colossus-attractor")
-    _interact_at(puzzle, "colossus-magnetic-core")
+    for _ in range(900):
+        puzzle.update(1 / 60, far)
+    assert puzzle.states["colossus-core-cradle-west"]
     _interact_at(puzzle, "colossus-repeller")
     _interact_at(puzzle, "colossus-repeller")
-    _interact_at(puzzle, "colossus-magnetic-core")
+    for _ in range(900):
+        puzzle.update(1 / 60, far)
+    assert puzzle.states["colossus-core-cradle-east"]
     _interact_at(puzzle, "observatory-mirror")
     _interact_at(puzzle, "observatory-mirror")
     _interact_at(puzzle, "engine-valve-a")
@@ -69,12 +74,11 @@ def test_magnetic_core_requires_the_attractor_then_repeller():
 
     _interact_at(puzzle, "colossus-attractor")
     _interact_at(puzzle, "colossus-magnetic-core")
-    assert puzzle.states["colossus-magnetic-core"] == 1
-    assert puzzle.states["colossus-core-cradle-west"] is True
-
-    _interact_at(puzzle, "colossus-magnetic-core")
-    assert puzzle.states["colossus-magnetic-core"] == 1
-    assert "eastern coil" in puzzle.last_hint
+    assert puzzle.states["colossus-magnetic-core"] == 0
+    assert "swim into" in puzzle.last_hint.lower()
+    _complete_sanctuary(puzzle)
+    assert puzzle.states["colossus-magnetic-core"] == 2
+    assert puzzle.states["colossus-core-cradle-west"] is False
 
 
 def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():
