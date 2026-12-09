@@ -248,6 +248,7 @@ class Game:
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
                 self._set_message(self.puzzle.last_hint)
         elif self.world.number == 21:
+            previous_optional_hint = self.puzzle.last_hint
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
                 self._set_message(self.puzzle.last_hint)
