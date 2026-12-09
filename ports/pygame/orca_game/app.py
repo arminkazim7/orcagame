@@ -81,9 +81,13 @@ async def main() -> None:
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
                 if event.key in LEVEL_KEYS:
                     game = presentation.begin(level=LEVEL_KEYS[event.key])
+                    resume_snapshot = None
+                    presentation.resume_available = False
                     continue
                 if event.key in ECHO_KEYS:
                     game = presentation.begin(bonus=ECHO_KEYS[event.key])
+                    resume_snapshot = None
+                    presentation.resume_available = False
                     continue
                 if event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
                     game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
