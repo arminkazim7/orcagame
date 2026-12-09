@@ -80,3 +80,113 @@ def test_save_write_is_atomic_and_creates_parent_directory(tmp_path):
     store.save(default_save())
     assert path.is_file()
     assert list(path.parent.glob("*.tmp")) == []
+
+
+
+def javascript_save(version=3):
+    return {
+        "version": version,
+        "savedAt": "2026-12-09T08:00:00.000Z",
+        "player": {
+            "name": "JavaScript Explorer",
+            "colour": "#168AAD",
+            "characterType": "fox",
+            "badges": [1, 4],
+            "journalSpecies": [],
+        },
+        "difficulty": "hard",
+        "settings": {"soundRadarEnabled": False, "sonarCaptionsEnabled": False},
+        "progression": {
+            "totalLevels": 21,
+            "bonusStages": 7,
+            "currentLevel": 5,
+            "unlockedLevels": [1, 2, 3, 4, 5],
+            "completedLevels": {
+                "1": {"easy": True, "hard": True},
+                "3": {"easy": True, "hard": False},
+                "5": {"easy": False, "hard": False},
+            },
+            "records": {
+                "easy": {
+                    "1": {"completions": 2, "bestScore": 1200, "bestTime": 75},
+                    "3": {"completions": 1, "bestScore": 800, "bestTime": 90},
+                },
+                "hard": {
+                    "1": {"completions": 1, "bestScore": 1700, "bestTime": 80},
+                },
+            },
+            "goldLevels": [],
+            "unlockedBosses": ["coral-warden"],
+            "defeatedBosses": [],
+            "orcalordUnlocked": False,
+            "bonusCampaignUnlocked": False,
+            "completedBonusLevels": [1, 3, 7],
+            "finalStageCompleted": False,
+        },
+        "score": 900,
+        "lives": 2,
+        "deathCount": 4,
+        "levelStart": {"x": 80, "y": 300},
+        "activePowerUp": None,
+        "powerUpProtectionHits": 0,
+        "checkpoint": None,
+        "nextBonusLifeThreshold": 10000,
+        "awardedBonusLifeThresholds": [],
+        "gameplayState": {"world": {"level": 5, "encounter": {}}},
+    }
+
+
+def test_javascript_save_manager_versions_one_to_three_migrate_progress():
+    for version in (1, 2, 3):
+        migrated = migrate_save(javascript_save(version))
+
+        assert migrated["version"] == SAVE_VERSION
+        assert migrated["profile_name"] == "JavaScript Explorer"
+        assert migrated["character"] == "fox"
+        assert migrated["difficulty"] == "hard"
+        assert migrated["completed_levels"] == [1, 3]
+        assert migrated["echo_cleared"] == [1, 3, 7]
+        assert migrated["convergence_complete"] is False
+        assert migrated["records"] == {
+            "1": {"best_score": 1700, "completions": 3},
+            "3": {"best_score": 800, "completions": 1},
+        }
+        assert migrated["options"]["sonar_hints"] is False
+
+
+def test_javascript_save_is_migrated_when_loaded_from_desktop_store(tmp_path):
+    path = tmp_path / "javascript-export.json"
+    path.write_text(json.dumps(javascript_save()), encoding="utf-8")
+    store = SaveDataStore(path)
+
+    loaded = store.load()
+
+    assert loaded["profile_name"] == "JavaScript Explorer"
+    assert loaded["completed_levels"] == [1, 3]
+    assert store.last_error is None
+
+
+class FakeLocalStorage:
+    def __init__(self):
+        self.items = {}
+
+    def getItem(self, key):
+        return self.items.get(key)
+
+    def setItem(self, key, value):
+        self.items[key] = value
+
+    def removeItem(self, key):
+        self.items.pop(key, None)
+
+
+def test_progress_store_uses_injected_browser_local_storage():
+    storage = FakeLocalStorage()
+    store = SaveDataStore(browser_storage=storage)
+    data = default_save()
+    data["profile_name"] = "Browser Explorer"
+    data["completed_levels"] = [1, 2]
+
+    assert store.load() == default_save()
+    assert store.save_if_changed(data)
+    assert SaveDataStore(browser_storage=storage).load() == data
