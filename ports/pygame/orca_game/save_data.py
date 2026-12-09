@@ -14,8 +14,11 @@ from pathlib import Path
 from typing import Any
 
 SAVE_VERSION = 4
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v3"
-LEGACY_BROWSER_PROGRESS_KEYS = ("orca-adventure:pygame:progress:v2",)
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v4"
+LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v3",
+    "orca-adventure:pygame:progress:v2",
+)
 DEFAULT_OPTIONS = {
     "high_contrast": False,
     "large_text": False,
@@ -62,7 +65,7 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
     if data.get("palette") not in PALETTE_IDS:
         errors.append("palette is not supported.")
     if not isinstance(data.get("tide_records"), dict) or any(
-        not isinstance(key, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}:(easy|medium|hard)", key)
+        not isinstance(key, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}:(easy|medium|hard)", key)
         or not isinstance(value, dict)
         or type(value.get("best_time_ms")) is not int or value["best_time_ms"] < 1
         or type(value.get("clears")) is not int or value["clears"] < 1
