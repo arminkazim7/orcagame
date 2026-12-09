@@ -64,7 +64,8 @@ def test_level_two_whistle_resonance_crystal_requires_blue_anemone_and_range():
     assert not puzzle.states["garden-resonator"]
 
     puzzle.states["blue-anemone"] = True
-    puzzle.update(0.6, player)
+    for _ in range(6):  # update() clamps each step to 0.1 s
+        puzzle.update(0.1, player)
     puzzle.emit_call(player, "whistle", 0)
     assert puzzle.states["garden-resonator"]
 
@@ -76,9 +77,11 @@ def test_level_two_glowfish_school_can_latch_creature_plate_and_reveal_cache():
     puzzle.school_x, puzzle.school_y = 3650, 420
     puzzle.school_follow_seconds = 1.0
 
-    puzzle.update(0.25, game.player)
+    for _ in range(4):  # update() clamps each step to 0.1 s; the plate needs 0.5 s
+        puzzle.update(0.1, game.player)
     assert not puzzle.states["garden-ecosystem-plate"]
-    puzzle.update(0.25, game.player)
+    for _ in range(2):
+        puzzle.update(0.1, game.player)
     assert puzzle.states["garden-ecosystem-plate"]
     assert not puzzle.states["garden-ecosystem-cache"]
 
@@ -151,7 +154,8 @@ def test_level_two_duet_rejects_two_calls_from_the_same_player():
     puzzle = game.puzzle
 
     assert puzzle.emit_call(game.player, "whistle", 0)
-    puzzle.update(0.6, game.player, game.partner)
+    for _ in range(6):  # update() clamps each step to 0.1 s
+        puzzle.update(0.1, game.player, game.partner)
     assert puzzle.emit_call(game.player, "pulse", 0)
     puzzle.update(1 / 60, game.player, game.partner)
 

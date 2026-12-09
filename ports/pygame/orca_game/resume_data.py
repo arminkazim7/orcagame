@@ -237,7 +237,7 @@ class ResumeDataStore:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             fd, temporary = tempfile.mkstemp(prefix=self.path.name + ".", suffix=".tmp", dir=self.path.parent)
             try:
-                with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
                     stream.write(serialized)
                     stream.flush()
                     os.fsync(stream.fileno())
