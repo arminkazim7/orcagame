@@ -32,7 +32,7 @@ class Presentation:
     """Small state machine for all front-end and between-stage screens."""
 
     def __init__(self) -> None:
-        self.mode = "title"
+        self.mode = "atlas"
         self.world_index = 0
         self.stage_index = 0
         self.selected_level = 1
