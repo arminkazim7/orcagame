@@ -181,22 +181,25 @@ def validate_tide_trial_layout(config, layout):
                 errors.append("Unlinked devices overlap")
     start = layout["start"]
     exit_data = layout["exit"]
-    start_box = (start.get("x", math.nan), start.get("y", math.nan) - 12, 56, 54)
-    exit_box = (exit_data.get("x", math.nan), exit_data.get("y", math.nan), exit_data.get("w", 36), exit_data.get("h", 52))
-    if (not all(math.isfinite(v) for v in start_box + exit_box)
-            or start_box[0] < 0 or start_box[1] < 0 or start_box[0] + start_box[2] > 960 or start_box[1] + start_box[3] > 840
-            or exit_box[2] <= 0 or exit_box[3] <= 0 or exit_box[0] < 0 or exit_box[1] < 0
-            or exit_box[0] + exit_box[2] > 960 or exit_box[1] + exit_box[3] > 840):
+    start_values = (start.get("x"), start.get("y"))
+    exit_values = (exit_data.get("x"), exit_data.get("y"), exit_data.get("w", 36), exit_data.get("h", 52))
+    if (not all(type(value) in (int, float) and math.isfinite(value) for value in start_values + exit_values)
+            or exit_values[2] <= 0 or exit_values[3] <= 0):
+        return False, errors + ["Start or exit geometry is invalid"]
+    start_box = (start_values[0], start_values[1] - 12, 56, 54)
+    exit_box = exit_values
+    if (start_box[0] < 0 or start_box[1] < 0 or start_box[0] + start_box[2] > 960 or start_box[1] + start_box[3] > 840
+            or exit_box[0] < 0 or exit_box[1] < 0 or exit_box[0] + exit_box[2] > 960 or exit_box[1] + exit_box[3] > 840):
         errors.append("Start or exit is outside the playfield")
     if any(_overlap(start_box, (r["x"], r["y"], r["w"], r["h"])) or _overlap(exit_box, (r["x"], r["y"], r["w"], r["h"])) for r in layout["hazards"]):
         errors.append("Start or exit intersects a hazard")
     if any(_overlap(_rect(d), start_box) or _overlap(_rect(d), exit_box) for d in config["devices"]):
         errors.append("A device overlaps the start or exit")
-    if abs(exit_data["x"] - start["x"]) < 400:
+    if abs(exit_values[0] - start_values[0]) < 400:
         errors.append("Start and exit must be meaningfully separated")
-    if not any(start["x"] >= p["x"] and start["x"] <= p["x"] + p["w"] and abs(start["y"] + 24 - p["y"]) <= 48 for p in layout["platforms"]):
+    if not any(start_values[0] >= p["x"] and start_values[0] <= p["x"] + p["w"] and abs(start_values[1] + 24 - p["y"]) <= 48 for p in layout["platforms"]):
         errors.append("Start has no nearby supporting platform")
-    if not any(exit_data["x"] >= p["x"] and exit_data["x"] <= p["x"] + p["w"] and abs(exit_data["y"] + 26 - p["y"]) <= 64 for p in layout["platforms"]):
+    if not any(exit_values[0] >= p["x"] and exit_values[0] <= p["x"] + p["w"] and abs(exit_values[1] + 26 - p["y"]) <= 64 for p in layout["platforms"]):
         errors.append("Exit has no nearby supporting platform")
     return not errors, errors
 
@@ -209,7 +212,8 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
     if type(daily_seed) is not int or not 0 <= daily_seed <= 0xFFFFFFFF:
         raise ValueError("Tide Trials seed must be an unsigned 32-bit integer")
     rng = _random(_hash_seed(f"{daily_seed}:{tier}"))
-    realm = REALMS[int(next(rng) * len(REALMS))]
+    selected_realm = REALMS[int(next(rng) * len(REALMS))]
+    realm = {key: selected_realm[key] for key in ("id", "name", "accent")}
     variant = int(next(rng) * 4)
     puzzle = _build_puzzle(tier, realm, variant)
     layout = _create_layout()
