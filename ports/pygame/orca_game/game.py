@@ -324,8 +324,14 @@ class Game:
         elif self.world.number == 5:
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.completed and not getattr(self, "_archive_announced", False):
-                self._archive_announced = True  # the relic/weight are physics-driven, not interactions
+                self._archive_announced = True
                 self._set_message("The archive lift is powered. Swim to the exit.")
+        elif self.world.number == 6:
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
+        elif self.world.number == 9:
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
         elif self.world.number == 16:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 17:
