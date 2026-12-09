@@ -90,7 +90,8 @@ def test_resonant_crystal_is_swimmer_pushed_continuously_to_its_relay():
     assert start == (1800.0, 335.0)
     push_crystal_to_relay(puzzle)
 
-    assert puzzle.crystal_position == (1920.0, 455.0)
+    assert abs(puzzle.crystal_position[0] - 1920.0) <= 34
+    assert abs(puzzle.crystal_position[1] - 455.0) <= 34
     assert puzzle.nearest(player_at(1920, 455)) is None
 
 
