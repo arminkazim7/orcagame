@@ -155,7 +155,7 @@ class EnemyProjectile:
 class EnemyEvent:
     """Enemy event with target details and legacy pair-style iteration."""
     kind: str
-    enemy: Walker
+    enemy: Walker | None
     player: Player
     damage: int = 1
 
@@ -396,6 +396,7 @@ class WalkerSystem:
             platform = (
                 self.level.platforms[point.platform_index]
                 if point and 0 <= point.platform_index < len(self.level.platforms)
+                else self.level.platforms[0] if point
                 else self.level.platforms[index % len(self.level.platforms)]
             )
             enemy_type = self._choose_type(self.rng.random())
@@ -560,12 +561,12 @@ class WalkerSystem:
                     enemy.chaseCooldown = 3.0
         elif enemy_type == "undertowEel":
             enemy.lungeCooldown -= dt
-            player = self._nearest_player(players, enemy)
-            dx = player.center_x - enemy.center_x
-            dy = player.center_y - enemy.center_y
             if enemy.lungeState == "cruise":
                 enemy.x += enemy.direction * enemy.speed * 0.55 * dt
                 hover()
+                player = self._nearest_player(players, enemy)
+                dx = player.center_x - enemy.center_x
+                dy = player.center_y - enemy.center_y
                 if enemy.lungeCooldown <= 0 and math.hypot(dx, dy) < enemy.lungeRange:
                     enemy.lungeState = "windup"
                     enemy.lungeTimer = 0.42
@@ -828,8 +829,7 @@ class WalkerSystem:
                 projectile.alive = False
                 source_enemy = next((enemy for enemy in self.enemies if not enemy.dead),
                                     self.enemies[0] if self.enemies else None)
-                if source_enemy is not None:
-                    events.append(EnemyEvent("projectile", source_enemy, victim, projectile.damage))
+                events.append(EnemyEvent("projectile", source_enemy, victim, projectile.damage))
 
         self.projectiles = [projectile for projectile in self.projectiles if projectile.alive]
         return events

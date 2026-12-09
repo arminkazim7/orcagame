@@ -436,3 +436,36 @@ def test_pressure_stun_suspends_patrol_and_damps_knockback_velocity():
     assert enemy.y == pytest.approx(before_y)
     assert enemy.pressureStunMs == pytest.approx(100)
     assert enemy.pressureVx == pytest.approx(100 * math.exp(-0.5))
+
+
+
+def test_undertow_eel_checks_lunge_range_after_patrol_step():
+    system, platform, _ = make_enemy_system()
+    eel = system._create_enemy("undertowEel", 1001, 180, 300, platform)
+    eel.direction = 1
+    eel.lungeCooldown = 0
+    system.enemies = [eel]
+    # The diver begins just outside 330 px and moves inside range after eel patrol.
+    target = Player(x=498, y=300)
+
+    system.update(0.1, target, system.level.platforms)
+
+    assert eel.lungeState == "windup"
+    assert eel.x > 180
+
+
+def test_enemy_projectile_remains_damaging_after_its_source_enemy_dies():
+    system = WalkerSystem(create_campaign_level(1), rng=FixedRandom())
+    source_enemy = system.enemies[0]
+    source_enemy.dead = True
+    player = Player(x=200, y=100)
+    system.projectiles.append(EnemyProjectile(
+        x=player.center_x, y=player.center_y, vx=0, vy=0
+    ))
+
+    events = system.update(0, player, system.level.platforms)
+
+    assert len(events) == 1
+    assert events[0].kind == "projectile"
+    assert events[0].player is player
+    assert not system.projectiles
