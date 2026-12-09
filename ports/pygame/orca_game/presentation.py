@@ -148,6 +148,8 @@ class Presentation:
                 record["best_score"] = max(record["best_score"], int(game.score))
                 record["completions"] += 1
             self.mode = "victory"
+        elif getattr(game, "tide_trial", None) is not None and game.tide_trial.remaining <= 0:
+            self.mode = "trial_failed"
         elif game.deaths > self._last_deaths:
             self._last_deaths = game.deaths
             self.mode = "recovery"
@@ -317,6 +319,11 @@ class Presentation:
                 elif key == pygame.K_o:
                     self.options_return_mode = "pause"
                     self.mode = "options"
+            elif self.mode == "trial_failed":
+                if key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_r):
+                    return self.begin_trial()
+                elif key == pygame.K_m or key == pygame.K_ESCAPE:
+                    self.mode = "title"
             elif self.mode == "recovery":
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
@@ -569,6 +576,11 @@ class Presentation:
             centred("R  ·  RESTART STAGE     O  ·  OPTIONS", 315, font)
             centred("M  ·  MAIN MENU", 380, font, accent)
             centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 435, small, muted)
+        elif self.mode == "trial_failed":
+            centred("TIDE TRIAL EXPIRED", 125, title_font, accent)
+            centred("The current has carried the clock away.", 235, font)
+            centred("ENTER / R  ·  RETRY TRIAL", 325, font, accent)
+            centred("M  ·  MAIN MENU", 385, small)
         elif self.mode == "recovery":
             centred("POD RECOVERED", 110, title_font, accent)
             centred("Your checkpoint is safe. Three lives restored.", 220, font)
