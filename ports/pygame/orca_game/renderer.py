@@ -58,9 +58,10 @@ class Renderer:
     def draw(self, screen: pygame.Surface, game: Game) -> None:
         palette_id = getattr(game, "accessibility", {}).get("palette", "ocean")
         palette = PALETTES.get(palette_id, PALETTES["ocean"])
-        background_key = (palette_id, *game.world.background)
+        background = game.world.background if palette_id == "ocean" else tuple(palette["background"])
+        background_key = (palette_id, *background)
         if self._background_key != background_key:
-            self.background = self._make_background(tuple(palette["background"]))
+            self.background = self._make_background(background)
             self._background_key = background_key
         assert self.background is not None
         screen.blit(self.background, (0, 0))
@@ -191,8 +192,9 @@ class Renderer:
     def _draw_platforms(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
         palette = PALETTES.get(getattr(game, "accessibility", {}).get("palette", "ocean"), PALETTES["ocean"])
-        terrain = _hex_colour(palette["terrain"])
-        trim = _hex_colour(palette["trim"])
+        theme = dict(game.world.theme)
+        terrain = _hex_colour(theme["terrain"] if palette_id == "ocean" else palette["terrain"])
+        trim = _hex_colour(theme["trim"] if palette_id == "ocean" else palette["trim"])
         for platform in game.active_platforms:
             x, y = camera.world_to_screen(platform.x, platform.y)
             if x + platform.width < 0 or x > self.width:
