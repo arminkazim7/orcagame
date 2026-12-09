@@ -218,7 +218,7 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
     puzzle = _build_puzzle(tier, realm, variant)
     layout = _create_layout()
     devices = [{
-        "id": item["id"], "label": item["label"], "kind": item["type"],
+        "id": item["id"], "label": item["label"], "kind": ("core" if item["type"] == "move" else "cradle" if item["type"] == "plate" else "switch" if item["type"] == "toggle" else "lantern" if item["id"] == "tide-lantern" else "resonator" if item["id"] in ("low-resonator", "high-resonator") else "gate"),
         "x": item["x"] / TRIAL_WIDTH, "y": item["y"],
         "requires": [req["deviceId"] for req in item.get("requiresDevices", [])],
     } for item in puzzle["devices"]]
