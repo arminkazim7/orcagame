@@ -885,7 +885,8 @@ class WalkerSystem:
             seen_ids.add(enemy["id"])
             if type(enemy["level"]) is not int or enemy["level"] != self.level.number or enemy["difficulty_key"] != self.difficulty:
                 return False
-            if enemy["type"] not in ENEMY_PALETTES or enemy["direction"] not in (-1, 1):
+            if (not isinstance(enemy["type"], str) or enemy["type"] not in ENEMY_PALETTES
+                    or type(enemy["direction"]) is not int or enemy["direction"] not in (-1, 1)):
                 return False
             if any(type(enemy[k]) is not int or (k == "hp" and enemy[k] < 0) for k in integer_enemy):
                 return False
