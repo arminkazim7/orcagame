@@ -72,7 +72,9 @@ def test_level_two_whistle_resonance_crystal_requires_blue_anemone_and_range():
 def test_level_two_glowfish_school_can_latch_creature_plate_and_reveal_cache():
     game = Game(level_number=2)
     puzzle = game.puzzle
+    game.player.x, game.player.y = 3650 - game.player.width / 2, 420 - game.player.height / 2
     puzzle.school_x, puzzle.school_y = 3650, 420
+    puzzle.school_follow_seconds = 1.0
 
     puzzle.update(0.25, game.player)
     assert not puzzle.states["garden-ecosystem-plate"]
