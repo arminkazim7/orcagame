@@ -246,7 +246,13 @@ class WalkerSystem:
         settings = DIFFICULTY[self.difficulty]
         rng = self.rng
         elapsed = rng.random() * math.tau
-        direction = -1 if rng.random() < 0.5 else 1
+        # The source bubble mine has a fixed rightward direction and does
+        # not consume an RNG value for direction; preserve the shared spawn RNG
+        # sequence so later enemies receive the same authored random rolls.
+        direction = (
+            1 if enemy_type == "bubbleMine"
+            else (-1 if rng.random() < 0.5 else 1)
+        )
         flyer_speed = settings["flyer_speed"]
         margin = 20.0
 
@@ -320,7 +326,6 @@ class WalkerSystem:
             return aerial(40, 18, 3, flyer_speed * 0.82, 8, 2.8, 70, 70,
                           lungeCooldown=1.2 + rng.random(), lungeRange=330)
         if enemy_type == "bubbleMine":
-            common["direction"] = 1
             return aerial(30, 28, 3, flyer_speed * 0.18, 7, 1.5, 30, 30,
                           burstCooldown=1.5 + rng.random(), burstRange=300)
         if enemy_type == "frostWisp":
