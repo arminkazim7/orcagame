@@ -104,3 +104,36 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     ui.observe(echo)
     assert ui.echo_cleared == {3}
     pygame.quit()
+
+
+def test_interrupted_campaign_stage_can_be_restored_and_resumed():
+    pygame.init()
+    source = Presentation()
+    source.begin(level=14)
+    saved = source.export_progress()
+
+    restored = Presentation()
+    restored.restore_progress(saved)
+    assert restored.active_run == {"kind": "campaign", "stage": 14}
+    restored_game = restored.resume_interrupted_stage()
+    assert restored_game is not None
+    assert restored_game.world.number == 14
+    assert restored.mode == "playing"
+    pygame.quit()
+
+
+def test_title_r_resumes_echo_stage_and_victory_clears_resume_slot():
+    pygame.init()
+    ui = Presentation()
+    ui.begin(bonus=8)
+    saved = ui.export_progress()
+    restored = Presentation()
+    restored.restore_progress(saved)
+    game = restored.handle_event(key(pygame.K_r))
+    assert game is not None
+    assert game.is_convergence and game.bonus_stage == 8
+
+    game.level_complete = True
+    restored.observe(game)
+    assert restored.active_run is None
+    pygame.quit()
