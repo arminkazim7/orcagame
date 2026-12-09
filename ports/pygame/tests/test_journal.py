@@ -60,3 +60,13 @@ def test_journal_discoveries_are_validated_and_v7_saves_migrate():
     migrated = migrate_save(old)
     assert migrated["version"] == SAVE_VERSION
     assert migrated["journal_species"] == []
+
+
+def test_javascript_profile_journal_discoveries_import_with_stable_ids():
+    source = {
+        "version": 3,
+        "player": {"name": "Diver", "characterType": "orca", "journalSpecies": ["reef-crab", "antarctic-icefish", "not-a-species"]},
+        "progression": {"completedLevels": {}, "completedBonusLevels": []},
+    }
+    migrated = migrate_save(source)
+    assert migrated["journal_species"] == ["reef-crab", "antarctic-icefish"]
