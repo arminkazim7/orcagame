@@ -125,7 +125,7 @@ def generate_tide_trial_from_share_code(code: str) -> dict:
     return generate_tide_trial(_FROM_CODE[match.group(2)], seed=int(match.group(1), 36))
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class TrialDevice:
     id: str
     x: float
@@ -141,6 +141,7 @@ class TideTrialPuzzle:
 
     def __init__(self, trial: dict, world_width: int) -> None:
         self.trial = trial
+        self.trial_world_width = world_width
         self.definition = {"title": trial["title"], "currents": ()}
         self.devices = tuple(
             TrialDevice(item["id"], item["x"] * world_width, item["y"], item["label"])
@@ -199,6 +200,9 @@ class TideTrialPuzzle:
         self.last_interaction_id = key
         if key == "echo-core":
             self.states[key] = min(2, int(self.states[key]) + 1)
+            target_id = "west-cradle" if self.states[key] == 1 else "east-cradle"
+            target_x = next(item["x"] for item in self.trial["devices"] if item["id"] == target_id)
+            device.x = target_x * self.trial_world_width
             self.last_hint = f"Echo core moved to cradle {self.states[key]}/2."
         elif key in ("west-cradle", "east-cradle"):
             if self.states.get("echo-core", 0) < 2:
