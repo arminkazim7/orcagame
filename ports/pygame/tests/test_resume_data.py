@@ -1,3 +1,7 @@
+import json
+
+from orca_game.bosses import BossProjectile
+from orca_game.enemies import EnemyProjectile
 from orca_game.game import Game
 from orca_game.resume_data import (
     ResumeDataStore,
@@ -121,3 +125,113 @@ def test_level_seven_acoustic_resume_rejects_invalid_recording_data():
     valid, reason = validate_resume(snapshot)
     assert not valid
     assert "acoustic" in reason.lower()
+
+
+
+def test_enemy_and_guardian_ai_state_round_trips_mid_encounter():
+    source = Game(3)
+    enemy = source.walkers.enemies[0]
+    enemy.x += 37.5
+    enemy.hp = 1
+    enemy.hit_flash = 0.08
+    enemy.fireTimer = 0.37
+    source.walkers.projectiles.append(
+        EnemyProjectile(410.0, 280.0, -120.0, 45.0, radius=6, ttl=1.7)
+    )
+    source.walkers.rng.random()
+
+    assert source.boss_arena is not None
+    boss = source.bosses.spawn("coral-warden", "easy", source.boss_arena)
+    boss.health = 13
+    boss.phase = 2
+    boss.attack_count = 4
+    boss.dash_state = {"phase": "telegraph", "timer": 0.21}
+    source.bosses.projectiles.append(
+        BossProjectile(720.0, 250.0, -90.0, 40.0, 2, 120.0, (255, 112, 67), ttl=2.2)
+    )
+    source.bosses.rng.random()
+    source.boss_started = True
+
+    snapshot = snapshot_game(source)
+    assert validate_resume(snapshot) == (True, "")
+
+    restored = Game(3)
+    restore_game(restored, snapshot)
+
+    restored_enemy = restored.walkers.enemies[0]
+    assert restored_enemy.x == enemy.x
+    assert restored_enemy.hp == 1
+    assert restored_enemy.fireTimer == enemy.fireTimer
+    assert restored.walkers.projectiles[0].ttl == 1.7
+    assert restored.boss_started is True
+    assert restored.bosses.boss is not None
+    assert restored.bosses.boss.health == 13
+    assert restored.bosses.boss.phase == 2
+    assert restored.bosses.boss.dash_state == {"phase": "telegraph", "timer": 0.21}
+    assert restored.bosses.projectiles[0].colour == (255, 112, 67)
+
+    # Restored systems carry forward the same RNG stream.
+    assert restored.walkers.rng.random() == source.walkers.rng.random()
+    assert restored.bosses.rng.random() == source.bosses.rng.random()
+
+
+def test_encounter_resume_rejects_tampered_enemy_and_boss_data():
+    snapshot = snapshot_game(Game(3))
+    snapshot["encounters"]["walkers"]["enemies"][0]["direction"] = 0
+    valid, reason = validate_resume(snapshot)
+    assert not valid
+    assert "enemy" in reason.lower()
+
+    snapshot = snapshot_game(Game(3))
+    snapshot["encounters"]["bosses"]["boss"] = {
+        "id": "not-a-boss",
+    }
+    valid, reason = validate_resume(snapshot)
+    assert not valid
+    assert "guardian" in reason.lower()
+
+
+def test_portable_save_file_round_trips_progress_and_resume():
+    from orca_game.save_data import (
+        create_portable_save,
+        default_save,
+        parse_portable_save,
+    )
+
+    progress = default_save()
+    progress["profile_name"] = "Portable Diver"
+    progress["completed_levels"] = [1, 3]
+    resume = snapshot_game(Game(3))
+    exported = create_portable_save(progress, resume)
+
+    imported_progress, imported_resume, source = parse_portable_save(
+        json.dumps(exported)
+    )
+
+    assert source == "Pygame transfer"
+    assert imported_progress == progress
+    assert imported_resume == resume
+
+
+def test_resume_store_uses_injected_browser_local_storage():
+    class FakeLocalStorage:
+        def __init__(self):
+            self.items = {}
+
+        def getItem(self, key):
+            return self.items.get(key)
+
+        def setItem(self, key, value):
+            self.items[key] = value
+
+        def removeItem(self, key):
+            self.items.pop(key, None)
+
+    storage = FakeLocalStorage()
+    source = snapshot_game(Game(2))
+    store = ResumeDataStore(browser_storage=storage)
+
+    assert store.save_if_changed(source)
+    assert ResumeDataStore(browser_storage=storage).load() == source
+    store.clear()
+    assert ResumeDataStore(browser_storage=storage).load() is None
