@@ -81,8 +81,8 @@ class Presentation:
             ("screen_reader", "Spoken interface narration (desktop)"),
         )
         self._last_deaths = 0
-        self._touches: dict[object, str] = {}
-        self._mouse_key: str | None = None
+        self._touches: dict[object, tuple[str, str]] = {}
+        self._mouse_key: tuple[str, str] | None = None
         self.control_bindings = {player: dict(values) for player, values in DEFAULT_CONTROL_BINDINGS.items()}
         self.touch_layout = {name: list(point) for name, point in DEFAULT_TOUCH_LAYOUT.items()}
         self.touch_layout_player2 = {name: list(point) for name, point in DEFAULT_TOUCH_LAYOUT_PLAYER2.items()}
