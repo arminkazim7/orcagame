@@ -185,10 +185,14 @@ class LevelSixteenPuzzle:
             return False
         return distance < 1 or (dx * direction_x + dy * direction_y) / distance >= math.cos(half_angle)
 
-    def _fire_pressure_burst(self) -> None:
+    def _fire_pressure_burst(self, player: Player | None = None) -> None:
         # The authored emitter targets north-pressure-core only (objectIds).
         ox, oy, radius, half_angle, strength = self.emitter
         self.pressure_pulse_seconds = 0.26
+        if player is not None and self._inside_cone(
+            ox, oy, player.center_x, player.center_y, 1, 0, radius, half_angle
+        ):
+            player.vx = max(-360.0, min(360.0, player.vx + strength))
         if self._inside_cone(ox, oy, self.core.x, self.core.y, 1, 0, radius, half_angle):
             impulse = min(360.0, max(-360.0, strength))
             self.core_vx = max(-360.0, min(360.0, self.core_vx + impulse))
