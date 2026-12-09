@@ -250,3 +250,21 @@ def test_level_twenty_one_runtime_updates_duet_with_both_players():
     assert game.puzzle.duet_ready
     assert game.puzzle.states["sanctum-duet-cache"] is True
     assert "sanctum-duet-cache" in game.puzzle.revealed
+
+
+
+def test_coop_world_root_advances_once_while_gravity_applies_to_both_divers():
+    game = Game(level_number=21, coop=True)
+    puzzle = game.puzzle
+    puzzle.states["root-valve"] = True
+    puzzle.states["ragnarok-gravity-anchor"] = 1
+    puzzle.root_anchor_x = 3400.0
+    game.player.x, game.player.y = 3000.0, 300.0
+    game.partner.x, game.partner.y = 3000.0, 300.0
+
+    game._step(1 / 60)
+
+    expected = 3400.0 + 1.0 * (1 / 60)
+    assert puzzle.root_anchor_x == pytest.approx(expected)
+    assert game.player.vx > 0
+    assert game.partner.vx > 0
