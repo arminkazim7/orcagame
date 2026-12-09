@@ -1,0 +1,79 @@
+Python port test run feedback (ports/pygame)
+Date: 2026-12-10
+Workspace: C:\Users\Armin\Downloads\orcagame (git branch: main, 151 commits behind origin/main at time of run)
+
+Command run (from ports/pygame/):
+  python -m pytest -q --tb=no
+
+Exit code: 1
+
+Result (actual):
+- Pytest collected and ran the suite, but it failed.
+- 59 lines starting with "FAILED" were captured from the output.
+- The captured output did NOT include a final "x passed, y failed" summary line, so exact pass/skip/error counts are not claimed here.
+- No traceback details were captured in this run (used --tb=no).
+
+Caveats:
+- Run was on the current local workspace state (main behind origin/main); failures may reflect local/branch drift vs latest upstream.
+- Not run: py -m py_compile checks, desktop Pygame launch/playthrough, Pygbag build/browser runtime, or JS-side npm test/check/build.
+
+Failed tests (59):
+1. tests/test_app_controls.py::test_function_keys_select_first_seven_playable_levels
+2. tests/test_audio.py::test_legacy_level_seven_acoustic_events_are_consumed_by_audio_manager
+3. tests/test_bonus.py::test_final_convergence_boss_has_complete_runtime
+4. tests/test_bonus_runtime.py::test_echo_two_foundry_requires_both_weights_and_prism_route
+5. tests/test_bonus_runtime.py::test_echo_three_hidden_signatures_require_sonar_and_sequence
+6. tests/test_bonus_runtime.py::test_echo_six_pressure_cycle_and_seal_route
+7. tests/test_bonus_runtime.py::test_echo_seven_hidden_rune_root_and_aurora_seal
+8. tests/test_bonus_runtime.py::test_convergence_encounter_uses_primordial_rule_engine
+9. tests/test_bonus_runtime.py::test_convergence_puzzle_requires_fragments_light_and_balanced_shard
+10. tests/test_boss_sprites.py::test_all_seven_original_campaign_boss_sheets_are_packaged
+11. tests/test_campaign.py::test_campaign_layout_import_stops_after_level_seventeen
+12. tests/test_enemy_encounters.py::test_flyer_patrols_and_hovers_without_gravity
+13. tests/test_enemy_encounters.py::test_pressure_stun_suspends_patrol_and_damps_knockback_velocity
+14. tests/test_enemy_encounters.py::test_undertow_eel_checks_lunge_range_after_patrol_step
+15. tests/test_enemy_encounters.py::test_old_encounter_snapshots_restore_with_defaults_for_new_enemy_fields
+16. tests/test_environment.py::test_breath_system_applies_grace_then_damage_and_resets_outside_zone
+17. tests/test_environment.py::test_pressure_system_uses_authored_safe_dome_and_recovers_exposure
+18. tests/test_environment.py::test_bioluminescence_sources_are_authored_in_trench_worlds
+19. tests/test_gameplay.py::test_hazard_uses_bubble_protection_before_consuming_a_life
+20. tests/test_gameplay.py::test_last_life_recovery_restores_three_lives_at_checkpoint
+21. tests/test_level_eight.py::test_rotatable_baffles_cycle_through_four_positions_and_can_be_corrected
+22. tests/test_level_eleven.py::test_level_eleven_runtime_and_f11_selection_are_connected
+23. tests/test_level_fifteen.py::test_completed_vault_sonar_opens_ice_leviathan_weakness_window
+24. tests/test_level_fifteen.py::test_vault_frost_pocket_tracks_exposure_and_recovery
+25. tests/test_level_fifteen.py::test_frost_exposure_causes_periodic_damage_and_recovery_clears_exposure
+26. tests/test_level_fourteen.py::test_player_contact_pushes_floe_and_enabled_current_adds_drift
+27. tests/test_level_fourteen.py::test_floe_physics_and_orientation_survive_resume_snapshot
+28. tests/test_level_nineteen.py::test_game_records_live_sigil_interaction_and_replays_shade_onto_memory_plate
+29. tests/test_level_seven.py::test_level_seven_authored_trench_layout_and_campaign_identity
+30. tests/test_level_seven.py::test_memory_recording_buffer_is_bounded_to_four_pulses
+31. tests/test_level_seven.py::test_game_composes_level_seven_with_the_echo_caverns_puzzle
+32. tests/test_level_seven.py::test_partner_sonar_is_attributed_as_player_two_in_game_runtime
+33. tests/test_level_six.py::test_campaign_level_seven_remains_explicitly_unported
+34. tests/test_level_six.py::test_game_sonar_opens_ruin_colossus_weak_point_window
+35. tests/test_level_sixteen.py::test_basin_buoyancy_and_sponge_pressure_field_apply_to_player
+36. tests/test_level_sixteen.py::test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion
+37. tests/test_level_three_gameplay.py::test_coral_warden_projectile_uses_lives_and_bubble_protection
+38. tests/test_level_three_gameplay.py::test_game_requires_sonar_exposure_before_coral_warden_takes_seedshot_damage
+39. tests/test_level_three_puzzle.py::test_sonar_exposes_coral_warden_core_for_authored_2200_milliseconds
+40. tests/test_level_three_puzzle.py::test_incomplete_reef_puzzle_does_not_expose_the_guardian_core
+41. tests/test_level_twelve.py::test_companion_assist_opens_the_eastern_seed_stone_current
+42. tests/test_level_twenty_one.py::test_ragnarok_puzzle_orders_runes_root_anchor_wheel_and_aurora_seal
+43. tests/test_level_twenty_one.py::test_sanctum_current_gravity_beam_and_frost_jotunn_weakness_window
+44. tests/test_level_twenty_one.py::test_solo_fallback_is_ignored_in_coop_and_activates_when_only_one_slot_remains
+45. tests/test_level_twenty_one.py::test_coop_fallback_waits_for_the_first_active_slot_count
+46. tests/test_physics.py::test_one_way_platform_stops_downward_swimming
+47. tests/test_presentation.py::test_echo_realm_switch_selects_echo_stage
+48. tests/test_presentation.py::test_presentation_progress_round_trips_profile_options_and_unlocks
+49. tests/test_presentation.py::test_tide_trial_menu_starts_a_generated_realm_challenge
+50. tests/test_presentation.py::test_tide_trial_victory_records_best_time
+51. tests/test_resume_data.py::test_level_seven_acoustic_recordings_and_inflight_playback_resume
+52. tests/test_resume_data.py::test_level_seven_acoustic_resume_rejects_invalid_recording_data
+53. tests/test_resume_data.py::test_guardian_resume_rejects_boss_for_different_campaign_level
+54. tests/test_resume_data.py::test_level_seven_cache_reveal_countdown_round_trips_and_audio_is_not_replayed
+55. tests/test_resume_data.py::test_level_seven_resume_rejects_malformed_nested_wave_and_echo_trace
+56. tests/test_resume_data.py::test_level_seven_resume_payload_is_detached_from_live_nested_mutations
+57. tests/test_sprites.py::test_all_four_original_playable_character_sheets_are_packaged
+58. tests/test_tide_trials.py::test_generated_trials_are_solver_valid_and_runtime_executable_for_many_seeds[hard]
+59. tests/test_tide_trials.py::test_playable_trial_uses_source_arena_and_scaled_device_coordinates
