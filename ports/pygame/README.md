@@ -26,7 +26,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | Level 21 (Nordic Realms) | Ragnarok Sanctum rune route, moving World Root, gravity anchor, wheel/prism beam, aurora seal and Frost Jötunn station; optional player-indexed Dawn/Dusk cache with solo fallback |
 | Convergence finale | Seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
 | Menus and options | Title/realm/stage menus, profile, difficulty, accessibility options, touch controls |
-| Saves | Desktop JSON progress save and mid-level resume |
+| Saves | Versioned desktop/browser progress and resume, JavaScript progress migration, portable JSON import/export |
 
 ### Not ported or partial
 
@@ -43,7 +43,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | 9 | 15 regular enemies | Partial: first parity fixes (shooter muzzle, bubble-mine RNG, three spawn heights); full AI tuning pending |
 | 10 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
 | 11 | Local co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
-| 12 | Save portability | Missing: JavaScript-save migration, browser storage, manual import/export; enemy/boss AI restarts on resume |
+| 12 | Save portability | Implemented: JavaScript SaveManager v1–v3 profile/progression import, browser localStorage, Ctrl+I/Ctrl+E JSON transfer, and campaign enemy/guardian AI, projectiles and RNG resume. JavaScript live gameplay snapshots and Echo guardian AI are not converted. |
 | 13 | Environmental systems | Missing as general systems: bioluminescence, light propagation, pressure/breath survival (only level-specific slices) |
 | 14 | Audio | Missing: sound effects, music, adaptive motifs (only Level 7 echo tones) |
 | 15 | Presentation | Missing: palette variants, deeper profile customization, victory effects, Tide Trials |
@@ -234,9 +234,13 @@ The Pygame implementation uses authored stop positions for movable objects and s
 
 ### Progress saves
 
-Campaign completion, best score/completion counts, profile name, selected character, difficulty, accessibility/co-op options, completed Echo guardians and the Convergence completion flag are automatically saved to a versioned JSON file. The desktop save path is `%APPDATA%\\orca-adventure\\progress.json` on Windows, `~/Library/Application Support/orca-adventure/progress.json` on macOS, or `$XDG_DATA_HOME/orca-adventure/progress.json` (default `~/.local/share/orca-adventure/progress.json`) on Linux. Set `ORCA_ADVENTURE_SAVE` to override the path.
+Campaign completion, best score/completion counts, profile name, selected character, difficulty, accessibility/co-op options, completed Echo guardians and the Convergence completion flag are automatically saved to a versioned JSON document. On desktop, the progress file is stored at `%APPDATA%\\orca-adventure\\progress.json` on Windows, `~/Library/Application Support/orca-adventure/progress.json` on macOS, or `$XDG_DATA_HOME/orca-adventure/progress.json` (default `~/.local/share/orca-adventure/progress.json`) on Linux. Set `ORCA_ADVENTURE_SAVE` to override the path. In Pygbag, progress and the active-run resume snapshot are stored separately in browser `localStorage`.
 
-The loader validates the complete document before applying it, migrates the initial unversioned Pygame document shape, rejects unknown versions and malformed values, and writes through a temporary file followed by atomic replacement. An invalid existing file is left untouched rather than silently overwritten. A separate atomic `resume.json` snapshot is also written during an active run. Press **R** on the title screen after relaunch to resume the last campaign or Echo stage. It restores player/co-op partner motion and power-ups, lives, score, collectibles, checkpoint, projectiles, and puzzle fields that can be represented safely as JSON primitives. Level 7 uses a dedicated validated payload so acoustic-memory recordings, a replay already in progress, active echo/wave visuals, and the temporary cache-reveal timer survive resume. Writes are throttled to about once per second and use atomic replacement. Enemy and boss AI state, transient Norn's Shade recordings, and puzzle fields containing live runtime objects are restarted rather than reconstructed; this is a practical mid-level resume, not a byte-for-byte simulation snapshot. Browser local-storage persistence and manual in-game import/export are not implemented yet.
+The loader validates the full Pygame progress document, migrates the original unversioned/v1 Pygame formats and imports the JavaScript `SaveManager` v1–v3 profile/progression fields. It maps completed campaign levels, compatible score records, character, profile name, difficulty, Echo clears and the Convergence flag. The JavaScript `gameplayState` is intentionally not translated: it uses the JavaScript runtime's world, puzzle and encounter structures, which cannot safely be restored as Pygame objects.
+
+A separate `resume.json` (or browser localStorage entry) is updated about once per second. Press **R** on the title screen after relaunch to resume the last Pygame campaign or Echo stage. Campaign snapshots preserve player/co-op partner state, collectibles, puzzle state, regular-enemy AI and projectiles, the active campaign guardian and its projectiles, plus both encounter RNG states. Level 7 has a dedicated validated payload for acoustic recordings and replay; Level 14 floe motion and Level 21 role/fallback state are also preserved. Live Norn's Shade traces and puzzle fields containing runtime objects are restarted. Echo bonus guardian AI is not yet included in the encounter snapshot.
+
+Use **Ctrl+E** to export a portable JSON file and **Ctrl+I** to import one. A Pygame export carries progress plus the current mid-level resume snapshot, if a run is active. Importing that kind of file restores its active run; importing a JavaScript SaveManager file restores its compatible profile/progression only. Desktop builds use native file dialogs; Pygbag uses the browser upload and download flow. Pygbag documents the `localStorage`, upload-event and virtual-filesystem download interfaces used here. <Cite ref="turn636131view0"/>
 ## Run tests
 
 From this directory:
