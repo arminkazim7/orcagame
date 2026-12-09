@@ -78,7 +78,7 @@ class Presentation:
             ("local_coop", "Local co-op (two players)"),
             ("music_enabled", "Background music"),
             ("sound_enabled", "Sound effects"),
-            ("screen_reader", "Spoken interface narration"),
+            ("screen_reader", "Spoken interface narration (desktop)"),
         )
         self._last_deaths = 0
         self._touches: dict[object, str] = {}
@@ -627,7 +627,7 @@ class Presentation:
         if self.mode == "victory":
             return f"Stage complete. Score {game.score if game else 0}. Press Enter to continue or M for the main menu."
         if self.mode == "playing" and game is not None:
-            return f"Playing {game.world.world_name}, stage {game.world.number}. Score {game.score}. Lives {game.lives}."
+            return f"Playing {game.world.world_name}, stage {game.world.number}. Use your configured movement, sonar and interaction keys."
         return self.mode.replace("_", " ").title()
 
     def draw(self, screen: pygame.Surface, game: Game | None = None) -> None:
@@ -739,7 +739,7 @@ class Presentation:
                         accent if index == self.option_index else primary)
             marker = "▶" if self.option_index == len(self.option_names) else " "
             centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 38, font, accent)
-            centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 454, small)
+            centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 510, small)
             centred("K  ·  REMAP KEYBOARD & CALIBRATE TOUCH CONTROLS", 485, small, accent)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
