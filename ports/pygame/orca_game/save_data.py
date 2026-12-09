@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,7 @@ def default_save() -> dict[str, Any]:
         "profile_name": "Ocean Explorer",
         "profile_title": "Ocean Explorer",
         "palette": "ocean",
+        "tide_records": {},
         "character": "orca",
         "difficulty": "easy",
         "options": dict(DEFAULT_OPTIONS),
@@ -59,6 +61,14 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
         errors.append("profile_title is not supported.")
     if data.get("palette") not in PALETTE_IDS:
         errors.append("palette is not supported.")
+    if not isinstance(data.get("tide_records"), dict) or any(
+        not isinstance(key, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}:(easy|medium|hard)", key)
+        or not isinstance(value, dict)
+        or type(value.get("best_time_ms")) is not int or value["best_time_ms"] < 1
+        or type(value.get("clears")) is not int or value["clears"] < 1
+        for key, value in data["tide_records"].items()
+    ):
+        errors.append("tide_records must contain valid daily tier records.")
     if data.get("character") not in CHARACTERS:
         errors.append("character is not supported.")
     if data.get("difficulty") not in {"easy", "hard"}:
@@ -203,7 +213,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
     elif data.get("version") in (1, 2, 3) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
-            "profile_name", "profile_title", "palette", "character", "difficulty", "completed_levels",
+            "profile_name", "profile_title", "palette", "tide_records", "character", "difficulty", "completed_levels",
             "echo_cleared", "convergence_complete", "records",
         ):
             if key in data:
@@ -215,6 +225,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
         migrated["profile_name"] = data.get("profile_name", migrated["profile_name"])
         migrated["profile_title"] = data.get("profile_title", migrated["profile_title"])
         migrated["palette"] = data.get("palette", migrated["palette"])
+        migrated["tide_records"] = data.get("tide_records", {})
         migrated["character"] = data.get("character", migrated["character"])
         migrated["difficulty"] = data.get("difficulty", migrated["difficulty"])
         migrated["completed_levels"] = data.get("completed_levels", [])
