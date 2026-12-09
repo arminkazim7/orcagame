@@ -44,7 +44,7 @@ This remains an incremental port, not a feature-complete replacement.
 - Each Echo stage can be completed by restoring its puzzle, defeating its empowered guardian and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
 - These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
 
-**Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters in a presentation session unlocks the Convergence finale in the stage selector. This unlock record is currently session-only; persistent save/load and cross-session progression remain outstanding. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
+**Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters unlocks the Convergence finale. Echo guardian clears and Convergence completion are stored in the desktop progression save and survive relaunches. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
 
 ### Original artwork
 
@@ -124,7 +124,7 @@ The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and e
 
 Touch controls can be enabled in Options. They provide left/right/up/down movement, sonar, shoot and interact buttons; touch and mouse pointer input share the same virtual-button mapping. The keyboard remains available at all times. High contrast and large text affect the in-game HUD as well as menus, while reduced motion suppresses the animated bubble layer.
 
-These profiles and preferences currently live for the active application session only; they are not yet serialized to disk or migrated from the JavaScript save format. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
+Profile name, selected character, difficulty and supported accessibility/co-op options are persisted in the desktop progression save. Migration from the JavaScript save format is not implemented. A screen-reader narration layer, full input remapping and device-specific touch-layout customization are not included yet.
 
 ### Local co-op
 
