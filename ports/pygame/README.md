@@ -52,26 +52,17 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). “P
 | Nordic Realms, Levels 19–21 (runes, World Root, gravity anchors, dawn/dusk duet) | Ported; Norn's Shade is solo and transient |
 | 15 regular enemy types | Ported; timing parity tuning pending |
 | 7 campaign guardians | Ported on five shared attack families; per-boss parity not accepted |
-| Echo 1–7 and Convergence finale | Ported as playable slices on the `orca_bonus` rule engines |
+| Echo 1 Tidal Chorus (B), Echo 2 Echo Foundry (N) | Ported slice: ordered pearls/weights, mirrors, gravity anchor, seedshot prism, Coral/Colossus guardians |
+| Echo 3 Void Crown (M) | Ported slice: sonar-revealed signatures, VOID TIDE currents, timed Void Emperor weakness |
+| Echo 4 Thornheart (G), Echo 5 Whiteout Prisms (H), Echo 6 Pressure Cycle (J), Echo 7 Ragnarok Seal (K) | Ported slice with authored puzzles and guardian rule engines |
+| Convergence finale | Ported: seven fragments, two light prisms, gravity shard, multi-phase guardian; unlocks after all seven Echoes are cleared (saved) |
+| Echo guardians | Run on the original `orca_bonus` rule engines with their own sprite sheets; stop-based movable objects, no general optical/magnetic simulation |
 | Title/realm/stage menus, profile, options, difficulty, touch controls | Ported |
 | Local two-player co-op | Partial: shared lives/puzzles; some enemy/boss targeting is Player 1 only |
 | Progress save and mid-level resume (desktop JSON) | Ported; JS-save migration and browser storage missing |
 | Sound effects, music, adaptive motifs | Not ported (only Level 7 echo tones) |
 | Tide Trials, online multiplayer, screen reader, input remapping | Not ported |
 | Full pytest run, desktop playthroughs, Pygbag run | Not recorded as passing |
-
-### Echo bonus runtime integration
-
-- **Echo 1 — Tidal Chorus**, **Echo 2 — Echo Foundry** and **Echo 3 — Void Crown** are selectable with **B**, **N** and **M** respectively; Echo 4–7 use **G**, **H**, **J** and **K** (see *Echo bonus stages* below). They run on converted Pygame world layouts without changing the numbered campaign.
-- Echo 1 supports its ordered chorus pearls, tidal vane, crown mirror, gravity anchor/pearl/cradle and seedshot-activated Coral Echo Prism. The authored pearl sequence and device prerequisites are enforced.
-- Echo 2 supports both foundry weights and cradles, resonance bridge, gravity anchor, colossus drum, seal mirror and seedshot-activated prism. Its ordered prerequisites and powered currents are active.
-- Echo 3 supports sonar-revealed hidden void signatures, their activation sequence, void-heart binding, gravity anchor, orbit shard/cradle and alternating VOID TIDE currents. Its empowered guardian vulnerability follows the authored timed exposure window.
-- **Echo 4 — Thornheart**, **Echo 5 — Whiteout Prisms**, **Echo 6 — Pressure Cycle** and **Echo 7 — Ragnarok Seal** (**G**, **H**, **J**, **K**) run through the same adapter with their authored puzzles and guardian rule engines, covered by `tests/test_bonus_runtime.py`. They share the stop-based simplifications described below.
-- The **Coral Warden — Crown of Tides**, **Echo Colossus** and **Void Emperor** encounters run through their original `orca_bonus` rule engines, including boss-specific attack cycles, vulnerability windows, player-shot resolution, enemy projectiles, phase scaling and HUD captions. Their original Echo guardian sprite sheets are used by the shared boss renderer; Echo Titan recall markers and Void Emperor decoys/veil are displayed.
-- Each Echo stage can be completed by restoring its puzzle, defeating its empowered guardian and reaching the exit. The regular campaign remains available through its existing F1–F21 shortcuts.
-- These are playable vertical slices, **not full source parity**: Echo 1's light route and gravity pearl, Echo 2's magnetic field/weight movement, and Echo 3's orbit well use focused stop-based interactions rather than generalized optical/magnetic rigid-body simulation. Echo 3 hidden signatures require sonar within the authored search radius.
-
-**Bonus progression:** Echo 1–7 are directly selectable for development and replay. Completing all seven Echo encounters unlocks the Convergence finale. Echo guardian clears and Convergence completion are stored in the desktop progression save and survive relaunches. The Convergence puzzle uses the authored seven-fragment route, two staged light prisms, gravity shard/cradle and Primordial Convergence multi-phase guardian rules. The magnetic shard remains an authored stop-based interaction rather than continuous rigid-body simulation. Desktop/browser playthrough and full test-suite results still need to be recorded.
 
 ### Known simplifications and partial ports
 
