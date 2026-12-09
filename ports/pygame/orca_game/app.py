@@ -9,6 +9,7 @@ from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
 from .presentation import Presentation
 from .renderer import Renderer
+from .save_data import SaveDataStore
 
 LEVEL_KEYS = {
     pygame.K_F1: 1, pygame.K_F2: 2, pygame.K_F3: 3,
@@ -38,6 +39,10 @@ async def main() -> None:
     game: Game | None = None
     renderer = Renderer()
     presentation = Presentation()
+    save_store = SaveDataStore()
+    presentation.restore_progress(save_store.load())
+    if save_store.last_error:
+        presentation.save_notice = "Save not loaded: " + save_store.last_error
 
     while presentation.mode != "quit":
         for event in pygame.event.get():
@@ -78,11 +83,13 @@ async def main() -> None:
             if game is not None:
                 game.accessibility = dict(presentation.options)
                 game.profile_name = presentation.profile_name
+            save_store.save_if_changed(presentation.export_progress())
 
         dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
         if game is not None and presentation.mode == "playing":
             game.update(dt)
             presentation.observe(game)
+            save_store.save_if_changed(presentation.export_progress())
         if game is not None:
             renderer.draw(screen, game)
         else:
@@ -91,6 +98,7 @@ async def main() -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
+    save_store.save_if_changed(presentation.export_progress())
     pygame.quit()
 
 
