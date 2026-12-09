@@ -151,6 +151,20 @@ def validate_resume(data: Any) -> tuple[bool, str]:
     return True, ""
 
 
+def _compatible(current: Any, saved: Any, depth: int = 0) -> bool:
+    if depth > 12 or type(current) is not type(saved):
+        return False
+    if isinstance(current, dict):
+        return current.keys() == saved.keys() and all(_compatible(current[k], saved[k], depth + 1) for k in current)
+    if isinstance(current, list):
+        return len(current) == len(saved) and all(_compatible(a, b, depth + 1) for a, b in zip(current, saved))
+    if type(current) is float:
+        return math.isfinite(saved)
+    if type(current) in (bool, int, str) or current is None:
+        return True
+    return False
+
+
 def restore_game(game: Any, data: dict[str, Any]) -> None:
     valid, reason = validate_resume(data)
     if not valid:
@@ -172,11 +186,7 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         if key not in vars(game.puzzle) or key.startswith("_") or key in {"nearby", "devices"}:
             continue
         current = vars(game.puzzle)[key]
-        if isinstance(current, dict) and isinstance(value, dict):
-            setattr(game.puzzle, key, value)
-        elif isinstance(current, list) and isinstance(value, list):
-            setattr(game.puzzle, key, value)
-        elif type(current) in (bool, int, float, str) and type(value) is type(current):
+        if _compatible(current, value):
             setattr(game.puzzle, key, value)
     game._sync_puzzle_geometry()
     game.camera.follow(game.player, game.partner)
