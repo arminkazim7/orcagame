@@ -430,8 +430,11 @@ class Game:
         if hasattr(self.puzzle, "update_environment"):
             active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
             environmental_damage = self.puzzle.update_environment(active_players, dt)
-            if environmental_damage:
-                self._take_damage("aurora frost exposure")
+            if isinstance(environmental_damage, (tuple, list)):
+                for actor in environmental_damage:
+                    self._take_damage("aurora frost exposure", actor)
+            elif environmental_damage:
+                self._take_damage("aurora frost exposure", self.player)
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
@@ -623,7 +626,7 @@ class Game:
         held = self.input.is_down("sonar")
         if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
             self._emit_audio_event("sonar")
-            if isinstance(self.puzzle, LevelSevenPuzzle):
+            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
                 self.puzzle.sonar(self.player, player_index=0)
             else:
                 self.puzzle.sonar(self.player)
@@ -727,7 +730,7 @@ class Game:
         held = self.partner_input.is_down("sonar")
         if held and not self.partner_sonar_was_held and hasattr(self.puzzle, "sonar"):
             self._emit_audio_event("sonar", intensity=0.72)
-            if isinstance(self.puzzle, LevelSevenPuzzle):
+            if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
                 self.puzzle.sonar(self.partner, player_index=1)
             else:
                 self.puzzle.sonar(self.partner)
