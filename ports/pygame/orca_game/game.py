@@ -247,6 +247,10 @@ class Game:
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
                 self._set_message(self.puzzle.last_hint)
+        elif self.world.number == 21:
+            self.puzzle.update(dt, self.player, self.partner)
+            if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
+                self._set_message(self.puzzle.last_hint)
         elif self.world.number in (16, 17):
             self.puzzle.update(dt, self.player)
             if getattr(self.puzzle, "thermal_warning", ""):
