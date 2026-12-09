@@ -24,8 +24,8 @@ TRAIL_STYLES = ("none", "bubbles", "stardust", "coral")
 VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 TIDE_TRIALS = (
     ("tidal-sprint", "Tidal Sprint", 7, 150.0, "Echo Caverns"),
-    ("sonar-relay", "Sonar Relay", 14, 180.0, "Drifting Ice Fields"),
-    ("guardian-gauntlet", "Rune Relay", 19, 210.0, "Rune Fjords"),
+    ("sonar-relay", "Floe Drift", 14, 180.0, "Drifting Ice Fields"),
+    ("rune-relay", "Rune Relay", 19, 210.0, "Rune Fjords"),
 )
 
 
@@ -100,6 +100,7 @@ class Presentation:
     def begin(self, *, level: int | None = None, bonus: int | None = None, trial: str | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
         game.trial_id = trial
+        game.trial_target_seconds = next((item[3] for item in TIDE_TRIALS if item[0] == trial), None)
         game.profile_palette = self.profile_palette
         game.profile_title = self.profile_title
         game.trail_style = self.trail_style
