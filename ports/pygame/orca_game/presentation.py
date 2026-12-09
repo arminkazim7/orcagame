@@ -72,6 +72,11 @@ class Presentation:
     def difficulty(self) -> str:
         return self.difficulties[self.difficulty_index]
 
+    @property
+    def bonus_unlocked(self) -> bool:
+        """Echo content unlocks after every campaign stage has been completed."""
+        return set(range(1, 22)).issubset(self.completed_levels)
+
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
         game.select_character(self.character)
@@ -131,7 +136,16 @@ class Presentation:
 
     def _start_selected_stage(self) -> Game | None:
         if self.echo_mode:
+            if not self.bonus_unlocked:
+                self.save_notice = (
+                    "Complete all 21 campaign stages to unlock the Echo bonus realms."
+                )
+                return None
             if self.stage_index == 7 and len(self.echo_cleared) < 7:
+                self.save_notice = (
+                    f"Defeat all seven Echo guardians to unlock The Convergence "
+                    f"({len(self.echo_cleared)}/7)."
+                )
                 return None
             return self.begin(bonus=self.stage_index + 1)
         _, first, last = WORLDS[self.world_index]
@@ -435,6 +449,11 @@ class Presentation:
             if self.echo_mode:
                 centred("ECHO BONUS REALMS", 180, font)
                 centred("Seven empowered guardians + the Convergence finale", 250, small, muted)
+                if not self.bonus_unlocked:
+                    centred(
+                        f"LOCKED · COMPLETE ALL 21 CAMPAIGN STAGES ({len(self.completed_levels)}/21)",
+                        320, small, (255, 190, 130),
+                    )
             else:
                 name, first, last = WORLDS[self.world_index]
                 centred(name.upper(), 190, title_font)
@@ -445,7 +464,13 @@ class Presentation:
         elif self.mode == "stages":
             centred("SELECT A STAGE", 70, title_font, accent)
             if self.echo_mode:
-                if self.stage_index == 7 and len(self.echo_cleared) < 7:
+                if not self.bonus_unlocked:
+                    centred("ECHO BONUS REALMS · LOCKED", 190, title_font)
+                    centred(
+                        f"Complete all 21 campaign stages first ({len(self.completed_levels)}/21)",
+                        270, font, muted,
+                    )
+                elif self.stage_index == 7 and len(self.echo_cleared) < 7:
                     centred("CONVERGENCE · LOCKED", 190, title_font)
                     centred(f"Defeat all seven Echo guardians first ({len(self.echo_cleared)}/7)", 270, font, muted)
                 elif self.stage_index == 7:

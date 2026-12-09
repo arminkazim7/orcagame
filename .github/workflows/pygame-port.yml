@@ -5,13 +5,11 @@ on:
     branches: [main]
     paths:
       - "ports/pygame/**"
-      - "ports/pygame/orca_bonus/**"
       - ".github/workflows/pygame-port.yml"
   pull_request:
     branches: [main]
     paths:
       - "ports/pygame/**"
-      - "orca_bonus/**"
       - ".github/workflows/pygame-port.yml"
 
 jobs:
@@ -24,8 +22,8 @@ jobs:
           python-version: "3.12"
       - name: Install Pygame port and test dependencies
         run: python -m pip install -e "ports/pygame[test]"
-      - name: Compile Pygame and bonus packages
-        run: python -m compileall -q ports/pygame/orca_game ports/pygame/orca_bonus
+      - name: Compile Pygame package and integrated bonus subpackage
+        run: python -m compileall -q ports/pygame/orca_game
       - name: Run Pygame tests
         working-directory: ports/pygame
         run: python -m pytest -q

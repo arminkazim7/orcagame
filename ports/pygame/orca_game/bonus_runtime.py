@@ -9,8 +9,8 @@ from dataclasses import dataclass
 import math
 from typing import Any
 
-from orca_bonus import create_bonus_level, create_final_level
-from orca_bonus.bosses import BossApi, bonus_hud, create_boss, update_boss
+from .bonus import create_bonus_level, create_final_level
+from .bonus.bosses import BossApi, bonus_hud, create_boss, update_boss
 
 from .models import Platform, Player, Projectile
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard

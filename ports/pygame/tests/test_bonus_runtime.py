@@ -267,6 +267,7 @@ def test_presentation_locks_convergence_until_all_echoes_are_cleared():
     from orca_game.presentation import Presentation
 
     presentation = Presentation()
+    presentation.completed_levels = set(range(1, 22))
     presentation.echo_mode = True
     presentation.stage_index = 7
     assert presentation._start_selected_stage() is None
@@ -280,3 +281,24 @@ def test_presentation_locks_convergence_until_all_echoes_are_cleared():
     assert game is not None
     assert game.is_convergence
     assert game.bonus_stage == 8
+
+
+
+def test_echo_selector_requires_all_campaign_stages():
+    from orca_game.presentation import Presentation
+
+    presentation = Presentation()
+    presentation.echo_mode = True
+    assert presentation.bonus_unlocked is False
+    assert presentation._start_selected_stage() is None
+    assert "21" in presentation.save_notice
+
+    presentation.completed_levels = set(range(1, 21))
+    assert presentation._start_selected_stage() is None
+
+    presentation.completed_levels.add(21)
+    assert presentation.bonus_unlocked is True
+    game = presentation._start_selected_stage()
+    assert game is not None
+    assert game.is_bonus is True
+    assert game.bonus_stage == 1

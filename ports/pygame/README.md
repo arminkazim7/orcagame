@@ -40,7 +40,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | 5 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
 | 6 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
 | 7 | Level 7 acoustic memory | Implemented: bounded recordings, in-flight playback/waves, echo traces and cache-reveal timer persist in mid-level resume snapshots |
-| 8 | Echo 1–7 | Partial: playable slices on the local `orca_bonus/` rule engines with stop-based objects and simplified light/current routing |
+| 8 | Echo 1–7 | Partial: playable slices on the integrated `orca_game.bonus` rule engines with stop-based objects and simplified light/current routing |
 | 9 | 15 regular enemies | Partial: first parity fixes (shooter muzzle, bubble-mine RNG, three spawn heights); full AI tuning pending |
 | 10 | 7 campaign guardians | Partial: five shared attack families; per-boss parity not accepted |
 | 11 | Local co-op | Partial: shared lives/puzzles; Player 2 touch input, full enemy/boss targeting and special-mechanic parity missing; no online multiplayer |
@@ -55,7 +55,7 @@ The Python port remains a separate implementation; the JavaScript browser game i
 
 ### Campaign levels and shortcuts
 
-Echo 1–7 start with **B**, **N**, **M**, **G**, **H**, **J**, **K**; the Convergence finale unlocks in the Echo selector once all seven are cleared.
+The Echo selector unlocks after all 21 campaign stages are completed. Echo 1–7 can also be started with the **B**, **N**, **M**, **G**, **H**, **J**, **K** development shortcuts while playing; the Convergence finale unlocks in the selector once all seven Echoes are cleared.
 
 | Shortcut | World — Level | Main objective |
 |---|---|---|
@@ -87,7 +87,7 @@ See [PORTING_GUIDE.md](PORTING_GUIDE.md) for the detailed source-to-Python workf
 
 ### Menus, profiles and accessibility
 
-The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the Echo bonus campaign. The Echo stage selector includes a Convergence finale slot that unlocks after all seven Echo guardians are defeated in the current session. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
+The Pygame app now opens on a title screen rather than dropping directly into a debug-selected level. Use **Enter** to browse the seven campaign realms, then choose one of the three stages in that realm. Press **Tab** on the realm/stage screens to switch between the numbered campaign and the Echo bonus campaign. The Echo selector remains locked until all 21 campaign stages are completed. Its Convergence finale slot unlocks after all seven Echo guardians are defeated and that progress is saved. The existing F1–F21 and B/N/M/G/H/J/K shortcuts remain available as development shortcuts during play.
 
 The character/profile screen lets you select Orca, Raccoon, Octopus or Fox and enter a profile display name. The options screen includes high-contrast UI, larger text, reduced background motion, on-screen touch controls, extra sonar guidance, optional local co-op, independent background music and sound-effect toggles, plus Easy/Hard difficulty selection for the next stage. Press **P** or **Esc** during play to pause; **O** opens options and returns to the previous game/pause state. Recovery and victory screens provide continue/restart/menu and next-stage flows.
 
@@ -223,7 +223,7 @@ To open the optional sanctum duet cache in co-op, Player 1 must remain on the da
 
 ### Echo bonus stages
 
-The seven Echo stages are separate bonus encounters. Use **B**, **N**, **M**, **G**, **H**, **J** or **K** to enter Echo 1–7 directly.
+The seven Echo stages are separate bonus encounters. They unlock in the stage selector after all 21 campaign stages are completed. During play, the **B**, **N**, **M**, **G**, **H**, **J** and **K** development shortcuts can start Echo 1–7 directly.
 
 - **Echo 1 — Tidal Chorus:** restore the three pearls in order, aim the tidal vane and crown mirror, charge the coral prism, then set the gravity anchor and seat its pearl.
 - **Echo 2 — Echo Foundry:** seat both foundry weights, open the resonance bridge, strike the drum, align the seal mirror and charge the prism.
