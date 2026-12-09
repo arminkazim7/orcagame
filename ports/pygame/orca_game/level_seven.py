@@ -25,10 +25,7 @@ ECHO_SURFACES = (
 
 
 class LevelSevenPuzzle:
-    """Three-beacon campaign objective plus a transient optional memory chamber.
-
-    Recordings are deliberately transient and are not part of save state.
-    """
+    """Three-beacon objective and source-matched optional acoustic memory."""
 
     interaction_radius = 112.0
     sonar_range = 760.0
@@ -39,13 +36,16 @@ class LevelSevenPuzzle:
     replay_interval = 0.65
     reveal_duration = 9.0
     min_origin_separation = 220.0
+    material_profiles = {
+        "stone": ("sharp", 0.9, 0.08, 1050.0),
+        "hollow": ("ring", 1.0, 0.04, 1800.0),
+        "absorbing": ("damped", 0.52, 0.92, 850.0),
+    }
 
     def __init__(self) -> None:
         self.states: dict[str, bool | int] = {
-            "mouth-beacon": False,
-            "gallery-beacon": False,
-            "vault-beacon": False,
-            "memory-cache": False,
+            "mouth-beacon": False, "gallery-beacon": False,
+            "vault-beacon": False, "memory-cache": False,
             "resonant-crystal": 0,
         }
         self.devices = (
@@ -60,11 +60,15 @@ class LevelSevenPuzzle:
         self.playback: list[dict[str, object]] = []
         self.playback_elapsed = 0.0
         self.playback_index = 0
-        self.playback_wave: tuple[float, float, float] | None = None
+        self.playback_wave: dict[str, object] | None = None
+        self.playback_echoes: list[dict[str, object]] = []
+        self.echo_traces: list[dict[str, object]] = []
+        self.audio_events: list[tuple[str, float]] = []
         self.cache_reveal_remaining = 0.0
         self.last_hint = ""
         self.nearby: PuzzleDevice | None = None
         self.last_replayed: dict[str, object] | None = None
+        self.elapsed = 0.0
 
     @property
     def completed(self) -> bool:
@@ -89,7 +93,16 @@ class LevelSevenPuzzle:
 
     def update(self, delta_time: float) -> None:
         dt = max(0.0, float(delta_time))
+        self.elapsed += dt
         self.cache_reveal_remaining = max(0.0, self.cache_reveal_remaining - dt)
+        self.echo_traces = [
+            {**trace, "remaining": float(trace["remaining"]) - dt}
+            for trace in self.echo_traces if float(trace["remaining"]) > dt
+        ]
+        self.playback_echoes = [
+            {**trace, "remaining": float(trace["remaining"]) - dt}
+            for trace in self.playback_echoes if float(trace["remaining"]) > dt
+        ]
         if self.cache_reveal_remaining == 0.0 and not self.states["memory-cache"]:
             self.revealed.discard("memory-cache")
 
@@ -97,24 +110,31 @@ class LevelSevenPuzzle:
             self.playback_wave = None
             return
         self.playback_elapsed += dt
-        # A while loop preserves deterministic ordering when a frame is delayed.
         while self.playback and self.playback_elapsed >= self.replay_interval:
             self.playback_elapsed -= self.replay_interval
             pulse = self.playback.pop(0)
             self.playback_index += 1
             self.last_replayed = pulse
-            ox, oy = pulse["origin"]  # type: ignore[misc]
-            self.playback_wave = (float(ox), float(oy), 0.0)
-        if not self.playback:
-            self.playback_wave = None
-            self._evaluate_memory_solution()
-            self.last_hint = (
-                "The stone and hollow echoes align. A memory cache has appeared."
-                if "memory-cache" in self.revealed
-                else "The recorded echoes fade. Try two separated positions and capture both return types."
-            )
+            ox, oy = pulse["origin"]
+            self.playback_wave = {
+                "origin": (float(ox), float(oy)), "range": float(pulse["range"]),
+                "player_index": int(pulse["player_index"]), "remaining": 1.25,
+                "duration": 1.25,
+            }
+            self.audio_events.append(("pulse", 1.0))
+            for echo in pulse["echoes"]:
+                trace = {**echo, "remaining": 1.8}
+                self.playback_echoes.append(trace)
+                self.audio_events.append((str(echo["signature"]), float(echo["intensity"])))
+        if not self.playback and self.playback_wave is not None:
+            if float(self.playback_wave["remaining"]) <= 0:
+                self.playback_wave = None
+                if self._evaluate_memory_solution():
+                    self.last_hint = "The stone and hollow echoes align. A memory cache has appeared."
+                else:
+                    self.last_hint = "The recorded echoes fade. Try two separated positions and capture both return types."
 
-    def sonar(self, player: Player) -> tuple[str, ...]:
+    def sonar(self, player: Player, player_index: int = 0) -> tuple[str, ...]:
         origin = (player.center_x, player.center_y)
         newly_revealed = []
         for device in self.devices:
@@ -125,26 +145,84 @@ class LevelSevenPuzzle:
                 newly_revealed.append(device.id)
 
         left, top, width, height = self.chamber_bounds
-        if left <= origin[0] <= left + width and top <= origin[1] <= top + height:
+        if left <= origin[0] <= left + width and top <= origin[1] <= top + height and not self.playback:
             echoes = []
-            for surface_id, x, y, w, h, material in ECHO_SURFACES:
-                cx, cy = x + w / 2, y + h / 2
-                distance = math.hypot(origin[0] - cx, origin[1] - cy)
-                if distance <= self.sonar_range and len(echoes) < self.max_echoes_per_pulse:
-                    echoes.append({"surface_id": surface_id, "material": material, "distance": distance})
+            surfaces = sorted(ECHO_SURFACES, key=lambda item: math.hypot(
+                item[1] + item[3] / 2 - origin[0], item[2] + item[4] / 2 - origin[1]
+            ))
+            for surface_id, x, y, w, h, material in surfaces:
+                target = (x + w / 2, y + h / 2)
+                distance = math.hypot(origin[0] - target[0], origin[1] - target[1])
+                if distance > self.sonar_range or self._blocked(origin, target, surface_id):
+                    continue
+                signature, reflectivity, attenuation, duration_ms = self.material_profiles[material]
+                intensity = reflectivity * self._attenuation(origin, target, surface_id)
+                if intensity < 0.08:
+                    continue
+                trace = {
+                    "surface_id": surface_id, "material": material,
+                    "signature": signature, "intensity": intensity,
+                    "origin": origin, "target": target,
+                    "x1": origin[0], "y1": origin[1], "x2": target[0], "y2": target[1],
+                    "remaining": duration_ms * max(0.35, intensity) / 1000.0,
+                }
+                self.echo_traces.append(trace)
+                if len(echoes) < self.max_echoes_per_pulse:
+                    echoes.append({
+                        "surface_id": surface_id, "material": material,
+                        "signature": signature, "intensity": intensity,
+                        "x1": origin[0], "y1": origin[1], "x2": target[0], "y2": target[1],
+                    })
+                self.audio_events.append((signature, intensity))
             self.recordings.append({
-                "origin": origin,
-                "player_index": 0,
-                "range": self.sonar_range,
+                "origin": origin, "player_index": int(player_index),
+                "range": self.sonar_range, "recorded_at": self.elapsed,
                 "echoes": tuple(echoes),
             })
             self.recordings = self.recordings[-self.max_pulses:]
-            self.last_hint = f"Echo recorded ({len(self.recordings)}/{self.max_pulses}). Return to the console to replay."
+            self.last_hint = f"Echo recorded ({len(self.recordings)}/{self.max_pulses}) by diver {player_index + 1}. Return to the console to replay."
         elif newly_revealed:
             self.last_hint = "Sonar reveals an echo beacon. Swim closer and interact."
         else:
             self.last_hint = "Sonar sweep complete. No new beacon or chamber recording."
+        self.audio_events.append(("pulse", 1.0))
         return tuple(newly_revealed)
+
+    def _blocked(self, origin: tuple[float, float], target: tuple[float, float], target_id: str) -> bool:
+        # The absorbing wall occludes echoes whose ray crosses its rectangle.
+        if target_id == "sound-absorbing-wall":
+            return False
+        return self._segment_intersects_rect(origin, target, (1940.0, 270.0, 70.0, 140.0))
+
+    @staticmethod
+    def _segment_intersects_rect(a: tuple[float, float], b: tuple[float, float],
+                                 rect: tuple[float, float, float, float]) -> bool:
+        x, y, w, h = rect
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t0, t1 = 0.0, 1.0
+        for p, q in ((-dx, a[0] - x), (dx, x + w - a[0]),
+                     (-dy, a[1] - y), (dy, y + h - a[1])):
+            if abs(p) < 1e-9:
+                if q < 0:
+                    return False
+            else:
+                ratio = q / p
+                if p < 0:
+                    t0 = max(t0, ratio)
+                else:
+                    t1 = min(t1, ratio)
+                if t0 > t1:
+                    return False
+        return True
+
+    def _attenuation(self, origin: tuple[float, float], target: tuple[float, float], target_id: str) -> float:
+        transmission = 1.0
+        for surface_id, x, y, w, h, material in ECHO_SURFACES:
+            if surface_id == target_id or material == "absorbing":
+                continue
+            if self._segment_intersects_rect(origin, target, (x, y, w, h)):
+                transmission *= 1.0 - self.material_profiles[material][2]
+        return transmission
 
     def nearest(self, player: Player) -> PuzzleDevice | None:
         candidates = []
@@ -166,22 +244,22 @@ class LevelSevenPuzzle:
         return best
 
     def interact(self, player: Player) -> str:
-        # The console is a separate interaction target; E toggles replay/cancel.
-        distance_to_console = math.hypot(
-            player.center_x - self.console[0], player.center_y - self.console[1]
-        )
+        distance_to_console = math.hypot(player.center_x - self.console[0], player.center_y - self.console[1])
         if distance_to_console <= self.console[2]:
             if self.playback:
                 self.playback.clear()
                 self.playback_wave = None
+                self.playback_echoes.clear()
                 self.last_hint = "Acoustic memory playback cancelled. Recordings are preserved."
                 return self.last_hint
-            if not self.recordings:
-                self.last_hint = "Record sonar pulses inside the marked chamber before replaying."
+            if len(self.recordings) < 2:
+                self.last_hint = "Record at least two sonar pulses inside the marked chamber before replaying."
                 return self.last_hint
-            self.playback = list(self.recordings)
+            self.playback = [dict(pulse) for pulse in self.recordings]
             self.playback_elapsed = 0.0
             self.playback_index = 0
+            self.playback_wave = None
+            self.playback_echoes.clear()
             self.last_hint = f"Replaying {len(self.playback)} recorded sonar pulses."
             return self.last_hint
 
@@ -192,7 +270,6 @@ class LevelSevenPuzzle:
         key = device.id
         if key == "resonant-crystal":
             self.states[key] = 1
-            # The crystal relay routes a return into the gallery receiver.
             self.states["gallery-beacon"] = True
             self.revealed.add("gallery-beacon")
             self.last_hint = "The resonant crystal locks into the relay notch. The gallery beacon answers."
@@ -205,22 +282,15 @@ class LevelSevenPuzzle:
         return self.last_hint
 
     def _evaluate_memory_solution(self) -> bool:
-        if self.states["memory-cache"]:
-            return True
-        if len(self.recordings) < 2:
+        if self.states["memory-cache"] or len(self.recordings) < 2:
             return False
-        captured = {
-            echo["surface_id"]
-            for pulse in self.recordings
-            for echo in pulse["echoes"]  # type: ignore[union-attr]
-        }
+        captured = {echo["surface_id"] for pulse in self.recordings for echo in pulse["echoes"]}
         if not {"memory-west-stone", "memory-east-hollow"}.issubset(captured):
             return False
         origins = [pulse["origin"] for pulse in self.recordings]
         distinct = any(
             math.hypot(a[0] - b[0], a[1] - b[1]) >= self.min_origin_separation
-            for index, a in enumerate(origins)
-            for b in origins[index + 1:]
+            for index, a in enumerate(origins) for b in origins[index + 1:]
         )
         if not distinct:
             return False
