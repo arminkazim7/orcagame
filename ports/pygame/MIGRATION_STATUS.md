@@ -32,6 +32,7 @@
 - [x] Level 6 Ruin Colossus encounter is connected to its source boss ID and original SVG guardian sheet; its core remains shielded until sonar exposes it for the source 1,800 ms window.
 - [x] Level 7 — Echo Caverns: authored Deep Sea Trench layout, three sonar-revealed beacons, resonant crystal relay, collectibles, checkpoint and exit gating.
 - [x] Level 7 optional Acoustic Memory Chamber: bounded four-pulse recording with per-diver attribution, source-style stone/hollow echo traces, timed expanding replay waves, synthesized sonar/material-return audio, replay/cancel, two-origin solution and temporary cache reveal. A dedicated validated resume payload preserves recordings, queued/in-flight playback, active echo/wave traces and the cache-reveal timer across mid-level resume.
+- [x] Audio system: synthesized music tracks for all seven campaign realms, seven Echo stages, seven campaign guardians, seven Echo guardians and the Convergence finale; original synthesized SFX for combat, pickups, damage, checkpoints, calls, sonar, seedshots and guardian encounters; adaptive notes on puzzle-device state changes; Level 7 acoustic-return playback; independent persistent music/effects settings and pause/resume handling. Audio uses generated waveforms and requires no copied sound assets.
 - [x] Level 8 Vent Labyrinth: four authored device states, three conditional current corridors, sonar range/material returns, revealed echo-surface rendering, and F8 runtime selection.
 - [x] Level 8 authored static layout data: four Deep Sea Trench floor segments, three hazards, nine decorations, four enemy spawn points, pickups, checkpoint, Double Shot and campaign badge.
 - [x] Level 9 — Rift Below: three rift anchors, sonar-revealed hidden current anchor, resonant crystal relay, stone/hollow/absorbing echo returns, Abyss Emperor arena and 1,500 ms sonar weakness window.
@@ -67,7 +68,6 @@
 - [ ] Full co-op parity, including Player 2 enemy/boss targeting, special-mechanic ownership and touch input.
 - [ ] Full character palette variants, deeper profile customization and character-specific victory effects.
 - [ ] Screen-reader narration, complete input remapping and device-specific touch-layout calibration.
-- [ ] Synthesized music, adaptive motifs and complete sound-effect system.
 - [x] Save portability: imports JavaScript SaveManager v1–v3 profile/progression (not its JavaScript live `gameplayState`), migrates the original Pygame v1/unversioned progress format, persists Pygame progress and resume snapshots in browser `localStorage`, and supports manual portable JSON import/export (Ctrl+I / Ctrl+E). Campaign regular-enemy and guardian AI/projectiles/RNG are included in resume snapshots. Echo bonus guardian AI and transient Norn’s Shade traces remain outside encounter snapshots.
 - [ ] Full source-vs-Python movement, combat and puzzle parity review.
 
