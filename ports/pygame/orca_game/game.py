@@ -433,6 +433,7 @@ class Game:
                 self.partner.vy = 0.0
             self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
             if self.partner.y > GROUND_Y + 120:
+                self._cancel_anchor_for(self.partner)
                 self.partner.x, self.partner.y = self.world.start
                 self.partner.invulnerability_seconds = 1.0
                 self.partner.vx = self.partner.vy = 0.0
@@ -947,7 +948,15 @@ class Game:
             self.partner.active_power_up = None
             self.partner.double_shot = False
 
+    def _cancel_anchor_for(self, diver: Player) -> None:
+        """Release a diver-owned traversal anchor when that diver is relocated."""
+        if getattr(self.puzzle, "anchor_owner", None) is diver:
+            self.puzzle.anchor_owner = None
+            self.puzzle.anchor_held = None
+            diver.kelp_anchor_id = None
+
     def _respawn(self, position: tuple[float, float], *, invulnerability: float, freeze: float) -> None:
+        self._cancel_anchor_for(self.player)
         x, saved_y = position
         # Match WorldSystem.#respawnAtStart: choose the first supporting platform
         # under the saved checkpoint/start position, then settle the player on it.
