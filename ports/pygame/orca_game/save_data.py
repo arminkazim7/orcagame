@@ -14,8 +14,9 @@ from pathlib import Path
 from typing import Any
 
 SAVE_VERSION = 5
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v4"
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v5"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v4",
     "orca-adventure:pygame:progress:v3",
     "orca-adventure:pygame:progress:v2",
 )
