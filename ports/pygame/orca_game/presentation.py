@@ -761,8 +761,8 @@ class Presentation:
                 selected = name == self.touch_action_names[self.touch_layout_index]
                 radius = min(37, max(20, round(min(width, height) * 0.06)))
                 pygame.draw.circle(screen, accent if selected else primary, (x, y), radius, width=3)
-                marker = small.render(name.upper(), True, accent if selected else primary)
-                screen.blit(marker, (x - marker.get_width() // 2, y + 34))
+                marker = pygame.font.Font(None, 16).render(name.upper()[:3], True, accent if selected else primary)
+                screen.blit(marker, (x - marker.get_width() // 2, y - marker.get_height() // 2))
             centred("ESC  ·  BACK TO KEYBOARD CONTROLS", height - 38, small)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
