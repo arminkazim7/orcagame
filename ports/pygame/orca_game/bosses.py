@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import random
 from collections.abc import Callable, Iterable
 
 from .models import Player, Projectile
@@ -141,10 +142,13 @@ def _unit_sign(value: float) -> int:
 class BossSystem:
     """One active campaign boss, plus its projectiles and defeat lifecycle."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, rng: random.Random | None = None) -> None:
         self.boss: Boss | None = None
         self.projectiles: list[BossProjectile] = []
         self.last_defeated_id: str | None = None
+        # Injectable like the JavaScript encounter API; seeded by default for
+        # repeatable headless tests and deterministic desktop replays.
+        self.rng = rng if rng is not None else random.Random(7)
 
     def spawn(
         self,
@@ -377,17 +381,22 @@ class BossSystem:
                 boss.dash_state = None
 
         elif pattern == "radial-summon":
-            boss.attack_count += 1
-            if boss.minions_spawned < 3 and boss.attack_count % 3 == 0:
-                if spawn_minion:
-                    minion_x = boss.x - 60 if boss.attack_count % 2 == 0 else boss.x + boss.w + 34
-                    spawn_minion("walker", minion_x, boss.y - 24)
-                boss.minions_spawned += 1
-                return
+            # Match the source short-circuit: attack_count advances only while
+            # the guardian still has minions available to summon.
+            if boss.minions_spawned < 3:
+                boss.attack_count += 1
+                if boss.attack_count % 3 == 0:
+                    if spawn_minion:
+                        side = -60 if self.rng.random() < 0.5 else boss.w + 34
+                        spawn_minion("walker", boss.x + side, boss.y - 24)
+                    boss.minions_spawned += 1
+                    return
 
             count = 10 if boss.phase == 2 else 8
             for index in range(count):
-                angle = math.tau * index / count
+                # The reference adds a small independent positive angular
+                # jitter to every shard rather than a perfectly aligned ring.
+                angle = math.tau * index / count + self.rng.random() * 0.2
                 self._fire(
                     boss, cx, cy,
                     math.cos(angle) * definition.projectile_speed,
