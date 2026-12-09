@@ -183,6 +183,20 @@ def test_solo_fallback_persists_but_live_duet_occupancy_resets_on_resume():
         resumed.stop()
 
 
+def test_coop_fallback_waits_for_the_first_active_slot_count():
+    puzzle = LevelTwentyOnePuzzle()
+    puzzle.interact(at(3875, 245))
+
+    assert puzzle.solo_release_used
+    assert puzzle.states["sanctum-duet-cache"] is False
+
+    dawn_diver = at(3750, 330)
+    dusk_diver = at(4000, 330)
+    puzzle.update(1 / 60, dawn_diver, dusk_diver)
+    assert puzzle.states["sanctum-duet-cache"] is False
+    assert puzzle.duet_ready
+
+
 def test_player_two_only_slot_uses_the_solo_fallback_without_claiming_dawn():
     puzzle = LevelTwentyOnePuzzle()
     dusk_diver = at(4000, 330)
