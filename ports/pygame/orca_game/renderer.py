@@ -106,7 +106,7 @@ class Renderer:
                 glow = pygame.Surface((diameter, diameter), pygame.SRCALPHA)
                 for ring in range(16, 0, -1):
                     ring_radius = max(1, round(radius * ring / 16))
-                    alpha = max(1, round(intensity * (17 - ring) / 17 * 0.12))
+                    alpha = max(1, round(intensity * (17 - ring) / 17 * 0.65))
                     pygame.draw.circle(glow, (*source.colour, alpha), (radius, radius), ring_radius)
                 self._glow_cache[key] = glow
             screen.blit(glow, (round(x) - radius, round(y) - radius))
