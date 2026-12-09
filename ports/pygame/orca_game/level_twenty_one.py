@@ -63,7 +63,7 @@ class LevelTwentyOnePuzzle:
         self.states["ragnarok-gravity-anchor"] = 0
         self.states["sanctum-wheel"] = 0
         self.states["root-anchor"] = 0
-        self._active_player_count = 1
+        self._active_player_count: int | None = 1
         self.root_anchor_x = ROOT_ANCHOR_START[0]
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
@@ -164,7 +164,7 @@ class LevelTwentyOnePuzzle:
             self.last_hint = f"Ragnarok wheel rotated to orientation {self.states[key]}."
         elif key == "sanctum-solo-switch":
             self.states[key] = True
-            if self._active_player_count < 2:
+            if self._active_player_count == 1:
                 self.states["sanctum-duet-cache"] = True
                 self.revealed.add("sanctum-duet-cache")
                 self.last_hint = "Solo release engaged. The optional sanctum cache opens."
@@ -275,7 +275,7 @@ class LevelTwentyOnePuzzle:
 
     def reset_transient_occupancy(self) -> None:
         """Clear live player-role occupancy after loading a resume snapshot."""
-        self._active_player_count = 1
+        self._active_player_count = None
         self.states["sanctum-dawn-role"] = False
         self.states["sanctum-dusk-role"] = False
         self.duet_ready = False
