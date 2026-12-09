@@ -428,20 +428,49 @@ class TrialDevice:
     label: str
     hidden: bool = False
     shootable: bool = False
+    kind: str = "activate"
+    w: float = 42.0
+    h: float = 42.0
+    pushable: bool = False
+    stops: tuple[tuple[float, float], ...] = ()
+    bounds: tuple[float, float, float, float] | None = None
+    linked_object: str | None = None
+    latch: bool = False
 
 
 class TideTrialPuzzle:
     """Interactable objective runtime for generated daily trials."""
     interaction_radius = 132.0
 
-    def __init__(self, trial: dict, world_width: int) -> None:
+    def __init__(self, trial: dict, world_width: int, *, world_scale_y: float = 1.0) -> None:
         self.trial = trial
         self.trial_world_width = world_width
+        self.world_scale_x = world_width / TRIAL_WIDTH
+        self.world_scale_y = world_scale_y
         self.definition = {"title": trial["title"], "currents": ()}
-        self.devices = tuple(
-            TrialDevice(item["id"], item["x"] * world_width, item["y"], item["label"])
-            for item in trial["devices"]
-        )
+        source_devices = {item["id"]: item for item in trial["puzzle"]["devices"]}
+        runtime_devices = []
+        for item in trial["devices"]:
+            source = source_devices.get(item["id"], {})
+            stops = tuple((stop["x"] * self.world_scale_x, stop["y"] * world_scale_y)
+                          for stop in source.get("stops", []))
+            source_bounds = source.get("bounds")
+            bounds = None if source_bounds is None else (
+                source_bounds["minX"] * self.world_scale_x,
+                source_bounds["maxX"] * self.world_scale_x,
+                source_bounds["minY"] * world_scale_y,
+                source_bounds["maxY"] * world_scale_y,
+            )
+            pushable = source.get("pushable") is True
+            runtime_devices.append(TrialDevice(
+                item["id"], item["x"] * world_width, item["y"] * world_scale_y, item["label"],
+                kind=source.get("type", "activate"),
+                w=source.get("w", 42) * self.world_scale_x,
+                h=source.get("h", 42) * world_scale_y,
+                pushable=pushable, stops=stops, bounds=bounds,
+                linked_object=source.get("linkedObject"), latch=source.get("latch") is True,
+            ))
+        self.devices = tuple(runtime_devices)
         self.states = {device.id: 0 if device.id == "echo-core" else False for device in self.devices}
         self.sequence = list(trial["sequence"])
         self.sequence_progress = 0
@@ -468,28 +497,49 @@ class TideTrialPuzzle:
     def completed(self):
         return self.progress[0] == self.progress[1]
 
-    def update(self, *_args):
-        """Apply linked-object plate occupancy and preserve authored latch behavior."""
-        core = next((item for item in self.devices if item.id == "echo-core"), None)
-        if core is None:
+    def update(self, dt=0.0, player=None, partner=None):
+        """Apply swimmer push, authored stop detection and latched cradle occupancy."""
+        core = next((item for item in self.devices if item.pushable), None)
+        if core is None or core.bounds is None:
             return
-        scale = self.trial_world_width / TRIAL_WIDTH
-        core_width, core_height = 56 * scale, 46
-        for plate in self.trial["puzzle"]["devices"]:
-            if plate.get("type") != "plate" or plate.get("linkedObject") != "echo-core":
+        min_x, max_x, min_y, max_y = core.bounds
+        for actor in (player, partner):
+            if actor is None or getattr(actor, "alive", True) is False:
                 continue
-            if plate.get("latch") is not True:
+            vx = float(getattr(actor, "vx", 0.0))
+            vy = float(getattr(actor, "vy", 0.0))
+            if abs(vx) < 1 and abs(vy) < 1:
                 continue
-            plate_width = plate.get("w", 84) * scale
-            plate_height = plate.get("h", 28)
-            overlaps = (
-                core.x + core_width / 2 > plate["x"] * scale - plate_width / 2
-                and core.x - core_width / 2 < plate["x"] * scale + plate_width / 2
-                and core.y + core_height / 2 > plate["y"] - plate_height / 2
-                and core.y - core_height / 2 < plate["y"] + plate_height / 2
+            touching = (
+                actor.x < core.x + core.w / 2
+                and actor.x + actor.width > core.x - core.w / 2
+                and actor.y < core.y + core.h / 2
+                and actor.y + actor.height > core.y - core.h / 2
             )
-            if overlaps:
-                self.states[plate["id"]] = True
+            if not touching:
+                continue
+            dx = max(-180 * self.world_scale_x, min(180 * self.world_scale_x, vx * 0.55 * self.world_scale_x)) * dt
+            dy = max(-150 * self.world_scale_y, min(150 * self.world_scale_y, vy * 0.45 * self.world_scale_y)) * dt
+            core.x = max(min_x, min(max_x, core.x + dx))
+            core.y = max(min_y, min(max_y, core.y + dy))
+        if core.stops:
+            nearest_index, nearest_distance = -1, 34 * self.world_scale_x
+            for index, (stop_x, stop_y) in enumerate(core.stops):
+                distance = math.hypot(core.x - stop_x, core.y - stop_y)
+                if distance <= nearest_distance:
+                    nearest_index, nearest_distance = index, distance
+            if nearest_index >= 0:
+                self.states[core.id] = nearest_index
+        for plate in (item for item in self.devices if item.kind == "plate" and item.linked_object == core.id):
+            overlaps = (
+                core.x + core.w / 2 > plate.x - plate.w / 2
+                and core.x - core.w / 2 < plate.x + plate.w / 2
+                and core.y + core.h / 2 > plate.y - plate.h / 2
+                and core.y - core.h / 2 < plate.y + plate.h / 2
+            )
+            if plate.latch and self.states[plate.id] is not True and overlaps:
+                self.states[plate.id] = True
+                self.last_hint = plate.label + " latched."
 
     def update_currents(self, player):
         player.current_flow_x = 0.0
@@ -501,7 +551,7 @@ class TideTrialPuzzle:
         candidates = [
             (math.hypot(player.center_x - item.x, player.center_y - item.y), item)
             for item in self.devices
-            if self.states[item.id] is not True
+            if item.kind != "plate" and self.states[item.id] is not True
             and not (item.id == "echo-core" and self.states[item.id] >= 2)
         ]
         distance, device = min(candidates, default=(self.interaction_radius + 1, None), key=lambda pair: pair[0])
@@ -516,12 +566,7 @@ class TideTrialPuzzle:
         key = device.id
         self.last_interaction_id = key
         if key == "echo-core":
-            self.states[key] = min(2, int(self.states[key]) + 1)
-            target_id = "west-cradle" if self.states[key] == 1 else "east-cradle"
-            target_x = next(item["x"] for item in self.trial["devices"] if item["id"] == target_id)
-            device.x = target_x * self.trial_world_width
-            self.update(0.0)
-            self.last_hint = f"Echo core moved to cradle {self.states[key]}/2."
+            self.last_hint = "Swim into the Echo core to push it through both cradles."
         elif key in ("west-cradle", "east-cradle"):
             if self.states.get("echo-core", 0) < 2:
                 self.last_hint = "Move the Echo core into the far cradle first."

@@ -68,9 +68,10 @@ class Game:
             self.world = replace(
                 self.world,
                 width=1_800,
-                start=(80.0, GROUND_Y - 48.0),
-                exit_bounds=(1_660.0, GROUND_Y - 90.0, 70.0, 90.0),
-                platforms=(Platform(0, GROUND_Y, 1_800, 80, False, "tide-trial-floor"),),
+                height=840,
+                start=(135.0, 420.0),
+                exit_bounds=(1_687.5, 412.0, 63.75, 52.0),
+                platforms=(Platform(0, GROUND_Y, 1_800, 360, False, "tide-trial-floor"),),
                 hazards=(),
                 decorations=(),
                 enemy_spawn_points=(),
@@ -120,7 +121,7 @@ class Game:
             else LevelTenPuzzle()
         )
         if self.is_tide_trial:
-            self.puzzle = TideTrialPuzzle(tide_trial, self.world.width)
+            self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None

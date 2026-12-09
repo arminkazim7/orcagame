@@ -2,7 +2,7 @@ name: Python port tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
     paths:
       - "ports/pygame/**"
       - ".github/workflows/python-port.yml"
