@@ -6,7 +6,7 @@ from orca_game.app import LEVEL_KEYS
 
 
 def test_function_keys_select_first_seven_playable_levels():
-    assert LEVEL_KEYS == {
+    first_seven = {
         pygame.K_F1: 1,
         pygame.K_F2: 2,
         pygame.K_F3: 3,
@@ -15,3 +15,4 @@ def test_function_keys_select_first_seven_playable_levels():
         pygame.K_F6: 6,
         pygame.K_F7: 7,
     }
+    assert {key: LEVEL_KEYS[key] for key in first_seven} == first_seven

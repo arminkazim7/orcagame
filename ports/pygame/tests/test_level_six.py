@@ -158,9 +158,14 @@ def test_pressure_valves_activate_separate_authored_current_fields(
     assert player.current_flow_y == pytest.approx(expected_vy)
 
 
-def test_campaign_level_seven_remains_explicitly_unported():
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(7)
+def test_campaign_level_seven_is_connected_to_its_authored_runtime():
+    from orca_game.level_seven import LevelSevenPuzzle
+
+    level = create_campaign_level(7)
+    game = Game(level_number=7)
+
+    assert level.id == "level-07"
+    assert isinstance(game.puzzle, LevelSevenPuzzle)
 
 
 def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():
