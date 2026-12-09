@@ -162,7 +162,7 @@ class LevelNinePuzzle:
         self.objects.positions = self.object_positions
         stops = self.objects.step(
             delta_time, (player, partner), {},
-            locked=frozenset(("rift-resonant-crystal",)) if self.states["current-anchor"] else frozenset(),
+            locked=frozenset(("rift-resonant-crystal",)) if self.states["rift-resonant-crystal"] == 1 else frozenset(),
         )
         crystal_state = stops["rift-resonant-crystal"]
         if crystal_state == 1:
