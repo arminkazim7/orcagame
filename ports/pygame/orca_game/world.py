@@ -454,9 +454,738 @@ def _create_deep_trench_level_seven() -> CampaignLevel:
     )
 
 
+def _create_deep_trench_level_eight() -> CampaignLevel:
+    """Static authored Deep Sea Trench level 8 layout from AUTHORED_LEVELS[7]."""
+    platforms = (
+        Platform(0, 480, 560, 80, False, "abyss-mouth"),
+        Platform(720, 480, 960, 80, False, "shelf-one"),
+        Platform(1840, 480, 860, 80, False, "shelf-two"),
+        Platform(2860, 480, 1940, 80, False, "shelf-three"),
+    )
+    hazards = (
+        Hazard("pressure-vent", "vent", 450, 420, 90, 60),
+        Hazard("crystal-teeth", "spikes", 1240, 458, 100, 22),
+        Hazard("pressure-vent-2", "vent", 2930, 420, 90, 60),
+    )
+    decorations = (
+        Decoration("crystal", 160, 470, 1.5),
+        Decoration("angler", 960, 315, 1.1),
+        Decoration("crystal", 2300, 470, 1.2),
+        Decoration("vent", 3700, 470, 1.2),
+        Decoration("rift-spire", 680, 470, 1.3),
+        Decoration("abyss-crystal", 1450, 470, 1.4),
+        Decoration("rift-portal", 2380, 270, 1.3),
+        Decoration("trench-rock", 3300, 470, 1.5),
+        Decoration("angler-lantern", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 340, 0),
+        EnemySpawnPoint(1300, 325, 1),
+        EnemySpawnPoint(2500, 260, 2),
+        EnemySpawnPoint(4500, 260, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2040, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-8-1", "powerup", 730, 350, "sea-berry"),
+        Collectible("golden-krill-8-2", "powerup", 2020, 255, "golden-krill"),
+        Collectible("bubble-shell-8-3", "powerup", 3300, 345, "bubble-shell"),
+        Collectible("life-8-4", "life", 3930, 410),
+        Collectible("checkpoint-8-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("double-shot-8", "powerup", 2400, 444, "double-shot"),
+        # levels.js places the badge on the third solid floor segment.
+        Collectible("badge-8", "badge", 2255, 442),
+    )
+    return CampaignLevel(
+        number=8, id="level-08", name="Deep Sea Trench — Dive 2",
+        world_id="deep-sea-trench", world_name="Deep Sea Trench",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#21134a", "#7950a8"),
+        theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
+               ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+
+def _create_deep_trench_level_nine() -> CampaignLevel:
+    """Static authored Deep Sea Trench level 9 layout from AUTHORED_LEVELS[8]."""
+    platforms = (
+        Platform(0, 480, 760, 80, False, "rift-edge"),
+        Platform(920, 480, 860, 80, False, "rift-islands"),
+        Platform(1940, 480, 900, 80, False, "rift-bridge"),
+        Platform(3000, 480, 1800, 80, False, "leviathan-floor"),
+    )
+    hazards = (
+        Hazard("rift-vent", "vent", 680, 420, 90, 60),
+        Hazard("rift-spikes", "spikes", 1490, 458, 100, 22),
+        Hazard("rift-vent-2", "vent", 3130, 420, 90, 60),
+    )
+    decorations = (
+        Decoration("crystal", 250, 470, 1.4),
+        Decoration("angler", 1250, 315, 1.2),
+        Decoration("crystal", 2460, 470, 1.5),
+        Decoration("angler", 3830, 300, 1.4),
+        Decoration("rift-spire", 680, 470, 1.3),
+        Decoration("abyss-crystal", 1450, 470, 1.4),
+        Decoration("rift-portal", 2380, 270, 1.3),
+        Decoration("trench-rock", 3300, 470, 1.5),
+        Decoration("angler-lantern", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(300, 335, 0),
+        EnemySpawnPoint(1400, 250, 1),
+        EnemySpawnPoint(2700, 275, 2),
+        EnemySpawnPoint(4450, 300, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2150, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-9-1", "powerup", 620, 345, "sea-berry"),
+        Collectible("golden-krill-9-2", "powerup", 1920, 245, "golden-krill"),
+        Collectible("bubble-shell-9-3", "powerup", 3260, 345, "bubble-shell"),
+        Collectible("life-9-4", "life", 3980, 410),
+        Collectible("checkpoint-9-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-9", "badge", 2375, 442),
+    )
+    return CampaignLevel(
+        number=9, id="level-09", name="Deep Sea Trench — Dive 3",
+        world_id="deep-sea-trench", world_name="Deep Sea Trench",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#21134a", "#7950a8"),
+        theme=(("terrain", "#33265f"), ("trim", "#9678d5"),
+               ("accent", "#a88cff"), ("detail", "#d8caff"), ("style", "trench")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="abyss-emperor",
+    )
+
+
+
+def _create_kelp_forest_level_ten() -> CampaignLevel:
+    """Static authored Kelp Forest level 10 layout from AUTHORED_LEVELS[9]."""
+    platforms = (
+        Platform(0, 480, 740, 80, False, "kelp-bank"),
+        Platform(900, 480, 900, 80, False, "kelp-clearing"),
+        Platform(1960, 480, 820, 80, False, "forest-floor"),
+        Platform(2940, 480, 1860, 80, False, "grove-exit"),
+    )
+    hazards = (
+        Hazard("thorn-root", "spikes", 650, 458, 90, 22),
+        Hazard("spore-vent", "vent", 1850, 420, 90, 60),
+        Hazard("thorn-bed", "spikes", 2800, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("kelp", 260, 470, 1.6),
+        Decoration("kelp", 1120, 470, 1.4),
+        Decoration("flower", 2380, 470, 1.2),
+        Decoration("kelp", 3900, 470, 1.8),
+        Decoration("kelp-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("leaf-canopy", 2380, 270, 1.3),
+        Decoration("vine-wall", 3300, 470, 1.5),
+        Decoration("forest-flower", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(920, 265, 1),
+        EnemySpawnPoint(1700, 365, 1),
+        EnemySpawnPoint(2960, 255, 3),
+        EnemySpawnPoint(4250, 330, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2140, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-10-1", "powerup", 912, 442, "sea-berry"),
+        Collectible("golden-krill-10-2", "powerup", 2040, 442, "golden-krill"),
+        Collectible("bubble-shell-10-3", "powerup", 3450, 442, "bubble-shell"),
+        Collectible("life-10-4", "life", 3990, 442),
+        Collectible("checkpoint-10-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-10", "badge", 2355, 442),
+    )
+    return CampaignLevel(
+        number=10, id="level-10", name="Kelp Forest — Dive 1",
+        world_id="kelp-forest", world_name="Kelp Forest",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#075b4a", "#52b788"),
+        theme=(("terrain", "#245b45"), ("trim", "#74b86a"),
+               ("accent", "#a5d66d"), ("detail", "#d5f0a4"), ("style", "kelp")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+def _create_kelp_forest_level_eleven() -> CampaignLevel:
+    """Static authored Kelp Forest level 11 layout from AUTHORED_LEVELS[10]."""
+    platforms = (
+        Platform(0, 480, 610, 80, False, "fern-bank"),
+        Platform(770, 480, 940, 80, False, "root-crossing"),
+        Platform(1870, 480, 900, 80, False, "green-basin"),
+        Platform(2930, 480, 1870, 80, False, "canopy-exit"),
+    )
+    hazards = (
+        Hazard("thorns-a", "spikes", 480, 458, 90, 22),
+        Hazard("spore-bloom", "vent", 1440, 420, 80, 60),
+        Hazard("thorns-b", "spikes", 2670, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("kelp", 180, 470, 1.8),
+        Decoration("flower", 1030, 470, 1.4),
+        Decoration("kelp", 2300, 470, 1.6),
+        Decoration("flower", 3700, 470, 1.5),
+        Decoration("kelp-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("leaf-canopy", 2380, 270, 1.3),
+        Decoration("vine-wall", 3300, 470, 1.5),
+        Decoration("forest-flower", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(800, 355, 1),
+        EnemySpawnPoint(1430, 270, 1),
+        EnemySpawnPoint(3300, 350, 3),
+        EnemySpawnPoint(4500, 275, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2050, 420, platforms)
+    collectibles = (
+        # levels.js snaps pickups to safe solid-floor positions and adds the
+        # world badge plus one Double Shot pickup in Level 11.
+        Collectible("sea-berry-11-1", "powerup", 782, 442, "sea-berry"),
+        Collectible("golden-krill-11-2", "powerup", 1940, 442, "golden-krill"),
+        Collectible("bubble-shell-11-3", "powerup", 3500, 442, "bubble-shell"),
+        Collectible("life-11-4", "life", 4020, 442),
+        Collectible("checkpoint-11-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("double-shot-11", "powerup", 2400, 444, "double-shot"),
+        Collectible("badge-11", "badge", 2305, 442),
+    )
+    return CampaignLevel(
+        number=11, id="level-11", name="Kelp Forest — Dive 2",
+        world_id="kelp-forest", world_name="Kelp Forest",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#075b4a", "#52b788"),
+        theme=(("terrain", "#245b45"), ("trim", "#74b86a"),
+               ("accent", "#a5d66d"), ("detail", "#d5f0a4"), ("style", "kelp")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+
+def _create_kelp_forest_level_twelve() -> CampaignLevel:
+    """Static authored Kelp Forest level 12 layout from AUTHORED_LEVELS[11]."""
+    platforms = (
+        Platform(0, 480, 820, 80, False, "grove-entry"),
+        Platform(980, 480, 890, 80, False, "living-bridge"),
+        Platform(2030, 480, 880, 80, False, "heart-clearing"),
+        Platform(3070, 480, 1730, 80, False, "boss-grove"),
+    )
+    hazards = (
+        Hazard("thorn-a", "spikes", 700, 458, 90, 22),
+        Hazard("spore-a", "vent", 1950, 420, 90, 60),
+        Hazard("thorn-b", "spikes", 2920, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("kelp", 250, 470, 1.8),
+        Decoration("flower", 1250, 470, 1.6),
+        Decoration("root-tree", 2450, 470, 1.8),
+        Decoration("kelp", 3850, 470, 1.9),
+        Decoration("kelp-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("leaf-canopy", 2380, 270, 1.3),
+        Decoration("vine-wall", 3300, 470, 1.5),
+        Decoration("forest-flower", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(730, 340, 0),
+        EnemySpawnPoint(1300, 255, 1),
+        EnemySpawnPoint(2860, 265, 2),
+        EnemySpawnPoint(4260, 330, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2200, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-12-1", "powerup", 652, 442, "sea-berry"),
+        Collectible("golden-krill-12-2", "powerup", 2042, 442, "golden-krill"),
+        Collectible("bubble-shell-12-3", "powerup", 3260, 442, "bubble-shell"),
+        Collectible("life-12-4", "life", 4010, 442),
+        Collectible("checkpoint-12-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-12", "badge", 2455, 442),
+    )
+    return CampaignLevel(
+        number=12, id="level-12", name="Kelp Forest — Dive 3",
+        world_id="kelp-forest", world_name="Kelp Forest",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#075b4a", "#52b788"),
+        theme=(("terrain", "#245b45"), ("trim", "#74b86a"),
+               ("accent", "#a5d66d"), ("detail", "#d5f0a4"), ("style", "kelp")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="kelp-guardian",
+    )
+
+
+def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
+    """Static authored Arctic Ice Shelf level 13 layout from AUTHORED_LEVELS[12]."""
+    platforms = (
+        Platform(0, 480, 700, 80, False, "ice-shore"),
+        Platform(860, 480, 850, 80, False, "floe-one"),
+        Platform(1870, 480, 900, 80, False, "floe-two"),
+        Platform(2930, 480, 1870, 80, False, "shelf-end"),
+    )
+    hazards = (
+        Hazard("ice-spikes-a", "spikes", 590, 458, 90, 22),
+        Hazard("frost-vent", "vent", 1430, 420, 80, 60),
+        Hazard("ice-spikes-b", "spikes", 2730, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("iceberg", 230, 470, 1.4),
+        Decoration("snowflake", 1110, 220, 1.2),
+        Decoration("iceberg", 2380, 470, 1.5),
+        Decoration("seal", 3760, 430, 1.2),
+        Decoration("ice-arch", 680, 470, 1.3),
+        Decoration("glacier-spire", 1450, 470, 1.4),
+        Decoration("frozen-cave", 2380, 270, 1.3),
+        Decoration("ice-crystal", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(970, 250, 1),
+        EnemySpawnPoint(1660, 260, 1),
+        EnemySpawnPoint(3100, 340, 3),
+        EnemySpawnPoint(4300, 315, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-13-1", "powerup", 872, 442, "sea-berry"),
+        Collectible("golden-krill-13-2", "powerup", 1940, 442, "golden-krill"),
+        Collectible("bubble-shell-13-3", "powerup", 3450, 442, "bubble-shell"),
+        Collectible("life-13-4", "life", 3990, 442),
+        Collectible("checkpoint-13-5", "checkpoint", 2030, 465),
+        Collectible("badge-13", "badge", 2305, 442),
+    )
+    return CampaignLevel(
+        number=13, id="level-13", name="Arctic Ice Shelf — Dive 1",
+        world_id="arctic-ice-shelf", world_name="Arctic Ice Shelf",
+        width=4_800, height=WORLD_HEIGHT,
+        start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#2b6f9c", "#bde0fe"),
+        theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
+               ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+
+def _create_arctic_ice_shelf_level_fourteen() -> CampaignLevel:
+    """Static authored Arctic Ice Shelf level 14 layout from AUTHORED_LEVELS[13]."""
+    platforms = (
+        Platform(0, 480, 590, 80, False, "frozen-cove"),
+        Platform(750, 480, 980, 80, False, "ice-field"),
+        Platform(1890, 480, 820, 80, False, "blue-shelf"),
+        Platform(2870, 480, 1930, 80, False, "ice-cavern"),
+    )
+    hazards = (
+        Hazard("thin-ice", "spikes", 480, 458, 90, 22),
+        Hazard("steam-vent", "vent", 1770, 420, 90, 60),
+        Hazard("ice-teeth", "spikes", 2640, 458, 110, 22),
+    )
+    decorations = (
+        Decoration("iceberg", 180, 470, 1.5), Decoration("seal", 1040, 430, 1.2),
+        Decoration("snowflake", 2400, 200, 1.4), Decoration("iceberg", 3740, 470, 1.5),
+        Decoration("ice-arch", 680, 470, 1.3), Decoration("glacier-spire", 1450, 470, 1.4),
+        Decoration("frozen-cave", 2380, 270, 1.3), Decoration("ice-crystal", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(500, 350, 0), EnemySpawnPoint(1945, 255, 2),
+        EnemySpawnPoint(3150, 260, 3), EnemySpawnPoint(4450, 275, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2050, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-14-1", "powerup", 720, 350, "sea-berry"),
+        Collectible("golden-krill-14-2", "powerup", 2020, 260, "golden-krill"),
+        Collectible("bubble-shell-14-3", "powerup", 3390, 350, "bubble-shell"),
+        Collectible("life-14-4", "life", 4010, 410),
+        Collectible("checkpoint-14-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-14", "badge", 2355, 442),
+    )
+    return CampaignLevel(
+        number=14, id="level-14", name="Arctic Ice Shelf — Dive 2",
+        world_id="arctic-ice-shelf", world_name="Arctic Ice Shelf",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#2b6f9c", "#bde0fe"),
+        theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
+               ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+
+def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
+    """Static authored Arctic Ice Shelf level 15 layout and Ice Leviathan arena."""
+    platforms = (
+        Platform(0, 480, 820, 80, False, "final-shore"),
+        Platform(980, 480, 980, 80, False, "ice-bridge"),
+        Platform(2120, 480, 820, 80, False, "frozen-arena"),
+        Platform(3100, 480, 1700, 80, False, "orcalord-arena"),
+    )
+    hazards = (
+        Hazard("final-spikes-a", "spikes", 700, 458, 100, 22),
+        Hazard("frost-vent", "vent", 1950, 420, 90, 60),
+        Hazard("final-spikes-b", "spikes", 2900, 458, 110, 22),
+    )
+    decorations = (
+        Decoration("iceberg", 270, 470, 1.6), Decoration("snowflake", 1250, 200, 1.4),
+        Decoration("seal", 2450, 430, 1.3), Decoration("iceberg", 3900, 470, 1.7),
+        Decoration("ice-arch", 680, 470, 1.3), Decoration("glacier-spire", 1450, 470, 1.4),
+        Decoration("frozen-cave", 2380, 270, 1.3), Decoration("ice-crystal", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(1050, 330, 1), EnemySpawnPoint(1600, 255, 1),
+        EnemySpawnPoint(3200, 265, 3), EnemySpawnPoint(4500, 310, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2150, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-15-1", "powerup", 700, 345, "sea-berry"),
+        Collectible("golden-krill-15-2", "powerup", 2070, 250, "golden-krill"),
+        Collectible("bubble-shell-15-3", "powerup", 3250, 350, "bubble-shell"),
+        Collectible("life-15-4", "life", 4000, 410),
+        Collectible("checkpoint-15-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-15", "badge", 2355, 442),
+    )
+    return CampaignLevel(
+        number=15, id="level-15", name="Arctic Ice Shelf — Dive 3",
+        world_id="arctic-ice-shelf", world_name="Arctic Ice Shelf",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#2b6f9c", "#bde0fe"),
+        theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
+               ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="ice-leviathan",
+    )
+
+
+
+
+
+def _create_hadal_depths_level_sixteen() -> CampaignLevel:
+    """Static authored Hadal Depths Dive 1 layout from AUTHORED_LEVELS[15]."""
+    platforms = (
+        Platform(0, 480, 720, 80, False, "hadal-entry"),
+        Platform(880, 480, 900, 80, False, "vent-field"),
+        Platform(1940, 480, 900, 80, False, "abyssal-shelf"),
+        Platform(3000, 480, 1800, 80, False, "trench-floor"),
+    )
+    hazards = (
+        Hazard("hadal-vent-a", "vent", 650, 420, 90, 60),
+        Hazard("hadal-spines", "spikes", 1450, 458, 100, 22),
+        Hazard("hadal-vent-b", "vent", 2860, 420, 100, 60),
+    )
+    decorations = (
+        Decoration("crystal", 220, 470, 1.6), Decoration("angler", 1030, 300, 1.3),
+        Decoration("vent", 2290, 470, 1.4), Decoration("crystal", 3900, 470, 1.8),
+        Decoration("vent-stack", 680, 470, 1.3), Decoration("hadal-chimney", 1450, 470, 1.4),
+        Decoration("biolume-pillar", 2380, 270, 1.3), Decoration("pressure-rift", 3300, 470, 1.5),
+        Decoration("glow-sponge", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(1000, 260, 1), EnemySpawnPoint(1800, 250, 1),
+        EnemySpawnPoint(3200, 320, 3), EnemySpawnPoint(4550, 300, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2040, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-16-1", "powerup", 760, 260, "sea-berry"),
+        Collectible("golden-krill-16-2", "powerup", 1860, 300, "golden-krill"),
+        Collectible("bubble-shell-16-3", "powerup", 3260, 340, "bubble-shell"),
+        Collectible("life-16-4", "life", 4000, 410),
+        Collectible("checkpoint-16-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-16", "badge", 2355, 442),
+    )
+    return CampaignLevel(
+        number=16, id="level-16", name="Hadal Depths — Dive 1",
+        world_id="hadal-depths", world_name="Hadal Depths",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#061b3a", "#176b83"),
+        theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
+               ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+def _create_hadal_depths_level_seventeen() -> CampaignLevel:
+    """Static authored Hadal Depths Dive 2 layout from AUTHORED_LEVELS[16]."""
+    platforms = (
+        Platform(0, 480, 610, 80, False, "midnight-rift"),
+        Platform(770, 480, 930, 80, False, "sponge-garden"),
+        Platform(1840, 480, 900, 80, False, "vent-chasm"),
+        Platform(2900, 480, 1900, 80, False, "abyss-gate"),
+    )
+    hazards = (
+        Hazard("rift-current", "vent", 520, 420, 90, 60),
+        Hazard("glass-spikes", "spikes", 1330, 458, 100, 22),
+        Hazard("smoker-blast", "vent", 2700, 420, 100, 60),
+    )
+    decorations = (
+        Decoration("crystal", 180, 470, 1.4),
+        Decoration("vent", 1080, 470, 1.5),
+        Decoration("angler", 2250, 290, 1.4),
+        Decoration("crystal", 3820, 470, 1.6),
+        Decoration("vent-stack", 680, 470, 1.3),
+        Decoration("hadal-chimney", 1450, 470, 1.4),
+        Decoration("biolume-pillar", 2380, 270, 1.3),
+        Decoration("pressure-rift", 3300, 470, 1.5),
+        Decoration("glow-sponge", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(1200, 330, 1),
+        EnemySpawnPoint(2000, 255, 2),
+        EnemySpawnPoint(3200, 265, 3),
+        EnemySpawnPoint(4550, 300, 3),
+    )
+    checkpoint_x, checkpoint_y = _checkpoint_position(2100, 420, platforms)
+    collectibles = (
+        Collectible("sea-berry-17-1", "powerup", 680, 330, "sea-berry"),
+        Collectible("golden-krill-17-2", "powerup", 1930, 260, "golden-krill"),
+        Collectible("bubble-shell-17-3", "powerup", 3410, 340, "bubble-shell"),
+        Collectible("life-17-4", "life", 4020, 410),
+        Collectible("checkpoint-17-5", "checkpoint", checkpoint_x, checkpoint_y),
+        Collectible("badge-17", "badge", 2355, 442),
+    )
+    return CampaignLevel(
+        number=17, id="level-17", name="Hadal Depths — Dive 2",
+        world_id="hadal-depths", world_name="Hadal Depths",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#061b3a", "#176b83"),
+        theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
+               ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+def _create_hadal_depths_level_eighteen() -> CampaignLevel:
+    """Authored Hadal Depths Dive 3 approach and Hadal Sovereign arena."""
+    platforms = (
+        Platform(0, 480, 800, 80, False, "abyss-threshold"),
+        Platform(960, 480, 900, 80, False, "biolume-cavern"),
+        Platform(2020, 480, 900, 80, False, "leviathan-rise"),
+        Platform(3080, 480, 1720, 80, False, "hadal-throne"),
+    )
+    hazards = (
+        Hazard("throne-vent-a", "vent", 720, 420, 90, 60),
+        Hazard("throne-spines", "spikes", 1900, 458, 100, 22),
+        Hazard("throne-vent-b", "vent", 2900, 420, 100, 60),
+    )
+    decorations = (
+        Decoration("angler", 350, 300, 1.5),
+        Decoration("crystal", 1280, 470, 1.7),
+        Decoration("vent", 2440, 470, 1.6),
+        Decoration("angler", 3900, 280, 1.6),
+        Decoration("vent-stack", 680, 470, 1.3),
+        Decoration("hadal-chimney", 1450, 470, 1.4),
+        Decoration("biolume-pillar", 2380, 270, 1.3),
+        Decoration("pressure-rift", 3300, 470, 1.5),
+        Decoration("glow-sponge", 4200, 250, 1.2),
+    )
+    # Match createLevel() nearest supported-floor projection for enemy spawns.
+    spawns = (
+        EnemySpawnPoint(1100, 340, 1),
+        EnemySpawnPoint(1810, 260, 1),
+        EnemySpawnPoint(3300, 270, 3),
+        EnemySpawnPoint(4550, 315, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-18-1", "powerup", 700, 442, "sea-berry"),
+        Collectible("golden-krill-18-2", "powerup", 2050, 442, "golden-krill"),
+        Collectible("bubble-shell-18-3", "powerup", 3260, 442, "bubble-shell"),
+        Collectible("life-18-4", "life", 4010, 442),
+        Collectible("checkpoint-18-5", "checkpoint", 2180, 465),
+        Collectible("badge-18", "badge", 2455, 442),
+    )
+    return CampaignLevel(
+        number=18, id="level-18", name="Hadal Depths — Dive 3",
+        world_id="hadal-depths", world_name="Hadal Depths",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#061b3a", "#176b83"),
+        theme=(("terrain", "#102d50"), ("trim", "#25c6c8"),
+               ("accent", "#71f5d1"), ("detail", "#c4fff2"), ("style", "hadal")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="hadal-sovereign",
+    )
+
+def _create_nordic_realms_level_nineteen() -> CampaignLevel:
+    """Authored Rune Fjords layout from AUTHORED_LEVELS[18]."""
+    platforms = (
+        Platform(0, 480, 700, 80, False, "fjord-shore"),
+        Platform(860, 480, 880, 80, False, "rune-bridge"),
+        Platform(1900, 480, 900, 80, False, "frozen-rootway"),
+        Platform(2960, 480, 1840, 80, False, "valhalla-road"),
+    )
+    hazards = (
+        Hazard("rune-thorns", "spikes", 620, 458, 90, 22),
+        Hazard("frost-geyser", "vent", 1510, 420, 90, 60),
+        Hazard("broken-rune", "spikes", 2760, 458, 100, 22),
+    )
+    decorations = (
+        Decoration("iceberg", 220, 470, 1.5),
+        Decoration("snowflake", 1080, 210, 1.4),
+        Decoration("statue", 2350, 470, 1.3),
+        Decoration("pillar", 3820, 470, 1.5),
+        Decoration("rune-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("rune-stones", 2380, 270, 1.3),
+        Decoration("fjord-bridge", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    # Match createLevel() nearest-floor projection with 250px clearance from puzzle devices.
+    spawns = (
+        EnemySpawnPoint(450, 255, 0),
+        EnemySpawnPoint(2400, 260, 2),
+        EnemySpawnPoint(3100, 330, 3),
+        EnemySpawnPoint(4550, 310, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-19-1", "powerup", 872, 442, "sea-berry"),
+        Collectible("golden-krill-19-2", "powerup", 1912, 442, "golden-krill"),
+        Collectible("bubble-shell-19-3", "powerup", 3400, 442, "bubble-shell"),
+        Collectible("life-19-4", "life", 4000, 442),
+        Collectible("checkpoint-19-5", "checkpoint", 2020, 465),
+        Collectible("badge-19", "badge", 2335, 442),
+    )
+    return CampaignLevel(
+        number=19, id="level-19", name="Nordic Realms — Dive 1",
+        world_id="nordic-realms", world_name="Nordic Realms",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#173d57", "#9cc9d9"),
+        theme=(("terrain", "#496f88"), ("trim", "#d7f3ff"),
+               ("accent", "#8bc5df"), ("detail", "#fff2d6"), ("style", "nordic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+def _create_nordic_realms_level_twenty() -> CampaignLevel:
+    """Authored Roots of Yggdrasil layout from AUTHORED_LEVELS[19]."""
+    platforms = (
+        Platform(0, 480, 620, 80, False, "yggdrasil-root"),
+        Platform(780, 480, 940, 80, False, "bifrost-span"),
+        Platform(1850, 480, 900, 80, False, "frost-giant-court"),
+        Platform(2910, 480, 1890, 80, False, "rune-cavern"),
+    )
+    hazards = (
+        Hazard("bifrost-crack", "spikes", 500, 458, 90, 22),
+        Hazard("niflheim-mist", "vent", 1740, 420, 90, 60),
+        Hazard("giant-spines", "spikes", 2720, 458, 110, 22),
+    )
+    decorations = (
+        Decoration("pillar", 190, 470, 1.5),
+        Decoration("statue", 1040, 470, 1.4),
+        Decoration("snowflake", 2240, 190, 1.6),
+        Decoration("iceberg", 3770, 470, 1.7),
+        Decoration("rune-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("rune-stones", 2380, 270, 1.3),
+        Decoration("fjord-bridge", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(520, 340, 0),
+        EnemySpawnPoint(1650, 255, 1),
+        EnemySpawnPoint(3000, 260, 3),
+        EnemySpawnPoint(4550, 280, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-20-1", "powerup", 700, 340, "sea-berry"),
+        Collectible("golden-krill-20-2", "powerup", 2030, 255, "golden-krill"),
+        Collectible("bubble-shell-20-3", "powerup", 3410, 340, "bubble-shell"),
+        Collectible("life-20-4", "life", 4010, 410),
+        Collectible("checkpoint-20-5", "checkpoint", 2070, 420),
+    )
+    return CampaignLevel(
+        number=20, id="level-20", name="Nordic Realms — Dive 2",
+        world_id="nordic-realms", world_name="Nordic Realms",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#173d57", "#9cc9d9"),
+        theme=(("terrain", "#496f88"), ("trim", "#d7f3ff"),
+               ("accent", "#8bc5df"), ("detail", "#fff2d6"), ("style", "nordic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+    )
+
+
+
+def _create_nordic_realms_level_twenty_one() -> CampaignLevel:
+    """Authored Ragnarok Sanctum layout from AUTHORED_LEVELS[20]."""
+    platforms = (
+        Platform(0, 480, 820, 80, False, "valhalla-gate"),
+        Platform(980, 480, 900, 80, False, "storm-bifrost"),
+        Platform(2040, 480, 900, 80, False, "world-tree-court"),
+        Platform(3100, 480, 1700, 80, False, "nordic-throne"),
+    )
+    hazards = (
+        Hazard("thor-spark", "vent", 730, 420, 90, 60),
+        Hazard("world-root-spikes", "spikes", 1930, 458, 100, 22),
+        Hazard("storm-surge", "vent", 2920, 420, 100, 60),
+    )
+    decorations = (
+        Decoration("statue", 280, 470, 1.7),
+        Decoration("snowflake", 1260, 190, 1.5),
+        Decoration("pillar", 2440, 470, 1.6),
+        Decoration("iceberg", 3920, 470, 1.8),
+        Decoration("rune-arch", 680, 470, 1.3),
+        Decoration("root-pillar", 1450, 470, 1.4),
+        Decoration("rune-stones", 2380, 270, 1.3),
+        Decoration("fjord-bridge", 3300, 470, 1.5),
+        Decoration("aurora-ribbon", 4200, 250, 1.2),
+    )
+    spawns = (
+        EnemySpawnPoint(1000, 330, 1),
+        EnemySpawnPoint(1800, 255, 1),
+        EnemySpawnPoint(4000, 265, 3),
+        EnemySpawnPoint(4550, 310, 3),
+    )
+    collectibles = (
+        Collectible("sea-berry-21-1", "powerup", 700, 340, "sea-berry"),
+        Collectible("golden-krill-21-2", "powerup", 2070, 250, "golden-krill"),
+        Collectible("bubble-shell-21-3", "powerup", 3260, 350, "bubble-shell"),
+        Collectible("life-21-4", "life", 4010, 410),
+        Collectible("checkpoint-21-5", "checkpoint", 2180, 420),
+    )
+    return CampaignLevel(
+        number=21, id="level-21", name="Nordic Realms — Dive 3: Ragnarok Sanctum",
+        world_id="nordic-realms", world_name="Nordic Realms",
+        width=4_800, height=WORLD_HEIGHT, start=(80, GROUND_Y - 48),
+        exit_bounds=(4_690, GROUND_Y - 90, 70, 90),
+        background=("#173d57", "#9cc9d9"),
+        theme=(("terrain", "#496f88"), ("trim", "#d7f3ff"),
+               ("accent", "#8bc5df"), ("detail", "#fff2d6"), ("style", "nordic")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=spawns, collectibles=collectibles,
+        boss_id="frost-jotunn",
+    )
+
+
 def create_campaign_level(number: int = 1) -> CampaignLevel:
-    """Return a fresh authored campaign layout for the currently ported levels 1–7."""
-    if number not in (1, 2, 3, 4, 5, 6, 7):
+    """Return fresh authored layout data for campaign levels 1–21."""
+    if number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
         raise NotImplementedError(
             f"Campaign level {number} has not been migrated to Python yet"
         )
@@ -470,6 +1199,34 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_sunken_ruins_level_five()
     if number == 6:
         return _create_sunken_ruins_level_six()
+    if number == 8:
+        return _create_deep_trench_level_eight()
+    if number == 9:
+        return _create_deep_trench_level_nine()
+    if number == 10:
+        return _create_kelp_forest_level_ten()
+    if number == 11:
+        return _create_kelp_forest_level_eleven()
+    if number == 12:
+        return _create_kelp_forest_level_twelve()
+    if number == 13:
+        return _create_arctic_ice_shelf_level_thirteen()
+    if number == 14:
+        return _create_arctic_ice_shelf_level_fourteen()
+    if number == 15:
+        return _create_arctic_ice_shelf_level_fifteen()
+    if number == 16:
+        return _create_hadal_depths_level_sixteen()
+    if number == 17:
+        return _create_hadal_depths_level_seventeen()
+    if number == 18:
+        return _create_hadal_depths_level_eighteen()
+    if number == 19:
+        return _create_nordic_realms_level_nineteen()
+    if number == 20:
+        return _create_nordic_realms_level_twenty()
+    if number == 21:
+        return _create_nordic_realms_level_twenty_one()
 
     # Direct translation of AUTHORED_LEVELS[0] in src/worlds/level-data.js.
     platforms = (

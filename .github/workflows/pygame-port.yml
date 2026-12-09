@@ -1,0 +1,31 @@
+name: Pygame port tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ports/pygame/**"
+      - "orca_bonus/**"
+      - ".github/workflows/pygame-port.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "ports/pygame/**"
+      - "orca_bonus/**"
+      - ".github/workflows/pygame-port.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pygame port and test dependencies
+        run: python -m pip install -e "ports/pygame[test]"
+      - name: Compile Pygame and bonus packages
+        run: python -m compileall -q ports/pygame/orca_game orca_bonus
+      - name: Run Pygame tests
+        working-directory: ports/pygame
+        run: python -m pytest -q

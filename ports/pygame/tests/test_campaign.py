@@ -123,6 +123,162 @@ def test_sunken_ruins_campaign_levels_four_and_five_are_available():
     assert level_five.world_id == "sunken-ruins"
 
 
-def test_campaign_layout_import_stops_after_echo_caverns():
+def test_deep_sea_trench_level_eight_static_layout_matches_authored_source():
+    level = create_campaign_level(8)
+
+    assert level.id == "level-08"
+    assert level.name == "Deep Sea Trench — Dive 2"
+    assert level.world_id == "deep-sea-trench"
+    assert level.world_name == "Deep Sea Trench"
+    assert level.width == 4_800
+    assert len(level.platforms) == 4
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+
+    assert [platform.id for platform in level.platforms] == [
+        "abyss-mouth", "shelf-one", "shelf-two", "shelf-three"
+    ]
+    assert (level.platforms[2].x, level.platforms[2].width) == (1840, 860)
+    assert level.hazards[0].id == "pressure-vent"
+    assert level.hazards[1].id == "crystal-teeth"
+    assert level.enemy_spawn_points[2].platform_index == 2
+
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-8-1", "golden-krill-8-2", "bubble-shell-8-3",
+        "life-8-4", "checkpoint-8-5", "double-shot-8", "badge-8"
+    }
+    assert (items["checkpoint-8-5"].x, items["checkpoint-8-5"].y) == (2040, 465)
+    assert (items["double-shot-8"].x, items["double-shot-8"].y) == (2400, 444)
+    assert (items["badge-8"].x, items["badge-8"].y) == (2255, 442)
+
+
+def test_level_eight_is_available_to_the_runtime():
+    from orca_game.game import Game
+    from orca_game.level_eight import LevelEightPuzzle
+
+    game = Game(level_number=8)
+
+    assert game.world.number == 8
+    assert isinstance(game.puzzle, LevelEightPuzzle)
+
+
+def test_campaign_layout_import_stops_after_level_seventeen():
     with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(8)
+        create_campaign_level(18)
+
+
+def test_kelp_forest_level_ten_static_layout_matches_authored_source():
+    level = create_campaign_level(10)
+
+    assert level.id == "level-10"
+    assert level.name == "Kelp Forest — Dive 1"
+    assert level.world_id == "kelp-forest"
+    assert level.world_name == "Kelp Forest"
+    assert level.width == 4_800
+    assert len(level.platforms) == 4
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert [platform.id for platform in level.platforms] == [
+        "kelp-bank", "kelp-clearing", "forest-floor", "grove-exit"
+    ]
+    assert [(platform.x, platform.width) for platform in level.platforms] == [
+        (0, 740), (900, 900), (1960, 820), (2940, 1860)
+    ]
+    assert [hazard.id for hazard in level.hazards] == [
+        "thorn-root", "spore-vent", "thorn-bed"
+    ]
+    assert [point.platform_index for point in level.enemy_spawn_points] == [1, 1, 3, 3]
+
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-10-1", "golden-krill-10-2", "bubble-shell-10-3",
+        "life-10-4", "checkpoint-10-5", "badge-10"
+    }
+    assert (items["checkpoint-10-5"].x, items["checkpoint-10-5"].y) == (2140, 465)
+    assert (items["badge-10"].x, items["badge-10"].y) == (2355, 442)
+
+
+def test_level_ten_layout_uses_authored_enemy_support_and_world_identity():
+    level = create_campaign_level(10)
+
+    assert [(point.x, point.platform_index) for point in level.enemy_spawn_points] == [
+        (920, 1), (1700, 1), (2960, 3), (4250, 3)
+    ]
+
+
+
+def test_deep_sea_trench_level_nine_static_layout_matches_authored_source():
+    level = create_campaign_level(9)
+
+    assert level.id == "level-09"
+    assert level.name == "Deep Sea Trench — Dive 3"
+    assert level.world_id == "deep-sea-trench"
+    assert level.world_name == "Deep Sea Trench"
+    assert level.width == 4_800
+    assert len(level.platforms) == 4
+    assert len(level.hazards) == 3
+    assert len(level.decorations) == 9
+    assert len(level.enemy_spawn_points) == 4
+    assert [platform.id for platform in level.platforms] == [
+        "rift-edge", "rift-islands", "rift-bridge", "leviathan-floor"
+    ]
+    assert (level.platforms[2].x, level.platforms[2].width) == (1940, 900)
+    assert level.hazards[0].id == "rift-vent"
+    assert level.enemy_spawn_points[3].platform_index == 3
+    assert level.boss_id == "abyss-emperor"
+
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-9-1", "golden-krill-9-2", "bubble-shell-9-3",
+        "life-9-4", "checkpoint-9-5", "badge-9"
+    }
+    assert (items["checkpoint-9-5"].x, items["checkpoint-9-5"].y) == (2150, 465)
+    assert (items["badge-9"].x, items["badge-9"].y) == (2375, 442)
+
+
+def test_level_nine_is_available_to_runtime_with_abyss_emperor_arena():
+    from orca_game.game import Game
+    from orca_game.level_nine import LevelNinePuzzle
+
+    game = Game(level_number=9)
+
+    assert game.world.number == 9
+    assert isinstance(game.puzzle, LevelNinePuzzle)
+    assert game.world.boss_id == "abyss-emperor"
+    assert game.boss_arena == (3000, 480, 1800, 210)
+
+
+
+def test_kelp_forest_level_eleven_static_layout_matches_authored_source():
+    level = create_campaign_level(11)
+
+    assert level.id == "level-11"
+    assert level.name == "Kelp Forest — Dive 2"
+    assert level.world_id == "kelp-forest"
+    assert level.world_name == "Kelp Forest"
+    assert level.width == 4_800
+    assert [platform.id for platform in level.platforms] == [
+        "fern-bank", "root-crossing", "green-basin", "canopy-exit"
+    ]
+    assert [(platform.x, platform.width) for platform in level.platforms] == [
+        (0, 610), (770, 940), (1870, 900), (2930, 1870)
+    ]
+    assert [hazard.id for hazard in level.hazards] == [
+        "thorns-a", "spore-bloom", "thorns-b"
+    ]
+    assert len(level.decorations) == 9
+    assert [(point.x, point.y, point.platform_index) for point in level.enemy_spawn_points] == [
+        (800, 355, 1), (1430, 270, 1), (3300, 350, 3), (4500, 275, 3)
+    ]
+    items = {item.id: item for item in level.collectibles}
+    assert set(items) == {
+        "sea-berry-11-1", "golden-krill-11-2", "bubble-shell-11-3",
+        "life-11-4", "checkpoint-11-5", "double-shot-11", "badge-11",
+    }
+    assert (items["sea-berry-11-1"].x, items["sea-berry-11-1"].y) == (782, 442)
+    assert (items["checkpoint-11-5"].x, items["checkpoint-11-5"].y) == (2050, 465)
+    assert (items["double-shot-11"].x, items["double-shot-11"].y) == (2400, 444)
+    assert (items["badge-11"].x, items["badge-11"].y) == (2305, 442)

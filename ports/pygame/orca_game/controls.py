@@ -21,6 +21,11 @@ KEY_TO_ACTION = {
     "c": "call_whistle",
     "v": "call_pulse",
     "b": "call_contact",
+    "1": "call_whistle",
+    "2": "call_pulse",
+    "right ctrl": "shoot",
+    "right shift": "interact",
+    "right alt": "sonar",
 }
 
 

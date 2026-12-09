@@ -14,9 +14,9 @@ dependencies = ["pygame-ce>=2.5.8"]
 test = ["pytest>=8.0"]
 web = ["pygbag"]
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["orca_game*"]
+[tool.setuptools]
+packages = ["orca_game", "orca_bonus"]
+package-dir = {"" = ".", "orca_bonus" = "../../orca_bonus"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

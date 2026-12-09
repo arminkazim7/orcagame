@@ -270,3 +270,48 @@ def test_lionfish_and_lanternfish_cooldowns_only_decrement_once_per_update():
 
     assert lionfish.spineTimer == pytest.approx(0.4)
     assert lanternfish.lureTimer == pytest.approx(0.4)
+
+def test_shooter_projectile_uses_source_muzzle_offset_below_sprite_top():
+    system, platform, player = make_enemy_system()
+    shooter = system._create_enemy("shooter", 909, 200, 180, platform)
+    shooter.fireTimer = 0
+
+    system._update_attacks(shooter, 0, player)
+
+    assert len(system.projectiles) == 1
+    projectile = system.projectiles[0]
+    assert projectile.x == pytest.approx(shooter.x + shooter.width / 2)
+    assert projectile.y == pytest.approx(shooter.y + 8)
+    assert projectile.y != pytest.approx(shooter.center_y)
+
+def test_bubble_mine_fixed_direction_does_not_consume_source_rng_roll():
+    class SequenceRandom:
+        def __init__(self):
+            self.values = iter((0.1, 0.2, 0.3))
+
+        def random(self):
+            return next(self.values)
+
+    system = WalkerSystem(level_number(10), rng=FixedRandom())
+    system.rng = SequenceRandom()
+    mine = system._create_enemy(
+        "bubbleMine", 999, 300, 260, system.level.platforms[0]
+    )
+
+    assert mine.direction == 1
+    assert mine.elapsed == pytest.approx(0.1 * math.tau)
+    assert mine.burstCooldown == pytest.approx(1.7)
+    assert next(system.rng.values) == pytest.approx(0.3)
+
+@pytest.mark.parametrize("enemy_type", ["undertowEel", "bubbleMine", "frostWisp"])
+def test_aerial_movers_with_grounded_source_spawn_height_stay_near_platform(enemy_type):
+    level = replace(create_campaign_level(1), enemy_spawn_points=[])
+    system = WalkerSystem(level, rng=FixedRandom())
+    system.enemies.clear()
+    system._choose_type = lambda _roll: enemy_type
+
+    system._spawn_level_walkers()
+
+    assert system.enemies
+    assert all(enemy.type == enemy_type for enemy in system.enemies)
+    assert system.enemies[0].y == pytest.approx(level.platforms[0].y - 28)

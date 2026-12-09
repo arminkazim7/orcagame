@@ -1,0 +1,282 @@
+from orca_game.bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
+from orca_game.game import Game
+from orca_game.models import Player, Projectile
+
+
+def test_echo_worlds_are_separate_from_numbered_campaign():
+    for stage in range(1, 8):
+        world = create_echo_world(stage)
+        assert world.number == 21 + stage
+        assert world.id == f"bonus-{stage:02d}"
+        assert world.boss_id is not None
+        assert world.width == 4800
+        assert world.exit_bounds[0] > 4500
+
+
+def test_echo_one_ordered_pearl_sequence_remains_playable():
+    puzzle = EchoPuzzle(1)
+    player = Player(x=1617, y=308)
+    puzzle.interact(player)
+    assert puzzle.states["echo-pearl-b"] is False
+    player.x, player.y = 617, 323
+    puzzle.interact(player)
+    assert puzzle.states["echo-pearl-a"] is True
+    player.x, player.y = 1617, 308
+    puzzle.interact(player)
+    assert puzzle.states["echo-pearl-b"] is True
+    assert puzzle.progress[0] >= 2
+
+
+def test_echo_two_foundry_requires_both_weights_and_prism_route():
+    puzzle = EchoPuzzle(2)
+    player = Player(x=700, y=320)
+    puzzle.interact(player)
+    assert puzzle.states["foundry-west-weight"] == 1
+    assert puzzle.states["foundry-west-cradle"] is True
+    player.x = 1600
+    puzzle.interact(player)
+    assert puzzle.states["resonance-switch"] is True
+    player.x = 2700
+    puzzle.interact(player)
+    assert puzzle.states["foundry-east-weight"] == 1
+    assert puzzle.states["foundry-east-cradle"] is True
+    player.x = 3650
+    puzzle.interact(player)
+    assert puzzle.states["colossus-drum"] is True
+    assert puzzle.activate_projectile(4620, 330)
+    assert puzzle.states["foundry-seal-prism"] is False
+    player.x = 4100
+    puzzle.interact(player)
+    puzzle.interact(player)
+    assert puzzle.states["foundry-seal-mirror"] == 2
+    assert puzzle.states["foundry-seal-prism"] is False
+    assert puzzle.activate_projectile(4620, 330)
+    assert puzzle.states["foundry-seal-prism"] is True
+    player.x, player.y = 2900, 196
+    puzzle.interact(player)
+    puzzle.interact(player)
+    assert puzzle.progress == (9, 9)
+    assert puzzle.completed
+
+
+def test_echo_three_hidden_signatures_require_sonar_and_sequence():
+    puzzle = EchoPuzzle(3)
+    player = Player(x=680, y=300)
+    assert puzzle.nearest(player) is None
+    puzzle.sonar(player)
+    assert "void-signature-a" in puzzle.revealed
+    puzzle.interact(player)
+    assert puzzle.states["void-signature-a"] is True
+
+    player.x = 2220
+    assert puzzle.nearest(player) is None
+    puzzle.sonar(player)
+    puzzle.interact(player)
+    assert puzzle.states["void-signature-b"] is True
+
+    player.x = 3650
+    puzzle.sonar(player)
+    puzzle.interact(player)
+    assert puzzle.states["void-signature-c"] is True
+    player.x = 4310
+    puzzle.interact(player)
+    assert puzzle.states["void-heart-anchor"] is True
+    assert puzzle.progress[0] == 4
+
+
+def test_echo_guardian_rule_engines_are_selected_by_stage():
+    player = Player(x=3500, y=400)
+    for stage, expected in (
+        (1, "coral-warden-ascendant"),
+        (2, "ruin-colossus-echo"),
+        (3, "abyss-emperor-void"),
+        (4, "kelp-guardian-thorn"),
+        (5, "ice-leviathan-whiteout"),
+        (6, "hadal-sovereign-pressure"),
+        (7, "frost-jotunn-ragnarok"),
+    ):
+        encounter = EchoEncounter(stage, (3300, 480, 1500, 210))
+        shot = Projectile(encounter.boss.x + 10, encounter.boss.y + 10, 0)
+        encounter.update(1 / 60, player, [shot], 4800, 840)
+        assert encounter.boss.id == expected
+        assert encounter.boss.health <= encounter.boss.max_health
+
+
+def test_echo_three_void_emperor_uses_weakness_window():
+    puzzle = EchoPuzzle(3)
+    puzzle.states["void-heart-anchor"] = True
+    puzzle.update(0.01)
+    assert puzzle.is_boss_vulnerable()
+    puzzle.elapsed = 2.0
+    puzzle.update(0.01)
+    assert not puzzle.is_boss_vulnerable()
+
+
+def test_game_selects_echo_one_two_three_without_replacing_campaign():
+    for stage in range(1, 8):
+        game = Game(bonus_stage=stage)
+        assert game.is_bonus is True
+        assert game.world.id == f"bonus-{stage:02d}"
+        assert game.puzzle.completed is False
+        assert game.boss_started is False
+
+
+def _interact_device(puzzle, player, device_id):
+    definition = next(item for item in puzzle.definition["devices"] if item["id"] == device_id)
+    player.x = float(definition["x"]) - player.width / 2
+    player.y = float(definition["y"]) - player.height / 2
+    return puzzle.interact(player)
+
+
+def test_echo_four_thornheart_sequence_seed_and_cradle():
+    puzzle = EchoPuzzle(4)
+    player = Player()
+    for device_id in ("thorn-bloom-a", "thorn-bloom-b", "thorn-bloom-c"):
+        _interact_device(puzzle, player, device_id)
+    assert puzzle.sequence_index == 3
+    for _ in range(2):
+        _interact_device(puzzle, player, "thornheart-fan")
+    _interact_device(puzzle, player, "thornheart-seed")
+    assert puzzle.states["thornheart-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "thornheart-gravity-anchor")
+    _interact_device(puzzle, player, "thornheart-seal")
+    assert puzzle.completed
+
+
+def test_echo_five_staged_prisms_only_need_their_upstream_mirrors():
+    puzzle = EchoPuzzle(5)
+    player = Player()
+    _interact_device(puzzle, player, "whiteout-mirror-a")
+    assert puzzle.activate_projectile(1450, 340)
+    assert puzzle.states["whiteout-prism-a"] is True
+
+    for _ in range(3):
+        _interact_device(puzzle, player, "whiteout-mirror-b")
+    assert puzzle.activate_projectile(2920, 335)
+    assert puzzle.states["whiteout-prism-b"] is True
+
+    player.x, player.y = 3367, 309
+    puzzle.sonar(player)
+    _interact_device(puzzle, player, "hidden-whiteout-shard")
+    for _ in range(2):
+        _interact_device(puzzle, player, "whiteout-gravity-anchor")
+    _interact_device(puzzle, player, "whiteout-ice-relic")
+    assert puzzle.states["whiteout-ice-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "whiteout-mirror-c")
+    assert puzzle.activate_projectile(4500, 335)
+    assert puzzle.states["whiteout-prism-c"] is True
+    assert puzzle.completed
+
+
+def test_echo_six_pressure_cycle_and_seal_route():
+    puzzle = EchoPuzzle(6)
+    player = Player()
+    _interact_device(puzzle, player, "deep-pressure-valve-a")
+    _interact_device(puzzle, player, "deep-pressure-valve-b")
+    _interact_device(puzzle, player, "deep-pressure-core")
+    assert puzzle.states["deep-pressure-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "pressure-gravity-anchor")
+    _interact_device(puzzle, player, "pressure-relief-wheel")
+    _interact_device(puzzle, player, "deep-pressure-seal")
+    puzzle.update(0.1)
+    assert puzzle.phase_active
+    assert puzzle.is_boss_vulnerable()
+    assert puzzle.completed
+
+
+def test_echo_seven_hidden_rune_root_and_aurora_seal():
+    puzzle = EchoPuzzle(7)
+    player = Player()
+    _interact_device(puzzle, player, "echo-rune-a")
+    _interact_device(puzzle, player, "echo-rune-b")
+    player.x, player.y = 2517, 314
+    puzzle.sonar(player)
+    _interact_device(puzzle, player, "echo-rune-c")
+    _interact_device(puzzle, player, "echo-root-valve")
+    _interact_device(puzzle, player, "echo-root-anchor")
+    assert puzzle.states["echo-root-cradle"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "ragnarok-echo-mirror")
+    assert puzzle.activate_projectile(4650, 330)
+    player.x, player.y = 3867, 309
+    puzzle.sonar(player)
+    _interact_device(puzzle, player, "hidden-aurora-seal")
+    assert puzzle.completed
+
+
+def test_echo_six_pressure_guardian_controls_its_own_exhaustion_window():
+    puzzle = EchoPuzzle(6)
+    puzzle.update(0.01)
+    assert puzzle.is_boss_vulnerable()
+    puzzle.states["pressure-gravity-anchor"] = 2
+    puzzle.elapsed = 2.0
+    puzzle.update(0.01)
+    assert puzzle.is_boss_vulnerable()
+
+
+
+def test_convergence_world_and_puzzle_are_integrated_as_stage_eight():
+    from orca_game.bonus_runtime import EchoPuzzle
+
+    world = create_echo_world(8)
+    puzzle = EchoPuzzle(8)
+    assert world.id == "final-convergence"
+    assert world.number == 29
+    assert world.boss_id == "primordial-convergence"
+    assert puzzle.definition["id"] == "final-convergence-heart"
+    assert puzzle.progress == (0, 12)
+    game = Game(bonus_stage=8)
+    assert game.is_convergence
+    assert game.world.boss_id == "primordial-convergence"
+
+
+def test_convergence_encounter_uses_primordial_rule_engine():
+    encounter = EchoEncounter(8, (3300, 480, 1500, 250))
+    assert encounter.boss.id == "primordial-convergence"
+    assert encounter.name == "The Primordial Convergence"
+    encounter.update(1 / 60, Player(x=3500, y=400), [], 4800, 840)
+    assert encounter.boss.bonus["mode"]
+
+
+def test_convergence_puzzle_requires_fragments_light_and_balanced_shard():
+    puzzle = EchoPuzzle(8)
+    player = Player()
+    for device_id in ("convergence-shard-a", "convergence-shard-b", "convergence-shard-c", "convergence-shard-d"):
+        _interact_device(puzzle, player, device_id)
+    _interact_device(puzzle, player, "convergence-west-mirror")
+    _interact_device(puzzle, player, "convergence-west-prism")
+    assert puzzle.states["convergence-west-prism"] is False
+    assert puzzle.activate_projectile(1500, 330)
+    assert puzzle.states["convergence-west-prism"] is True
+    for _ in range(2):
+        _interact_device(puzzle, player, "convergence-east-mirror")
+    assert puzzle.activate_projectile(4600, 330)
+    assert puzzle.states["convergence-east-prism"] is True
+    _interact_device(puzzle, player, "convergence-heart")
+    _interact_device(puzzle, player, "convergence-gravity-anchor")
+    _interact_device(puzzle, player, "convergence-gravity-shard")
+    assert puzzle.states["convergence-gravity-cradle"] is True
+    assert puzzle.progress == (12, 12)
+    assert puzzle.completed
+
+
+def test_presentation_locks_convergence_until_all_echoes_are_cleared():
+    from orca_game.presentation import Presentation
+
+    presentation = Presentation()
+    presentation.echo_mode = True
+    presentation.stage_index = 7
+    assert presentation._start_selected_stage() is None
+    for stage in range(1, 8):
+        game = Game(bonus_stage=stage)
+        game.level_complete = True
+        presentation.mode = "playing"
+        presentation.observe(game)
+    assert presentation.echo_cleared == set(range(1, 8))
+    game = presentation._start_selected_stage()
+    assert game is not None
+    assert game.is_convergence
+    assert game.bonus_stage == 8

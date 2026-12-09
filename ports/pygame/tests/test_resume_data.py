@@ -1,0 +1,66 @@
+from orca_game.game import Game
+from orca_game.resume_data import (
+    ResumeDataStore,
+    restore_game,
+    snapshot_game,
+    validate_resume,
+)
+
+
+def test_midlevel_snapshot_restores_player_puzzle_and_collectibles():
+    source = Game(1)
+    source.player.x = 725.5
+    source.player.y = 312.0
+    source.player.vx = 44.0
+    source.lives = 2
+    source.score = 950
+    source.collected_ids.add("reef-shell")
+    source.checkpoint = (620.0, 330.0)
+    source.puzzle.states["outer-bud"] = True
+
+    snapshot = snapshot_game(source)
+    assert validate_resume(snapshot) == (True, "")
+
+    restored = Game(1)
+    restore_game(restored, snapshot)
+    assert restored.player.x == 725.5
+    assert restored.player.y == 312.0
+    assert restored.player.vx == 44.0
+    assert restored.lives == 2
+    assert restored.score == 950
+    assert restored.collected_ids == {"reef-shell"}
+    assert restored.checkpoint == (620.0, 330.0)
+    assert restored.puzzle.states["outer-bud"] is True
+
+
+def test_resume_store_round_trip_and_corrupt_snapshot_rejection(tmp_path):
+    path = tmp_path / "resume.json"
+    store = ResumeDataStore(path)
+    snapshot = snapshot_game(Game(2))
+    assert store.save_if_changed(snapshot)
+    assert not store.save_if_changed(snapshot)
+    loaded = ResumeDataStore(path).load()
+    assert loaded == snapshot
+
+    path.write_text('{"version":99}', encoding="utf-8")
+    broken = ResumeDataStore(path)
+    assert broken.load() is None
+    assert broken.last_error
+
+
+def test_snapshot_validation_rejects_tampered_player_fields():
+    snapshot = snapshot_game(Game(1))
+    snapshot["player"]["x"] = "not-a-number"
+    valid, reason = validate_resume(snapshot)
+    assert not valid
+    assert "player" in reason.lower() or "motion" in reason.lower()
+
+
+def test_coop_snapshot_restores_second_diver():
+    source = Game(3, coop=True)
+    source.partner.x = 410.0
+    snapshot = snapshot_game(source)
+    restored = Game(3, coop=True)
+    restore_game(restored, snapshot)
+    assert restored.partner is not None
+    assert restored.partner.x == 410.0
