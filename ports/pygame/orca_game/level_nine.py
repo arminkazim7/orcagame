@@ -59,6 +59,8 @@ class LevelNinePuzzle:
             "light-anchor": False,
             "rift-resonant-crystal": 0,
         }
+        self.crystal_objects = MovableObjectSet((CRYSTAL_SPEC,))
+        self.crystal_positions = self.crystal_objects.positions
         self.devices = (
             PuzzleDevice("echo-anchor", 900, 335, "Echo anchor"),
             PuzzleDevice("current-anchor", 2300, 455, "Current anchor", hidden=True),
@@ -71,8 +73,6 @@ class LevelNinePuzzle:
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.boss_window_seconds = 0.0
-        self.crystal_objects = MovableObjectSet((CRYSTAL_SPEC,))
-        self.crystal_positions = self.crystal_objects.positions
 
     @property
     def crystal_position(self) -> tuple[float, float]:
