@@ -125,8 +125,13 @@ class LevelSevenPuzzle:
                     self.last_hint = "The recorded echoes fade. Try two separated positions and capture both return types."
             return
         self.playback_elapsed += dt
-        while self.playback and self.playback_elapsed >= self.replay_interval:
-            self.playback_elapsed -= self.replay_interval
+        while self.playback and (
+            self.playback_index == 0 or self.playback_elapsed >= self.replay_interval
+        ):
+            if self.playback_index == 0:
+                self.playback_elapsed = 0.0
+            else:
+                self.playback_elapsed -= self.replay_interval
             pulse = self.playback.pop(0)
             self.playback_index += 1
             self.last_replayed = pulse
@@ -267,7 +272,7 @@ class LevelSevenPuzzle:
                 self.last_hint = "Record at least two sonar pulses inside the marked chamber before replaying."
                 return self.last_hint
             self.playback = [dict(pulse) for pulse in self.recordings]
-            self.playback_elapsed = self.replay_interval
+            self.playback_elapsed = 0.0
             self.playback_index = 0
             self.playback_wave = None
             self.playback_waves.clear()
