@@ -439,15 +439,21 @@ class Game:
                     self._emit_audio_event("bossDefeated")
             boss_events = []
         else:
+            active_players = [self.player] + ([self.partner] if self.partner is not None else [])
             boss_events = self.bosses.update(
-                dt, self.player, self.projectiles,
+                dt, active_players, self.projectiles,
                 world_width=self.world.width, world_height=self.world.height,
                 spawn_minion=self._spawn_boss_minion,
                 boss_vulnerable=(self.puzzle.is_boss_vulnerable() if hasattr(self.puzzle, "is_boss_vulnerable") else True),
             )
-        for event, boss in boss_events:
+        for boss_event in boss_events:
+            event, boss = boss_event
             if event == "projectile":
-                self._take_damage(f"{boss.name} attack")
+                self._take_damage(
+                    f"{boss.name} attack",
+                    boss_event.player,
+                    amount=boss_event.damage,
+                )
             elif event == "damaged":
                 self._emit_audio_event("bossDamage")
             elif event == "defeating":
