@@ -116,5 +116,5 @@ def draw_world_map(
     progress = small.render(f"{len(valid)}/21 LEVELS CLEARED", True, white)
     screen.blit(progress, (rect.right - progress.get_width() - 8, legend_y + 23))
     selected_world = WORLDS[(max(1, min(21, selected)) - 1) // 3][0]
-    footer = font.render(f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     ESC: MENU", True, accent)
+    footer = font.render(f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     ESC: MENU", True, accent)
     screen.blit(footer, (width // 2 - footer.get_width() // 2, height - footer.get_height() - 16))

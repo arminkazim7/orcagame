@@ -1,0 +1,84 @@
+"""Portable Expedition Journal catalogue, discovery rules and realm rewards."""
+from __future__ import annotations
+
+import math
+
+# IDs and source types mirror src/progression/species.js for save portability.
+SPECIES_CATALOG = (
+    ("reef-crab", "Reef crab", "Coral Coast", "creature", "walker", "Sideways locomotion is a defining feature of true crabs; comparative research traces this gait to a shared ancestor.", "https://pubmed.ncbi.nlm.nih.gov/18089130/"),
+    ("reef-fish", "Reef butterflyfish", "Coral Coast", "creature", "flyer", "Reef butterflyfish have compressed bodies that help them manoeuvre around reefs and crevices.", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/reef-butterflyfish/"),
+    ("reef-snapper", "Gray snapper", "Coral Coast", "creature", "shooter", "Gray snappers are opportunistic predators; adults feed on small fish, shrimp, crabs and other invertebrates.", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/gray-snapper/"),
+    ("clownfish", "Clownfish", "Coral Coast", "creature", "clownfish", "Clownfish live among sea anemones; a protective mucus coating helps them avoid the anemone’s stinging cells.", "https://ocean.si.edu/ocean-life/fish/clownfish-their-host-anemone"),
+    ("coral-warden", "Coral Warden", "Coral Coast", "guardian", "coral-warden", "Guardian record: lobs arcing fire volleys and increases the volley size in its second phase.", ""),
+    ("razorfin", "Razorfin", "Sunken Ruins", "creature", "razorfin", "Fast pelagic predators often have streamlined bodies that reduce drag as they swim.", "https://repository.library.noaa.gov/view/noaa/40596/noaa_40596_DS1.pdf"),
+    ("queen-angelfish", "Queen angelfish", "Sunken Ruins", "creature", "angelfish", "Queen angelfish are associated with tropical western Atlantic reefs and feed mainly on sponges.", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/queen-angelfish/"),
+    ("piranha", "Red-bellied piranha", "Sunken Ruins", "creature", "piranha", "Red-bellied piranhas are South American freshwater fish; they are not reef or ocean animals.", "https://wildlife.ca.gov/Conservation/Invasives/Species/Characidae"),
+    ("ruin-colossus", "Ruin Colossus", "Sunken Ruins", "guardian", "ruin-colossus", "Guardian record: fires a spreading fan of ice shards and becomes more aggressive in phase two.", ""),
+    ("electric-ray", "Electric ray", "Deep Sea Trench", "creature", "electricRay", "Electric rays can produce an electrical discharge using specialised organs derived from muscle tissue.", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/pacific-electric-ray/"),
+    ("moray-eel", "Moray eel", "Deep Sea Trench", "creature", "undertowEel", "Moray eels are secretive fish that shelter in caves and crevices, often waiting with only their heads exposed.", "https://ocean.si.edu/ocean-life/fish/eel-embedded"),
+    ("swordfish", "Swordfish", "Deep Sea Trench", "creature", "swordfish", "Swordfish are powerful open-ocean swimmers and use their long bill when hunting prey.", "https://www.fisheries.noaa.gov/species/north-atlantic-swordfish"),
+    ("abyss-emperor", "Abyss Emperor", "Deep Sea Trench", "guardian", "abyss-emperor", "Guardian record: alternates aimed projectiles with a high-speed arena charge.", ""),
+    ("pufferfish", "Pufferfish", "Kelp Forest", "creature", "bubbleMine", "Many pufferfish inflate by taking water into an expandable stomach when threatened.", "https://ocean.si.edu/ocean-life/fish/pufferfishes-and-their-relatives"),
+    ("lionfish", "Lionfish", "Kelp Forest", "creature", "lionfish", "Lionfish use broad, fan-like fins to corner prey; their separated spines are venomous.", "https://oceanservice.noaa.gov/facts/lionfish-facts.html"),
+    ("lanternfish", "Lanternfish", "Kelp Forest", "creature", "lanternfish", "Lanternfish have light-producing organs called photophores and are important participants in deep-ocean food webs.", "https://ocean.si.edu/ocean-life/fish/lanternfish"),
+    ("kelp-guardian", "Kelp Guardian", "Kelp Forest", "guardian", "kelp-guardian", "Guardian record: alternates radial attacks with summoned minions.", ""),
+    ("antarctic-icefish", "Arctic cod", "Arctic Ice Shelf", "creature", "frostWisp", "Arctic cod are abundant pelagic fish of Arctic and sub-Arctic marine ecosystems; they are also associated with sea ice.", "https://www.fisheries.noaa.gov/resource/document/arctic-cod-boreogadus-saida-age-and-growth-research"),
+    ("ice-leviathan", "Ice Leviathan", "Arctic Ice Shelf", "guardian", "ice-leviathan", "Guardian record: teleports around its arena and releases a radial barrage.", ""),
+    ("hadal-sovereign", "Hadal Sovereign", "Hadal Depths", "guardian", "hadal-sovereign", "Guardian record: interrupts its pressure attacks when the arena’s pressure countermeasure is triggered.", ""),
+    ("great-barracuda", "Great barracuda", "Nordic Realms", "creature", "barracuda", "Great barracuda inhabit tropical and subtropical seas, commonly around reefs, seagrass beds and mangroves.", "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/great-barracuda/"),
+    ("frost-jotunn", "Frost Jötunn", "Nordic Realms", "guardian", "frost-jotunn", "Guardian record: attacks with a fan of ice shards, with a denser pattern in its second phase.", ""),
+)
+REALM_REWARDS = (
+    ("Coral Coast", "Coral Bloom", "✿"),
+    ("Sunken Ruins", "Ruins Sigil", "◇"),
+    ("Deep Sea Trench", "Abyss Star", "✧"),
+    ("Kelp Forest", "Kelp Spiral", "❧"),
+    ("Arctic Ice Shelf", "Ice Flake", "❄"),
+    ("Hadal Depths", "Hadal Eye", "◉"),
+    ("Nordic Realms", "Runic Wave", "ᚱ"),
+)
+SPECIES_BY_ID = {entry[0]: entry for entry in SPECIES_CATALOG}
+SPECIES_BY_TYPE = {entry[4]: entry for entry in SPECIES_CATALOG if entry[3] == "creature"}
+SPECIES_BY_GUARDIAN = {entry[4]: entry for entry in SPECIES_CATALOG if entry[3] == "guardian"}
+SPECIES_IDS = frozenset(SPECIES_BY_ID)
+
+
+def sanitize_species_ids(values):
+    if not isinstance(values, (list, tuple, set)):
+        return []
+    return list(dict.fromkeys(value for value in values if isinstance(value, str) and value in SPECIES_IDS))
+
+
+def realm_progress(discovered):
+    known = set(sanitize_species_ids(discovered))
+    result = []
+    for realm, reward, mark in REALM_REWARDS:
+        entries = [entry for entry in SPECIES_CATALOG if entry[2] == realm]
+        found = sum(entry[0] in known for entry in entries)
+        result.append((realm, found, len(entries), reward, mark, found == len(entries)))
+    return result
+
+
+def nearest_species(enemies, guardians, origin, discovered, radius=680.0):
+    """Return nearest unrecorded living catalogue target in sonar radius."""
+    known = set(sanitize_species_ids(discovered))
+    ox, oy = origin
+    nearest = None
+    nearest_distance = float(radius)
+
+    def consider(target, species):
+        nonlocal nearest, nearest_distance
+        if species is None or species[0] in known or getattr(target, "dead", False) or getattr(target, "defeated", False):
+            return
+        x = float(target.x) + float(getattr(target, "w", getattr(target, "width", 0))) / 2
+        y = float(target.y) + float(getattr(target, "h", getattr(target, "height", 0))) / 2
+        distance = math.hypot(x - ox, y - oy)
+        if distance <= nearest_distance:
+            nearest = (species, distance)
+            nearest_distance = distance
+
+    for enemy in enemies:
+        consider(enemy, SPECIES_BY_TYPE.get(getattr(enemy, "type", "")))
+    for boss in guardians:
+        consider(boss, SPECIES_BY_GUARDIAN.get(getattr(boss, "id", "")))
+    return nearest
