@@ -1,3 +1,6 @@
+import math
+import random
+
 import pytest
 
 from orca_game.bosses import (
@@ -187,3 +190,66 @@ def test_boss_accepts_seedshots_during_sonar_exposure_window():
 
     assert boss.health == boss.max_health - 5
     assert not shot.alive
+
+def test_kelp_guardian_radial_volley_matches_seeded_source_angular_jitter():
+    rng = random.Random(11)
+    expected_rng = random.Random(11)
+    system = BossSystem(rng=rng)
+    boss = system.spawn("kelp-guardian", "easy", ARENA)
+    boss.attack_timer = 0
+
+    system.update(1 / 60, Player(x=3650, y=340))
+
+    expected_angles = [
+        math.tau * index / 8 + expected_rng.random() * 0.2
+        for index in range(8)
+    ]
+    actual_angles = [math.atan2(p.vy, p.vx) % math.tau for p in system.projectiles]
+    assert actual_angles == pytest.approx(expected_angles)
+
+
+def test_kelp_guardian_minion_side_uses_injected_source_rng():
+    system = BossSystem(rng=random.Random(1))
+    boss = system.spawn("kelp-guardian", "easy", ARENA)
+    boss.attack_count = 2
+    boss.attack_timer = 0
+    spawned = []
+
+    system.update(
+        1 / 60,
+        Player(x=3650, y=340),
+        spawn_minion=lambda enemy_type, x, y: spawned.append((enemy_type, x, y)),
+    )
+
+    assert boss.minions_spawned == 1
+    assert spawned == [("walker", pytest.approx(boss.x - 60), pytest.approx(boss.y - 24))]
+    assert not system.projectiles
+
+
+@pytest.mark.parametrize(
+    ("boss_id", "expected_phase_two_projectiles"),
+    [
+        ("coral-warden", 3),
+        ("ruin-colossus", 5),
+        ("abyss-emperor", 1),
+        ("kelp-guardian", 10),
+        ("ice-leviathan", 24),
+        ("hadal-sovereign", 1),
+        ("frost-jotunn", 5),
+    ],
+)
+def test_all_campaign_guardians_use_phase_two_attack_counts_and_cadence(
+    boss_id, expected_phase_two_projectiles
+):
+    system = BossSystem(rng=random.Random(7))
+    boss = system.spawn(boss_id, "easy", ARENA)
+    system.damage((boss.max_health + 1) // 2)
+    boss.attack_timer = 0
+
+    system.update(1 / 60, Player(x=3650, y=340))
+
+    assert boss.phase == 2
+    assert len(system.projectiles) == expected_phase_two_projectiles
+    assert boss.attack_timer == pytest.approx(
+        boss.definition.attack_interval * 0.65
+    )
