@@ -95,7 +95,7 @@ def javascript_save(version=3):
             "journalSpecies": [],
         },
         "difficulty": "hard",
-        "settings": {"soundRadarEnabled": False, "sonarCaptionsEnabled": False},
+        "settings": {"soundRadarEnabled": False, "sonarCaptionsEnabled": False, "musicEnabled": False, "soundEnabled": True},
         "progression": {
             "totalLevels": 21,
             "bonusStages": 7,
@@ -152,6 +152,8 @@ def test_javascript_save_manager_versions_one_to_three_migrate_progress():
             "3": {"best_score": 800, "completions": 1},
         }
         assert migrated["options"]["sonar_hints"] is False
+        assert migrated["options"]["music_enabled"] is False
+        assert migrated["options"]["sound_enabled"] is True
 
 
 def test_javascript_save_is_migrated_when_loaded_from_desktop_store(tmp_path):
@@ -220,3 +222,18 @@ def test_javascript_sonar_caption_setting_maps_without_sound_radar_override():
     migrated = migrate_save(data)
 
     assert migrated["options"]["sonar_hints"] is False
+
+
+
+def test_v2_pygame_progress_migrates_with_audio_defaults():
+    old = default_save()
+    old["version"] = 2
+    old["options"].pop("music_enabled")
+    old["options"].pop("sound_enabled")
+
+    migrated = migrate_save(old)
+
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["options"]["music_enabled"] is True
+    assert migrated["options"]["sound_enabled"] is True
+    assert validate_save(migrated) == (True, [])
