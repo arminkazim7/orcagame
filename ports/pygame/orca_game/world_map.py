@@ -67,6 +67,9 @@ def draw_world_map(
     subtitle = small.render("THE SEVEN REALMS  ·  SELECT AN UNLOCKED DIVE", True, muted)
     screen.blit(subtitle, (width // 2 - subtitle.get_width() // 2, round(height * 0.115)))
 
+    for level in range(3, 21, 3):
+        pygame.draw.line(screen, (105, 202, 205), level_position(level, rect), level_position(level + 1, rect), 3)
+
     for index, (name, first, last, colour, shadow, glyph) in enumerate(WORLDS):
         y = rect.y + round(rect.height * (0.055 + index * 0.148))
         band = pygame.Rect(rect.x + 8, y - 18, rect.width - 16, 36)
@@ -96,8 +99,11 @@ def draw_world_map(
         boss = level_position(last, rect)
         seal = (rect.right - 42, boss[1])
         pygame.draw.circle(screen, shadow, seal, 17)
-        pygame.draw.circle(screen, accent if last in valid else (127, 141, 148), seal, 14, 2)
-        crown = small.render("✦" if last in valid else "♛", True, accent if last in valid else muted)
+        guardian_open = last in available
+        guardian_done = last in valid
+        guardian_colour = accent if guardian_done or guardian_open else (127, 141, 148)
+        pygame.draw.circle(screen, guardian_colour, seal, 14, 2)
+        crown = small.render("✦" if guardian_done else "♛", True, guardian_colour if guardian_open or guardian_done else muted)
         screen.blit(crown, (seal[0] - crown.get_width() // 2, seal[1] - crown.get_height() // 2))
 
     legend_y = rect.bottom + 13
