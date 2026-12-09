@@ -560,7 +560,7 @@ class Presentation:
                 self.options_return_mode = "title"
                 self.mode = "options"
         elif self.mode == "atlas":
-            selected = hit_test_world_map(pos, (x, y), pygame.display.get_window_size(), self.completed_levels)
+            selected = hit_test_world_map(pos, pygame.display.get_window_size(), self.completed_levels)
             if selected is not None:
                 self.selected_level = selected
                 return self.begin(level=selected)
