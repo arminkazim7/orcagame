@@ -124,6 +124,8 @@ class Game:
         self.camera.follow(self.player, self.partner)
 
         self.elapsed_seconds = 0.0
+        # Presentation-only audio events are transient and intentionally not saved.
+        self.audio_events: list[tuple[str, dict[str, object]]] = []
         self.running = True
         self.level_complete = False
 
@@ -317,10 +319,16 @@ class Game:
         self.puzzle.update_currents(self.player)
 
         if self.freeze_seconds <= 0:
+            was_surfing = self.player.is_surfing_current
             self.physics.update(self.player, dt, self.input, self.active_platforms)
+            if not was_surfing and self.player.is_surfing_current:
+                self._emit_audio_event("currentSurf")
             if self.partner is not None:
+                partner_was_surfing = self.partner.is_surfing_current
                 self.puzzle.update_currents(self.partner)
                 self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
+                if not partner_was_surfing and self.partner.is_surfing_current:
+                    self._emit_audio_event("currentSurf")
         else:
             self.player.vx = 0.0
             self.player.vy = 0.0
@@ -356,6 +364,7 @@ class Game:
 
         for event, enemy in self.walkers.update(dt, self.player, self.active_platforms):
             if event == "stomp":
+                self._emit_audio_event("enemyDefeat")
                 self.score += 250
                 self._set_message(f"{enemy.type.title()} defeated by a stomp. +250 points.")
             elif event == "contact":
@@ -380,11 +389,17 @@ class Game:
         self._start_boss_if_ready()
         if self.is_bonus:
             if self.bonus_encounter is not None:
+                previous_health = self.bonus_encounter.boss.health
+                previous_defeated = self.bonus_encounter.boss.defeated
                 for hit in self.bonus_encounter.update(
                     dt, self.player, self.projectiles, self.world.width, self.world.height,
                     window_open=self.puzzle.is_boss_vulnerable(),
                 ):
                     self._take_damage(hit)
+                if self.bonus_encounter.boss.health < previous_health:
+                    self._emit_audio_event("bossDamage")
+                if self.bonus_encounter.boss.defeated and not previous_defeated:
+                    self._emit_audio_event("bossDefeated")
             boss_events = []
         else:
             boss_events = self.bosses.update(
@@ -396,9 +411,12 @@ class Game:
         for event, boss in boss_events:
             if event == "projectile":
                 self._take_damage(f"{boss.name} attack")
+            elif event == "damaged":
+                self._emit_audio_event("bossDamage")
             elif event == "defeating":
                 self._set_message(f"{boss.name} defeated. Guardian is falling.", 3.0)
             elif event == "defeated":
+                self._emit_audio_event("bossDefeated")
                 self._set_message(f"{boss.name} defeated. Swim to the exit.", 5.0)
         self.projectiles = [item for item in self.projectiles if item.alive]
         self._apply_hazards()
@@ -406,6 +424,9 @@ class Game:
         self._check_void_fall()
         self._collect_items()
         self._check_exit()
+
+    def _emit_audio_event(self, name: str, **details: object) -> None:
+        self.audio_events.append((name, details))
 
     def _set_message(self, message: str, duration: float = 2.4) -> None:
         self.status_message = message
@@ -468,12 +489,14 @@ class Game:
         if whistle_held and not whistle_previous:
             previous_hint = self.puzzle.last_hint
             if self.puzzle.emit_call(player, "whistle", actor_index):
+                self._emit_audio_event("call", call="whistle")
                 self._set_message(
                     self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Whistle call sent."
                 )
         if pulse_held and not pulse_previous:
             previous_hint = self.puzzle.last_hint
             if self.puzzle.emit_call(player, "pulse", actor_index):
+                self._emit_audio_event("call", call="pulse")
                 self._set_message(
                     self.puzzle.last_hint if self.puzzle.last_hint != previous_hint else "Harmony pulse sent."
                 )
@@ -487,6 +510,7 @@ class Game:
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")
         if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
+            self._emit_audio_event("sonar")
             if isinstance(self.puzzle, LevelSevenPuzzle):
                 self.puzzle.sonar(self.player, player_index=0)
             else:
@@ -511,6 +535,8 @@ class Game:
             self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
             name = self.bosses.boss.name
         self.boss_started = True
+        active_boss_id = self.bonus_encounter.boss.id if self.is_bonus else self.bosses.boss.id
+        self._emit_audio_event("bossStarted", boss_id=active_boss_id)
         self._set_message(f"{name} has entered the arena.", 4.0)
 
     def _spawn_boss_minion(self, enemy_type: str, x: float, y: float):
@@ -587,6 +613,7 @@ class Game:
             return
         held = self.partner_input.is_down("sonar")
         if held and not self.partner_sonar_was_held and hasattr(self.puzzle, "sonar"):
+            self._emit_audio_event("sonar", intensity=0.72)
             if isinstance(self.puzzle, LevelSevenPuzzle):
                 self.puzzle.sonar(self.partner, player_index=1)
             else:
@@ -600,6 +627,7 @@ class Game:
         if player is None or not self.partner_input.is_down("shoot") or self.partner_shoot_cooldown > 0:
             return
         self.partner_shoot_cooldown = 0.22
+        self._emit_audio_event("shoot")
         x = player.x + player.width + 2 if player.facing > 0 else player.x - 10
         y = player.y + player.height * 0.48
         if player.double_shot:
@@ -612,6 +640,7 @@ class Game:
         if not self.input.is_down("shoot") or self.shoot_cooldown > 0:
             return
         self.shoot_cooldown = 0.22
+        self._emit_audio_event("shoot")
         x = self.player.x + self.player.width + 2 if self.player.facing > 0 else self.player.x - 10
         y = self.player.y + self.player.height * 0.48
         if self.player.double_shot:
@@ -655,6 +684,7 @@ class Game:
             if hit:
                 projectile.alive = False
                 if defeated:
+                    self._emit_audio_event("enemyDefeat")
                     self.score += 250
                     self._set_message("Enemy defeated. +250 points.")
 
@@ -673,11 +703,14 @@ class Game:
                 continue
             self.collected_ids.add(item.id)
             if item.kind == "powerup":
+                self._emit_audio_event("powerUp")
                 self._apply_power_up(item.power_up or "", collector)
             elif item.kind == "life":
+                self._emit_audio_event("bonusLife")
                 self.lives = min(99, self.lives + 1)
                 self._set_message("Bonus life collected.")
             elif item.kind == "checkpoint":
+                self._emit_audio_event("checkpoint")
                 self.checkpoint = (item.x, item.y - collector.height)
                 self._set_message("Checkpoint activated.")
             elif item.kind == "badge":
@@ -739,6 +772,7 @@ class Game:
         player.vy = -230.0
         player.vx = -player.facing * 110.0
         self.lives -= 1
+        self._emit_audio_event("playerDamage")
         self._set_message(f"Hit by {source}. Lives remaining: {self.lives}.")
         if self.lives <= 0:
             self._recover_at_checkpoint()
@@ -840,6 +874,7 @@ class Game:
         if self.player.y <= GROUND_Y + 120 or self.fall_recovery_seconds > 0:
             return
         self.lives -= 1
+        self._emit_audio_event("playerDamage")
         self.fall_recovery_seconds = 0.6
         if self.lives <= 0:
             self._recover_at_checkpoint()
