@@ -191,7 +191,7 @@ def validate_tide_trial_layout(config, layout):
     return not errors, errors
 
 def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed: int | None = None) -> dict:
-    """Generate a stable UTC daily challenge; explicit seeds support share codes."""
+    """Generate a deterministic arena, validate it, solve it, and replay the proof."""
     if tier not in TIERS:
         raise ValueError("Tide Trials tier must be easy, medium or hard")
     normalized = _valid_date(trial_date or datetime.now(timezone.utc).date().isoformat()) if seed is None else None
@@ -201,120 +201,165 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
     rng = _random(_hash_seed(f"{daily_seed}:{tier}"))
     realm = REALMS[int(next(rng) * len(REALMS))]
     variant = int(next(rng) * 4)
-    if tier == "easy":
-        title = "Wake the Tide Lantern"
-        devices = [
-            {"id": "current-switch", "label": "Current switch", "kind": "switch", "x": 0.34},
-            {"id": "tide-lantern", "label": "Tide lantern", "kind": "lantern", "x": 0.70, "requires": ["current-switch"]},
-        ]
-        sequence = []
-    elif tier == "medium":
-        title = "Answer the Resonance"
-        devices = [
-            {"id": "low-resonator", "label": "Low resonator", "kind": "resonator", "x": 0.25},
-            {"id": "high-resonator", "label": "High resonator", "kind": "resonator", "x": 0.52},
-            {"id": "tide-gate", "label": "Tide gate", "kind": "gate", "x": 0.80},
-        ]
-        sequence = ["low-resonator", "high-resonator"]
-    else:
-        title = "Carry the Echo Core"
-        devices = [
-            {"id": "echo-core", "label": "Echo core", "kind": "core", "x": 0.22},
-            {"id": "west-cradle", "label": "West cradle", "kind": "cradle", "x": 0.43},
-            {"id": "east-cradle", "label": "East cradle", "kind": "cradle", "x": 0.65},
-            {"id": "echo-switch", "label": "Echo switch", "kind": "switch", "x": 0.80},
-            {"id": "echo-gate", "label": "Echo gate", "kind": "gate", "x": 0.92},
-        ]
-        sequence = []
-    # Keep a small, visible realm-specific variation without compromising solvability.
-    for device in devices:
-        device["x"] = min(0.94, max(0.12, device["x"] + variant * 0.006))
-        device["y"] = 330 + (variant % 2) * 28
+    puzzle = _build_puzzle(tier, realm, variant)
+    layout = _create_layout()
+    devices = [{
+        "id": item["id"], "label": item["label"], "kind": item["type"],
+        "x": item["x"] / TRIAL_WIDTH, "y": item["y"],
+        "requires": [req["deviceId"] for req in item.get("requiresDevices", [])],
+    } for item in puzzle["devices"]]
     code = f"TT1-{_base36(daily_seed)}-{_CODES[tier]}"
     trial = {
-        "id": f"tide-{daily_seed:08x}-{_CODES[tier]}",
+        "id": f"tide-{_base36(daily_seed)}-{_CODES[tier]}",
         "date": normalized, "seed": daily_seed, "tier": tier, "realm": dict(realm),
-        "variant": variant, "title": title, "devices": devices, "sequence": sequence,
-        "share_code": code,
+        "variant": variant, "title": puzzle["title"], "template_id": puzzle["id"],
+        "puzzle": puzzle, "layout": layout, "devices": devices,
+        "sequence": list(puzzle.get("sequence", [])), "share_code": code, "shareCode": code,
     }
-    # Publish only a challenge whose geometry and objective prerequisites validate.
-    solve_tide_trial(trial)
+    valid, errors = validate_tide_trial_layout(puzzle, layout)
+    if not valid:
+        raise ValueError("Generated Tide Trial layout failed validation: " + "; ".join(errors))
+    valid, reason = validate_tide_trial(trial)
+    if not valid:
+        raise ValueError("Generated Tide Trial failed validation: " + reason)
+    actions = solve_tide_trial(trial)
+    replay = replay_tide_trial_solution(trial, actions)
+    if not replay["solved"]:
+        raise ValueError("Generated Tide Trial failed independent solution replay")
+    trial["solution"] = {"verified": True, "replayed": True, "actions": actions, "length": len(actions)}
     return trial
 
 
 def validate_tide_trial(trial: dict) -> tuple[bool, str]:
-    """Validate a generated layout and verify a complete tier-specific solution."""
-    from math import isfinite
-
+    """Validate metadata, template references, objective order and arena geometry."""
     if not isinstance(trial, dict) or trial.get("tier") not in TIERS:
         return False, "Unknown Tide Trial tier."
-    tier = trial["tier"]
-    expected = {
-        "easy": ({"current-switch", "tide-lantern"}, []),
-        "medium": ({"low-resonator", "high-resonator", "tide-gate"},
-                   ["low-resonator", "high-resonator"]),
-        "hard": ({"echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"}, []),
-    }[tier]
-    realm = trial.get("realm")
-    if not isinstance(realm, dict) or realm.get("id") not in {item["id"] for item in REALMS}:
+    if not isinstance(trial.get("realm"), dict) or trial["realm"].get("id") not in {item["id"] for item in REALMS}:
         return False, "Trial realm is not supported."
     if type(trial.get("seed")) is not int or not 0 <= trial["seed"] <= 0xFFFFFFFF:
         return False, "Trial seed is invalid."
     if type(trial.get("variant")) is not int or not 0 <= trial["variant"] <= 3:
         return False, "Trial visual variant is invalid."
-    devices = trial.get("devices")
-    if not isinstance(devices, list) or any(
-        not isinstance(device, dict) or not isinstance(device.get("id"), str)
-        for device in devices
-    ):
-        return False, "Trial devices must be objects with string identifiers."
-    ids = [device["id"] for device in devices]
-    if set(ids) != expected[0] or len(ids) != len(expected[0]):
-        return False, "Trial device identifiers do not match the tier."
-    for device in devices:
-        x, y = device.get("x"), device.get("y")
-        if (not isinstance(device.get("label"), str) or not device["label"].strip()
-                or type(x) not in (int, float) or not isfinite(x) or not 0.12 <= x <= 0.94
-                or type(y) is not int or not 0 <= y <= 1000):
-            return False, "Trial device has invalid label or coordinates."
-    if trial.get("sequence") != expected[1]:
-        return False, "Trial resonance sequence is not solvable."
-
-    # This witness is executed against the actual puzzle runtime in regression tests.
-    solution = {
-        "easy": ["current-switch", "tide-lantern"],
-        "medium": ["low-resonator", "high-resonator", "tide-gate"],
-        "hard": ["echo-core", "echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"],
-    }[tier]
-    if set(solution) != expected[0]:
-        return False, "Trial solution does not cover every required device."
-    if tier == "easy" and solution.index("current-switch") > solution.index("tide-lantern"):
-        return False, "Tide lantern prerequisite is not met."
-    if tier == "medium" and solution.index("low-resonator") > solution.index("high-resonator"):
-        return False, "Resonance sequence is not met."
-    if tier == "hard" and (
-        solution.count("echo-core") != 2
-        or solution.index("echo-core", 1) > solution.index("west-cradle")
-        or solution.index("echo-core", 1) > solution.index("east-cradle")
-        or solution.index("west-cradle") > solution.index("echo-switch")
-        or solution.index("east-cradle") > solution.index("echo-switch")
-        or solution.index("echo-switch") > solution.index("echo-gate")
-    ):
-        return False, "Echo core, cradle and gate prerequisites are not met."
+    puzzle, layout = trial.get("puzzle"), trial.get("layout")
+    if not isinstance(puzzle, dict) or puzzle.get("id") != trial.get("template_id"):
+        return False, "Trial puzzle template is missing or inconsistent."
+    if puzzle.get("realmId") != trial["realm"]["id"]:
+        return False, "Trial puzzle realm does not match challenge metadata."
+    valid, errors = validate_tide_trial_layout(puzzle, layout)
+    if not valid:
+        return False, errors[0]
+    expected_ids = {
+        "easy": {"current-switch", "tide-lantern"},
+        "medium": {"low-resonator", "high-resonator", "tide-gate"},
+        "hard": {"echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"},
+    }[trial["tier"]]
+    if {item["id"] for item in puzzle["devices"]} != expected_ids:
+        return False, "Puzzle devices do not match the selected tier."
+    expected_sequence = ["low-resonator", "high-resonator"] if trial["tier"] == "medium" else []
+    if puzzle.get("sequence", []) != expected_sequence or trial.get("sequence", []) != expected_sequence:
+        return False, "Trial sequence does not match its tier."
+    display_devices = trial.get("devices")
+    if not isinstance(display_devices, list) or any(not isinstance(item, dict) for item in display_devices):
+        return False, "Display devices are invalid."
+    if {item.get("id") for item in display_devices} != expected_ids:
+        return False, "Display devices do not match the puzzle template."
     return True, ""
 
 
-def solve_tide_trial(trial: dict) -> list[str]:
-    """Return a verified interaction sequence, or reject an invalid challenge."""
+def _initial_solver_state(tier):
+    if tier == "easy":
+        return (False, False)
+    if tier == "medium":
+        return (False, False, False, 0)
+    return (0, False, False, False, False)
+
+
+def _solver_step(tier, state, action):
+    if tier == "easy":
+        switch, lantern = state
+        if action == {"type": "interact", "deviceId": "current-switch"} and not switch:
+            return (True, lantern)
+        if action == {"type": "interact", "deviceId": "tide-lantern"} and switch and not lantern:
+            return (switch, True)
+    elif tier == "medium":
+        low, high, gate, progress = state
+        if action == {"type": "interact", "deviceId": "low-resonator"} and progress == 0:
+            return (True, high, gate, 1)
+        if action == {"type": "interact", "deviceId": "high-resonator"} and progress == 1:
+            return (low, True, gate, 2)
+        if action == {"type": "interact", "deviceId": "tide-gate"} and progress == 2:
+            return (low, high, True, progress)
+    else:
+        core, west, east, switch, gate = state
+        if action.get("type") == "push" and action.get("deviceId") == "echo-core":
+            target = action.get("targetState")
+            if target == core + 1 and target in (1, 2):
+                return (target, west or target == 1, east or target == 2, switch, gate)
+        if action == {"type": "interact", "deviceId": "echo-switch"} and not switch:
+            return (core, west, east, True, gate)
+        if action == {"type": "interact", "deviceId": "echo-gate"} and west and east and switch and not gate:
+            return (core, west, east, switch, True)
+    return None
+
+
+def solve_tide_trial(trial, max_states=50000, max_depth=16):
+    """Bounded breadth-first search over the same authored trial primitives."""
     valid, reason = validate_tide_trial(trial)
     if not valid:
         raise ValueError("Invalid Tide Trial: " + reason)
-    return {
-        "easy": ["current-switch", "tide-lantern"],
-        "medium": ["low-resonator", "high-resonator", "tide-gate"],
-        "hard": ["echo-core", "echo-core", "west-cradle", "east-cradle", "echo-switch", "echo-gate"],
-    }[trial["tier"]]
+    tier = trial["tier"]
+    start = _initial_solver_state(tier)
+    queue = [(start, [])]
+    visited = {start}
+    cursor = 0
+    while cursor < len(queue) and len(visited) <= max_states:
+        state, actions = queue[cursor]
+        cursor += 1
+        goal = ((tier == "easy" and state == (True, True)) or
+                (tier == "medium" and state[:3] == (True, True, True)) or
+                (tier == "hard" and state == (2, True, True, True, True)))
+        if goal:
+            minimum, maximum = SOLUTION_BOUNDS[tier]
+            if not minimum <= len(actions) <= maximum:
+                raise ValueError("Tide Trial solution is outside its tier bounds")
+            return actions
+        if len(actions) >= max_depth:
+            continue
+        if tier == "easy":
+            candidates = [{"type": "interact", "deviceId": key} for key in ("current-switch", "tide-lantern")]
+        elif tier == "medium":
+            candidates = [{"type": "interact", "deviceId": key} for key in ("low-resonator", "high-resonator", "tide-gate")]
+        else:
+            candidates = [
+                {"type": "push", "deviceId": "echo-core", "targetState": 1},
+                {"type": "push", "deviceId": "echo-core", "targetState": 2},
+                {"type": "interact", "deviceId": "echo-switch"},
+                {"type": "interact", "deviceId": "echo-gate"},
+            ]
+        for action in candidates:
+            next_state = _solver_step(tier, state, action)
+            if next_state is not None and next_state not in visited:
+                visited.add(next_state)
+                queue.append((next_state, actions + [action]))
+    raise ValueError("Tide Trial solver exhausted its bounded search")
 
+
+def replay_tide_trial_solution(trial, actions, world_width=960):
+    """Replay the abstract plan in a fresh game puzzle instance."""
+    puzzle = TideTrialPuzzle(trial, world_width)
+    for action in actions:
+        if action["type"] == "push":
+            puzzle.apply_solver_push(action["deviceId"], action["targetState"])
+        else:
+            device = next(item for item in puzzle.devices if item.id == action["deviceId"])
+            actor = type("SolverDiver", (), {"center_x": device.x, "center_y": device.y})()
+            puzzle.interact(actor)
+    return {"solved": puzzle.completed, "states": dict(puzzle.states), "puzzle": puzzle}
+
+
+def solve_tide_trial_legacy_ids(trial):
+    """Compatibility helper returning the interaction/device sequence."""
+    return [action["deviceId"] for action in solve_tide_trial(trial)]
 
 def generate_daily_tide_trials(trial_date: str | None = None) -> dict[str, dict]:
     normalized = _valid_date(trial_date or datetime.now(timezone.utc).date().isoformat())
