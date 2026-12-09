@@ -5,6 +5,10 @@ from __future__ import annotations
 import math
 
 from .models import Player
+from .movable_objects import (
+    MagneticFieldSpec, ObjectSpec, apply_magnetic_fields, clamp_to_bounds,
+    initial_positions, nearest_stop, push_objects,
+)
 from .puzzle import PuzzleDevice
 
 
@@ -20,12 +24,22 @@ SUNKEN_RUINS_LEVEL_FIVE_REQUIRED = (
 )
 
 
+RELIC_SPEC = ObjectSpec(
+    "archive-iron-relic", 52, 38, (2600, 3060, 305, 420), ((3000, 350), (2600, 350)),
+)
+RELIC_FIELD = MagneticFieldSpec(
+    "archive-relic-field", "archive-polarity-control", 3150, 350, 760, 210, ("archive-iron-relic",),
+)
+RELIC_CRADLE = (2600.0, 350.0, 126.0, 66.0)  # centre x, centre y, width, height
+
+
 class LevelFivePuzzle:
     """Port the flooded archive's sluice, magnetic relic and stone-weight route.
 
-    Movable objects advance through the source-authored stops when interacted
-    with. The water-current gates and three-position magnetic polarity control
-    determine when the relic and archive weight can be moved.
+    The iron relic is a continuous physics object: swimmers push it, and once the
+    west current valve is open the polarity control makes its magnetic field
+    attract or repel it, as in the JavaScript source. The stone weight still
+    advances between authored stops when interacted with.
     """
 
     interaction_radius = 112.0
@@ -45,10 +59,15 @@ class LevelFivePuzzle:
         }
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+        self.object_positions = initial_positions((RELIC_SPEC,))
 
     @property
     def relic_x(self) -> float:
-        return self.relic_stops[int(self.states["archive-iron-relic"])]
+        return self.object_positions["archive-iron-relic"]["x"]
+
+    @property
+    def relic_y(self) -> float:
+        return self.object_positions["archive-iron-relic"]["y"]
 
     @property
     def weight_x(self) -> float:
@@ -61,7 +80,7 @@ class LevelFivePuzzle:
             PuzzleDevice("reservoir-gate", 720, 340, "Lower reservoir sluice"),
             PuzzleDevice("west-current-gate", 1900, 340, "Open the west current valve"),
             PuzzleDevice("archive-magnetic-cradle", 2600, 350, "Archive magnetic cradle"),
-            PuzzleDevice("archive-iron-relic", self.relic_x, 350, "Guide the iron relic against the current"),
+            PuzzleDevice("archive-iron-relic", self.relic_x, self.relic_y, "Guide the iron relic against the current"),
             PuzzleDevice("archive-polarity-control", 3250, 220, "Switch the archive magnetic polarity"),
             PuzzleDevice("east-waterwheel-gate", 3050, 340, "Open the east waterwheel sluice"),
             PuzzleDevice("archive-cradle", 4250, 350, "Archive pressure cradle"),
@@ -83,8 +102,21 @@ class LevelFivePuzzle:
         )
         return complete, len(SUNKEN_RUINS_LEVEL_FIVE_REQUIRED)
 
-    def update(self, delta_time: float) -> None:
-        del delta_time
+    def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
+        """Advance the relic: swimmer pushes, then the polarity field, then state sync."""
+        relic = self.object_positions["archive-iron-relic"]
+        push_objects(self.object_positions, (RELIC_SPEC,), (player, partner), delta_time)
+        if self.states["west-current-gate"]:
+            polarity = int(self.states["archive-polarity-control"])
+            apply_magnetic_fields(
+                self.object_positions, {RELIC_SPEC.id: RELIC_SPEC}, [(RELIC_FIELD, polarity)], delta_time,
+            )
+        clamp_to_bounds(RELIC_SPEC, relic)
+        self.states["archive-iron-relic"] = nearest_stop(RELIC_SPEC, relic)
+        cx, cy, width, height = RELIC_CRADLE
+        self.states["archive-magnetic-cradle"] = (
+            abs(relic["x"] - cx) <= width / 2 and abs(relic["y"] - cy) <= height / 2
+        )
 
     def _is_interactive(self, device: PuzzleDevice) -> bool:
         if device.id in ("archive-magnetic-cradle", "archive-cradle"):
@@ -141,9 +173,7 @@ class LevelFivePuzzle:
             if self.states["archive-polarity-control"] != 2:
                 self.last_hint = "Set the archive magnetic control to repel before guiding the relic."
                 return self.last_hint
-            self.states[key] = 1
-            self.states["archive-magnetic-cradle"] = True
-            self.last_hint = "The iron relic reaches the archive magnetic cradle."
+            self.last_hint = "The repel field is live. Swim into the relic to push it; the field carries it west into the cradle."
         elif key == "east-waterwheel-gate":
             if not self.states["archive-magnetic-cradle"]:
                 self.last_hint = "Seat the iron relic in its magnetic cradle before opening the waterwheel sluice."

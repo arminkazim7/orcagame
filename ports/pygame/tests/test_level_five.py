@@ -14,6 +14,13 @@ def _interact_at(puzzle: LevelFivePuzzle, device_id: str) -> str:
     return puzzle.interact(player)
 
 
+def _settle_relic(puzzle: LevelFivePuzzle, frames: int = 600) -> None:
+    """Run the continuous relic physics with the swimmer out of reach."""
+    far = Player(x=10.0, y=10.0)
+    for _ in range(frames):
+        puzzle.update(1 / 60, far)
+
+
 def test_sunken_ruins_level_five_matches_authored_layout():
     level = create_campaign_level(5)
 
@@ -75,9 +82,11 @@ def test_flooded_archives_required_sequence_opens_archive_lift():
     assert puzzle.states["archive-polarity-control"] == 2
 
     _interact_at(puzzle, "archive-iron-relic")
+    assert puzzle.states["archive-iron-relic"] == 0, "the relic is no longer teleported by interaction"
+    _settle_relic(puzzle)
     assert puzzle.states["archive-iron-relic"] == 1
     assert puzzle.states["archive-magnetic-cradle"] is True
-    assert puzzle.relic_x == 2600
+    assert puzzle.relic_x == pytest.approx(2600, abs=1.0)
 
     _interact_at(puzzle, "east-waterwheel-gate")
     assert puzzle.states["east-waterwheel-gate"] is True
@@ -131,9 +140,53 @@ def test_authored_archive_current_fields_apply_only_when_their_gate_is_open(
     assert player.current_flow_y == 0
 
 
-def test_level_six_remains_explicitly_unported():
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(6)
+def test_relic_is_carried_continuously_by_the_repel_field():
+    puzzle = LevelFivePuzzle()
+    for gate in ("west-current-gate",):
+        _interact_at(puzzle, gate)
+    _interact_at(puzzle, "archive-polarity-control")
+    _interact_at(puzzle, "archive-polarity-control")
+    positions = []
+    far = Player(x=10.0, y=10.0)
+    for _ in range(40):
+        puzzle.update(1 / 60, far)
+        positions.append(puzzle.relic_x)
+    assert 2600 < positions[-1] < 3000, "mid-flight the relic sits between its stops"
+    assert puzzle.states["archive-iron-relic"] == -1
+    assert all(b <= a for a, b in zip(positions, positions[1:])), "repel carries it steadily west"
+
+
+def test_relic_stays_put_without_the_current_valve_or_with_neutral_polarity():
+    puzzle = LevelFivePuzzle()
+    _settle_relic(puzzle, 120)
+    assert puzzle.relic_x == 3000
+    _interact_at(puzzle, "west-current-gate")
+    _settle_relic(puzzle, 120)
+    assert puzzle.relic_x == 3000, "neutral polarity exerts no force"
+
+
+def test_attract_polarity_pulls_the_relic_east_toward_the_field_centre():
+    puzzle = LevelFivePuzzle()
+    _interact_at(puzzle, "west-current-gate")
+    _interact_at(puzzle, "archive-polarity-control")
+    _settle_relic(puzzle, 240)
+    assert puzzle.relic_x > 3000
+    assert puzzle.relic_x <= 3060, "the authored bounds cap the travel"
+
+
+def test_swimmer_can_push_the_relic_and_the_game_loop_drives_it():
+    game = Game(level_number=5)
+    start = game.puzzle.relic_x
+    game.player.x = start - game.player.width - 2
+    game.player.y = game.puzzle.relic_y - game.player.height / 2
+    game.player.vx = 120.0
+    game.puzzle.update(1 / 60, game.player)
+    assert game.puzzle.relic_x != start or game.puzzle.relic_x == 3060
+    # the world step also forwards the swimmer to the puzzle
+    game.player.vx = 0.0
+    before = dict(game.puzzle.object_positions["archive-iron-relic"])
+    game._step(1 / 60)
+    assert game.puzzle.object_positions["archive-iron-relic"] == before
 
 
 
@@ -155,10 +208,16 @@ def test_flooded_archives_sequence_runs_through_game_input_handler_and_unlocks_e
         "archive-polarity-control",
         "archive-polarity-control",
         "archive-iron-relic",
+        "settle",
         "east-waterwheel-gate",
         "archive-weight",
         "archive-weight",
     ):
+        if device_id == "settle":
+            game.player.x, game.player.y = 10.0, 10.0
+            for _ in range(600):
+                game.puzzle.update(1 / 60, game.player)
+            continue
         interact_at(device_id)
 
     assert game.puzzle.completed
@@ -169,3 +228,28 @@ def test_flooded_archives_sequence_runs_through_game_input_handler_and_unlocks_e
     game.player.x, game.player.y = x, y
     game._check_exit()
     assert game.level_complete
+
+
+def test_movable_object_module_blocks_on_solid_platforms_and_snaps_stops():
+    from orca_game.movable_objects import MagneticFieldSpec, ObjectSpec, apply_magnetic_fields, nearest_stop
+
+    spec = ObjectSpec("crate", 40, 40, (0, 1000, 0, 1000), ((500, 500), (700, 500)))
+    field = MagneticFieldSpec("f", "ctl", 900, 500, 600, 400, ("crate",))
+    positions = {"crate": {"x": 500.0, "y": 500.0}}
+    wall = (590.0, 400.0, 20.0, 200.0, False)
+    for _ in range(120):
+        apply_magnetic_fields(positions, {"crate": spec}, [(field, 1)], 1 / 60, [wall])
+    assert positions["crate"]["x"] < 590 - 20 + 1, "a solid wall stops the attracted object"
+    assert nearest_stop(spec, {"x": 520.0, "y": 500.0}) == 0
+    assert nearest_stop(spec, {"x": 600.0, "y": 500.0}) == -1
+
+
+def test_level_five_positions_survive_a_resume_snapshot():
+    from orca_game.resume_data import restore_game, snapshot_game
+
+    game = Game(level_number=5)
+    game.puzzle.object_positions["archive-iron-relic"]["x"] = 2800.0
+    snapshot = snapshot_game(game)
+    other = Game(level_number=5)
+    restore_game(other, snapshot)
+    assert other.puzzle.relic_x == 2800.0

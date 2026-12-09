@@ -1,0 +1,173 @@
+"""Continuous movable-object physics shared by the puzzle levels.
+
+Ports the JavaScript ``PuzzleSystem`` object model: pushable stones are moved by
+swimmers that touch them, magnetic objects are displaced by attract/repel
+fields, and an object's discrete puzzle state is whichever authored stop it is
+currently resting on (``-1`` between stops). Positions are plain
+``{"x": float, "y": float}`` dictionaries so they survive the resume snapshot.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from typing import Iterable, Sequence
+
+MAX_MAGNETIC_STEP = 16.0
+MAX_STEP_SECONDS = 0.05
+PUSH_SPEED_X = 180.0
+PUSH_SPEED_Y = 150.0
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectSpec:
+    """Authored definition of one movable puzzle object."""
+
+    id: str
+    w: float
+    h: float
+    bounds: tuple[float, float, float, float]  # min_x, max_x, min_y, max_y
+    stops: tuple[tuple[float, float], ...] = ()
+    snap_radius: float = 34.0
+
+    @property
+    def start(self) -> tuple[float, float]:
+        return self.stops[0]
+
+
+@dataclass(frozen=True, slots=True)
+class MagneticFieldSpec:
+    """A radial attract (polarity 1) / repel (polarity 2) field."""
+
+    id: str
+    controller_id: str
+    x: float
+    y: float
+    radius: float
+    strength: float
+    object_ids: tuple[str, ...]
+    stop_radius: float = 18.0
+
+
+# (x, y, w, h, one_way)
+Solid = tuple[float, float, float, float, bool]
+Positions = dict[str, dict[str, float]]
+
+
+def initial_positions(specs: Iterable[ObjectSpec]) -> Positions:
+    return {spec.id: {"x": float(spec.start[0]), "y": float(spec.start[1])} for spec in specs}
+
+
+def clamp_to_bounds(spec: ObjectSpec, position: dict[str, float]) -> None:
+    min_x, max_x, min_y, max_y = spec.bounds
+    position["x"] = max(min_x, min(max_x, position["x"]))
+    position["y"] = max(min_y, min(max_y, position["y"]))
+
+
+def nearest_stop(spec: ObjectSpec, position: dict[str, float]) -> int:
+    """Index of the authored stop within the snap radius, else ``-1``."""
+    best, found = spec.snap_radius, -1
+    for index, (sx, sy) in enumerate(spec.stops):
+        distance = math.hypot(position["x"] - sx, position["y"] - sy)
+        if distance <= best:
+            best, found = distance, index
+    return found
+
+
+def push_objects(positions: Positions, specs: Sequence[ObjectSpec], players: Iterable[object], dt: float,
+                 locked: frozenset[str] = frozenset()) -> None:
+    """Move objects that a moving swimmer is touching (JS: velocity * 0.55 / 0.45)."""
+    step = max(0.0, min(dt, MAX_STEP_SECONDS))
+    for spec in specs:
+        if spec.id in locked:
+            continue
+        pos = positions[spec.id]
+        for player in players:
+            if player is None or (abs(player.vx) < 1 and abs(player.vy) < 1):
+                continue
+            touching = (
+                player.x < pos["x"] + spec.w / 2 and player.x + player.width > pos["x"] - spec.w / 2
+                and player.y < pos["y"] + spec.h / 2 and player.y + player.height > pos["y"] - spec.h / 2
+            )
+            if not touching:
+                continue
+            pos["x"] += max(-PUSH_SPEED_X, min(PUSH_SPEED_X, player.vx * 0.55)) * step
+            pos["y"] += max(-PUSH_SPEED_Y, min(PUSH_SPEED_Y, player.vy * 0.45)) * step
+            clamp_to_bounds(spec, pos)
+
+
+def _move_axis(spec: ObjectSpec, pos: dict[str, float], axis: str, delta: float, solids: Sequence[Solid]) -> None:
+    if not delta:
+        return
+    half_w, half_h = spec.w / 2, spec.h / 2
+    min_x, max_x, min_y, max_y = spec.bounds
+    steps = max(1, math.ceil(abs(delta) / 8))
+    increment = delta / steps
+    for _ in range(steps):
+        nxt = pos[axis] + increment
+        next_x = nxt if axis == "x" else pos["x"]
+        next_y = nxt if axis == "y" else pos["y"]
+        if next_x < min_x or next_x > max_x or next_y < min_y or next_y > max_y:
+            break
+        left, right = next_x - half_w, next_x + half_w
+        top, bottom = next_y - half_h, next_y + half_h
+        old_bottom = pos["y"] + half_h
+        blocker = None
+        for sx, sy, sw, sh, one_way in solids:
+            if not (right > sx and left < sx + sw):
+                continue
+            if one_way:
+                hit = axis == "y" and increment > 0 and old_bottom <= sy and bottom >= sy
+            else:
+                hit = bottom > sy and top < sy + sh
+            if hit:
+                blocker = (sx, sy, sw, sh)
+                break
+        if blocker is not None:
+            bx, by, bw, bh = blocker
+            if axis == "y" and increment > 0 and old_bottom <= by:
+                pos["y"] = by - half_h
+            elif axis == "y" and increment < 0 and pos["y"] - half_h >= by + bh:
+                pos["y"] = by + bh + half_h
+            break
+        pos[axis] = nxt
+
+
+def apply_magnetic_fields(positions: Positions, specs: dict[str, ObjectSpec],
+                          active_fields: Iterable[tuple[MagneticFieldSpec, int]], dt: float,
+                          solids: Sequence[Solid] = ()) -> None:
+    """Sum every active field, cap the combined step, then move each object.
+
+    ``active_fields`` holds ``(field, polarity)`` pairs whose ``when`` condition is
+    already met; polarity 1 attracts, 2 repels, anything else is inert.
+    """
+    step = max(0.0, min(dt, MAX_STEP_SECONDS))
+    if step <= 0:
+        return
+    totals: dict[str, list[float]] = {}
+    for field, polarity in active_fields:
+        if polarity not in (1, 2):
+            continue
+        for object_id in field.object_ids:
+            pos = positions.get(object_id)
+            if pos is None:
+                continue
+            dx, dy = field.x - pos["x"], field.y - pos["y"]
+            distance = math.hypot(dx, dy)
+            if distance <= 1 or distance >= field.radius:
+                continue
+            falloff = 1 - distance / field.radius
+            travel = min(field.strength * falloff * step, MAX_MAGNETIC_STEP)
+            direction = 1 if polarity == 1 else -1
+            amount = min(travel, max(0.0, distance - field.stop_radius)) if polarity == 1 else travel
+            if amount <= 0:
+                continue
+            total = totals.setdefault(object_id, [0.0, 0.0])
+            total[0] += dx / distance * amount * direction
+            total[1] += dy / distance * amount * direction
+    for object_id, (dx, dy) in totals.items():
+        magnitude = math.hypot(dx, dy)
+        scale = MAX_MAGNETIC_STEP / magnitude if magnitude > MAX_MAGNETIC_STEP else 1.0
+        spec, pos = specs[object_id], positions[object_id]
+        _move_axis(spec, pos, "x", dx * scale, solids)
+        _move_axis(spec, pos, "y", dy * scale, solids)
