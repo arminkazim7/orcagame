@@ -63,7 +63,7 @@ This remains an incremental port, not a feature-complete replacement.
 - All seven regular campaign guardians are registered in the Pygame boss system: Coral Warden (level 3), Ruin Colossus (6), Abyss Emperor (9), Kelp Guardian (12), Ice Leviathan (15), Hadal Sovereign (18) and Frost Jötunn (21). The shared runtime currently uses five broad attack families; exact per-boss source behavior and full encounter parity have not been accepted.
 - Echo 1–7 bonus stages are selectable separately from campaign levels. Each uses its authored puzzle data and empowered guardian rule engine, with Echo-specific boss telegraphs, vulnerability states and HUD cues. All seven can be replayed via development shortcuts; completing all seven during the current presentation session unlocks the Convergence finale in the stage selector.
 - Original classic character art for Orca, Raccoon, Octopus and Fox; original SVG sheets for all 15 regular enemies and all seven campaign guardians are packaged. The seven empowered Echo guardian sheets are used by Echo 1–7, and the Primordial Convergence sheet is used by the integrated finale.
-- Levels 1–3 include their authored core puzzle routes, combat, collectibles, power-ups, lives, hazards, checkpoints and exits. Level 2's optional whistle/glowfish/harmony side content is not complete.
+- Levels 1–3 include their authored core puzzle routes, combat, collectibles, power-ups, lives, hazards, checkpoints and exits. Level 2 also includes the optional whistle-resonance crystal, whistle-led glowfish school, creature-only plate/cache and whistle/pulse harmony duet with solo fallback.
 - Level 4 includes three reflected lantern-beam routes, receivers, a magnetic relic/cradle and optional sentinel shield/deflector interactions; the exposed statue-eye beam damages the player.
 - Level 5 includes reservoir and west-current sluices, magnetic polarity, a gated iron relic/cradle, east waterwheel sluice, archive weight/pressure cradle and current regions.
 - Level 6 includes the sanctuary weight/pressure plate, attractor/repeller controls, magnetic core/cradles, observatory mirror/prism, pressure valves and current regions.
@@ -85,7 +85,7 @@ This remains an incremental port, not a feature-complete replacement.
 
 ### Known simplifications and partial ports
 
-- Several movable objects still advance between authored stop positions on interaction rather than using continuous rigid-body/magnetic simulation: Level 2 pearl shell, Level 4/5 relics and weight, Level 6 magnetic core, and Level 9 resonant crystal. Level 14 floes also use authored mooring stops rather than full buoyancy/drift physics.
+- Several movable objects still advance between authored stop positions on interaction rather than using continuous rigid-body/magnetic simulation: Level 2 pearl shell, Level 4/5 relics and weight, Level 6 magnetic core, and Level 9 resonant crystal. Level 2's optional glowfish school is independently simulated along its authored route and whistle-follow behavior. Level 14 floes also use authored mooring stops rather than full buoyancy/drift physics.
 - Level 16's pressure-reactive core uses bounded impulse/movement logic; full collision-aware fluid/rigid-body pressure simulation is not implemented.
 - Level 15's frost pocket tracks exposure/recovery, but the source thermal-control activation/damage model and boss-station safe-state timing are incomplete.
 - Level 18's three conditional domes remain unpowered because the source level has no corresponding puzzle-device states. This is a source-data limitation as well as a gameplay gap.
@@ -136,7 +136,7 @@ Enable **Local co-op (two players)** in Options before starting a stage. Both di
 | Player 1 | W/A/S/D | F or X | E | Q |
 | Player 2 | Arrow keys | Right Ctrl | Right Shift | Right Alt |
 
-Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Some legacy enemy and environmental systems still primarily target Player 1; full co-op parity for all enemy targeting, boss targeting, special level mechanics, touch-player-two input and Norn's Shade is not complete.
+Player 2 uses a separate character sprite and independent movement, shooting cooldown and interaction/sonar inputs. In Level 2, Player 2 can also whistle with **1** and emit a harmony pulse with **2** for the optional duet cache. Hazards affect either diver and draw from the shared lives. Collectibles can be gathered by either player. Some legacy enemy and environmental systems still primarily target Player 1; full co-op parity for all enemy targeting, boss targeting, special level mechanics, touch-player-two input and Norn's Shade is not complete.
 
 ## Requirements
 
@@ -167,6 +167,7 @@ Controls:
 | Swim up / down (Player 1) | W / S or Space |
 | Player 2 movement (when co-op enabled) | Arrow keys |
 | Player 2 shoot / interact / sonar | Right Ctrl / Right Shift / Right Alt |
+| Player 2 whistle / harmony pulse (Level 2) | 1 / 2 |
 | Interact with puzzle devices | E |
 | Pulse sonar / expose guardian weak point | Q |
 | Fire seedshots | F or X |
