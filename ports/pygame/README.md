@@ -36,7 +36,7 @@ Audited against the Python source in `orca_game/` (last review 2026-12-09). Anyt
 | 3 | Level 16 pressure core | Partial: polygon buoyancy, angular response, rotated SAT contact and basin-wall collision; fluid remains a bounded single-body approximation |
 | 4 | Level 18 powered domes | Blocked: the source level has no `PUZZLE_LEVELS[18]` puzzle devices |
 | 5 | Level 19 | Partial: authored beam route (no general ray tracer); Norn's Shade (R record/stop, T replay) is solo, transient, not saved or co-op |
-| 6 | Level 21 | Partial: dawn/dusk duet cache has a solo fallback |
+| 6 | Level 21 | Implemented: player-indexed dawn/dusk plates auto-activate the cache in co-op; solo fallback is used only with fewer than two active player slots; fallback state persists and live occupancy resets on resume |
 | 7 | Level 7 acoustic memory | Partial: recording/playback is transient |
 | 8 | Echo 1–7 | Partial: playable slices on the `orca_bonus` rule engines with stop-based objects and simplified light/current routing |
 | 9 | 15 regular enemies | Partial: first parity fixes (shooter muzzle, bubble-mine RNG, three spawn heights); full AI tuning pending |
