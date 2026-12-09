@@ -148,6 +148,9 @@ class LevelSevenPuzzle:
                 and all(abs(float(x) - float(y)) <= 0.01 for x, y in zip(a, b))
             )
 
+        if not all(finite_number(data[key]) for key in ("playback_elapsed", "elapsed")):
+            return False
+
         def valid_echo(echo: object, origin: object, *, with_remaining: bool = False) -> bool:
             if not isinstance(echo, dict):
                 return False
@@ -240,11 +243,13 @@ class LevelSevenPuzzle:
             return False
         if any(not valid_wave(wave) for wave in waves):
             return False
-        if any(not valid_echo(echo, echo.get("origin", ()), with_remaining=True) for echo in playback_echoes):
+        if any(
+            not point((echo.get("x1"), echo.get("y1")), chamber_only=True)
+            or not valid_echo(echo, (echo.get("x1"), echo.get("y1")), with_remaining=True)
+            for echo in playback_echoes if isinstance(echo, dict)
+        ) or any(not isinstance(echo, dict) for echo in playback_echoes):
             return False
         if any(not valid_live_trace(trace) for trace in echo_traces):
-            return False
-        if not all(finite_number(data[key]) for key in ("playback_elapsed", "elapsed")):
             return False
         if data["playback_elapsed"] > LevelSevenPuzzle.replay_interval + 1e-6:
             return False
@@ -330,8 +335,10 @@ class LevelSevenPuzzle:
             {**wave, "remaining": float(wave["remaining"]) - dt}
             for wave in self.playback_waves if float(wave["remaining"]) > dt
         ]
+        playback_wave_finished = False
         if self.playback_wave is not None:
             remaining = float(self.playback_wave["remaining"]) - dt
+            playback_wave_finished = remaining <= 0
             self.playback_wave = (
                 {**self.playback_wave, "remaining": remaining}
                 if remaining > 0 else None
@@ -340,8 +347,7 @@ class LevelSevenPuzzle:
             self.revealed.discard("memory-cache")
 
         if not self.playback:
-            if self.playback_wave is not None and float(self.playback_wave["remaining"]) <= 0:
-                self.playback_wave = None
+            if playback_wave_finished and self.playback_index > 0:
                 if self._evaluate_memory_solution():
                     self.last_hint = "The stone and hollow echoes align. A memory cache has appeared."
                 else:
