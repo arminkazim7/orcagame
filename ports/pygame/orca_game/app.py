@@ -19,6 +19,7 @@ from .save_transfer import (
     open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
 )
 from .resume_data import ResumeDataStore, restore_game, snapshot_game
+from .narration import Narrator
 
 LEVEL_KEYS = {
     pygame.K_F1: 1, pygame.K_F2: 2, pygame.K_F3: 3,
@@ -67,6 +68,10 @@ async def main() -> None:
     presentation.resume_available = resume_snapshot is not None
     resume_save_elapsed = 0.0
     presentation.restore_progress(save_store.load())
+    narrator = Narrator(presentation.options["screen_reader"])
+    last_announcement = ""
+    if presentation.options["screen_reader"] and not narrator.available:
+        presentation.save_notice = "Spoken narration unavailable. Install the optional accessibility extra."
     if save_store.last_error:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
 
@@ -305,12 +310,19 @@ async def main() -> None:
         else:
             screen.fill((5, 37, 67))
         presentation.draw(screen, game)
+        narrator.set_enabled(presentation.options["screen_reader"])
+        if presentation.options["screen_reader"] and narrator.available:
+            announcement = presentation.narration_text(game)
+            if announcement != last_announcement:
+                narrator.speak(announcement)
+                last_announcement = announcement
         pygame.display.flip()
         await asyncio.sleep(0)
 
     if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False):
         resume_store.save_if_changed(snapshot_game(game))
     save_store.save_if_changed(presentation.export_progress())
+    narrator.close()
     audio.dispose()
     pygame.quit()
 
