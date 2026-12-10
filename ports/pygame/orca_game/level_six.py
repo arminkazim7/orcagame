@@ -14,7 +14,7 @@ CORE_SPEC = ObjectSpec(
     ((2200, 350), (1800, 350), (2350, 350)), snap_radius=36,
 )
 CORE_ATTRACTOR = MagneticFieldSpec(
-    "colossus-west-coil", "colossus-attractor", 1200, 230, 1200, 250,
+    "colossus-west-coil", "colossus-attractor", 1800, 350, 1200, 250,
     ("colossus-magnetic-core",),
 )
 CORE_REPELLER = MagneticFieldSpec(
@@ -100,7 +100,7 @@ class LevelSixPuzzle:
             PuzzleDevice("colossus-core-cradle-west", 1800, 350, "Western magnetic cradle"),
             PuzzleDevice("colossus-core-cradle-east", 2350, 350, "Eastern magnetic cradle"),
             PuzzleDevice("colossus-magnetic-core", self.core_x, self.core_y, "Move the magnetic core between the cradles"),
-            PuzzleDevice("colossus-attractor", 1200, 230, "Set the western coil to attract"),
+            PuzzleDevice("colossus-attractor", 1800, 350, "Set the western coil to attract"),
             PuzzleDevice("colossus-repeller", 2850, 230, "Set the eastern coil to repel"),
             PuzzleDevice("observatory-mirror", 2300, 330, "Focus the observatory mirror"),
             PuzzleDevice("colossus-prism", 2800, 330, "Colossus prism"),
