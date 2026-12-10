@@ -69,6 +69,7 @@ class Renderer:
         if not getattr(game, "accessibility", {}).get("reduced_motion", False):
             self._draw_bubbles(screen, game.elapsed_seconds, game.camera.x)
         self._draw_decorations(screen, game)
+        self._draw_water_volumes(screen, game)
         self._draw_platforms(screen, game)
         self._draw_hazards(screen, game)
         self._draw_currents(screen, game)
@@ -117,6 +118,30 @@ class Renderer:
                     pygame.draw.circle(glow, (*source.colour, alpha), (radius, radius), ring_radius)
                 self._glow_cache[key] = glow
             screen.blit(glow, (round(x) - radius, round(y) - radius))
+
+    def _draw_water_volumes(self, screen: pygame.Surface, game: Game) -> None:
+        """Draw authored valve-controlled water bodies behind platforms and actors."""
+        for volume in getattr(game.puzzle, "water_render_data", ()):
+            x, y = float(volume["x"]), float(volume["y"])
+            width, height = float(volume["width"]), float(volume["height"])
+            sx, sy = game.camera.world_to_screen(x, y)
+            rect = pygame.Rect(round(sx), round(sy), round(width), round(height))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            surface_y = float(volume["surface_y"])
+            _, surface_screen_y = game.camera.world_to_screen(x, surface_y)
+            fill_top = max(rect.top, round(surface_screen_y))
+            if fill_top < rect.bottom:
+                water_layer = pygame.Surface((max(1, rect.width), max(1, rect.bottom - fill_top)), pygame.SRCALPHA)
+                water_layer.fill((34, 157, 181, 28))
+                screen.blit(water_layer, (rect.left, fill_top))
+            points = [game.camera.world_to_screen(px, py) for px, py in volume["points"]]
+            if len(points) >= 2:
+                pygame.draw.lines(
+                    screen, (102, 225, 222), False,
+                    [(round(px), round(py)) for px, py in points], 3,
+                )
+            pygame.draw.rect(screen, (73, 185, 196), rect, width=1, border_radius=8)
 
     def _draw_pressure_domes(self, screen: pygame.Surface, game: Game) -> None:
         if game.world.number != 18:
@@ -365,16 +390,6 @@ class Renderer:
                 pygame.draw.rect(screen, tint, rect, width=2, border_radius=8)
                 label = self.small_font.render(label_text, True, tint)
                 screen.blit(label, (rect.left + 8, rect.top + 7))
-
-        if hasattr(puzzle, "water_surface_points") and "north-station-valve" in getattr(puzzle, "states", {}):
-            surface_points = [
-                game.camera.world_to_screen(x, y) for x, y in puzzle.water_surface_points
-            ]
-            if len(surface_points) >= 2:
-                pygame.draw.lines(
-                    screen, (110, 224, 238), False,
-                    [(round(x), round(y)) for x, y in surface_points], 3,
-                )
 
         warning = getattr(puzzle, "pressure_warning_seconds", 0.0)
         pulse = getattr(puzzle, "pressure_pulse_seconds", 0.0)
@@ -701,6 +716,7 @@ class Renderer:
             "transit-relief-wheel": (123, 221, 235),
             "hidden-smoker-receiver": (174, 245, 220), "west-basalt-baffle": (126, 216, 226),
             "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
+            "pressure-coil": (116, 224, 238),
             "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
             "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
             "shore-rune": (225, 205, 151), "tide-rune": (114, 216, 232),
@@ -732,23 +748,6 @@ class Renderer:
                 pygame.draw.rect(screen, (155, 224, 255), frost_rect, width=2, border_radius=8)
                 label = self.small_font.render("AURORA FROST  ·  EXPOSURE", True, (220, 247, 255))
                 screen.blit(label, (frost_rect.left + 8, frost_rect.top + 8))
-        if hasattr(game.puzzle, "water_surface_y"):
-            basin_x, basin_y, basin_w, basin_h = game.puzzle.water_volume
-            bx, by = camera.world_to_screen(basin_x, basin_y)
-            basin_rect = pygame.Rect(round(bx), round(by), round(basin_w), round(basin_h))
-            if basin_rect.right >= 0 and basin_rect.left <= self.width:
-                water_layer = pygame.Surface(basin_rect.size, pygame.SRCALPHA)
-                water_layer.fill((34, 157, 181, 24))
-                screen.blit(water_layer, basin_rect.topleft)
-                surface_points = [
-                    camera.world_to_screen(x, y) for x, y in game.puzzle.water_surface_points
-                ]
-                if len(surface_points) >= 2:
-                    pygame.draw.lines(
-                        screen, (102, 225, 222), False,
-                        [(round(x), round(y)) for x, y in surface_points], 3,
-                    )
-                pygame.draw.rect(screen, (73, 185, 196), basin_rect, width=1, border_radius=8)
         if getattr(game.puzzle, "pressure_pulse_seconds", 0) > 0:
             ex, ey = camera.world_to_screen(700, 340)
             cx, cy = camera.world_to_screen(game.puzzle.core.x, game.puzzle.core.y)
@@ -882,7 +881,7 @@ class Renderer:
                 pygame.draw.circle(screen, colour, centre, 20, width=3)
                 angle = int(active) * math.pi / 4
                 pygame.draw.line(screen, (229, 248, 243), (round(x - math.cos(angle) * 16), round(y - math.sin(angle) * 16)), (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 5)
-            elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel"):
+            elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel", "pressure-coil"):
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (15, 44, 62), centre, 25)
                 pygame.draw.circle(screen, colour if active else (126, 163, 179), centre, 19, width=4)

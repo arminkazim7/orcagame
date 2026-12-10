@@ -40,12 +40,14 @@ def test_level_eighteen_matches_authored_pressure_throne_layout():
     assert level.boss_id == "hadal-sovereign"
 
 
-def test_level_eighteen_has_no_invented_puzzle_and_starts_guardian_at_throne():
+def test_level_eighteen_pressure_coil_water_gate_does_not_block_guardian_entry():
     game = Game(level_number=18)
 
     assert isinstance(game.puzzle, LevelEighteenPuzzle)
     assert game.puzzle.completed
     assert game.puzzle.progress == (0, 0)
+    assert game.puzzle.states["pressure-coil"] is False
+    assert [device.id for device in game.puzzle.devices] == ["pressure-coil"]
     assert game.boss_arena == (3080, 480, 1720, 210.0)
     assert game.bosses.boss is None
 
@@ -129,3 +131,41 @@ def test_level_eighteen_pressure_runtime_is_wired_into_game_steps():
     assert game.pressure_depth is not None
     assert game.pressure_depth.exposure > 0
     assert game.puzzle.progress == (0, 0)
+
+
+
+def test_engine_intake_water_is_gated_by_pressure_coil_and_eases_at_authored_rate():
+    puzzle = LevelEighteenPuzzle()
+    assert puzzle.water_surface_y == 440.0
+    assert puzzle.water_render_data[0]["id"] == "engine-intake-water"
+
+    valve = Player(x=3000 - 33, y=340 - 21.5)
+    assert "pressure coil opens" in puzzle.interact(valve).lower()
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == pytest.approx(434.5)
+
+    for _ in range(22):
+        puzzle.update(0.05)
+    assert puzzle.water_surface_y == 315.0
+
+    puzzle.interact(valve)
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == pytest.approx(320.5)
+
+
+
+def test_game_step_advances_level_eighteen_water_surface_for_active_divers():
+    game = Game(level_number=18, coop=True)
+    game.player.x = 2300.0
+    game.player.y = 400.0
+    game.player.vy = -30.0
+    game.partner.x = 2400.0
+    game.partner.y = 400.0
+    game.partner.vy = -30.0
+    game.puzzle.states["pressure-coil"] = True
+
+    game.update(1 / 60)
+
+    assert game.puzzle.water_surface_y < 440.0
+    assert game.player.vy < 0.0
+    assert game.partner.vy < 0.0

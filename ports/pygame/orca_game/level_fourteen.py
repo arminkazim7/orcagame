@@ -37,12 +37,20 @@ ICE_CURRENTS = (
     (4180.0, 285.0, 420.0, 175.0, 100.0, "east-current-valve"),
 )
 
-# The floes sit in a shallow, bounded water layer. Spring force models
-# displaced-water buoyancy; exponential drag damps motion without snapping.
-WATER_SURFACE_Y = 333.0
-WATER_FLOOR_Y = 378.0
+# Authored JS waterVolumes: each current valve lowers only its own basin.
+WATER_BASINS = (
+    {"id": "west-ice-basin", "x": 840.0, "y": 260.0, "width": 780.0, "height": 210.0,
+     "surface_y": 332.0, "active_surface_y": 305.0, "transition_speed": 90.0,
+     "buoyancy": 105.0, "drag": 1.6, "valve": "west-current-valve", "object": "west-floe"},
+    {"id": "middle-ice-basin", "x": 2140.0, "y": 260.0, "width": 680.0, "height": 210.0,
+     "surface_y": 332.0, "active_surface_y": 305.0, "transition_speed": 90.0,
+     "buoyancy": 105.0, "drag": 1.6, "valve": "middle-current-valve", "object": "middle-floe"},
+    {"id": "east-ice-basin", "x": 3440.0, "y": 260.0, "width": 1160.0, "height": 210.0,
+     "surface_y": 332.0, "active_surface_y": 305.0, "transition_speed": 90.0,
+     "buoyancy": 105.0, "drag": 1.6, "valve": "east-current-valve", "object": "east-floe"},
+)
 BUOYANCY_STIFFNESS = 15.0
-WATER_DRAG = 2.8
+WATER_DRAG = 1.6
 ANGULAR_DRAG = 3.6
 MAX_FLOE_SPEED = 185.0
 MOORING_RADIUS = 12.0
@@ -82,7 +90,18 @@ class LevelFourteenPuzzle:
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.beam_segments: list[dict[str, object]] = []
+        self.water_surface_levels = {basin["id"]: basin["surface_y"] for basin in WATER_BASINS}
         self.update(0.0)
+
+    @property
+    def water_render_data(self) -> tuple[dict[str, object], ...]:
+        return tuple({
+            "id": basin["id"], "x": basin["x"], "y": basin["y"],
+            "width": basin["width"], "height": basin["height"],
+            "surface_y": self.water_surface_levels[basin["id"]],
+            "points": ((basin["x"], self.water_surface_levels[basin["id"]]),
+                       (basin["x"] + basin["width"], self.water_surface_levels[basin["id"]])),
+        } for basin in WATER_BASINS)
 
     @property
     def completed(self) -> bool:
@@ -225,9 +244,31 @@ class LevelFourteenPuzzle:
         self.update(0.0)
         return self.last_hint
 
+    def _apply_water_to_players(self, dt: float, players: tuple[Player, ...]) -> None:
+        step = max(0.0, min(float(dt), 0.05))
+        if step <= 0.0:
+            return
+        for basin in WATER_BASINS:
+            surface = self.water_surface_levels[basin["id"]]
+            for player in players:
+                if (player.x + player.width <= basin["x"] or player.x >= basin["x"] + basin["width"]
+                        or player.y + player.height <= surface
+                        or player.y >= basin["y"] + basin["height"]):
+                    continue
+                submerged = max(0.0, min(1.0,
+                    (player.y + player.height - max(player.y, surface)) / player.height))
+                if submerged <= 0.0:
+                    continue
+                player.vy = max(-260.0, min(260.0,
+                    player.vy - basin["buoyancy"] * submerged * step))
+                damping = math.exp(-basin["drag"] * submerged * step)
+                player.vx *= damping
+                player.vy *= damping
+
     def update_floes(self, dt: float, players: tuple[Player, ...] = ()) -> None:
-        """Integrate floe buoyancy, water drag, current force and player pushes."""
+        """Integrate authored basin buoyancy, drag, current force and player pushes."""
         dt = max(0.0, min(float(dt), 1.0 / 30.0))
+        self._apply_water_to_players(dt, players)
         if dt <= 0.0:
             self._refresh_moorings()
             return
@@ -238,6 +279,17 @@ class LevelFourteenPuzzle:
             x, y = motion["x"], motion["y"]
             ax = 0.0
             ay = (floe.y - y) * BUOYANCY_STIFFNESS
+            basin = next(item for item in WATER_BASINS if item["object"] == floe.id)
+            surface = self.water_surface_levels[basin["id"]]
+            top, bottom = y - floe.height / 2, y + floe.height / 2
+            submerged = max(0.0, min(1.0,
+                (bottom - max(top, surface)) / floe.height))
+            if (x + floe.width / 2 > basin["x"] and x - floe.width / 2 < basin["x"] + basin["width"]
+                    and bottom > surface and top < basin["y"] + basin["height"]):
+                ay -= basin["buoyancy"] * submerged
+                water_damping = math.exp(-basin["drag"] * submerged * dt)
+                motion["vx"] *= water_damping
+                motion["vy"] *= water_damping
             torque = 0.0
 
             # Resolve diver pushes in the floe's local frame so rotated ice
@@ -289,8 +341,6 @@ class LevelFourteenPuzzle:
 
             motion["vx"] = max(-MAX_FLOE_SPEED, min(MAX_FLOE_SPEED, motion["vx"] + ax * dt))
             motion["vy"] += ay * dt
-            motion["vx"] *= math.exp(-WATER_DRAG * dt)
-            motion["vy"] *= math.exp(-WATER_DRAG * 1.4 * dt)
             motion["x"] += motion["vx"] * dt
             motion["y"] += motion["vy"] * dt
             motion["angular_velocity"] = max(-1.25, min(1.25, motion["angular_velocity"] + torque * dt))
@@ -300,7 +350,8 @@ class LevelFourteenPuzzle:
             # Keep each floe inside its authored basin; mooring is the only
             # point at which the state advances and the next valve unlocks.
             motion["x"] = max(floe.start_x - 90.0, min(floe.target_x + 90.0, motion["x"]))
-            motion["y"] = max(WATER_SURFACE_Y, min(WATER_FLOOR_Y, motion["y"]))
+            motion["y"] = max(basin["y"] + floe.height / 2,
+                              min(basin["y"] + basin["height"] - floe.height / 2, motion["y"]))
 
         self._refresh_moorings()
 
@@ -327,5 +378,13 @@ class LevelFourteenPuzzle:
             ))
 
     def update(self, dt: float) -> None:
+        step = max(0.0, min(float(dt), 0.05))
+        for basin in WATER_BASINS:
+            target = basin["active_surface_y"] if self.states[basin["valve"]] else basin["surface_y"]
+            current = self.water_surface_levels[basin["id"]]
+            delta = target - current
+            self.water_surface_levels[basin["id"]] = current + math.copysign(
+                min(abs(delta), basin["transition_speed"] * step), delta
+            ) if abs(delta) > 1e-9 else target
         self._refresh_moorings()
         self._refresh_light_network()

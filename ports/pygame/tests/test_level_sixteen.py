@@ -366,3 +366,33 @@ def test_game_routes_level_sixteen_physics_to_both_coop_divers():
 
     assert called["player"] is game.player
     assert called["partner"] is game.partner
+
+
+
+def test_north_station_basin_tracks_authored_valve_surface_and_transition_rate():
+    puzzle = LevelSixteenPuzzle()
+    assert puzzle.water_surface_y == 395.0
+
+    puzzle.states["north-station-valve"] = True
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == 391.25
+
+    for _ in range(12):
+        puzzle.update(0.05)
+    assert puzzle.water_surface_y == 350.0
+
+    puzzle.states["north-station-valve"] = False
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == 353.75
+
+
+def test_level_sixteen_water_buoyancy_uses_authored_volume_strength():
+    puzzle = LevelSixteenPuzzle()
+    diver = Player(x=1000.0, y=390.0, vx=100.0, vy=0.0)
+
+    puzzle._apply_player_water(0.05, diver)
+
+    assert diver.vy < 0.0
+    assert 0.0 < diver.vx < 100.0
+    assert puzzle.water_buoyancy == 48.0
+    assert puzzle.water_drag == 2.2
