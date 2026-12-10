@@ -338,3 +338,22 @@ def test_title_menu_buttons_respond_to_clicks_arrows_and_hotkeys():
     ui.mode = "title"
     ui.handle_event(key(pygame.K_c))
     assert ui.mode == "character"
+
+
+def test_player_name_can_be_edited_by_clicking_the_name_field():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "character"
+    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(480, 315))
+    ui.handle_event(click)
+    assert ui.editing_name is True
+
+    ui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a, mod=pygame.KMOD_CTRL))
+    ui.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="Mira"))
+    assert ui.profile_name == "Mira"
+
+    ui.handle_event(key(pygame.K_RETURN))
+    assert ui.editing_name is False
+    assert ui.mode == "character"
+    assert ui.export_progress()["profile_name"] == "Mira"
+    pygame.quit()
