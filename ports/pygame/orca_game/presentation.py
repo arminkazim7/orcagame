@@ -555,7 +555,6 @@ class Presentation:
                         self.mode = "tides"
                     elif game is not None and not game.is_bonus and game.world.number < 21:
                         self.request_campaign_level(game.world.number + 1)
-                    return None
                     elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                         self.echo_mode = True
                         self.stage_index = game.bonus_stage
@@ -713,7 +712,8 @@ class Presentation:
                 if game is not None and getattr(game, "is_tide_trial", False):
                     self.mode = "tides"
                 elif game is not None and not game.is_bonus and game.world.number < 21:
-                    return self.begin(level=game.world.number + 1)
+                    self.request_campaign_level(game.world.number + 1)
+                    return None
                 elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                     self.echo_mode = True
                     self.stage_index = game.bonus_stage
