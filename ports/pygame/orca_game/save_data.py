@@ -13,9 +13,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 9
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v9"
+SAVE_VERSION = 10
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v10"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v9",
     "orca-adventure:pygame:progress:v8",
     "orca-adventure:pygame:progress:v7",
     "orca-adventure:pygame:progress:v6",
@@ -33,6 +34,8 @@ DEFAULT_OPTIONS = {
     "local_coop": False,
     "music_enabled": True,
     "sound_enabled": True,
+    "sound_radar_enabled": True,
+    "sonar_captions_enabled": True,
     "screen_reader": False,
 }
 CHARACTERS = {"orca", "raccoon", "octopus", "fox"}
@@ -279,7 +282,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8, 9) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",
