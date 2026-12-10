@@ -10,6 +10,7 @@ from orca_game.level_eighteen import (
     PressureDepthSystem,
 )
 from orca_game.models import Player
+from orca_game.resume_data import restore_game, snapshot_game
 from orca_game.world import create_campaign_level
 
 
@@ -201,3 +202,16 @@ def test_level_eighteen_light_coil_is_an_independent_four_position_control():
         assert puzzle.states["light-coil"] == expected
 
     assert "crossflow field engages" in puzzle.last_hint.lower()
+
+
+def test_level_eighteen_pressure_field_controls_round_trip_through_resume():
+    source = Game(level_number=18)
+    source.puzzle.states["pressure-coil"] = True
+    source.puzzle.states["light-coil"] = 3
+
+    snapshot = snapshot_game(source)
+    restored = Game(level_number=18)
+    restore_game(restored, snapshot)
+
+    assert restored.puzzle.states["pressure-coil"] is True
+    assert restored.puzzle.states["light-coil"] == 3
