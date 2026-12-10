@@ -1697,6 +1697,13 @@ class Renderer:
             centre = (round(x), round(y))
             pygame.draw.circle(screen, (9, 38, 58), centre, 13)
             pygame.draw.circle(screen, (105, 238, 239), centre, 10, width=2)
+            dx, dy = sx - x, sy - y
+            length = max(1.0, math.hypot(dx, dy))
+            ux, uy = dx / length, dy / length
+            px, py = -uy * 5.5, ux * 5.5
+            tip = (round(x + ux * 10), round(y + uy * 10))
+            base = (x - ux * 4, y - uy * 4)
+            pygame.draw.polygon(screen, (230, 255, 246), [tip, (round(base[0] + px), round(base[1] + py)), (round(base[0] - px), round(base[1] - py))])
             pygame.draw.circle(screen, (230, 255, 246), centre, 3)
             label = str(marker.get("label", "Echo"))[:22]
             distance = float(marker.get("distance", 0.0))
