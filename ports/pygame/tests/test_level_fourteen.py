@@ -209,6 +209,25 @@ def test_three_authored_ice_basins_raise_only_when_their_own_valves_open():
     assert levels["east-ice-basin"] == pytest.approx(332.0)
 
 
+def test_moored_floe_still_responds_to_its_valve_gated_waterline():
+    puzzle = LevelFourteenPuzzle()
+    motion = puzzle.floe_motion["west-floe"]
+    motion["x"] = 1220.0
+    motion["vx"] = 0.0
+    puzzle.update(0.0)
+    assert puzzle.states["west-floe"] == 1
+
+    puzzle.states["west-current-valve"] = True
+    for _ in range(6):
+        puzzle.update(0.05)
+    for _ in range(30):
+        puzzle.update_floes(1 / 30)
+
+    assert motion["y"] < 345.0
+    assert puzzle.states["west-floe"] == 1
+    assert puzzle.states["west-mooring"] is True
+
+
 def test_open_ice_basin_buoyancy_lifts_its_floe_and_affects_divers():
     puzzle = LevelFourteenPuzzle()
     player = Player(x=1000, y=330, vx=30.0, vy=0.0)
