@@ -62,7 +62,7 @@ def test_one_way_platform_stops_downward_swimming():
     controls = Controls({"down"})
 
     for _ in range(90):
-        physics.update(player, 1 / 60, controls)
+        physics.update(player, 1 / 60, controls, [platform])
 
     assert player.y + player.height == pytest.approx(platform.y)
     assert player.vy == 0
