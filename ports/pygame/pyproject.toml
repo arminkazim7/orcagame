@@ -22,4 +22,4 @@ package-dir = {"" = "."}
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-q"
+addopts = "-q --junitxml=test-reports/junit.xml -o junit_family=xunit2"

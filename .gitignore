@@ -1,0 +1,3 @@
+test-reports/
+__pycache__/
+*.pyc

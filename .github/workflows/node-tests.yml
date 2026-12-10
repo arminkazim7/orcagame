@@ -17,6 +17,13 @@ jobs:
       - name: Run test suite
         working-directory: src
         run: npm test
+      - name: Upload JavaScript test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: js-test-report
+          path: test-reports/js/
+          if-no-files-found: warn
       - name: Check runtime syntax
         working-directory: src
         run: npm run check

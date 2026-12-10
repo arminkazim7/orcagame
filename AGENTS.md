@@ -26,6 +26,8 @@ Run everything from `src/`. Node 20+.
 
 Play locally from the repo root: `python3 -m http.server 8000`, then open `/index.html`. The game uses ES modules, so it must be served over HTTP.
 
+Every test run writes a report for agents: JUnit XML plus a failure-first `REPORT.md` and `report.json` in `test-reports/js/` (`npm test`) or `ports/pygame/test-reports/` (`python -m pytest`). Feed `REPORT.md` to an agent instead of the raw console log. The directories are gitignored and CI uploads them as artifacts; `tools/test_report.py` builds the summary from any JUnit XML.
+
 To run one test file: `node --experimental-default-type=module --test tests/worlds/PuzzleSystem.test.mjs` (from the repo root).
 
 CI (`.github/workflows/node-tests.yml`) runs test, check, install and build on every push and pull request to `main`. A change is not finished until all four pass.
