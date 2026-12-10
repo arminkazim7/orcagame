@@ -219,3 +219,16 @@ def test_level_fourteen_water_volume_applies_authored_buoyancy_and_drag():
 
     assert diver.vy < 0.0
     assert 0.0 < diver.vx < 100.0
+
+
+
+def test_valve_gated_water_levels_are_preserved_by_campaign_resume():
+    game = Game(level_number=14)
+    game.puzzle.states["middle-current-valve"] = True
+    game.puzzle.update(0.1)
+    snapshot = snapshot_game(game)
+
+    restored = Game(level_number=14)
+    restore_game(restored, snapshot)
+
+    assert restored.puzzle.water_surface_levels == game.puzzle.water_surface_levels
