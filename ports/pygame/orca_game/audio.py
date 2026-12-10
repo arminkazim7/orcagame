@@ -247,6 +247,10 @@ class AudioManager:
         amount = max(0.12, min(1.0, float(intensity)))
         return self._play_effect_tone(840.0, 0.13, 0.12 + amount * 0.16, "sine", 620.0, pan)
 
+    def play_sonar_return(self, *, intensity: float = 1.0, pan: float = 0.0) -> bool:
+        amount = max(0.12, min(1.0, float(intensity)))
+        return self._play_effect_tone(1120.0, 0.105, 0.08 + amount * 0.13, "sine", 760.0, pan)
+
     def play_acoustic_tone(self, signature: str, intensity: float = 1.0, *, pan: float = 0.0) -> bool:
         start, end = ACOUSTIC_TONES.get(signature, (420.0, 620.0))
         duration = 0.16 if signature == "pulse" else 0.22
@@ -447,6 +451,8 @@ class AudioManager:
                 self.play_call(str(details.get("call", "pulse")), pan=pan)
             elif name == "sonar":
                 self.play_sonar_ping(intensity=float(details.get("intensity", 1.0)), pan=pan)
+            elif name == "sonarReturn":
+                self.play_sonar_return(intensity=float(details.get("intensity", 1.0)), pan=pan)
             elif name == "bossStarted":
                 boss_id = str(details.get("boss_id", ""))
                 self.play_boss_music(boss_id)
