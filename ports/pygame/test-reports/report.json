@@ -1,14 +1,14 @@
 {
-  "generated": "2026-12-10T10:57:35+00:00",
+  "generated": "2026-12-10T10:59:46+00:00",
   "commit": {
-    "sha": "b39f7f99968415f5f5e8bcc0a59fa2de55be4605",
-    "short_sha": "b39f7f999684",
+    "sha": "fadf9bf4f77cc985ec89183fb2e3593ff5ba96f4",
+    "short_sha": "fadf9bf4f77c",
     "branch": "main",
-    "subject": "Merge pull request #118 from testuserforme123777-byte/fix/pygame-water-and-floe-physics"
+    "subject": "Merge pull request #117 from testuserforme123777-byte/fix/pygame-echo-and-magnetic-regressions"
   },
   "total": 629,
-  "passed": 581,
-  "failed": 48,
+  "passed": 587,
+  "failed": 42,
   "error": 0,
   "skipped": 0,
   "cases": [
@@ -54,7 +54,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.123
+      "time": 0.111
     },
     {
       "wrapper": false,
@@ -65,7 +65,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.074
+      "time": 0.09
     },
     {
       "wrapper": false,
@@ -76,7 +76,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.096
+      "time": 0.105
     },
     {
       "wrapper": false,
@@ -87,7 +87,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.088
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -98,7 +98,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -109,7 +109,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -120,7 +120,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -131,7 +131,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.092
+      "time": 0.095
     },
     {
       "wrapper": false,
@@ -142,7 +142,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -175,7 +175,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.047
+      "time": 0.051
     },
     {
       "wrapper": false,
@@ -208,7 +208,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -219,7 +219,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.017
     },
     {
       "wrapper": false,
@@ -230,7 +230,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -241,7 +241,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.017
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -252,7 +252,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.052
+      "time": 0.056
     },
     {
       "wrapper": false,
@@ -263,7 +263,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -274,7 +274,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.02
     },
     {
       "wrapper": false,
@@ -285,7 +285,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -296,7 +296,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -307,7 +307,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -351,7 +351,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -372,8 +372,8 @@
       "file": "tests.test_bonus_runtime",
       "status": "failed",
       "message": "assert 0 == 1",
-      "detail": "def test_echo_two_foundry_requires_both_weights_and_prism_route():\n        puzzle = EchoPuzzle(2)\n        player = Player(x=700, y=320)\n        puzzle.interact(player)\n>       assert puzzle.states[\"foundry-west-weight\"] == 1\nE       assert 0 == 1\n\ntests/test_bonus_runtime.py:34: AssertionError",
-      "time": 0.004
+      "detail": "def test_echo_two_foundry_requires_both_weights_and_prism_route():\n        puzzle = EchoPuzzle(2)\n        player = Player(x=700, y=320)\n        _interact_device(puzzle, player, \"foundry-west-weight\")\n        assert puzzle.states[\"foundry-west-weight\"] == 1\n        assert puzzle.states[\"foundry-west-cradle\"] is True\n        player.x = 1600\n        puzzle.interact(player)\n        assert puzzle.states[\"resonance-switch\"] is True\n        player.x = 2700\n        puzzle.interact(player)\n>       assert puzzle.states[\"foundry-east-weight\"] == 1\nE       assert 0 == 1\n\ntests/test_bonus_runtime.py:41: AssertionError",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -381,9 +381,9 @@
       "suite": "tests.test_bonus_runtime",
       "name": "test_echo_three_hidden_signatures_require_sonar_and_sequence",
       "file": "tests.test_bonus_runtime",
-      "status": "failed",
-      "message": "assert False is True",
-      "detail": "def test_echo_three_hidden_signatures_require_sonar_and_sequence():\n        puzzle = EchoPuzzle(3)\n        player = Player(x=680, y=300)\n        assert puzzle.nearest(player) is None\n        puzzle.sonar(player)\n        assert \"void-signature-a\" in puzzle.revealed\n        puzzle.interact(player)\n        assert puzzle.states[\"void-signature-a\"] is True\n    \n        player.x = 2220\n        assert puzzle.nearest(player) is None\n        puzzle.sonar(player)\n        puzzle.interact(player)\n        assert puzzle.states[\"void-signature-b\"] is True\n    \n        player.x = 3650\n        puzzle.sonar(player)\n        puzzle.interact(player)\n>       assert puzzle.states[\"void-signature-c\"] is True\nE       assert False is True\n\ntests/test_bonus_runtime.py:80: AssertionError",
+      "status": "passed",
+      "message": "",
+      "detail": "",
       "time": 0.003
     },
     {
@@ -428,7 +428,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -439,7 +439,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -447,9 +447,9 @@
       "suite": "tests.test_bonus_runtime",
       "name": "test_echo_six_pressure_cycle_and_seal_route",
       "file": "tests.test_bonus_runtime",
-      "status": "failed",
-      "message": "assert False\n +  where False = <orca_game.bonus_runtime.EchoPuzzle object at 0x77c39319db50>.phase_active",
-      "detail": "def test_echo_six_pressure_cycle_and_seal_route():\n        puzzle = EchoPuzzle(6)\n        player = Player()\n        _interact_device(puzzle, player, \"deep-pressure-valve-a\")\n        _interact_device(puzzle, player, \"deep-pressure-valve-b\")\n        _interact_device(puzzle, player, \"deep-pressure-core\")\n        assert puzzle.states[\"deep-pressure-cradle\"] is True\n        for _ in range(2):\n            _interact_device(puzzle, player, \"pressure-gravity-anchor\")\n        _interact_device(puzzle, player, \"pressure-relief-wheel\")\n        _interact_device(puzzle, player, \"deep-pressure-seal\")\n        puzzle.update(0.1)\n>       assert puzzle.phase_active\nE       assert False\nE        +  where False = <orca_game.bonus_runtime.EchoPuzzle object at 0x77c39319db50>.phase_active\n\ntests/test_bonus_runtime.py:203: AssertionError",
+      "status": "passed",
+      "message": "",
+      "detail": "",
       "time": 0.003
     },
     {
@@ -458,9 +458,9 @@
       "suite": "tests.test_bonus_runtime",
       "name": "test_echo_seven_hidden_rune_root_and_aurora_seal",
       "file": "tests.test_bonus_runtime",
-      "status": "failed",
-      "message": "assert False\n +  where False = <orca_game.bonus_runtime.EchoPuzzle object at 0x77c39319fdd0>.completed",
-      "detail": "def test_echo_seven_hidden_rune_root_and_aurora_seal():\n        puzzle = EchoPuzzle(7)\n        player = Player()\n        _interact_device(puzzle, player, \"echo-rune-a\")\n        _interact_device(puzzle, player, \"echo-rune-b\")\n        player.x, player.y = 2517, 314\n        puzzle.sonar(player)\n        _interact_device(puzzle, player, \"echo-rune-c\")\n        _interact_device(puzzle, player, \"echo-root-valve\")\n        _interact_device(puzzle, player, \"echo-root-anchor\")\n        assert puzzle.states[\"echo-root-cradle\"] is True\n        for _ in range(2):\n            _interact_device(puzzle, player, \"ragnarok-echo-mirror\")\n        assert puzzle.activate_projectile(4650, 330)\n        player.x, player.y = 3867, 309\n        puzzle.sonar(player)\n        _interact_device(puzzle, player, \"hidden-aurora-seal\")\n>       assert puzzle.completed\nE       assert False\nE        +  where False = <orca_game.bonus_runtime.EchoPuzzle object at 0x77c39319fdd0>.completed\n\ntests/test_bonus_runtime.py:225: AssertionError",
+      "status": "passed",
+      "message": "",
+      "detail": "",
       "time": 0.005
     },
     {
@@ -483,7 +483,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.011
+      "time": 0.013
     },
     {
       "wrapper": false,
@@ -502,10 +502,10 @@
       "suite": "tests.test_bonus_runtime",
       "name": "test_convergence_puzzle_requires_fragments_light_and_balanced_shard",
       "file": "tests.test_bonus_runtime",
-      "status": "failed",
-      "message": "assert True is False",
-      "detail": "def test_convergence_puzzle_requires_fragments_light_and_balanced_shard():\n        puzzle = EchoPuzzle(8)\n        player = Player()\n        for device_id in (\"convergence-shard-a\", \"convergence-shard-b\", \"convergence-shard-c\", \"convergence-shard-d\"):\n            _interact_device(puzzle, player, device_id)\n        _interact_device(puzzle, player, \"convergence-west-mirror\")\n        _interact_device(puzzle, player, \"convergence-west-prism\")\n>       assert puzzle.states[\"convergence-west-prism\"] is False\nE       assert True is False\n\ntests/test_bonus_runtime.py:269: AssertionError",
-      "time": 0.004
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -516,7 +516,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.039
+      "time": 0.041
     },
     {
       "wrapper": false,
@@ -538,7 +538,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -591,9 +591,9 @@
       "name": "test_original_coral_warden_svg_rasterizes_to_24_frames",
       "file": "tests.test_boss_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load coral-warden sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/bosses/coral-warden/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>>('coral-warden')\n +    where <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>> = <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>.ready",
-      "detail": "pygame_surface = None\n\n    def test_original_coral_warden_svg_rasterizes_to_24_frames(pygame_surface):\n        sheets = BossSpriteSheets()\n>       assert sheets.ready(\"coral-warden\"), sheets.error_for(\"coral-warden\")\nE       AssertionError: Could not load coral-warden sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/bosses/coral-warden/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>>('coral-warden')\nE        +    where <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>> = <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>.ready\n\ntests/test_boss_sprite_loading.py:28: AssertionError",
-      "time": 0.105
+      "message": "AssertionError: Could not load coral-warden sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/bosses/coral-warden/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>>('coral-warden')\n +    where <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>> = <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>.ready",
+      "detail": "pygame_surface = None\n\n    def test_original_coral_warden_svg_rasterizes_to_24_frames(pygame_surface):\n        sheets = BossSpriteSheets()\n>       assert sheets.ready(\"coral-warden\"), sheets.error_for(\"coral-warden\")\nE       AssertionError: Could not load coral-warden sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/bosses/coral-warden/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>>('coral-warden')\nE        +    where <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>> = <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>.ready\n\ntests/test_boss_sprite_loading.py:28: AssertionError",
+      "time": 0.096
     },
     {
       "wrapper": false,
@@ -604,7 +604,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.041
     },
     {
       "wrapper": false,
@@ -1055,7 +1055,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1341,7 +1341,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1440,7 +1440,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1471,8 +1471,8 @@
       "name": "test_original_character_svg_can_be_rasterized_and_sliced[orca]",
       "file": "tests.test_character_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load original orca sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/orca/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>>('orca')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>.ready",
-      "detail": "character = 'orca', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original orca sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/orca/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>>('orca')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
+      "message": "AssertionError: Could not load original orca sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/orca/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>>('orca')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>.ready",
+      "detail": "character = 'orca', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original orca sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/orca/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>>('orca')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
       "time": 0.034
     },
     {
@@ -1482,8 +1482,8 @@
       "name": "test_original_character_svg_can_be_rasterized_and_sliced[raccoon]",
       "file": "tests.test_character_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load original raccoon sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/raccoon/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>>('raccoon')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>.ready",
-      "detail": "character = 'raccoon', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original raccoon sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/raccoon/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>>('raccoon')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
+      "message": "AssertionError: Could not load original raccoon sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/raccoon/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>>('raccoon')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>.ready",
+      "detail": "character = 'raccoon', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original raccoon sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/raccoon/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>>('raccoon')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
       "time": 0.004
     },
     {
@@ -1493,8 +1493,8 @@
       "name": "test_original_character_svg_can_be_rasterized_and_sliced[octopus]",
       "file": "tests.test_character_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load original octopus sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/octopus/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>>('octopus')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>.ready",
-      "detail": "character = 'octopus', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original octopus sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/octopus/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>>('octopus')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
+      "message": "AssertionError: Could not load original octopus sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/octopus/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>>('octopus')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>.ready",
+      "detail": "character = 'octopus', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original octopus sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/octopus/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>>('octopus')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
       "time": 0.004
     },
     {
@@ -1504,8 +1504,8 @@
       "name": "test_original_character_svg_can_be_rasterized_and_sliced[fox]",
       "file": "tests.test_character_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load original fox sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/fox/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>>('fox')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>.ready",
-      "detail": "character = 'fox', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original fox sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/fox/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>>('fox')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
+      "message": "AssertionError: Could not load original fox sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/fox/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>>('fox')\n +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>.ready",
+      "detail": "character = 'fox', pygame_surface = None\n\n    @pytest.mark.parametrize(\"character\", SUPPORTED_CHARACTERS)\n    def test_original_character_svg_can_be_rasterized_and_sliced(character, pygame_surface):\n        sheets = CharacterSpriteSheets()\n>       assert sheets.ready(character), sheets.error_for(character)\nE       AssertionError: Could not load original fox sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/fox/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>>('fox')\nE        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>.ready\n\ntests/test_character_sprite_loading.py:30: AssertionError",
       "time": 0.003
     },
     {
@@ -1515,9 +1515,9 @@
       "name": "test_all_original_character_sheets_draw_visible_art_pixels",
       "file": "tests.test_character_sprite_loading",
       "status": "failed",
-      "message": "assert False\n +  where False = <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>>(<Surface(180x130x32 SW)>, Player(x=80.0, y=300.0, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, j...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False), screen_x=50, screen_y=40, animation_time=0.25)\n +    where <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>.draw",
-      "detail": "pygame_surface = None\n\n    def test_all_original_character_sheets_draw_visible_art_pixels(pygame_surface):\n        from orca_game.models import Player\n    \n        sheets = CharacterSpriteSheets()\n        for character in SUPPORTED_CHARACTERS:\n            target = pygame.Surface((180, 130), pygame.SRCALPHA)\n            player = Player(character_type=character)\n>           assert sheets.draw(\n                target,\n                player,\n                screen_x=50,\n                screen_y=40,\n                animation_time=0.25,\n            )\nE           assert False\nE            +  where False = <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>>(<Surface(180x130x32 SW)>, Player(x=80.0, y=300.0, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, j...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False), screen_x=50, screen_y=40, animation_time=0.25)\nE            +    where <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>.draw\n\ntests/test_character_sprite_loading.py:44: AssertionError",
-      "time": 0.05
+      "message": "assert False\n +  where False = <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>>(<Surface(180x130x32 SW)>, Player(x=80.0, y=300.0, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, j...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False), screen_x=50, screen_y=40, animation_time=0.25)\n +    where <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>.draw",
+      "detail": "pygame_surface = None\n\n    def test_all_original_character_sheets_draw_visible_art_pixels(pygame_surface):\n        from orca_game.models import Player\n    \n        sheets = CharacterSpriteSheets()\n        for character in SUPPORTED_CHARACTERS:\n            target = pygame.Surface((180, 130), pygame.SRCALPHA)\n            player = Player(character_type=character)\n>           assert sheets.draw(\n                target,\n                player,\n                screen_x=50,\n                screen_y=40,\n                animation_time=0.25,\n            )\nE           assert False\nE            +  where False = <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>>(<Surface(180x130x32 SW)>, Player(x=80.0, y=300.0, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, j...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False), screen_x=50, screen_y=40, animation_time=0.25)\nE            +    where <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>.draw\n\ntests/test_character_sprite_loading.py:44: AssertionError",
+      "time": 0.07
     },
     {
       "wrapper": false,
@@ -1528,7 +1528,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -1594,7 +1594,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1627,7 +1627,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1638,7 +1638,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.094
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -1649,7 +1649,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1693,7 +1693,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1759,7 +1759,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1880,7 +1880,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2166,7 +2166,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2177,7 +2177,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2210,7 +2210,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2232,7 +2232,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2353,7 +2353,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2364,7 +2364,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2375,7 +2375,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2551,7 +2551,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2573,7 +2573,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2584,7 +2584,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2835,9 +2835,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[walker]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load walker sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/walker/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>>('walker')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>.ready",
-      "detail": "enemy_type = 'walker', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load walker sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/walker/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>>('walker')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.033
+      "message": "AssertionError: Could not load walker sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/walker/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>>('walker')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>.ready",
+      "detail": "enemy_type = 'walker', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load walker sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/walker/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>>('walker')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.035
     },
     {
       "wrapper": false,
@@ -2846,8 +2846,8 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[flyer]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load flyer sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/flyer/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>>('flyer')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>.ready",
-      "detail": "enemy_type = 'flyer', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load flyer sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/flyer/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>>('flyer')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "message": "AssertionError: Could not load flyer sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/flyer/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>>('flyer')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>.ready",
+      "detail": "enemy_type = 'flyer', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load flyer sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/flyer/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>>('flyer')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
       "time": 0.003
     },
     {
@@ -2857,9 +2857,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[shooter]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load shooter sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/shooter/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>>('shooter')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>.ready",
-      "detail": "enemy_type = 'shooter', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load shooter sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/shooter/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>>('shooter')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.003
+      "message": "AssertionError: Could not load shooter sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/shooter/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>>('shooter')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>.ready",
+      "detail": "enemy_type = 'shooter', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load shooter sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/shooter/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>>('shooter')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -2868,8 +2868,8 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[angelfish]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load angelfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/angelfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>>('angelfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>.ready",
-      "detail": "enemy_type = 'angelfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load angelfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/angelfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>>('angelfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "message": "AssertionError: Could not load angelfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/angelfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>>('angelfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>.ready",
+      "detail": "enemy_type = 'angelfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load angelfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/angelfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>>('angelfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
       "time": 0.003
     },
     {
@@ -2879,9 +2879,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[clownfish]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load clownfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/clownfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>>('clownfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>.ready",
-      "detail": "enemy_type = 'clownfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load clownfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/clownfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>>('clownfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.003
+      "message": "AssertionError: Could not load clownfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/clownfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>>('clownfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>.ready",
+      "detail": "enemy_type = 'clownfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load clownfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/clownfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>>('clownfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2890,9 +2890,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[piranha]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load piranha sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/piranha/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>>('piranha')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>.ready",
-      "detail": "enemy_type = 'piranha', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load piranha sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/piranha/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>>('piranha')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.002
+      "message": "AssertionError: Could not load piranha sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/piranha/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>>('piranha')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>.ready",
+      "detail": "enemy_type = 'piranha', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load piranha sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/piranha/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>>('piranha')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2901,9 +2901,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[swordfish]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load swordfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/swordfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>>('swordfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>.ready",
-      "detail": "enemy_type = 'swordfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load swordfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/swordfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>>('swordfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.002
+      "message": "AssertionError: Could not load swordfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/swordfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>>('swordfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>.ready",
+      "detail": "enemy_type = 'swordfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load swordfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/swordfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>>('swordfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2912,8 +2912,8 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[barracuda]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load barracuda sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/barracuda/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>>('barracuda')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>.ready",
-      "detail": "enemy_type = 'barracuda', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load barracuda sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/barracuda/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>>('barracuda')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "message": "AssertionError: Could not load barracuda sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/barracuda/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>>('barracuda')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>.ready",
+      "detail": "enemy_type = 'barracuda', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load barracuda sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/barracuda/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>>('barracuda')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
       "time": 0.003
     },
     {
@@ -2923,8 +2923,8 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[razorfin]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load razorfin sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/razorfin/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>>('razorfin')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>.ready",
-      "detail": "enemy_type = 'razorfin', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load razorfin sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/razorfin/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>>('razorfin')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "message": "AssertionError: Could not load razorfin sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/razorfin/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>>('razorfin')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>.ready",
+      "detail": "enemy_type = 'razorfin', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load razorfin sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/razorfin/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>>('razorfin')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
       "time": 0.003
     },
     {
@@ -2934,9 +2934,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[lionfish]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load lionfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lionfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>>('lionfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>.ready",
-      "detail": "enemy_type = 'lionfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load lionfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lionfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>>('lionfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.004
+      "message": "AssertionError: Could not load lionfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lionfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>>('lionfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>.ready",
+      "detail": "enemy_type = 'lionfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load lionfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lionfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>>('lionfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -2945,8 +2945,8 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[lanternfish]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load lanternfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lanternfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>>('lanternfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>.ready",
-      "detail": "enemy_type = 'lanternfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load lanternfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lanternfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>>('lanternfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "message": "AssertionError: Could not load lanternfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lanternfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>>('lanternfish')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>.ready",
+      "detail": "enemy_type = 'lanternfish', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load lanternfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lanternfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>>('lanternfish')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
       "time": 0.002
     },
     {
@@ -2956,9 +2956,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[electricRay]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load electricRay sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/electricRay/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>>('electricRay')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>.ready",
-      "detail": "enemy_type = 'electricRay', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load electricRay sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/electricRay/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>>('electricRay')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.003
+      "message": "AssertionError: Could not load electricRay sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/electricRay/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>>('electricRay')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>.ready",
+      "detail": "enemy_type = 'electricRay', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load electricRay sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/electricRay/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>>('electricRay')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2967,9 +2967,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[undertowEel]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load undertowEel sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/undertowEel/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>>('undertowEel')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>.ready",
-      "detail": "enemy_type = 'undertowEel', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load undertowEel sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/undertowEel/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>>('undertowEel')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.003
+      "message": "AssertionError: Could not load undertowEel sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/undertowEel/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>>('undertowEel')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>.ready",
+      "detail": "enemy_type = 'undertowEel', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load undertowEel sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/undertowEel/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>>('undertowEel')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -2978,8 +2978,8 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[bubbleMine]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load bubbleMine sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/bubbleMine/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>>('bubbleMine')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>.ready",
-      "detail": "enemy_type = 'bubbleMine', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load bubbleMine sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/bubbleMine/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>>('bubbleMine')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "message": "AssertionError: Could not load bubbleMine sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/bubbleMine/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>>('bubbleMine')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>.ready",
+      "detail": "enemy_type = 'bubbleMine', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load bubbleMine sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/bubbleMine/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>>('bubbleMine')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
       "time": 0.003
     },
     {
@@ -2989,9 +2989,9 @@
       "name": "test_original_enemy_svg_rasterizes_to_twenty_frames[frostWisp]",
       "file": "tests.test_enemy_sprite_loading",
       "status": "failed",
-      "message": "AssertionError: Could not load frostWisp sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/frostWisp/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>>('frostWisp')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>.ready",
-      "detail": "enemy_type = 'frostWisp', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load frostWisp sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/frostWisp/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>>('frostWisp')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
-      "time": 0.059
+      "message": "AssertionError: Could not load frostWisp sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/frostWisp/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nassert False\n +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>>('frostWisp')\n +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>.ready",
+      "detail": "enemy_type = 'frostWisp', pygame_surface = None\n\n    @pytest.mark.parametrize(\"enemy_type\", ENEMY_TYPES)\n    def test_original_enemy_svg_rasterizes_to_twenty_frames(enemy_type, pygame_surface):\n        sheets = EnemySpriteSheets()\n>       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)\nE       AssertionError: Could not load frostWisp sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/frostWisp/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'\nE       assert False\nE        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>>('frostWisp')\nE        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>.ready\n\ntests/test_enemy_sprite_loading.py:29: AssertionError",
+      "time": 0.06
     },
     {
       "wrapper": false,
@@ -3032,9 +3032,9 @@
       "suite": "tests.test_environment",
       "name": "test_breath_system_applies_grace_then_damage_and_resets_outside_zone",
       "file": "tests.test_environment",
-      "status": "failed",
-      "message": "assert True is False",
-      "detail": "def test_breath_system_applies_grace_then_damage_and_resets_outside_zone():\n        system = BreathSystem(\n            zone=(0, 0, 500, 500),\n            pockets=(),\n            max_air=4,\n            drain_per_second=4,\n            grace_seconds=0.1,\n            damage_interval_seconds=0.1,\n        )\n        diver = Player(x=30, y=100)\n    \n        result = system.update(diver, 1.0)\n        assert result[\"air\"] == 0\n        assert result[\"warning_started\"] is True\n        assert result[\"damage\"] is False\n        assert system.update(diver, 0.1)[\"damage\"] is False\n        assert system.update(diver, 0.1)[\"damage\"] is True\n    \n        diver.x = 700\n        reset = system.update(diver, 0.1)\n        assert reset[\"air\"] == 4\n>       assert reset[\"warning\"] is False\nE       assert True is False\n\ntests/test_environment.py:61: AssertionError",
+      "status": "passed",
+      "message": "",
+      "detail": "",
       "time": 0.0
     },
     {
@@ -3112,7 +3112,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3189,7 +3189,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3200,7 +3200,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3211,7 +3211,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3266,7 +3266,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3343,7 +3343,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3365,7 +3365,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3398,7 +3398,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3484,8 +3484,8 @@
       "name": "test_level_eleven_runtime_and_f11_selection_are_connected",
       "file": "tests.test_level_eleven",
       "status": "failed",
-      "message": "AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\n +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x77c3931d4f50>.status_message",
-      "detail": "def test_level_eleven_runtime_and_f11_selection_are_connected():\n        from orca_game.app import LEVEL_KEYS\n        from orca_game.game import Game\n        import pygame\n    \n        game = Game(level_number=11)\n        assert game.world.number == 11\n        assert game.world.world_id == \"kelp-forest\"\n        assert isinstance(game.puzzle, LevelElevenPuzzle)\n        assert LEVEL_KEYS[pygame.K_F11] == 11\n        assert game.puzzle.progress == (0, 6)\n    \n        game.input.press_key(\"c\")\n        game.update(1 / 60)\n>       assert game.status_message in (\n            \"The glowfish are too far away to hear your whistle.\",\n            \"The glowfish answer your whistle and follow you.\",\n        )\nE       AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\nE        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x77c3931d4f50>.status_message\n\ntests/test_level_eleven.py:136: AssertionError",
+      "message": "AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\n +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x7cbed0801c10>.status_message",
+      "detail": "def test_level_eleven_runtime_and_f11_selection_are_connected():\n        from orca_game.app import LEVEL_KEYS\n        from orca_game.game import Game\n        import pygame\n    \n        game = Game(level_number=11)\n        assert game.world.number == 11\n        assert game.world.world_id == \"kelp-forest\"\n        assert isinstance(game.puzzle, LevelElevenPuzzle)\n        assert LEVEL_KEYS[pygame.K_F11] == 11\n        assert game.puzzle.progress == (0, 6)\n    \n        game.input.press_key(\"c\")\n        game.update(1 / 60)\n>       assert game.status_message in (\n            \"The glowfish are too far away to hear your whistle.\",\n            \"The glowfish answer your whistle and follow you.\",\n        )\nE       AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\nE        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x7cbed0801c10>.status_message\n\ntests/test_level_eleven.py:136: AssertionError",
       "time": 0.001
     },
     {
@@ -3516,9 +3516,9 @@
       "suite": "tests.test_level_fifteen",
       "name": "test_completed_vault_sonar_opens_ice_leviathan_weakness_window",
       "file": "tests.test_level_fifteen",
-      "status": "passed",
-      "message": "",
-      "detail": "",
+      "status": "failed",
+      "message": "assert False\n +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>>()\n +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>.is_boss_vulnerable",
+      "detail": "def test_completed_vault_sonar_opens_ice_leviathan_weakness_window():\n        puzzle = LevelFifteenPuzzle()\n        solve_beacons_and_wheel(puzzle)\n        puzzle.sonar(at(4250, 330))\n        puzzle.interact(at(4250, 330))\n        assert puzzle.completed\n    \n        puzzle.sonar(at(4480, 330))\n>       assert puzzle.is_boss_vulnerable()\nE       assert False\nE        +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>>()\nE        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>.is_boss_vulnerable\n\ntests/test_level_fifteen.py:64: AssertionError",
       "time": 0.0
     },
     {
@@ -3541,7 +3541,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3571,9 +3571,9 @@
       "suite": "tests.test_level_fifteen",
       "name": "test_ice_leviathan_station_requires_recovery_and_respects_cooldown",
       "file": "tests.test_level_fifteen",
-      "status": "failed",
-      "message": "assert not True\n +  where True = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>>()\n +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>.is_boss_vulnerable",
-      "detail": "def test_ice_leviathan_station_requires_recovery_and_respects_cooldown():\n        puzzle = LevelFifteenPuzzle()\n        solve_beacons_and_wheel(puzzle)\n        puzzle.sonar(at(4250, 330))\n        puzzle.interact(at(4250, 330))\n        station_player = at(4480, 330)\n    \n        puzzle.sonar(station_player)\n>       assert not puzzle.is_boss_vulnerable()\nE       assert not True\nE        +  where True = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>>()\nE        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>.is_boss_vulnerable\n\ntests/test_level_fifteen.py:139: AssertionError",
+      "status": "passed",
+      "message": "",
+      "detail": "",
       "time": 0.0
     },
     {
@@ -3629,7 +3629,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -3684,7 +3684,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3717,7 +3717,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3739,7 +3739,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -3750,7 +3750,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3761,7 +3761,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -3794,7 +3794,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3827,7 +3827,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.02
+      "time": 0.019
     },
     {
       "wrapper": false,
@@ -3838,7 +3838,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.018
+      "time": 0.02
     },
     {
       "wrapper": false,
@@ -3849,7 +3849,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.009
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -3979,8 +3979,8 @@
       "name": "test_floe_physics_and_orientation_survive_resume_snapshot",
       "file": "tests.test_level_fourteen",
       "status": "failed",
-      "message": "AssertionError: assert {'angle': 0.0...vy': 0.0, ...} == {'angle': 0.0...y': -3.0, ...}\n  Differing items:\n  {'vy': 0.0} != {'vy': -3.0}\n  {'x': 2200} != {'x': 2380.0}\n  {'vx': 0.0} != {'vx': 42.0}\n  {'angular_velocity': 0.0} != {'angular_velocity': 0.2}\n  {'angle': 0.0} != {'angle': 0.08}\n  {'y': 345} != {'y': 350.0}\n  Use -v to get more diff",
-      "detail": "def test_floe_physics_and_orientation_survive_resume_snapshot():\n        game = Game(level_number=14)\n        game.puzzle.floe_motion[\"middle-floe\"].update(\n            {\"x\": 2380.0, \"y\": 350.0, \"vx\": 42.0, \"vy\": -3.0, \"angle\": 0.08, \"angular_velocity\": 0.2}\n        )\n        snapshot = snapshot_game(game)\n        valid, reason = validate_resume(snapshot)\n        assert valid, reason\n    \n        restored = Game(level_number=14)\n        restore_game(restored, snapshot)\n>       assert restored.puzzle.floe_motion[\"middle-floe\"] == game.puzzle.floe_motion[\"middle-floe\"]\nE       AssertionError: assert {'angle': 0.0...vy': 0.0, ...} == {'angle': 0.0...y': -3.0, ...}\nE         Differing items:\nE         {'vy': 0.0} != {'vy': -3.0}\nE         {'x': 2200} != {'x': 2380.0}\nE         {'vx': 0.0} != {'vx': 42.0}\nE         {'angular_velocity': 0.0} != {'angular_velocity': 0.2}\nE         {'angle': 0.0} != {'angle': 0.08}\nE         {'y': 345} != {'y': 350.0}\nE         Use -v to get more diff\n\ntests/test_level_fourteen.py:118: AssertionError",
+      "message": "AssertionError: assert {'angle': 0.0...vy': 0.0, ...} == {'angle': 0.0...y': -3.0, ...}\n  Differing items:\n  {'vy': 0.0} != {'vy': -3.0}\n  {'y': 345} != {'y': 350.0}\n  {'vx': 0.0} != {'vx': 42.0}\n  {'x': 2200} != {'x': 2380.0}\n  {'angular_velocity': 0.0} != {'angular_velocity': 0.2}\n  {'angle': 0.0} != {'angle': 0.08}\n  Use -v to get more diff",
+      "detail": "def test_floe_physics_and_orientation_survive_resume_snapshot():\n        game = Game(level_number=14)\n        game.puzzle.floe_motion[\"middle-floe\"].update(\n            {\"x\": 2380.0, \"y\": 350.0, \"vx\": 42.0, \"vy\": -3.0, \"angle\": 0.08, \"angular_velocity\": 0.2}\n        )\n        snapshot = snapshot_game(game)\n        valid, reason = validate_resume(snapshot)\n        assert valid, reason\n    \n        restored = Game(level_number=14)\n        restore_game(restored, snapshot)\n>       assert restored.puzzle.floe_motion[\"middle-floe\"] == game.puzzle.floe_motion[\"middle-floe\"]\nE       AssertionError: assert {'angle': 0.0...vy': 0.0, ...} == {'angle': 0.0...y': -3.0, ...}\nE         Differing items:\nE         {'vy': 0.0} != {'vy': -3.0}\nE         {'y': 345} != {'y': 350.0}\nE         {'vx': 0.0} != {'vx': 42.0}\nE         {'x': 2200} != {'x': 2380.0}\nE         {'angular_velocity': 0.0} != {'angular_velocity': 0.2}\nE         {'angle': 0.0} != {'angle': 0.08}\nE         Use -v to get more diff\n\ntests/test_level_fourteen.py:118: AssertionError",
       "time": 0.002
     },
     {
@@ -3992,7 +3992,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4168,7 +4168,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4256,7 +4256,7 @@
       "status": "failed",
       "message": "assert False is True",
       "detail": "def test_game_records_live_sigil_interaction_and_replays_shade_onto_memory_plate():\n        game = Game(level_number=19)\n        try:\n            # Reveal the authored sigil through the same Q control used in play.\n            game.player.x = 1087\n            game.player.y = 223\n            game.input.press_key(\"q\")\n            game.update(0.05)\n            game.input.release_key(\"q\")\n            game.update(0.05)\n            assert \"shade-memory-sigil\" in game.puzzle.revealed\n    \n            assert game.toggle_shade_recording()\n            game.input.press_key(\"e\")\n            game.update(0.05)\n            game.input.release_key(\"e\")\n            game.update(0.05)\n    \n>           assert game.puzzle.states[\"shade-memory-sigil\"] is True\nE           assert False is True\n\ntests/test_level_nineteen.py:417: AssertionError",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4388,7 +4388,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4399,7 +4399,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4421,7 +4421,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4432,7 +4432,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4562,9 +4562,9 @@
       "name": "test_magnetic_core_requires_coils_and_moves_continuously_between_cradles",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x77c39327c400>()",
-      "detail": "def test_magnetic_core_requires_coils_and_moves_continuously_between_cradles():\n        puzzle = LevelSixPuzzle()\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert puzzle.states[\"colossus-magnetic-core\"] == 0\n        assert \"western coil\" in puzzle.last_hint\n    \n        _interact_at(puzzle, \"colossus-attractor\")\n        start_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x < start_x\n        _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-west\"])\n        assert puzzle.states[\"colossus-magnetic-core\"] == 1\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert \"eastern coil\" in puzzle.last_hint\n        _interact_at(puzzle, \"colossus-repeller\")\n        _interact_at(puzzle, \"colossus-repeller\")\n        west_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x > west_x\n>       _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n\ntests/test_level_six.py:92: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930df950>\npredicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x77c39327c400>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x77c39327c400>()\n\ntests/test_level_six.py:23: AssertionError",
-      "time": 0.007
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7cbed0690040>()",
+      "detail": "def test_magnetic_core_requires_coils_and_moves_continuously_between_cradles():\n        puzzle = LevelSixPuzzle()\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert puzzle.states[\"colossus-magnetic-core\"] == 0\n        assert \"western coil\" in puzzle.last_hint\n    \n        _interact_at(puzzle, \"colossus-attractor\")\n        start_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x < start_x\n        _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-west\"])\n        assert puzzle.states[\"colossus-magnetic-core\"] == 1\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert \"eastern coil\" in puzzle.last_hint\n        _interact_at(puzzle, \"colossus-repeller\")\n        _interact_at(puzzle, \"colossus-repeller\")\n        west_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x > west_x\n>       _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n\ntests/test_level_six.py:92: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed081b110>\npredicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7cbed0690040>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7cbed0690040>()\n\ntests/test_level_six.py:23: AssertionError",
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -4573,9 +4573,9 @@
       "name": "test_colossus_sanctuary_powers_the_prism_and_all_required_systems",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>()",
-      "detail": "def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():\n        puzzle = LevelSixPuzzle()\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:99: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930dfa40>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>()\n\ntests/test_level_six.py:23: AssertionError",
-      "time": 0.007
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690360>()",
+      "detail": "def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():\n        puzzle = LevelSixPuzzle()\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:99: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077c200>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690360>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690360>()\n\ntests/test_level_six.py:23: AssertionError",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4595,9 +4595,9 @@
       "name": "test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cb80>()",
-      "detail": "def test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion():\n        puzzle = LevelSixPuzzle()\n        player = Player()\n    \n        assert puzzle.sonar(player) is False\n        assert puzzle.is_boss_vulnerable() is False\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:126: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c393105d90>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cb80>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cb80>()\n\ntests/test_level_six.py:23: AssertionError",
-      "time": 0.007
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed06907c0>()",
+      "detail": "def test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion():\n        puzzle = LevelSixPuzzle()\n        player = Player()\n    \n        assert puzzle.sonar(player) is False\n        assert puzzle.is_boss_vulnerable() is False\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:126: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077eb10>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed06907c0>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed06907c0>()\n\ntests/test_level_six.py:23: AssertionError",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4608,7 +4608,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4619,7 +4619,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4630,7 +4630,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4639,9 +4639,9 @@
       "name": "test_completing_level_six_and_entering_arena_spawns_ruin_colossus",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>()",
-      "detail": "def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:173: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930df800>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>()\n\ntests/test_level_six.py:23: AssertionError",
-      "time": 0.007
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690e00>()",
+      "detail": "def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:173: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077da00>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690e00>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690e00>()\n\ntests/test_level_six.py:23: AssertionError",
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -4650,9 +4650,9 @@
       "name": "test_game_sonar_opens_ruin_colossus_weak_point_window",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cea0>()",
-      "detail": "def test_game_sonar_opens_ruin_colossus_weak_point_window():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:186: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930e9460>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cea0>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cea0>()\n\ntests/test_level_six.py:23: AssertionError",
-      "time": 0.008
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0691120>()",
+      "detail": "def test_game_sonar_opens_ruin_colossus_weak_point_window():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:186: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077e270>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0691120>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0691120>()\n\ntests/test_level_six.py:23: AssertionError",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4663,7 +4663,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.009
     },
     {
       "wrapper": false,
@@ -4674,7 +4674,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4696,7 +4696,7 @@
       "status": "failed",
       "message": "assert 1.331381346628268 < 0\n +  where 1.331381346628268 = Player(x=1066.6134373672282, y=341.20945080008244, base_width=66.0, base_height=43.0, vx=305.1135349664943, vy=1.33138...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False).vy",
       "detail": "def test_basin_buoyancy_and_sponge_pressure_field_apply_to_player():\n        puzzle = LevelSixteenPuzzle()\n        basin_player = Player(x=1000, y=330)\n    \n        puzzle.interact(at(700, 340))\n        advance(puzzle, 0.5, basin_player)\n        assert puzzle.water_surface_y < 395\n>       assert basin_player.vy < 0\nE       assert 1.331381346628268 < 0\nE        +  where 1.331381346628268 = Player(x=1066.6134373672282, y=341.20945080008244, base_width=66.0, base_height=43.0, vx=305.1135349664943, vy=1.33138...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False).vy\n\ntests/test_level_sixteen.py:96: AssertionError",
-      "time": 0.001
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -4718,7 +4718,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4727,9 +4727,9 @@
       "name": "test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion",
       "file": "tests.test_level_sixteen",
       "status": "failed",
-      "message": "assert -72.69009412604414 > 0\n +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x77c393107650>.core_vx",
-      "detail": "def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():\n        puzzle = LevelSixteenPuzzle()\n        puzzle.core.x = 1001.0\n        puzzle.core.y = 330.0\n        puzzle.core_vx = -160.0\n        puzzle.core_vy = -40.0\n    \n        puzzle.update(0.05)\n    \n        assert puzzle.core.x == 1000.0\n>       assert puzzle.core_vx > 0\nE       assert -72.69009412604414 > 0\nE        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x77c393107650>.core_vx\n\ntests/test_level_sixteen.py:163: AssertionError",
-      "time": 0.001
+      "message": "assert -72.69009412604414 > 0\n +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x7cbed0805e50>.core_vx",
+      "detail": "def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():\n        puzzle = LevelSixteenPuzzle()\n        puzzle.core.x = 1001.0\n        puzzle.core.y = 330.0\n        puzzle.core_vx = -160.0\n        puzzle.core_vy = -40.0\n    \n        puzzle.update(0.05)\n    \n        assert puzzle.core.x == 1000.0\n>       assert puzzle.core_vx > 0\nE       assert -72.69009412604414 > 0\nE        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x7cbed0805e50>.core_vx\n\ntests/test_level_sixteen.py:163: AssertionError",
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4773,7 +4773,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4817,7 +4817,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4828,7 +4828,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4993,7 +4993,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5037,7 +5037,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5136,7 +5136,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5169,7 +5169,7 @@
       "status": "failed",
       "message": "assert False is True",
       "detail": "def test_companion_assist_opens_the_eastern_seed_stone_current():\n        puzzle = LevelTwelvePuzzle()\n        player = Player(x=80, y=300)\n        puzzle.companion_x, puzzle.companion_y = 3000, 330\n        puzzle.companion_mode = \"assist\"\n    \n        puzzle.update_companion(0.1, player)\n    \n>       assert puzzle.states[\"root-current-switch\"] is True\nE       assert False is True\n\ntests/test_level_twelve.py:94: AssertionError",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5191,7 +5191,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5312,7 +5312,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5323,7 +5323,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -5389,7 +5389,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5488,7 +5488,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5510,7 +5510,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5598,7 +5598,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5763,7 +5763,7 @@
       "status": "failed",
       "message": "AssertionError: assert 'atlas' == 'worlds'\n  - worlds\n  + atlas",
       "detail": "def test_title_to_world_to_stage_starts_campaign():\n        pygame.init()\n        ui = Presentation()\n        assert ui.mode == \"title\"\n        ui.handle_event(key(pygame.K_RETURN))\n>       assert ui.mode == \"worlds\"\nE       AssertionError: assert 'atlas' == 'worlds'\nE         - worlds\nE         + atlas\n\ntests/test_presentation.py:15: AssertionError",
-      "time": 0.031
+      "time": 0.033
     },
     {
       "wrapper": false,
@@ -5772,8 +5772,8 @@
       "name": "test_echo_realm_switch_selects_echo_stage",
       "file": "tests.test_presentation",
       "status": "failed",
-      "message": "assert (False)\n +  where False = <orca_game.game.Game object at 0x77c3930e0410>.is_bonus",
-      "detail": "def test_echo_realm_switch_selects_echo_stage():\n        pygame.init()\n        ui = Presentation()\n        ui.mode = \"worlds\"\n        ui.handle_event(key(pygame.K_TAB))\n        ui.handle_event(key(pygame.K_RETURN))\n        game = ui.handle_event(key(pygame.K_RIGHT))\n        assert game is None\n        game = ui.handle_event(key(pygame.K_RETURN))\n        assert game is not None\n>       assert game.is_bonus and game.bonus_stage == 2\nE       assert (False)\nE        +  where False = <orca_game.game.Game object at 0x77c3930e0410>.is_bonus\n\ntests/test_presentation.py:35: AssertionError",
+      "message": "assert (False)\n +  where False = <orca_game.game.Game object at 0x7cbed06b61e0>.is_bonus",
+      "detail": "def test_echo_realm_switch_selects_echo_stage():\n        pygame.init()\n        ui = Presentation()\n        ui.mode = \"worlds\"\n        ui.handle_event(key(pygame.K_TAB))\n        ui.handle_event(key(pygame.K_RETURN))\n        game = ui.handle_event(key(pygame.K_RIGHT))\n        assert game is None\n        game = ui.handle_event(key(pygame.K_RETURN))\n        assert game is not None\n>       assert game.is_bonus and game.bonus_stage == 2\nE       assert (False)\nE        +  where False = <orca_game.game.Game object at 0x7cbed06b61e0>.is_bonus\n\ntests/test_presentation.py:35: AssertionError",
       "time": 0.001
     },
     {
@@ -5785,7 +5785,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.067
     },
     {
       "wrapper": false,
@@ -5796,7 +5796,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.103
     },
     {
       "wrapper": false,
@@ -5807,7 +5807,7 @@
       "status": "failed",
       "message": "assert {1, 2, 3, 4, 5, 6, ...} == {1, 4, 7}\n  Extra items in the left set:\n  2\n  3\n  5\n  6\n  Use -v to get more diff",
       "detail": "def test_presentation_progress_round_trips_profile_options_and_unlocks():\n        pygame.init()\n        source = Presentation()\n        source.profile_name = \"Reef Pilot\"\n        source.character_index = 3\n        source.difficulty_index = 1\n        source.options[\"high_contrast\"] = True\n        source.completed_levels.update({1, 2, 21})\n        source.echo_cleared.update(range(1, 8))\n        source.convergence_complete = True\n        source.records[\"21\"] = {\"best_score\": 9000, \"completions\": 1}\n    \n        target = Presentation()\n        target.restore_progress(source.export_progress())\n        assert target.profile_name == \"Reef Pilot\"\n        assert target.character == \"fox\"\n        assert target.difficulty == \"hard\"\n        assert target.options[\"high_contrast\"] is True\n        assert target.completed_levels == {1, 2, 21}\n>       assert target.echo_cleared == {1, 4, 7}\nE       assert {1, 2, 3, 4, 5, 6, ...} == {1, 4, 7}\nE         Extra items in the left set:\nE         2\nE         3\nE         5\nE         6\nE         Use -v to get more diff\n\ntests/test_presentation.py:85: AssertionError",
-      "time": 0.029
+      "time": 0.031
     },
     {
       "wrapper": false,
@@ -5818,7 +5818,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.073
+      "time": 0.066
     },
     {
       "wrapper": false,
@@ -5829,7 +5829,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -5840,7 +5840,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.102
     },
     {
       "wrapper": false,
@@ -5851,7 +5851,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.089
+      "time": 0.094
     },
     {
       "wrapper": false,
@@ -5862,7 +5862,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.078
+      "time": 0.076
     },
     {
       "wrapper": false,
@@ -5873,7 +5873,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.082
+      "time": 0.095
     },
     {
       "wrapper": false,
@@ -5884,7 +5884,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.081
+      "time": 0.102
     },
     {
       "wrapper": false,
@@ -5895,7 +5895,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.097
     },
     {
       "wrapper": false,
@@ -5906,7 +5906,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.087
+      "time": 0.08
     },
     {
       "wrapper": false,
@@ -5917,7 +5917,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.099
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -5928,7 +5928,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.081
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -5939,7 +5939,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.091
+      "time": 0.085
     },
     {
       "wrapper": false,
@@ -5959,9 +5959,9 @@
       "name": "test_character_screen_draws_a_portrait_for_every_playable_character",
       "file": "tests.test_presentation",
       "status": "failed",
-      "message": "AssertionError: each card should contain a drawn sprite, not a flat fill\nassert False\n +  where False = all(<generator object test_character_screen_draws_a_portrait_for_every_playable_character.<locals>.<genexpr> at 0x77c392e22740>)",
-      "detail": "def test_character_screen_draws_a_portrait_for_every_playable_character():\n        import os\n    \n        os.environ.setdefault(\"SDL_VIDEODRIVER\", \"dummy\")\n        pygame.init()\n        pygame.display.set_mode((960, 540))\n        ui = Presentation()\n        ui.mode = \"character\"\n        background = (5, 37, 67)\n        screen = pygame.Surface((960, 540))\n        screen.fill(background)\n        ui.draw(screen)\n        changed = []\n        for index in range(len(CHARACTERS)):\n            slot = min(190, (960 - 80) // len(CHARACTERS))\n            left = (960 - slot * len(CHARACTERS)) // 2\n            card = pygame.Rect(left + index * slot + 6, 92, slot - 12, 112)\n            pixels = {screen.get_at((x, y))[:3] for x in range(card.left + 8, card.right - 8, 4) for y in range(card.top + 8, card.bottom - 24, 4)}\n            changed.append(len(pixels))\n>       assert all(count > 3 for count in changed), \"each card should contain a drawn sprite, not a flat fill\"\nE       AssertionError: each card should contain a drawn sprite, not a flat fill\nE       assert False\nE        +  where False = all(<generator object test_character_screen_draws_a_portrait_for_every_playable_character.<locals>.<genexpr> at 0x77c392e22740>)\n\ntests/test_presentation.py:311: AssertionError",
-      "time": 0.05
+      "message": "AssertionError: each card should contain a drawn sprite, not a flat fill\nassert False\n +  where False = all(<generator object test_character_screen_draws_a_portrait_for_every_playable_character.<locals>.<genexpr> at 0x7cbed0758860>)",
+      "detail": "def test_character_screen_draws_a_portrait_for_every_playable_character():\n        import os\n    \n        os.environ.setdefault(\"SDL_VIDEODRIVER\", \"dummy\")\n        pygame.init()\n        pygame.display.set_mode((960, 540))\n        ui = Presentation()\n        ui.mode = \"character\"\n        background = (5, 37, 67)\n        screen = pygame.Surface((960, 540))\n        screen.fill(background)\n        ui.draw(screen)\n        changed = []\n        for index in range(len(CHARACTERS)):\n            slot = min(190, (960 - 80) // len(CHARACTERS))\n            left = (960 - slot * len(CHARACTERS)) // 2\n            card = pygame.Rect(left + index * slot + 6, 92, slot - 12, 112)\n            pixels = {screen.get_at((x, y))[:3] for x in range(card.left + 8, card.right - 8, 4) for y in range(card.top + 8, card.bottom - 24, 4)}\n            changed.append(len(pixels))\n>       assert all(count > 3 for count in changed), \"each card should contain a drawn sprite, not a flat fill\"\nE       AssertionError: each card should contain a drawn sprite, not a flat fill\nE       assert False\nE        +  where False = all(<generator object test_character_screen_draws_a_portrait_for_every_playable_character.<locals>.<genexpr> at 0x7cbed0758860>)\n\ntests/test_presentation.py:311: AssertionError",
+      "time": 0.053
     },
     {
       "wrapper": false,
@@ -5994,7 +5994,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.06
+      "time": 0.065
     },
     {
       "wrapper": false,
@@ -6005,7 +6005,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6126,7 +6126,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.007
     },
     {
       "wrapper": false,
@@ -6148,7 +6148,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6225,7 +6225,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6247,7 +6247,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -6258,7 +6258,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6291,7 +6291,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.003
+      "time": 0.002
     },
     {
       "wrapper": false,
@@ -6434,7 +6434,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6456,7 +6456,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6489,7 +6489,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6542,8 +6542,8 @@
       "name": "test_all_four_original_playable_character_sheets_are_packaged",
       "file": "tests.test_sprites",
       "status": "failed",
-      "message": "AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\n +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x77c392f05210>)\n +    where <built-in method join of str object at 0xb3d3f0> = ''.join\n +    and   <_elementtree._element_iterator object at 0x77c392f05210> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x77c392d4cf40>()\n +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x77c392d4cf40> = <Element '{http://www.w3.org/2000/svg}svg' at 0x77c392d4cf40>.itertext",
-      "detail": "def test_all_four_original_playable_character_sheets_are_packaged():\n        root_dir = Path(__file__).parents[1] / \"assets\" / \"characters\"\n        expected = {\n            \"orca\": (1792, 28, \"idle, swim, swimUp, swimDown, attack, hurt, victory\"),\n            \"raccoon\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"octopus\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"fox\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n        }\n    \n        for character, (height, frame_count, states) in expected.items():\n            path = root_dir / character / \"sheet-classic.svg\"\n            assert path.is_file(), f\"Missing original {character} sprite sheet\"\n            root = ET.parse(path).getroot()\n            assert root.attrib[\"width\"] == \"1536\"\n            assert root.attrib[\"height\"] == str(height)\n            frames = [child for child in root if child.tag.endswith(\"svg\")]\n            assert len(frames) == frame_count\n>           assert states in \"\".join(root.itertext())\nE           AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\nE            +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x77c392f05210>)\nE            +    where <built-in method join of str object at 0xb3d3f0> = ''.join\nE            +    and   <_elementtree._element_iterator object at 0x77c392f05210> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x77c392d4cf40>()\nE            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x77c392d4cf40> = <Element '{http://www.w3.org/2000/svg}svg' at 0x77c392d4cf40>.itertext\n\ntests/test_sprites.py:33: AssertionError",
+      "message": "AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\n +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x7cbed0424950>)\n +    where <built-in method join of str object at 0xb3d3f0> = ''.join\n +    and   <_elementtree._element_iterator object at 0x7cbed0424950> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x7cbeca48c7c0>()\n +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x7cbeca48c7c0> = <Element '{http://www.w3.org/2000/svg}svg' at 0x7cbeca48c7c0>.itertext",
+      "detail": "def test_all_four_original_playable_character_sheets_are_packaged():\n        root_dir = Path(__file__).parents[1] / \"assets\" / \"characters\"\n        expected = {\n            \"orca\": (1792, 28, \"idle, swim, swimUp, swimDown, attack, hurt, victory\"),\n            \"raccoon\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"octopus\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"fox\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n        }\n    \n        for character, (height, frame_count, states) in expected.items():\n            path = root_dir / character / \"sheet-classic.svg\"\n            assert path.is_file(), f\"Missing original {character} sprite sheet\"\n            root = ET.parse(path).getroot()\n            assert root.attrib[\"width\"] == \"1536\"\n            assert root.attrib[\"height\"] == str(height)\n            frames = [child for child in root if child.tag.endswith(\"svg\")]\n            assert len(frames) == frame_count\n>           assert states in \"\".join(root.itertext())\nE           AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\nE            +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x7cbed0424950>)\nE            +    where <built-in method join of str object at 0xb3d3f0> = ''.join\nE            +    and   <_elementtree._element_iterator object at 0x7cbed0424950> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x7cbeca48c7c0>()\nE            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x7cbeca48c7c0> = <Element '{http://www.w3.org/2000/svg}svg' at 0x7cbeca48c7c0>.itertext\n\ntests/test_sprites.py:33: AssertionError",
       "time": 0.009
     },
     {
@@ -6621,7 +6621,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6632,7 +6632,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6665,7 +6665,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.015
+      "time": 0.027
     },
     {
       "wrapper": false,
@@ -6676,7 +6676,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.024
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -6709,7 +6709,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6764,7 +6764,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6786,7 +6786,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6830,7 +6830,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6863,7 +6863,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6918,7 +6918,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.027
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -6926,10 +6926,10 @@
       "suite": "tests.test_world_map",
       "name": "test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes",
       "file": "tests.test_world_map",
-      "status": "failed",
-      "message": "assert None == 5\n +  where None = hit_test_world_map((323, 153), (640, 480), {1, 2, 3})\n +    where (323, 153) = level_position(5, <rect(35, 91, 570, 288)>)",
-      "detail": "def test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes():\n        for size in ((640, 480), (960, 540), (1280, 720)):\n            rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),\n                               round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))\n            unlocked = {1, 2, 3, 4, 5}\n            for level in unlocked:\n>               assert hit_test_world_map(level_position(level, rect), size, {1, 2, 3}) == level\nE               assert None == 5\nE                +  where None = hit_test_world_map((323, 153), (640, 480), {1, 2, 3})\nE                +    where (323, 153) = level_position(5, <rect(35, 91, 570, 288)>)\n\ntests/test_world_map.py:46: AssertionError",
-      "time": 0.001
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.0
     }
   ]
 }

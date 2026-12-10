@@ -1,12 +1,12 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-10T10:57:35+00:00
-- Commit: `b39f7f99968415f5f5e8bcc0a59fa2de55be4605` (`main`)
-- Commit subject: Merge pull request #118 from testuserforme123777-byte/fix/pygame-water-and-floe-physics
-- Total: 629  ·  passed 581  ·  failed 48  ·  errors 0  ·  skipped 0
+- Generated: 2026-12-10T10:59:46+00:00
+- Commit: `fadf9bf4f77cc985ec89183fb2e3593ff5ba96f4` (`main`)
+- Commit subject: Merge pull request #117 from testuserforme123777-byte/fix/pygame-echo-and-magnetic-regressions
+- Total: 629  ·  passed 587  ·  failed 42  ·  errors 0  ·  skipped 0
 - Result: **FAIL**
 
-## Failures (48)
+## Failures (42)
 
 ### FAILED: tests.test_bonus_runtime :: test_echo_two_foundry_requires_both_weights_and_prism_route
 
@@ -17,115 +17,18 @@
 def test_echo_two_foundry_requires_both_weights_and_prism_route():
         puzzle = EchoPuzzle(2)
         player = Player(x=700, y=320)
+        _interact_device(puzzle, player, "foundry-west-weight")
+        assert puzzle.states["foundry-west-weight"] == 1
+        assert puzzle.states["foundry-west-cradle"] is True
+        player.x = 1600
         puzzle.interact(player)
->       assert puzzle.states["foundry-west-weight"] == 1
+        assert puzzle.states["resonance-switch"] is True
+        player.x = 2700
+        puzzle.interact(player)
+>       assert puzzle.states["foundry-east-weight"] == 1
 E       assert 0 == 1
 
-tests/test_bonus_runtime.py:34: AssertionError
-```
-
-### FAILED: tests.test_bonus_runtime :: test_echo_three_hidden_signatures_require_sonar_and_sequence
-
-- Where: `tests.test_bonus_runtime`
-- Message: assert False is True
-
-```
-def test_echo_three_hidden_signatures_require_sonar_and_sequence():
-        puzzle = EchoPuzzle(3)
-        player = Player(x=680, y=300)
-        assert puzzle.nearest(player) is None
-        puzzle.sonar(player)
-        assert "void-signature-a" in puzzle.revealed
-        puzzle.interact(player)
-        assert puzzle.states["void-signature-a"] is True
-    
-        player.x = 2220
-        assert puzzle.nearest(player) is None
-        puzzle.sonar(player)
-        puzzle.interact(player)
-        assert puzzle.states["void-signature-b"] is True
-    
-        player.x = 3650
-        puzzle.sonar(player)
-        puzzle.interact(player)
->       assert puzzle.states["void-signature-c"] is True
-E       assert False is True
-
-tests/test_bonus_runtime.py:80: AssertionError
-```
-
-### FAILED: tests.test_bonus_runtime :: test_echo_six_pressure_cycle_and_seal_route
-
-- Where: `tests.test_bonus_runtime`
-- Message: assert False
-
-```
-def test_echo_six_pressure_cycle_and_seal_route():
-        puzzle = EchoPuzzle(6)
-        player = Player()
-        _interact_device(puzzle, player, "deep-pressure-valve-a")
-        _interact_device(puzzle, player, "deep-pressure-valve-b")
-        _interact_device(puzzle, player, "deep-pressure-core")
-        assert puzzle.states["deep-pressure-cradle"] is True
-        for _ in range(2):
-            _interact_device(puzzle, player, "pressure-gravity-anchor")
-        _interact_device(puzzle, player, "pressure-relief-wheel")
-        _interact_device(puzzle, player, "deep-pressure-seal")
-        puzzle.update(0.1)
->       assert puzzle.phase_active
-E       assert False
-E        +  where False = <orca_game.bonus_runtime.EchoPuzzle object at 0x77c39319db50>.phase_active
-
-tests/test_bonus_runtime.py:203: AssertionError
-```
-
-### FAILED: tests.test_bonus_runtime :: test_echo_seven_hidden_rune_root_and_aurora_seal
-
-- Where: `tests.test_bonus_runtime`
-- Message: assert False
-
-```
-def test_echo_seven_hidden_rune_root_and_aurora_seal():
-        puzzle = EchoPuzzle(7)
-        player = Player()
-        _interact_device(puzzle, player, "echo-rune-a")
-        _interact_device(puzzle, player, "echo-rune-b")
-        player.x, player.y = 2517, 314
-        puzzle.sonar(player)
-        _interact_device(puzzle, player, "echo-rune-c")
-        _interact_device(puzzle, player, "echo-root-valve")
-        _interact_device(puzzle, player, "echo-root-anchor")
-        assert puzzle.states["echo-root-cradle"] is True
-        for _ in range(2):
-            _interact_device(puzzle, player, "ragnarok-echo-mirror")
-        assert puzzle.activate_projectile(4650, 330)
-        player.x, player.y = 3867, 309
-        puzzle.sonar(player)
-        _interact_device(puzzle, player, "hidden-aurora-seal")
->       assert puzzle.completed
-E       assert False
-E        +  where False = <orca_game.bonus_runtime.EchoPuzzle object at 0x77c39319fdd0>.completed
-
-tests/test_bonus_runtime.py:225: AssertionError
-```
-
-### FAILED: tests.test_bonus_runtime :: test_convergence_puzzle_requires_fragments_light_and_balanced_shard
-
-- Where: `tests.test_bonus_runtime`
-- Message: assert True is False
-
-```
-def test_convergence_puzzle_requires_fragments_light_and_balanced_shard():
-        puzzle = EchoPuzzle(8)
-        player = Player()
-        for device_id in ("convergence-shard-a", "convergence-shard-b", "convergence-shard-c", "convergence-shard-d"):
-            _interact_device(puzzle, player, device_id)
-        _interact_device(puzzle, player, "convergence-west-mirror")
-        _interact_device(puzzle, player, "convergence-west-prism")
->       assert puzzle.states["convergence-west-prism"] is False
-E       assert True is False
-
-tests/test_bonus_runtime.py:269: AssertionError
+tests/test_bonus_runtime.py:41: AssertionError
 ```
 
 ### FAILED: tests.test_boss_sprite_loading :: test_original_coral_warden_svg_rasterizes_to_24_frames
@@ -141,8 +44,8 @@ pygame_surface = None
 >       assert sheets.ready("coral-warden"), sheets.error_for("coral-warden")
 E       AssertionError: Could not load coral-warden sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/bosses/coral-warden/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>>('coral-warden')
-E        +    where <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>> = <orca_game.boss_sprites.BossSpriteSheets object at 0x77c3931a1280>.ready
+E        +  where False = <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>>('coral-warden')
+E        +    where <bound method BossSpriteSheets.ready of <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>> = <orca_game.boss_sprites.BossSpriteSheets object at 0x7cbed08ab650>.ready
 
 tests/test_boss_sprite_loading.py:28: AssertionError
 ```
@@ -161,8 +64,8 @@ character = 'orca', pygame_surface = None
 >       assert sheets.ready(character), sheets.error_for(character)
 E       AssertionError: Could not load original orca sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/orca/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>>('orca')
-E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931007a0>.ready
+E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>>('orca')
+E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08af4d0>.ready
 
 tests/test_character_sprite_loading.py:30: AssertionError
 ```
@@ -181,8 +84,8 @@ character = 'raccoon', pygame_surface = None
 >       assert sheets.ready(character), sheets.error_for(character)
 E       AssertionError: Could not load original raccoon sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/raccoon/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>>('raccoon')
-E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c393604ec0>.ready
+E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>>('raccoon')
+E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08a8140>.ready
 
 tests/test_character_sprite_loading.py:30: AssertionError
 ```
@@ -201,8 +104,8 @@ character = 'octopus', pygame_surface = None
 >       assert sheets.ready(character), sheets.error_for(character)
 E       AssertionError: Could not load original octopus sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/octopus/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>>('octopus')
-E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931a2c30>.ready
+E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>>('octopus')
+E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b1910>.ready
 
 tests/test_character_sprite_loading.py:30: AssertionError
 ```
@@ -221,8 +124,8 @@ character = 'fox', pygame_surface = None
 >       assert sheets.ready(character), sheets.error_for(character)
 E       AssertionError: Could not load original fox sprite sheet from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/characters/fox/sheet-classic.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>>('fox')
-E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3930e5160>.ready
+E        +  where False = <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>>('fox')
+E        +    where <bound method CharacterSpriteSheets.ready of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08b7c80>.ready
 
 tests/test_character_sprite_loading.py:30: AssertionError
 ```
@@ -250,8 +153,8 @@ pygame_surface = None
                 animation_time=0.25,
             )
 E           assert False
-E            +  where False = <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>>(<Surface(180x130x32 SW)>, Player(x=80.0, y=300.0, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, j...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False), screen_x=50, screen_y=40, animation_time=0.25)
-E            +    where <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>> = <orca_game.sprites.CharacterSpriteSheets object at 0x77c3931aca40>.draw
+E            +  where False = <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>>(<Surface(180x130x32 SW)>, Player(x=80.0, y=300.0, base_width=66.0, base_height=43.0, vx=0.0, vy=0.0, facing=1, grounded=False, size_scale=1.0, j...0.0, protection_hits=0, active_power_up=None, double_shot=False, kelp_anchor_id=None, kelp_anchor_launch_impulse=False), screen_x=50, screen_y=40, animation_time=0.25)
+E            +    where <bound method CharacterSpriteSheets.draw of <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>> = <orca_game.sprites.CharacterSpriteSheets object at 0x7cbed08e1b50>.draw
 
 tests/test_character_sprite_loading.py:44: AssertionError
 ```
@@ -270,8 +173,8 @@ enemy_type = 'walker', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load walker sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/walker/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>>('walker')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931d61e0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>>('walker')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0802a50>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -290,8 +193,8 @@ enemy_type = 'flyer', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load flyer sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/flyer/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>>('flyer')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f74d0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>>('flyer')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07ef860>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -310,8 +213,8 @@ enemy_type = 'shooter', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load shooter sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/shooter/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>>('shooter')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0a10>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>>('shooter')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b63c0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -330,8 +233,8 @@ enemy_type = 'angelfish', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load angelfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/angelfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>>('angelfish')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393110a40>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>>('angelfish')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08adee0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -350,8 +253,8 @@ enemy_type = 'clownfish', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load clownfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/clownfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>>('clownfish')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930fb8f0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>>('clownfish')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0819eb0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -370,8 +273,8 @@ enemy_type = 'piranha', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load piranha sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/piranha/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>>('piranha')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931adca0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>>('piranha')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e1a60>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -390,8 +293,8 @@ enemy_type = 'swordfish', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load swordfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/swordfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>>('swordfish')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c39310b890>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>>('swordfish')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077c9e0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -410,8 +313,8 @@ enemy_type = 'barracuda', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load barracuda sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/barracuda/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>>('barracuda')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393111bb0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>>('barracuda')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0becc50>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -430,8 +333,8 @@ enemy_type = 'razorfin', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load razorfin sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/razorfin/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>>('razorfin')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f99d0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>>('razorfin')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed081bb30>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -450,8 +353,8 @@ enemy_type = 'lionfish', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load lionfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lionfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>>('lionfish')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931ad8b0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>>('lionfish')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08e3ec0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -470,8 +373,8 @@ enemy_type = 'lanternfish', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load lanternfish sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/lanternfish/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>>('lanternfish')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931121b0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>>('lanternfish')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed08afad0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -490,8 +393,8 @@ enemy_type = 'electricRay', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load electricRay sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/electricRay/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>>('electricRay')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c393104e30>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>>('electricRay')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed0806270>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -510,8 +413,8 @@ enemy_type = 'undertowEel', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load undertowEel sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/undertowEel/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>>('undertowEel')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3931a38c0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>>('undertowEel')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed07f01d0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -530,8 +433,8 @@ enemy_type = 'bubbleMine', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load bubbleMine sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/bubbleMine/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>>('bubbleMine')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930e0230>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>>('bubbleMine')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed06b4920>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
 ```
@@ -550,43 +453,10 @@ enemy_type = 'frostWisp', pygame_surface = None
 >       assert sheets.ready(enemy_type), sheets.error_for(enemy_type)
 E       AssertionError: Could not load frostWisp sprites from /mnt/hgfs/sharecopilot/orcagame/ports/pygame/assets/enemies/frostWisp/sheet.svg: Could not rasterize SVG sprite frame: No module named 'cairosvg'
 E       assert False
-E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>>('frostWisp')
-E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x77c3930f6cc0>.ready
+E        +  where False = <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>>('frostWisp')
+E        +    where <bound method EnemySpriteSheets.ready of <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>> = <orca_game.enemy_sprites.EnemySpriteSheets object at 0x7cbed077f7a0>.ready
 
 tests/test_enemy_sprite_loading.py:29: AssertionError
-```
-
-### FAILED: tests.test_environment :: test_breath_system_applies_grace_then_damage_and_resets_outside_zone
-
-- Where: `tests.test_environment`
-- Message: assert True is False
-
-```
-def test_breath_system_applies_grace_then_damage_and_resets_outside_zone():
-        system = BreathSystem(
-            zone=(0, 0, 500, 500),
-            pockets=(),
-            max_air=4,
-            drain_per_second=4,
-            grace_seconds=0.1,
-            damage_interval_seconds=0.1,
-        )
-        diver = Player(x=30, y=100)
-    
-        result = system.update(diver, 1.0)
-        assert result["air"] == 0
-        assert result["warning_started"] is True
-        assert result["damage"] is False
-        assert system.update(diver, 0.1)["damage"] is False
-        assert system.update(diver, 0.1)["damage"] is True
-    
-        diver.x = 700
-        reset = system.update(diver, 0.1)
-        assert reset["air"] == 4
->       assert reset["warning"] is False
-E       assert True is False
-
-tests/test_environment.py:61: AssertionError
 ```
 
 ### FAILED: tests.test_level_eleven :: test_level_eleven_runtime_and_f11_selection_are_connected
@@ -614,31 +484,31 @@ def test_level_eleven_runtime_and_f11_selection_are_connected():
             "The glowfish answer your whistle and follow you.",
         )
 E       AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')
-E        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x77c3931d4f50>.status_message
+E        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x7cbed0801c10>.status_message
 
 tests/test_level_eleven.py:136: AssertionError
 ```
 
-### FAILED: tests.test_level_fifteen :: test_ice_leviathan_station_requires_recovery_and_respects_cooldown
+### FAILED: tests.test_level_fifteen :: test_completed_vault_sonar_opens_ice_leviathan_weakness_window
 
 - Where: `tests.test_level_fifteen`
-- Message: assert not True
+- Message: assert False
 
 ```
-def test_ice_leviathan_station_requires_recovery_and_respects_cooldown():
+def test_completed_vault_sonar_opens_ice_leviathan_weakness_window():
         puzzle = LevelFifteenPuzzle()
         solve_beacons_and_wheel(puzzle)
         puzzle.sonar(at(4250, 330))
         puzzle.interact(at(4250, 330))
-        station_player = at(4480, 330)
+        assert puzzle.completed
     
-        puzzle.sonar(station_player)
->       assert not puzzle.is_boss_vulnerable()
-E       assert not True
-E        +  where True = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>>()
-E        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x77c3931d5310>.is_boss_vulnerable
+        puzzle.sonar(at(4480, 330))
+>       assert puzzle.is_boss_vulnerable()
+E       assert False
+E        +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>>()
+E        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7cbed0801d00>.is_boss_vulnerable
 
-tests/test_level_fifteen.py:139: AssertionError
+tests/test_level_fifteen.py:64: AssertionError
 ```
 
 ### FAILED: tests.test_level_fourteen :: test_floe_physics_and_orientation_survive_resume_snapshot
@@ -662,11 +532,11 @@ def test_floe_physics_and_orientation_survive_resume_snapshot():
 E       AssertionError: assert {'angle': 0.0...vy': 0.0, ...} == {'angle': 0.0...y': -3.0, ...}
 E         Differing items:
 E         {'vy': 0.0} != {'vy': -3.0}
-E         {'x': 2200} != {'x': 2380.0}
+E         {'y': 345} != {'y': 350.0}
 E         {'vx': 0.0} != {'vx': 42.0}
+E         {'x': 2200} != {'x': 2380.0}
 E         {'angular_velocity': 0.0} != {'angular_velocity': 0.2}
 E         {'angle': 0.0} != {'angle': 0.08}
-E         {'y': 345} != {'y': 350.0}
 E         Use -v to get more diff
 
 tests/test_level_fourteen.py:118: AssertionError
@@ -734,8 +604,8 @@ def test_magnetic_core_requires_coils_and_moves_continuously_between_cradles():
 tests/test_level_six.py:92: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930df950>
-predicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x77c39327c400>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed081b110>
+predicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7cbed0690040>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -746,7 +616,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x77c39327c400>()
+E        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7cbed0690040>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -768,8 +638,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930dfa40>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077c200>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690360>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -780,7 +650,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690360>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -806,8 +676,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c393105d90>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cb80>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077eb10>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed06907c0>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -818,7 +688,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cb80>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed06907c0>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -839,8 +709,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930df800>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077da00>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690e00>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -851,7 +721,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327c720>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0690e00>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -872,8 +742,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x77c3930e9460>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cea0>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7cbed077e270>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0691120>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -884,7 +754,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x77c39327cea0>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7cbed0691120>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -927,7 +797,7 @@ def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():
         assert puzzle.core.x == 1000.0
 >       assert puzzle.core_vx > 0
 E       assert -72.69009412604414 > 0
-E        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x77c393107650>.core_vx
+E        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x7cbed0805e50>.core_vx
 
 tests/test_level_sixteen.py:163: AssertionError
 ```
@@ -1059,7 +929,7 @@ def test_echo_realm_switch_selects_echo_stage():
         assert game is not None
 >       assert game.is_bonus and game.bonus_stage == 2
 E       assert (False)
-E        +  where False = <orca_game.game.Game object at 0x77c3930e0410>.is_bonus
+E        +  where False = <orca_game.game.Game object at 0x7cbed06b61e0>.is_bonus
 
 tests/test_presentation.py:35: AssertionError
 ```
@@ -1129,7 +999,7 @@ def test_character_screen_draws_a_portrait_for_every_playable_character():
 >       assert all(count > 3 for count in changed), "each card should contain a drawn sprite, not a flat fill"
 E       AssertionError: each card should contain a drawn sprite, not a flat fill
 E       assert False
-E        +  where False = all(<generator object test_character_screen_draws_a_portrait_for_every_playable_character.<locals>.<genexpr> at 0x77c392e22740>)
+E        +  where False = all(<generator object test_character_screen_draws_a_portrait_for_every_playable_character.<locals>.<genexpr> at 0x7cbed0758860>)
 
 tests/test_presentation.py:311: AssertionError
 ```
@@ -1159,39 +1029,19 @@ def test_all_four_original_playable_character_sheets_are_packaged():
             assert len(frames) == frame_count
 >           assert states in "".join(root.itertext())
 E           AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\nFox sprite sheet (classic) — 4 columns by 6 rows, 384 by 256 pixels per frame\nTransparent side-facing fox characte...\n        \n        \n        \n        \n        \n        \n        \n        \n        \n      \n      \n    \n  \n'
-E            +  where '\nFox sprite sheet (classic) — 4 columns by 6 rows, 384 by 256 pixels per frame\nTransparent side-facing fox characte...\n        \n        \n        \n        \n        \n        \n        \n        \n        \n      \n      \n    \n  \n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x77c392f05210>)
+E            +  where '\nFox sprite sheet (classic) — 4 columns by 6 rows, 384 by 256 pixels per frame\nTransparent side-facing fox characte...\n        \n        \n        \n        \n        \n        \n        \n        \n        \n      \n      \n    \n  \n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x7cbed0424950>)
 E            +    where <built-in method join of str object at 0xb3d3f0> = ''.join
-E            +    and   <_elementtree._element_iterator object at 0x77c392f05210> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x77c392d4cf40>()
-E            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x77c392d4cf40> = <Element '{http://www.w3.org/2000/svg}svg' at 0x77c392d4cf40>.itertext
+E            +    and   <_elementtree._element_iterator object at 0x7cbed0424950> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x7cbeca48c7c0>()
+E            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x7cbeca48c7c0> = <Element '{http://www.w3.org/2000/svg}svg' at 0x7cbeca48c7c0>.itertext
 
 tests/test_sprites.py:33: AssertionError
 ```
 
-### FAILED: tests.test_world_map :: test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes
-
-- Where: `tests.test_world_map`
-- Message: assert None == 5
-
-```
-def test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes():
-        for size in ((640, 480), (960, 540), (1280, 720)):
-            rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
-                               round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
-            unlocked = {1, 2, 3, 4, 5}
-            for level in unlocked:
->               assert hit_test_world_map(level_position(level, rect), size, {1, 2, 3}) == level
-E               assert None == 5
-E                +  where None = hit_test_world_map((323, 153), (640, 480), {1, 2, 3})
-E                +    where (323, 153) = level_position(5, <rect(35, 91, 570, 288)>)
-
-tests/test_world_map.py:46: AssertionError
-```
-
 ## Slowest tests
 
-- 0.12s  tests.test_audio :: test_stage_music_is_selected_for_campaign_echo_and_convergence
-- 0.10s  tests.test_boss_sprite_loading :: test_original_coral_warden_svg_rasterizes_to_24_frames
-- 0.10s  tests.test_presentation :: test_new_game_receives_saved_player_specific_keyboard_maps
+- 0.11s  tests.test_audio :: test_stage_music_is_selected_for_campaign_echo_and_convergence
 - 0.10s  tests.test_audio :: test_gameplay_audio_events_are_transient_and_dispatched
-- 0.09s  tests.test_coop :: test_presentation_option_enables_coop_for_new_stages
+- 0.10s  tests.test_presentation :: test_options_return_to_the_screen_that_opened_them
+- 0.10s  tests.test_presentation :: test_tide_trial_menu_starts_a_generated_realm_challenge
+- 0.10s  tests.test_presentation :: test_keyboard_controls_can_be_remapped_and_saved
 
