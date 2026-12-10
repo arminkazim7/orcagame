@@ -1,7 +1,5 @@
 from types import SimpleNamespace
 
-import pygame
-
 from orca_game.audio import AudioManager
 from orca_game.game import Game
 from orca_game.puzzle import PuzzleDevice
@@ -102,3 +100,36 @@ def test_screen_reader_includes_active_sonar_caption():
     game.status_message = "Echo: right, close — Hidden relay"
     game.status_remaining = 2.0
     assert game.status_message in ui.narration_text(game)
+
+
+def test_captions_can_be_disabled_without_disabling_radar_audio():
+    game = Game(level_number=1)
+    device = PuzzleDevice("hidden-relay", game.player.center_x + 180, game.player.center_y,
+                          "Hidden relay", hidden=True)
+
+    class PuzzleStub:
+        devices = (device,)
+        sonar_range = 500.0
+        revealed = set()
+        last_hint = "A hidden relay was revealed."
+
+        def sonar(self, _player):
+            self.revealed.add(device.id)
+
+    game.puzzle = PuzzleStub()
+    game.accessibility.update({"sound_radar_enabled": True, "sonar_captions_enabled": False})
+    game.input.press_key("q")
+    game._try_sonar()
+
+    assert game.status_message == "A hidden relay was revealed."
+    assert any(name == "sonarReturn" for name, _details in game.audio_events)
+
+
+def test_sonar_markers_expire_after_their_pulse_window():
+    game = Game(level_number=1)
+    game.sonar_markers = [{
+        "id": "hidden-relay", "label": "Hidden relay",
+        "x": 900.0, "y": 250.0, "distance": 600.0, "remaining": 3.2,
+    }]
+    game.update(3.3)
+    assert game.sonar_markers == []
