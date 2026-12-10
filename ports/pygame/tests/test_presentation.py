@@ -386,3 +386,17 @@ def test_replaying_a_stage_keeps_its_previously_earned_badge_claimed():
     assert 4 in game.badges
     assert badge_id in game.collected_ids
     pygame.quit()
+
+
+def test_sound_radar_and_sonar_captions_have_independent_persistent_options():
+    pygame.init()
+    ui = Presentation()
+    assert ui.options["sound_radar_enabled"] is True
+    assert ui.options["sonar_captions_enabled"] is True
+    ui.options["sound_radar_enabled"] = False
+    saved = ui.export_progress()
+    restored = Presentation()
+    restored.restore_progress(saved)
+    assert restored.options["sound_radar_enabled"] is False
+    assert restored.options["sonar_captions_enabled"] is True
+    pygame.quit()
