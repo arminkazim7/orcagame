@@ -57,11 +57,16 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     if (
         gameplay.get("coop") is True
         or data.get("coop") is True
+        or (isinstance(data.get("settings"), dict) and (
+            data["settings"].get("localCoopEnabled") is True
+            or data["settings"].get("coopEnabled") is True
+        ))
+        or gameplay.get("coopActive") is True
         or gameplay.get("partner") is not None
         or gameplay.get("player2") is not None
         or (isinstance(gameplay.get("players"), list) and len(gameplay["players"]) > 1)
     ):
-        raise ValueError("JavaScript local co-op live saves cannot yet be resumed in Pygame; import profile/progression only.")
+        return None, "Local co-op live state has no validated partner adapter; profile/progression imported only."
 
     level = world.get("level")
     bonus_index = world.get("bonusIndex")
@@ -150,9 +155,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                 or len(encounter["particles"]) > 1000 or len(encounter["bosses"]) > 1):
             raise ValueError("JavaScript live save has invalid encounter state.")
         if encounter["enemies"] or encounter["projectiles"] or encounter["bosses"]:
-            raise ValueError(
-                "This JavaScript run has active enemies, projectiles, or a boss. "
-                "Those encounter states do not have a safe Pygame mapping yet; import profile/progression only."
+            return None, (
+                "This JavaScript run has active enemies, projectiles, or a boss with no safe Pygame mapping; "
+                "profile/progression imported only."
             )
         puzzle = world.get("puzzle")
         if puzzle is not None:
@@ -166,19 +171,19 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                           "shootableTimers", "phases", "plateHoldTimes", "schools", "companions"):
                 value = puzzle.get(field, {})
                 if value not in ({}, [], None):
-                    raise ValueError(
+                    return None, (
                         f"JavaScript puzzle field '{field}' has live state with no Pygame adapter; "
-                        "import profile/progression only."
+                        "profile/progression imported only."
                     )
             if puzzle.get("sequenceProgress", 0) != 0 or puzzle.get("completed", False) is not False:
-                raise ValueError("JavaScript puzzle progress has no safe Pygame mapping; import profile/progression only.")
+                return None, "JavaScript puzzle progress has no safe Pygame mapping; profile/progression imported only."
             if any(value not in (False, 0, None) for value in puzzle["states"].values()):
-                raise ValueError("JavaScript puzzle devices have progressed; no per-level adapter is available yet.")
+                return None, "JavaScript puzzle devices have progressed without a per-level adapter; profile/progression imported only."
         for field in ("breath", "pressureDepth", "shadeTraces"):
             value = world.get(field)
             if value not in (None, {}, []):
-                raise ValueError(
-                    f"JavaScript {field} state has no Pygame import adapter yet; import profile/progression only."
+                return None, (
+                    f"JavaScript {field} state has no Pygame import adapter yet; profile/progression imported only."
                 )
         collectibles = world.get("collectibles")
         if not isinstance(collectibles, list) or len(collectibles) > 100:
@@ -192,9 +197,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         target_ids = {item.id for item in game.world.collectibles}
         unknown_collectibles = source_collected - target_ids
         if unknown_collectibles:
-            raise ValueError(
-                "JavaScript save contains collectibles not authored for this Pygame stage: "
-                + ", ".join(sorted(unknown_collectibles)[:8])
+            return None, (
+                "JavaScript save contains collectibles not authored for this Pygame stage; "
+                "profile/progression imported only."
             )
         game.collected_ids = source_collected
 
