@@ -18,7 +18,8 @@ def test_hard_mode_and_tide_trial_have_short_hud_chips():
     hard = Game(1, difficulty="hard")
     assert ("⚔", "HARD", "Difficulty") in build_hud_chips(hard)
 
-    trial = Game(tide_trial={"tier": "hard", "title": "Echo Trial", "seed": 1})
+    trial = Game(1, difficulty="hard")
+    trial.is_tide_trial = True
     assert ("◈", "TRIAL", "Tide Trial") in build_hud_chips(trial)
 
 
