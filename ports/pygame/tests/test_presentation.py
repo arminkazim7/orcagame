@@ -8,14 +8,12 @@ def key(keycode):
     return pygame.event.Event(pygame.KEYDOWN, key=keycode)
 
 
-def test_title_to_world_to_stage_starts_campaign():
+def test_title_to_atlas_starts_campaign():
     pygame.init()
     ui = Presentation()
     assert ui.mode == "title"
     ui.handle_event(key(pygame.K_RETURN))
-    assert ui.mode == "worlds"
-    ui.handle_event(key(pygame.K_RETURN))
-    assert ui.mode == "stages"
+    assert ui.mode == "atlas"
     game = ui.handle_event(key(pygame.K_RETURN))
     assert game is not None
     assert game.world.number == 1
@@ -23,14 +21,13 @@ def test_title_to_world_to_stage_starts_campaign():
     pygame.quit()
 
 
-def test_echo_realm_switch_selects_echo_stage():
+def test_echo_stage_selector_starts_selected_bonus_realm():
     pygame.init()
     ui = Presentation()
-    ui.mode = "worlds"
-    ui.handle_event(key(pygame.K_TAB))
-    ui.handle_event(key(pygame.K_RETURN))
-    game = ui.handle_event(key(pygame.K_RIGHT))
-    assert game is None
+    ui.mode = "stages"
+    ui.echo_mode = True
+    ui.badges = set(range(1, 22))
+    ui.handle_event(key(pygame.K_RIGHT))
     game = ui.handle_event(key(pygame.K_RETURN))
     assert game is not None
     assert game.is_bonus and game.bonus_stage == 2
@@ -85,7 +82,7 @@ def test_presentation_progress_round_trips_profile_options_and_unlocks():
     assert target.options["high_contrast"] is True
     assert target.completed_levels == {1, 2, 21}
     assert target.badges == {1, 2, 21}
-    assert target.echo_cleared == {1, 4, 7}
+    assert target.echo_cleared == set(range(1, 8))
     assert target.convergence_complete is True
     assert target.records["21"]["best_score"] == 9000
     pygame.quit()
