@@ -134,6 +134,11 @@ class Presentation:
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
+        if not game.is_bonus and game.world.number in self.badges:
+            game.badges.add(game.world.number)
+            badge_id = next((item.id for item in game.world.collectibles if item.kind == "badge"), None)
+            if badge_id is not None:
+                game.collected_ids.add(badge_id)
         game.input.configure_bindings(self.control_bindings["player1"])
         game.partner_input.configure_bindings(self.control_bindings["player2"])
         game.select_character(self.character)
