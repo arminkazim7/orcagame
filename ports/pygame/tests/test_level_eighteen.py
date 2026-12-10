@@ -10,6 +10,7 @@ from orca_game.level_eighteen import (
     PressureDepthSystem,
 )
 from orca_game.models import Player
+from orca_game.resume_data import restore_game, snapshot_game
 from orca_game.world import create_campaign_level
 
 
@@ -47,7 +48,7 @@ def test_level_eighteen_pressure_coil_water_gate_does_not_block_guardian_entry()
     assert game.puzzle.completed
     assert game.puzzle.progress == (0, 0)
     assert game.puzzle.states["pressure-coil"] is False
-    assert [device.id for device in game.puzzle.devices] == ["pressure-coil"]
+    assert [device.id for device in game.puzzle.devices] == ["pressure-coil", "light-coil"]
     assert game.boss_arena == (3080, 480, 1720, 210.0)
     assert game.bosses.boss is None
 
@@ -169,3 +170,48 @@ def test_game_step_advances_level_eighteen_water_surface_for_active_divers():
     assert game.puzzle.water_surface_y < 440.0
     assert game.player.vy < 0.0
     assert game.partner.vy < 0.0
+
+
+def test_engine_lift_and_crossflow_pressure_fields_are_sustained_and_device_gated():
+    puzzle = LevelEighteenPuzzle()
+    lift_diver = Player(x=2300.0, y=300.0)
+    crossflow_diver = Player(x=3300.0, y=300.0)
+
+    puzzle.update(0.05, lift_diver, crossflow_diver)
+    assert (lift_diver.vx, lift_diver.vy) == (0.0, 0.0)
+    assert (crossflow_diver.vx, crossflow_diver.vy) == (0.0, 0.0)
+
+    puzzle.states["pressure-coil"] = True
+    puzzle.update(0.05, lift_diver, crossflow_diver)
+    assert lift_diver.vx == pytest.approx(0.0)
+    assert lift_diver.vy == pytest.approx(-12.0)  # pressure field + authored current
+    assert crossflow_diver.vx == pytest.approx(0.0)
+
+    puzzle.states["light-coil"] = 3
+    puzzle.update(0.05, lift_diver, crossflow_diver)
+    assert lift_diver.vy < -12.0
+    assert crossflow_diver.vx == pytest.approx(10.5)  # 100 * .9 + 120
+
+
+def test_level_eighteen_light_coil_is_an_independent_four_position_control():
+    puzzle = LevelEighteenPuzzle()
+    diver = Player(x=3600.0 - 33.0, y=335.0 - 21.5)
+
+    for expected in (1, 2, 3):
+        puzzle.interact(diver)
+        assert puzzle.states["light-coil"] == expected
+
+    assert "crossflow field engages" in puzzle.last_hint.lower()
+
+
+def test_level_eighteen_pressure_field_controls_round_trip_through_resume():
+    source = Game(level_number=18)
+    source.puzzle.states["pressure-coil"] = True
+    source.puzzle.states["light-coil"] = 3
+
+    snapshot = snapshot_game(source)
+    restored = Game(level_number=18)
+    restore_game(restored, snapshot)
+
+    assert restored.puzzle.states["pressure-coil"] is True
+    assert restored.puzzle.states["light-coil"] == 3

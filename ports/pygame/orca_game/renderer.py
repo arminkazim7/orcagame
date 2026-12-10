@@ -277,6 +277,31 @@ class Renderer:
     def _draw_currents(self, screen: pygame.Surface, game: Game) -> None:
         """Show active water-current corridors without obscuring the level art."""
         puzzle = game.puzzle
+        for field in getattr(puzzle, "pressure_field_render_data", ()):
+            sx, sy = game.camera.world_to_screen(float(field["x"]), float(field["y"]))
+            rect = pygame.Rect(round(sx), round(sy), round(float(field["width"])), round(float(field["height"])))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            active = bool(field["active"])
+            tint = (255, 190, 112) if active else (128, 154, 169)
+            layer = pygame.Surface((max(1, rect.width), max(1, rect.height)), pygame.SRCALPHA)
+            layer.fill((*tint, 22 if active else 7))
+            screen.blit(layer, rect.topleft)
+            pygame.draw.rect(screen, tint, rect, width=2 if active else 1, border_radius=8)
+            vx, vy = float(field["vx"]), float(field["vy"])
+            magnitude = math.hypot(vx, vy) or 1.0
+            ux, uy = vx / magnitude, vy / magnitude
+            for index in range(5):
+                centre_x = rect.left + 35 + index * max(1, (rect.width - 70) // 4)
+                centre_y = rect.centery
+                tip = (round(centre_x + ux * 18), round(centre_y + uy * 18))
+                pygame.draw.line(screen, tint, (centre_x, centre_y), tip, 2)
+                pygame.draw.line(screen, tint, tip,
+                                 (round(tip[0] - ux * 7 - uy * 4), round(tip[1] - uy * 7 + ux * 4)), 2)
+                pygame.draw.line(screen, tint, tip,
+                                 (round(tip[0] - ux * 7 + uy * 4), round(tip[1] - uy * 7 - ux * 4)), 2)
+            label = self.small_font.render("PRESSURE FLOW" if active else "PRESSURE SEALED", True, tint)
+            screen.blit(label, (rect.left + 8, rect.top + 6))
         regions = []
         if game.is_bonus:
             for current in puzzle.definition.get("currents", ()):
@@ -716,7 +741,7 @@ class Renderer:
             "transit-relief-wheel": (123, 221, 235),
             "hidden-smoker-receiver": (174, 245, 220), "west-basalt-baffle": (126, 216, 226),
             "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
-            "pressure-coil": (116, 224, 238),
+            "pressure-coil": (116, 224, 238), "light-coil": (174, 218, 255),
             "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
             "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
             "shore-rune": (225, 205, 151), "tide-rune": (114, 216, 232),
@@ -881,6 +906,14 @@ class Renderer:
                 pygame.draw.circle(screen, colour, centre, 20, width=3)
                 angle = int(active) * math.pi / 4
                 pygame.draw.line(screen, (229, 248, 243), (round(x - math.cos(angle) * 16), round(y - math.sin(angle) * 16)), (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 5)
+            elif device.id == "light-coil":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 44, 62), centre, 25)
+                pygame.draw.circle(screen, colour if active else (126, 163, 179), centre, 19, width=4)
+                angle = int(active) * math.pi / 2
+                pygame.draw.line(screen, (229, 248, 243),
+                                 (round(x - math.cos(angle) * 15), round(y - math.sin(angle) * 15)),
+                                 (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 4)
             elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel", "pressure-coil"):
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (15, 44, 62), centre, 25)

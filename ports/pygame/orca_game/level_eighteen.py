@@ -10,6 +10,7 @@ import math
 
 from .models import Player
 from .puzzle import PuzzleDevice
+from .environment import DirectionalPressureField, apply_pressure_fields
 from .environment import PressureDepthSystem as _PressureDepthSystem, PressureDome
 
 
@@ -28,6 +29,18 @@ PRESSURE_GRACE_SECONDS = 5.0
 PRESSURE_DAMAGE_INTERVAL_SECONDS = 2.5
 
 
+LEVEL_EIGHTEEN_PRESSURE_FIELDS = (
+    DirectionalPressureField(
+        "engine-lift-pressure", 2200.0, 280.0, 850.0, 180.0,
+        0.0, -125.0, device_id="pressure-coil", device_value=True,
+    ),
+    DirectionalPressureField(
+        "engine-crossflow-pressure", 3200.0, 280.0, 850.0, 180.0,
+        100.0, 0.0, strength=0.9, device_id="light-coil", device_value=3,
+    ),
+)
+
+
 class LevelEighteenPuzzle:
     """Pressure-throne approach with the authored valve-gated intake basin."""
 
@@ -39,10 +52,22 @@ class LevelEighteenPuzzle:
     water_drag = 1.9
 
     def __init__(self) -> None:
-        self.states: dict[str, bool | int] = {"pressure-coil": False}
-        self.devices = (PuzzleDevice("pressure-coil", 3000, 340, "Open the pressure coil"),)
+        self.states: dict[str, bool | int] = {"pressure-coil": False, "light-coil": 0}
+        self.devices = (
+            PuzzleDevice("pressure-coil", 3000, 340, "Open the pressure coil"),
+            PuzzleDevice("light-coil", 3600, 335, "Align the engine light coil"),
+        )
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+
+    @property
+    def pressure_field_render_data(self) -> tuple[dict[str, object], ...]:
+        return tuple({
+            "id": field.id, "x": field.x, "y": field.y,
+            "width": field.width, "height": field.height,
+            "vx": field.vx, "vy": field.vy,
+            "active": self.states.get(field.device_id) == field.device_value,
+        } for field in LEVEL_EIGHTEEN_PRESSURE_FIELDS)
 
     @property
     def water_render_data(self) -> tuple[dict[str, object], ...]:
@@ -86,6 +111,21 @@ class LevelEighteenPuzzle:
             damping = math.exp(-self.water_drag * submerged * step)
             actor.vx *= damping
             actor.vy *= damping
+        actors = (player, partner)
+        apply_pressure_fields(LEVEL_EIGHTEEN_PRESSURE_FIELDS, self.states, actors, step)
+        # The authored current lanes overlap the pressure fields and add their
+        # own sustained flow: lift (-115 Y) and crossflow (+120 X).
+        current_regions = (
+            (self.states["pressure-coil"] is True, 2200.0, 280.0, 850.0, 180.0, 0.0, -115.0),
+            (self.states["light-coil"] == 3, 3200.0, 280.0, 850.0, 180.0, 120.0, 0.0),
+        )
+        for active, rx, ry, rw, rh, flow_x, flow_y in current_regions:
+            if not active:
+                continue
+            for actor in actors:
+                if actor is not None and actor.x < rx + rw and actor.x + actor.width > rx and actor.y < ry + rh and actor.y + actor.height > ry:
+                    actor.vx = max(-300.0, min(300.0, actor.vx + flow_x * step))
+                    actor.vy = max(-260.0, min(260.0, actor.vy + flow_y * step))
 
     def update_currents(self, player: Player) -> None:
         player.current_flow_x = 0.0
@@ -105,11 +145,16 @@ class LevelEighteenPuzzle:
         device = self.nearest(player)
         if device is None:
             self.last_hint = "Reach the pressure coil to lower the engine intake water."
-        else:
+        elif device.id == "pressure-coil":
             self.states["pressure-coil"] = not self.states["pressure-coil"]
-            self.last_hint = ("The pressure coil opens; the intake basin begins to drain."
+            self.last_hint = ("The pressure coil opens; the intake basin drains and the lift field engages."
                               if self.states["pressure-coil"] else
-                              "The pressure coil closes; the intake basin begins to refill.")
+                              "The pressure coil closes; the intake basin refills and the lift field fades.")
+        else:
+            self.states["light-coil"] = (int(self.states["light-coil"]) + 1) % 4
+            self.last_hint = ("The light coil aligns to 3; the engine crossflow field engages."
+                              if self.states["light-coil"] == 3 else
+                              f"The light coil turns to orientation {self.states['light-coil']}; align it to 3.")
         return self.last_hint
 
     def is_boss_vulnerable(self) -> bool:
