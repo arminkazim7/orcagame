@@ -13,9 +13,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-SAVE_VERSION = 8
-BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v8"
+SAVE_VERSION = 9
+BROWSER_PROGRESS_KEY = "orca-adventure:pygame:progress:v9"
 LEGACY_BROWSER_PROGRESS_KEYS = (
+    "orca-adventure:pygame:progress:v8",
     "orca-adventure:pygame:progress:v7",
     "orca-adventure:pygame:progress:v6",
     "orca-adventure:pygame:progress:v5",
@@ -65,6 +66,7 @@ def default_save() -> dict[str, Any]:
         "touch_layout": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT)),
         "touch_layout_player2": json.loads(json.dumps(DEFAULT_TOUCH_LAYOUT_PLAYER2)),
         "completed_levels": [],
+        "badges": [],
         "journal_species": [],
         "echo_cleared": [],
         "convergence_complete": False,
@@ -127,6 +129,11 @@ def validate_save(data: Any) -> tuple[bool, list[str]]:
                    or any(type(value) not in (int, float) or not 0.04 <= value <= 0.96 for value in point)
                    for point in touch2.values())):
         errors.append("touch_layout_player2 must contain normalized screen positions for all seven controls.")
+    badges = data.get("badges")
+    if (not isinstance(badges, list) or len(badges) > 21
+            or any(type(value) is not int or not 1 <= value <= 21 for value in badges)
+            or len(set(badges)) != len(badges)):
+        errors.append("badges must contain unique campaign badge IDs from 1–21.")
     from .journal import sanitize_species_ids, SPECIES_IDS
     journal_species = data.get("journal_species")
     if (not isinstance(journal_species, list) or len(journal_species) > len(SPECIES_IDS)
@@ -210,6 +217,9 @@ def migrate_javascript_save(data: Any) -> dict[str, Any]:
     elif isinstance(completed, list):
         completed_ids.update(v for v in completed if type(v) is int and 1 <= v <= 21)
     result["completed_levels"] = sorted(completed_ids)
+    raw_badges = player.get("badges", [])
+    if isinstance(raw_badges, list):
+        result["badges"] = sorted({value for value in raw_badges if type(value) is int and 1 <= value <= 21})
     from .journal import sanitize_species_ids
     raw_journal = progression.get("journalSpecies", player.get("journalSpecies", []))
     result["journal_species"] = sanitize_species_ids(raw_journal)
@@ -269,11 +279,11 @@ def migrate_save(data: Any) -> dict[str, Any]:
         return migrate_javascript_save(data)
     if data.get("version") == SAVE_VERSION:
         migrated = json.loads(json.dumps(data))
-    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7) and "profile_name" in data and "progression" not in data:
+    elif data.get("version") in (1, 2, 3, 4, 5, 6, 7, 8) and "profile_name" in data and "progression" not in data:
         migrated = default_save()
         for key in (
             "profile_name", "profile_title", "profile_palette", "trail_style", "victory_effect", "palette", "tide_records", "character", "difficulty", "completed_levels",
-            "echo_cleared", "convergence_complete", "records", "journal_species", "control_bindings", "touch_layout", "touch_layout_player2",
+            "echo_cleared", "convergence_complete", "records", "badges", "journal_species", "control_bindings", "touch_layout", "touch_layout_player2",
         ):
             if key in data:
                 migrated[key] = json.loads(json.dumps(data[key]))
@@ -291,6 +301,7 @@ def migrate_save(data: Any) -> dict[str, Any]:
         migrated["character"] = data.get("character", migrated["character"])
         migrated["difficulty"] = data.get("difficulty", migrated["difficulty"])
         migrated["completed_levels"] = data.get("completed_levels", [])
+        migrated["badges"] = data.get("badges", [])
         migrated["echo_cleared"] = data.get("echo_cleared", [])
         from .journal import sanitize_species_ids
         migrated["journal_species"] = sanitize_species_ids(data.get("journal_species", []))

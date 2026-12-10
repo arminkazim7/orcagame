@@ -316,10 +316,11 @@ def test_echo_selector_requires_all_campaign_stages():
     assert presentation._start_selected_stage() is None
     assert "21" in presentation.save_notice
 
-    presentation.completed_levels = set(range(1, 21))
+    presentation.completed_levels = set(range(1, 22))
+    presentation.badges = set(range(1, 21))
     assert presentation._start_selected_stage() is None
 
-    presentation.completed_levels.add(21)
+    presentation.badges.add(21)
     assert presentation.bonus_unlocked is True
     game = presentation._start_selected_stage()
     assert game is not None

@@ -1,5 +1,6 @@
 import pygame
 
+from orca_game.game import Game
 from orca_game.presentation import CHARACTERS, Presentation
 
 
@@ -71,6 +72,7 @@ def test_presentation_progress_round_trips_profile_options_and_unlocks():
     source.difficulty_index = 1
     source.options["high_contrast"] = True
     source.completed_levels.update({1, 2, 21})
+    source.badges.update({1, 2, 21})
     source.echo_cleared.update(range(1, 8))
     source.convergence_complete = True
     source.records["21"] = {"best_score": 9000, "completions": 1}
@@ -82,6 +84,7 @@ def test_presentation_progress_round_trips_profile_options_and_unlocks():
     assert target.difficulty == "hard"
     assert target.options["high_contrast"] is True
     assert target.completed_levels == {1, 2, 21}
+    assert target.badges == {1, 2, 21}
     assert target.echo_cleared == {1, 4, 7}
     assert target.convergence_complete is True
     assert target.records["21"]["best_score"] == 9000
@@ -356,4 +359,33 @@ def test_player_name_can_be_edited_by_clicking_the_name_field():
     assert ui.editing_name is False
     assert ui.mode == "character"
     assert ui.export_progress()["profile_name"] == "Mira"
+    pygame.quit()
+
+
+
+def test_observe_persists_badges_as_soon_as_they_are_collected():
+    pygame.init()
+    ui = Presentation()
+    game = Game(4)
+    game.badges.add(4)
+    ui.mode = "playing"
+
+    ui.observe(game)
+
+    assert ui.badges == {4}
+    assert ui.export_progress()["badges"] == [4]
+    pygame.quit()
+
+
+
+def test_replaying_a_stage_keeps_its_previously_earned_badge_claimed():
+    pygame.init()
+    ui = Presentation()
+    ui.badges.add(4)
+
+    game = ui.begin(level=4)
+
+    badge_id = next(item.id for item in game.world.collectibles if item.kind == "badge")
+    assert 4 in game.badges
+    assert badge_id in game.collected_ids
     pygame.quit()
