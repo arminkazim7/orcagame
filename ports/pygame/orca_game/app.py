@@ -20,6 +20,7 @@ from .save_transfer import (
     open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
 )
 from .resume_data import ResumeDataStore, restore_game, snapshot_game
+from .import_transaction import commit_import_stores
 from .narration import Narrator
 
 LEVEL_KEYS = {
@@ -90,9 +91,14 @@ async def main() -> None:
         nonlocal resume_snapshot, game
         try:
             progress, imported_resume, source_kind = parse_portable_save(source)
-            # Validate the full document before replacing either persistent store.
+            conversion_note = None
+            if source_kind.startswith("JavaScript"):
+                from .javascript_live_import import convert_javascript_live_save
+                imported_resume, conversion_note = convert_javascript_live_save(source, progress)
+
+            # Validate the converted run completely before committing either store.
             imported_game = None
-            if source_kind == "Pygame transfer" and imported_resume is not None:
+            if imported_resume is not None:
                 imported_game = Game(
                     level_number=imported_resume["level"],
                     difficulty=imported_resume["difficulty"],
@@ -100,37 +106,32 @@ async def main() -> None:
                     coop=imported_resume["coop"],
                 )
                 restore_game(imported_game, imported_resume)
-            save_store.save(progress)
-            presentation.restore_progress(progress)
-            if source_kind == "Pygame transfer":
-                if imported_resume is None:
-                    resume_store.clear()
-                    resume_snapshot = None
-                    presentation.resume_available = False
-                else:
-                    if not resume_store.save_if_changed(imported_resume) and resume_store.last_error:
-                        raise OSError(resume_store.last_error)
-                    if game is not None:
-                        game.stop()
-                    game = imported_game
-                    game.profile_name = presentation.profile_name
-                    game.profile_title = presentation.profile_title
-                    game.profile_palette = presentation.profile_palette
-                    game.trail_style = presentation.trail_style
-                    game.victory_effect = presentation.victory_effect
-                    game.accessibility = {**presentation.options, "palette": presentation.palette}
-                    presentation.mode = "playing"
-                    presentation._last_deaths = game.deaths
-                    resume_snapshot = None
-                    presentation.resume_available = False
-            # A JavaScript SaveManager file carries a different simulation and
-            # encounter model. Import its progress/profile without pretending
-            # that the JavaScript runtime snapshot is a Pygame resume snapshot.
-            presentation.save_notice = (
-                "Imported JavaScript profile and progression; active JS run not converted."
-                if source_kind.startswith("JavaScript")
-                else "Save imported."
+
+            clear_resume = source_kind == "Pygame transfer" and imported_resume is None
+            commit_import_stores(
+                save_store, resume_store, progress, imported_resume,
+                clear_resume=clear_resume,
             )
+            presentation.restore_progress(progress)
+            if clear_resume:
+                resume_snapshot = None
+                presentation.resume_available = False
+            elif imported_resume is not None:
+                if game is not None:
+                    game.stop()
+                game = imported_game
+                game.profile_name = presentation.profile_name
+                game.profile_title = presentation.profile_title
+                game.profile_palette = presentation.profile_palette
+                game.trail_style = presentation.trail_style
+                game.victory_effect = presentation.victory_effect
+                game.accessibility = {**presentation.options, "palette": presentation.palette}
+                presentation.mode = "playing"
+                presentation._last_deaths = game.deaths
+                resume_snapshot = None
+                presentation.resume_available = False
+
+            presentation.save_notice = conversion_note or "Save imported."
         except Exception as error:
             presentation.save_notice = "Import failed: " + str(error)
 

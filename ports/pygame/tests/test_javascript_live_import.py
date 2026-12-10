@@ -1,0 +1,155 @@
+import copy
+
+import pytest
+
+from orca_game.javascript_live_import import convert_javascript_live_save
+from orca_game.save_data import default_save
+from orca_game.resume_data import validate_resume
+
+
+def javascript_live_save():
+    return {
+        "version": 3,
+        "player": {
+            "name": "Live Diver",
+            "colour": "#168AAD",
+            "characterType": "fox",
+            "badges": [1],
+            "journalSpecies": [],
+        },
+        "difficulty": "hard",
+        "progression": {"currentLevel": 1},
+        "score": 1250,
+        "lives": 2,
+        "deathCount": 3,
+        "activePowerUp": "double-shot",
+        "powerUpProtectionHits": 0,
+        "checkpoint": {"x": 240, "y": 390, "id": "reef-checkpoint", "level": 1},
+        "gameplayState": {
+            "player": {
+                "x": 520.5,
+                "y": 275.25,
+                "vx": 42.0,
+                "vy": -13.5,
+                "grounded": False,
+                "facing": "left",
+                "characterType": "fox",
+                "animationState": "swim",
+            },
+            "world": {
+                "level": 1,
+                "elapsed": 37.5,
+                "cameraX": 0,
+                "completed": False,
+                "collectibles": [],
+                "puzzle": {
+                    "id": "reef-entrance",
+                    "states": {"outer-bud": False, "bubble-vent": False},
+                },
+                "encounter": {
+                    "enemies": [],
+                    "projectiles": [],
+                    "particles": [],
+                    "bosses": [],
+                },
+            },
+        },
+    }
+
+
+def test_javascript_live_snapshot_converts_shared_player_state_only_when_puzzle_is_pristine():
+    source = javascript_live_save()
+    progress = default_save()
+    progress["badges"] = [1]
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["level"] == 1
+    assert resume["difficulty"] == "hard"
+    assert resume["player"]["x"] == 520.5
+    assert resume["player"]["y"] == 275.25
+    assert resume["player"]["vx"] == 42.0
+    assert resume["player"]["vy"] == -13.5
+    assert resume["player"]["facing"] == -1
+    assert resume["player"]["character_type"] == "fox"
+    assert resume["lives"] == 2
+    assert resume["score"] == 1250
+    assert resume["deaths"] == 3
+    assert resume["elapsed_seconds"] == 37.5
+    assert resume["checkpoint"] == [240.0, 390.0]
+    assert "enemy/boss actors" in note
+    assert resume["puzzle_state"]["states"]["outer-bud"] is False
+
+
+def test_javascript_live_import_keeps_profile_only_saves_supported():
+    source = javascript_live_save()
+    del source["gameplayState"]["world"]
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "No active" in note
+
+
+@pytest.mark.parametrize("field,value", [
+    ("x", float("nan")),
+    ("y", "outside"),
+])
+def test_javascript_live_import_rejects_malformed_player_without_mutating_progress(field, value):
+    source = javascript_live_save()
+    source["gameplayState"]["player"][field] = value
+    progress = default_save()
+    before = copy.deepcopy(progress)
+
+    with pytest.raises(ValueError):
+        convert_javascript_live_save(source, progress)
+
+    assert progress == before
+
+
+def test_javascript_live_import_rejects_completed_or_inconsistent_world_safely():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["completed"] = True
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "completed stage" in note
+
+
+def test_javascript_live_import_rejects_coop_instead_of_downgrading_to_solo():
+    source = javascript_live_save()
+    source["gameplayState"]["coop"] = True
+
+    with pytest.raises(ValueError, match="co-op"):
+        convert_javascript_live_save(source, default_save())
+
+
+@pytest.mark.parametrize("encounter_field,entry", [
+    ("enemies", {"id": "reef-shark"}),
+    ("projectiles", {"x": 1, "y": 2}),
+    ("bosses", {"id": "coral-warden"}),
+])
+def test_javascript_live_import_rejects_unmapped_active_encounters(encounter_field, entry):
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["encounter"][encounter_field].append(entry)
+
+    with pytest.raises(ValueError, match="active enemies, projectiles, or a boss"):
+        convert_javascript_live_save(source, default_save())
+
+
+def test_javascript_live_import_rejects_progressed_puzzle_instead_of_copying_by_type():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["puzzle"]["states"]["outer-bud"] = True
+
+    with pytest.raises(ValueError, match="puzzle devices have progressed"):
+        convert_javascript_live_save(source, default_save())
+
+
+def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["puzzle"]["objects"] = {"pearl-shell": {"x": 2, "y": 3}}
+
+    with pytest.raises(ValueError, match="objects"):
+        convert_javascript_live_save(source, default_save())

@@ -1,0 +1,66 @@
+"""Best-effort transactional commit across the separate progress/resume stores.
+
+The stores are individually atomic, but desktop files and browser localStorage do
+not share a cross-key transaction. Keep a rollback snapshot and never report a
+failed import as successful after only one side has been committed.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+
+def commit_import_stores(
+    save_store: Any,
+    resume_store: Any,
+    progress: dict[str, Any],
+    resume: dict[str, Any] | None,
+    *,
+    clear_resume: bool = False,
+) -> None:
+    """Commit an import, restoring both prior values if either write fails."""
+    previous_progress = save_store.load()
+    if save_store.last_error:
+        raise OSError("Cannot safely import because the existing profile could not be read: " + save_store.last_error)
+    previous_resume = resume_store.load()
+    if resume_store.last_error:
+        raise OSError("Cannot safely import because the existing resume could not be read: " + resume_store.last_error)
+
+    try:
+        # Write the sidecar first. SaveDataStore writes its profile atomically,
+        # so a profile failure can be rolled back to the prior resume snapshot.
+        if clear_resume:
+            resume_store.clear()
+            if resume_store.last_error:
+                raise OSError(resume_store.last_error)
+        elif resume is not None:
+            resume_store.save_if_changed(resume)
+            if resume_store.last_error:
+                raise OSError(resume_store.last_error)
+        save_store.save(progress)
+    except Exception as error:
+        rollback_errors: list[str] = []
+        try:
+            if clear_resume or resume is not None:
+                if previous_resume is None:
+                    resume_store.clear()
+                    if resume_store.last_error:
+                        raise OSError(resume_store.last_error)
+                else:
+                    resume_store.save_if_changed(previous_resume)
+                    if resume_store.last_error:
+                        # An atomic sidecar write may have failed before changing
+                        # storage. Verify the prior value before calling rollback failed.
+                        restored = resume_store.load()
+                        if restored != previous_resume:
+                            raise OSError(resume_store.last_error)
+        except Exception as rollback_error:
+            rollback_errors.append("resume rollback failed: " + str(rollback_error))
+        try:
+            save_store.save(previous_progress)
+        except Exception as rollback_error:
+            rollback_errors.append("profile rollback failed: " + str(rollback_error))
+        if rollback_errors:
+            raise OSError(
+                "Import failed (" + str(error) + "); " + "; ".join(rollback_errors)
+            ) from error
+        raise

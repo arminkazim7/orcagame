@@ -189,9 +189,10 @@ def _is_javascript_save(data: Any) -> bool:
 def migrate_javascript_save(data: Any) -> dict[str, Any]:
     """Import the JavaScript SaveManager v1-v3 document into Pygame progress.
 
-    The JavaScript gameplayState object is intentionally not copied: its live
-    entities and world schema are not Pygame runtime objects. Progress, profile,
-    difficulty, bonus clears and compatible score records are retained.
+    This function migrates the profile/progression document only. The separate
+    javascript_live_import module converts a strict, validated subset of
+    gameplayState into a Pygame resume snapshot; unsupported live systems are
+    rejected instead of being silently reset.
     """
     if not _is_javascript_save(data):
         raise ValueError("This is not a supported JavaScript Orca Adventure save.")

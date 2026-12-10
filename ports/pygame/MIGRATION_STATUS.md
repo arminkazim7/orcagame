@@ -87,7 +87,7 @@ The checklist below separates genuinely missing source features from systems tha
 
 ### Persistence and encounter continuity
 
-- [ ] **Import JavaScript live gameplay state.** The current importer handles JavaScript profile/progression data (SaveManager v1–v3), but deliberately does not convert the JavaScript `gameplayState` snapshot. Define and test a safe conversion for compatible active-level state if cross-runtime mid-level migration is required; otherwise keep this limitation explicit in player-facing migration documentation.
+- [x] **Import JavaScript live gameplay state — Strict partial subset.** SaveManager v1–v3 campaign/Echo/Convergence snapshots convert only when shared player/world fields are valid, the source puzzle is pristine, no enemies/projectiles/bosses are active, and no unsupported breath/pressure/shade state is present. Co-op and progressed puzzle/encounter state are rejected with an actionable error instead of silently downgrading or resetting gameplay. Collectible IDs are checked against the authored Pygame stage. Profile and resume persistence uses rollback across the separate stores. Full per-level puzzle, encounter, environmental-system and co-op adapters plus end-to-end parity acceptance remain outstanding.
 - [x] **Resume Echo guardian encounters without restarting AI.** Validated, bounded snapshots now preserve guardian position/health/phase, movement and dash state, rule-specific timers/markers/history, private RNG state and in-flight guardian projectiles for Echo 1–7 and The Convergence. Restore rebuilds the guardian from authored stage data and applies runtime state without replaying encounter-start effects. Automated and manual end-to-end acceptance remains pending.
 
 ### Acceptance and parity verification
