@@ -158,8 +158,10 @@ def test_game_step_advances_level_eighteen_water_surface_for_active_divers():
     game = Game(level_number=18, coop=True)
     game.player.x = 2300.0
     game.player.y = 400.0
+    game.player.vy = -30.0
     game.partner.x = 2400.0
     game.partner.y = 400.0
+    game.partner.vy = -30.0
     game.puzzle.states["pressure-coil"] = True
 
     game.update(1 / 60)
