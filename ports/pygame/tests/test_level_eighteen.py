@@ -129,3 +129,23 @@ def test_level_eighteen_pressure_runtime_is_wired_into_game_steps():
     assert game.pressure_depth is not None
     assert game.pressure_depth.exposure > 0
     assert game.puzzle.progress == (0, 0)
+
+
+
+def test_engine_intake_water_is_gated_by_pressure_coil_and_eases_at_authored_rate():
+    puzzle = LevelEighteenPuzzle()
+    assert puzzle.water_surface_y == 440.0
+    assert puzzle.water_render_data[0]["id"] == "engine-intake-water"
+
+    valve = Player(x=3000 - 33, y=340 - 21.5)
+    assert "pressure coil opens" in puzzle.interact(valve).lower()
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == pytest.approx(434.5)
+
+    for _ in range(22):
+        puzzle.update(0.05)
+    assert puzzle.water_surface_y == 315.0
+
+    puzzle.interact(valve)
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == pytest.approx(320.5)
