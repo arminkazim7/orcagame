@@ -169,3 +169,35 @@ def test_game_step_advances_level_eighteen_water_surface_for_active_divers():
     assert game.puzzle.water_surface_y < 440.0
     assert game.player.vy < 0.0
     assert game.partner.vy < 0.0
+
+
+def test_engine_lift_and_crossflow_pressure_fields_are_sustained_and_device_gated():
+    puzzle = LevelEighteenPuzzle()
+    lift_diver = Player(x=2300.0, y=300.0)
+    crossflow_diver = Player(x=3300.0, y=300.0)
+
+    puzzle.update(0.05, lift_diver, crossflow_diver)
+    assert (lift_diver.vx, lift_diver.vy) == (0.0, 0.0)
+    assert (crossflow_diver.vx, crossflow_diver.vy) == (0.0, 0.0)
+
+    puzzle.states["pressure-coil"] = True
+    puzzle.update(0.05, lift_diver, crossflow_diver)
+    assert lift_diver.vx == pytest.approx(0.0)
+    assert lift_diver.vy == pytest.approx(-12.0)  # pressure field + authored current
+    assert crossflow_diver.vx == pytest.approx(0.0)
+
+    puzzle.states["light-coil"] = 3
+    puzzle.update(0.05, lift_diver, crossflow_diver)
+    assert lift_diver.vy < -12.0
+    assert crossflow_diver.vx == pytest.approx(10.5)  # 100 * .9 + 120
+
+
+def test_level_eighteen_light_coil_is_an_independent_four_position_control():
+    puzzle = LevelEighteenPuzzle()
+    diver = Player(x=3600.0 - 33.0, y=335.0 - 21.5)
+
+    for expected in (1, 2, 3):
+        puzzle.interact(diver)
+        assert puzzle.states["light-coil"] == expected
+
+    assert "crossflow field engages" in puzzle.last_hint.lower()
