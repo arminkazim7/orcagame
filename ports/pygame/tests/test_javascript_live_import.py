@@ -46,8 +46,21 @@ def javascript_live_save():
                 "puzzle": {
                     "id": "living-reef",
                     "states": {"outer-bud": False, "bubble-vent": False},
+                    "objects": {},
+                    "iceFloeAngles": {},
+                    "waterLevels": {},
+                    "kelpGrowth": {},
+                    "shootableTimers": {},
+                    "phases": {},
+                    "plateHoldTimes": {},
+                    "schools": [],
+                    "companions": {},
+                    "sequenceProgress": 0,
+                    "completed": False,
                 },
                 "encounter": {
+                    "schemaVersion": 3,
+                    "activeBossId": None,
                     "enemies": [],
                     "projectiles": [],
                     "particles": [],
@@ -220,7 +233,7 @@ def test_campaign_stage_identity_mapping(level):
     if level in (16, 17, 18):
         world["pressureDepth"] = {}
     if level == 19:
-        world["shadeTraces"] = []
+        world["shadeTraces"] = [None, None]
     progress = default_save()
     progress["badges"] = [1]
 
