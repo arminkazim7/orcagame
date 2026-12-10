@@ -15,6 +15,10 @@ def test_title_to_atlas_starts_campaign():
     ui.handle_event(key(pygame.K_RETURN))
     assert ui.mode == "atlas"
     game = ui.handle_event(key(pygame.K_RETURN))
+    assert game is None
+    assert ui.mode == "briefing"
+    assert ui.pending_intro_level == 1
+    game = ui.handle_event(key(pygame.K_RETURN))
     assert game is not None
     assert game.world.number == 1
     assert ui.mode == "playing"
