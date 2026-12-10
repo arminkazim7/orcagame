@@ -122,8 +122,10 @@ def test_javascript_live_import_rejects_coop_instead_of_downgrading_to_solo():
     source = javascript_live_save()
     source["gameplayState"]["coop"] = True
 
-    with pytest.raises(ValueError, match="co-op"):
-        convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
+    assert resume is None
+    assert "co-op" in note
+    assert "profile/progression imported only" in note
 
 
 @pytest.mark.parametrize("encounter_field,entry", [
@@ -135,21 +137,24 @@ def test_javascript_live_import_rejects_unmapped_active_encounters(encounter_fie
     source = javascript_live_save()
     source["gameplayState"]["world"]["encounter"][encounter_field].append(entry)
 
-    with pytest.raises(ValueError, match="active enemies, projectiles, or a boss"):
-        convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
+    assert resume is None
+    assert "active enemies, projectiles, or a boss" in note
 
 
 def test_javascript_live_import_rejects_progressed_puzzle_instead_of_copying_by_type():
     source = javascript_live_save()
     source["gameplayState"]["world"]["puzzle"]["states"]["outer-bud"] = True
 
-    with pytest.raises(ValueError, match="puzzle devices have progressed"):
-        convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
+    assert resume is None
+    assert "puzzle devices have progressed" in note
 
 
 def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():
     source = javascript_live_save()
     source["gameplayState"]["world"]["puzzle"]["objects"] = {"pearl-shell": {"x": 2, "y": 3}}
 
-    with pytest.raises(ValueError, match="objects"):
-        convert_javascript_live_save(source, default_save())
+    resume, note = convert_javascript_live_save(source, default_save())
+    assert resume is None
+    assert "objects" in note
