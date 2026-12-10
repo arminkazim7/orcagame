@@ -104,12 +104,18 @@ class BreathSystem:
             if state.air > self.warning_at:
                 state.warning_shown = False
         else:
+            air_before_drain = state.air
             state.air = max(0.0, state.air - self.drain_per_second * dt)
             if state.air > 0:
                 state.grace_remaining = self.grace_seconds
                 state.damage_remaining = self.damage_interval_seconds
                 if state.air > self.warning_at:
                     state.warning_shown = False
+            elif air_before_drain > 0:
+                # Start the grace period when the tank empties; do not also
+                # consume that newly-started grace interval in the same tick.
+                state.grace_remaining = self.grace_seconds
+                state.damage_remaining = self.damage_interval_seconds
             elif state.grace_remaining > 0:
                 state.grace_remaining = max(0.0, state.grace_remaining - dt)
             else:
