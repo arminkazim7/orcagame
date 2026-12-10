@@ -1,5 +1,7 @@
-"""Interactive seven-realm campaign atlas for the Pygame presentation layer."""
+"""Illustrated, interactive seven-realm campaign atlas for the Pygame UI."""
 from __future__ import annotations
+
+import math
 import pygame
 
 WORLDS = (
@@ -11,7 +13,7 @@ WORLDS = (
     ("Hadal Depths", 16, 18, (107, 232, 223), (18, 63, 96), "✧"),
     ("Nordic Realms", 19, 21, (227, 211, 162), (98, 83, 62), "ᚱ"),
 )
-MAP_RECT = (0.08, 0.19, 0.84, 0.60)
+MAP_RECT = (0.055, 0.19, 0.89, 0.60)
 
 
 def unlocked_campaign_levels(completed: set[int] | list[int] | tuple[int, ...]) -> list[int]:
@@ -20,11 +22,17 @@ def unlocked_campaign_levels(completed: set[int] | list[int] | tuple[int, ...]) 
     return list(range(1, min(21, max(valid, default=0) + 1) + 1))
 
 
+def _map_rect(size: tuple[int, int]) -> pygame.Rect:
+    width, height = size
+    return pygame.Rect(round(width * MAP_RECT[0]), round(height * MAP_RECT[1]),
+                       round(width * MAP_RECT[2]), round(height * MAP_RECT[3]))
+
+
 def level_position(level: int, rect: pygame.Rect) -> tuple[int, int]:
     world_index = (level - 1) // 3
     stage_index = (level - 1) % 3
-    x = rect.x + round(rect.width * (0.27 + stage_index * 0.22))
-    y = rect.y + round(rect.height * (0.055 + world_index * 0.148))
+    x = rect.x + round(rect.width * (0.285 + stage_index * 0.22))
+    y = rect.y + round(rect.height * (0.075 + world_index * 0.139))
     return x, y
 
 
@@ -32,89 +40,203 @@ def hit_test_world_map(
     pos: tuple[int, int], size: tuple[int, int],
     completed: set[int] | list[int] | tuple[int, ...],
 ) -> int | None:
-    width, height = size
-    rect = pygame.Rect(round(width * MAP_RECT[0]), round(height * MAP_RECT[1]),
-                       round(width * MAP_RECT[2]), round(height * MAP_RECT[3]))
-    radius = max(17, min(25, round(min(width, height) * 0.026)))
+    rect = _map_rect(size)
+    radius = max(18, min(27, round(min(size) * 0.031)))
     available = set(unlocked_campaign_levels(completed))
     for level in range(1, 22):
         px, py = level_position(level, rect)
-        if level in available and (pos[0] - px) ** 2 + (pos[1] - py) ** 2 <= (radius + 8) ** 2:
+        if level in available and (pos[0] - px) ** 2 + (pos[1] - py) ** 2 <= (radius + 9) ** 2:
             return level
     return None
+
+
+def _mix(a: tuple[int, int, int], b: tuple[int, int, int], amount: float) -> tuple[int, int, int]:
+    return tuple(round(x + (y - x) * amount) for x, y in zip(a, b))
+
+
+def _text(surface: pygame.Surface, font: pygame.font.Font, value: str,
+          colour: tuple[int, int, int], centre: tuple[int, int]) -> None:
+    image = font.render(value, True, colour)
+    surface.blit(image, image.get_rect(center=centre))
+
+
+def _dashed_line(surface: pygame.Surface, colour: tuple[int, int, int],
+                 start: tuple[int, int], end: tuple[int, int], width: int = 2,
+                 dash: int = 7, gap: int = 6) -> None:
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    distance = math.hypot(dx, dy)
+    if distance <= 0:
+        return
+    ux, uy = dx / distance, dy / distance
+    offset = 0.0
+    while offset < distance:
+        finish = min(distance, offset + dash)
+        pygame.draw.line(surface, colour,
+                         (round(start[0] + ux * offset), round(start[1] + uy * offset)),
+                         (round(start[0] + ux * finish), round(start[1] + uy * finish)), width)
+        offset += dash + gap
 
 
 def draw_world_map(
     screen: pygame.Surface, completed: set[int] | list[int] | tuple[int, ...],
     selected: int = 1, *, high_contrast: bool = False, reduced_motion: bool = False,
 ) -> None:
-    """Draw the campaign route, seven realm bands, guardian seals and stage markers."""
+    """Draw the campaign atlas with realm cartography, route, progress and guardian seals."""
     width, height = screen.get_size()
-    title_font = pygame.font.Font(None, max(28, min(48, round(height * 0.075))))
-    font = pygame.font.Font(None, max(18, min(27, round(height * 0.038))))
-    small = pygame.font.Font(None, max(14, min(19, round(height * 0.027))))
-    white = (255, 255, 255) if high_contrast else (226, 249, 255)
-    accent = (255, 245, 90) if high_contrast else (242, 205, 112)
-    muted = (220, 230, 238) if high_contrast else (151, 199, 215)
+    if width < 1 or height < 1:
+        return
+    selected = max(1, min(21, int(selected)))
     valid = {n for n in completed if type(n) is int and 1 <= n <= 21}
     available = set(unlocked_campaign_levels(valid))
-    rect = pygame.Rect(round(width * MAP_RECT[0]), round(height * MAP_RECT[1]),
-                       round(width * MAP_RECT[2]), round(height * MAP_RECT[3]))
-    pygame.draw.rect(screen, (3, 35, 57), rect, border_radius=18)
-    pygame.draw.rect(screen, (54, 158, 177), rect, 3, border_radius=18)
-    title = title_font.render("EXPEDITION ATLAS", True, accent)
-    screen.blit(title, (width // 2 - title.get_width() // 2, round(height * 0.035)))
-    subtitle = small.render("THE SEVEN REALMS  ·  SELECT AN UNLOCKED DIVE", True, muted)
-    screen.blit(subtitle, (width // 2 - subtitle.get_width() // 2, round(height * 0.115)))
+    rect = _map_rect((width, height))
+    scale = min(width, height)
+    title_font = pygame.font.Font(None, max(28, min(46, round(height * 0.073))))
+    heading_font = pygame.font.Font(None, max(17, min(25, round(height * 0.038))))
+    body_font = pygame.font.Font(None, max(15, min(20, round(height * 0.029))))
+    tiny_font = pygame.font.Font(None, max(12, min(16, round(height * 0.022))))
+    micro_font = pygame.font.Font(None, max(10, min(13, round(height * 0.018))))
 
-    for level in range(3, 21, 3):
-        pygame.draw.line(screen, (105, 202, 205), level_position(level, rect), level_position(level + 1, rect), 3)
+    ink = (235, 250, 250) if high_contrast else (216, 241, 245)
+    muted = (205, 225, 232) if high_contrast else (139, 190, 204)
+    gold = (255, 239, 157) if high_contrast else (242, 205, 112)
+    panel = (3, 29, 49)
+    panel_edge = (114, 211, 215) if high_contrast else (48, 132, 151)
 
-    for index, (name, first, last, colour, shadow, glyph) in enumerate(WORLDS):
-        y = rect.y + round(rect.height * (0.055 + index * 0.148))
-        band = pygame.Rect(rect.x + 8, y - 18, rect.width - 16, 36)
-        pygame.draw.rect(screen, shadow, band, border_radius=12)
-        pygame.draw.line(screen, colour, (rect.x + 12, y + 18), (rect.right - 12, y + 18), 1)
-        label = small.render(f"{glyph}  WORLD {index + 1}  {name.upper()}", True, colour)
-        screen.blit(label, (rect.x + 15, y - 29))
+    # Deep-water canvas and a restrained title treatment.
+    screen.fill((2, 20, 38))
+    for y in range(height):
+        t = y / max(1, height - 1)
+        colour = _mix((9, 69, 84), (2, 18, 36), t)
+        pygame.draw.line(screen, colour, (0, y), (width, y))
+    _text(screen, title_font, "EXPEDITION ATLAS", gold, (width // 2, round(height * 0.055)))
+    _text(screen, tiny_font, "THE SEVEN REALMS  ·  FIELD CHART 07",
+          muted, (width // 2, round(height * 0.125)))
+
+    # Floating specks and faint depth contour rings; fixed positions keep the screen calm.
+    for i in range(38):
+        x = (i * 193 + 37) % width
+        y = (i * 109 + 19) % height
+        radius = 1 if i % 4 else 2
+        pygame.draw.circle(screen, (48, 121, 139), (x, y), radius)
+    for cx, cy, rx, ry in ((0.15, 0.44, 0.12, 0.18), (0.83, 0.68, 0.10, 0.16),
+                           (0.55, 0.30, 0.08, 0.11)):
+        bounds = pygame.Rect(round(width * (cx-rx)), round(height * (cy-ry)),
+                             round(width * rx * 2), round(height * ry * 2))
+        pygame.draw.ellipse(screen, (24, 91, 107), bounds, 1)
+
+    # Main chart plate with inset frame.
+    pygame.draw.rect(screen, (1, 13, 27), rect.inflate(10, 10), border_radius=18)
+    pygame.draw.rect(screen, panel, rect, border_radius=15)
+    pygame.draw.rect(screen, panel_edge, rect, 2, border_radius=15)
+    inner = rect.inflate(-8, -8)
+    pygame.draw.rect(screen, (7, 44, 62), inner, 1, border_radius=12)
+
+    # Fine chart grid and realm bands.
+    grid = (19, 75, 91) if not high_contrast else (53, 105, 117)
+    step = max(24, round(scale * 0.055))
+    for x in range(rect.left + 12, rect.right - 8, step):
+        pygame.draw.line(screen, grid, (x, rect.top + 5), (x, rect.bottom - 5), 1)
+    for y in range(rect.top + 8, rect.bottom - 5, step):
+        pygame.draw.line(screen, grid, (rect.left + 5, y), (rect.right - 5, y), 1)
+
+    points = [level_position(level, rect) for level in range(1, 22)]
+    for index, (name, first, last, accent, shadow, glyph) in enumerate(WORLDS):
+        y = points[first - 1][1]
+        next_y = points[last - 1][1]
+        row_top = max(rect.top + 5, y - round(rect.height * 0.061))
+        row_bottom = min(rect.bottom - 5, next_y + round(rect.height * 0.061))
+        band = pygame.Rect(rect.left + 7, row_top, rect.width - 14, row_bottom - row_top)
+        band_colour = _mix(panel, shadow, 0.34)
+        pygame.draw.rect(screen, band_colour, band, border_radius=12)
+        pygame.draw.rect(screen, _mix(shadow, accent, 0.55), band, 1, border_radius=12)
+        # A soft accent rail visually separates the seven regions.
+        pygame.draw.line(screen, accent, (band.left + 5, band.top + 5),
+                         (band.left + 5, band.bottom - 5), 3)
+        tag = pygame.Rect(band.left + 12, band.top + 4, max(112, round(rect.width * 0.18)),
+                          max(24, round(rect.height * 0.052)))
+        pygame.draw.rect(screen, (2, 28, 45), tag, border_radius=6)
+        pygame.draw.rect(screen, _mix(shadow, accent, 0.55), tag, 1, border_radius=6)
+        _text(screen, micro_font, f"{glyph}  WORLD 0{index + 1}", accent,
+              (tag.centerx, tag.centery - 5))
+        _text(screen, tiny_font, name.upper(), ink, (tag.centerx, tag.centery + 6))
+
+    # Route underlay and luminous segmented current, joining all 21 levels.
+    for first, second in zip(points, points[1:]):
+        pygame.draw.line(screen, (1, 15, 28), first, second, max(7, round(scale * 0.010)))
+        _dashed_line(screen, (75, 174, 174), first, second,
+                     max(2, round(scale * 0.003)), max(5, round(scale * 0.009)),
+                     max(4, round(scale * 0.008)))
+
+    # Realm markers and the guardian seal at each world's end.
+    node_radius = max(13, min(21, round(scale * 0.024)))
+    for index, (name, first, last, accent, shadow, glyph) in enumerate(WORLDS):
         for level in range(first, last + 1):
-            point = level_position(level, rect)
-            if level < last:
-                nxt = level_position(level + 1, rect)
-                pygame.draw.line(screen, (130, 224, 214), point, nxt, 4)
-            if level in valid:
-                fill, edge, status = (229, 179, 65), (255, 238, 158), "CLEAR"
-            elif level in available:
-                fill, edge, status = (108, 205, 224), (227, 252, 255), "DIVE"
+            point = points[level - 1]
+            is_clear = level in valid
+            is_ready = level in available and not is_clear
+            if is_clear:
+                fill, edge, status = (218, 164, 60), (255, 239, 165), "CLEAR"
+            elif is_ready:
+                fill, edge, status = (106, 199, 215), (224, 252, 255), "DIVE"
             else:
-                fill, edge, status = (62, 83, 98), (112, 137, 148), "LOCK"
-            radius = max(15, min(22, round(min(width, height) * 0.023)))
-            pygame.draw.circle(screen, (1, 20, 35), (point[0] + 3, point[1] + 4), radius + 3)
-            pygame.draw.circle(screen, fill, point, radius)
-            pygame.draw.circle(screen, edge, point, radius, 3)
-            number = small.render(f"{level:02d}", True, (5, 31, 45) if level in available or level in valid else white)
-            screen.blit(number, (point[0] - number.get_width() // 2, point[1] - number.get_height() // 2))
+                fill, edge, status = (49, 76, 91), (104, 139, 151), "LOCK"
+            pygame.draw.circle(screen, (0, 13, 26), (point[0] + 3, point[1] + 4), node_radius + 4)
+            pygame.draw.circle(screen, shadow, point, node_radius + 3)
+            pygame.draw.circle(screen, fill, point, node_radius)
+            pygame.draw.circle(screen, edge, point, 2)
+            pygame.draw.circle(screen, edge, point, node_radius, 2)
+            _text(screen, body_font, f"{level:02d}",
+                  (8, 33, 46) if is_clear or is_ready else (214, 230, 235), point)
             if level == selected:
-                pygame.draw.circle(screen, accent, point, radius + 6, 3)
-        boss = level_position(last, rect)
-        seal = (rect.right - 42, boss[1])
-        pygame.draw.circle(screen, shadow, seal, 17)
+                pygame.draw.circle(screen, (255, 255, 255), point, node_radius + 7, 1)
+                pygame.draw.circle(screen, gold, point, node_radius + 5, 2)
+                pygame.draw.circle(screen, gold, (point[0], point[1] - node_radius - 9), 3)
+            # Tiny status tab below each marker keeps state readable without clutter.
+            status_colour = gold if is_clear else (155, 231, 239) if is_ready else muted
+            _text(screen, micro_font, status, status_colour,
+                  (point[0], point[1] + node_radius + 9))
+
+        boss_point = points[last - 1]
+        seal = (rect.right - max(28, round(rect.width * 0.045)), boss_point[1])
         guardian_open = last in available
         guardian_done = last in valid
-        guardian_colour = accent if guardian_done or guardian_open else (127, 141, 148)
-        pygame.draw.circle(screen, guardian_colour, seal, 14, 2)
-        crown = small.render("✦" if guardian_done else "♛", True, guardian_colour if guardian_open or guardian_done else muted)
-        screen.blit(crown, (seal[0] - crown.get_width() // 2, seal[1] - crown.get_height() // 2))
+        guardian_colour = gold if guardian_done or guardian_open else (104, 126, 137)
+        pygame.draw.circle(screen, (1, 16, 28), (seal[0] + 2, seal[1] + 3), 16)
+        pygame.draw.circle(screen, shadow, seal, 15)
+        pygame.draw.circle(screen, guardian_colour, seal, 12, 2)
+        _text(screen, body_font, "✦" if guardian_done else "♛", guardian_colour, seal)
+        _text(screen, micro_font, "FALLEN" if guardian_done else "AWAKENED" if guardian_open else "GUARDIAN",
+              guardian_colour, (seal[0], seal[1] + 22))
 
-    legend_y = rect.bottom + 13
-    legend = (("● CLEAR", (229, 179, 65)), ("● READY", (108, 205, 224)), ("● LOCKED", (112, 137, 148)), ("♛ GUARDIAN", accent))
-    x = rect.x + 8
-    for label, colour in legend:
-        image = small.render(label, True, colour)
+    # Compact progress strip below the chart.
+    cleared = len(valid)
+    bar = pygame.Rect(rect.left + 8, rect.bottom + 12, round(rect.width * 0.42), 6)
+    progress_width = round(bar.width * cleared / 21)
+    pygame.draw.rect(screen, (15, 54, 68), bar, border_radius=3)
+    if progress_width:
+        pygame.draw.rect(screen, (72, 196, 184), pygame.Rect(bar.x, bar.y, min(bar.width, progress_width), bar.height),
+                         border_radius=3)
+    _text(screen, tiny_font, f"{cleared:02d} / 21 LEVELS CLEARED", ink,
+          (bar.right + 76, bar.centery))
+
+    legend_y = rect.bottom + max(20, round(height * 0.047))
+    legend_items = (("● CLEAR", (235, 190, 88)), ("● READY", (132, 219, 231)),
+                    ("● LOCKED", muted), ("♛ GUARDIAN", gold))
+    total_legend_width = sum(tiny_font.size(label)[0] + 18 for label, _ in legend_items)
+    x = max(8, (width - total_legend_width) // 2)
+    for label, colour in legend_items:
+        image = tiny_font.render(label, True, colour)
         screen.blit(image, (x, legend_y))
         x += image.get_width() + 18
-    progress = small.render(f"{len(valid)}/21 LEVELS CLEARED", True, white)
-    screen.blit(progress, (rect.right - progress.get_width() - 8, legend_y + 23))
-    selected_world = WORLDS[(max(1, min(21, selected)) - 1) // 3][0]
-    footer = font.render(f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     ESC: MENU", True, accent)
-    screen.blit(footer, (width // 2 - footer.get_width() // 2, height - footer.get_height() - 16))
+
+    selected_world = WORLDS[(selected - 1) // 3][0]
+    footer = heading_font.render(
+        f"LEVEL {selected:02d}  ·  {selected_world}     ENTER: DIVE     ← / →: SELECT     J: JOURNAL     ESC: MENU",
+        True, gold)
+    footer_rect = footer.get_rect(center=(width // 2, height - max(16, round(height * 0.035))))
+    if footer_rect.width > width - 16:
+        footer = tiny_font.render(
+            f"LEVEL {selected:02d} · {selected_world}   ENTER DIVE   ← / → SELECT   J JOURNAL   ESC MENU",
+            True, gold)
+        footer_rect = footer.get_rect(center=(width // 2, height - 14))
+    screen.blit(footer, footer_rect)

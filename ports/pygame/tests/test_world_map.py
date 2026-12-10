@@ -1,6 +1,6 @@
 import pygame
 
-from orca_game.world_map import MAP_RECT, hit_test_world_map, level_position, unlocked_campaign_levels
+from orca_game.world_map import MAP_RECT, draw_world_map, hit_test_world_map, level_position, unlocked_campaign_levels
 
 
 def test_campaign_unlocks_follow_completed_progression():
@@ -27,3 +27,20 @@ def test_world_map_positions_cover_all_seven_realms():
     assert len(set(points)) == 21
     assert points[0][1] < points[3][1] < points[-1][1]
     assert all(rect.left <= x <= rect.right and rect.top <= y <= rect.bottom for x, y in points)
+
+
+def test_atlas_renders_at_common_desktop_and_browser_sizes():
+    pygame.font.init()
+    for size in ((640, 480), (960, 540), (1280, 720)):
+        surface = pygame.Surface(size)
+        draw_world_map(surface, {1, 2, 3, 7, 8}, selected=9)
+        assert surface.get_size() == size
+
+
+def test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes():
+    for size in ((640, 480), (960, 540), (1280, 720)):
+        rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
+                           round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
+        unlocked = {1, 2, 3, 4, 5}
+        for level in unlocked:
+            assert hit_test_world_map(level_position(level, rect), size, {1, 2, 3}) == level
