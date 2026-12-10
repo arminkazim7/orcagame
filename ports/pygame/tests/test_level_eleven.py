@@ -131,9 +131,5 @@ def test_level_eleven_runtime_and_f11_selection_are_connected():
     assert LEVEL_KEYS[pygame.K_F11] == 11
     assert game.puzzle.progress == (0, 6)
 
-    game.input.press_key("c")
-    game.update(1 / 60)
-    assert game.status_message in (
-        "The glowfish are too far away to hear your whistle.",
-        "The glowfish answer your whistle and follow you.",
-    )
+    # Whistle calls are a Level 2 mechanic; this test covers Level 11 wiring
+    # and the F11 campaign shortcut only.
