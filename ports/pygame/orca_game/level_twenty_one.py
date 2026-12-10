@@ -29,6 +29,7 @@ ROOT_ANCHOR_TARGET_X = 3400.0
 ROOT_CURRENT = (2940.0, 280.0, 500.0, 180.0, 105.0)
 PLAYER_GRAVITY_FIELD = (3150.0, 345.0, 520.0, 160.0)
 ROOT_GRAVITY_FIELD = (3400.0, 345.0, 520.0, 220.0)
+ROOT_ANCHOR_SPEED = 220.0
 BOSS_STATION = (4580.0, 330.0, 132.0)
 BOSS_WEAKNESS_WINDOW_MS = 1600.0
 BOSS_WEAKNESS_COOLDOWN_MS = 2900.0
@@ -302,7 +303,7 @@ class LevelTwentyOnePuzzle:
         if self.states["ragnarok-gravity-anchor"] == 1:
             self.root_anchor_x = min(
                 ROOT_ANCHOR_TARGET_X,
-                self.root_anchor_x + ROOT_GRAVITY_FIELD[4] * dt,
+                self.root_anchor_x + ROOT_ANCHOR_SPEED * dt,
             )
         x, y, radius, strength = PLAYER_GRAVITY_FIELD
         polarity = int(self.states["ragnarok-gravity-anchor"])
