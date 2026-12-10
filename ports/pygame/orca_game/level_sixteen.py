@@ -37,6 +37,8 @@ class LevelSixteenPuzzle:
     sonar_range = 900.0
     emitter = (700.0, 340.0, 760.0, 0.48, 300.0)
     water_volume = (920.0, 280.0, 520.0, 180.0)
+    water_buoyancy = 48.0
+    water_drag = 2.2
     core_half_width = 27.0
     core_half_height = 22.0
     core_mass = 2.4
@@ -85,6 +87,15 @@ class LevelSixteenPuzzle:
         self.water_surface_y = 395.0
         self.water_surface_offsets = [0.0] * self.water_surface_sample_count
         self.water_surface_velocities = [0.0] * self.water_surface_sample_count
+
+    @property
+    def water_render_data(self) -> tuple[dict[str, object], ...]:
+        x, y, width, height = self.water_volume
+        return ({
+            "id": "north-station-basin", "x": x, "y": y, "width": width,
+            "height": height, "surface_y": self.water_surface_y,
+            "points": self.water_surface_points,
+        },)
 
     @property
     def water_surface_points(self) -> tuple[tuple[float, float], ...]:
@@ -498,8 +509,9 @@ class LevelSixteenPuzzle:
         if submerged <= 0:
             return
         surface_velocity = self.water_surface_velocity_at(player.center_x)
-        player.vy = max(-260.0, min(260.0, player.vy - 240.0 * submerged * dt))
-        damping = math.exp(-2.2 * submerged * dt)
+        player.vy = max(-260.0, min(260.0,
+            player.vy - self.water_buoyancy * submerged * dt))
+        damping = math.exp(-self.water_drag * submerged * dt)
         player.vx *= damping
         player.vy = surface_velocity + (player.vy - surface_velocity) * damping
 
@@ -511,7 +523,9 @@ class LevelSixteenPuzzle:
         if submerged_fraction <= 0:
             return 0.0
 
-        buoyancy_acceleration = 210.0 * submerged_fraction / self.core_mass
+        # Match the authored waterVolume buoyancy (48) and drag (2.2);
+        # the free-surface wave strip remains a Pygame-only visual/interaction detail.
+        buoyancy_acceleration = self.water_buoyancy * submerged_fraction
         self.core_vy -= buoyancy_acceleration * dt
         rx = buoyancy_centre[0] - self.core.x
         inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
@@ -520,7 +534,7 @@ class LevelSixteenPuzzle:
         )
 
         local_fluid_velocity = self.water_surface_velocity_at(buoyancy_centre[0])
-        damping = math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
+        damping = math.exp(-self.water_drag * submerged_fraction * dt)
         self.core_vx *= damping
         self.core_vy = local_fluid_velocity + (self.core_vy - local_fluid_velocity) * damping
         self.core_angular_velocity *= math.exp(-3.2 * submerged_fraction * dt / self.core_mass)
