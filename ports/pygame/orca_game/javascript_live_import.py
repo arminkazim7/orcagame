@@ -46,9 +46,9 @@ def _finite_number(value: Any, label: str, *, minimum: float | None = None) -> f
 def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
     """Return a validated Pygame resume snapshot and a user-facing conversion note.
 
-    Profile-only JavaScript saves return (None, reason). Unsupported active
-    stages and malformed snapshots raise ValueError before persistent state is
-    changed.
+    Profile-only or unsupported active JavaScript saves return (None, reason)
+    so the caller can still import profile/progression. Malformed snapshots raise
+    ValueError before persistent state is changed.
     """
     if isinstance(source, str):
         if len(source.encode("utf-8")) > MAX_GAMEPLAY_BYTES:
@@ -68,8 +68,8 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     if world.get("completed") is not False:
         return None, "The JavaScript snapshot is at a completed stage; profile and progression imported without resuming it."
 
-    # JavaScript SaveManager currently serializes only player 1 and omits the
-    # active player count. Absence of a partner is therefore not proof of solo.
+    # New JavaScript exports record playerCount; legacy exports do not.
+    # Absence of a partner is therefore not proof of solo.
     settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
     player_count = gameplay.get("playerCount", world.get("playerCount", data.get("playerCount")))
     explicit_solo = (
