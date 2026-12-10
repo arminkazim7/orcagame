@@ -91,3 +91,14 @@ def test_sonar_return_audio_dispatch_uses_stereo_pan(monkeypatch):
     )
     audio._dispatch_events(game)
     assert calls == [{"intensity": 0.6, "pan": 1.0}]
+
+
+def test_screen_reader_includes_active_sonar_caption():
+    from orca_game.presentation import Presentation
+
+    ui = Presentation()
+    ui.mode = "playing"
+    game = Game(level_number=1)
+    game.status_message = "Echo: right, close — Hidden relay"
+    game.status_remaining = 2.0
+    assert game.status_message in ui.narration_text(game)
