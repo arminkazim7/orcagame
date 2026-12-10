@@ -61,6 +61,15 @@ class LevelEighteenPuzzle:
         self.last_hint = ""
 
     @property
+    def pressure_field_render_data(self) -> tuple[dict[str, object], ...]:
+        return tuple({
+            "id": field.id, "x": field.x, "y": field.y,
+            "width": field.width, "height": field.height,
+            "vx": field.vx, "vy": field.vy,
+            "active": self.states.get(field.device_id) == field.device_value,
+        } for field in LEVEL_EIGHTEEN_PRESSURE_FIELDS)
+
+    @property
     def water_render_data(self) -> tuple[dict[str, object], ...]:
         x, y, width, height = self.water_volume
         return ({
