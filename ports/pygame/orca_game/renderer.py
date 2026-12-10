@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 import random
 
+from .hud import build_hud_chips
+
 import pygame
 
 from .config import WINDOW_HEIGHT, WINDOW_WIDTH
@@ -1747,60 +1749,57 @@ class Renderer:
             screen.blit(text, (text_x, text_y))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
+        """Draw the gameplay status as a compact, wrapping strip of icon chips."""
         settings = getattr(game, "accessibility", {})
         scale = 1.28 if settings.get("large_text") else 1.0
         high = settings.get("high_contrast", False)
-        font = pygame.font.Font(None, round(25 * scale))
-        small = pygame.font.Font(None, round(20 * scale))
-        primary = (255, 255, 255) if high else (235, 250, 246)
-        secondary = (255, 245, 90) if high else (225, 242, 229)
-        muted = (255, 255, 255) if high else (207, 236, 235)
-        title = font.render("ORCA ADVENTURE", True, primary)
-        profile = getattr(game, "profile_name", "")
-        profile_title = getattr(game, "profile_title", "")
-        subtitle_text = (
-            f"BONUS CAMPAIGN — ECHO {game.bonus_stage}"
-            if game.is_bonus else f"TIDE TRIAL — {game.tide_trial['tier'].upper()} · {game.tide_trial['title']}"
-            if getattr(game, "is_tide_trial", False)
-            else f"{game.world.world_name} — Stage {game.world.number}"
-        )
-        subtitle_text += f"   ·   P1 {game.player.character_type.title()}"
-        if game.partner is not None:
-            subtitle_text += f"   ·   P2 {game.partner.character_type.title()}"
-        if profile:
-            subtitle_text += f"   ·   {profile}"
-        if profile_title and profile_title != profile:
-            subtitle_text += f" ({profile_title})"
-        subtitle = small.render(subtitle_text, True, secondary)
-        solved, total = game.puzzle.progress
-        status_text = (
-            f"Lives {game.lives}   Score {game.score}   Badges {len(game.badges)}/21   "
-            f"Objectives {solved}/{total}"
-        )
-        if game.world.number == 13 and hasattr(game.puzzle, "air"):
-            status_text += f"   Air {round(game.puzzle.air)}%"
-            if game.partner is not None and game.breath_system is not None:
-                status_text += f" / P2 {round(game.breath_system.state_for(1).air)}%"
-        if game.pressure_depth is not None:
-            status_text += f"   Pressure {round(game.pressure_depth.exposure)}%"
-            if game.pressure_depth_partner is not None:
-                status_text += f" / P2 {round(game.pressure_depth_partner.exposure)}%"
+        text_colour = (255, 255, 255) if high else (235, 250, 246)
+        icon_colour = (255, 245, 90) if high else (143, 227, 238)
+        border_colour = (255, 255, 255) if high else (50, 137, 154)
+        chip_font = pygame.font.Font(None, round(19 * scale))
+        icon_font = pygame.font.SysFont("dejavusans", round(18 * scale), bold=True)
+        small = pygame.font.Font(None, round(17 * scale))
+        pad_x, gap, chip_height = round(7 * scale), round(5 * scale), round(29 * scale)
+        x, y = round(10 * scale), round(8 * scale)
+        right = self.width - round(10 * scale)
+
+        for icon, value, label in build_hud_chips(game):
+            icon_surface = icon_font.render(icon, True, icon_colour)
+            value_surface = chip_font.render(value, True, text_colour)
+            chip_width = pad_x * 2 + icon_surface.get_width() + round(5 * scale) + value_surface.get_width()
+            if x > round(10 * scale) and x + chip_width > right:
+                x = round(10 * scale)
+                y += chip_height + gap
+            rect = pygame.Rect(x, y, min(chip_width, right - x), chip_height)
+            pygame.draw.rect(screen, (3, 30, 53, 225), rect, border_radius=6)
+            pygame.draw.rect(screen, border_colour, rect, width=1, border_radius=6)
+            icon_y = y + (chip_height - icon_surface.get_height()) // 2
+            value_y = y + (chip_height - value_surface.get_height()) // 2
+            screen.blit(icon_surface, (x + pad_x, icon_y))
+            screen.blit(value_surface, (x + pad_x + icon_surface.get_width() + round(5 * scale), value_y))
+            x += chip_width + gap
+
+        # Keep the transient gameplay hint, but constrain it to a single line.
+        message = str(getattr(game, "status_message", "") or "")
+        if message:
+            message_font = small
+            available = self.width - round(24 * scale)
+            rendered = message_font.render(message, True, text_colour)
+            if rendered.get_width() > available:
+                while message and message_font.size(message + "…")[0] > available:
+                    message = message[:-1]
+                rendered = message_font.render(message.rstrip() + "…", True, text_colour)
+            message_y = y + chip_height + round(4 * scale)
+            screen.blit(rendered, (round(12 * scale), message_y))
+
+        # Compact key hints replace the former multi-clause control sentence.
+        hints = "WASD move  ·  F fire  ·  E use  ·  Q sonar  ·  P pause"
         if game.shade is not None:
-            status_text += f"   Shade {game.shade.mode.upper()}"
-        status = small.render(status_text, True, secondary)
-        message = small.render(game.status_message, True, primary)
-        controls_text = "P1 WASD / F shoot / E interact / Q sonar"
-        if game.shade is not None:
-            controls_text += "   ·   R record/stop shade / T replay"
+            hints += "  ·  R record  T replay"
         if game.partner is not None:
-            controls_text += "   ·   P2 Arrows / RCtrl shoot / RShift interact / RAlt sonar"
-        controls_text += "   ·   P pause / O options"
-        controls = small.render(controls_text, True, muted)
-        screen.blit(title, (22, 14))
-        screen.blit(subtitle, (22, 43))
-        screen.blit(status, (22, 68))
-        screen.blit(message, (22, 93))
-        screen.blit(controls, (22, self.height - controls.get_height() - 12))
+            hints += "  ·  P2 arrows / RCtrl / RShift / RAlt"
+        controls = small.render(hints, True, (255, 255, 255) if high else (207, 236, 235))
+        screen.blit(controls, (round(12 * scale), self.height - controls.get_height() - round(8 * scale)))
 
     def _draw_completion(self, screen: pygame.Surface, game: Game) -> None:
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
