@@ -61,7 +61,9 @@ class BreathSystem:
         self.max_air = float(max_air)
         self.drain_per_second = float(drain_per_second)
         self.refill_per_second = float(refill_per_second)
-        self.warning_at = float(warning_at)
+        # A caller may lower max_air without overriding the default warning
+        # threshold. Keep the threshold meaningful for that smaller air tank.
+        self.warning_at = min(float(warning_at), float(max_air))
         self.grace_seconds = float(grace_seconds)
         self.damage_interval_seconds = float(damage_interval_seconds)
         self.states: dict[int, BreathState] = {}
@@ -155,7 +157,7 @@ class PressureDepthSystem:
         *,
         max_exposure: float = 100.0,
         exposure_per_second: float = 16.0,
-        recovery_per_second: float = 32.0,
+        recovery_per_second: float = 40.0,
         warning_at: float = 60.0,
         grace_seconds: float = 5.0,
         damage_interval_seconds: float = 2.5,
