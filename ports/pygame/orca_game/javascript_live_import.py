@@ -187,11 +187,15 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                 or len(encounter["enemies"]) > 250 or len(encounter["projectiles"]) > 500
                 or len(encounter["particles"]) > 1000 or len(encounter["bosses"]) > 1):
             raise ValueError("JavaScript live save has invalid encounter state.")
+        if encounter.get("schemaVersion") != 3:
+            raise ValueError("JavaScript live save has an unsupported encounter schema.")
         if encounter["enemies"] or encounter["projectiles"] or encounter["bosses"]:
             return None, (
                 "This JavaScript run has active enemies, projectiles, or a boss with no safe Pygame mapping; "
                 "profile/progression imported only."
             )
+        if encounter.get("activeBossId") is not None:
+            return None, "JavaScript encounter has an active boss identity without a supported actor mapping; profile/progression imported only."
         puzzle = world.get("puzzle")
         expected_puzzle_id = (
             FINAL_PUZZLE_ID if final_stage
@@ -200,8 +204,22 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         )
         if puzzle is None:
             return None, "JavaScript stage puzzle snapshot is missing; profile/progression imported only."
-        if (not isinstance(puzzle, dict) or not isinstance(puzzle.get("id"), str)
-                or not isinstance(puzzle.get("states"), dict) or len(puzzle["states"]) > 200):
+        required_puzzle_fields = {
+            "id", "states", "objects", "iceFloeAngles", "waterLevels", "kelpGrowth",
+            "shootableTimers", "phases", "plateHoldTimes", "schools", "companions",
+            "sequenceProgress", "completed",
+        }
+        if not isinstance(puzzle, dict) or not required_puzzle_fields.issubset(puzzle):
+            return None, "JavaScript puzzle snapshot is incomplete; profile/progression imported only."
+        if (not isinstance(puzzle.get("id"), str)
+                or not isinstance(puzzle.get("states"), dict) or len(puzzle["states"]) > 200
+                or any(not isinstance(puzzle.get(field), dict) for field in (
+                    "objects", "iceFloeAngles", "waterLevels", "kelpGrowth",
+                    "shootableTimers", "phases", "plateHoldTimes", "companions",
+                ))
+                or not isinstance(puzzle.get("schools"), list)
+                or type(puzzle.get("sequenceProgress")) is not int
+                or type(puzzle.get("completed")) is not bool):
             raise ValueError("JavaScript live save has invalid puzzle identity or state.")
         if puzzle["id"] != expected_puzzle_id:
             return None, (
