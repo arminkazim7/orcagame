@@ -44,6 +44,8 @@ def test_unversioned_legacy_progress_is_migrated(tmp_path):
     assert migrated["profile_name"] == "Old Diver"
     assert migrated["options"]["large_text"] is True
     assert migrated["options"]["sonar_hints"] is True
+    assert migrated["options"]["sound_radar_enabled"] is True
+    assert migrated["options"]["sonar_captions_enabled"] is True
     store = SaveDataStore(tmp_path / "legacy.json")
     store.path.write_text(json.dumps(legacy), encoding="utf-8")
     assert store.load() == migrated
