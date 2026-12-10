@@ -808,10 +808,10 @@ class Presentation:
             centred("← / →  CHANGE CHARACTER", 255, small)
             centred(f"Profile name: {self.profile_name}", 325, font, muted)
             centred(f"Title: {self.profile_title}   ·   Sprite tint: {self.profile_palette.title()}", 355, small, muted)
-            centred(f"Swim trail: {self.trail_style.title()}   ·   Victory: {self.victory_effect.title()}", 380, small, muted)
+            centred(f"Swim trail: {self.trail_style.title()}   ·   Victory: {self.victory_effect.title()}", 395, small, muted)
             centred("N  ·  EDIT NAME     P  ·  SPRITE PALETTE", 410, small)
             centred("T  ·  TITLE     V  ·  SWIM TRAIL     E  ·  VICTORY EFFECT", 435, small)
-            centred("ENTER  ·  SAVE PROFILE", 465, small, accent)
+            centred("ENTER  ·  SAVE PROFILE", 480, small, accent)
         elif self.mode == "tides":
             tier = TIERS[self.tide_tier_index]
             trial = generate_tide_trial(tier)
