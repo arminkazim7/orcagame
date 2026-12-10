@@ -214,7 +214,8 @@ class LevelTwelvePuzzle:
 
     def update_companion(self, dt: float, player: Player) -> None:
         player = self.companion_owner or player
-        if math.hypot(player.center_x - self.companion_x, player.center_y - self.companion_y) > self.companion_recover_distance:
+        if (self.companion_mode != "assist"
+                and math.hypot(player.center_x - self.companion_x, player.center_y - self.companion_y) > self.companion_recover_distance):
             self.companion_x, self.companion_y = self.companion_recovery
             self.companion_mode = "follow"
         if self.companion_mode == "follow":
