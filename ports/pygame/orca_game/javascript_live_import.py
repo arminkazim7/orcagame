@@ -1,9 +1,9 @@
 """Convert compatible JavaScript SaveManager live snapshots to Pygame resume DTOs.
 
 The runtimes have different entity and puzzle implementations. This bridge
-restores the shared stage/player/progression state and matching puzzle device
-IDs; Pygame recreates its own encounter actors rather than deserializing
-JavaScript enemy/boss objects.
+restores only shared player/world fields when the source explicitly identifies
+a solo run and all unsupported simulation systems are pristine. Otherwise it
+imports profile/progression only rather than silently losing gameplay state.
 """
 from __future__ import annotations
 
@@ -52,21 +52,34 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     if world.get("completed") is not False:
         return None, "The JavaScript snapshot is at a completed stage; profile and progression imported without resuming it."
 
-    # The source player/world model has no faithful partner-to-partner DTO yet.
-    # Reject every explicit co-op representation rather than silently dropping P2.
-    if (
-        gameplay.get("coop") is True
-        or data.get("coop") is True
-        or (isinstance(data.get("settings"), dict) and (
-            data["settings"].get("localCoopEnabled") is True
-            or data["settings"].get("coopEnabled") is True
-        ))
+    # JavaScript SaveManager currently serializes only player 1 and omits the
+    # active player count. Absence of a partner is therefore not proof of solo.
+    settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
+    player_count = gameplay.get("playerCount", world.get("playerCount", data.get("playerCount")))
+    explicit_solo = (
+        player_count == 1
+        or gameplay.get("coop") is False
+        or gameplay.get("coopActive") is False
+        or (isinstance(gameplay.get("players"), list) and len(gameplay["players"]) == 1)
+    )
+    explicit_coop = (
+        player_count == 2
+        or gameplay.get("coop") is True
         or gameplay.get("coopActive") is True
+        or data.get("coop") is True
+        or settings.get("localCoopEnabled") is True
+        or settings.get("coopEnabled") is True
         or gameplay.get("partner") is not None
         or gameplay.get("player2") is not None
         or (isinstance(gameplay.get("players"), list) and len(gameplay["players"]) > 1)
-    ):
+    )
+    if explicit_coop:
         return None, "Local co-op live state has no validated partner adapter; profile/progression imported only."
+    if not explicit_solo:
+        return None, (
+            "The JavaScript save does not record whether this run was solo or local co-op; "
+            "active gameplay was not resumed. Profile/progression imported only."
+        )
 
     level = world.get("level")
     bonus_index = world.get("bonusIndex")
@@ -133,10 +146,14 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         if checkpoint is not None:
             if not isinstance(checkpoint, dict):
                 raise ValueError("JavaScript live save has an invalid checkpoint.")
-            game.checkpoint = (
-                _finite_number(checkpoint.get("x"), "checkpoint x"),
-                _finite_number(checkpoint.get("y"), "checkpoint y"),
-            )
+            checkpoint_level = checkpoint.get("level")
+            if checkpoint_level is not None and checkpoint_level != level:
+                return None, "JavaScript checkpoint belongs to a different stage; profile/progression imported only."
+            checkpoint_x = _finite_number(checkpoint.get("x"), "checkpoint x")
+            checkpoint_y = _finite_number(checkpoint.get("y"), "checkpoint y")
+            if not (0 <= checkpoint_x <= game.world.width and 0 <= checkpoint_y <= game.world.height):
+                return None, "JavaScript checkpoint is outside the target stage; profile/progression imported only."
+            game.checkpoint = (checkpoint_x, checkpoint_y)
 
         power_up = data.get("activePowerUp")
         if power_up is not None and power_up not in POWER_UPS:
@@ -189,16 +206,19 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         if not isinstance(collectibles, list) or len(collectibles) > 100:
             raise ValueError("JavaScript live save has invalid collectible state.")
         source_collected = set()
+        source_ids = set()
         for item in collectibles:
             if not isinstance(item, dict) or not isinstance(item.get("id"), str) or type(item.get("collected")) is not bool:
                 raise ValueError("JavaScript live save has a malformed collectible entry.")
+            if item["id"] in source_ids:
+                raise ValueError("JavaScript live save contains duplicate collectible IDs.")
+            source_ids.add(item["id"])
             if item["collected"]:
                 source_collected.add(item["id"])
         target_ids = {item.id for item in game.world.collectibles}
-        unknown_collectibles = source_collected - target_ids
-        if unknown_collectibles:
+        if source_ids - target_ids:
             return None, (
-                "JavaScript save contains collectibles not authored for this Pygame stage; "
+                "JavaScript save contains collectible IDs not authored for this Pygame stage; "
                 "profile/progression imported only."
             )
         game.collected_ids = source_collected
@@ -218,9 +238,9 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         if not valid:
             raise ValueError("Converted JavaScript live state is not a valid Pygame resume: " + reason)
         note = (
-            f"Active stage {level} imported at its current player position with counters and "
+            f"Solo stage {level} imported at its current player position with counters and "
             "validated collectible IDs. The source puzzle must be pristine; active encounters, "
-            "co-op, environmental timers and progressed puzzle state are rejected."
+            "co-op, unknown player-count metadata, environmental timers and progressed puzzle state are rejected."
         )
         return snapshot, note
     except Exception:
