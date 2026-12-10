@@ -373,3 +373,39 @@ def test_both_player_touch_layouts_are_validated_and_persisted():
     valid, errors = validate_save(data)
     assert not valid
     assert any("touch_layout_player2" in error for error in errors)
+
+
+
+def test_campaign_badges_are_validated_and_round_trip_in_progress_saves():
+    save = default_save()
+    save["badges"] = [1, 7, 21]
+    assert validate_save(save) == (True, [])
+    assert migrate_save(save)["badges"] == [1, 7, 21]
+
+    duplicate = dict(save, badges=[1, 1])
+    assert validate_save(duplicate)[0] is False
+    out_of_range = dict(save, badges=[22])
+    assert validate_save(out_of_range)[0] is False
+
+
+def test_legacy_v8_progress_migrates_without_losing_existing_fields():
+    legacy = default_save()
+    legacy["version"] = 8
+    legacy["completed_levels"] = [1, 2]
+    legacy.pop("badges")
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["completed_levels"] == [1, 2]
+    assert migrated["badges"] == []
+
+
+def test_javascript_profile_badges_are_imported():
+    from orca_game.save_data import migrate_javascript_save
+
+    javascript = {
+        "version": 3,
+        "player": {"name": "Badge Diver", "characterType": "orca", "badges": [2, 5, 21]},
+        "progression": {"completedLevels": {}},
+    }
+    migrated = migrate_javascript_save(javascript)
+    assert migrated["badges"] == [2, 5, 21]
