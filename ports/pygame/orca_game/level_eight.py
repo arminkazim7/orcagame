@@ -109,7 +109,7 @@ class LevelEightPuzzle:
             target = dict(LEVEL_EIGHT_REQUIRED)[device.id]
             position = int(self.states[device.id])
             self.last_hint = (
-                f"{device.label} aligned."
+                f"{device.label}: position {position}."
                 if position == target
                 else f"{device.label}: position {position}. Align it to position {target}."
             )
