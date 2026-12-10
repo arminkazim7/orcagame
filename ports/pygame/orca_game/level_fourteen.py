@@ -50,7 +50,7 @@ WATER_BASINS = (
      "buoyancy": 105.0, "drag": 1.6, "valve": "east-current-valve", "object": "east-floe"},
 )
 BUOYANCY_STIFFNESS = 15.0
-WATER_DRAG = 2.8
+WATER_DRAG = 1.6
 ANGULAR_DRAG = 3.6
 MAX_FLOE_SPEED = 185.0
 MOORING_RADIUS = 12.0
@@ -341,8 +341,6 @@ class LevelFourteenPuzzle:
 
             motion["vx"] = max(-MAX_FLOE_SPEED, min(MAX_FLOE_SPEED, motion["vx"] + ax * dt))
             motion["vy"] += ay * dt
-            motion["vx"] *= math.exp(-WATER_DRAG * dt)
-            motion["vy"] *= math.exp(-WATER_DRAG * 1.4 * dt)
             motion["x"] += motion["vx"] * dt
             motion["y"] += motion["vy"] * dt
             motion["angular_velocity"] = max(-1.25, min(1.25, motion["angular_velocity"] + torque * dt))
