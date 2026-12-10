@@ -531,7 +531,6 @@ class LevelSixteenPuzzle:
             rx * (-self.core_mass * buoyancy_acceleration) / inertia * dt
         )
 
-        local_fluid_velocity = self.water_surface_velocity_at(buoyancy_centre[0])
         damping = math.exp(-self.water_drag * submerged_fraction * dt)
         self.core_vx *= damping
         self.core_vy *= damping
