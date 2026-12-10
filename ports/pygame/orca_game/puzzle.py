@@ -381,7 +381,17 @@ class LevelTwoPuzzle:
             if not self.states["crosscurrent-anemone"]:
                 self.last_hint = "Wake the crosscurrent anemone before pushing the pearl shell."
                 return self.last_hint
-            self.last_hint = "Swim into the pearl shell to push it onto the reef pressure plate."
+            position = min(self.shell_position + 1, len(self.shell_stops) - 1)
+            self.shell_positions["garden-shell-weight"]["x"], self.shell_positions["garden-shell-weight"]["y"] = self.shell_stops[position]
+            self.states["garden-shell-weight"] = position
+            self.states["shell-plate"] = inside_plate(
+                self.shell_positions["garden-shell-weight"], PEARL_SHELL_PLATE,
+            )
+            self.last_hint = (
+                "Pearl shell seated on its pressure plate."
+                if self.states["shell-plate"]
+                else f"Pearl shell nudged to stop {position}. Continue guiding it to the plate."
+            )
             return self.last_hint
         if device.id in LEVEL_TWO_SEQUENCE:
             expected = LEVEL_TWO_SEQUENCE[self.sequence_index] if self.sequence_index < len(LEVEL_TWO_SEQUENCE) else None
@@ -461,6 +471,9 @@ class LevelThreePuzzle:
         self.revealed: set[str] = set()
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+        self.boss_window_ms = 0.0
+        self.boss_weakness_window_ms = 2200.0
+        self.boss_weakness_label = "Coral Warden core"
 
     @property
     def completed(self) -> bool:

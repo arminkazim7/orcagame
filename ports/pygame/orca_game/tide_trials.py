@@ -225,7 +225,7 @@ def generate_tide_trial(tier: str = "easy", trial_date: str | None = None, seed:
         raise ValueError("Tide Trials seed must be an unsigned 32-bit integer")
     rng = _random(_hash_seed(f"{daily_seed}:{tier}"))
     selected_realm = REALMS[int(next(rng) * len(REALMS))]
-    realm = {key: selected_realm[key] for key in ("id", "name", "accent")}
+    realm = {key: selected_realm[key] for key in ("id", "name", "accent", "level")}
     variant = int(next(rng) * 4)
     puzzle = _build_puzzle(tier, realm, variant)
     layout = _create_layout()
@@ -265,7 +265,7 @@ def validate_tide_trial(trial: dict) -> tuple[bool, str]:
     expected_rng = _random(_hash_seed(f"{trial['seed']}:{trial['tier']}"))
     expected_realm = REALMS[int(next(expected_rng) * len(REALMS))]
     expected_variant = int(next(expected_rng) * 4)
-    expected_realm = {key: expected_realm[key] for key in ("id", "name", "accent")}
+    expected_realm = {key: expected_realm[key] for key in ("id", "name", "accent", "level")}
     if trial["realm"] != expected_realm or trial["variant"] != expected_variant:
         return False, "Realm or variant does not match the deterministic seed stream."
     expected_code = f"TT1-{_base36(trial['seed'])}-{_CODES[trial['tier']]}"

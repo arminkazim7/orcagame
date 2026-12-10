@@ -7,6 +7,7 @@ from orca_game.game import Game
 
 from orca_game.tide_trials import (
     TIERS,
+    SOLUTION_BOUNDS,
     generate_daily_tide_trials,
     generate_tide_trial,
     generate_tide_trial_from_share_code,
@@ -127,7 +128,8 @@ def test_generated_trials_are_solver_valid_and_runtime_executable_for_many_seeds
         assert trial["solution"]["verified"] is True
         assert trial["solution"]["replayed"] is True
         assert trial["solution"]["length"] == len(actions)
-        assert len(actions) in ((2, 5) if tier == "easy" else (3, 7) if tier == "medium" else (3, 9))
+        minimum, maximum = SOLUTION_BOUNDS[tier]
+        assert minimum <= len(actions) <= maximum
 
 
 def test_solver_validation_rejects_duplicate_ids_nonfinite_coordinates_and_unknown_realms():

@@ -18,7 +18,8 @@ def spawn_coral_warden():
 def test_all_seven_original_campaign_boss_sheets_are_packaged():
     root_dir = Path(__file__).parents[1] / "assets" / "bosses"
     assert set(BOSS_IDS) == set(BOSS_DEFINITIONS)
-    assert len(BOSS_SPRITE_IDS) == 16
+    # Seven campaign guardians, seven Echo guardians and the Convergence finale.
+    assert len(BOSS_SPRITE_IDS) == len(BOSS_DEFINITIONS) + 7 + 1
 
     for boss_id in BOSS_SPRITE_IDS:
         path = root_dir / boss_id / "sheet.svg"

@@ -39,6 +39,7 @@ def test_life_and_checkpoint_pickups_update_game_state():
 def test_hazard_uses_bubble_protection_before_consuming_a_life():
     game = Game()
     game.player.x, game.player.y = 690, 430
+    game.player.invulnerability_seconds = 0
     game.player.protection_hits = 1
     game.player.active_power_up = "bubble-shell"
 
@@ -59,6 +60,7 @@ def test_last_life_recovery_restores_three_lives_at_checkpoint():
     game.player.active_power_up = "sea-berry"
     game.player.size_scale = 1.4
     game.player.protection_hits = 0
+    game.player.invulnerability_seconds = 0
 
     game._take_damage("test hazard")
 

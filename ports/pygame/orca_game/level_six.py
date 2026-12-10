@@ -10,7 +10,7 @@ from .puzzle import PuzzleDevice
 
 
 CORE_SPEC = ObjectSpec(
-    "colossus-magnetic-core", 58, 48, (1770, 2385, 325, 405),
+    "colossus-magnetic-core", 58, 48, (1800, 2350, 325, 405),
     ((2200, 350), (1800, 350), (2350, 350)), snap_radius=36,
 )
 CORE_ATTRACTOR = MagneticFieldSpec(

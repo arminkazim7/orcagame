@@ -696,6 +696,11 @@ def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
     defn = BONUS_BOSS_DEFS.get(boss_id) or (CONVERGENCE_BOSS_DEF if boss_id == "primordial-convergence" else None)
     if defn is None:
         raise ValueError(f"No bonus boss defined for ID {boss_id}.")
+    # Keep the rule registry authoritative if generated level data omits the
+    # rule field (the final arena intentionally stores only its boss identity).
+    rule_id = defn.get("bonusRule") or BONUS_RULE_FOR.get(boss_id)
+    if rule_id:
+        defn = {**defn, "bonusRule": rule_id}
     if difficulty not in ("easy", "hard"):
         raise ValueError(f'Unknown difficulty "{difficulty}". Use "easy" or "hard".')
     max_health = defn["easyHealth"] * (2 if difficulty == "hard" else 1)
@@ -704,7 +709,7 @@ def create_boss(boss_id: str, arena: dict, difficulty: str = "easy") -> Boss:
         x=arena["x"] + arena["w"] / 2 - defn["w"] / 2, y=arena["y"] - defn["h"],
         w=defn["w"], h=defn["h"], health=max_health, max_health=max_health,
         attack_timer=defn["attackInterval"] * 0.6,
-        bonus=create_bonus_state(defn["bonusRule"], arena) if defn.get("bonusRule") else None,
+        bonus=create_bonus_state(rule_id, arena) if rule_id else None,
     )
 
 

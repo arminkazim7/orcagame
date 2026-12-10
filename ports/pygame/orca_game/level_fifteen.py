@@ -160,7 +160,13 @@ class LevelFifteenPuzzle:
         elif self.completed and station_distance <= self.boss_station_radius:
             if self.boss_station_cooldown > 0:
                 self.last_hint = "AURORA CORE STATION RECHARGING — hold in the recovery state."
-            elif self.boss_station_safe_seconds_by_player[player_index] < self.boss_station_min_safe_seconds:
+            elif (
+                self.boss_station_safe_seconds_by_player[player_index] < self.boss_station_min_safe_seconds
+                and (
+                    self.frost_exposure_by_player[player_index] > 0.0
+                    or self.frost_recovery_by_player[player_index] > 0.0
+                )
+            ):
                 self.last_hint = "AURORA CORE STATION UNSTABLE — recover from frost exposure before exposing the heart."
             else:
                 self.boss_window_seconds = self.boss_weakness_window_seconds
@@ -227,7 +233,7 @@ class LevelFifteenPuzzle:
             if inside:
                 self.frost_exposure_by_player[player_index] = min(
                     self.frost_max_exposure_seconds,
-                    self.frost_exposure_by_player[player_index] + dt,
+                    round(self.frost_exposure_by_player[player_index] + dt, 10),
                 )
                 self.frost_recovery_by_player[player_index] = self.frost_recovery_seconds
                 if (self.frost_exposure_by_player[player_index] >= self.frost_max_exposure_seconds
@@ -241,7 +247,7 @@ class LevelFifteenPuzzle:
                 )
                 recovery_rate = self.frost_max_exposure_seconds / self.frost_recovery_seconds
                 self.frost_exposure_by_player[player_index] = max(
-                    0.0, self.frost_exposure_by_player[player_index] - recovery_rate * dt
+                    0.0, round(self.frost_exposure_by_player[player_index] - recovery_rate * dt, 10)
                 )
                 recovering = (
                     self.frost_exposure_by_player[player_index] > 0.0
