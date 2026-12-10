@@ -277,6 +277,31 @@ class Renderer:
     def _draw_currents(self, screen: pygame.Surface, game: Game) -> None:
         """Show active water-current corridors without obscuring the level art."""
         puzzle = game.puzzle
+        for field in getattr(puzzle, "pressure_field_render_data", ()):
+            sx, sy = game.camera.world_to_screen(float(field["x"]), float(field["y"]))
+            rect = pygame.Rect(round(sx), round(sy), round(float(field["width"])), round(float(field["height"])))
+            if rect.right < 0 or rect.left > self.width or rect.bottom < 0 or rect.top > self.height:
+                continue
+            active = bool(field["active"])
+            tint = (255, 190, 112) if active else (128, 154, 169)
+            layer = pygame.Surface((max(1, rect.width), max(1, rect.height)), pygame.SRCALPHA)
+            layer.fill((*tint, 22 if active else 7))
+            screen.blit(layer, rect.topleft)
+            pygame.draw.rect(screen, tint, rect, width=2 if active else 1, border_radius=8)
+            vx, vy = float(field["vx"]), float(field["vy"])
+            magnitude = math.hypot(vx, vy) or 1.0
+            ux, uy = vx / magnitude, vy / magnitude
+            for index in range(5):
+                centre_x = rect.left + 35 + index * max(1, (rect.width - 70) // 4)
+                centre_y = rect.centery
+                tip = (round(centre_x + ux * 18), round(centre_y + uy * 18))
+                pygame.draw.line(screen, tint, (centre_x, centre_y), tip, 2)
+                pygame.draw.line(screen, tint, tip,
+                                 (round(tip[0] - ux * 7 - uy * 4), round(tip[1] - uy * 7 + ux * 4)), 2)
+                pygame.draw.line(screen, tint, tip,
+                                 (round(tip[0] - ux * 7 + uy * 4), round(tip[1] - uy * 7 - ux * 4)), 2)
+            label = self.small_font.render("PRESSURE FLOW" if active else "PRESSURE SEALED", True, tint)
+            screen.blit(label, (rect.left + 8, rect.top + 6))
         regions = []
         if game.is_bonus:
             for current in puzzle.definition.get("currents", ()):
