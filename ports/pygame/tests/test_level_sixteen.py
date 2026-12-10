@@ -366,3 +366,14 @@ def test_game_routes_level_sixteen_physics_to_both_coop_divers():
 
     assert called["player"] is game.player
     assert called["partner"] is game.partner
+
+
+def test_north_basin_water_parameters_match_source_volume_definition():
+    puzzle = LevelSixteenPuzzle()
+    assert puzzle.water_volume == (920.0, 280.0, 520.0, 180.0)
+    assert puzzle.water_surface_y == 395.0
+    assert (puzzle.water_transition_speed, puzzle.water_buoyancy, puzzle.water_drag) == (75.0, 48.0, 2.2)
+    puzzle.states["north-station-valve"] = True
+    advance(puzzle, 0.6)
+    assert puzzle.water_surface_y == 350.0
+    assert puzzle.water_draw_volumes[0]["target_y"] == 350.0
