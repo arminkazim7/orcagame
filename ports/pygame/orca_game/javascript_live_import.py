@@ -100,21 +100,26 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     level = world.get("level")
     bonus_index = world.get("bonusIndex")
     final_stage = world.get("finalStage") is True
+    source_progression = data.get("progression") if isinstance(data.get("progression"), dict) else {}
     all_badges = set(progress.get("badges", [])) == set(range(1, 22))
     all_echoes = set(progress.get("echo_cleared", [])) == set(range(1, 8))
     if final_stage:
-        if bonus_index is not None or level != 21 or not all_badges or not all_echoes:
+        if (bonus_index is not None or level != 21 or not all_badges or not all_echoes
+                or source_progression.get("bonusCampaignUnlocked") is not True):
             raise ValueError("The JavaScript finale snapshot is inconsistent with its imported unlock progress.")
         game = Game(bonus_stage=8, difficulty=data.get("difficulty", "easy"))
     elif bonus_index is not None:
         if type(bonus_index) is not int or bonus_index not in range(1, 8) or level != bonus_index * 3:
             raise ValueError("The JavaScript Echo snapshot has an invalid stage identifier.")
-        if not all_badges:
-            raise ValueError("The JavaScript Echo snapshot has no imported 21-badge unlock evidence.")
+        if not all_badges or source_progression.get("bonusCampaignUnlocked") is not True:
+            raise ValueError("The JavaScript Echo snapshot has no imported bonus-campaign unlock evidence.")
         game = Game(bonus_stage=bonus_index, difficulty=data.get("difficulty", "easy"))
     else:
         if type(level) is not int or level not in range(1, 22):
             raise ValueError("The JavaScript active snapshot has an unsupported campaign level.")
+        unlocked_levels = source_progression.get("unlockedLevels")
+        if not isinstance(unlocked_levels, list) or level not in unlocked_levels:
+            return None, "JavaScript campaign stage is not present in the unlocked-level list; profile/progression imported only."
         game = Game(level_number=level, difficulty=data.get("difficulty", "easy"))
 
     try:
