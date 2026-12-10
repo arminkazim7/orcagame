@@ -2,6 +2,7 @@ import copy
 import json
 
 from orca_game.bosses import BossProjectile
+from orca_game.bonus_runtime import BonusProjectile, EchoEncounter
 from orca_game.enemies import EnemyProjectile
 from orca_game.game import Game
 from orca_game.resume_data import (
@@ -318,3 +319,96 @@ def test_level_seven_resume_payload_is_detached_from_live_nested_mutations():
     source.puzzle.recordings[0]["echoes"][0]["x1"] += 100
     assert state["recordings"][0]["echoes"][0]["x1"] == original_echo_x
 
+
+
+
+def test_echo_guardian_ai_and_inflight_projectiles_resume_mid_encounter():
+    source = Game(bonus_stage=1)
+    encounter = EchoEncounter(1, source.boss_arena, source.difficulty)
+    source.bonus_encounter = encounter
+    source.boss_started = True
+    boss = encounter.boss
+    boss.x += 47.5
+    boss.health = boss.max_health - 18
+    boss.phase = 2
+    boss.bonus["mode"] = "recall"
+    boss.bonus["t"] = 8.4
+    boss.bonus["history"] = [{"x": 410, "y": 260}, {"x": 430, "y": 270}]
+    boss.bonus["markers"] = [
+        {"x": 410, "y": 260, "born": 8.0, "fireAt": 8.8, "done": False}
+    ]
+    encounter.projectiles.append(
+        BonusProjectile(720.0, 250.0, -135.0, 42.0, 1, 18.0, (255, 112, 67), 7.0, 2.4)
+    )
+    encounter.rng.random()
+
+    snapshot = snapshot_game(source)
+    assert validate_resume(snapshot) == (True, "")
+    assert "echo_encounter" in snapshot
+
+    restored = Game(bonus_stage=1)
+    restore_game(restored, snapshot)
+    assert restored.boss_started is True
+    assert restored.bonus_encounter is not None
+    assert restored.bonus_encounter.boss.x == boss.x
+    assert restored.bonus_encounter.boss.health == boss.health
+    assert restored.bonus_encounter.boss.phase == 2
+    assert restored.bonus_encounter.boss.bonus == boss.bonus
+    assert restored.bonus_encounter.projectiles[0].ttl == 2.4
+    assert restored.bonus_encounter.projectiles[0].colour == (255, 112, 67)
+
+    # The next AI update consumes the same private RNG stream and advances identically.
+    source.bonus_encounter.update(0.1, source.player, [], source.world.width, source.world.height)
+    restored.bonus_encounter.update(0.1, restored.player, [], restored.world.width, restored.world.height)
+    assert restored.bonus_encounter.boss.bonus == source.bonus_encounter.boss.bonus
+    assert restored.bonus_encounter.boss.x == source.bonus_encounter.boss.x
+    assert restored.bonus_encounter.projectiles[0].x == source.bonus_encounter.projectiles[0].x
+
+
+def test_echo_guardian_resume_rejects_wrong_stage_invalid_ai_and_projectiles():
+    source = Game(bonus_stage=1)
+    source.bonus_encounter = EchoEncounter(1, source.boss_arena, source.difficulty)
+    source.boss_started = True
+    base = snapshot_game(source)
+    assert validate_resume(base) == (True, "")
+
+    wrong_stage = copy.deepcopy(base)
+    wrong_stage["echo_encounter"]["stage"] = 2
+    assert validate_resume(wrong_stage)[0] is False
+
+    invalid_ai = copy.deepcopy(base)
+    invalid_ai["echo_encounter"]["boss"]["bonus"]["mode"] = "unknown-mode"
+    assert validate_resume(invalid_ai)[0] is False
+
+    invalid_projectile = copy.deepcopy(base)
+    invalid_projectile["echo_encounter"]["projectiles"] = [{
+        "x": float("nan"), "y": 0.0, "vx": 0.0, "vy": 0.0, "damage": 1,
+        "gravity": 0.0, "colour": [255, 0, 0], "radius": 6.0, "ttl": 1.0, "alive": True,
+    }]
+    assert validate_resume(invalid_projectile)[0] is False
+
+
+def test_convergence_guardian_resume_uses_its_own_rule_state():
+    source = Game(bonus_stage=8)
+    source.bonus_encounter = EchoEncounter(8, source.boss_arena, source.difficulty)
+    source.boss_started = True
+    source.bonus_encounter.boss.bonus["mode"] = "cycle"
+    source.bonus_encounter.boss.bonus["t"] = 12.5
+    snapshot = snapshot_game(source)
+    assert validate_resume(snapshot) == (True, "")
+
+    restored = Game(bonus_stage=8)
+    restore_game(restored, snapshot)
+    assert restored.bonus_encounter is not None
+    assert restored.bonus_encounter.boss.id == "primordial-convergence"
+    assert restored.bonus_encounter.boss.bonus == source.bonus_encounter.boss.bonus
+
+
+
+def test_all_echo_guardian_rules_accept_fresh_encounter_snapshots():
+    for stage in range(1, 9):
+        source = Game(bonus_stage=stage)
+        source.bonus_encounter = EchoEncounter(stage, source.boss_arena, source.difficulty)
+        source.boss_started = True
+        snapshot = snapshot_game(source)
+        assert validate_resume(snapshot) == (True, ""), f"Echo stage {stage}"

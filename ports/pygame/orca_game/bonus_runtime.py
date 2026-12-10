@@ -6,11 +6,13 @@ truth while translating its plain-data world and projectile APIs to Pygame.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import copy
 import math
+import random
 from typing import Any
 
 from .bonus import create_bonus_level, create_final_level
-from .bonus.bosses import BossApi, bonus_hud, create_boss, update_boss
+from .bonus.bosses import BossApi, bonus_hud, create_boss, update_boss, validate_bonus_state
 
 from .models import Platform, Player, Projectile
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
@@ -352,8 +354,11 @@ class EchoEncounter:
         self.stage = stage
         self.arena = {"x": x, "y": y, "w": w, "h": h}
         raw = create_final_level() if stage == 8 else create_bonus_level(stage)
+        self.difficulty = difficulty
         self.boss = create_boss(str(raw["boss"]["id"]), self.arena, difficulty)
         self.projectiles: list[BonusProjectile] = []
+        # Each encounter owns its random stream so a resume can continue the same AI sequence.
+        self.rng = random.Random()
 
     @property
     def defeated(self) -> bool:
@@ -392,7 +397,8 @@ class EchoEncounter:
         api = BossApi(
             fire_projectile=fire,
             player_bounds={"x": target.x, "y": target.y, "w": target.width, "h": target.height},
-            arena=self.arena, player_projectiles=player_shots, window_open=window_open,
+            arena=self.arena, rng=self.rng.random,
+            player_projectiles=player_shots, window_open=window_open,
         )
         update_boss(self.boss, dt, api)
         shot_index = 0
@@ -427,5 +433,144 @@ class EchoEncounter:
         self.projectiles = [p for p in self.projectiles if p.alive]
         return hits
 
+    def resume_state(self) -> dict[str, Any]:
+        """Return JSON-safe guardian AI and in-flight projectile state."""
+        boss = self.boss
+        return {
+            "stage": self.stage,
+            "boss": {
+                "id": boss.id, "x": boss.x, "y": boss.y, "w": boss.w, "h": boss.h,
+                "health": boss.health, "max_health": boss.max_health, "world": boss.world,
+                "vx": boss.vx, "vy": boss.vy, "dir": boss.dir,
+                "attack_timer": boss.attack_timer, "dash_state": copy.deepcopy(boss.dash_state),
+                "phase": boss.phase, "defeated": boss.defeated,
+                "defeat_timer": boss.defeat_timer, "hit_flash": boss.hit_flash,
+                "bonus": copy.deepcopy(boss.bonus),
+            },
+            "projectiles": [
+                {"x": item.x, "y": item.y, "vx": item.vx, "vy": item.vy,
+                 "damage": item.damage, "gravity": item.gravity, "colour": list(item.colour),
+                 "radius": item.radius, "ttl": item.ttl, "alive": item.alive}
+                for item in self.projectiles
+            ],
+            "rng_state": _state_as_lists(self.rng.getstate()),
+        }
+
+    def validate_resume_state(self, state: Any) -> bool:
+        """Validate an Echo snapshot against this exact stage, guardian and difficulty."""
+        if not isinstance(state, dict) or set(state) != {"stage", "boss", "projectiles", "rng_state"}:
+            return False
+        if type(state["stage"]) is not int or state["stage"] != self.stage:
+            return False
+        saved = state["boss"]
+        fields = {
+            "id", "x", "y", "w", "h", "health", "max_health", "world", "vx", "vy",
+            "dir", "attack_timer", "dash_state", "phase", "defeated", "defeat_timer",
+            "hit_flash", "bonus",
+        }
+        if not isinstance(saved, dict) or set(saved) != fields or saved.get("id") != self.boss.id:
+            return False
+        numeric = ("x", "y", "w", "h", "health", "max_health", "vx", "vy",
+                   "attack_timer", "defeat_timer", "hit_flash")
+        if any(type(saved.get(key)) not in (int, float) or not math.isfinite(saved[key]) for key in numeric):
+            return False
+        if (saved["w"] != self.boss.w or saved["h"] != self.boss.h
+                or saved["max_health"] != self.boss.max_health
+                or saved["world"] != self.boss.world
+                or not 0 <= saved["health"] <= saved["max_health"]
+                or saved["defeat_timer"] < 0 or saved["hit_flash"] < 0
+                or type(saved["world"]) is not int
+                or type(saved["dir"]) is not int or saved["dir"] not in (-1, 1)
+                or type(saved["phase"]) is not int or saved["phase"] not in (1, 2)
+                or type(saved["defeated"]) is not bool):
+            return False
+        dash = saved["dash_state"]
+        if dash is not None and (
+            not isinstance(dash, dict) or set(dash) != {"phase", "timer"}
+            or dash.get("phase") not in ("telegraph", "dashing")
+            or type(dash.get("timer")) not in (int, float)
+            or not math.isfinite(dash["timer"]) or dash["timer"] < 0
+        ):
+            return False
+        if not isinstance(saved["bonus"], dict) or not validate_bonus_state(self.boss, saved["bonus"]):
+            return False
+        projectiles = state["projectiles"]
+        if not isinstance(projectiles, list) or len(projectiles) > 256:
+            return False
+        projectile_fields = {"x", "y", "vx", "vy", "damage", "gravity", "colour", "radius", "ttl", "alive"}
+        for item in projectiles:
+            if not isinstance(item, dict) or set(item) != projectile_fields:
+                return False
+            if any(type(item.get(key)) not in (int, float) or not math.isfinite(item[key])
+                   for key in ("x", "y", "vx", "vy", "gravity", "radius", "ttl")):
+                return False
+            if (item["radius"] <= 0 or item["ttl"] < 0
+                    or type(item["damage"]) is not int or not 0 <= item["damage"] <= 99
+                    or type(item["alive"]) is not bool
+                    or not isinstance(item["colour"], list) or len(item["colour"]) != 3
+                    or any(type(channel) is not int or not 0 <= channel <= 255 for channel in item["colour"])):
+                return False
+        rng_state = state["rng_state"]
+        if (not isinstance(rng_state, list) or len(rng_state) != 3
+                or type(rng_state[0]) is not int or rng_state[0] != 3
+                or not isinstance(rng_state[1], list) or len(rng_state[1]) != 625
+                or any(type(value) is not int or not 0 <= value <= 0xFFFFFFFF
+                       for value in rng_state[1])
+                or (rng_state[2] is not None and
+                    (type(rng_state[2]) not in (int, float) or not math.isfinite(rng_state[2])))):
+            return False
+        try:
+            probe = random.Random()
+            probe.setstate(_state_as_tuples(rng_state))
+        except (TypeError, ValueError, OverflowError):
+            return False
+        return True
+
+    def restore_resume_state(self, state: dict[str, Any]) -> None:
+        """Restore validated boss state without replaying encounter start effects."""
+        if not self.validate_resume_state(state):
+            raise ValueError("Invalid Echo guardian resume state.")
+        saved = state["boss"]
+        for key in ("x", "y", "w", "h", "health", "max_health", "world", "vx", "vy",
+                    "dir", "attack_timer", "phase", "defeated", "defeat_timer", "hit_flash"):
+            setattr(self.boss, key, saved[key])
+        self.boss.dash_state = copy.deepcopy(saved["dash_state"])
+        self.boss.bonus = copy.deepcopy(saved["bonus"])
+        self.projectiles = [
+            BonusProjectile(
+                item["x"], item["y"], item["vx"], item["vy"], item["damage"],
+                item["gravity"], tuple(item["colour"]), item["radius"], item["ttl"], item["alive"],
+            )
+            for item in state["projectiles"]
+        ]
+        self.rng.setstate(_state_as_tuples(state["rng_state"]))
+
+    @classmethod
+    def validate_stage_snapshot(cls, stage: int, difficulty: str, state: Any) -> bool:
+        """Validate without mutating a live game, using the authored Echo arena."""
+        try:
+            world = create_echo_world(stage)
+            floor = next(platform for platform in reversed(world.platforms) if not platform.one_way)
+            arena = (floor.x, floor.y, floor.width, 210.0)
+            return cls(stage, arena, difficulty).validate_resume_state(state)
+        except (StopIteration, TypeError, ValueError, KeyError, IndexError):
+            return False
+
     def hud(self):
         return bonus_hud(self.boss)
+
+
+def _state_as_lists(value):
+    if isinstance(value, tuple):
+        return [_state_as_lists(item) for item in value]
+    if isinstance(value, list):
+        return [_state_as_lists(item) for item in value]
+    return value
+
+
+def _state_as_tuples(value):
+    if isinstance(value, list):
+        return tuple(_state_as_tuples(item) for item in value)
+    if isinstance(value, tuple):
+        return tuple(_state_as_tuples(item) for item in value)
+    return value
