@@ -212,7 +212,14 @@ def validate_resume(data: Any) -> tuple[bool, str]:
 
 
 def _compatible(current: Any, saved: Any, depth: int = 0) -> bool:
-    if depth > 12 or type(current) is not type(saved):
+    if depth > 12:
+        return False
+    # JSON round-trips preserve numbers but not necessarily whether an
+    # authored coordinate was written as an int or a float. Accept either
+    # finite numeric representation for numeric state fields.
+    if type(current) in (int, float) and type(saved) in (int, float):
+        return math.isfinite(saved) if type(saved) is float else True
+    if type(current) is not type(saved):
         return False
     if isinstance(current, dict):
         return current.keys() == saved.keys() and all(_compatible(current[k], saved[k], depth + 1) for k in current)
