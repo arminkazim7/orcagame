@@ -47,7 +47,7 @@ def test_level_eighteen_pressure_coil_water_gate_does_not_block_guardian_entry()
     assert game.puzzle.completed
     assert game.puzzle.progress == (0, 0)
     assert game.puzzle.states["pressure-coil"] is False
-    assert [device.id for device in game.puzzle.devices] == ["pressure-coil"]
+    assert [device.id for device in game.puzzle.devices] == ["pressure-coil", "light-coil"]
     assert game.boss_arena == (3080, 480, 1720, 210.0)
     assert game.bosses.boss is None
 
