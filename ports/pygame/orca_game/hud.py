@@ -37,7 +37,7 @@ def build_hud_chips(game: object) -> tuple[tuple[str, str, str], ...]:
         chips.append(("◆", f"{solved}/{total}", "Objectives"))
 
     if not getattr(game, "is_bonus", False) and not getattr(game, "is_tide_trial", False):
-        chips.append(("🏅", f"{len(getattr(game, 'badges', ()))}/21", "Badges"))
+        chips.append(("✪", f"{len(getattr(game, 'badges', ()))}/21", "Badges"))
 
     if game.world.number == 13 and hasattr(game.puzzle, "air"):
         chips.append(("◉", f"{round(game.puzzle.air)}%", "Air"))
