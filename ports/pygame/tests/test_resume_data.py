@@ -402,3 +402,13 @@ def test_convergence_guardian_resume_uses_its_own_rule_state():
     assert restored.bonus_encounter is not None
     assert restored.bonus_encounter.boss.id == "primordial-convergence"
     assert restored.bonus_encounter.boss.bonus == source.bonus_encounter.boss.bonus
+
+
+
+def test_all_echo_guardian_rules_accept_fresh_encounter_snapshots():
+    for stage in range(1, 9):
+        source = Game(bonus_stage=stage)
+        source.bonus_encounter = EchoEncounter(stage, source.boss_arena, source.difficulty)
+        source.boss_started = True
+        snapshot = snapshot_game(source)
+        assert validate_resume(snapshot) == (True, ""), f"Echo stage {stage}"
