@@ -376,11 +376,9 @@ class LevelElevenPuzzle:
             if member.type == "school":
                 x, y = self.school_x, self.school_y
                 bounds, recovery = self.school_bounds, self.school_recovery
-                self_recovery = member.type == "school"
             elif member.type == "companion":
                 x, y = self.companion_x, self.companion_y
                 bounds, recovery = self.companion_bounds, self.companion_recovery
-                self_recovery = False
             else:
                 # The authored Level 11 group has no pushable-object member.
                 continue
