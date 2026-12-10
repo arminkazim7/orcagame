@@ -14,6 +14,7 @@ from .tide_trials import TIERS, generate_tide_trial
 from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
 from .world_map import draw_world_map, hit_test_world_map, unlocked_campaign_levels
 from .journal import SPECIES_CATALOG, REALM_REWARDS, realm_progress, sanitize_species_ids
+from .level_introductions import LEVEL_INTRODUCTIONS
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -54,6 +55,7 @@ class Presentation:
         self.world_index = 0
         self.stage_index = 0
         self.selected_level = 1
+        self.pending_intro_level: int | None = None
         self.echo_mode = False
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
@@ -259,6 +261,14 @@ class Presentation:
         self._last_deaths = game.deaths
         return game
 
+    def request_campaign_level(self, level: int) -> None:
+        """Show the source-authored briefing before constructing a campaign stage."""
+        if not 1 <= level <= len(LEVEL_INTRODUCTIONS):
+            raise ValueError(f"Campaign level must be between 1 and {len(LEVEL_INTRODUCTIONS)}")
+        self.pending_intro_level = level
+        self.selected_level = level
+        self.mode = "briefing"
+
     def _start_selected_stage(self) -> Game | None:
         if self.echo_mode:
             if not self.bonus_unlocked:
@@ -275,7 +285,8 @@ class Presentation:
             return self.begin(bonus=self.stage_index + 1)
         _, first, last = WORLDS[self.world_index]
         level = max(first, min(last, first + self.stage_index))
-        return self.begin(level=level)
+        self.request_campaign_level(level)
+        return None
 
     def handle_event(self, event: pygame.event.Event, game: Game | None = None) -> Game | None:
         """Handle menu navigation and gameplay touch/mouse virtual buttons."""
@@ -380,6 +391,14 @@ class Presentation:
                     realm = REALM_REWARDS[self.journal_realm_index][0]
                     count = sum(entry[2] == realm for entry in SPECIES_CATALOG)
                     self.journal_scroll = min(max(0, count - 4), self.journal_scroll + 1)
+            elif self.mode == "briefing":
+                if key in (pygame.K_RETURN, pygame.K_SPACE):
+                    level = self.pending_intro_level
+                    self.pending_intro_level = None
+                    return self.begin(level=level) if level is not None else None
+                if key == pygame.K_ESCAPE:
+                    self.pending_intro_level = None
+                    self.mode = "atlas"
             elif self.mode == "atlas":
                 unlocked = unlocked_campaign_levels(self.completed_levels)
                 if key in (pygame.K_LEFT, pygame.K_a):
@@ -387,7 +406,7 @@ class Presentation:
                 elif key in (pygame.K_RIGHT, pygame.K_d):
                     self.selected_level = unlocked[(unlocked.index(self.selected_level) + 1) % len(unlocked)] if self.selected_level in unlocked else unlocked[0]
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
-                    return self.begin(level=self.selected_level)
+                    self.request_campaign_level(self.selected_level)
                 elif key == pygame.K_ESCAPE:
                     self.mode = "title"
                 elif key == pygame.K_j:
@@ -535,7 +554,8 @@ class Presentation:
                     if game is not None and getattr(game, "is_tide_trial", False):
                         self.mode = "tides"
                     elif game is not None and not game.is_bonus and game.world.number < 21:
-                        return self.begin(level=game.world.number + 1)
+                        self.request_campaign_level(game.world.number + 1)
+                    return None
                     elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                         self.echo_mode = True
                         self.stage_index = game.bonus_stage
@@ -627,7 +647,8 @@ class Presentation:
             selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
             if selected is not None:
                 self.selected_level = selected
-                return self.begin(level=selected)
+                self.request_campaign_level(selected)
+                return None
             if y > (WINDOW_WIDTH, WINDOW_HEIGHT)[1] - 58:
                 if x < (WINDOW_WIDTH, WINDOW_HEIGHT)[0] // 2:
                     self.journal_realm_index = 0
@@ -710,6 +731,9 @@ class Presentation:
         """Describe the current screen and selection for spoken UI feedback."""
         if self.mode == "title":
             return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map or J for the Expedition Journal. Use left and right arrows to select an unlocked level, then Enter to dive."
+        if self.mode == "briefing" and self.pending_intro_level is not None:
+            title, world, story = LEVEL_INTRODUCTIONS[self.pending_intro_level - 1]
+            return f"Level {self.pending_intro_level}. {title}. {world}. {story} Press Enter to begin or Escape to return to the atlas."
         if self.mode == "atlas":
             return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Press J for Expedition Journal. Click an unlocked marker or use left and right arrows, then Enter to dive."
         if self.mode == "journal":
@@ -777,6 +801,8 @@ class Presentation:
 
         if self.mode == "title":
             self._draw_title(screen, title_font, font, small, primary, accent, muted)
+        elif self.mode == "briefing":
+            self._draw_level_briefing(screen, width, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
             draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"])
         elif self.mode == "journal":
@@ -947,6 +973,40 @@ class Presentation:
             self.mode = "options"
         elif action == "tides":
             self.mode = "tides"
+
+    def _draw_level_briefing(self, screen, width, title_font, font, small, primary, accent, muted) -> None:
+        level = self.pending_intro_level
+        if level is None:
+            centred = title_font.render("LEVEL BRIEFING UNAVAILABLE", True, accent)
+            screen.blit(centred, (width // 2 - centred.get_width() // 2, 110))
+            return
+        title, world, story = LEVEL_INTRODUCTIONS[level - 1]
+        def centred(value: str, y: int, chosen_font=font, colour=primary) -> None:
+            image = chosen_font.render(value, True, colour)
+            screen.blit(image, (width // 2 - image.get_width() // 2, y))
+        centred(f"LEVEL {level}  ·  {world.upper()}", 68, small, accent)
+        centred(title, 112, title_font, primary)
+        max_width = round(width * 0.76)
+        words = story.split()
+        lines: list[str] = []
+        line = ""
+        for word in words:
+            candidate = f"{line} {word}".strip()
+            if line and font.size(candidate)[0] > max_width:
+                lines.append(line)
+                line = word
+            else:
+                line = candidate
+        if line:
+            lines.append(line)
+        line_height = font.get_linesize() + 8
+        block_height = len(lines) * line_height
+        y = max(205, (330 - block_height) // 2 + 170)
+        for value in lines:
+            centred(value, y, font, muted)
+            y += line_height
+        centred("ENTER  ·  BEGIN LEVEL", 430, small, accent)
+        centred("ESC  ·  BACK TO EXPEDITION ATLAS", 468, small, muted)
 
     def _draw_title(self, screen, title_font, font, small, primary, accent, muted) -> None:
         width = screen.get_width()
