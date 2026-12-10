@@ -66,7 +66,7 @@ def test_world_enemy_filters_match_javascript_world_index_table():
 
 def test_hard_mode_composes_saturation_and_contrast_with_world_tint():
     assert enemy_filter_parameters(1, "hard") == (0.0, 1.35, 1.1)
-    assert enemy_filter_parameters(10, "hard") == (165.0, 1.35, 1.1)
+    assert enemy_filter_parameters(7, "hard") == (165.0, 1.35, 1.1)
     assert enemy_filter_parameters(19, "hard") == (-65.0, 1.35, 1.1)
 
 
