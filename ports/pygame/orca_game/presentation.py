@@ -90,6 +90,8 @@ class Presentation:
             "local_coop": False,
             "music_enabled": True,
             "sound_enabled": True,
+            "sound_radar_enabled": True,
+            "sonar_captions_enabled": True,
             "screen_reader": False,
         }
         self.option_index = 0
@@ -103,6 +105,8 @@ class Presentation:
             ("local_coop", "Local co-op (two players)"),
             ("music_enabled", "Background music"),
             ("sound_enabled", "Sound effects"),
+            ("sound_radar_enabled", "Sound radar (positional ticks & edge markers)"),
+            ("sonar_captions_enabled", "Sonar direction/distance captions"),
             ("screen_reader", "Spoken interface narration (desktop)"),
         )
         self._last_deaths = 0
@@ -666,7 +670,7 @@ class Presentation:
             elif y > 430:
                 self.character_index = (self.character_index + 1) % len(CHARACTERS)
         elif self.mode == "options":
-            row = max(0, min(len(self.option_names), (y - 108) // 38))
+            row = max(0, min(len(self.option_names), (y - 112) // 34))
             self.option_index = int(row)
             if self.option_index == len(self.option_names):
                 self.difficulty_index = (self.difficulty_index + 1) % len(self.difficulties)
@@ -846,10 +850,10 @@ class Presentation:
             for index, (name, label) in enumerate(self.option_names):
                 marker = "▶" if index == self.option_index else " "
                 state = "ON" if self.options[name] else "OFF"
-                centred(f"{marker} {label}: {state}", 112 + index * 38, font if index == self.option_index else small,
+                centred(f"{marker} {label}: {state}", 112 + index * 34, font if index == self.option_index else small,
                         accent if index == self.option_index else primary)
             marker = "▶" if self.option_index == len(self.option_names) else " "
-            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 38, font, accent)
+            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 34, font, accent)
             centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 510, small)
             centred("K  ·  REMAP KEYBOARD & CALIBRATE TOUCH CONTROLS", 485, small, accent)
         elif self.mode == "controls":
