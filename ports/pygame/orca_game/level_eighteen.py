@@ -100,8 +100,6 @@ class LevelEighteenPuzzle:
         self._nearby = None
         best_distance = self.interaction_radius
         for device in self.devices:
-            if self.states[device.id]:
-                continue
             distance = math.hypot(player.center_x - device.x, player.center_y - device.y)
             if distance <= best_distance:
                 self._nearby = device
