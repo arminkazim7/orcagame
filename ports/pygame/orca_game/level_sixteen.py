@@ -5,6 +5,7 @@ import math
 from dataclasses import dataclass
 
 from .models import Player
+from .environment import DirectionalPressureField, apply_pressure_fields
 
 
 @dataclass(slots=True)
@@ -17,6 +18,14 @@ class LevelSixteenDevice:
     label: str
     hidden: bool = False
     shootable: bool = False
+
+
+LEVEL_SIXTEEN_PRESSURE_FIELDS = (
+    DirectionalPressureField(
+        "sponge-gallery-pressure", 1900.0, 280.0, 820.0, 180.0,
+        92.0, -12.0, device_id="hidden-sponge-receiver", device_value=True,
+    ),
+)
 
 
 LEVEL_SIXTEEN_REQUIRED = (
@@ -634,6 +643,7 @@ class LevelSixteenPuzzle:
     ) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
         actors = tuple(actor for actor in (player, partner) if actor is not None)
+        apply_pressure_fields(LEVEL_SIXTEEN_PRESSURE_FIELDS, self.states, actors, step)
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
         if self.pressure_cooldown_seconds <= 1e-9:
             self.pressure_cooldown_seconds = 0.0
@@ -691,12 +701,6 @@ class LevelSixteenPuzzle:
         self._resolve_basin_walls()
         self._sync_cradle()
 
-        if self.states["hidden-sponge-receiver"]:
-            for actor in actors:
-                if (actor.x < 2720 and actor.x + actor.width > 1900
-                        and actor.y < 460 and actor.y + actor.height > 280):
-                    actor.vx = max(-300.0, min(300.0, actor.vx + 92.0 * step))
-                    actor.vy = max(-260.0, min(260.0, actor.vy - 12.0 * step))
 
     def resume_state(self) -> dict[str, object]:
         """Capture the pressure core and basin surface for a mid-level resume."""
