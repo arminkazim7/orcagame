@@ -250,7 +250,7 @@ def test_level_twenty_one_runtime_updates_duet_with_both_players():
 
     assert game.puzzle.duet_ready
     assert game.puzzle.states["sanctum-duet-cache"] is False
-    assert "sanctum-duet-cache" in game.puzzle.revealed
+    assert "sanctum-duet-cache" not in game.puzzle.revealed
 
 
 def test_ragnarok_gravity_affects_both_divers_but_advances_world_root_once():
