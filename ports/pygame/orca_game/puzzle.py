@@ -461,6 +461,9 @@ class LevelThreePuzzle:
         self.revealed: set[str] = set()
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+        self.boss_window_ms = 0.0
+        self.boss_weakness_window_ms = 2200.0
+        self.boss_weakness_label = "Coral Warden core"
 
     @property
     def completed(self) -> bool:
