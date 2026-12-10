@@ -754,7 +754,9 @@ class WalkerSystem:
         gravity: float = 1550.0,
     ) -> list[EnemyEvent]:
         """Advance enemies; AI selects the nearest diver and can hit either diver."""
-        dt = max(0.0, min(float(delta_time), 1 / 30))
+        # Game drives this system with fixed substeps; standalone callers and
+        # tests may supply a larger frame delta that should be fully simulated.
+        dt = max(0.0, min(float(delta_time), 0.1))
         players = self._players(player)
         surfaces = tuple(platforms)
         events: list[EnemyEvent] = []
