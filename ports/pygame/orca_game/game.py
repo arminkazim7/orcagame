@@ -651,6 +651,7 @@ class Game:
                 hint = self.puzzle.last_hint or hint
             returns = self._capture_sonar_returns(self.player)
             captions_enabled = self.accessibility.get("sonar_captions_enabled", True)
+            self._record_journal_scan(self.player)
             if captions_enabled and returns:
                 captions = [
                     sonar_caption(str(item["label"]), float(item["dx"]), float(item["dy"]), float(item["distance"]))
@@ -661,7 +662,6 @@ class Game:
                 self._set_message("   ·   ".join(captions), 3.2)
             else:
                 self._set_message(hint if self.accessibility.get("sonar_hints", True) else "Sonar pulse emitted.")
-            self._record_journal_scan(self.player)
         self.sonar_was_held = held
 
     def _capture_sonar_returns(self, actor: Player) -> list[dict[str, object]]:
