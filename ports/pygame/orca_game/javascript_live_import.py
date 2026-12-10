@@ -208,20 +208,20 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                 f"JavaScript puzzle ID does not match stage {level}; "
                 "profile/progression imported only."
             )
-            # Do not infer semantic equivalence from matching IDs or Python types.
-            # Until each puzzle has a reviewed adapter, accept only pristine state.
-            for field in ("objects", "iceFloeAngles", "waterLevels", "kelpGrowth",
-                          "shootableTimers", "phases", "plateHoldTimes", "schools", "companions"):
-                value = puzzle.get(field, {})
-                if value not in ({}, [], None):
-                    return None, (
-                        f"JavaScript puzzle field '{field}' has live state with no Pygame adapter; "
-                        "profile/progression imported only."
-                    )
-            if puzzle.get("sequenceProgress", 0) != 0 or puzzle.get("completed", False) is not False:
-                return None, "JavaScript puzzle progress has no safe Pygame mapping; profile/progression imported only."
-            if any(value not in (False, 0, None) for value in puzzle["states"].values()):
-                return None, "JavaScript puzzle devices have progressed without a per-level adapter; profile/progression imported only."
+        # Do not infer semantic equivalence from matching IDs or Python types.
+        # Until each puzzle has a reviewed adapter, accept only pristine state.
+        for field in ("objects", "iceFloeAngles", "waterLevels", "kelpGrowth",
+                      "shootableTimers", "phases", "plateHoldTimes", "schools", "companions"):
+            value = puzzle.get(field, {})
+            if value not in ({}, [], None):
+                return None, (
+                    f"JavaScript puzzle field '{field}' has live state with no Pygame adapter; "
+                    "profile/progression imported only."
+                )
+        if puzzle.get("sequenceProgress", 0) != 0 or puzzle.get("completed", False) is not False:
+            return None, "JavaScript puzzle progress has no safe Pygame mapping; profile/progression imported only."
+        if any(value not in (False, 0, None) for value in puzzle["states"].values()):
+            return None, "JavaScript puzzle devices have progressed without a per-level adapter; profile/progression imported only."
         required_environment = (
             ("breath",) if level == 13
             else ("pressureDepth",) if level in (16, 17, 18)
