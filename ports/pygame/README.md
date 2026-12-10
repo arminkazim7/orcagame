@@ -35,9 +35,26 @@ Audited against `orca_game/` on 2026-12-09.
 | F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
 | JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
 | Echo encounter resume | Echo guardian AI and transient encounter state restart on resume rather than continuing mid-fight. |
-| Level 18 powered domes | The JavaScript reference has no `PUZZLE_LEVELS[18]` device definitions, so the conditional domes remain unpowered; this mirrors the source data. |
+| Level 18 puzzle | **Corrected 2026-12-10:** the JavaScript reference *does* define `PUZZLE_LEVELS[18]` (see gap 1 below). The port only has the pressure-dome survival layer, so the conditional domes stay unpowered because the devices that power them do not exist yet. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
 | Verification | Run the full pytest suite, launch the desktop build, package/run Pygbag in a browser, and record visual/gameplay acceptance. |
+
+### Source comparison: not yet ported (JavaScript reference, reviewed 2026-12-10)
+
+Found by comparing the JavaScript game (`src/worlds/puzzle-data.js`, `docs/level-design/MECHANIC_BACKLOG.md`, `src/worlds/level-introductions.js`, enemy rendering) with the Python source. Puzzle-device IDs for Levels 1–17 and 19–21 all exist in the port; the gaps below are missing systems or content. “Unverified” means no counterpart was found by searching the port, not that behaviour was tested.
+
+| # | Gap | Details |
+|---|---|---|
+| 1 | Level 18 puzzle (Pressure Throne engine) | Missing devices `intake-valve`, `intake-deflector`, `hidden-echo-receiver`, `pressure-coil`, `light-coil`, `intake-prism`, `engine-prism`, `engine-heart`, plus the engine light network, a pressure emitter and relay, the valve-gated `engine-intake-water` volume, the `engine-lift-pressure` / `engine-crossflow-pressure` fields, three conditional currents, the boss station and weakness window. `level_eighteen.py` only models domes; its docstring claiming the source has no puzzle is wrong. |
+| 2 | Valve-gated water volumes | JS Level 14 has three basins (`west/middle/east-ice-basin`, surface 332 → 305 eased at 90 units/s when each current valve opens); the port uses one fixed shallow layer. Level 16 `north-station-basin` (395 → 350, valve-gated) and Level 18 intake water (440 → 315) have no valve-gated equivalent; Level 16's free-surface model needs a parity check. |
+| 3 | Sustained pressure fields | `sponge-gallery-pressure` (Level 16) and the Level 18 lift/crossflow fields (steady directional force on swimmers, gated by devices) have no counterpart; the port has pressure bursts only. |
+| 4 | Pressure relays | One-hop relay chaining of pressure bursts (Level 18) is unverified/missing. |
+| 5 | Entity-group currents | Level 11 `spore-garden-living-school` (glowfish school, companion and pushables carried by currents with per-member mass/drag, speed caps and exclusion zones) is unverified. |
+| 6 | Level introductions | The 21 narrative briefings shown before each campaign level (`level-introductions.js`: title, world, story text) have no equivalent. |
+| 7 | World tint and hard-mode enemy look | Enemies tinted per world (hue-rotate by world index) and the saturated hard-mode look are not applied to the Python enemy sprites. |
+| 8 | Compact icon HUD | The JavaScript HUD was reduced to icon chips (world glyphs, short counters); the Pygame HUD still uses long text lines. |
+| 9 | Level 7 regressions | `create_campaign_level(7)` silently returned Level 1 until 2026-12-10 (fixed with a regression test); `tests/test_level_seven.py::test_memory_recording_buffer_is_bounded_to_four_pulses` still fails (recording origin is the swimmer's left edge, 2300, instead of its centre, 2333). |
+| 10 | Test status | Many tests in the port fail or cannot be collected without pygame installed; run `python -m pytest` and read `test-reports/REPORT.md` before relying on any “ported” claim above. |
 
 The [migration status checklist](MIGRATION_STATUS.md) tracks implemented slices and outstanding work in more detail. Tests exist under `tests/`, but the committed full suite, desktop playthroughs and Pygbag/browser runtime have not yet been recorded as passing. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
