@@ -52,7 +52,7 @@ class BreathSystem:
             raise ValueError("Breath system values must be finite numbers")
         if zone[2] <= 0 or zone[3] <= 0 or max_air <= 0 or drain_per_second < 0:
             raise ValueError("Breath zone and air capacity must be positive")
-        if refill_per_second < 0 or not 0 <= warning_at <= max_air:
+        if refill_per_second < 0 or warning_at < 0:
             raise ValueError("Invalid breath refill or warning threshold")
         if grace_seconds < 0 or damage_interval_seconds <= 0:
             raise ValueError("Invalid breath grace or damage interval")
