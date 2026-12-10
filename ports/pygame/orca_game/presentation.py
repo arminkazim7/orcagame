@@ -647,7 +647,7 @@ class Presentation:
             else:
                 return self._start_tide_trial()
         elif self.mode == "character":
-            name_rect = pygame.Rect(round(width * 0.12), 296, round(width * 0.76), 42)
+            name_rect = pygame.Rect(round(WINDOW_WIDTH * 0.12), 296, round(WINDOW_WIDTH * 0.76), 42)
             if name_rect.collidepoint(pos):
                 self.editing_name = True
                 pygame.key.start_text_input()
