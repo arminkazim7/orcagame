@@ -670,7 +670,7 @@ class Presentation:
             elif y > 430:
                 self.character_index = (self.character_index + 1) % len(CHARACTERS)
         elif self.mode == "options":
-            row = max(0, min(len(self.option_names), (y - 112) // 34))
+            row = max(0, min(len(self.option_names), (y - 112) // 31))
             self.option_index = int(row)
             if self.option_index == len(self.option_names):
                 self.difficulty_index = (self.difficulty_index + 1) % len(self.difficulties)
@@ -746,7 +746,10 @@ class Presentation:
         if self.mode == "victory":
             return f"Stage complete. Score {game.score if game else 0}. Press Enter to continue or M for the main menu."
         if self.mode == "playing" and game is not None:
-            return f"Playing {game.world.world_name}, stage {game.world.number}. Use your configured movement, sonar and interaction keys."
+            playing = f"Playing {game.world.world_name}, stage {game.world.number}. Use your configured movement, sonar and interaction keys."
+            if game.status_remaining > 0 and game.status_message:
+                return f"{playing} {game.status_message}"
+            return playing
         return self.mode.replace("_", " ").title()
 
     def draw(self, screen: pygame.Surface, game: Game | None = None) -> None:
@@ -850,10 +853,10 @@ class Presentation:
             for index, (name, label) in enumerate(self.option_names):
                 marker = "▶" if index == self.option_index else " "
                 state = "ON" if self.options[name] else "OFF"
-                centred(f"{marker} {label}: {state}", 112 + index * 34, font if index == self.option_index else small,
+                centred(f"{marker} {label}: {state}", 112 + index * 31, font if index == self.option_index else small,
                         accent if index == self.option_index else primary)
             marker = "▶" if self.option_index == len(self.option_names) else " "
-            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 34, font, accent)
+            centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 31, font, accent)
             centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 510, small)
             centred("K  ·  REMAP KEYBOARD & CALIBRATE TOUCH CONTROLS", 485, small, accent)
         elif self.mode == "controls":
