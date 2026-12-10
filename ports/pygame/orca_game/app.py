@@ -8,6 +8,7 @@ import pygame
 
 from .audio import AudioManager
 from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
+from .display_scale import map_event, present
 from .game import Game
 from .presentation import Presentation
 from .renderer import Renderer
@@ -47,7 +48,9 @@ async def main() -> None:
     except pygame.error:
         pass
     pygame.display.set_caption("Orca Adventure")
-    screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE)
+    window = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE)
+    # Everything draws to a fixed logical canvas that is letterboxed into the window.
+    screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
     clock = pygame.time.Clock()
     game: Game | None = None
     renderer = Renderer()
@@ -171,7 +174,9 @@ async def main() -> None:
             presentation.save_notice = "Browser file import unavailable: " + str(error)
 
     while presentation.mode != "quit":
+        window = pygame.display.get_surface() or window
         for event in pygame.event.get():
+            event = map_event(event, window.get_size(), (WINDOW_WIDTH, WINDOW_HEIGHT))
             if game is not None:
                 game.input.configure_bindings(presentation.control_bindings["player1"])
                 game.partner_input.configure_bindings(presentation.control_bindings["player2"])
@@ -330,6 +335,7 @@ async def main() -> None:
                 last_announcement = announcement
         elif not presentation.options["screen_reader"]:
             last_announcement = ""
+        present(window, screen)
         pygame.display.flip()
         await asyncio.sleep(0)
 
