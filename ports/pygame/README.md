@@ -15,7 +15,7 @@ Audited against `orca_game/` on 2026-12-10.
 | World map | Interactive seven-realm expedition atlas with connected level routes, clear/ready/locked states, guardian seals, mouse selection and keyboard navigation. |
 | Expedition Journal | 22 creature and guardian records grouped by realm; sonar discoveries, field notes, source references, saved discovery IDs and seven realm-completion pod markings. Open with `J` from the title/map. |
 | Core systems | Swimming, currents, collisions, hazards, pickups, power-ups, checkpoints, lives, puzzle devices and camera. |
-| Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours and co-op targeting. Regression coverage is present; full encounter playthrough/visual acceptance remains pending. |
+| Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours, co-op targeting, per-world enemy hue filters and the saturated/contrasted hard-mode look. Regression coverage is present; full encounter playthrough/visual acceptance remains pending. |
 | Level content | Authored campaign layouts and puzzle runtimes; see the source modules and [migration status](MIGRATION_STATUS.md) for the detailed implementation inventory. |
 | Bonus content | Seven Echo routes and guardian rule engines, plus Convergence. Echo objects use continuous swimmer/gravity movement and bounded light tracing; visual/gameplay and source-parity acceptance remain pending. |
 | Local co-op | Same-device two-player play with independent controls and player ownership, shared progression/objectives, per-diver effects and recovery. Online multiplayer is out of scope. |
@@ -48,7 +48,7 @@ Found by comparing the JavaScript game (`src/worlds/puzzle-data.js`, `docs/level
 | 4 | Pressure relays | One-hop relay chaining of pressure bursts (Level 18) is unverified/missing. |
 | 5 | Entity-group currents | Level 11 `spore-garden-living-school` (glowfish school, companion and pushables carried by currents with per-member mass/drag, speed caps and exclusion zones) is unverified. |
 | 6 | Level introductions | **Implemented:** all 21 source-authored title, world and story briefings are shown before campaign gameplay; Enter begins the level and Escape returns to the atlas. |
-| 7 | World tint and hard-mode enemy look | Enemies tinted per world (hue-rotate by world index) and the saturated hard-mode look are not applied to the Python enemy sprites. |
+| 7 | World tint and hard-mode enemy look | **Implemented:** enemy SVG frames receive the source `EnemySprites.js` world-index hue-rotate/saturation filters and the hard-mode `saturate(1.35) contrast(1.1)` treatment. |
 | 8 | Compact icon HUD | The JavaScript HUD was reduced to icon chips (world glyphs, short counters); the Pygame HUD still uses long text lines. |
 | 9 | Level 7 regressions | `create_campaign_level(7)` silently returned Level 1 until 2026-12-10 (fixed with a regression test). The sonar-buffer test had a stale expected value: its `player_at()` fixture already positions the player by centre, so the first retained centre is 2300, not 2333; the assertion now matches the fixture and the implementation's `Player.center_x`. |
 | 10 | Test status | Many tests in the port fail or cannot be collected without pygame installed; run `python -m pytest` and read `test-reports/REPORT.md` before relying on any “ported” claim above. |
