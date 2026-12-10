@@ -432,6 +432,15 @@ class Presentation:
                 elif key == pygame.K_ESCAPE:
                     self.mode = "title"
             elif self.mode == "character":
+                if self.editing_name:
+                    if key == pygame.K_BACKSPACE:
+                        self.profile_name = self.profile_name[:-1]
+                    elif key == pygame.K_a and event.mod & pygame.KMOD_CTRL:
+                        self.profile_name = ""
+                    elif key in (pygame.K_RETURN, pygame.K_ESCAPE):
+                        self.editing_name = False
+                        pygame.key.stop_text_input()
+                    return None
                 if key == pygame.K_LEFT:
                     self.character_index = (self.character_index - 1) % len(CHARACTERS)
                 elif key == pygame.K_RIGHT:
@@ -449,17 +458,11 @@ class Presentation:
                     self.effect_index = (self.effect_index + 1) % len(VICTORY_EFFECTS)
                     self.victory_effect = VICTORY_EFFECTS[self.effect_index]
                 elif key == pygame.K_n:
-                    self.editing_name = not self.editing_name
-                    (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
-                elif key == pygame.K_BACKSPACE and self.editing_name:
-                    self.profile_name = self.profile_name[:-1]
+                    self.editing_name = True
+                    pygame.key.start_text_input()
                 elif key == pygame.K_RETURN:
-                    self.editing_name = False
-                    pygame.key.stop_text_input()
                     self.mode = "title"
                 elif key == pygame.K_ESCAPE:
-                    self.editing_name = False
-                    pygame.key.stop_text_input()
                     self.mode = "title"
             elif self.mode == "options":
                 if key == pygame.K_k:
@@ -644,11 +647,12 @@ class Presentation:
             else:
                 return self._start_tide_trial()
         elif self.mode == "character":
-            if y > 430:
-                self.character_index = (self.character_index + 1) % len(CHARACTERS)
-            elif y > 350:
+            name_rect = pygame.Rect(round(width * 0.12), 296, round(width * 0.76), 42)
+            if name_rect.collidepoint(pos):
                 self.editing_name = True
                 pygame.key.start_text_input()
+            elif y > 430:
+                self.character_index = (self.character_index + 1) % len(CHARACTERS)
         elif self.mode == "options":
             row = max(0, min(len(self.option_names), (y - 108) // 38))
             self.option_index = int(row)
@@ -806,11 +810,14 @@ class Presentation:
             self._draw_character_choices(screen, width, small, primary, accent, muted)
             centred(self.character.upper(), 215, font, accent)
             centred("← / →  CHANGE CHARACTER", 255, small)
-            centred(f"Profile name: {self.profile_name}", 325, font, muted)
-            centred(f"Title: {self.profile_title}   ·   Sprite tint: {self.profile_palette.title()}", 355, small, muted)
+            name_colour = accent if self.editing_name else muted
+            name_label = f"Player name: {self.profile_name}{'▏' if self.editing_name else ''}"
+            centred(name_label, 315, font, name_colour)
+            centred("TYPE TO EDIT  ·  CTRL+A CLEAR  ·  ENTER DONE" if self.editing_name else "CLICK NAME OR PRESS N TO EDIT", 340, small, accent if self.editing_name else muted)
+            centred(f"Title: {self.profile_title}   ·   Sprite tint: {self.profile_palette.title()}", 370, small, muted)
             centred(f"Swim trail: {self.trail_style.title()}   ·   Victory: {self.victory_effect.title()}", 395, small, muted)
-            centred("N  ·  EDIT NAME     P  ·  SPRITE PALETTE", 410, small)
-            centred("T  ·  TITLE     V  ·  SWIM TRAIL     E  ·  VICTORY EFFECT", 435, small)
+            centred("P  ·  SPRITE PALETTE     T  ·  TITLE", 425, small)
+            centred("V  ·  SWIM TRAIL     E  ·  VICTORY EFFECT", 450, small)
             centred("ENTER  ·  SAVE PROFILE", 480, small, accent)
         elif self.mode == "tides":
             tier = TIERS[self.tide_tier_index]
