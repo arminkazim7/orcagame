@@ -33,7 +33,6 @@ Audited against `orca_game/` on 2026-12-10.
 | F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. Surface crossing, momentum-based breach, spyhop/camera look-ahead and authored air-hole/surface integration are not ported. |
 | F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
 | JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
-| Echo encounter resume | Echo guardian AI and transient encounter state restart on resume rather than continuing mid-fight. |
 | Level 18 puzzle | **Corrected 2026-12-10:** the JavaScript reference *does* define `PUZZLE_LEVELS[18]` (see gap 1 below). The port only has the pressure-dome survival layer, so the conditional domes stay unpowered because the devices that power them do not exist yet. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
 | Verification | Run the full pytest suite, launch the desktop build, package/run Pygbag in a browser, and record visual/gameplay acceptance. |
