@@ -527,7 +527,7 @@ def _rune_hud(boss, s):
 
 # --------------------------------------------------------------------------- 8. Primordial Convergence
 def _convergence_init(arena):
-    return {"t": 0, "timer": 0.7, "cycle": -1, "hold": False, "dash": 0, "dashVx": 0}
+    return {"t": 0, "mode": "cycle", "timer": 0.7, "cycle": -1, "hold": False, "dash": 0, "dashVx": 0}
 
 
 def _convergence_update(boss, dt, api):

@@ -181,12 +181,12 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         boss_probe = BossSystem()
         if not walker_probe.validate_resume_state(encounters["walkers"]):
             return False, "Invalid regular-enemy resume state."
+        saved_boss = encounters["bosses"].get("boss") if isinstance(encounters["bosses"], dict) else None
+        if isinstance(saved_boss, dict) and saved_boss.get("id") != campaign_level.boss_id:
+            return False, "Guardian resume state does not match the saved campaign level."
         if not boss_probe.validate_resume_state(encounters["bosses"]):
             return False, "Invalid guardian resume state."
-        saved_boss = encounters["bosses"]["boss"]
-        if saved_boss is not None and (
-            saved_boss["id"] != campaign_level.boss_id or not encounters["boss_started"]
-        ):
+        if saved_boss is not None and not encounters["boss_started"]:
             return False, "Guardian resume state does not match the saved campaign level."
         if encounters["boss_started"] and campaign_level.boss_id is None:
             return False, "A guardian cannot be active on a level without one."

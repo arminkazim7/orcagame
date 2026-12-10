@@ -289,6 +289,7 @@ def test_level_seven_resume_rejects_malformed_nested_wave_and_echo_trace():
     source.puzzle.sonar(source.player, player_index=0)
     source.player.x, source.player.y = 2580 - 33, 315 - 21.5
     source.puzzle.sonar(source.player, player_index=1)
+    source.player.x, source.player.y = 2380 - 33, 370 - 21.5
     source.puzzle.interact(source.player)
     source.puzzle.update(0.0)
     base = snapshot_game(source)
