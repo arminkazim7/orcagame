@@ -2,10 +2,14 @@ from __future__ import annotations
 
 import pytest
 
+import orca_game.level_eleven as level_eleven
 from orca_game.level_eleven import (
     GARDEN_ANCHORS,
     GARDEN_CURRENT,
+    GARDEN_ENTITY_GROUP,
     LEVEL_ELEVEN_REQUIRED,
+    GardenCurrent,
+    GardenEntityMember,
     LevelElevenPuzzle,
 )
 from orca_game.models import Player
@@ -133,3 +137,81 @@ def test_level_eleven_runtime_and_f11_selection_are_connected():
 
     # Whistle calls are a Level 2 mechanic; this test covers Level 11 wiring
     # and the F11 campaign shortcut only.
+
+
+def test_entity_group_matches_authored_level_eleven_members_and_physics():
+    assert [(member.type, member.id, member.mass, member.drag) for member in GARDEN_ENTITY_GROUP] == [
+        ("school", "spore-glowfish", 1.6, 0.5),
+        ("companion", "spore-sprite", 2.2, 1.1),
+    ]
+    assert GARDEN_CURRENT.entity_max_speed == 145
+    assert GARDEN_CURRENT.exclusion_zones == ((2180.0, 300.0, 95.0, 90.0),)
+
+
+def test_group_current_applies_distinct_mass_and_drag_to_each_member():
+    puzzle = LevelElevenPuzzle()
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.school_x, puzzle.school_y = 2000, 350
+    puzzle.companion_x, puzzle.companion_y = 2050, 350
+
+    puzzle.update_entities_current(0.05)
+
+    assert puzzle.school_x == pytest.approx(2000 + 125 / (1.6 * 1.5) * 0.05)
+    assert puzzle.companion_x == pytest.approx(2050 + 125 / (2.2 * 2.1) * 0.05)
+
+
+def test_group_current_clamps_at_member_bounds_without_recovery_teleport():
+    puzzle = LevelElevenPuzzle()
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.school_bounds = (240.0, 2001.0, 180.0, 470.0)
+    puzzle.school_x, puzzle.school_y = 2000.0, 350.0
+
+    puzzle.update_entities_current(0.05)
+
+    assert puzzle.school_position == (2001.0, 350.0)
+
+
+def test_group_current_recovers_only_a_member_already_outside_its_bounds():
+    puzzle = LevelElevenPuzzle()
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.school_bounds = (240.0, 2000.0, 180.0, 470.0)
+    puzzle.school_x, puzzle.school_y = 2001.0, 350.0
+    puzzle.school_lure_satisfied = True
+
+    puzzle.update_entities_current(0.05)
+
+    assert puzzle.school_position == puzzle.school_recovery
+    assert puzzle.school_lure_satisfied is False
+
+
+def test_group_current_respects_exclusion_zone_and_is_disabled_until_fan_aligned():
+    puzzle = LevelElevenPuzzle()
+    puzzle.school_x, puzzle.school_y = 2200.0, 350.0
+    before = puzzle.school_position
+
+    puzzle.update_entities_current(0.05)
+    assert puzzle.school_position == before
+
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.update_entities_current(0.05)
+    assert puzzle.school_position == before
+
+
+def test_group_current_applies_authored_speed_cap_to_each_member(monkeypatch):
+    puzzle = LevelElevenPuzzle()
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.school_x, puzzle.school_y = 2000.0, 350.0
+    monkeypatch.setattr(
+        level_eleven,
+        "GARDEN_ENTITY_GROUP",
+        (GardenEntityMember("school", "spore-glowfish", 0.25, 0.0),),
+    )
+    monkeypatch.setattr(
+        level_eleven,
+        "GARDEN_CURRENT",
+        GardenCurrent(1900, 270, 800, 190, 320, 0, (), 145),
+    )
+
+    puzzle.update_entities_current(0.05)
+
+    assert puzzle.school_x == pytest.approx(2000 + 145 * 0.05)
