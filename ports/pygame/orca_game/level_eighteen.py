@@ -1,8 +1,7 @@
-"""Hadal Depths Dive 3: pressure survival and the no-device boss approach.
+"""Hadal Depths Dive 3: pressure survival and valve-gated engine intake water.
 
-The JavaScript level has no PUZZLE_LEVELS[18] entry. It therefore enters with
-an already-complete, empty puzzle and uses pressure domes as its environmental
-survival mechanic before the Hadal Sovereign encounter.
+The Pygame port models the authored pressure-coil water gate here; the rest of
+the original engine puzzle remains a separate gameplay-parity item.
 """
 from __future__ import annotations
 
@@ -62,7 +61,7 @@ class LevelEighteenPuzzle:
 
     @property
     def progress(self) -> tuple[int, int]:
-        return (int(self.states["pressure-coil"] is True), 1)
+        return (0, 0)
 
     def update(self, delta_time: float, player: Player | None = None,
                partner: Player | None = None) -> None:
