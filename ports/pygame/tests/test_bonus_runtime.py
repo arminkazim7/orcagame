@@ -30,7 +30,7 @@ def test_echo_one_ordered_pearl_sequence_remains_playable():
 def test_echo_two_foundry_requires_both_weights_and_prism_route():
     puzzle = EchoPuzzle(2)
     player = Player(x=700, y=320)
-    puzzle.interact(player)
+    _interact_device(puzzle, player, "foundry-west-weight")
     assert puzzle.states["foundry-west-weight"] == 1
     assert puzzle.states["foundry-west-cradle"] is True
     player.x = 1600
@@ -199,7 +199,12 @@ def test_echo_six_pressure_cycle_and_seal_route():
         _interact_device(puzzle, player, "pressure-gravity-anchor")
     _interact_device(puzzle, player, "pressure-relief-wheel")
     _interact_device(puzzle, player, "deep-pressure-seal")
-    puzzle.update(0.1)
+    # Earlier movable-object operations advance the same simulation clock.
+    # Wait for the next authored SURGE window instead of assuming a fixed phase.
+    for _ in range(36):
+        puzzle.update(0.1)
+        if puzzle.phase_active:
+            break
     assert puzzle.phase_active
     assert puzzle.is_boss_vulnerable()
     assert puzzle.completed
@@ -219,6 +224,7 @@ def test_echo_seven_hidden_rune_root_and_aurora_seal():
     for _ in range(2):
         _interact_device(puzzle, player, "ragnarok-echo-mirror")
     assert puzzle.activate_projectile(4650, 330)
+    _interact_device(puzzle, player, "echo-gravity-anchor")
     player.x, player.y = 3867, 309
     puzzle.sonar(player)
     _interact_device(puzzle, player, "hidden-aurora-seal")
