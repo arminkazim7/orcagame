@@ -25,11 +25,13 @@ class IceFloe:
     y: float
     width: float
     height: float
+    drag: float
+    angular_drag: float
 
 FLOES = (
-    IceFloe("west-floe", 900, 1220, 345, 58, 48),
-    IceFloe("middle-floe", 2200, 2520, 345, 58, 48),
-    IceFloe("east-floe", 3500, 3820, 345, 58, 48),
+    IceFloe("west-floe", 900, 1220, 345, 58, 48, 1.7, 2.8),
+    IceFloe("middle-floe", 2200, 2520, 345, 58, 48, 1.8, 2.9),
+    IceFloe("east-floe", 3500, 3820, 345, 58, 48, 1.9, 3.0),
 )
 ICE_CURRENTS = (
     (1280.0, 285.0, 340.0, 175.0, 90.0, "west-current-valve"),
@@ -308,12 +310,13 @@ class LevelFourteenPuzzle:
             motion["vx"] = max(-MAX_FLOE_SPEED, min(MAX_FLOE_SPEED, motion["vx"] + ax * dt))
             motion["vy"] += ay * dt
             water_damping = math.exp(-volume["drag"] * submerged * dt)
-            motion["vx"] *= water_damping
-            motion["vy"] *= water_damping
+            floe_damping = math.exp(-floe.drag * dt)
+            motion["vx"] *= water_damping * floe_damping
+            motion["vy"] *= water_damping * floe_damping
             motion["x"] += motion["vx"] * dt
             motion["y"] += motion["vy"] * dt
             motion["angular_velocity"] = max(-1.25, min(1.25, motion["angular_velocity"] + torque * dt))
-            motion["angular_velocity"] *= math.exp(-ANGULAR_DRAG * dt)
+            motion["angular_velocity"] *= math.exp(-floe.angular_drag * dt)
             motion["angle"] = max(-0.18, min(0.18, motion["angle"] + motion["angular_velocity"] * dt))
 
             # Keep each floe inside its authored basin; mooring is the only
