@@ -664,10 +664,12 @@ class LevelSixteenPuzzle:
                     and core_bottom > y and self.states["north-station-valve"]):
                 self.core_vx = max(-220.0, min(220.0, self.core_vx + vx * step))
 
+        # Match PuzzleSystem ordering: advance the valve-gated mean surface
+        # before applying buoyancy/drag to divers and the pressure core.
+        self._update_water_surface(step)
         for actor in actors:
             self._apply_player_water(step, actor)
         self._apply_core_water(step)
-        self._update_water_surface(step)
         if self.core_vx or self.core_vy or self.core_angular_velocity:
             self.core.x += self.core_vx * step
             self.core.y += self.core_vy * step
