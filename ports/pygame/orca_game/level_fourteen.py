@@ -245,8 +245,6 @@ class LevelFourteenPuzzle:
             return
         for floe in FLOES:
             motion = self.floe_motion[floe.id]
-            if self.states[floe.id] == 1:
-                continue
             x, y = motion["x"], motion["y"]
             ax = 0.0
             volume = next(item for item in WATER_VOLUMES if item["object_id"] == floe.id)
