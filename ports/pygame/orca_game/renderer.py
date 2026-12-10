@@ -732,23 +732,43 @@ class Renderer:
                 pygame.draw.rect(screen, (155, 224, 255), frost_rect, width=2, border_radius=8)
                 label = self.small_font.render("AURORA FROST  ·  EXPOSURE", True, (220, 247, 255))
                 screen.blit(label, (frost_rect.left + 8, frost_rect.top + 8))
-        if hasattr(game.puzzle, "water_surface_y"):
-            basin_x, basin_y, basin_w, basin_h = game.puzzle.water_volume
-            bx, by = camera.world_to_screen(basin_x, basin_y)
-            basin_rect = pygame.Rect(round(bx), round(by), round(basin_w), round(basin_h))
-            if basin_rect.right >= 0 and basin_rect.left <= self.width:
-                water_layer = pygame.Surface(basin_rect.size, pygame.SRCALPHA)
+        water_volumes = getattr(game.puzzle, "water_draw_volumes", ())
+        for volume in water_volumes:
+            bx, by = camera.world_to_screen(float(volume["x"]), float(volume["y"]))
+            basin_width = round(float(volume["w"]))
+            basin_height = round(float(volume["h"]))
+            basin_rect = pygame.Rect(round(bx), round(by), basin_width, basin_height)
+            if basin_rect.right < 0 or basin_rect.left > self.width:
+                continue
+            surface_y = float(volume["surface_y"])
+            target_y = float(volume.get("target_y", surface_y))
+            sx, sy = camera.world_to_screen(float(volume["x"]), surface_y)
+            bottom_y = float(volume["y"]) + float(volume["h"])
+            _, screen_bottom = camera.world_to_screen(float(volume["x"]), bottom_y)
+            water_rect = pygame.Rect(round(bx), round(sy), basin_width, max(0, round(screen_bottom - sy)))
+            if water_rect.height > 0:
+                water_layer = pygame.Surface(water_rect.size, pygame.SRCALPHA)
                 water_layer.fill((34, 157, 181, 24))
-                screen.blit(water_layer, basin_rect.topleft)
+                screen.blit(water_layer, water_rect.topleft)
+            if volume["id"] == "north-station-basin" and hasattr(game.puzzle, "water_surface_points"):
+                surface_points = [camera.world_to_screen(x, y) for x, y in game.puzzle.water_surface_points]
+            else:
                 surface_points = [
-                    camera.world_to_screen(x, y) for x, y in game.puzzle.water_surface_points
+                    camera.world_to_screen(float(volume["x"]), surface_y),
+                    camera.world_to_screen(float(volume["x"]) + float(volume["w"]), surface_y),
                 ]
-                if len(surface_points) >= 2:
-                    pygame.draw.lines(
-                        screen, (102, 225, 222), False,
-                        [(round(x), round(y)) for x, y in surface_points], 3,
-                    )
-                pygame.draw.rect(screen, (73, 185, 196), basin_rect, width=1, border_radius=8)
+            if len(surface_points) >= 2:
+                pygame.draw.lines(
+                    screen, (102, 225, 222), False,
+                    [(round(x), round(y)) for x, y in surface_points], 3,
+                )
+            pygame.draw.rect(screen, (73, 185, 196), basin_rect, width=1, border_radius=8)
+            if abs(target_y - surface_y) > 0.5:
+                label_text = "WATER RISING" if target_y < surface_y else "WATER FALLING"
+            else:
+                label_text = "WATERLINE"
+            label = self.small_font.render(label_text, True, (217, 248, 255))
+            screen.blit(label, (basin_rect.left + 8, round(sy) - 16))
         if getattr(game.puzzle, "pressure_pulse_seconds", 0) > 0:
             ex, ey = camera.world_to_screen(700, 340)
             cx, cy = camera.world_to_screen(game.puzzle.core.x, game.puzzle.core.y)
