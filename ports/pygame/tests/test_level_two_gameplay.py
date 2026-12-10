@@ -139,8 +139,10 @@ def test_level_two_optional_content_never_changes_required_route_progress():
 def test_level_two_authored_school_route_crosses_creature_plate_without_player_push():
     game = Game(level_number=2)
     puzzle = game.puzzle
-    for device_id in ("blue-anemone", "crosscurrent-anemone", "shell-plate", "hollow-anemone"):
+    for device_id in ("blue-anemone", "crosscurrent-anemone", "hollow-anemone"):
         puzzle.states[device_id] = True
+    # shell-plate is derived from the movable pearl shell on each update.
+    puzzle.shell_positions["garden-shell-weight"].update({"x": 3070.0, "y": 430.0})
 
     for _ in range(240):
         puzzle.update(0.1)
