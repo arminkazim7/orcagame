@@ -143,6 +143,47 @@ class BreathSystem:
 
 
 @dataclass(frozen=True, slots=True)
+class DirectionalPressureField:
+    """A sustained, device-gated directional force over a rectangular swim volume."""
+
+    id: str
+    x: float
+    y: float
+    width: float
+    height: float
+    vx: float
+    vy: float
+    strength: float = 1.0
+    device_id: str | None = None
+    device_value: bool | int | str | None = None
+
+
+def apply_pressure_fields(
+    fields: Sequence[DirectionalPressureField],
+    states: Mapping[str, Any],
+    actors: Sequence[Player | None],
+    delta_time: float,
+) -> None:
+    """Apply continuous source-authored acceleration to divers inside active fields."""
+    dt = max(0.0, min(float(delta_time), 0.05))
+    if dt <= 0.0:
+        return
+    for field in fields:
+        if field.device_id is not None and states.get(field.device_id) != field.device_value:
+            continue
+        for actor in actors:
+            if actor is None or not (
+                actor.x < field.x + field.width and actor.x + actor.width > field.x
+                and actor.y < field.y + field.height and actor.y + actor.height > field.y
+            ):
+                continue
+            actor.vx = max(-300.0, min(300.0,
+                actor.vx + field.vx * field.strength * dt))
+            actor.vy = max(-260.0, min(260.0,
+                actor.vy + field.vy * field.strength * dt))
+
+
+@dataclass(frozen=True, slots=True)
 class PressureDome:
     id: str
     x: float
