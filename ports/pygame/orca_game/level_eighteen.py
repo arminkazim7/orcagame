@@ -28,6 +28,20 @@ PRESSURE_WARNING_AT = 60.0
 PRESSURE_GRACE_SECONDS = 5.0
 PRESSURE_DAMAGE_INTERVAL_SECONDS = 2.5
 
+# Level 18 source-authored emitter and its single downstream crossflow relay.
+PRESSURE_EMITTER = {
+    "id": "engine-pressure-coil", "x": 3000.0, "y": 340.0,
+    "direction": (0.0, -1.0), "range": 760.0, "half_angle": 0.52,
+    "strength": 190.0, "cooldown": 1.4,
+}
+PRESSURE_RELAY = {
+    "id": "engine-crossflow-relay", "x": 3000.0, "y": 280.0,
+    "direction": (1.0, 0.0), "range": 620.0, "half_angle": 0.8,
+    "strength_multiplier": 0.82,
+}
+PRESSURE_WARNING_SECONDS = 0.35
+PRESSURE_PULSE_SECONDS = 0.26
+
 
 LEVEL_EIGHTEEN_PRESSURE_FIELDS = (
     DirectionalPressureField(
@@ -59,6 +73,10 @@ class LevelEighteenPuzzle:
         )
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
+        self.pressure_warning_seconds = 0.0
+        self.pressure_pulse_seconds = 0.0
+        self.pressure_cooldown_seconds = 0.0
+        self.pressure_bursts: list[dict[str, object]] = []
 
     @property
     def pressure_field_render_data(self) -> tuple[dict[str, object], ...]:
@@ -91,6 +109,13 @@ class LevelEighteenPuzzle:
     def update(self, delta_time: float, player: Player | None = None,
                partner: Player | None = None) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
+        self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
+        self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
+        if self.pressure_warning_seconds > 0.0:
+            self.pressure_warning_seconds = max(0.0, self.pressure_warning_seconds - step)
+            if self.pressure_warning_seconds <= 1e-9 and self.states["pressure-coil"]:
+                self.pressure_warning_seconds = 0.0
+                self._fire_pressure_network(player, partner)
         target = self.water_target_y if self.states["pressure-coil"] else 440.0
         delta = target - self.water_surface_y
         self.water_surface_y += math.copysign(
@@ -147,15 +172,66 @@ class LevelEighteenPuzzle:
             self.last_hint = "Reach the pressure coil to lower the engine intake water."
         elif device.id == "pressure-coil":
             self.states["pressure-coil"] = not self.states["pressure-coil"]
-            self.last_hint = ("The pressure coil opens; the intake basin drains and the lift field engages."
-                              if self.states["pressure-coil"] else
-                              "The pressure coil closes; the intake basin refills and the lift field fades.")
+            if self.states["pressure-coil"]:
+                if self.pressure_cooldown_seconds <= 1e-9:
+                    self.pressure_warning_seconds = PRESSURE_WARNING_SECONDS
+                    self.pressure_cooldown_seconds = PRESSURE_EMITTER["cooldown"]
+                self.last_hint = "The pressure coil opens; warning! Clear the emitter and crossflow lanes."
+            else:
+                self.pressure_warning_seconds = 0.0
+                self.last_hint = "The pressure coil closes; the intake basin refills and the lift field fades."
         else:
             self.states["light-coil"] = (int(self.states["light-coil"]) + 1) % 4
             self.last_hint = ("The light coil aligns to 3; the engine crossflow field engages."
                               if self.states["light-coil"] == 3 else
                               f"The light coil turns to orientation {self.states['light-coil']}; align it to 3.")
         return self.last_hint
+
+    @staticmethod
+    def _inside_pressure_cone(source: dict[str, object], target: tuple[float, float]) -> bool:
+        dx = target[0] - float(source["x"])
+        dy = target[1] - float(source["y"])
+        distance = math.hypot(dx, dy)
+        if distance > float(source["range"]):
+            return False
+        if distance < 1.0:
+            return True
+        direction = source["direction"]
+        assert isinstance(direction, tuple)
+        dot = (dx * direction[0] + dy * direction[1]) / distance
+        return dot >= math.cos(float(source["half_angle"]))
+
+    @staticmethod
+    def _apply_pressure_impulse(source: dict[str, object], actor: Player | None, strength: float) -> bool:
+        if actor is None or not LevelEighteenPuzzle._inside_pressure_cone(source, (actor.center_x, actor.center_y)):
+            return False
+        direction = source["direction"]
+        assert isinstance(direction, tuple)
+        actor.vx = max(-360.0, min(360.0, actor.vx + direction[0] * strength))
+        actor.vy = max(-300.0, min(300.0, actor.vy + direction[1] * strength))
+        return True
+
+    def _fire_pressure_network(self, player: Player | None, partner: Player | None) -> None:
+        """Fire the primary coil and at most one directly-connected relay hop."""
+        emitter, relay = PRESSURE_EMITTER, PRESSURE_RELAY
+        self.pressure_pulse_seconds = PRESSURE_PULSE_SECONDS
+        emitter_hits = sum(self._apply_pressure_impulse(emitter, actor, float(emitter["strength"]))
+                           for actor in (player, partner))
+        self.pressure_bursts = [{
+            "emitter_id": emitter["id"], "relay_id": None,
+            "x": emitter["x"], "y": emitter["y"], "direction": emitter["direction"],
+            "strength": emitter["strength"], "affected_players": emitter_hits,
+        }]
+        # The relay receives a burst only when the primary emitter's cone reaches it.
+        if self._inside_pressure_cone(emitter, (float(relay["x"]), float(relay["y"]))):
+            strength = float(emitter["strength"]) * float(relay["strength_multiplier"])
+            self.pressure_bursts.append({
+                "emitter_id": emitter["id"], "relay_id": relay["id"],
+                "x": relay["x"], "y": relay["y"], "direction": relay["direction"],
+                "strength": strength,
+                "affected_players": sum(self._apply_pressure_impulse(relay, actor, strength)
+                                        for actor in (player, partner)),
+            })
 
     def is_boss_vulnerable(self) -> bool:
         return True
