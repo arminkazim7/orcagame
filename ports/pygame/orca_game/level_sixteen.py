@@ -498,7 +498,7 @@ class LevelSixteenPuzzle:
         if submerged <= 0:
             return
         surface_velocity = self.water_surface_velocity_at(player.center_x)
-        player.vy = max(-260.0, min(260.0, player.vy - 96.0 * submerged * dt))
+        player.vy = max(-260.0, min(260.0, player.vy - 240.0 * submerged * dt))
         damping = math.exp(-2.2 * submerged * dt)
         player.vx *= damping
         player.vy = surface_velocity + (player.vy - surface_velocity) * damping
@@ -565,18 +565,16 @@ class LevelSixteenPuzzle:
         for side, wall, normal in walls:
             polygon = self._core_polygon()
             nx, ny = normal
-            if side == "left":
-                contact = min(polygon, key=lambda point: point[0])
-                penetration = wall - contact[0]
-            elif side == "right":
-                contact = max(polygon, key=lambda point: point[0])
-                penetration = contact[0] - wall
-            elif side == "top":
-                contact = min(polygon, key=lambda point: point[1])
-                penetration = wall - contact[1]
+            if side in ("left", "right"):
+                edge_x = (min if side == "left" else max)(point[0] for point in polygon)
+                edge = [point for point in polygon if abs(point[0] - edge_x) <= 1e-7]
+                contact = (edge_x, sum(point[1] for point in edge) / len(edge))
+                penetration = wall - edge_x if side == "left" else edge_x - wall
             else:
-                contact = max(polygon, key=lambda point: point[1])
-                penetration = contact[1] - wall
+                edge_y = (min if side == "top" else max)(point[1] for point in polygon)
+                edge = [point for point in polygon if abs(point[1] - edge_y) <= 1e-7]
+                contact = (sum(point[0] for point in edge) / len(edge), edge_y)
+                penetration = wall - edge_y if side == "top" else edge_y - wall
             if penetration <= 0:
                 continue
 
