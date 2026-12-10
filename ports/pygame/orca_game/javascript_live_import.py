@@ -234,11 +234,18 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                     f"JavaScript stage {level} is missing its {field} snapshot; "
                     "profile/progression imported only."
                 )
-        for field in ("breath", "pressureDepth", "shadeTraces"):
+        for field in ("breath", "pressureDepth"):
             value = world.get(field)
             if value not in (None, {}, []):
                 return None, (
                     f"JavaScript {field} state has no Pygame import adapter yet; profile/progression imported only."
+                )
+        if "shadeTraces" in world:
+            traces = world["shadeTraces"]
+            if not isinstance(traces, list) or len(traces) != 2 or any(trace is not None for trace in traces):
+                return None, (
+                    "JavaScript Norn shade traces have live state with no Pygame import adapter; "
+                    "profile/progression imported only."
                 )
         collectibles = world.get("collectibles")
         if not isinstance(collectibles, list) or len(collectibles) > 100:
