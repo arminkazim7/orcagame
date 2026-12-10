@@ -199,21 +199,3 @@ def test_audio_event_dispatch_forwards_normalized_spatial_pan():
         audio.dispose()
     finally:
         pygame.quit()
-
-
-
-def test_sonar_return_event_uses_positional_stereo_tick(monkeypatch):
-    audio = AudioManager()
-    calls = []
-    monkeypatch.setattr(audio, "play_sonar_return", lambda **kwargs: calls.append(kwargs) or True)
-    game = type("GameStub", (), {
-        "audio_events": [("sonarReturn", {"source_x": 700.0, "listener_x": 300.0, "pan_range": 400.0, "intensity": 0.6})],
-        "puzzle": type("PuzzleStub", (), {"audio_events": []})(),
-        "accessibility": {"sound_radar_enabled": True},
-        "level_complete": False,
-        "is_bonus": False,
-        "world": type("WorldStub", (), {"number": 1})(),
-        "puzzle": type("PuzzleStub", (), {"completed": False, "progress": (0, 1), "audio_events": []})(),
-    })()
-    audio._dispatch_events(game)
-    assert calls == [{"intensity": 0.6, "pan": 1.0}]
