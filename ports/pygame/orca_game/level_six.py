@@ -17,8 +17,11 @@ CORE_ATTRACTOR = MagneticFieldSpec(
     "colossus-west-coil", "colossus-attractor", 1800, 350, 1200, 250,
     ("colossus-magnetic-core",),
 )
+# Keep the repelling field west of the core's travel corridor. Its larger
+# radius maintains useful force all the way into the eastern cradle instead
+# of letting the core stall before it reaches the authored stop.
 CORE_REPELLER = MagneticFieldSpec(
-    "colossus-east-coil", "colossus-repeller", 1500, 350, 1100, 270,
+    "colossus-east-coil", "colossus-repeller", 1200, 350, 1600, 480,
     ("colossus-magnetic-core",),
 )
 CORE_WEST_CRADLE = (1800.0, 350.0, 50.0, 50.0)
@@ -101,7 +104,7 @@ class LevelSixPuzzle:
             PuzzleDevice("colossus-core-cradle-east", 2350, 350, "Eastern magnetic cradle"),
             PuzzleDevice("colossus-magnetic-core", self.core_x, self.core_y, "Move the magnetic core between the cradles"),
             PuzzleDevice("colossus-attractor", 1800, 350, "Set the western coil to attract"),
-            PuzzleDevice("colossus-repeller", 2850, 230, "Set the eastern coil to repel"),
+            PuzzleDevice("colossus-repeller", 1200, 350, "Set the eastern coil to repel"),
             PuzzleDevice("observatory-mirror", 2300, 330, "Focus the observatory mirror"),
             PuzzleDevice("colossus-prism", 2800, 330, "Colossus prism"),
             PuzzleDevice("engine-valve-a", 3400, 340, "Open the first pressure valve"),
