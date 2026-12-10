@@ -643,6 +643,14 @@ class Presentation:
                 if rect.collidepoint(pos):
                     self._activate_title_action(action)
                     break
+        elif self.mode == "briefing":
+            if y >= 390:
+                level = self.pending_intro_level
+                self.pending_intro_level = None
+                return self.begin(level=level) if level is not None else None
+            if y < 390:
+                self.pending_intro_level = None
+                self.mode = "atlas"
         elif self.mode == "atlas":
             selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
             if selected is not None:
