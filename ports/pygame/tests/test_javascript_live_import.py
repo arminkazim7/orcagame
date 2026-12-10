@@ -189,3 +189,79 @@ def test_javascript_live_import_rejects_mismatched_puzzle_identity():
 
     assert resume is None
     assert "puzzle ID does not match stage 1" in note
+
+
+CAMPAIGN_PUZZLE_IDS = [
+    "living-reef", "anemone-gardens", "heart-of-the-reef", "forgotten-entrance",
+    "flooded-archives", "colossus-sanctuary", "echo-caverns", "vent-labyrinth",
+    "rift-below", "tangled-forest", "spore-gardens", "kelp-cathedral",
+    "frozen-labyrinth", "drifting-ice-fields", "aurora-vault", "pressure-stations",
+    "black-smoker-fields", "abyssal-engine", "rune-fjords", "roots-of-yggdrasil",
+    "ragnarok-sanctum",
+]
+ECHO_PUZZLE_IDS = [
+    "echo-tidal-chorus", "echo-colossus-foundry", "echo-void-hunt",
+    "echo-thorn-circuit", "echo-whiteout-prisms", "echo-pressure-cycle",
+    "echo-ragnarok-seal",
+]
+
+
+@pytest.mark.parametrize("level", range(1, 22))
+def test_campaign_stage_identity_mapping(level):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = level
+    world.pop("bonusIndex", None)
+    world.pop("finalStage", None)
+    world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[level - 1]
+    source.pop("checkpoint", None)
+    if level == 13:
+        world["breath"] = {}
+    if level in (16, 17, 18):
+        world["pressureDepth"] = {}
+    if level == 19:
+        world["shadeTraces"] = []
+    progress = default_save()
+    progress["badges"] = [1]
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["bonus_stage"] is None
+    assert resume["level"] == level
+
+
+@pytest.mark.parametrize("stage", range(1, 8))
+def test_echo_stage_identity_mapping(stage):
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = stage * 3
+    world["bonusIndex"] = stage
+    world.pop("finalStage", None)
+    world["puzzle"]["id"] = ECHO_PUZZLE_IDS[stage - 1]
+    source.pop("checkpoint", None)
+    progress = default_save()
+    progress["badges"] = list(range(1, 22))
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["bonus_stage"] == stage
+
+
+def test_convergence_finale_identity_mapping():
+    source = javascript_live_save()
+    world = source["gameplayState"]["world"]
+    world["level"] = 21
+    world["finalStage"] = True
+    world.pop("bonusIndex", None)
+    world["puzzle"]["id"] = "final-convergence-heart"
+    source.pop("checkpoint", None)
+    progress = default_save()
+    progress["badges"] = list(range(1, 22))
+    progress["echo_cleared"] = list(range(1, 8))
+
+    resume, note = convert_javascript_live_save(source, progress)
+
+    assert validate_resume(resume) == (True, "")
+    assert resume["bonus_stage"] == 8
