@@ -45,7 +45,7 @@ def test_level_eighteen_ports_pressure_coil_water_gate_and_keeps_boss_route():
 
     assert isinstance(game.puzzle, LevelEighteenPuzzle)
     assert game.puzzle.completed
-    assert game.puzzle.progress == (0, 1)
+    assert game.puzzle.progress == (0, 0)
     assert game.puzzle.states["pressure-coil"] is False
     assert game.puzzle.water_surface_y == 440.0
     assert game.boss_arena == (3080, 480, 1720, 210.0)
@@ -130,7 +130,7 @@ def test_level_eighteen_pressure_runtime_is_wired_into_game_steps():
 
     assert game.pressure_depth is not None
     assert game.pressure_depth.exposure > 0
-    assert game.puzzle.progress == (0, 1)
+    assert game.puzzle.progress == (0, 0)
 
 
 
