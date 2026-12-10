@@ -643,13 +643,13 @@ class Presentation:
                     self._activate_title_action(action)
                     break
         elif self.mode == "briefing":
-            if y >= 390:
+            if y >= 455 or y < 390:
+                self.pending_intro_level = None
+                self.mode = "atlas"
+            elif y >= 390:
                 level = self.pending_intro_level
                 self.pending_intro_level = None
                 return self.begin(level=level) if level is not None else None
-            if y < 390:
-                self.pending_intro_level = None
-                self.mode = "atlas"
         elif self.mode == "atlas":
             selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
             if selected is not None:
@@ -994,24 +994,29 @@ class Presentation:
             screen.blit(image, (width // 2 - image.get_width() // 2, y))
         centred(f"LEVEL {level}  ·  {world.upper()}", 68, small, accent)
         centred(title, 112, title_font, primary)
-        max_width = round(width * 0.76)
+        max_width = round(width * 0.82)
         words = story.split()
-        lines: list[str] = []
-        line = ""
-        for word in words:
-            candidate = f"{line} {word}".strip()
-            if line and font.size(candidate)[0] > max_width:
+        story_font = font
+        while True:
+            lines: list[str] = []
+            line = ""
+            for word in words:
+                candidate = f"{line} {word}".strip()
+                if line and story_font.size(candidate)[0] > max_width:
+                    lines.append(line)
+                    line = word
+                else:
+                    line = candidate
+            if line:
                 lines.append(line)
-                line = word
-            else:
-                line = candidate
-        if line:
-            lines.append(line)
-        line_height = font.get_linesize() + 8
-        block_height = len(lines) * line_height
-        y = max(205, (330 - block_height) // 2 + 170)
+            line_height = story_font.get_linesize() + 4
+            block_height = len(lines) * line_height
+            if block_height <= 198 or story_font.get_height() <= 24:
+                break
+            story_font = pygame.font.Font(None, story_font.get_height() - 2)
+        y = 194 + max(0, (198 - block_height) // 2)
         for value in lines:
-            centred(value, y, font, muted)
+            centred(value, y, story_font, muted)
             y += line_height
         centred("ENTER  ·  BEGIN LEVEL", 430, small, accent)
         centred("ESC  ·  BACK TO EXPEDITION ATLAS", 468, small, muted)
