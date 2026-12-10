@@ -63,7 +63,7 @@ class BreathSystem:
         self.refill_per_second = float(refill_per_second)
         # A caller may lower max_air without overriding the default warning
         # threshold. Keep the threshold meaningful for that smaller air tank.
-        self.warning_at = min(float(warning_at), float(max_air))
+        self.warning_at = min(float(warning_at), float(max_air) * 0.75)
         self.grace_seconds = float(grace_seconds)
         self.damage_interval_seconds = float(damage_interval_seconds)
         self.states: dict[int, BreathState] = {}

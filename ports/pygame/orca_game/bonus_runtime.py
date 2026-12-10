@@ -172,9 +172,14 @@ class EchoPuzzle:
         self.lit_receivers = {
             str(receiver["id"]) for receiver in traced["receivers"] if receiver.get("active") is True
         }
+        device_definitions = {item["id"]: item for item in self.definition["devices"]}
         for receiver in network.get("receivers", ()):
-            if receiver["id"] in self.states:
-                self.states[receiver["id"]] = receiver["id"] in self.lit_receivers
+            receiver_id = receiver["id"]
+            definition = device_definitions.get(receiver_id, {})
+            # External receivers are charged by a seedshot after the beam is
+            # aligned; illumination alone must not satisfy their objective.
+            if receiver_id in self.states and not definition.get("external", False):
+                self.states[receiver_id] = receiver_id in self.lit_receivers
 
     @property
     def progress(self) -> tuple[int, int]:
@@ -260,7 +265,14 @@ class EchoPuzzle:
             if (not d.hidden or d.id in self.revealed)
             and math.hypot(d.x - player.center_x, d.y - player.center_y) <= 94
         ]
-        self.selected = min(candidates, key=lambda d: math.hypot(d.x-player.center_x, d.y-player.center_y), default=None)
+        self.selected = min(
+            candidates,
+            key=lambda d: (
+                0 if d.hidden and d.id in self.revealed else 1,
+                math.hypot(d.x - player.center_x, d.y - player.center_y),
+            ),
+            default=None,
+        )
         return self.selected
 
     def interact(self, player: Player) -> str:
