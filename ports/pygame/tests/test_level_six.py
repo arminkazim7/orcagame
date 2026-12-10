@@ -187,7 +187,7 @@ def test_game_sonar_opens_ruin_colossus_weak_point_window():
     game.player.x = 3_120
     game._start_boss_if_ready()
 
-    game.input.set_control("sonar", True)
+    game.input.press_key("q")
     game._try_sonar()
 
     assert game.puzzle.is_boss_vulnerable()
