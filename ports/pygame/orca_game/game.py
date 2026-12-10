@@ -418,6 +418,9 @@ class Game:
                     floe_id, old_transform = ride
                     self.puzzle.carry_player_with_floe(actor, floe_id, old_transform)
         self._sync_puzzle_geometry()
+        if self.world.number in (14, 18) and hasattr(self.puzzle, "apply_water_volumes"):
+            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.apply_water_volumes(dt, actors)
         self.puzzle.update_currents(self.player)
 
         if self.freeze_seconds <= 0:
