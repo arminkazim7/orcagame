@@ -222,6 +222,18 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                 return None, "JavaScript puzzle progress has no safe Pygame mapping; profile/progression imported only."
             if any(value not in (False, 0, None) for value in puzzle["states"].values()):
                 return None, "JavaScript puzzle devices have progressed without a per-level adapter; profile/progression imported only."
+        required_environment = (
+            ("breath",) if level == 13
+            else ("pressureDepth",) if level in (16, 17, 18)
+            else ("shadeTraces",) if level == 19
+            else ()
+        )
+        for field in required_environment:
+            if field not in world:
+                return None, (
+                    f"JavaScript stage {level} is missing its {field} snapshot; "
+                    "profile/progression imported only."
+                )
         for field in ("breath", "pressureDepth", "shadeTraces"):
             value = world.get(field)
             if value not in (None, {}, []):
