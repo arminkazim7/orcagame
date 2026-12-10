@@ -256,10 +256,10 @@ class LevelTwentyOnePuzzle:
             and self.states["sanctum-dusk-role"]
         )
         solo_mode = self._active_player_count < 2
-        output_active = (
-            bool(self.states["sanctum-solo-switch"])
-            if solo_mode else self.duet_ready
-        )
+        # The solo release is a fallback, not an alternate way to trigger
+        # the two-player cache. A co-op pair may be duet-ready without the
+        # solo-only cache becoming active.
+        output_active = solo_mode and bool(self.states["sanctum-solo-switch"])
         self.states["sanctum-duet-cache"] = output_active
         if output_active:
             self.revealed.add("sanctum-duet-cache")
