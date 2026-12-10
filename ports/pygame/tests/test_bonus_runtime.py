@@ -36,8 +36,7 @@ def test_echo_two_foundry_requires_both_weights_and_prism_route():
     player.x = 1600
     puzzle.interact(player)
     assert puzzle.states["resonance-switch"] is True
-    player.x = 2700
-    puzzle.interact(player)
+    _interact_device(puzzle, player, "foundry-east-weight")
     assert puzzle.states["foundry-east-weight"] == 1
     assert puzzle.states["foundry-east-cradle"] is True
     player.x = 3650
