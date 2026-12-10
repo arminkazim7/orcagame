@@ -58,6 +58,7 @@ class Presentation:
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
         self.completed_levels: set[int] = set()
+        self.badges: set[int] = set()
         self.journal_species: set[str] = set()
         self.journal_realm_index = 0
         self.journal_scroll = 0
@@ -128,8 +129,8 @@ class Presentation:
 
     @property
     def bonus_unlocked(self) -> bool:
-        """Echo content unlocks after every campaign stage has been completed."""
-        return set(range(1, 22)).issubset(self.completed_levels)
+        """Echo content unlocks only after all 21 campaign badges are collected."""
+        return set(range(1, 22)).issubset(self.badges)
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
@@ -168,6 +169,7 @@ class Presentation:
             "touch_layout": {name: list(point) for name, point in self.touch_layout.items()},
             "touch_layout_player2": {name: list(point) for name, point in self.touch_layout_player2.items()},
             "completed_levels": sorted(self.completed_levels),
+            "badges": sorted(self.badges),
             "journal_species": sorted(self.journal_species),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
@@ -194,6 +196,7 @@ class Presentation:
         self.touch_layout = {name: list(point) for name, point in data.get("touch_layout", DEFAULT_TOUCH_LAYOUT).items()}
         self.touch_layout_player2 = {name: list(point) for name, point in data.get("touch_layout_player2", DEFAULT_TOUCH_LAYOUT_PLAYER2).items()}
         self.completed_levels = set(data["completed_levels"])
+        self.badges = set(data.get("badges", []))
         self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
@@ -202,6 +205,10 @@ class Presentation:
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
             return
+        self.badges.update(
+            badge for badge in getattr(game, "badges", set())
+            if type(badge) is int and 1 <= badge <= 21
+        )
         for event in getattr(game, "journal_events", []):
             self.journal_species.add(event["id"])
         game.journal_events.clear()
@@ -247,7 +254,7 @@ class Presentation:
         if self.echo_mode:
             if not self.bonus_unlocked:
                 self.save_notice = (
-                    "Complete all 21 campaign stages to unlock the Echo bonus realms."
+                    f"Collect all 21 campaign badges to unlock the Echo bonus realms ({len(self.badges)}/21)."
                 )
                 return None
             if self.stage_index == 7 and len(self.echo_cleared) < 7:
@@ -769,7 +776,7 @@ class Presentation:
                 centred("Seven empowered guardians + the Convergence finale", 250, small, muted)
                 if not self.bonus_unlocked:
                     centred(
-                        f"LOCKED · COMPLETE ALL 21 CAMPAIGN STAGES ({len(self.completed_levels)}/21)",
+                        f"LOCKED · COLLECT ALL 21 BADGES ({len(self.badges)}/21)",
                         320, small, (255, 190, 130),
                     )
             else:
@@ -785,7 +792,7 @@ class Presentation:
                 if not self.bonus_unlocked:
                     centred("ECHO BONUS REALMS · LOCKED", 190, title_font)
                     centred(
-                        f"Complete all 21 campaign stages first ({len(self.completed_levels)}/21)",
+                        f"Collect all 21 campaign badges first ({len(self.badges)}/21)",
                         270, font, muted,
                     )
                 elif self.stage_index == 7 and len(self.echo_cleared) < 7:
