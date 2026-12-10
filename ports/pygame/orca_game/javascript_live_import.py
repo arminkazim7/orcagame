@@ -57,13 +57,13 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
     settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
     player_count = gameplay.get("playerCount", world.get("playerCount", data.get("playerCount")))
     explicit_solo = (
-        player_count == 1
+        (type(player_count) is int and player_count == 1)
         or gameplay.get("coop") is False
         or gameplay.get("coopActive") is False
         or (isinstance(gameplay.get("players"), list) and len(gameplay["players"]) == 1)
     )
     explicit_coop = (
-        player_count == 2
+        (type(player_count) is int and player_count == 2)
         or gameplay.get("coop") is True
         or gameplay.get("coopActive") is True
         or data.get("coop") is True
