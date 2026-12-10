@@ -7,6 +7,7 @@ from orca_game.level_eleven import (
     GARDEN_ANCHORS,
     GARDEN_CURRENT,
     GARDEN_ENTITY_GROUP,
+    GARDEN_ENTITY_GROUP_ID,
     LEVEL_ELEVEN_REQUIRED,
     GardenCurrent,
     GardenEntityMember,
@@ -140,6 +141,7 @@ def test_level_eleven_runtime_and_f11_selection_are_connected():
 
 
 def test_entity_group_matches_authored_level_eleven_members_and_physics():
+    assert GARDEN_ENTITY_GROUP_ID == "spore-garden-living-school"
     assert [(member.type, member.id, member.mass, member.drag) for member in GARDEN_ENTITY_GROUP] == [
         ("school", "spore-glowfish", 1.6, 0.5),
         ("companion", "spore-sprite", 2.2, 1.1),
@@ -201,10 +203,14 @@ def test_group_current_applies_authored_speed_cap_to_each_member(monkeypatch):
     puzzle = LevelElevenPuzzle()
     puzzle.states["crosswind-fan"] = 1
     puzzle.school_x, puzzle.school_y = 2000.0, 350.0
+    puzzle.companion_x, puzzle.companion_y = 2050.0, 350.0
     monkeypatch.setattr(
         level_eleven,
         "GARDEN_ENTITY_GROUP",
-        (GardenEntityMember("school", "spore-glowfish", 0.25, 0.0),),
+        (
+            GardenEntityMember("school", "spore-glowfish", 0.25, 0.0),
+            GardenEntityMember("companion", "spore-sprite", 0.25, 0.0),
+        ),
     )
     monkeypatch.setattr(
         level_eleven,
@@ -215,6 +221,7 @@ def test_group_current_applies_authored_speed_cap_to_each_member(monkeypatch):
     puzzle.update_entities_current(0.05)
 
     assert puzzle.school_x == pytest.approx(2000 + 145 * 0.05)
+    assert puzzle.companion_x == pytest.approx(2050 + 145 * 0.05)
 
 
 def test_group_current_does_not_push_the_school_through_its_authored_obstacle(monkeypatch):
