@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -27,6 +29,48 @@ def _collect(paths: list[Path]) -> list[Path]:
     for path in paths:
         files.extend(sorted(path.rglob("*.xml")) if path.is_dir() else [path])
     return [file for file in files if file.name != "REPORT.xml"]
+
+
+def _commit_info() -> dict:
+    """Identify the exact checkout that produced this report."""
+    repo_root = Path(__file__).resolve().parents[1]
+    sha = os.environ.get("GITHUB_SHA", "").strip()
+    if not sha:
+        try:
+            sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=repo_root, check=True,
+                capture_output=True, text=True,
+            ).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            sha = ""
+
+    branch = os.environ.get("GITHUB_REF_NAME", "").strip()
+    if not branch:
+        try:
+            branch = subprocess.run(
+                ["git", "branch", "--show-current"], cwd=repo_root, check=True,
+                capture_output=True, text=True,
+            ).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            branch = ""
+
+    subject = ""
+    if sha:
+        try:
+            subject = subprocess.run(
+                ["git", "show", "-s", "--format=%s", sha], cwd=repo_root,
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()
+        except (OSError, subprocess.CalledProcessError):
+            # GITHUB_SHA is still authoritative if commit objects are unavailable.
+            pass
+
+    return {
+        "sha": sha or None,
+        "short_sha": sha[:12] if sha else None,
+        "branch": branch or None,
+        "subject": subject or None,
+    }
 
 
 def parse(files: list[Path]) -> dict:
@@ -60,12 +104,18 @@ def parse(files: list[Path]) -> dict:
             })
     counts = {key: sum(c["status"] == key for c in cases) for key in ("passed", "failed", "error", "skipped")}
     return {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "total": len(cases), **counts, "cases": cases}
+            "commit": _commit_info(), "total": len(cases), **counts, "cases": cases}
 
 
 def render_markdown(report: dict, title: str) -> str:
+    commit = report.get("commit") or {}
+    commit_line = f"- Commit: `{commit.get('sha') or 'unknown'}`"
+    if commit.get("branch"):
+        commit_line += f" (`{commit['branch']}`)"
     lines = [f"# {title}", "",
              f"- Generated: {report['generated']}",
+             commit_line,
+             f"- Commit subject: {commit.get('subject') or 'unknown'}",
              f"- Total: {report['total']}  ·  passed {report['passed']}  ·  failed {report['failed']}"
              f"  ·  errors {report['error']}  ·  skipped {report['skipped']}",
              f"- Result: **{'PASS' if not (report['failed'] or report['error']) else 'FAIL'}**", ""]
