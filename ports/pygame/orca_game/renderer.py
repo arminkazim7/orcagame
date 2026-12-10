@@ -716,6 +716,7 @@ class Renderer:
             "transit-relief-wheel": (123, 221, 235),
             "hidden-smoker-receiver": (174, 245, 220), "west-basalt-baffle": (126, 216, 226),
             "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
+            "pressure-coil": (116, 224, 238),
             "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
             "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
             "shore-rune": (225, 205, 151), "tide-rune": (114, 216, 232),
@@ -880,7 +881,7 @@ class Renderer:
                 pygame.draw.circle(screen, colour, centre, 20, width=3)
                 angle = int(active) * math.pi / 4
                 pygame.draw.line(screen, (229, 248, 243), (round(x - math.cos(angle) * 16), round(y - math.sin(angle) * 16)), (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 5)
-            elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel"):
+            elif device.id in ("smoker-burst-valve", "lower-lock-valve", "transit-relief-wheel", "pressure-coil"):
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (15, 44, 62), centre, 25)
                 pygame.draw.circle(screen, colour if active else (126, 163, 179), centre, 19, width=4)
