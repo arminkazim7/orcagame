@@ -44,6 +44,8 @@ def test_unversioned_legacy_progress_is_migrated(tmp_path):
     assert migrated["profile_name"] == "Old Diver"
     assert migrated["options"]["large_text"] is True
     assert migrated["options"]["sonar_hints"] is True
+    assert migrated["options"]["sound_radar_enabled"] is True
+    assert migrated["options"]["sonar_captions_enabled"] is True
     store = SaveDataStore(tmp_path / "legacy.json")
     store.path.write_text(json.dumps(legacy), encoding="utf-8")
     assert store.load() == migrated
@@ -409,3 +411,14 @@ def test_javascript_profile_badges_are_imported():
     }
     migrated = migrate_javascript_save(javascript)
     assert migrated["badges"] == [2, 5, 21]
+
+
+def test_version_nine_save_defaults_new_sonar_options_to_enabled():
+    legacy = default_save()
+    legacy["version"] = 9
+    legacy["options"].pop("sound_radar_enabled")
+    legacy["options"].pop("sonar_captions_enabled")
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["options"]["sound_radar_enabled"] is True
+    assert migrated["options"]["sonar_captions_enabled"] is True

@@ -36,6 +36,7 @@ from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
 from .tide_trials import TideTrialPuzzle
 from .journal import nearest_species
+from .sonar_radar import sonar_caption
 
 
 def _overlaps(
@@ -163,6 +164,8 @@ class Game:
         self.elapsed_seconds = 0.0
         # Presentation-only audio events are transient and intentionally not saved.
         self.audio_events: list[tuple[str, dict[str, object]]] = []
+        self.sonar_markers: list[dict[str, object]] = []
+        self.accessibility = {"sound_radar_enabled": True, "sonar_captions_enabled": True}
         self.running = True
         self.level_complete = False
 
@@ -290,6 +293,10 @@ class Game:
 
         dt = max(0.0, min(float(delta_time), 1.0 / 15.0))
         self.elapsed_seconds += dt
+        self.sonar_markers = [
+            {**marker, "remaining": float(marker["remaining"]) - dt}
+            for marker in self.sonar_markers if float(marker["remaining"]) > dt
+        ]
         self.status_remaining = max(0.0, self.status_remaining - dt)
         self.shoot_cooldown = max(0.0, self.shoot_cooldown - dt)
         self.freeze_seconds = max(0.0, self.freeze_seconds - dt)
@@ -642,9 +649,58 @@ class Game:
                 else:
                     self.puzzle.sonar(self.player)
                 hint = self.puzzle.last_hint or hint
-            self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Sonar pulse emitted.")
+            returns = self._capture_sonar_returns(self.player)
+            captions_enabled = self.accessibility.get("sonar_captions_enabled", True)
             self._record_journal_scan(self.player)
+            if captions_enabled and returns:
+                captions = [
+                    sonar_caption(str(item["label"]), float(item["dx"]), float(item["dy"]), float(item["distance"]))
+                    for item in returns[:3]
+                ]
+                if len(returns) > 3:
+                    captions.append(f"{len(returns) - 3} more sonar returns")
+                self._set_message("   ·   ".join(captions), 3.2)
+            else:
+                self._set_message(hint if self.accessibility.get("sonar_hints", True) else "Sonar pulse emitted.")
         self.sonar_was_held = held
+
+    def _capture_sonar_returns(self, actor: Player) -> list[dict[str, object]]:
+        """Collect revealed authored devices for captions, positional ticks and edge markers."""
+        devices = getattr(self.puzzle, "devices", ())
+        revealed = getattr(self.puzzle, "revealed", set())
+        sonar_range = max(1.0, float(getattr(self.puzzle, "sonar_range", 800.0)))
+        origin_x, origin_y = actor.center_x, actor.center_y
+        returns: list[dict[str, object]] = []
+        markers: list[dict[str, object]] = []
+        for device in devices:
+            device_id = str(getattr(device, "id", ""))
+            if not getattr(device, "hidden", False) or device_id not in revealed:
+                continue
+            if getattr(self.puzzle, "states", {}).get(device_id) is True:
+                continue
+            x, y = float(device.x), float(device.y)
+            dx, dy = x - origin_x, y - origin_y
+            distance = math.hypot(dx, dy)
+            if distance > sonar_range:
+                continue
+            label = str(getattr(device, "label", device_id.replace("-", " ").title()))
+            item = {"id": device_id, "label": label, "x": x, "y": y,
+                    "dx": dx, "dy": dy, "distance": distance}
+            returns.append(item)
+            markers.append({"id": device_id, "label": label, "x": x, "y": y,
+                            "distance": distance, "remaining": 3.2})
+            if self.accessibility.get("sound_radar_enabled", True):
+                self._emit_audio_event(
+                    "sonarReturn", source_x=x, listener_x=origin_x,
+                    pan_range=max(260.0, sonar_range), distance=distance,
+                    intensity=max(0.18, 1.0 - distance / sonar_range),
+                )
+        if markers:
+            existing = {str(marker["id"]): marker for marker in self.sonar_markers}
+            existing.update({str(marker["id"]): marker for marker in markers})
+            self.sonar_markers = list(existing.values())
+        returns.sort(key=lambda item: float(item["distance"]))
+        return returns
 
     def _record_journal_scan(self, actor: Player) -> None:
         """Record the nearest undiscovered catalogue target inside one sonar pulse."""

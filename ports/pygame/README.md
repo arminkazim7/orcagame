@@ -6,7 +6,7 @@ See the [main README](../../README.md) for the player guide, campaign and level 
 
 ## Port status
 
-Audited against `orca_game/` on 2026-12-09.
+Audited against `orca_game/` on 2026-12-10.
 
 | Area | Pygame implementation |
 |---|---|
@@ -20,7 +20,7 @@ Audited against `orca_game/` on 2026-12-09.
 | Bonus content | Seven Echo routes and guardian rule engines, plus Convergence. Echo objects use continuous swimmer/gravity movement and bounded light tracing; visual/gameplay and source-parity acceptance remain pending. |
 | Local co-op | Same-device two-player play with independent controls and player ownership, shared progression/objectives, per-diver effects and recovery. Online multiplayer is out of scope. |
 | Presentation and accessibility | Customization, palettes, reduced-motion-aware effects, touch controls, remappable inputs and supported speech/Braille output. Native reader support depends on the platform. Desktop/browser visual acceptance remains pending. |
-| Audio | Runtime-synthesized music and sound effects, with separate music/effects settings. |
+| Audio | Runtime-synthesized music and sound effects, independent music/effects settings, positional sonar-return ticks, independent Sound Radar and Sonar Captions options, direction/distance captions and off-screen edge indicators. |
 | Save portability | Pygame progression migration, compatible JavaScript profile/progression import, portable JSON transfer and campaign resume snapshots. JavaScript live gameplay snapshots are not converted; Echo guardian AI is not included in resume snapshots. |
 | Environmental systems | Reusable bounded light, breath and pressure systems. Their authored level coverage remains scoped; broader cross-world authoring and visual tuning need acceptance. |
 | Daily Tide Trials | Deterministic daily challenges, source-compatible layouts/seeds, bounded solver/replay validation and saved best times. Desktop/browser visual acceptance remains pending. |
@@ -30,7 +30,6 @@ Audited against `orca_game/` on 2026-12-09.
 
 | Area | Remaining work |
 |---|---|
-| F-03 Sound radar | Partial: stereo panning and sonar/material-return audio exist. The full source feature still needs independent radar/caption settings, direction/distance captions and off-screen edge indicators. |
 | F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. Surface crossing, momentum-based breach, spyhop/camera look-ahead and authored air-hole/surface integration are not ported. |
 | F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
 | JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |

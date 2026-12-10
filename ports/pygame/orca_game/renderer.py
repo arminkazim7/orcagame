@@ -96,6 +96,7 @@ class Renderer:
         self._draw_player(screen, game)
         if game.partner is not None:
             self._draw_partner(screen, game)
+        self._draw_sonar_markers(screen, game)
         self._draw_hud(screen, game)
         if game.level_complete:
             self._draw_completion(screen, game)
@@ -1675,6 +1676,43 @@ class Renderer:
                 pygame.draw.line(screen, colour, (px, py - radius), (px, py + radius), 1)
             else:
                 pygame.draw.circle(screen, colour, (px, py), radius)
+
+    def _draw_sonar_markers(self, screen: pygame.Surface, game: Game) -> None:
+        """Pin revealed off-screen sonar targets to the nearest visible screen edge."""
+        settings = getattr(game, "accessibility", {})
+        if not settings.get("sound_radar_enabled", True):
+            return
+        from .sonar_radar import edge_indicator_position
+
+        markers = sorted(
+            getattr(game, "sonar_markers", ()),
+            key=lambda item: float(item.get("distance", float("inf"))),
+        )
+        for marker in markers[:4]:
+            sx, sy = game.camera.world_to_screen(float(marker["x"]), float(marker["y"]))
+            position = edge_indicator_position(sx, sy, self.width, self.height)
+            if position is None:
+                continue
+            x, y = position
+            centre = (round(x), round(y))
+            pygame.draw.circle(screen, (9, 38, 58), centre, 13)
+            pygame.draw.circle(screen, (105, 238, 239), centre, 10, width=2)
+            dx, dy = sx - x, sy - y
+            length = max(1.0, math.hypot(dx, dy))
+            ux, uy = dx / length, dy / length
+            px, py = -uy * 5.5, ux * 5.5
+            tip = (round(x + ux * 10), round(y + uy * 10))
+            base = (x - ux * 4, y - uy * 4)
+            pygame.draw.polygon(screen, (230, 255, 246), [tip, (round(base[0] + px), round(base[1] + py)), (round(base[0] - px), round(base[1] - py))])
+            pygame.draw.circle(screen, (230, 255, 246), centre, 3)
+            label = str(marker.get("label", "Echo"))[:22]
+            distance = float(marker.get("distance", 0.0))
+            text = self.small_font.render(f"{label} · {round(distance)}", True, (230, 255, 246))
+            text_x = max(8, min(self.width - text.get_width() - 8, round(x - text.get_width() / 2)))
+            text_y = max(112, min(self.height - text.get_height() - 42, round(y + 15)))
+            background = pygame.Rect(text_x - 4, text_y - 2, text.get_width() + 8, text.get_height() + 4)
+            pygame.draw.rect(screen, (7, 29, 48), background, border_radius=5)
+            screen.blit(text, (text_x, text_y))
 
     def _draw_hud(self, screen: pygame.Surface, game: Game) -> None:
         settings = getattr(game, "accessibility", {})
