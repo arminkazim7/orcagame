@@ -62,7 +62,7 @@ Only genuinely incomplete or unported source features belong in this section.
 | Area | Remaining work |
 |---|---|
 | F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. Surface crossing, momentum-based breach, spyhop/camera look-ahead and authored air-hole/surface integration are not ported. |
-| JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
+| JavaScript live-save import | Profile/progression import is supported. Active JavaScript `gameplayState` conversion is in progress; the source/target schema contract and acceptance matrix are documented in [the live-save import plan](JAVASCRIPT_LIVE_SAVE_IMPORT.md). Campaign puzzles, campaign encounters, Echo/Convergence guardian state and co-op partner state require explicit validated adapters; no lossy fallback is treated as a successful resume. |
 | Level 18 Pressure Throne puzzle | The JavaScript reference defines `PUZZLE_LEVELS[18]`. The Pygame port has the pressure-coil/light-coil controls, engine-intake water volume, lift/crossflow fields and one-hop pressure relay, but still lacks the full authored intake-valve/deflector and hidden-receiver/prism sequence, engine light network, three conditional currents, boss station and weakness window. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
 
