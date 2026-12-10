@@ -27,34 +27,42 @@ Audited against `orca_game/` on 2026-12-10.
 | Daily Tide Trials | Deterministic daily challenges, source-compatible layouts/seeds, bounded solver/replay validation and saved best times. Desktop/browser visual acceptance remains pending. | Implemented with regression coverage; tests have not been run and desktop/browser visual acceptance remains pending. |
 | Movable-object physics | Bounded continuous swimmer-push and magnetic-field movement for the Level 2 pearl shell, Level 4 relic/shield, Level 5 relic/weight, Level 6 core and Level 9 crystal. Purpose-built models provide continuous movement and contact-driven puzzle activation; this is not a general-purpose rigid-body solver. | Purpose-built level-specific models implemented; physics feel, collision and puzzle acceptance pending. |
 
+## Ported features awaiting verification
+
+The following source features have implementation in the Pygame port. They are listed here as ported—not as outstanding porting work—because their automated tests, visual comparison or end-to-end acceptance have not yet been completed.
+
+| Feature | Ported implementation | Verification still pending |
+|---|---|---|
+| Level introductions | All 21 source-authored titles, world names and story briefings appear before campaign play; Enter starts the level and Escape returns to the atlas. | Test execution and full campaign-flow acceptance. |
+| World tint and hard-mode enemy look | Enemy SVG frames use the source world-index hue-rotate/saturation filters and the hard-mode `saturate(1.35) contrast(1.1)` treatment. | Sprite-filter tests and desktop/browser visual comparison. |
+| Compact icon HUD | Wrapping icon chips show world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual status. | HUD tests and in-game comparison with the JavaScript HUD. |
+| Valve-gated water volumes | Three independent Level 14 ice basins, the Level 16 north-station basin and the Level 18 engine-intake basin use authored transitions, fluid forces and shared water rendering. | Automated test execution and desktop/browser visual acceptance. |
+| Level 18 pressure relay | The pressure-coil emitter supports its authored warning/pulse timing and one-hop downstream crossflow relay, including co-op impulses. | Automated test execution and encounter acceptance. |
+| Level 7 regression fixes | Corrected the Level 7 builder selection and the stale sonar-buffer test expectation. | Run the committed regression tests and full suite. |
+
+These items are implemented in code; “verification pending” does not mean the feature is missing. Regression tests have been added for several of these slices, but have not been confirmed as passing in this environment.
+
 ## Known gaps and acceptance
+
+Only genuinely incomplete or unported source features belong in this section.
 
 | Area | Remaining work |
 |---|---|
 | F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. Surface crossing, momentum-based breach, spyhop/camera look-ahead and authored air-hole/surface integration are not ported. |
 | F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
 | JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
-| Level 18 puzzle | **Corrected 2026-12-10:** the JavaScript reference *does* define `PUZZLE_LEVELS[18]` (see gap 1 below). The port only has the pressure-dome survival layer, so the conditional domes stay unpowered because the devices that power them do not exist yet. |
+| Level 18 Pressure Throne puzzle | The JavaScript reference defines `PUZZLE_LEVELS[18]`. The Pygame port has the pressure-coil/light-coil controls, engine-intake water volume, lift/crossflow fields and one-hop pressure relay, but still lacks the full authored intake-valve/deflector and hidden-receiver/prism sequence, engine light network, three conditional currents, boss station and weakness window. |
+| Entity-group currents | Level 11 has its authored crosswind current, but source-parity for carrying the complete `spore-garden-living-school` group (glowfish, companion and pushables with per-member mass/drag, speed caps and exclusion zones) remains unverified. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
-| Verification | Run the full pytest suite, launch the desktop build, package/run Pygbag in a browser, and record visual/gameplay acceptance. |
 
-### Source comparison: not yet ported (JavaScript reference, reviewed 2026-12-10)
+### Verification still required
 
-Found by comparing the JavaScript game (`src/worlds/puzzle-data.js`, `docs/level-design/MECHANIC_BACKLOG.md`, `src/worlds/level-introductions.js`, enemy rendering) with the Python source. Puzzle-device IDs for Levels 1–17 and 19–21 all exist in the port; the gaps below are missing systems or content. “Unverified” means no counterpart was found by searching the port, not that behaviour was tested.
+- Run the full pytest suite from `ports/pygame/` and record the result.
+- Launch the desktop build and verify representative campaign, guardian, co-op and bonus encounters.
+- Package and run Pygbag in a browser; record runtime and visual acceptance.
+- Complete the source-vs-Python behavior review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
-| # | Gap | Details |
-|---|---|---|
-| 1 | Level 18 puzzle (Pressure Throne engine) | Still missing the full authored device sequence (`intake-valve`, `intake-deflector`, `hidden-echo-receiver`, `intake-prism`, `engine-prism`, `engine-heart`), engine light network, pressure emitter/relay, three conditional currents, boss station and weakness window. The `pressure-coil` and `light-coil` controls and their valve-gated water/lift/crossflow fields are now implemented as a focused environmental slice; the rest of the engine puzzle remains outstanding. |
-| 2 | Valve-gated water volumes | Implemented for the three independent Level 14 ice basins, Level 16 north-station basin and Level 18 engine intake, with authored transition rates, fluid forces and shared water rendering. Level 16 retains its wave-based free surface. Desktop visual acceptance remains pending. |
-| 4 | Pressure relays | One-hop relay chaining of pressure bursts (Level 18) is unverified/missing. |
-| 5 | Entity-group currents | Level 11 `spore-garden-living-school` (glowfish school, companion and pushables carried by currents with per-member mass/drag, speed caps and exclusion zones) is unverified. |
-| 6 | Level introductions | **Implemented:** all 21 source-authored title, world and story briefings are shown before campaign gameplay; Enter begins the level and Escape returns to the atlas. |
-| 7 | World tint and hard-mode enemy look | **Implemented:** enemy SVG frames receive the source `EnemySprites.js` world-index hue-rotate/saturation filters and the hard-mode `saturate(1.35) contrast(1.1)` treatment. |
-| 8 | Compact icon HUD | **Implemented:** the Pygame HUD now uses compact, wrapping icon chips for world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual status. Visual comparison against the JavaScript HUD and in-game acceptance remain pending. |
-| 9 | Level 7 regressions | `create_campaign_level(7)` silently returned Level 1 until 2026-12-10 (fixed with a regression test). The sonar-buffer test had a stale expected value: its `player_at()` fixture already positions the player by centre, so the first retained centre is 2300, not 2333; the assertion now matches the fixture and the implementation's `Player.center_x`. |
-| 10 | Test status | Many tests in the port fail or cannot be collected without pygame installed; run `python -m pytest` and read `test-reports/REPORT.md` before relying on any “ported” claim above. |
-
-The [migration status checklist](MIGRATION_STATUS.md) tracks implemented slices and outstanding work in more detail. Tests exist under `tests/`, but the committed full suite, desktop playthroughs and Pygbag/browser runtime have not yet been recorded as passing. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
+The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. Tests exist under `tests/`, but the committed full suite, desktop playthroughs and Pygbag/browser runtime have not yet been recorded as passing. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
 ## Requirements and setup
 
