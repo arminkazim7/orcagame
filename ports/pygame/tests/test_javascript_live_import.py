@@ -26,6 +26,7 @@ def javascript_live_save():
         "powerUpProtectionHits": 0,
         "checkpoint": {"x": 240, "y": 390, "id": "reef-checkpoint", "level": 1},
         "gameplayState": {
+            "playerCount": 1,
             "player": {
                 "x": 520.5,
                 "y": 275.25,
@@ -78,7 +79,7 @@ def test_javascript_live_snapshot_converts_shared_player_state_only_when_puzzle_
     assert resume["deaths"] == 3
     assert resume["elapsed_seconds"] == 37.5
     assert resume["checkpoint"] == [240.0, 390.0]
-    assert "enemy/boss actors" in note
+    assert "Solo stage 1 imported" in note
     assert resume["puzzle_state"]["states"]["outer-bud"] is False
 
 
@@ -158,3 +159,23 @@ def test_javascript_live_import_rejects_unmapped_dynamic_puzzle_objects():
     resume, note = convert_javascript_live_save(source, default_save())
     assert resume is None
     assert "objects" in note
+
+
+def test_javascript_live_import_refuses_unknown_player_count():
+    source = javascript_live_save()
+    del source["gameplayState"]["playerCount"]
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "does not record whether this run was solo or local co-op" in note
+
+
+def test_javascript_live_import_refuses_explicit_two_player_count():
+    source = javascript_live_save()
+    source["gameplayState"]["playerCount"] = 2
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "co-op" in note
