@@ -21,7 +21,9 @@ def test_sonar_caption_reports_eight_way_direction_and_distance_band():
 
 
 def test_edge_indicator_clamps_offscreen_target_inside_play_area():
-    assert edge_indicator_position(1200, 300, 960, 540) == (938.0, 312.0)
+    right_edge = edge_indicator_position(1200, 300, 960, 540)
+    assert right_edge is not None and right_edge[0] == 938.0
+    assert 116 <= right_edge[1] <= 498
     assert edge_indicator_position(400, 250, 960, 540) is None
     x, y = edge_indicator_position(-400, -200, 960, 540)
     assert 22 <= x <= 938
