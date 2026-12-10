@@ -41,7 +41,7 @@ ECHO_KEYS = {
 }
 
 # Menus draw on a plain backdrop so the live level and its HUD never bleed through the text.
-MENU_MODES = frozenset(("title", "atlas", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
+MENU_MODES = frozenset(("title", "atlas", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
 
 
 async def main() -> None:
@@ -236,7 +236,7 @@ async def main() -> None:
 
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
                 if event.key in LEVEL_KEYS:
-                    game = presentation.begin(level=LEVEL_KEYS[event.key])
+                    presentation.request_campaign_level(LEVEL_KEYS[event.key])
                     resume_snapshot = None
                     presentation.resume_available = False
                     continue
