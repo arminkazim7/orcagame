@@ -1,39 +1,12 @@
 # Orca Adventure Pygame port test report
 
-- Generated: 2026-12-10T13:43:09+00:00
-- Commit: `c91b319f9a940fda94459d83020867f15f074104` (`main`)
-- Commit subject: Merge pull request #121 from testuserforme123777-byte/fix/pygame-persistent-campaign-badges
-- Total: 634  ·  passed 615  ·  failed 19  ·  errors 0  ·  skipped 0
+- Generated: 2026-12-10T14:05:06+00:00
+- Commit: `3bb033a207a92c3e2d8adac59ef698e1f13195f3` (`main`)
+- Commit subject: Merge pull request #123 from testuserforme123777-byte/fix/pygame-badge-gated-presentation-tests
+- Total: 634  ·  passed 619  ·  failed 15  ·  errors 0  ·  skipped 0
 - Result: **FAIL**
 
-## Failures (19)
-
-### FAILED: tests.test_bonus_runtime :: test_presentation_locks_convergence_until_all_echoes_are_cleared
-
-- Where: `tests.test_bonus_runtime`
-- Message: assert None is not None
-
-```
-def test_presentation_locks_convergence_until_all_echoes_are_cleared():
-        from orca_game.presentation import Presentation
-    
-        presentation = Presentation()
-        presentation.completed_levels = set(range(1, 22))
-        presentation.echo_mode = True
-        presentation.stage_index = 7
-        assert presentation._start_selected_stage() is None
-        for stage in range(1, 8):
-            game = Game(bonus_stage=stage)
-            game.level_complete = True
-            presentation.mode = "playing"
-            presentation.observe(game)
-        assert presentation.echo_cleared == set(range(1, 8))
-        game = presentation._start_selected_stage()
->       assert game is not None
-E       assert None is not None
-
-tests/test_bonus_runtime.py:304: AssertionError
-```
+## Failures (15)
 
 ### FAILED: tests.test_level_eleven :: test_level_eleven_runtime_and_f11_selection_are_connected
 
@@ -60,7 +33,7 @@ def test_level_eleven_runtime_and_f11_selection_are_connected():
             "The glowfish answer your whistle and follow you.",
         )
 E       AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')
-E        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x768d5be24740>.status_message
+E        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x7ffa1662e600>.status_message
 
 tests/test_level_eleven.py:136: AssertionError
 ```
@@ -81,8 +54,8 @@ def test_completed_vault_sonar_opens_ice_leviathan_weakness_window():
         puzzle.sonar(at(4480, 330))
 >       assert puzzle.is_boss_vulnerable()
 E       assert False
-E        +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>>()
-E        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>.is_boss_vulnerable
+E        +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ffa1662e240>>()
+E        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ffa1662e240>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ffa1662e240>.is_boss_vulnerable
 
 tests/test_level_fifteen.py:64: AssertionError
 ```
@@ -149,8 +122,8 @@ def test_magnetic_core_requires_coils_and_moves_continuously_between_cradles():
 tests/test_level_six.py:92: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d6cafa6c0>
-predicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x768d5be374c0>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ffa180db290>
+predicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7ffa1668f380>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -161,7 +134,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x768d5be374c0>()
+E        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7ffa1668f380>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -183,8 +156,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5bd6b170>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be377e0>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ffa180dae70>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa1668f6a0>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -195,7 +168,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be377e0>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa1668f6a0>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -221,8 +194,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5bd6a1e0>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37d80>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ffa1855bad0>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa1668fba0>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -233,7 +206,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37d80>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa1668fba0>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -254,8 +227,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5bdb5880>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37f60>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ffa180db470>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa1668fe20>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -266,7 +239,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37f60>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa1668fe20>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -287,8 +260,8 @@ tests/test_level_six.py:32: in _complete_sanctuary
     _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5be26f60>
-predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d6ca904a0>
+puzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ffa1cc5c140>
+predicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa165e0180>
 frames = 900
 
     def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
@@ -299,7 +272,7 @@ frames = 900
 >       assert predicate(), "movable core did not reach its cradle"
 E       AssertionError: movable core did not reach its cradle
 E       assert False
-E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d6ca904a0>()
+E        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ffa165e0180>()
 
 tests/test_level_six.py:23: AssertionError
 ```
@@ -342,7 +315,7 @@ def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():
         assert puzzle.core.x == 1000.0
 >       assert puzzle.core_vx > 0
 E       assert -72.69009412604414 > 0
-E        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x768d5bd6a5a0>.core_vx
+E        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x7ffa166f9370>.core_vx
 
 tests/test_level_sixteen.py:163: AssertionError
 ```
@@ -437,87 +410,6 @@ E       assert False
 tests/test_level_two_gameplay.py:148: AssertionError
 ```
 
-### FAILED: tests.test_presentation :: test_title_to_world_to_stage_starts_campaign
-
-- Where: `tests.test_presentation`
-- Message: AssertionError: assert 'atlas' == 'worlds'
-
-```
-def test_title_to_world_to_stage_starts_campaign():
-        pygame.init()
-        ui = Presentation()
-        assert ui.mode == "title"
-        ui.handle_event(key(pygame.K_RETURN))
->       assert ui.mode == "worlds"
-E       AssertionError: assert 'atlas' == 'worlds'
-E         - worlds
-E         + atlas
-
-tests/test_presentation.py:16: AssertionError
-```
-
-### FAILED: tests.test_presentation :: test_echo_realm_switch_selects_echo_stage
-
-- Where: `tests.test_presentation`
-- Message: assert (False)
-
-```
-def test_echo_realm_switch_selects_echo_stage():
-        pygame.init()
-        ui = Presentation()
-        ui.mode = "worlds"
-        ui.handle_event(key(pygame.K_TAB))
-        ui.handle_event(key(pygame.K_RETURN))
-        game = ui.handle_event(key(pygame.K_RIGHT))
-        assert game is None
-        game = ui.handle_event(key(pygame.K_RETURN))
-        assert game is not None
->       assert game.is_bonus and game.bonus_stage == 2
-E       assert (False)
-E        +  where False = <orca_game.game.Game object at 0x768d6828e2d0>.is_bonus
-
-tests/test_presentation.py:36: AssertionError
-```
-
-### FAILED: tests.test_presentation :: test_presentation_progress_round_trips_profile_options_and_unlocks
-
-- Where: `tests.test_presentation`
-- Message: assert {1, 2, 3, 4, 5, 6, ...} == {1, 4, 7}
-
-```
-def test_presentation_progress_round_trips_profile_options_and_unlocks():
-        pygame.init()
-        source = Presentation()
-        source.profile_name = "Reef Pilot"
-        source.character_index = 3
-        source.difficulty_index = 1
-        source.options["high_contrast"] = True
-        source.completed_levels.update({1, 2, 21})
-        source.badges.update({1, 2, 21})
-        source.echo_cleared.update(range(1, 8))
-        source.convergence_complete = True
-        source.records["21"] = {"best_score": 9000, "completions": 1}
-    
-        target = Presentation()
-        target.restore_progress(source.export_progress())
-        assert target.profile_name == "Reef Pilot"
-        assert target.character == "fox"
-        assert target.difficulty == "hard"
-        assert target.options["high_contrast"] is True
-        assert target.completed_levels == {1, 2, 21}
-        assert target.badges == {1, 2, 21}
->       assert target.echo_cleared == {1, 4, 7}
-E       assert {1, 2, 3, 4, 5, 6, ...} == {1, 4, 7}
-E         Extra items in the left set:
-E         2
-E         3
-E         5
-E         6
-E         Use -v to get more diff
-
-tests/test_presentation.py:88: AssertionError
-```
-
 ### FAILED: tests.test_sprites :: test_all_four_original_playable_character_sheets_are_packaged
 
 - Where: `tests.test_sprites`
@@ -543,19 +435,19 @@ def test_all_four_original_playable_character_sheets_are_packaged():
             assert len(frames) == frame_count
 >           assert states in "".join(root.itertext())
 E           AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\nFox sprite sheet (classic) — 4 columns by 6 rows, 384 by 256 pixels per frame\nTransparent side-facing fox characte...\n        \n        \n        \n        \n        \n        \n        \n        \n        \n      \n      \n    \n  \n'
-E            +  where '\nFox sprite sheet (classic) — 4 columns by 6 rows, 384 by 256 pixels per frame\nTransparent side-facing fox characte...\n        \n        \n        \n        \n        \n        \n        \n        \n        \n      \n      \n    \n  \n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x768d6dcc9fd0>)
+E            +  where '\nFox sprite sheet (classic) — 4 columns by 6 rows, 384 by 256 pixels per frame\nTransparent side-facing fox characte...\n        \n        \n        \n        \n        \n        \n        \n        \n        \n      \n      \n    \n  \n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x7ffa17e5d8f0>)
 E            +    where <built-in method join of str object at 0xb3d3f0> = ''.join
-E            +    and   <_elementtree._element_iterator object at 0x768d6dcc9fd0> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x768d6ca2e340>()
-E            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x768d6ca2e340> = <Element '{http://www.w3.org/2000/svg}svg' at 0x768d6ca2e340>.itertext
+E            +    and   <_elementtree._element_iterator object at 0x7ffa17e5d8f0> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x7ffa1800e020>()
+E            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x7ffa1800e020> = <Element '{http://www.w3.org/2000/svg}svg' at 0x7ffa1800e020>.itertext
 
 tests/test_sprites.py:33: AssertionError
 ```
 
 ## Slowest tests
 
-- 0.84s  tests.test_character_sprite_loading :: test_all_original_character_sheets_draw_visible_art_pixels
-- 0.83s  tests.test_presentation :: test_character_screen_draws_a_portrait_for_every_playable_character
-- 0.76s  tests.test_boss_sprite_loading :: test_original_coral_warden_svg_rasterizes_to_24_frames
-- 0.24s  tests.test_character_sprite_loading :: test_original_character_svg_can_be_rasterized_and_sliced[octopus]
-- 0.21s  tests.test_audio :: test_gameplay_audio_events_are_transient_and_dispatched
+- 0.80s  tests.test_character_sprite_loading :: test_all_original_character_sheets_draw_visible_art_pixels
+- 0.78s  tests.test_presentation :: test_character_screen_draws_a_portrait_for_every_playable_character
+- 0.65s  tests.test_boss_sprite_loading :: test_original_coral_warden_svg_rasterizes_to_24_frames
+- 0.23s  tests.test_character_sprite_loading :: test_original_character_svg_can_be_rasterized_and_sliced[octopus]
+- 0.22s  tests.test_audio :: test_stage_music_is_selected_for_campaign_echo_and_convergence
 
