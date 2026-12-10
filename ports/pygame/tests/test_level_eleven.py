@@ -215,3 +215,19 @@ def test_group_current_applies_authored_speed_cap_to_each_member(monkeypatch):
     puzzle.update_entities_current(0.05)
 
     assert puzzle.school_x == pytest.approx(2000 + 145 * 0.05)
+
+
+def test_group_current_does_not_push_the_school_through_its_authored_obstacle(monkeypatch):
+    puzzle = LevelElevenPuzzle()
+    puzzle.states["crosswind-fan"] = 1
+    puzzle.school_x, puzzle.school_y = 1374.0, 330.0
+    before = puzzle.school_position
+    monkeypatch.setattr(
+        level_eleven,
+        "GARDEN_CURRENT",
+        GardenCurrent(1300, 270, 800, 190, 125, 0, (), 145),
+    )
+
+    puzzle.update_entities_current(0.05)
+
+    assert puzzle.school_position == before
