@@ -25,15 +25,25 @@ def _local_name(tag: str) -> str:
 
 def _rasterize_svg(data: bytes, size: tuple[int, int]) -> pygame.Surface:
     try:
-        surface = pygame.image.load_sized_svg(BytesIO(data), size).convert_alpha()
-    except (AttributeError, NotImplementedError, OSError, pygame.error) as error:
+        load_sized_svg = getattr(pygame.image, "load_sized_svg", None)
+        if load_sized_svg is not None:
+            surface = load_sized_svg(BytesIO(data), size).convert_alpha()
+        else:
+            # pygame (rather than pygame-ce) and older SDL_image builds do not
+            # expose load_sized_svg. CairoSVG provides the same SVG-to-raster
+            # path without requiring a platform-specific SDL_image plugin.
+            import cairosvg
+
+            png = cairosvg.svg2png(bytestring=data, output_width=size[0])
+            surface = pygame.image.load(BytesIO(png)).convert_alpha()
+    except Exception as error:
         raise pygame.error(f"Could not rasterize SVG sprite frame: {error}") from error
 
     if surface.get_size() == size:
         return surface
 
-    # load_sized_svg preserves the source aspect ratio. Keep that behavior and
-    # centre the rendered artwork inside the fixed animation-cell surface.
+    # Both rasterizers preserve the source aspect ratio. Centre the artwork
+    # inside the fixed animation-cell surface when the ratios differ.
     frame = pygame.Surface(size, pygame.SRCALPHA)
     frame.blit(
         surface,
