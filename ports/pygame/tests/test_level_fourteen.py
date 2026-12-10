@@ -187,3 +187,35 @@ def test_diver_push_impulse_follows_rotated_floe_local_axis():
 
     assert floe["vx"] * tangent[0] + floe["vy"] * tangent[1] > 0.0
     assert abs(floe["angular_velocity"]) > 0.0
+
+
+
+def test_each_authored_ice_basin_lowers_only_when_its_own_valve_opens():
+    puzzle = LevelFourteenPuzzle()
+
+    assert {item["id"]: item["surface_y"] for item in puzzle.water_render_data} == {
+        "west-ice-basin": 332.0,
+        "middle-ice-basin": 332.0,
+        "east-ice-basin": 332.0,
+    }
+
+    puzzle.states["west-current-valve"] = True
+    puzzle.update(0.05)
+    surfaces = {item["id"]: item["surface_y"] for item in puzzle.water_render_data}
+    assert surfaces["west-ice-basin"] == pytest.approx(327.5)
+    assert surfaces["middle-ice-basin"] == 332.0
+    assert surfaces["east-ice-basin"] == 332.0
+
+    for _ in range(5):
+        puzzle.update(0.05)
+    assert {item["id"]: item["surface_y"] for item in puzzle.water_render_data}["west-ice-basin"] == 305.0
+
+
+def test_level_fourteen_water_volume_applies_authored_buoyancy_and_drag():
+    puzzle = LevelFourteenPuzzle()
+    diver = Player(x=1000.0, y=320.0, vx=100.0, vy=0.0)
+
+    puzzle.update_floes(0.05, (diver,))
+
+    assert diver.vy < 0.0
+    assert 0.0 < diver.vx < 100.0
