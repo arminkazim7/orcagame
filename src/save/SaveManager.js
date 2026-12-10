@@ -194,6 +194,10 @@ export class SaveManager {
     }
     if (!isObject(input.gameplayState)) fail('gameplayState must be an object');
     else {
+      if (input.gameplayState.playerCount !== undefined &&
+          input.gameplayState.playerCount !== 1 && input.gameplayState.playerCount !== 2) {
+        fail('gameplayState.playerCount must be 1 or 2 when present');
+      }
       if (input.gameplayState.player !== undefined && input.gameplayState.player !== null) {
         const ps = input.gameplayState.player;
         if (!isObject(ps)) fail('gameplayState.player must be an object or null');
