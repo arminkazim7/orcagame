@@ -180,8 +180,10 @@ class LevelFourteenPuzzle:
             docked = abs(motion["x"] - floe.target_x) <= MOORING_RADIUS and abs(motion["vx"]) <= 22.0
             if docked:
                 motion["x"] = floe.target_x
+                motion["y"] = floe.y
                 motion["vx"] = 0.0
                 motion["vy"] = 0.0
+                motion["angle"] = 0.0
                 motion["angular_velocity"] = 0.0
             self.states[floe_id] = 1 if docked else 0
             self.states[f"{side}-mooring"] = docked

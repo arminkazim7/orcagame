@@ -526,12 +526,13 @@ class LevelSixteenPuzzle:
         )
         if submerged <= 0:
             return
-        surface_velocity = self.water_surface_velocity_at(player.center_x)
+        # Match the authored waterVolume force: buoyancy and drag act on
+        # the diver, while the Pygame-only wave strip remains a visual detail.
         player.vy = max(-260.0, min(260.0,
             player.vy - self.water_buoyancy * submerged * dt))
         damping = math.exp(-self.water_drag * submerged * dt)
         player.vx *= damping
-        player.vy = surface_velocity + (player.vy - surface_velocity) * damping
+        player.vy *= damping
 
     def _apply_core_water(self, dt: float) -> float:
         """Apply polygon-area buoyancy, angular torque and relative fluid drag."""
