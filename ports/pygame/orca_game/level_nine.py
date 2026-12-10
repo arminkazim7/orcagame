@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import math
 
 from .models import Player
+from .movable_objects import MovableObjectSet, ObjectSpec, inside_plate
 from .puzzle import PuzzleDevice
 
 
@@ -34,6 +35,13 @@ LEVEL_NINE_ECHO_SURFACES = (
 )
 
 
+CRYSTAL_SPEC = ObjectSpec(
+    "rift-resonant-crystal", 46, 38, (1780, 1940, 320, 470),
+    ((1800, 335), (1920, 455)), snap_radius=34,
+)
+CRYSTAL_RELAY_PLATE = (1920.0, 455.0, 54.0, 54.0)
+
+
 class LevelNinePuzzle:
     """Three rift anchors, a resonant crystal relay and the Abyss Emperor weakness."""
 
@@ -51,11 +59,13 @@ class LevelNinePuzzle:
             "light-anchor": False,
             "rift-resonant-crystal": 0,
         }
+        self.crystal_objects = MovableObjectSet((CRYSTAL_SPEC,))
+        self.crystal_positions = self.crystal_objects.positions
         self.devices = (
             PuzzleDevice("echo-anchor", 900, 335, "Echo anchor"),
             PuzzleDevice("current-anchor", 2300, 455, "Current anchor", hidden=True),
             PuzzleDevice("light-anchor", 3700, 335, "Light anchor"),
-            PuzzleDevice("rift-resonant-crystal", 1800, 335, "Move the rift crystal below the sound wall"),
+            PuzzleDevice("rift-resonant-crystal", *self.crystal_position, "Move the rift crystal below the sound wall"),
         )
         self.revealed: set[str] = set()
         self.revealed_surfaces: set[str] = set()
@@ -66,7 +76,8 @@ class LevelNinePuzzle:
 
     @property
     def crystal_position(self) -> tuple[float, float]:
-        return self.crystal_stops[int(self.states["rift-resonant-crystal"])]
+        position = self.crystal_positions["rift-resonant-crystal"]
+        return position["x"], position["y"]
 
     @property
     def completed(self) -> bool:
@@ -101,18 +112,7 @@ class LevelNinePuzzle:
             return self.last_hint
 
         if device.id == "rift-resonant-crystal":
-            self.states[device.id] = 1
-            crystal_x, crystal_y = self.crystal_position
-            relay_distance = math.hypot(
-                crystal_x - self.current_anchor_position[0],
-                crystal_y - self.current_anchor_position[1],
-            )
-            if relay_distance <= self.relay_range:
-                self.states["current-anchor"] = True
-                self.revealed.add("current-anchor")
-                self.last_hint = "The resonant crystal settles below the sound wall. Its relay answers the hidden current anchor."
-            else:
-                self.last_hint = "The resonant crystal settles into its notch."
+            self.last_hint = "Swim into the resonant crystal to push it below the sound wall and complete the relay."
         else:
             self.states[device.id] = True
             self.last_hint = f"{device.label} activated."
@@ -161,5 +161,18 @@ class LevelNinePuzzle:
         player.current_flow_y = 0.0
         player.current_surf_multiplier = 1.0
 
-    def update(self, delta_time: float) -> None:
+    def update(self, delta_time: float, players: tuple[Player | None, ...] = ()) -> None:
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - max(0.0, delta_time))
+        self.crystal_objects.positions = self.crystal_positions
+        locked = frozenset(("rift-resonant-crystal",)) if self.states["current-anchor"] else frozenset()
+        stops = self.crystal_objects.step(delta_time, players, {}, locked=locked)
+        self.states["rift-resonant-crystal"] = max(0, stops["rift-resonant-crystal"])
+        if self.states["rift-resonant-crystal"] == 1 and inside_plate(self.crystal_positions["rift-resonant-crystal"], CRYSTAL_RELAY_PLATE):
+            self.states["current-anchor"] = True
+            self.revealed.add("current-anchor")
+            self.last_hint = "The resonant crystal settles below the sound wall. Its relay answers the hidden current anchor."
+        self.devices = tuple(
+            PuzzleDevice(device.id, *self.crystal_position, device.label)
+            if device.id == "rift-resonant-crystal" else device
+            for device in self.devices
+        )

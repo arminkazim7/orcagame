@@ -19,6 +19,7 @@ from .save_transfer import (
     open_import_picker, pick_desktop_export_path, pick_desktop_import_text,
 )
 from .resume_data import ResumeDataStore, restore_game, snapshot_game
+from .narration import Narrator
 
 LEVEL_KEYS = {
     pygame.K_F1: 1, pygame.K_F2: 2, pygame.K_F3: 3,
@@ -37,9 +38,6 @@ ECHO_KEYS = {
     pygame.K_b: 1, pygame.K_n: 2, pygame.K_m: 3,
     pygame.K_g: 4, pygame.K_h: 5, pygame.K_j: 6, pygame.K_k: 7,
 }
-PLAYER_TWO_KEYS = {"left", "right", "up", "down", "right ctrl", "right shift", "right alt", "1", "2"}
-
-
 
 async def main() -> None:
     pygame.init()
@@ -67,6 +65,15 @@ async def main() -> None:
     presentation.resume_available = resume_snapshot is not None
     resume_save_elapsed = 0.0
     presentation.restore_progress(save_store.load())
+    narrator = Narrator(presentation.options["screen_reader"])
+    last_announcement = ""
+    narrator_failure_reported = bool(presentation.options["screen_reader"] and not narrator.available)
+    if narrator_failure_reported:
+        presentation.save_notice = (
+            "Browser speech is unavailable in this browser."
+            if is_browser()
+            else "Screen-reader output unavailable. Install the optional accessibility extra."
+        )
     if save_store.last_error:
         presentation.save_notice = "Save not loaded: " + save_store.last_error
 
@@ -100,7 +107,11 @@ async def main() -> None:
                         game.stop()
                     game = imported_game
                     game.profile_name = presentation.profile_name
-                    game.accessibility = dict(presentation.options)
+                    game.profile_title = presentation.profile_title
+                    game.profile_palette = presentation.profile_palette
+                    game.trail_style = presentation.trail_style
+                    game.victory_effect = presentation.victory_effect
+                    game.accessibility = {**presentation.options, "palette": presentation.palette}
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
                     resume_snapshot = None
@@ -120,7 +131,7 @@ async def main() -> None:
         try:
             active_resume = (
                 snapshot_game(game)
-                if game is not None and not game.level_complete
+                if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False)
                 else resume_snapshot
             )
             payload = create_portable_save(presentation.export_progress(), active_resume)
@@ -161,6 +172,9 @@ async def main() -> None:
 
     while presentation.mode != "quit":
         for event in pygame.event.get():
+            if game is not None:
+                game.input.configure_bindings(presentation.control_bindings["player1"])
+                game.partner_input.configure_bindings(presentation.control_bindings["player2"])
             if event.type == pygame.QUIT:
                 presentation.mode = "quit"
                 if game is not None:
@@ -198,7 +212,11 @@ async def main() -> None:
                     )
                     restore_game(game, resume_snapshot)
                     game.profile_name = presentation.profile_name
-                    game.accessibility = dict(presentation.options)
+                    game.profile_title = presentation.profile_title
+                    game.profile_palette = presentation.profile_palette
+                    game.trail_style = presentation.trail_style
+                    game.victory_effect = presentation.victory_effect
+                    game.accessibility = {**presentation.options, "palette": presentation.palette}
                     presentation.mode = "playing"
                     presentation._last_deaths = game.deaths
                     resume_snapshot = None
@@ -213,7 +231,7 @@ async def main() -> None:
                     resume_snapshot = None
                     presentation.resume_available = False
                     continue
-                if event.key in ECHO_KEYS:
+                if event.key in ECHO_KEYS and event.mod & pygame.KMOD_CTRL:
                     game = presentation.begin(bonus=ECHO_KEYS[event.key])
                     resume_snapshot = None
                     presentation.resume_available = False
@@ -230,7 +248,7 @@ async def main() -> None:
                 if game.shade is not None and event.key == pygame.K_KP2 and game.partner is not None:
                     game.play_shade(1)
                     continue
-                if event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
+                if game.partner is None and event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
                     game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
                     continue
 
@@ -240,11 +258,14 @@ async def main() -> None:
                 resume_snapshot = None
                 presentation.resume_available = False
 
+            if game is not None:
+                game.input.configure_bindings(presentation.control_bindings["player1"])
+                game.partner_input.configure_bindings(presentation.control_bindings["player2"])
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
                 key_name = pygame.key.name(event.key)
-                if key_name in PLAYER_TWO_KEYS and game.partner is not None:
+                if game.partner is not None and game.partner_input.accepts_key(key_name):
                     game.partner_input.press_key(key_name)
-                elif event.key not in (pygame.K_ESCAPE, pygame.K_p, pygame.K_F2):
+                elif game.input.accepts_key(key_name):
                     game.input.press_key(key_name)
             elif event.type == pygame.KEYUP and game is not None:
                 key_name = pygame.key.name(event.key)
@@ -254,8 +275,9 @@ async def main() -> None:
                 game.input.release_all()
                 game.partner_input.release_all()
             if game is not None:
-                game.accessibility = dict(presentation.options)
+                game.accessibility = {**presentation.options, "palette": presentation.palette}
                 game.profile_name = presentation.profile_name
+                game.profile_title = presentation.profile_title
             save_store.save_if_changed(presentation.export_progress())
             if save_store.last_error:
                 presentation.save_notice = "Save warning: " + save_store.last_error
@@ -282,7 +304,7 @@ async def main() -> None:
                 resume_store.clear()
                 resume_snapshot = None
                 presentation.resume_available = False
-            elif resume_save_elapsed >= 1.0:
+            elif resume_save_elapsed >= 1.0 and not getattr(game, "is_tide_trial", False):
                 resume_store.save_if_changed(snapshot_game(game))
                 resume_save_elapsed = 0.0
             save_store.save_if_changed(presentation.export_progress())
@@ -293,12 +315,28 @@ async def main() -> None:
         else:
             screen.fill((5, 37, 67))
         presentation.draw(screen, game)
+        narrator.set_enabled(presentation.options["screen_reader"])
+        if presentation.options["screen_reader"] and not narrator.available and not narrator_failure_reported:
+            presentation.save_notice = (
+                "Browser speech is unavailable in this browser."
+                if is_browser()
+                else "Screen-reader output unavailable. Install the optional accessibility extra."
+            )
+            narrator_failure_reported = True
+        if presentation.options["screen_reader"] and narrator.available:
+            announcement = presentation.narration_text(game)
+            if announcement != last_announcement:
+                narrator.speak(announcement)
+                last_announcement = announcement
+        elif not presentation.options["screen_reader"]:
+            last_announcement = ""
         pygame.display.flip()
         await asyncio.sleep(0)
 
-    if game is not None and not game.level_complete:
+    if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False):
         resume_store.save_if_changed(snapshot_game(game))
     save_store.save_if_changed(presentation.export_progress())
+    narrator.close()
     audio.dispose()
     pygame.quit()
 

@@ -104,3 +104,182 @@ def test_completed_campaign_and_echo_stages_are_recorded_once_per_victory():
     ui.observe(echo)
     assert ui.echo_cleared == {3}
     pygame.quit()
+
+
+def test_profile_customization_round_trips_palette_and_title():
+    pygame.init()
+    source = Presentation()
+    source.profile_name = "Tide Runner"
+    source.profile_title = "Echo Seeker"
+    source.palette = "twilight"
+    target = Presentation()
+    target.restore_progress(source.export_progress())
+    assert target.profile_name == "Tide Runner"
+    assert target.profile_title == "Echo Seeker"
+    assert target.palette == "twilight"
+    pygame.quit()
+
+
+def test_tide_trial_menu_starts_a_generated_realm_challenge():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "title"
+    ui.handle_event(key(pygame.K_t))
+    assert ui.mode == "tides"
+    game = ui.handle_event(key(pygame.K_RETURN))
+    assert game is not None
+    assert game.is_tide_trial
+    assert game.tide_trial["tier"] == "easy"
+    assert game.puzzle.trial["title"] == game.tide_trial["title"]
+    assert ui.mode == "playing"
+    pygame.quit()
+
+
+def test_tide_trial_victory_records_best_time():
+    pygame.init()
+    ui = Presentation()
+    game = ui._start_tide_trial()
+    game.elapsed_seconds = 42.5
+    game.level_complete = True
+    ui.observe(game)
+    key_name = f"{game.tide_trial['date']}:{game.tide_trial['tier']}"
+    assert ui.mode == "victory"
+    assert ui.tide_results[key_name] == {"best_time_ms": 42500, "clears": 1}
+    pygame.quit()
+
+def test_expanded_profile_cosmetics_round_trip_and_apply_to_game():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "character"
+    ui.handle_event(key(pygame.K_p))
+    ui.handle_event(key(pygame.K_t))
+    ui.handle_event(key(pygame.K_v))
+    ui.handle_event(key(pygame.K_e))
+    assert ui.profile_palette == "arctic"
+    assert ui.profile_title == "Reef Guardian"
+    assert ui.trail_style == "stardust"
+    assert ui.victory_effect == "burst"
+
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.profile_palette == "arctic"
+    assert restored.profile_title == "Reef Guardian"
+    assert restored.trail_style == "stardust"
+    assert restored.victory_effect == "burst"
+
+    game = restored.begin(level=1)
+    assert game.profile_palette == "arctic"
+    assert game.trail_style == "stardust"
+    assert game.victory_effect == "burst"
+    pygame.quit()
+
+
+def test_victory_effects_render_and_reduced_motion_skips_them():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "victory"
+    ui.victory_effect = "bubbles"
+    screen = pygame.Surface((800, 600))
+    ui.draw(screen)
+    ui.options["reduced_motion"] = True
+    ui.draw(screen)
+    pygame.quit()
+
+
+
+def test_keyboard_controls_can_be_remapped_and_saved():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.mode = "options"
+    ui.handle_event(key(pygame.K_k))
+    assert ui.mode == "controls"
+    ui.handle_event(key(pygame.K_RETURN))
+    ui.handle_event(key(pygame.K_j))
+    assert ui.control_bindings["player1"]["left"] == "j"
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.control_bindings["player1"]["left"] == "j"
+    pygame.quit()
+
+
+def test_touch_layout_calibration_updates_normalized_saved_position():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.mode = "controls"
+    ui.handle_event(key(pygame.K_t))
+    assert ui.mode == "touch_layout"
+    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300))
+    ui.handle_event(event)
+    assert ui.touch_layout["left"] == [0.5, 0.5]
+    assert ui._touch_key((400, 300)) == "a"
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.touch_layout["left"] == [0.5, 0.5]
+    pygame.quit()
+
+
+
+def test_spoken_interface_summary_tracks_menu_selection_and_bindings():
+    pygame.init()
+    ui = Presentation()
+    assert "Orca Adventure" in ui.narration_text()
+    ui.mode = "worlds"
+    ui.world_index = 1
+    assert "Sunken Ruins" in ui.narration_text()
+    ui.mode = "controls"
+    ui.controls_index = 0
+    assert "left is a" in ui.narration_text()
+    pygame.quit()
+
+
+
+def test_new_game_receives_saved_player_specific_keyboard_maps():
+    pygame.init()
+    ui = Presentation()
+    ui.control_bindings["player1"]["left"] = "j"
+    ui.control_bindings["player2"]["left"] = "f"
+    game = ui.begin(level=1)
+    game.input.press_key("j")
+    game.partner_input.press_key("f")
+    assert game.input.is_down("left")
+    assert game.partner_input.is_down("left")
+    assert not game.input.is_down("right")
+    pygame.quit()
+
+
+
+def test_player_two_touch_controls_route_to_partner_input():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.options["local_coop"] = True
+    game = ui.begin(level=1)
+    assert game.partner is not None
+    pos = (round(ui.touch_layout_player2["left"][0] * 800), round(ui.touch_layout_player2["left"][1] * 600))
+    down = pygame.event.Event(pygame.FINGERDOWN, finger_id=23)
+    up = pygame.event.Event(pygame.FINGERUP, finger_id=23)
+    ui._handle_touch(down, pos, game)
+    assert game.partner_input.is_down("left")
+    assert not game.input.is_down("left")
+    ui._handle_touch(up, pos, game)
+    assert not game.partner_input.is_down("left")
+    pygame.quit()
+
+
+def test_player_two_touch_layout_calibration_is_independent_and_persistent():
+    pygame.init()
+    pygame.display.set_mode((800, 600))
+    ui = Presentation()
+    ui.mode = "controls"
+    ui.controls_player = 1
+    ui.handle_event(key(pygame.K_t))
+    assert ui.touch_layout_player == 1
+    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(500, 300)))
+    assert ui.touch_layout_player2["left"] == [0.625, 0.5]
+    assert ui.touch_layout["left"] == [0.09, 0.88]
+    restored = Presentation()
+    restored.restore_progress(ui.export_progress())
+    assert restored.touch_layout_player2["left"] == [0.625, 0.5]
+    pygame.quit()

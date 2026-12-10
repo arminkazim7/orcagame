@@ -13,6 +13,19 @@ def activate(puzzle: LevelNinePuzzle, device_id: str, x: float, y: float) -> str
     return puzzle.interact(player_at(x, y))
 
 
+def push_crystal_to_relay(puzzle: LevelNinePuzzle, frames: int = 180) -> None:
+    pusher = Player()
+    for _ in range(frames):
+        x, y = puzzle.crystal_position
+        pusher.x = x - 23 - pusher.width + 10
+        pusher.y = y - pusher.height / 2
+        pusher.vx, pusher.vy = 180.0, 150.0
+        puzzle.update(1 / 60, (pusher,))
+        if puzzle.states["current-anchor"] and puzzle.states["rift-resonant-crystal"] == 1:
+            return
+    assert puzzle.states["current-anchor"], "crystal did not reach the relay plate"
+
+
 def test_rift_below_requires_three_anchors_and_resonant_crystal_relay():
     puzzle = LevelNinePuzzle()
 
@@ -25,10 +38,13 @@ def test_rift_below_requires_three_anchors_and_resonant_crystal_relay():
 
     # The hidden current anchor is activated by the resonant crystal relay.
     activate(puzzle, "rift-resonant-crystal", 1800, 335)
+    assert puzzle.states["rift-resonant-crystal"] == 0
+    push_crystal_to_relay(puzzle)
     assert puzzle.states["rift-resonant-crystal"] == 1
     assert puzzle.states["current-anchor"] is True
     assert "current-anchor" in puzzle.revealed
-    assert puzzle.crystal_position == (1920.0, 455.0)
+    assert abs(puzzle.crystal_position[0] - 1920.0) <= 34
+    assert abs(puzzle.crystal_position[1] - 455.0) <= 34
     assert puzzle.progress == (3, 4)
 
     activate(puzzle, "light-anchor", 3700, 335)
@@ -65,13 +81,17 @@ def test_hidden_current_anchor_cannot_be_interacted_with_before_sonar_reveals_it
     assert "sonar" in message.lower()
 
 
-def test_resonant_crystal_moves_to_its_authored_target_once():
+def test_resonant_crystal_is_swimmer_pushed_continuously_to_its_relay():
     puzzle = LevelNinePuzzle()
 
     assert puzzle.nearest(player_at(1800, 335)).id == "rift-resonant-crystal"
     puzzle.interact(player_at(1800, 335))
+    start = puzzle.crystal_position
+    assert start == (1800.0, 335.0)
+    push_crystal_to_relay(puzzle)
 
-    assert puzzle.crystal_position == (1920.0, 455.0)
+    assert abs(puzzle.crystal_position[0] - 1920.0) <= 34
+    assert abs(puzzle.crystal_position[1] - 455.0) <= 34
     assert puzzle.nearest(player_at(1920, 455)) is None
 
 
@@ -83,6 +103,7 @@ def test_abyss_emperor_weakness_window_requires_completed_puzzle_and_expires():
 
     activate(puzzle, "echo-anchor", 900, 335)
     activate(puzzle, "rift-resonant-crystal", 1800, 335)
+    push_crystal_to_relay(puzzle)
     activate(puzzle, "light-anchor", 3700, 335)
     assert puzzle.completed
 

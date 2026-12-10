@@ -15,13 +15,21 @@ def _interact_at(puzzle: LevelSixPuzzle, device_id: str) -> str:
     return puzzle.interact(player)
 
 
+def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:
+    for _ in range(frames):
+        puzzle.update(1 / 60)
+        if predicate():
+            return
+    assert predicate(), "movable core did not reach its cradle"
+
+
 def _complete_sanctuary(puzzle: LevelSixPuzzle) -> None:
     _interact_at(puzzle, "weight-gallery")
     _interact_at(puzzle, "colossus-attractor")
-    _interact_at(puzzle, "colossus-magnetic-core")
+    _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-west"])
     _interact_at(puzzle, "colossus-repeller")
     _interact_at(puzzle, "colossus-repeller")
-    _interact_at(puzzle, "colossus-magnetic-core")
+    _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
     _interact_at(puzzle, "observatory-mirror")
     _interact_at(puzzle, "observatory-mirror")
     _interact_at(puzzle, "engine-valve-a")
@@ -60,7 +68,7 @@ def test_game_connects_the_ruin_colossus_boss_to_level_six():
     assert BOSS_DEFINITIONS["ruin-colossus"].name == "Ruin Colossus"
 
 
-def test_magnetic_core_requires_the_attractor_then_repeller():
+def test_magnetic_core_requires_coils_and_moves_continuously_between_cradles():
     puzzle = LevelSixPuzzle()
 
     _interact_at(puzzle, "colossus-magnetic-core")
@@ -68,13 +76,21 @@ def test_magnetic_core_requires_the_attractor_then_repeller():
     assert "western coil" in puzzle.last_hint
 
     _interact_at(puzzle, "colossus-attractor")
-    _interact_at(puzzle, "colossus-magnetic-core")
+    start_x = puzzle.core_x
+    puzzle.update(1 / 60)
+    assert puzzle.core_x < start_x
+    _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-west"])
     assert puzzle.states["colossus-magnetic-core"] == 1
-    assert puzzle.states["colossus-core-cradle-west"] is True
 
     _interact_at(puzzle, "colossus-magnetic-core")
-    assert puzzle.states["colossus-magnetic-core"] == 1
     assert "eastern coil" in puzzle.last_hint
+    _interact_at(puzzle, "colossus-repeller")
+    _interact_at(puzzle, "colossus-repeller")
+    west_x = puzzle.core_x
+    puzzle.update(1 / 60)
+    assert puzzle.core_x > west_x
+    _step_until(puzzle, lambda: puzzle.states["colossus-core-cradle-east"])
+    assert puzzle.states["colossus-magnetic-core"] == 2
 
 
 def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():
@@ -142,9 +158,14 @@ def test_pressure_valves_activate_separate_authored_current_fields(
     assert player.current_flow_y == pytest.approx(expected_vy)
 
 
-def test_campaign_level_seven_remains_explicitly_unported():
-    with pytest.raises(NotImplementedError, match="has not been migrated"):
-        create_campaign_level(7)
+def test_campaign_level_seven_is_connected_to_its_authored_runtime():
+    from orca_game.level_seven import LevelSevenPuzzle
+
+    level = create_campaign_level(7)
+    game = Game(level_number=7)
+
+    assert level.id == "level-07"
+    assert isinstance(game.puzzle, LevelSevenPuzzle)
 
 
 def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():

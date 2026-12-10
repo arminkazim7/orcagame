@@ -257,3 +257,119 @@ def test_browser_progress_v2_key_migrates_to_v3_storage_key():
     assert loaded["options"]["sound_enabled"] is True
     assert BROWSER_PROGRESS_KEY in storage.items
     assert json.loads(storage.items[BROWSER_PROGRESS_KEY])["version"] == SAVE_VERSION
+
+
+def test_v3_profile_save_migrates_with_new_customization_defaults():
+    legacy = default_save()
+    legacy["version"] = 3
+    legacy.pop("profile_title")
+    legacy.pop("palette")
+    legacy.pop("tide_records")
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["profile_title"] == "Ocean Explorer"
+    assert migrated["palette"] == "ocean"
+    assert migrated["tide_records"] == {}
+
+
+def test_tide_trial_best_times_are_validated_and_persisted(tmp_path):
+    data = default_save()
+    data["tide_records"] = {
+        "2026-12-09:hard": {"best_time_ms": 42350, "clears": 2}
+    }
+    assert validate_save(data) == (True, [])
+    store = SaveDataStore(tmp_path / "tide-progress.json")
+    store.save(data)
+    assert SaveDataStore(store.path).load()["tide_records"] == data["tide_records"]
+
+    data["tide_records"]["not-a-date:hard"] = {"best_time_ms": 1, "clears": 1}
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("tide_records" in error for error in errors)
+
+def test_v4_profile_save_migrates_with_cosmetic_defaults_and_preserves_progress():
+    old = default_save()
+    old["version"] = 4
+    old["completed_levels"] = [2, 7, 19]
+    old.pop("profile_palette")
+    old.pop("trail_style")
+    old.pop("victory_effect")
+    migrated = migrate_save(old)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["profile_palette"] == "classic"
+    assert migrated["trail_style"] == "bubbles"
+    assert migrated["victory_effect"] == "aurora"
+    assert migrated["completed_levels"] == [2, 7, 19]
+    assert validate_save(migrated) == (True, [])
+
+
+def test_profile_cosmetics_are_validated():
+    data = default_save()
+    data.update(profile_palette="arctic", trail_style="stardust", victory_effect="burst")
+    assert validate_save(data) == (True, [])
+    data["profile_palette"] = "invisible"
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("profile_palette" in error for error in errors)
+
+
+def test_browser_progress_v4_key_migrates_to_v5_storage_key():
+    from orca_game.save_data import BROWSER_PROGRESS_KEY
+    storage = FakeLocalStorage()
+    old = default_save()
+    old["version"] = 4
+    old.pop("profile_palette")
+    old.pop("trail_style")
+    old.pop("victory_effect")
+    storage.items["orca-adventure:pygame:progress:v4"] = json.dumps(old)
+    loaded = SaveDataStore(browser_storage=storage).load()
+    assert loaded["version"] == SAVE_VERSION
+    assert loaded["profile_palette"] == "classic"
+    assert BROWSER_PROGRESS_KEY in storage.items
+
+
+
+def test_new_accessibility_settings_and_layout_are_valid_and_persisted():
+    data = default_save()
+    data["options"]["screen_reader"] = True
+    data["control_bindings"]["player1"]["left"] = "j"
+    data["touch_layout"]["left"] = [0.5, 0.5]
+    assert validate_save(data) == (True, [])
+    migrated = migrate_save(data)
+    assert migrated["options"]["screen_reader"] is True
+    assert migrated["control_bindings"]["player1"]["left"] == "j"
+    assert migrated["touch_layout"]["left"] == [0.5, 0.5]
+
+
+def test_legacy_v5_progress_migrates_with_default_accessibility_layouts():
+    legacy = default_save()
+    legacy["version"] = 5
+    legacy.pop("control_bindings")
+    legacy.pop("touch_layout")
+    legacy["options"].pop("screen_reader")
+    migrated = migrate_save(legacy)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["options"]["screen_reader"] is False
+    assert migrated["control_bindings"]["player1"]["left"] == "a"
+    assert migrated["touch_layout"]["left"] == [0.09, 0.88]
+
+
+
+def test_v6_accessibility_save_migrates_with_player_two_touch_defaults():
+    data = default_save()
+    data["version"] = 6
+    data.pop("touch_layout_player2")
+    migrated = migrate_save(data)
+    assert migrated["version"] == SAVE_VERSION
+    assert migrated["touch_layout_player2"]["left"] == [0.91, 0.66]
+    assert validate_save(migrated) == (True, [])
+
+
+def test_both_player_touch_layouts_are_validated_and_persisted():
+    data = default_save()
+    data["touch_layout_player2"]["left"] = [0.8, 0.5]
+    assert validate_save(data) == (True, [])
+    data["touch_layout_player2"]["left"] = [1.2, 0.5]
+    valid, errors = validate_save(data)
+    assert not valid
+    assert any("touch_layout_player2" in error for error in errors)

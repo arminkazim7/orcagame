@@ -102,6 +102,23 @@ def _build_tracks() -> dict[str, dict]:
 TRACKS = _build_tracks()
 
 
+def _clamp_pan(pan: float) -> float:
+    """Normalize a source position to the mixer pan interval [-1, 1]."""
+    try:
+        value = float(pan)
+    except (TypeError, ValueError):
+        value = 0.0
+    if not math.isfinite(value):
+        return 0.0
+    return max(-1.0, min(1.0, value))
+
+
+def _pan_gains(pan: float) -> tuple[float, float]:
+    """Return equal-power left/right gains for a normalized source pan."""
+    angle = (_clamp_pan(pan) + 1.0) * math.pi / 4.0
+    return math.cos(angle), math.sin(angle)
+
+
 class AudioManager:
     """Synthesized music, adaptive puzzle motifs and named sound effects."""
 
@@ -191,7 +208,8 @@ class AudioManager:
         return sound
 
     def _play_effect_tone(self, frequency: float, duration: float, volume: float = 0.2,
-                          waveform: str = "sine", end_frequency: float | None = None) -> bool:
+                          waveform: str = "sine", end_frequency: float | None = None,
+                          pan: float = 0.0) -> bool:
         if not self.sound_enabled or self.paused:
             return False
         sound = self._tone(frequency, duration, volume * self.master_volume, waveform, end_frequency)
@@ -200,35 +218,40 @@ class AudioManager:
         channel = self._sfx_channels[self._sfx_index % len(self._sfx_channels)]
         self._sfx_index += 1
         try:
+            if self._mixer_channels >= 2:
+                left, right = _pan_gains(pan)
+                channel.set_volume(left, right)
+            else:
+                channel.set_volume(1.0)
             channel.play(sound)
             return True
         except pygame.error:
             return False
 
-    def play_sound(self, sound_id: str) -> bool:
+    def play_sound(self, sound_id: str, *, pan: float = 0.0) -> bool:
         spec = SOUND_SPECS.get(sound_id)
         if spec is None:
             return False
         start, end, duration, waveform = spec
-        return self._play_effect_tone(start, duration, 0.22, waveform, end)
+        return self._play_effect_tone(start, duration, 0.22, waveform, end, pan)
 
-    def play_call(self, call_id: str, *, pitch: float = 1.0) -> bool:
+    def play_call(self, call_id: str, *, pitch: float = 1.0, pan: float = 0.0) -> bool:
         frequencies = {"pulse": 270.0, "whistle": 920.0, "contact": 540.0}
         if call_id not in frequencies:
             return False
         multiplier = max(0.75, min(1.35, float(pitch)))
         base = frequencies[call_id] * multiplier
-        return self._play_effect_tone(base, 0.18, 0.24, "sine", base * (1.25 if call_id != "pulse" else 2.1))
+        return self._play_effect_tone(base, 0.18, 0.24, "sine", base * (1.25 if call_id != "pulse" else 2.1), pan)
 
-    def play_sonar_ping(self, *, intensity: float = 1.0) -> bool:
+    def play_sonar_ping(self, *, intensity: float = 1.0, pan: float = 0.0) -> bool:
         amount = max(0.12, min(1.0, float(intensity)))
-        return self._play_effect_tone(840.0, 0.13, 0.12 + amount * 0.16, "sine", 620.0)
+        return self._play_effect_tone(840.0, 0.13, 0.12 + amount * 0.16, "sine", 620.0, pan)
 
-    def play_acoustic_tone(self, signature: str, intensity: float = 1.0) -> bool:
+    def play_acoustic_tone(self, signature: str, intensity: float = 1.0, *, pan: float = 0.0) -> bool:
         start, end = ACOUSTIC_TONES.get(signature, (420.0, 620.0))
         duration = 0.16 if signature == "pulse" else 0.22
         amount = max(0.0, min(1.0, float(intensity)))
-        return self._play_effect_tone(start, duration, 0.22 * amount, "sine", end)
+        return self._play_effect_tone(start, duration, 0.22 * amount, "sine", end, pan)
 
     def play_victory_fanfare(self) -> None:
         self._fanfare_notes = [523.25, 659.25, 783.99, 1046.5]
@@ -409,14 +432,21 @@ class AudioManager:
                 continue
             name, details = event
             details = details if isinstance(details, dict) else {}
+            # Producers may provide a normalized pan directly, or world-space
+            # source/listener coordinates. Missing spatial metadata stays centered.
+            pan = details.get("pan", 0.0)
+            if "source_x" in details and "listener_x" in details:
+                span = max(1.0, float(details.get("pan_range", 480.0)))
+                pan = (float(details["source_x"]) - float(details["listener_x"])) / span
+            pan = _clamp_pan(pan)
             if name in ("shoot", "enemyDefeat", "powerUp", "bonusLife", "playerDamage",
                         "checkpoint", "currentSurf", "seedshotGrow", "seedshotRetract",
                         "bossDamage", "bossDefeat", "levelComplete"):
-                self.play_sound(name)
+                self.play_sound(name, pan=pan)
             elif name == "call":
-                self.play_call(str(details.get("call", "pulse")))
+                self.play_call(str(details.get("call", "pulse")), pan=pan)
             elif name == "sonar":
-                self.play_sonar_ping(intensity=float(details.get("intensity", 1.0)))
+                self.play_sonar_ping(intensity=float(details.get("intensity", 1.0)), pan=pan)
             elif name == "bossStarted":
                 boss_id = str(details.get("boss_id", ""))
                 self.play_boss_music(boss_id)
@@ -430,7 +460,7 @@ class AudioManager:
                     )
                 self.play_victory_fanfare()
             elif name == "acoustic":
-                self.play_acoustic_tone(str(details.get("signature", "pulse")), float(details.get("intensity", 1.0)))
+                self.play_acoustic_tone(str(details.get("signature", "pulse")), float(details.get("intensity", 1.0)), pan=pan)
 
     def update(self, delta_time: float, game=None) -> None:
         """Consume game events, evolve the adaptive motif and schedule music notes."""

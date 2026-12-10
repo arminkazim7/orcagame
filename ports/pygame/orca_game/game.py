@@ -34,6 +34,8 @@ from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
+from .tide_trials import TideTrialPuzzle
+from .journal import nearest_species
 
 
 def _overlaps(
@@ -46,7 +48,11 @@ def _overlaps(
 class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
-    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False) -> None:
+    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False, tide_trial: dict | None = None) -> None:
+        self.is_tide_trial = tide_trial is not None
+        self.tide_trial = dict(tide_trial) if tide_trial is not None else None
+        if tide_trial is not None:
+            level_number = int(tide_trial["realm"]["level"])
         self.is_bonus = bonus_stage is not None
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
@@ -59,6 +65,20 @@ class Game:
             if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
                 raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
             self.world = create_campaign_level(level_number)
+        if self.is_tide_trial:
+            self.world = replace(
+                self.world,
+                width=1_800,
+                height=840,
+                start=(135.0, 420.0),
+                exit_bounds=(1_687.5, 412.0, 63.75, 52.0),
+                platforms=(Platform(0, GROUND_Y, 1_800, 360, False, "tide-trial-floor"),),
+                hazards=(),
+                decorations=(),
+                enemy_spawn_points=(),
+                collectibles=(),
+                boss_id=None,
+            )
         self.difficulty = difficulty
         self.player = Player(x=self.world.start[0], y=self.world.start[1])
         self.player.invulnerability_seconds = 0.9
@@ -101,6 +121,9 @@ class Game:
             else LevelTwentyOnePuzzle() if level_number == 21
             else LevelTenPuzzle()
         )
+        if self.is_tide_trial:
+            self.puzzle = TideTrialPuzzle(tide_trial, self.world.width, world_scale_y=GROUND_Y / 480.0)
+            self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
         self.breath_system = (
@@ -110,6 +133,8 @@ class Game:
             )
             if level_number == 13 else None
         )
+        if self.is_tide_trial:
+            self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
         self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
         # Keep the original P1 attribute for callers that only need the first trace.
@@ -149,7 +174,9 @@ class Game:
         self.checkpoint: tuple[float, float] | None = None
 
         self.status_message = (
-            f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
+            f"TIDE TRIAL · {self.tide_trial['title']} · {self.tide_trial['tier'].upper()}"
+            if self.is_tide_trial
+            else f"{self.puzzle.definition.get('title', 'Restore the Echo devices.')}. Use Q to reveal hidden devices and E to interact."
             if self.is_bonus
             else "Awaken all six reef devices to open the exit."
             if level_number == 1
@@ -187,10 +214,13 @@ class Game:
         self.status_remaining = 0.0
         self.interact_was_held = False
         self.sonar_was_held = False
+        self.journal_events: list[dict[str, str]] = []
+        self.journal_discovered: set[str] = set()
         self.shoot_cooldown = 0.0
         self.projectiles: list[Projectile] = []
         self.freeze_seconds = 0.0
         self.fall_recovery_seconds = 0.0
+        self.partner_fall_recovery_seconds = 0.0
 
         self._closed_gate = Platform(1240, 48, 52, 432, False, "upper-reef-seal")
         self._seedshot_shelf = Platform(680, 418, 430, 18, True, "seedshot-reef-shelf")
@@ -264,6 +294,7 @@ class Game:
         self.shoot_cooldown = max(0.0, self.shoot_cooldown - dt)
         self.freeze_seconds = max(0.0, self.freeze_seconds - dt)
         self.fall_recovery_seconds = max(0.0, self.fall_recovery_seconds - dt)
+        self.partner_fall_recovery_seconds = max(0.0, self.partner_fall_recovery_seconds - dt)
 
         remaining = dt
         while remaining > 1e-9 and not self.level_complete:
@@ -279,7 +310,9 @@ class Game:
         if self.partner is not None:
             self.partner.invulnerability_seconds = max(0.0, self.partner.invulnerability_seconds - dt)
         pressure_was_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
-        if self.world.number == 2:
+        if self.is_tide_trial:
+            self.puzzle.update(dt, self.player, self.partner)
+        elif self.world.number == 2:
             previous_optional_hint = self.puzzle.last_hint
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
@@ -294,12 +327,19 @@ class Game:
         elif self.world.number == 5:
             self.puzzle.update(dt, self.player, self.partner)
             if self.puzzle.completed and not getattr(self, "_archive_announced", False):
-                self._archive_announced = True  # the relic/weight are physics-driven, not interactions
+                self._archive_announced = True
                 self._set_message("The archive lift is powered. Swim to the exit.")
+        elif self.world.number == 6:
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
+        elif self.world.number == 9:
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
         elif self.world.number == 16:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 17:
-            self.puzzle.update(dt, self.player)
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update(dt, active_players)
             if getattr(self.puzzle, "thermal_warning", ""):
                 self._set_message(self.puzzle.thermal_warning, 2.4)
         elif self.is_bonus:
@@ -339,6 +379,8 @@ class Game:
         if hasattr(self.puzzle, "update_companion"):
             previous_progress = self.puzzle.progress
             previous_hint = self.puzzle.last_hint
+            # The diver who last commanded the companion owns its follow target.
+            # Either local player can issue commands; the companion is simulated once.
             self.puzzle.update_companion(dt, self.player)
             if self.world.number == 12 and self.puzzle.last_hint != previous_hint:
                 self._set_message(self.puzzle.last_hint)
@@ -349,7 +391,7 @@ class Game:
                     else "The Kelp Cathedral is restored. Swim to the Kelp Guardian."
                 )
                 self._set_message(message, 5.0)
-        if self.world.number == 11:
+        if self.world.number == 11 and hasattr(self.puzzle, "update_entities_current"):
             self.puzzle.update_entities_current(dt)
         if self.world.number == 14:
             old_floe_transforms = {
@@ -392,14 +434,14 @@ class Game:
             if self.partner.vy < 0 and self.partner.y <= 48:
                 self.partner.vy = 0.0
             self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
-            if self.partner.y > GROUND_Y + 120:
-                self.partner.x, self.partner.y = self.world.start
-                self.partner.invulnerability_seconds = 1.0
-                self.partner.vx = self.partner.vy = 0.0
         if hasattr(self.puzzle, "update_environment"):
-            environmental_damage = self.puzzle.update_environment(self.player, dt)
-            if environmental_damage:
-                self._take_damage("aurora frost exposure")
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            environmental_damage = self.puzzle.update_environment(active_players, dt)
+            if isinstance(environmental_damage, (tuple, list)):
+                for actor in environmental_damage:
+                    self._take_damage("aurora frost exposure", actor)
+            elif environmental_damage:
+                self._take_damage("aurora frost exposure", self.player)
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
@@ -453,11 +495,12 @@ class Game:
             if self.bonus_encounter is not None:
                 previous_health = self.bonus_encounter.boss.health
                 previous_defeated = self.bonus_encounter.boss.defeated
-                for hit in self.bonus_encounter.update(
-                    dt, self.player, self.projectiles, self.world.width, self.world.height,
+                active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+                for hit, actor in self.bonus_encounter.update(
+                    dt, active_players, self.projectiles, self.world.width, self.world.height,
                     window_open=self.puzzle.is_boss_vulnerable(),
                 ):
-                    self._take_damage(hit)
+                    self._take_damage(hit, actor)
                 if self.bonus_encounter.boss.health < previous_health:
                     self._emit_audio_event("bossDamage")
                 if self.bonus_encounter.boss.defeated and not previous_defeated:
@@ -489,7 +532,9 @@ class Game:
         self.projectiles = [item for item in self.projectiles if item.alive]
         self._apply_hazards()
         self._apply_light_hazards()
-        self._check_void_fall()
+        self._check_void_fall(self.player)
+        if self.partner is not None:
+            self._check_void_fall(self.partner)
         self._collect_items()
         self._check_exit()
 
@@ -588,18 +633,35 @@ class Game:
 
     def _try_sonar(self) -> None:
         held = self.input.is_down("sonar")
-        if held and not self.sonar_was_held and hasattr(self.puzzle, "sonar"):
+        if held and not self.sonar_was_held:
             self._emit_audio_event("sonar")
-            if isinstance(self.puzzle, LevelSevenPuzzle):
-                self.puzzle.sonar(self.player, player_index=0)
-            else:
-                self.puzzle.sonar(self.player)
-            hint = self.puzzle.last_hint
-            if getattr(self, "accessibility", {}).get("sonar_hints", True):
-                self._set_message(hint)
-            else:
-                self._set_message("Sonar pulse emitted.")
+            hint = "Sonar pulse emitted."
+            if hasattr(self.puzzle, "sonar"):
+                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
+                    self.puzzle.sonar(self.player, player_index=0)
+                else:
+                    self.puzzle.sonar(self.player)
+                hint = self.puzzle.last_hint or hint
+            self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Sonar pulse emitted.")
+            self._record_journal_scan(self.player)
         self.sonar_was_held = held
+
+    def _record_journal_scan(self, actor: Player) -> None:
+        """Record the nearest undiscovered catalogue target inside one sonar pulse."""
+        if self.is_tide_trial:
+            return
+        active_boss = self.bonus_encounter.boss if self.is_bonus and self.bonus_encounter is not None else self.bosses.boss
+        guardians = (active_boss,) if active_boss is not None else ()
+        origin = (actor.x + actor.width / 2, actor.y + actor.height / 2)
+        result = nearest_species(self.walkers.enemies, guardians, origin, self.journal_discovered, radius=680.0)
+        if result is None:
+            return
+        species, _distance = result
+        if species[0] not in self.journal_discovered:
+            self.journal_discovered.add(species[0])
+            self.journal_events.append({"id": species[0], "name": species[1], "kind": species[3]})
+            self._set_message(f"Journal entry recorded: {species[1]}.")
+
 
     def _start_boss_if_ready(self) -> None:
         if self.boss_arena is None or self.boss_started or not self.puzzle.completed:
@@ -692,14 +754,17 @@ class Game:
         if self.partner is None:
             return
         held = self.partner_input.is_down("sonar")
-        if held and not self.partner_sonar_was_held and hasattr(self.puzzle, "sonar"):
+        if held and not self.partner_sonar_was_held:
             self._emit_audio_event("sonar", intensity=0.72)
-            if isinstance(self.puzzle, LevelSevenPuzzle):
-                self.puzzle.sonar(self.partner, player_index=1)
-            else:
-                self.puzzle.sonar(self.partner)
-            hint = self.puzzle.last_hint
+            hint = "Partner sonar pulse emitted."
+            if hasattr(self.puzzle, "sonar"):
+                if isinstance(self.puzzle, (LevelSevenPuzzle, LevelFifteenPuzzle)):
+                    self.puzzle.sonar(self.partner, player_index=1)
+                else:
+                    self.puzzle.sonar(self.partner)
+                hint = self.puzzle.last_hint or hint
             self._set_message(hint if getattr(self, "accessibility", {}).get("sonar_hints", True) else "Partner sonar pulse emitted.")
+            self._record_journal_scan(self.partner)
         self.partner_sonar_was_held = held
 
     def _update_partner_shooting(self, dt: float) -> None:
@@ -954,17 +1019,53 @@ class Game:
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
-    def _check_void_fall(self) -> None:
-        if self.player.y <= GROUND_Y + 120 or self.fall_recovery_seconds > 0:
+    def _check_void_fall(self, player: Player | None = None) -> None:
+        """Apply the shared fall penalty and respawn the diver who fell."""
+        player = player or self.player
+        is_partner = player is self.partner
+        cooldown = self.partner_fall_recovery_seconds if is_partner else self.fall_recovery_seconds
+        if player.y <= GROUND_Y + 120 or cooldown > 0:
             return
-        self.lives -= 1
+
+        self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
-        self.fall_recovery_seconds = 0.6
+        if is_partner:
+            self.partner_fall_recovery_seconds = 0.6
+        else:
+            self.fall_recovery_seconds = 0.6
         if self.lives <= 0:
             self._recover_at_checkpoint()
             return
-        self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
-        self._set_message(f"Fell into the deep. Lives remaining: {self.lives}.")
+
+        if not is_partner:
+            self._respawn(self.world.start, invulnerability=1.1, freeze=0.6)
+        else:
+            # Mirror the Player 1 start-respawn placement without moving Player 1.
+            x, saved_y = self.world.start
+            feet = saved_y + player.height - 2
+            supports = [
+                platform for platform in self.world.platforms
+                if x + player.width > platform.x
+                and x < platform.x + platform.width
+                and platform.y >= feet
+            ]
+            support = min(supports, key=lambda platform: platform.y, default=None)
+            if support is None:
+                support = next((
+                    platform for platform in self.world.platforms
+                    if not platform.one_way
+                    and x + player.width > platform.x
+                    and x < platform.x + platform.width
+                ), None)
+            player.x = x
+            player.y = support.y - player.height if support else saved_y
+            player.vx = player.vy = 0.0
+            player.grounded = support is not None
+            player.invulnerability_seconds = 1.1
+            self.freeze_seconds = max(self.freeze_seconds, 0.6)
+        self._set_message(
+            f"Player {2 if is_partner else 1} fell into the deep. Lives remaining: {self.lives}."
+        )
 
     def _check_exit(self) -> None:
         x, y, width, height = self.world.exit_bounds

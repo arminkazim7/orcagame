@@ -5,7 +5,24 @@ from __future__ import annotations
 import math
 
 from .models import Player
+from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .puzzle import PuzzleDevice
+
+
+CORE_SPEC = ObjectSpec(
+    "colossus-magnetic-core", 58, 48, (1770, 2385, 325, 405),
+    ((2200, 350), (1800, 350), (2350, 350)), snap_radius=36,
+)
+CORE_ATTRACTOR = MagneticFieldSpec(
+    "colossus-west-coil", "colossus-attractor", 1200, 230, 1200, 250,
+    ("colossus-magnetic-core",),
+)
+CORE_REPELLER = MagneticFieldSpec(
+    "colossus-east-coil", "colossus-repeller", 1500, 350, 1100, 270,
+    ("colossus-magnetic-core",),
+)
+CORE_WEST_CRADLE = (1800.0, 350.0, 50.0, 50.0)
+CORE_EAST_CRADLE = (2350.0, 350.0, 50.0, 50.0)
 
 
 LEVEL_SIX_REQUIRED = (
@@ -48,11 +65,17 @@ class LevelSixPuzzle:
         self.last_hint = ""
         self.boss_window_seconds = 0.0
         self.beam_segments: list[dict[str, object]] = []
+        self.core_objects = MovableObjectSet((CORE_SPEC,), (CORE_ATTRACTOR, CORE_REPELLER))
+        self.core_positions = self.core_objects.positions
         self.update(0.0)
 
     @property
     def core_x(self) -> float:
-        return self.core_stops[int(self.states["colossus-magnetic-core"])]
+        return self.core_positions["colossus-magnetic-core"]["x"]
+
+    @property
+    def core_y(self) -> float:
+        return self.core_positions["colossus-magnetic-core"]["y"]
 
     @property
     def completed(self) -> bool:
@@ -76,7 +99,7 @@ class LevelSixPuzzle:
             PuzzleDevice("colossus-pressure-plate", 1150, 345, "Colossus pressure plate"),
             PuzzleDevice("colossus-core-cradle-west", 1800, 350, "Western magnetic cradle"),
             PuzzleDevice("colossus-core-cradle-east", 2350, 350, "Eastern magnetic cradle"),
-            PuzzleDevice("colossus-magnetic-core", self.core_x, 350, "Move the magnetic core between the cradles"),
+            PuzzleDevice("colossus-magnetic-core", self.core_x, self.core_y, "Move the magnetic core between the cradles"),
             PuzzleDevice("colossus-attractor", 1200, 230, "Set the western coil to attract"),
             PuzzleDevice("colossus-repeller", 2850, 230, "Set the eastern coil to repel"),
             PuzzleDevice("observatory-mirror", 2300, 330, "Focus the observatory mirror"),
@@ -135,21 +158,13 @@ class LevelSixPuzzle:
             self.states[key] = 1
             self.last_hint = "Western magnetic coil set to attract."
         elif key == "colossus-magnetic-core":
-            position = int(self.states[key])
-            if position == 0:
-                if self.states["colossus-attractor"] != 1:
-                    self.last_hint = "Set the western coil to attract before moving the core."
-                    return self.last_hint
-                self.states[key] = 1
-                self.states["colossus-core-cradle-west"] = True
-                self.last_hint = "The magnetic core is seated in the western cradle."
-            elif position == 1:
-                if self.states["colossus-repeller"] != 2:
-                    self.last_hint = "Set the eastern coil to repel before moving the core east."
-                    return self.last_hint
-                self.states[key] = 2
-                self.states["colossus-core-cradle-east"] = True
-                self.last_hint = "The magnetic core is seated in the eastern cradle."
+            if not self.states["colossus-core-cradle-west"] and self.states["colossus-attractor"] != 1:
+                self.last_hint = "Set the western coil to attract before moving the core."
+                return self.last_hint
+            if self.states["colossus-core-cradle-west"] and self.states["colossus-repeller"] != 2:
+                self.last_hint = "Set the eastern coil to repel before moving the core east."
+                return self.last_hint
+            self.last_hint = "Swim into the magnetic core while the coils guide it between the cradles."
         elif key == "colossus-repeller":
             if not self.states["colossus-core-cradle-west"]:
                 self.last_hint = "Attract the magnetic core into the western cradle first."
@@ -186,9 +201,29 @@ class LevelSixPuzzle:
             player.current_flow_x = 105.0
             player.current_flow_y = 12.0
 
-    def update(self, delta_time: float) -> None:
+    def update(self, delta_time: float, players: tuple[Player | None, ...] = ()) -> None:
         dt = max(0.0, float(delta_time))
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
+        self.core_objects.positions = self.core_positions
+        controls = {
+            "colossus-attractor": int(self.states["colossus-attractor"]),
+            "colossus-repeller": int(self.states["colossus-repeller"]),
+        }
+        stops = self.core_objects.step(
+            dt, players, controls,
+            field_active=lambda field: (
+                not self.states["colossus-core-cradle-west"]
+                if field.controller_id == "colossus-attractor"
+                else bool(self.states["colossus-core-cradle-west"] and not self.states["colossus-core-cradle-east"])
+            ),
+        )
+        self.states["colossus-magnetic-core"] = max(0, stops["colossus-magnetic-core"])
+        self.states["colossus-core-cradle-west"] = inside_plate(
+            self.core_positions["colossus-magnetic-core"], CORE_WEST_CRADLE,
+        )
+        self.states["colossus-core-cradle-east"] = inside_plate(
+            self.core_positions["colossus-magnetic-core"], CORE_EAST_CRADLE,
+        )
         self.states["colossus-prism"] = False
         self.beam_segments = []
 

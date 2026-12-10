@@ -6,6 +6,11 @@ import pygame
 
 from .game import Game
 from .sprite_manifest import SUPPORTED_CHARACTERS
+from .visuals import PALETTES
+from .tide_trials import TIERS, generate_tide_trial
+from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
+from .world_map import draw_world_map, hit_test_world_map, unlocked_campaign_levels
+from .journal import SPECIES_CATALOG, REALM_REWARDS, realm_progress, sanitize_species_ids
 
 WORLDS = (
     ("Coral Coast", 1, 3),
@@ -17,25 +22,44 @@ WORLDS = (
     ("Nordic Realms", 19, 21),
 )
 CHARACTERS = tuple(SUPPORTED_CHARACTERS)
+PROFILE_PALETTES = ("classic", "arctic", "coral", "kelp", "twilight")
+PROFILE_TITLES = ("Ocean Explorer", "Reef Guardian", "Current Keeper", "Echo Seeker", "Tide Champion", "Wayfinder", "Tidecaller", "Abyss Champion")
+TRAIL_STYLES = ("none", "bubbles", "stardust", "coral")
+VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 
 
 class Presentation:
     """Small state machine for all front-end and between-stage screens."""
 
     def __init__(self) -> None:
-        self.mode = "title"
+        self.mode = "atlas"
         self.world_index = 0
         self.stage_index = 0
+        self.selected_level = 1
         self.echo_mode = False
         self.echo_cleared: set[int] = set()
         self.convergence_complete = False
         self.completed_levels: set[int] = set()
+        self.journal_species: set[str] = set()
+        self.journal_realm_index = 0
+        self.journal_scroll = 0
         self.records: dict[str, dict[str, int]] = {}
         self.save_notice = ""
         self.resume_available = False
         self.character_index = 0
         self.profile_name = "Ocean Explorer"
+        self.profile_title = "Ocean Explorer"
+        self.profile_palette = "classic"
+        self.trail_style = "bubbles"
+        self.victory_effect = "aurora"
+        self.palette_index = 0
+        self.title_index = 0
+        self.trail_index = 1
+        self.effect_index = 0
+        self.palette = "ocean"
         self.editing_name = False
+        self.tide_tier_index = 0
+        self.tide_results: dict[str, dict[str, int]] = {}
         self.difficulty_index = 0
         self.difficulties = ("easy", "hard")
         self.options = {
@@ -47,6 +71,7 @@ class Presentation:
             "local_coop": False,
             "music_enabled": True,
             "sound_enabled": True,
+            "screen_reader": False,
         }
         self.option_index = 0
         self.options_return_mode = "title"
@@ -59,10 +84,21 @@ class Presentation:
             ("local_coop", "Local co-op (two players)"),
             ("music_enabled", "Background music"),
             ("sound_enabled", "Sound effects"),
+            ("screen_reader", "Spoken interface narration (desktop)"),
         )
         self._last_deaths = 0
-        self._touches: dict[object, str] = {}
-        self._mouse_key: str | None = None
+        self._touches: dict[object, tuple[str, str]] = {}
+        self._mouse_key: tuple[str, str] | None = None
+        self.control_bindings = {player: dict(values) for player, values in DEFAULT_CONTROL_BINDINGS.items()}
+        self.touch_layout = {name: list(point) for name, point in DEFAULT_TOUCH_LAYOUT.items()}
+        self.touch_layout_player2 = {name: list(point) for name, point in DEFAULT_TOUCH_LAYOUT_PLAYER2.items()}
+        self.touch_layout_player = 0
+        self.controls_player = 0
+        self.controls_index = 0
+        self.binding_capture = False
+        self.touch_layout_index = 0
+        self.touch_layout_capture = False
+        self.touch_action_names = ("left", "right", "down", "up", "shoot", "interact", "sonar")
 
     @property
     def character(self) -> str:
@@ -79,11 +115,18 @@ class Presentation:
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
+        game.input.configure_bindings(self.control_bindings["player1"])
+        game.partner_input.configure_bindings(self.control_bindings["player2"])
         game.select_character(self.character)
         if game.partner is not None:
             game.partner.character_type = {"orca": "raccoon", "raccoon": "orca", "octopus": "fox", "fox": "octopus"}[self.character]
+        game.journal_discovered = set(self.journal_species)
         game.profile_name = self.profile_name
-        game.accessibility = dict(self.options)
+        game.profile_title = self.profile_title
+        game.profile_palette = self.profile_palette
+        game.trail_style = self.trail_style
+        game.victory_effect = self.victory_effect
+        game.accessibility = {**self.options, "palette": self.palette}
         self.mode = "playing"
         self._last_deaths = game.deaths
         return game
@@ -94,10 +137,20 @@ class Presentation:
         return {
             "version": SAVE_VERSION,
             "profile_name": self.profile_name,
+            "profile_title": self.profile_title,
+            "profile_palette": self.profile_palette,
+            "trail_style": self.trail_style,
+            "victory_effect": self.victory_effect,
+            "palette": self.palette,
+            "tide_records": {key: dict(value) for key, value in self.tide_results.items()},
             "character": self.character,
             "difficulty": self.difficulty,
             "options": dict(self.options),
+            "control_bindings": {player: dict(values) for player, values in self.control_bindings.items()},
+            "touch_layout": {name: list(point) for name, point in self.touch_layout.items()},
+            "touch_layout_player2": {name: list(point) for name, point in self.touch_layout_player2.items()},
             "completed_levels": sorted(self.completed_levels),
+            "journal_species": sorted(self.journal_species),
             "echo_cleared": sorted(self.echo_cleared),
             "convergence_complete": self.convergence_complete,
             "records": {key: dict(value) for key, value in self.records.items()},
@@ -106,10 +159,24 @@ class Presentation:
     def restore_progress(self, data: dict) -> None:
         """Apply a document only after SaveDataStore has migrated and validated it."""
         self.profile_name = data["profile_name"]
+        self.profile_title = data.get("profile_title", "Ocean Explorer")
+        self.profile_palette = data.get("profile_palette", "classic")
+        self.palette_index = PROFILE_PALETTES.index(self.profile_palette)
+        self.trail_style = data.get("trail_style", "bubbles")
+        self.trail_index = TRAIL_STYLES.index(self.trail_style)
+        self.victory_effect = data.get("victory_effect", "aurora")
+        self.effect_index = VICTORY_EFFECTS.index(self.victory_effect)
+        self.title_index = PROFILE_TITLES.index(self.profile_title)
+        self.palette = data.get("palette", "ocean")
+        self.tide_results = {key: dict(value) for key, value in data.get("tide_records", {}).items()}
         self.character_index = CHARACTERS.index(data["character"])
         self.difficulty_index = self.difficulties.index(data["difficulty"])
         self.options = dict(data["options"])
+        self.control_bindings = {player: dict(values) for player, values in data.get("control_bindings", DEFAULT_CONTROL_BINDINGS).items()}
+        self.touch_layout = {name: list(point) for name, point in data.get("touch_layout", DEFAULT_TOUCH_LAYOUT).items()}
+        self.touch_layout_player2 = {name: list(point) for name, point in data.get("touch_layout_player2", DEFAULT_TOUCH_LAYOUT_PLAYER2).items()}
         self.completed_levels = set(data["completed_levels"])
+        self.journal_species = set(sanitize_species_ids(data.get("journal_species", [])))
         self.echo_cleared = set(data["echo_cleared"])
         self.convergence_complete = data["convergence_complete"]
         self.records = {key: dict(value) for key, value in data["records"].items()}
@@ -117,8 +184,18 @@ class Presentation:
     def observe(self, game: Game) -> None:
         if self.mode != "playing":
             return
+        for event in getattr(game, "journal_events", []):
+            self.journal_species.add(event["id"])
+        game.journal_events.clear()
         if game.level_complete:
-            if game.is_bonus and game.bonus_stage in range(1, 8):
+            if getattr(game, "is_tide_trial", False):
+                trial = game.tide_trial
+                key = f"{trial['date'] or trial['seed']}:{trial['tier']}"
+                result = self.tide_results.setdefault(key, {"best_time_ms": 0, "clears": 0})
+                elapsed = max(1, round(game.elapsed_seconds * 1000))
+                result["best_time_ms"] = elapsed if not result["best_time_ms"] else min(result["best_time_ms"], elapsed)
+                result["clears"] += 1
+            elif game.is_bonus and game.bonus_stage in range(1, 8):
                 self.echo_cleared.add(game.bonus_stage)
             elif game.is_convergence:
                 self.convergence_complete = True
@@ -133,6 +210,20 @@ class Presentation:
         elif game.deaths > self._last_deaths:
             self._last_deaths = game.deaths
             self.mode = "recovery"
+
+    def _start_tide_trial(self) -> Game:
+        trial = generate_tide_trial(TIERS[self.tide_tier_index])
+        game = Game(tide_trial=trial, difficulty=self.difficulty, coop=self.options["local_coop"])
+        game.journal_discovered = set(self.journal_species)
+        game.input.configure_bindings(self.control_bindings["player1"])
+        game.partner_input.configure_bindings(self.control_bindings["player2"])
+        game.select_character(self.character)
+        game.profile_name = self.profile_name
+        game.profile_title = self.profile_title
+        game.accessibility = {**self.options, "palette": self.palette}
+        self.mode = "playing"
+        self._last_deaths = game.deaths
+        return game
 
     def _start_selected_stage(self) -> Game | None:
         if self.echo_mode:
@@ -161,33 +252,125 @@ class Presentation:
         if event.type in (pygame.FINGERDOWN, pygame.FINGERUP, pygame.FINGERMOTION):
             width, height = pygame.display.get_window_size()
             pos = (int(event.x * width), int(event.y * height))
-            if self.mode == "playing" and self.options["touch_controls"] and game is not None:
+            if self.mode == "touch_layout" and event.type == pygame.FINGERDOWN:
+                self._set_touch_position(pos)
+            elif self.mode == "playing" and self.options["touch_controls"] and game is not None:
                 self._handle_touch(event, pos, game)
             elif event.type == pygame.FINGERDOWN:
                 return self._menu_click(pos, game)
             return None
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.mode == "playing" and self.options["touch_controls"] and game is not None:
-                self._mouse_key = self._touch_key(event.pos)
+            if self.mode == "touch_layout":
+                self._set_touch_position(event.pos)
+            elif self.mode == "playing" and self.options["touch_controls"] and game is not None:
+                self._mouse_key = self._touch_binding(event.pos)
                 if self._mouse_key:
-                    game.input.press_key(self._mouse_key)
+                    self._input_for_touch_player(game, self._mouse_key[0]).press_key(self._mouse_key[1])
             else:
                 return self._menu_click(event.pos, game)
             return None
         if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if game is not None and self._mouse_key:
-                game.input.release_key(self._mouse_key)
+                self._input_for_touch_player(game, self._mouse_key[0]).release_key(self._mouse_key[1])
             self._mouse_key = None
             return None
 
         if event.type == pygame.KEYDOWN:
             key = event.key
-            if self.mode == "title":
-                if key in (pygame.K_RETURN, pygame.K_SPACE):
-                    self.mode = "worlds"
+            if self.mode == "controls" and self.binding_capture:
+                if key != pygame.K_ESCAPE:
+                    player = "player1" if self.controls_player == 0 else "player2"
+                    other_player = "player2" if player == "player1" else "player1"
+                    action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
+                    key_name = pygame.key.name(key).lower()
+                    reserved = {"escape", "p", "o", "r", "t", "1", "2", "3", "4"}
+                    reserved.update(f"f{number}" for number in range(1, 22))
+                    if key_name in reserved:
+                        self.save_notice = f"{key_name.upper()} is reserved by a game or menu shortcut."
+                    elif key_name in self.control_bindings[other_player].values():
+                        self.save_notice = f"{key_name.upper()} is already assigned to Player {2 if other_player == 'player2' else 1}."
+                    else:
+                        previous = next((name for name, value in self.control_bindings[player].items() if value == key_name), None)
+                        old_key = self.control_bindings[player][action]
+                        self.control_bindings[player][action] = key_name
+                        if previous is not None and previous != action:
+                            self.control_bindings[player][previous] = old_key
+                        self.save_notice = f"Player {self.controls_player + 1}: {action.replace('_', ' ')} bound to {key_name.upper()}."
+                self.binding_capture = False
+                return None
+            if self.mode == "controls":
+                actions = tuple(DEFAULT_CONTROL_BINDINGS["player1"])
+                if key == pygame.K_ESCAPE:
+                    self.mode = self.options_return_mode
+                elif key == pygame.K_TAB:
+                    self.controls_player = 1 - self.controls_player
+                    self.controls_index = 0
+                elif key in (pygame.K_UP, pygame.K_w):
+                    self.controls_index = (self.controls_index - 1) % len(actions)
+                elif key in (pygame.K_DOWN, pygame.K_s):
+                    self.controls_index = (self.controls_index + 1) % len(actions)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.binding_capture = True
+                elif key == pygame.K_t:
+                    self.mode = "touch_layout"
+                    self.touch_layout_capture = True
+                    self.touch_layout_player = self.controls_player
+                elif key == pygame.K_r:
+                    player = "player1" if self.controls_player == 0 else "player2"
+                    self.control_bindings[player] = dict(DEFAULT_CONTROL_BINDINGS[player])
+                return None
+            if self.mode == "touch_layout":
+                if key == pygame.K_ESCAPE:
+                    self.mode = "controls"
+                    self.touch_layout_capture = False
+                elif key == pygame.K_TAB:
+                    self.touch_layout_player = 1 - self.touch_layout_player
+                elif key in (pygame.K_LEFT, pygame.K_UP):
+                    self.touch_layout_index = (self.touch_layout_index - 1) % len(self.touch_action_names)
+                elif key in (pygame.K_RIGHT, pygame.K_DOWN):
+                    self.touch_layout_index = (self.touch_layout_index + 1) % len(self.touch_action_names)
+                return None
+            if self.mode == "journal":
+                if key == pygame.K_ESCAPE:
+                    self.mode = "atlas"
+                elif key in (pygame.K_LEFT, pygame.K_a):
+                    self.journal_realm_index = (self.journal_realm_index - 1) % len(REALM_REWARDS)
+                    self.journal_scroll = 0
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.journal_realm_index = (self.journal_realm_index + 1) % len(REALM_REWARDS)
+                    self.journal_scroll = 0
+                elif key in (pygame.K_UP, pygame.K_w):
+                    self.journal_scroll = max(0, self.journal_scroll - 1)
+                elif key in (pygame.K_DOWN, pygame.K_s):
+                    realm = REALM_REWARDS[self.journal_realm_index][0]
+                    count = sum(entry[2] == realm for entry in SPECIES_CATALOG)
+                    self.journal_scroll = min(max(0, count - 4), self.journal_scroll + 1)
+            elif self.mode == "atlas":
+                unlocked = unlocked_campaign_levels(self.completed_levels)
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.selected_level = unlocked[(unlocked.index(self.selected_level) - 1) % len(unlocked)] if self.selected_level in unlocked else unlocked[-1]
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.selected_level = unlocked[(unlocked.index(self.selected_level) + 1) % len(unlocked)] if self.selected_level in unlocked else unlocked[0]
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    return self.begin(level=self.selected_level)
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
+                elif key == pygame.K_j:
+                    self.journal_realm_index = 0
+                    self.journal_scroll = 0
+                    self.mode = "journal"
+            elif self.mode == "title":
+                if key == pygame.K_t:
+                    self.mode = "tides"
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self.mode = "atlas"
                 elif key == pygame.K_c:
                     self.mode = "character"
+                elif key == pygame.K_j:
+                    self.journal_realm_index = 0
+                    self.journal_scroll = 0
+                    self.mode = "journal"
                 elif key == pygame.K_o:
                     self.options_return_mode = "title"
                     self.mode = "options"
@@ -200,8 +383,8 @@ class Presentation:
                     self.echo_mode = not self.echo_mode
                     self.stage_index = 0
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
-                    self.stage_index = 0
-                    self.mode = "stages"
+                    # The graphical atlas is the campaign stage selector.
+                    self.mode = "atlas"
                 elif key == pygame.K_c:
                     self.mode = "character"
                 elif key == pygame.K_o:
@@ -222,12 +405,33 @@ class Presentation:
                     self.stage_index = 0
                     self.mode = "worlds"
                 elif key == pygame.K_ESCAPE:
-                    self.mode = "worlds"
+                    self.mode = "worlds" if self.echo_mode else "atlas"
+            elif self.mode == "tides":
+                if key in (pygame.K_LEFT, pygame.K_a):
+                    self.tide_tier_index = (self.tide_tier_index - 1) % len(TIERS)
+                elif key in (pygame.K_RIGHT, pygame.K_d):
+                    self.tide_tier_index = (self.tide_tier_index + 1) % len(TIERS)
+                elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                    return self._start_tide_trial()
+                elif key == pygame.K_ESCAPE:
+                    self.mode = "title"
             elif self.mode == "character":
                 if key == pygame.K_LEFT:
                     self.character_index = (self.character_index - 1) % len(CHARACTERS)
                 elif key == pygame.K_RIGHT:
                     self.character_index = (self.character_index + 1) % len(CHARACTERS)
+                elif key == pygame.K_p:
+                    self.palette_index = (self.palette_index + 1) % len(PROFILE_PALETTES)
+                    self.profile_palette = PROFILE_PALETTES[self.palette_index]
+                elif key == pygame.K_t:
+                    self.title_index = (self.title_index + 1) % len(PROFILE_TITLES)
+                    self.profile_title = PROFILE_TITLES[self.title_index]
+                elif key == pygame.K_v:
+                    self.trail_index = (self.trail_index + 1) % len(TRAIL_STYLES)
+                    self.trail_style = TRAIL_STYLES[self.trail_index]
+                elif key == pygame.K_e:
+                    self.effect_index = (self.effect_index + 1) % len(VICTORY_EFFECTS)
+                    self.victory_effect = VICTORY_EFFECTS[self.effect_index]
                 elif key == pygame.K_n:
                     self.editing_name = not self.editing_name
                     (pygame.key.start_text_input if self.editing_name else pygame.key.stop_text_input)()
@@ -242,7 +446,10 @@ class Presentation:
                     pygame.key.stop_text_input()
                     self.mode = "title"
             elif self.mode == "options":
-                if key in (pygame.K_UP, pygame.K_w):
+                if key == pygame.K_k:
+                    self.mode = "controls"
+                    self.controls_index = 0
+                elif key in (pygame.K_UP, pygame.K_w):
                     self.option_index = (self.option_index - 1) % (len(self.option_names) + 1)
                 elif key in (pygame.K_DOWN, pygame.K_s):
                     self.option_index = (self.option_index + 1) % (len(self.option_names) + 1)
@@ -271,6 +478,8 @@ class Presentation:
                 elif key == pygame.K_m:
                     self.mode = "title"
                 elif key == pygame.K_r and game is not None:
+                    if getattr(game, "is_tide_trial", False):
+                        return self._start_tide_trial()
                     return self.begin(level=game.world.number if not game.is_bonus else None,
                                       bonus=game.bonus_stage if game.is_bonus else None)
                 elif key == pygame.K_o:
@@ -280,77 +489,122 @@ class Presentation:
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
                     self.mode = "playing"
                 elif key == pygame.K_r and game is not None:
+                    if getattr(game, "is_tide_trial", False):
+                        return self._start_tide_trial()
                     return self.begin(level=game.world.number if not game.is_bonus else None,
                                       bonus=game.bonus_stage if game.is_bonus else None)
                 elif key == pygame.K_m:
                     self.mode = "title"
             elif self.mode == "victory":
                 if key in (pygame.K_RETURN, pygame.K_SPACE):
-                    if game is not None and not game.is_bonus and game.world.number < 21:
+                    if game is not None and getattr(game, "is_tide_trial", False):
+                        self.mode = "tides"
+                    elif game is not None and not game.is_bonus and game.world.number < 21:
                         return self.begin(level=game.world.number + 1)
-                    if game is not None and game.is_bonus and game.bonus_stage <= 7:
+                    elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                         self.echo_mode = True
                         self.stage_index = game.bonus_stage
                         self.mode = "stages"
                     else:
-                        self.mode = "worlds"
+                        self.mode = "worlds" if game is not None and game.is_bonus else "atlas"
                 elif key == pygame.K_m:
                     self.mode = "title"
                 elif key == pygame.K_ESCAPE:
-                    self.mode = "worlds"
+                    self.mode = "worlds" if game is not None and game.is_bonus else "atlas"
         elif event.type == pygame.KEYUP and self.mode != "playing" and game is not None:
             game.input.release_key(pygame.key.name(event.key))
         return None
 
+    def _input_for_touch_player(self, game: Game, player: str):
+        return game.input if player == "player1" else game.partner_input
+
     def _handle_touch(self, event: pygame.event.Event, pos: tuple[int, int], game: Game) -> None:
         finger = getattr(event, "finger_id", 0)
         if event.type == pygame.FINGERDOWN:
-            key = self._touch_key(pos)
-            if key:
-                self._touches[finger] = key
-                game.input.press_key(key)
+            binding = self._touch_binding(pos)
+            if binding:
+                player, key = binding
+                self._touches[finger] = binding
+                self._input_for_touch_player(game, player).press_key(key)
         elif event.type == pygame.FINGERUP:
-            key = self._touches.pop(finger, None)
-            if key:
-                game.input.release_key(key)
+            binding = self._touches.pop(finger, None)
+            if binding:
+                player, key = binding
+                self._input_for_touch_player(game, player).release_key(key)
         elif event.type == pygame.FINGERMOTION:
             old = self._touches.get(finger)
-            new = self._touch_key(pos)
+            new = self._touch_binding(pos)
             if old != new:
                 if old:
-                    game.input.release_key(old)
+                    self._input_for_touch_player(game, old[0]).release_key(old[1])
                 if new:
-                    game.input.press_key(new)
+                    self._input_for_touch_player(game, new[0]).press_key(new[1])
                     self._touches[finger] = new
                 else:
                     self._touches.pop(finger, None)
 
-    def _touch_key(self, pos: tuple[int, int]) -> str | None:
+    def _touch_binding(self, pos: tuple[int, int]) -> tuple[str, str] | None:
         x, y = pos
         width, height = pygame.display.get_window_size()
-        buttons = (
-            (74, height - 72, "a"), (174, height - 72, "d"),
-            (width - 305, height - 72, "s"),
-            (width - 205, height - 72, "w"),
-            (width - 105, height - 72, "x"),
-            (width - 155, height - 152, "e"),
-            (274, height - 72, "q"),
-        )
-        for bx, by, key in buttons:
-            if (x - bx) ** 2 + (y - by) ** 2 <= 42 ** 2:
-                return key
-        return None
+        radius = min(37, max(20, round(min(width, height) * 0.06)))
+        players = ("player1", "player2") if self.options["local_coop"] else ("player1",)
+        layouts = {"player1": self.touch_layout, "player2": self.touch_layout_player2}
+        candidates = []
+        for player in players:
+            for name in self.touch_action_names:
+                bx = round(layouts[player][name][0] * width)
+                by = round(layouts[player][name][1] * height)
+                distance = (x - bx) ** 2 + (y - by) ** 2
+                if distance <= (radius + 5) ** 2:
+                    candidates.append((distance, player, self.control_bindings[player][name]))
+        if not candidates:
+            return None
+        _, player, key = min(candidates)
+        return player, key
+
+    def _touch_key(self, pos: tuple[int, int]) -> str | None:
+        binding = self._touch_binding(pos)
+        return binding[1] if binding else None
+
+    def _set_touch_position(self, pos: tuple[int, int]) -> None:
+        width, height = pygame.display.get_window_size()
+        radius = min(37, max(20, round(min(width, height) * 0.06)))
+        x, y = pos
+        margin_x = min(0.45, (radius + 5) / max(1, width))
+        margin_y = min(0.45, (radius + 5) / max(1, height))
+        layout = self.touch_layout if self.touch_layout_player == 0 else self.touch_layout_player2
+        layout[self.touch_action_names[self.touch_layout_index]] = [
+            round(max(margin_x, min(1 - margin_x, x / max(1, width))), 4),
+            round(max(margin_y, min(1 - margin_y, y / max(1, height))), 4),
+        ]
+        self.touch_layout_capture = False
 
     def _menu_click(self, pos: tuple[int, int], game: Game | None) -> Game | None:
         x, y = pos
-        if self.mode == "title":
+        if self.mode == "touch_layout":
+            self._set_touch_position(pos)
+        elif self.mode == "title":
             if 280 <= y < 355:
-                self.mode = "worlds"
+                self.mode = "atlas"
             elif 355 <= y < 420:
                 self.mode = "character"
+            elif y >= 440:
+                self.mode = "tides"
             elif y >= 420:
                 self.options_return_mode = "title"
                 self.mode = "options"
+        elif self.mode == "atlas":
+            selected = hit_test_world_map(pos, pygame.display.get_window_size(), self.completed_levels)
+            if selected is not None:
+                self.selected_level = selected
+                return self.begin(level=selected)
+            if y > pygame.display.get_window_size()[1] - 58:
+                if x < pygame.display.get_window_size()[0] // 2:
+                    self.journal_realm_index = 0
+                    self.journal_scroll = 0
+                    self.mode = "journal"
+                else:
+                    self.mode = "title"
         elif self.mode == "worlds":
             if y > 390:
                 self.echo_mode = not self.echo_mode
@@ -360,7 +614,8 @@ class Presentation:
             elif x > 660:
                 self.world_index = (self.world_index + 1) % len(WORLDS)
             else:
-                self.mode = "stages"
+                # Keep mouse and keyboard navigation on the same atlas flow.
+                self.mode = "atlas"
         elif self.mode == "stages":
             if y >= 420:
                 self.echo_mode = not self.echo_mode
@@ -368,6 +623,15 @@ class Presentation:
                 self.mode = "worlds"
             else:
                 return self._start_selected_stage()
+        elif self.mode == "tides":
+            if y >= 440:
+                self.mode = "title"
+            elif x < 300:
+                self.tide_tier_index = (self.tide_tier_index - 1) % len(TIERS)
+            elif x > 660:
+                self.tide_tier_index = (self.tide_tier_index + 1) % len(TIERS)
+            else:
+                return self._start_tide_trial()
         elif self.mode == "character":
             if y > 430:
                 self.character_index = (self.character_index + 1) % len(CHARACTERS)
@@ -386,14 +650,16 @@ class Presentation:
             if y > 390:
                 self.mode = "title"
             elif y > 320:
-                if game is not None and not game.is_bonus and game.world.number < 21:
+                if game is not None and getattr(game, "is_tide_trial", False):
+                    self.mode = "tides"
+                elif game is not None and not game.is_bonus and game.world.number < 21:
                     return self.begin(level=game.world.number + 1)
-                if game is not None and game.is_bonus and game.bonus_stage <= 7:
+                elif game is not None and game.is_bonus and game.bonus_stage <= 7:
                     self.echo_mode = True
                     self.stage_index = game.bonus_stage
                     self.mode = "stages"
                 else:
-                    self.mode = "worlds"
+                    self.mode = "worlds" if game is not None and game.is_bonus else "atlas"
         elif self.mode == "pause":
             if 290 <= y <= 350:
                 self.options_return_mode = "pause"
@@ -409,6 +675,49 @@ class Presentation:
                 self.mode = "playing"
         return None
 
+    def narration_text(self, game: Game | None = None) -> str:
+        """Describe the current screen and selection for spoken UI feedback."""
+        if self.mode == "title":
+            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map or J for the Expedition Journal. Use left and right arrows to select an unlocked level, then Enter to dive."
+        if self.mode == "atlas":
+            return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Press J for Expedition Journal. Click an unlocked marker or use left and right arrows, then Enter to dive."
+        if self.mode == "journal":
+            realm, found, total, reward, mark, complete = realm_progress(self.journal_species)[self.journal_realm_index]
+            state = "unlocked" if complete else "locked"
+            return f"Expedition Journal. {realm}. {found} of {total} discoveries. Reward {reward}: {state}. Use left and right arrows for realms, up and down to browse, Escape for atlas."
+        if self.mode == "worlds":
+            name = "Echo bonus realms" if self.echo_mode else WORLDS[self.world_index][0]
+            return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
+        if self.mode == "stages":
+            if self.echo_mode:
+                return f"Echo stage selection. Stage {self.stage_index + 1}. {len(self.echo_cleared)} of seven guardians cleared. Enter to play."
+            first, last = WORLDS[self.world_index][1:]
+            return f"{WORLDS[self.world_index][0]}. Stage {min(last, first + self.stage_index)} of {last}. Enter to play."
+        if self.mode == "options":
+            if self.option_index < len(self.option_names):
+                name, label = self.option_names[self.option_index]
+                return f"Accessibility and options. {label}: {'on' if self.options[name] else 'off'}. Use up and down to select, Enter to toggle. Press K to remap controls."
+            return f"Difficulty for next stage: {self.difficulty}."
+        if self.mode == "controls":
+            player = "player1" if self.controls_player == 0 else "player2"
+            action = tuple(DEFAULT_CONTROL_BINDINGS[player])[self.controls_index]
+            binding = self.control_bindings[player][action]
+            if self.binding_capture:
+                return f"Player {self.controls_player + 1}. Press a key to assign {action.replace('_', ' ')}. Escape cancels."
+            return f"Keyboard controls. Player {self.controls_player + 1}. {action.replace('_', ' ')} is {binding}. Enter to remap, Tab to switch player, T for touch layout."
+        if self.mode == "touch_layout":
+            action = self.touch_action_names[self.touch_layout_index]
+            return f"Touch layout calibration. Player {self.touch_layout_player + 1}. Selected {action}. Tap the screen to place this control. Tab switches player; left and right arrows select another control."
+        if self.mode == "pause":
+            return "Paused. Enter or P to resume, R to restart, O for options, M for main menu."
+        if self.mode == "recovery":
+            return "Checkpoint recovered. Three lives restored. Enter to continue or R to restart."
+        if self.mode == "victory":
+            return f"Stage complete. Score {game.score if game else 0}. Press Enter to continue or M for the main menu."
+        if self.mode == "playing" and game is not None:
+            return f"Playing {game.world.world_name}, stage {game.world.number}. Use your configured movement, sonar and interaction keys."
+        return self.mode.replace("_", " ").title()
+
     def draw(self, screen: pygame.Surface, game: Game | None = None) -> None:
         if self.mode == "playing":
             if self.options["touch_controls"]:
@@ -423,8 +732,9 @@ class Presentation:
         font = pygame.font.Font(None, int(34 * scale))
         small = pygame.font.Font(None, int(24 * scale))
         high = self.options["high_contrast"]
-        primary = (255, 255, 255) if high else (218, 247, 245)
-        accent = (255, 245, 90) if high else (255, 195, 126)
+        palette = PALETTES.get(self.palette, PALETTES["ocean"])
+        primary = (255, 255, 255) if high else palette["primary"]
+        accent = (255, 245, 90) if high else palette["accent"]
         muted = (220, 230, 238) if high else (161, 197, 211)
 
         def centred(value: str, y: int, chosen_font: pygame.font.Font = font, colour=primary) -> None:
@@ -434,16 +744,22 @@ class Presentation:
         if self.mode == "title":
             centred("ORCA ADVENTURE", 92, title_font, accent)
             centred("A journey through seven ocean realms", 170, font)
-            centred(f"Profile: {self.profile_name}  ·  {self.character.title()}", 245, small, muted)
-            centred("ENTER  ·  WORLD & STAGE SELECT", 315, font, accent)
+            centred(f"Profile: {self.profile_name}  ·  {self.profile_title}", 245, small, muted)
+            centred("ENTER  ·  EXPEDITION WORLD MAP", 315, font, accent)
+            centred("J  ·  EXPEDITION JOURNAL", 345, small, muted)
             centred("C  ·  CHARACTER / PROFILE", 370, font)
             centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
+            centred("T  ·  DAILY TIDE TRIALS", 450, small, accent)
             if self.resume_available:
                 centred("R  ·  RESUME LAST RUN", 445, small, accent)
             centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
             if self.save_notice:
                 centred(self.save_notice[:72], 495, small, (255, 190, 130))
             centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
+        elif self.mode == "atlas":
+            draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"])
+        elif self.mode == "journal":
+            self._draw_journal(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
@@ -492,8 +808,21 @@ class Presentation:
             centred(self.character.upper(), 185, title_font)
             centred("← / →  CHANGE CHARACTER", 255, font)
             centred(f"Profile name: {self.profile_name}", 325, font, muted)
-            centred("N  ·  EDIT NAME     TYPE TO ENTER A NAME", 375, small)
-            centred("ENTER  ·  SAVE PROFILE", 430, small, accent)
+            centred(f"Title: {self.profile_title}   ·   Sprite tint: {self.profile_palette.title()}", 355, small, muted)
+            centred(f"Swim trail: {self.trail_style.title()}   ·   Victory: {self.victory_effect.title()}", 380, small, muted)
+            centred("N  ·  EDIT NAME     P  ·  SPRITE PALETTE", 410, small)
+            centred("T  ·  TITLE     V  ·  SWIM TRAIL     E  ·  VICTORY EFFECT", 435, small)
+            centred("ENTER  ·  SAVE PROFILE", 465, small, accent)
+        elif self.mode == "tides":
+            tier = TIERS[self.tide_tier_index]
+            trial = generate_tide_trial(tier)
+            centred("DAILY TIDE TRIALS", 70, title_font, accent)
+            centred(trial["date"] or "SHARED CHALLENGE", 150, font, muted)
+            centred(tier.upper() + " · " + trial["title"], 220, title_font)
+            centred(trial["realm"]["name"], 285, font, accent)
+            centred("← / →  CHANGE DIFFICULTY     ENTER  DIVE IN", 375, small, accent)
+            centred("Share code: " + trial["share_code"], 420, small, muted)
+            centred("ESC  ·  BACK", 465, small)
         elif self.mode == "options":
             centred("ACCESSIBILITY & OPTIONS", 45, title_font, accent)
             for index, (name, label) in enumerate(self.option_names):
@@ -503,7 +832,38 @@ class Presentation:
                         accent if index == self.option_index else primary)
             marker = "▶" if self.option_index == len(self.option_names) else " "
             centred(f"{marker} Difficulty (next stage): {self.difficulty.title()}", 112 + len(self.option_names) * 38, font, accent)
-            centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 454, small)
+            centred("↑ / ↓  SELECT     ENTER  TOGGLE / CHANGE     ESC  BACK", 510, small)
+            centred("K  ·  REMAP KEYBOARD & CALIBRATE TOUCH CONTROLS", 485, small, accent)
+        elif self.mode == "controls":
+            centred("KEYBOARD CONTROLS", 48, title_font, accent)
+            player = "player1" if self.controls_player == 0 else "player2"
+            centred(f"PLAYER {self.controls_player + 1}  ·  TAB TO SWITCH", 100, font, accent)
+            actions = tuple(DEFAULT_CONTROL_BINDINGS[player])
+            for index, action in enumerate(actions):
+                marker = "▶" if index == self.controls_index else " "
+                value = "PRESS A KEY..." if self.binding_capture and index == self.controls_index else self.control_bindings[player][action].upper()
+                centred(f"{marker} {action.replace(chr(95), chr(32)).title()}: {value}", 145 + index * 30, small)
+            centred("ENTER REMAP  ·  R RESET PLAYER  ·  T TOUCH LAYOUT  ·  ESC BACK", 490, small, accent)
+            if self.save_notice:
+                centred(self.save_notice[:72], 525, small, (255, 190, 130))
+        elif self.mode == "touch_layout":
+            centred("TOUCH CONTROL LAYOUT", 50, title_font, accent)
+            centred("Choose a control with ← / →, then tap where it should go.", 125, small)
+            centred(f"Selected: {self.touch_action_names[self.touch_layout_index].upper()}", 170, font, accent)
+            centred("Tap the screen to place this control. Changes are saved with your profile.", 215, small)
+            layouts = (self.touch_layout, self.touch_layout_player2)
+            for player_index, layout in enumerate(layouts):
+                player_colour = accent if player_index == self.touch_layout_player else muted
+                for name in self.touch_action_names:
+                    x = round(layout[name][0] * width)
+                    y = round(layout[name][1] * height)
+                    selected = player_index == self.touch_layout_player and name == self.touch_action_names[self.touch_layout_index]
+                    radius = min(37, max(20, round(min(width, height) * 0.06)))
+                    pygame.draw.circle(screen, accent if selected else player_colour, (x, y), radius, width=3)
+                    marker = pygame.font.Font(None, 16).render(name.upper()[:3], True, accent if selected else player_colour)
+                    screen.blit(marker, (x - marker.get_width() // 2, y - marker.get_height() // 2))
+            centred(f"PLAYER {self.touch_layout_player + 1}  ·  TAB SWITCHES PLAYER", 260, small, accent)
+            centred("ESC  ·  BACK TO KEYBOARD CONTROLS", height - 38, small)
         elif self.mode == "pause":
             centred("PAUSED", 125, title_font, accent)
             centred("ENTER / P  ·  RESUME", 250, font)
@@ -521,23 +881,93 @@ class Presentation:
                 stage_name = ("The Convergence — Heart of All Realms" if game.is_convergence else f"Echo {game.bonus_stage}" if game.is_bonus else f"{game.world.world_name} · Stage {game.world.number}")
                 centred(stage_name, 210, font)
                 centred(f"Score  {game.score}     Badges  {len(game.badges)}", 270, font, muted)
-            centred("ENTER  ·  NEXT STAGE / REALM SELECT", 345, font, accent)
+            if game is not None and getattr(game, "is_tide_trial", False):
+                trial = game.tide_trial
+                centred(f"Tide Trial {trial['tier'].upper()} · {trial['realm']['name']}", 310, small, muted)
+                centred("Share code: " + trial["share_code"], 338, small, accent)
+            centred("ENTER  ·  NEXT STAGE / REALM SELECT", 375, font, accent)
             centred("M  ·  MAIN MENU", 405, small)
+        if self.mode == "victory" and not self.options["reduced_motion"]:
+            self._draw_victory_effects(screen)
         if self.options["touch_controls"] and self.mode != "playing":
             centred("Touch controls can be enabled in options", height - 34, small, muted)
+
+    def _draw_journal(self, screen, title_font, font, small, primary, accent, muted) -> None:
+        width, height = screen.get_size()
+        progress = realm_progress(self.journal_species)
+        total_found = len(self.journal_species)
+        total_entries = len(SPECIES_CATALOG)
+        def centred(value, y, chosen=font, colour=primary):
+            image = chosen.render(value, True, colour)
+            screen.blit(image, (width // 2 - image.get_width() // 2, y))
+        centred("EXPEDITION JOURNAL", 24, title_font, accent)
+        centred(f"FIELD NOTES  ·  {total_found}/{total_entries} DISCOVERIES RECORDED", 84, small, muted)
+        realm, found, total, reward, mark, complete = progress[self.journal_realm_index]
+        centred(f"{realm.upper()}  ·  {found}/{total} DISCOVERED", 126, font, accent)
+        bar = pygame.Rect(round(width * .18), 168, round(width * .64), 13)
+        pygame.draw.rect(screen, (37, 65, 82), bar, border_radius=6)
+        if found:
+            fill = pygame.Rect(bar.x, bar.y, round(bar.width * found / total), bar.height)
+            pygame.draw.rect(screen, (91, 211, 183), fill, border_radius=6)
+        reward_text = f"{mark} {reward}  ·  POD MARKING {'UNLOCKED' if complete else 'LOCKED'}"
+        centred(reward_text, 192, small, accent if complete else muted)
+        entries = [entry for entry in SPECIES_CATALOG if entry[2] == realm]
+        visible = entries[self.journal_scroll:self.journal_scroll + 4]
+        top = 230
+        for index, entry in enumerate(visible):
+            entry_id, name, _realm, kind, _key, fact, source = entry
+            logged = entry_id in self.journal_species
+            card = pygame.Rect(round(width * .09), top + index * 68, round(width * .82), 60)
+            pygame.draw.rect(screen, (15, 54, 72) if logged else (24, 39, 54), card, border_radius=9)
+            pygame.draw.rect(screen, (88, 194, 179) if logged else (83, 106, 122), card, 2, border_radius=9)
+            label = name if logged else "Unknown creature"
+            icon = "♛" if logged and kind == "guardian" else "✦" if logged else "◈"
+            screen.blit(small.render(f"{icon}  {label}", True, accent if logged else muted), (card.x + 12, card.y + 7))
+            detail = fact if logged else "Pulse sonar near this creature or guardian during its encounter to record a field note."
+            detail = detail if len(detail) < 112 else detail[:109] + "..."
+            screen.blit(pygame.font.Font(None, 18).render(detail, True, primary if logged else muted), (card.x + 12, card.y + 34))
+            if logged and source:
+                domain = source.split("/")[2] if "://" in source else source
+                screen.blit(pygame.font.Font(None, 14).render("FIELD SOURCE  ·  " + domain, True, muted), (card.x + 12, card.y + 51))
+        centred(f"← / → REALM     ↑ / ↓ ENTRIES     ESC ATLAS     {self.journal_realm_index + 1}/7", height - 38, small, accent)
+
+    def _draw_victory_effects(self, screen: pygame.Surface) -> None:
+        """Draw the selected bounded celebration; reduced-motion mode skips it."""
+        import math
+        elapsed = (pygame.time.get_ticks() % 6000) / 1000.0
+        width, height = screen.get_size()
+        palettes = {
+            "aurora": ((90, 245, 220), (150, 170, 255), (255, 220, 150)),
+            "burst": ((255, 205, 105), (255, 125, 155), (225, 245, 255)),
+            "bubbles": ((125, 220, 255), (180, 245, 230), (235, 220, 255)),
+        }
+        colours = palettes.get(self.victory_effect, palettes["aurora"])
+        for index in range(28):
+            angle = index * 2.399963 + elapsed * 0.4
+            radius = 70 + (index % 7) * 25
+            x = round(width / 2 + math.cos(angle) * radius)
+            y = round(height / 2 + math.sin(angle) * radius * 0.58)
+            size = 2 + index % 4
+            colour = colours[index % len(colours)]
+            if self.victory_effect == "bubbles":
+                pygame.draw.circle(screen, colour, (x, y), size + 2, width=1)
+            else:
+                pygame.draw.circle(screen, colour, (x, y), size)
 
     def draw_touch_controls(self, screen: pygame.Surface) -> None:
         width, height = screen.get_size()
         layer = pygame.Surface((width, height), pygame.SRCALPHA)
-        buttons = (
-            (74, height - 72, "◀"), (174, height - 72, "▶"),
-            (274, height - 72, "Q"),
-            (width - 305, height - 72, "▼"), (width - 205, height - 72, "▲"),
-            (width - 105, height - 72, "●"), (width - 155, height - 152, "E"),
-        )
-        for x, y, label in buttons:
-            pygame.draw.circle(layer, (235, 250, 255, 85), (x, y), 37)
-            pygame.draw.circle(layer, (255, 255, 255, 190), (x, y), 37, 2)
-            image = pygame.font.Font(None, 30).render(label, True, (255, 255, 255))
-            layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
+        labels = {"left": "◀", "right": "▶", "down": "▼", "up": "▲", "shoot": "SH", "interact": "IN", "sonar": "SO"}
+        layouts = (self.touch_layout, self.touch_layout_player2) if self.options["local_coop"] else (self.touch_layout,)
+        colours = ((235, 250, 255, 85), (90, 190, 255, 85))
+        outlines = ((255, 255, 255, 190), (120, 220, 255, 220))
+        radius = min(37, max(20, round(min(width, height) * 0.06)))
+        for player_index, layout in enumerate(layouts):
+            for name in self.touch_action_names:
+                x = round(layout[name][0] * width)
+                y = round(layout[name][1] * height)
+                pygame.draw.circle(layer, colours[player_index], (x, y), radius)
+                pygame.draw.circle(layer, outlines[player_index], (x, y), radius, 2)
+                image = pygame.font.Font(None, max(18, round(radius * 0.78))).render(labels[name], True, (255, 255, 255))
+                layer.blit(image, (x - image.get_width() // 2, y - image.get_height() // 2))
         screen.blit(layer, (0, 0))

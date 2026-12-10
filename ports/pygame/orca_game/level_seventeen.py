@@ -181,10 +181,12 @@ class LevelSeventeenPuzzle:
             return False
         return distance < 1 or dx / distance >= math.cos(half_angle)
 
-    def _fire_pressure_burst(self, player: Player | None) -> None:
+    def _fire_pressure_burst(self, player: Player | tuple[Player, ...] | None) -> None:
         self.pressure_pulse_seconds = 0.26
-        if player and self._inside_cone(2180, 345, player.center_x, player.center_y):
-            player.vx = max(-360.0, min(360.0, player.vx + 320.0))
+        actors = player if isinstance(player, (tuple, list)) else ((player,) if player is not None else ())
+        for actor in actors:
+            if self._inside_cone(2180, 345, actor.center_x, actor.center_y):
+                actor.vx = max(-360.0, min(360.0, actor.vx + 320.0))
         if self._inside_cone(2180, 345, self.core.x, self.core.y):
             self.core_vx = max(-360.0, min(360.0, self.core_vx + 320.0))
         self.pressure_cooldown_seconds = 1.8
@@ -200,7 +202,7 @@ class LevelSeventeenPuzzle:
             self.core.x, self.core.y = 2840.0, 345.0
             self.core_vx = self.core_vy = 0.0
 
-    def _update_thermal(self, dt: float, player: Player | None) -> None:
+    def _update_thermal(self, dt: float, players: Player | tuple[Player, ...] | None) -> None:
         hot_active = self.phase_active
         cooling_active = bool(self.states["smoker-burst-valve"])
         relay_temperature = 58.0 if hot_active else 0.0
@@ -211,27 +213,37 @@ class LevelSeventeenPuzzle:
             ("smoker-hot-plume", (2380, 270, 520, 185), hot_active, 7.0, 4.5),
             ("smoker-cooling-current", (2940, 270, 430, 185), cooling_active, 11.0, 5.0),
         )
-        self.thermal_warning = ""
-        for field_id, (x, y, width, height), active, max_exposure, recovery in fields:
-            if not active or player is None:
-                self.thermal_exposure[field_id] = 0.0
-                self.thermal_warned.discard(field_id)
-                continue
-            overlaps = player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y
-            elapsed = self.thermal_exposure[field_id]
-            if overlaps:
-                elapsed = min(max_exposure, elapsed + dt)
-                if elapsed >= max_exposure and field_id not in self.thermal_warned:
-                    self.thermal_warned.add(field_id)
-                    self.thermal_warning = "THERMAL EXPOSURE LIMIT — leave the field to recover."
-            else:
-                elapsed = max(0.0, elapsed - max_exposure / recovery * dt)
-                if elapsed == 0:
-                    self.thermal_warned.discard(field_id)
-            self.thermal_exposure[field_id] = elapsed
+        actors = players if isinstance(players, (tuple, list)) else ((players,) if players is not None else ())
+        warnings = []
+        for player_index in range(2):
+            actor = actors[player_index] if player_index < len(actors) else None
+            for field_id, (x, y, width, height), active, max_exposure, recovery in fields:
+                key = field_id if player_index == 0 else f"player2:{field_id}"
+                if not active or actor is None:
+                    self.thermal_exposure[key] = 0.0
+                    self.thermal_warned.discard(key)
+                    continue
+                overlaps = (actor.x < x + width and actor.x + actor.width > x
+                            and actor.y < y + height and actor.y + actor.height > y)
+                elapsed = self.thermal_exposure.get(key, 0.0)
+                if overlaps:
+                    elapsed = min(max_exposure, elapsed + dt)
+                    if elapsed >= max_exposure and key not in self.thermal_warned:
+                        self.thermal_warned.add(key)
+                        warnings.append(
+                            ("PLAYER 2 — " if player_index == 1 else "")
+                            + "THERMAL EXPOSURE LIMIT — leave the field to recover."
+                        )
+                else:
+                    elapsed = max(0.0, elapsed - max_exposure / recovery * dt)
+                    if elapsed == 0:
+                        self.thermal_warned.discard(key)
+                self.thermal_exposure[key] = elapsed
+        self.thermal_warning = " ".join(warnings)
 
-    def update(self, delta_time: float, player: Player | None = None) -> None:
+    def update(self, delta_time: float, player: Player | tuple[Player, ...] | None = None) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
+        actors = player if isinstance(player, (tuple, list)) else ((player,) if player is not None else ())
         self.elapsed_phase_seconds = (self.elapsed_phase_seconds + step) % self.phase_period_seconds
         self.phase_active = self.elapsed_phase_seconds < self.phase_active_seconds
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
@@ -242,33 +254,34 @@ class LevelSeventeenPuzzle:
             if self.pressure_warning_seconds <= 1e-9:
                 self.pressure_warning_seconds = 0.0
                 if self.states["smoker-burst-valve"]:
-                    self._fire_pressure_burst(player)
+                    self._fire_pressure_burst(actors)
         self.pressure_pulse_seconds = max(0.0, self.pressure_pulse_seconds - step)
 
-        # The three authored current corridors accelerate players directly.
+        # Both active divers receive the same authored current fields.
         current_regions = (
             (self.states["west-basalt-baffle"] == 2, 1320, 280, 560, 180, 95, -8),
             (self.phase_active, 2440, 280, 440, 180, 105, 0),
             (self.states["east-basalt-baffle"] == 3, 3340, 280, 560, 180, 90, 8),
         )
-        for active, x, y, width, height, vx, vy in current_regions:
-            if active and player and player.x < x + width and player.x + player.width > x and player.y < y + height and player.y + player.height > y:
-                player.vx = max(-300.0, min(300.0, player.vx + vx * step))
-                player.vy = max(-260.0, min(260.0, player.vy + vy * step))
+        for actor in actors:
+            for active, x, y, width, height, vx, vy in current_regions:
+                if active and actor.x < x + width and actor.x + actor.width > x and actor.y < y + height and actor.y + actor.height > y:
+                    actor.vx = max(-300.0, min(300.0, actor.vx + vx * step))
+                    actor.vy = max(-260.0, min(260.0, actor.vy + vy * step))
 
-        # The active smoker pulse lane also pushes its explicitly linked core.
+        # The active smoker pulse lane pushes its linked core; either diver can
+        # add swimming momentum when approaching it from the left.
         if (self.phase_active and self.states["west-basalt-baffle"] == 2
                 and self.states["smoker-burst-valve"]
                 and self.core.x + 28 > 2440 and self.core.x - 28 < 2880
                 and self.core.y + 23 > 280 and self.core.y - 23 < 460):
             self.core_vx = max(-360.0, min(360.0, self.core_vx + 105.0 * step))
-
-        # The player can also shove the core while swimming into it from the left.
-        if player and self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
-            overlaps = (player.x < self.core.x + 28 and player.x + player.width > self.core.x - 28
-                        and player.y < self.core.y + 23 and player.y + player.height > self.core.y - 23)
-            if overlaps and player.center_x < self.core.x and player.vx > 0:
-                self.core_vx = max(-220.0, min(220.0, self.core_vx + player.vx * step * 1.15))
+        if self.states["smoker-burst-valve"] and self.states["smoker-core"] == 0:
+            for actor in actors:
+                overlaps = (actor.x < self.core.x + 28 and actor.x + actor.width > self.core.x - 28
+                            and actor.y < self.core.y + 23 and actor.y + actor.height > self.core.y - 23)
+                if overlaps and actor.center_x < self.core.x and actor.vx > 0:
+                    self.core_vx = max(-220.0, min(220.0, self.core_vx + actor.vx * step * 1.15))
 
         if self.core_vx or self.core_vy:
             next_x = self.core.x + self.core_vx * step
@@ -281,7 +294,7 @@ class LevelSeventeenPuzzle:
             if self.core.x != next_x or self.core.y != next_y or math.hypot(self.core_vx, self.core_vy) < 8:
                 self.core_vx = self.core_vy = 0.0
         self._sync_cradle()
-        self._update_thermal(step, player)
+        self._update_thermal(step, actors)
 
     def update_currents(self, player: Player) -> None:
         # These authored lanes apply force directly; no surf bonus is defined.

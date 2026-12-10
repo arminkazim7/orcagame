@@ -24,6 +24,13 @@ from .sprite_manifest import (
 # Compatibility names used by existing Python port tests and campaign code.
 CHARACTER_MANIFESTS: Final = CHARACTER_SHEETS
 CLASSIC_PALETTE: Final = "classic"
+PALETTE_TINTS: Final = {
+    "classic": None,
+    "arctic": (170, 220, 255),
+    "coral": (255, 190, 160),
+    "kelp": (165, 235, 180),
+    "twilight": (205, 170, 255),
+}
 
 
 class CharacterSpriteSheets:
@@ -35,7 +42,7 @@ class CharacterSpriteSheets:
         )
         self._frames: dict[str, tuple[tuple[pygame.Surface, ...], ...]] = {}
         self.errors: dict[str, str] = {}
-        self._scaled: dict[tuple[str, int, int, int, int, bool], pygame.Surface] = {}
+        self._scaled: dict[tuple[str, int, int, int, int, bool, str], pygame.Surface] = {}
 
     def _load(self, character_type: str) -> bool:
         if character_type in self._frames:
@@ -90,6 +97,7 @@ class CharacterSpriteSheets:
         animation_time: float,
         *,
         shooting: bool = False,
+        palette: str = "classic",
     ) -> bool:
         character_type = player.character_type
         if not self._load(character_type):
@@ -107,7 +115,9 @@ class CharacterSpriteSheets:
         width = max(1, round(player.width * 1.32))
         height = max(1, round(player.height * 1.32))
         flipped = player.facing < 0
-        key = (character_type, row, column, width, height, flipped)
+        if palette not in PALETTE_TINTS:
+            palette = "classic"
+        key = (character_type, row, column, width, height, flipped, palette)
 
         frame = self._scaled.get(key)
         if frame is None:
@@ -115,6 +125,10 @@ class CharacterSpriteSheets:
             frame = pygame.transform.smoothscale(source, (width, height))
             if flipped:
                 frame = pygame.transform.flip(frame, True, False)
+            tint = PALETTE_TINTS[palette]
+            if tint is not None:
+                frame = frame.copy()
+                frame.fill((*tint, 255), special_flags=pygame.BLEND_RGBA_MULT)
             self._scaled[key] = frame
 
         if player.invulnerability_seconds > 0:

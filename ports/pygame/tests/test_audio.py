@@ -95,7 +95,7 @@ def test_gameplay_audio_events_are_transient_and_dispatched():
 
         audio = AudioManager()
         played = []
-        audio.play_sound = played.append
+        audio.play_sound = lambda sound_id, *, pan=0.0: played.append(sound_id)
         audio.update(1 / 60, game)
         assert played == ["shoot"]
         assert game.audio_events == []
@@ -111,9 +111,9 @@ def test_legacy_level_seven_acoustic_events_are_consumed_by_audio_manager():
         game.puzzle.audio_events.append(("sharp", 0.9))
         audio = AudioManager()
         played = []
-        audio.play_acoustic_tone = lambda signature, intensity: played.append((signature, intensity))
+        audio.play_acoustic_tone = lambda signature, intensity, *, pan=0.0: played.append((signature, intensity, pan))
         audio.update(1 / 60, game)
-        assert played == [("sharp", 0.9)]
+        assert played == [("sharp", 0.9, 0.0)]
         assert game.puzzle.audio_events == []
         audio.dispose()
     finally:
@@ -156,3 +156,46 @@ def test_music_fanfare_uses_music_toggle_not_sound_effect_toggle():
     audio.set_music_enabled(False)
     assert audio._fanfare_notes == []
     audio.dispose()
+
+
+def test_spatial_pan_is_clamped_and_equal_power():
+    import math
+    import pytest
+    from orca_game.audio import _clamp_pan, _pan_gains
+
+    assert _clamp_pan(-4) == -1.0
+    assert _clamp_pan(0.25) == 0.25
+    assert _clamp_pan(4) == 1.0
+    assert _clamp_pan(float("nan")) == 0.0
+    assert _clamp_pan(float("inf")) == 0.0
+
+    assert _pan_gains(-1) == pytest.approx((1.0, 0.0))
+    assert _pan_gains(0) == pytest.approx((math.sqrt(0.5), math.sqrt(0.5)))
+    assert _pan_gains(1) == pytest.approx((0.0, 1.0))
+    for pan in (-1, -0.5, 0, 0.5, 1):
+        left, right = _pan_gains(pan)
+        assert left * left + right * right == pytest.approx(1.0)
+
+
+def test_audio_event_dispatch_forwards_normalized_spatial_pan():
+    pygame.init()
+    try:
+        game = Game(level_number=1)
+        game.audio_events.append(("shoot", {"pan": 2.0}))
+        audio = AudioManager()
+        observed = []
+        audio.play_sound = lambda sound_id, *, pan=0.0: observed.append((sound_id, pan))
+        audio._dispatch_events(game)
+        assert observed == [("shoot", 1.0)]
+        assert game.audio_events == []
+
+        game.audio_events.append(("sonar", {
+            "source_x": 160.0, "listener_x": 320.0, "pan_range": 320.0,
+        }))
+        observed.clear()
+        audio.play_sonar_ping = lambda *, intensity=1.0, pan=0.0: observed.append((intensity, pan))
+        audio._dispatch_events(game)
+        assert observed == [(1.0, -0.5)]
+        audio.dispose()
+    finally:
+        pygame.quit()

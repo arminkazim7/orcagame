@@ -293,20 +293,23 @@ class LevelTwentyOnePuzzle:
         if x <= player.center_x <= x + width and y <= player.center_y <= y + height:
             player.current_flow_x = vx
 
-    def update_environment(self, player: Player, delta_time: float) -> None:
+    def update_environment(self, player: Player | tuple[Player, ...], delta_time: float) -> None:
         if not self.states["root-valve"]:
             return
+        actors = player if isinstance(player, (tuple, list)) else (player,)
         dt = max(0.0, min(float(delta_time), 0.1))
+        # The movable World Root is shared puzzle state and advances once.
         if self.states["ragnarok-gravity-anchor"] == 1:
             self.root_anchor_x = min(
                 ROOT_ANCHOR_TARGET_X,
                 self.root_anchor_x + ROOT_GRAVITY_FIELD[4] * dt,
             )
         x, y, radius, strength = PLAYER_GRAVITY_FIELD
-        distance = math.hypot(player.center_x - x, player.center_y - y)
-        if distance < radius and distance > 1:
-            polarity = int(self.states["ragnarok-gravity-anchor"])
-            force = strength * (1.0 - distance / radius) * (1 if polarity == 1 else -1 if polarity == 2 else 0)
-            player.vx += ((x - player.center_x) / distance) * force * dt
-            player.vy += ((y - player.center_y) / distance) * force * dt
+        polarity = int(self.states["ragnarok-gravity-anchor"])
+        for actor in actors:
+            distance = math.hypot(actor.center_x - x, actor.center_y - y)
+            if distance < radius and distance > 1:
+                force = strength * (1.0 - distance / radius) * (1 if polarity == 1 else -1 if polarity == 2 else 0)
+                actor.vx += ((x - actor.center_x) / distance) * force * dt
+                actor.vy += ((y - actor.center_y) / distance) * force * dt
         self._refresh_derived()

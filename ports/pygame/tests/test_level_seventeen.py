@@ -135,3 +135,31 @@ def test_level_seventeen_runtime_selects_its_own_puzzle():
     assert game.puzzle.progress == (0, len(LEVEL_SEVENTEEN_REQUIRED))
     assert game.puzzle.completed is False
     assert game.boss_arena is None
+
+
+def test_player_two_receives_hadal_currents_pressure_burst_and_thermal_tracking():
+    puzzle = LevelSeventeenPuzzle()
+    player_one = Player(x=1000, y=300)
+    player_two = Player(x=2500, y=300)
+    puzzle.states["west-basalt-baffle"] = 2
+    puzzle.states["smoker-burst-valve"] = True
+
+    puzzle.update(0.05, (player_one, player_two))
+    assert player_two.vx > 0
+    assert player_one.vx == 0
+
+    # The delayed pressure burst must push either diver in its authored cone.
+    player_one.vx = 0
+    player_two.x, player_two.y = 2180 - 33, 345 - 21.5
+    puzzle.pressure_warning_seconds = 0.01
+    puzzle.update(0.05, (player_one, player_two))
+    assert player_two.vx > 0
+
+    # Player 2's thermal exposure is tracked and warned independently.
+    puzzle.thermal_exposure["player2:smoker-cooling-current"] = 10.95
+    puzzle.states["smoker-burst-valve"] = True
+    player_two.x, player_two.y = 3000, 300
+    puzzle._update_thermal(0.1, (player_one, player_two))
+    assert puzzle.thermal_exposure["player2:smoker-cooling-current"] == 11.0
+    assert "player2:smoker-cooling-current" in puzzle.thermal_warned
+    assert "PLAYER 2" in puzzle.thermal_warning
