@@ -510,9 +510,18 @@ class EchoEncounter:
                     or not isinstance(item["colour"], list) or len(item["colour"]) != 3
                     or any(type(channel) is not int or not 0 <= channel <= 255 for channel in item["colour"])):
                 return False
+        rng_state = state["rng_state"]
+        if (not isinstance(rng_state, list) or len(rng_state) != 3
+                or type(rng_state[0]) is not int or rng_state[0] != 3
+                or not isinstance(rng_state[1], list) or len(rng_state[1]) != 625
+                or any(type(value) is not int or not 0 <= value <= 0xFFFFFFFF
+                       for value in rng_state[1])
+                or (rng_state[2] is not None and
+                    (type(rng_state[2]) not in (int, float) or not math.isfinite(rng_state[2])))):
+            return False
         try:
             probe = random.Random()
-            probe.setstate(_state_as_tuples(state["rng_state"]))
+            probe.setstate(_state_as_tuples(rng_state))
         except (TypeError, ValueError, OverflowError):
             return False
         return True
