@@ -17,6 +17,22 @@ from .resume_data import snapshot_game, validate_resume
 MAX_GAMEPLAY_BYTES = 1_000_000
 MAX_COORDINATE = 1e7
 POWER_UPS = {"sea-berry", "golden-krill", "bubble-shell", "double-shot"}
+CAMPAIGN_PUZZLE_IDS = {
+    1: "living-reef", 2: "anemone-gardens", 3: "heart-of-the-reef",
+    4: "forgotten-entrance", 5: "flooded-archives", 6: "colossus-sanctuary",
+    7: "echo-caverns", 8: "vent-labyrinth", 9: "rift-below",
+    10: "tangled-forest", 11: "spore-gardens", 12: "kelp-cathedral",
+    13: "frozen-labyrinth", 14: "drifting-ice-fields", 15: "aurora-vault",
+    16: "pressure-stations", 17: "black-smoker-fields", 18: "abyssal-engine",
+    19: "rune-fjords", 20: "roots-of-yggdrasil", 21: "ragnarok-sanctum",
+}
+ECHO_PUZZLE_IDS = {
+    1: "echo-tidal-chorus", 2: "echo-colossus-foundry",
+    3: "echo-void-hunt", 4: "echo-thorn-circuit",
+    5: "echo-whiteout-prisms", 6: "echo-pressure-cycle",
+    7: "echo-ragnarok-seal",
+}
+FINAL_PUZZLE_ID = "final-convergence-heart"
 
 
 def _finite_number(value: Any, label: str, *, minimum: float | None = None) -> float:
@@ -177,11 +193,21 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
                 "profile/progression imported only."
             )
         puzzle = world.get("puzzle")
-        if puzzle is not None:
-            if (not isinstance(puzzle, dict) or not isinstance(puzzle.get("id"), str)
-                    or not puzzle["id"] or not isinstance(puzzle.get("states"), dict)
-                    or len(puzzle["states"]) > 200):
-                raise ValueError("JavaScript live save has invalid puzzle identity or state.")
+        expected_puzzle_id = (
+            FINAL_PUZZLE_ID if final_stage
+            else ECHO_PUZZLE_IDS[bonus_index] if bonus_index is not None
+            else CAMPAIGN_PUZZLE_IDS[level]
+        )
+        if puzzle is None:
+            return None, "JavaScript stage puzzle snapshot is missing; profile/progression imported only."
+        if (not isinstance(puzzle, dict) or not isinstance(puzzle.get("id"), str)
+                or not isinstance(puzzle.get("states"), dict) or len(puzzle["states"]) > 200):
+            raise ValueError("JavaScript live save has invalid puzzle identity or state.")
+        if puzzle["id"] != expected_puzzle_id:
+            return None, (
+                f"JavaScript puzzle ID does not match stage {level}; "
+                "profile/progression imported only."
+            )
             # Do not infer semantic equivalence from matching IDs or Python types.
             # Until each puzzle has a reviewed adapter, accept only pristine state.
             for field in ("objects", "iceFloeAngles", "waterLevels", "kelpGrowth",
