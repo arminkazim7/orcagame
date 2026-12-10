@@ -215,3 +215,55 @@ def test_level_eighteen_pressure_field_controls_round_trip_through_resume():
 
     assert restored.puzzle.states["pressure-coil"] is True
     assert restored.puzzle.states["light-coil"] == 3
+
+
+def test_level_eighteen_pressure_coil_warns_then_fires_one_hop_crossflow_relay():
+    puzzle = LevelEighteenPuzzle()
+    valve = Player(x=2967.0, y=318.5)
+    # Both divers are outside the upward emitter cone but inside the east relay.
+    player = Player(x=3100.0, y=250.0)
+    partner = Player(x=3200.0, y=250.0)
+
+    assert "warning" in puzzle.interact(valve).lower()
+    assert puzzle.pressure_warning_seconds == pytest.approx(0.35)
+    for _ in range(6):
+        puzzle.update(0.05, player, partner)
+    assert puzzle.pressure_bursts == []
+    puzzle.update(0.05, player, partner)
+
+    assert len(puzzle.pressure_bursts) == 2
+    assert puzzle.pressure_bursts[0]["relay_id"] is None
+    assert puzzle.pressure_bursts[0]["affected_players"] == 0
+    assert puzzle.pressure_bursts[1]["relay_id"] == "engine-crossflow-relay"
+    assert puzzle.pressure_bursts[1]["strength"] == pytest.approx(190.0 * 0.82)
+    assert puzzle.pressure_bursts[1]["affected_players"] == 2
+    assert player.vx == pytest.approx(190.0 * 0.82)
+    assert partner.vx == pytest.approx(190.0 * 0.82)
+    assert player.vy == pytest.approx(0.0)
+    assert partner.vy == pytest.approx(0.0)
+
+
+def test_level_eighteen_pressure_relay_is_one_hop_and_requires_primary_cone_contact():
+    puzzle = LevelEighteenPuzzle()
+    # The relay is in the primary emitter's cone, but its own output is not
+    # recursively fed back into the primary emitter or another relay.
+    assert puzzle._inside_pressure_cone(
+        {"x": 3000.0, "y": 340.0, "direction": (0.0, -1.0),
+         "range": 760.0, "half_angle": 0.52},
+        (3000.0, 280.0),
+    )
+    assert not puzzle._inside_pressure_cone(
+        {"x": 3000.0, "y": 340.0, "direction": (0.0, -1.0),
+         "range": 760.0, "half_angle": 0.52},
+        (3400.0, 340.0),
+    )
+
+
+def test_level_eighteen_closing_pressure_coil_cancels_pending_warning():
+    puzzle = LevelEighteenPuzzle()
+    valve = Player(x=2967.0, y=318.5)
+    puzzle.interact(valve)
+    assert puzzle.pressure_warning_seconds == pytest.approx(0.35)
+    puzzle.interact(valve)
+    puzzle.update(0.05, Player(x=3100.0, y=250.0))
+    assert puzzle.pressure_bursts == []
