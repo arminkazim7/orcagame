@@ -51,7 +51,9 @@ class LevelEighteenPuzzle:
 
     @property
     def progress(self) -> tuple[int, int]:
-        return (int(bool(self.states["pressure-coil"])), 1)
+        # The environmental valve is optional and is not part of the current
+        # campaign completion contract.
+        return (0, 0)
 
     @property
     def nearby(self):
