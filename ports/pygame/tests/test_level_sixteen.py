@@ -409,11 +409,11 @@ def test_sponge_gallery_pressure_is_a_sustained_device_gated_field_for_both_dive
 
     puzzle.states["hidden-sponge-receiver"] = True
     puzzle.update(0.05, player, partner)
-    assert player.vx == pytest.approx(4.6)
+    assert player.vx == pytest.approx(9.85)
     assert player.vy == pytest.approx(-0.6)
-    assert partner.vx == pytest.approx(4.6)
+    assert partner.vx == pytest.approx(9.85)
     assert partner.vy == pytest.approx(-0.6)
 
     puzzle.update(0.05, player, partner)
-    assert player.vx == pytest.approx(9.2)
+    assert player.vx == pytest.approx(19.7)
     assert player.vy == pytest.approx(-1.2)
