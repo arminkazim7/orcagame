@@ -18,7 +18,12 @@ def javascript_live_save():
             "journalSpecies": [],
         },
         "difficulty": "hard",
-        "progression": {"currentLevel": 1},
+        "progression": {
+            "currentLevel": 1,
+            "unlockedLevels": [1],
+            "bonusCampaignUnlocked": False,
+            "completedBonusLevels": [],
+        },
         "score": 1250,
         "lives": 2,
         "deathCount": 3,
@@ -227,6 +232,7 @@ def test_campaign_stage_identity_mapping(level):
     world.pop("bonusIndex", None)
     world.pop("finalStage", None)
     world["puzzle"]["id"] = CAMPAIGN_PUZZLE_IDS[level - 1]
+    source["progression"]["unlockedLevels"] = [level]
     source.pop("checkpoint", None)
     if level == 13:
         world["breath"] = {}
@@ -255,6 +261,8 @@ def test_echo_stage_identity_mapping(stage):
     source.pop("checkpoint", None)
     progress = default_save()
     progress["badges"] = list(range(1, 22))
+    source["player"]["badges"] = list(range(1, 22))
+    source["progression"]["bonusCampaignUnlocked"] = True
 
     resume, note = convert_javascript_live_save(source, progress)
 
@@ -273,6 +281,9 @@ def test_convergence_finale_identity_mapping():
     progress = default_save()
     progress["badges"] = list(range(1, 22))
     progress["echo_cleared"] = list(range(1, 8))
+    source["player"]["badges"] = list(range(1, 22))
+    source["progression"]["bonusCampaignUnlocked"] = True
+    source["progression"]["completedBonusLevels"] = list(range(1, 8))
 
     resume, note = convert_javascript_live_save(source, progress)
 
