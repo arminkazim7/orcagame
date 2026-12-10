@@ -227,7 +227,7 @@ class LevelFifteenPuzzle:
             if inside:
                 self.frost_exposure_by_player[player_index] = min(
                     self.frost_max_exposure_seconds,
-                    self.frost_exposure_by_player[player_index] + dt,
+                    round(self.frost_exposure_by_player[player_index] + dt, 10),
                 )
                 self.frost_recovery_by_player[player_index] = self.frost_recovery_seconds
                 if (self.frost_exposure_by_player[player_index] >= self.frost_max_exposure_seconds
@@ -241,7 +241,7 @@ class LevelFifteenPuzzle:
                 )
                 recovery_rate = self.frost_max_exposure_seconds / self.frost_recovery_seconds
                 self.frost_exposure_by_player[player_index] = max(
-                    0.0, self.frost_exposure_by_player[player_index] - recovery_rate * dt
+                    0.0, round(self.frost_exposure_by_player[player_index] - recovery_rate * dt, 10)
                 )
                 recovering = (
                     self.frost_exposure_by_player[player_index] > 0.0
