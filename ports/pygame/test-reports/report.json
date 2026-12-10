@@ -1,14 +1,14 @@
 {
-  "generated": "2026-12-10T11:06:50+00:00",
+  "generated": "2026-12-10T13:43:09+00:00",
   "commit": {
-    "sha": "d06a7a9cd93f0763f8faa901bce42f9e17bc8c2a",
-    "short_sha": "d06a7a9cd93f",
+    "sha": "c91b319f9a940fda94459d83020867f15f074104",
+    "short_sha": "c91b319f9a94",
     "branch": "main",
-    "subject": "Add files via upload"
+    "subject": "Merge pull request #121 from testuserforme123777-byte/fix/pygame-persistent-campaign-badges"
   },
-  "total": 629,
-  "passed": 611,
-  "failed": 18,
+  "total": 634,
+  "passed": 615,
+  "failed": 19,
   "error": 0,
   "skipped": 0,
   "cases": [
@@ -54,7 +54,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.121
+      "time": 0.198
     },
     {
       "wrapper": false,
@@ -65,7 +65,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.085
+      "time": 0.082
     },
     {
       "wrapper": false,
@@ -76,7 +76,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.086
+      "time": 0.21
     },
     {
       "wrapper": false,
@@ -87,7 +87,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.091
     },
     {
       "wrapper": false,
@@ -98,7 +98,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -109,7 +109,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -120,7 +120,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -131,7 +131,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.101
+      "time": 0.175
     },
     {
       "wrapper": false,
@@ -142,7 +142,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -175,7 +175,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.049
+      "time": 0.051
     },
     {
       "wrapper": false,
@@ -219,7 +219,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.017
     },
     {
       "wrapper": false,
@@ -230,7 +230,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.028
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -252,7 +252,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.053
+      "time": 0.056
     },
     {
       "wrapper": false,
@@ -263,7 +263,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.019
     },
     {
       "wrapper": false,
@@ -274,7 +274,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.01
     },
     {
       "wrapper": false,
@@ -296,7 +296,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.016
+      "time": 0.017
     },
     {
       "wrapper": false,
@@ -307,7 +307,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.029
+      "time": 0.03
     },
     {
       "wrapper": false,
@@ -329,7 +329,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -395,7 +395,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.019
+      "time": 0.018
     },
     {
       "wrapper": false,
@@ -428,7 +428,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.004
     },
     {
       "wrapper": false,
@@ -450,7 +450,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -461,7 +461,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -494,7 +494,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -513,10 +513,10 @@
       "suite": "tests.test_bonus_runtime",
       "name": "test_presentation_locks_convergence_until_all_echoes_are_cleared",
       "file": "tests.test_bonus_runtime",
-      "status": "passed",
-      "message": "",
-      "detail": "",
-      "time": 0.049
+      "status": "failed",
+      "message": "assert None is not None",
+      "detail": "def test_presentation_locks_convergence_until_all_echoes_are_cleared():\n        from orca_game.presentation import Presentation\n    \n        presentation = Presentation()\n        presentation.completed_levels = set(range(1, 22))\n        presentation.echo_mode = True\n        presentation.stage_index = 7\n        assert presentation._start_selected_stage() is None\n        for stage in range(1, 8):\n            game = Game(bonus_stage=stage)\n            game.level_complete = True\n            presentation.mode = \"playing\"\n            presentation.observe(game)\n        assert presentation.echo_cleared == set(range(1, 8))\n        game = presentation._start_selected_stage()\n>       assert game is not None\nE       assert None is not None\n\ntests/test_bonus_runtime.py:304: AssertionError",
+      "time": 0.038
     },
     {
       "wrapper": false,
@@ -538,7 +538,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -593,7 +593,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.737
+      "time": 0.764
     },
     {
       "wrapper": false,
@@ -604,7 +604,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.038
+      "time": 0.051
     },
     {
       "wrapper": false,
@@ -824,7 +824,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -879,7 +879,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1000,7 +1000,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1286,7 +1286,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1297,7 +1297,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1341,7 +1341,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1440,7 +1440,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -1473,7 +1473,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.205
+      "time": 0.193
     },
     {
       "wrapper": false,
@@ -1484,7 +1484,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.189
+      "time": 0.188
     },
     {
       "wrapper": false,
@@ -1495,7 +1495,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.244
+      "time": 0.245
     },
     {
       "wrapper": false,
@@ -1506,7 +1506,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.172
+      "time": 0.177
     },
     {
       "wrapper": false,
@@ -1517,7 +1517,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.82
+      "time": 0.838
     },
     {
       "wrapper": false,
@@ -1528,7 +1528,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.01
+      "time": 0.008
     },
     {
       "wrapper": false,
@@ -1627,7 +1627,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1638,7 +1638,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.098
+      "time": 0.087
     },
     {
       "wrapper": false,
@@ -1649,7 +1649,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1682,7 +1682,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -1693,7 +1693,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2034,7 +2034,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2144,7 +2144,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2177,7 +2177,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2232,7 +2232,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2276,7 +2276,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2452,7 +2452,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2474,7 +2474,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2551,7 +2551,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -2584,7 +2584,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2639,7 +2639,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -2837,7 +2837,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.153
+      "time": 0.144
     },
     {
       "wrapper": false,
@@ -2848,7 +2848,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.103
+      "time": 0.113
     },
     {
       "wrapper": false,
@@ -2859,7 +2859,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.125
+      "time": 0.112
     },
     {
       "wrapper": false,
@@ -2870,7 +2870,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.093
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -2881,7 +2881,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.094
+      "time": 0.093
     },
     {
       "wrapper": false,
@@ -2903,7 +2903,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.085
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -2914,7 +2914,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.09
+      "time": 0.089
     },
     {
       "wrapper": false,
@@ -2936,7 +2936,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.14
+      "time": 0.141
     },
     {
       "wrapper": false,
@@ -2947,7 +2947,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.104
+      "time": 0.101
     },
     {
       "wrapper": false,
@@ -2958,7 +2958,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.083
+      "time": 0.084
     },
     {
       "wrapper": false,
@@ -2969,7 +2969,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.084
+      "time": 0.086
     },
     {
       "wrapper": false,
@@ -2991,7 +2991,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.151
+      "time": 0.148
     },
     {
       "wrapper": false,
@@ -3046,7 +3046,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3167,7 +3167,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3255,7 +3255,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3343,7 +3343,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3484,8 +3484,8 @@
       "name": "test_level_eleven_runtime_and_f11_selection_are_connected",
       "file": "tests.test_level_eleven",
       "status": "failed",
-      "message": "AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\n +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x7ec4cadb4dd0>.status_message",
-      "detail": "def test_level_eleven_runtime_and_f11_selection_are_connected():\n        from orca_game.app import LEVEL_KEYS\n        from orca_game.game import Game\n        import pygame\n    \n        game = Game(level_number=11)\n        assert game.world.number == 11\n        assert game.world.world_id == \"kelp-forest\"\n        assert isinstance(game.puzzle, LevelElevenPuzzle)\n        assert LEVEL_KEYS[pygame.K_F11] == 11\n        assert game.puzzle.progress == (0, 6)\n    \n        game.input.press_key(\"c\")\n        game.update(1 / 60)\n>       assert game.status_message in (\n            \"The glowfish are too far away to hear your whistle.\",\n            \"The glowfish answer your whistle and follow you.\",\n        )\nE       AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\nE        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x7ec4cadb4dd0>.status_message\n\ntests/test_level_eleven.py:136: AssertionError",
+      "message": "AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\n +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x768d5be24740>.status_message",
+      "detail": "def test_level_eleven_runtime_and_f11_selection_are_connected():\n        from orca_game.app import LEVEL_KEYS\n        from orca_game.game import Game\n        import pygame\n    \n        game = Game(level_number=11)\n        assert game.world.number == 11\n        assert game.world.world_id == \"kelp-forest\"\n        assert isinstance(game.puzzle, LevelElevenPuzzle)\n        assert LEVEL_KEYS[pygame.K_F11] == 11\n        assert game.puzzle.progress == (0, 6)\n    \n        game.input.press_key(\"c\")\n        game.update(1 / 60)\n>       assert game.status_message in (\n            \"The glowfish are too far away to hear your whistle.\",\n            \"The glowfish answer your whistle and follow you.\",\n        )\nE       AssertionError: assert 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' in ('The glowfish are too far away to hear your whistle.', 'The glowfish answer your whistle and follow you.')\nE        +  where 'Ring the amber, teal and violet spore bells in order, align the crosswind fan, fold the mooncap frond, then command t...e to wake the central bloom. Activate the garden lure to attract the glowfish; hold and release E at the spore anchor.' = <orca_game.game.Game object at 0x768d5be24740>.status_message\n\ntests/test_level_eleven.py:136: AssertionError",
       "time": 0.001
     },
     {
@@ -3517,8 +3517,8 @@
       "name": "test_completed_vault_sonar_opens_ice_leviathan_weakness_window",
       "file": "tests.test_level_fifteen",
       "status": "failed",
-      "message": "assert False\n +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ec4cadb43b0>>()\n +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ec4cadb43b0>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ec4cadb43b0>.is_boss_vulnerable",
-      "detail": "def test_completed_vault_sonar_opens_ice_leviathan_weakness_window():\n        puzzle = LevelFifteenPuzzle()\n        solve_beacons_and_wheel(puzzle)\n        puzzle.sonar(at(4250, 330))\n        puzzle.interact(at(4250, 330))\n        assert puzzle.completed\n    \n        puzzle.sonar(at(4480, 330))\n>       assert puzzle.is_boss_vulnerable()\nE       assert False\nE        +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ec4cadb43b0>>()\nE        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ec4cadb43b0>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x7ec4cadb43b0>.is_boss_vulnerable\n\ntests/test_level_fifteen.py:64: AssertionError",
+      "message": "assert False\n +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>>()\n +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>.is_boss_vulnerable",
+      "detail": "def test_completed_vault_sonar_opens_ice_leviathan_weakness_window():\n        puzzle = LevelFifteenPuzzle()\n        solve_beacons_and_wheel(puzzle)\n        puzzle.sonar(at(4250, 330))\n        puzzle.interact(at(4250, 330))\n        assert puzzle.completed\n    \n        puzzle.sonar(at(4480, 330))\n>       assert puzzle.is_boss_vulnerable()\nE       assert False\nE        +  where False = <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>>()\nE        +    where <bound method LevelFifteenPuzzle.is_boss_vulnerable of <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>> = <orca_game.level_fifteen.LevelFifteenPuzzle object at 0x768d6e041640>.is_boss_vulnerable\n\ntests/test_level_fifteen.py:64: AssertionError",
       "time": 0.0
     },
     {
@@ -3541,7 +3541,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3629,7 +3629,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.006
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -3673,7 +3673,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3695,7 +3695,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3706,7 +3706,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3717,7 +3717,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.002
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3728,7 +3728,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3739,7 +3739,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.005
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -3860,7 +3860,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -3871,7 +3871,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -3992,7 +3992,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4014,7 +4014,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4102,7 +4102,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4157,7 +4157,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4168,7 +4168,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4179,7 +4179,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4190,7 +4190,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4234,7 +4234,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4300,7 +4300,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4432,7 +4432,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4476,7 +4476,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4562,8 +4562,8 @@
       "name": "test_magnetic_core_requires_coils_and_moves_continuously_between_cradles",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7ec4c982ad40>()",
-      "detail": "def test_magnetic_core_requires_coils_and_moves_continuously_between_cradles():\n        puzzle = LevelSixPuzzle()\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert puzzle.states[\"colossus-magnetic-core\"] == 0\n        assert \"western coil\" in puzzle.last_hint\n    \n        _interact_at(puzzle, \"colossus-attractor\")\n        start_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x < start_x\n        _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-west\"])\n        assert puzzle.states[\"colossus-magnetic-core\"] == 1\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert \"eastern coil\" in puzzle.last_hint\n        _interact_at(puzzle, \"colossus-repeller\")\n        _interact_at(puzzle, \"colossus-repeller\")\n        west_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x > west_x\n>       _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n\ntests/test_level_six.py:92: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ec4cadeee10>\npredicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7ec4c982ad40>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x7ec4c982ad40>()\n\ntests/test_level_six.py:23: AssertionError",
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x768d5be374c0>()",
+      "detail": "def test_magnetic_core_requires_coils_and_moves_continuously_between_cradles():\n        puzzle = LevelSixPuzzle()\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert puzzle.states[\"colossus-magnetic-core\"] == 0\n        assert \"western coil\" in puzzle.last_hint\n    \n        _interact_at(puzzle, \"colossus-attractor\")\n        start_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x < start_x\n        _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-west\"])\n        assert puzzle.states[\"colossus-magnetic-core\"] == 1\n    \n        _interact_at(puzzle, \"colossus-magnetic-core\")\n        assert \"eastern coil\" in puzzle.last_hint\n        _interact_at(puzzle, \"colossus-repeller\")\n        _interact_at(puzzle, \"colossus-repeller\")\n        west_x = puzzle.core_x\n        puzzle.update(1 / 60)\n        assert puzzle.core_x > west_x\n>       _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n\ntests/test_level_six.py:92: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d6cafa6c0>\npredicate = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x768d5be374c0>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function test_magnetic_core_requires_coils_and_moves_continuously_between_cradles.<locals>.<lambda> at 0x768d5be374c0>()\n\ntests/test_level_six.py:23: AssertionError",
       "time": 0.005
     },
     {
@@ -4573,9 +4573,9 @@
       "name": "test_colossus_sanctuary_powers_the_prism_and_all_required_systems",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982b060>()",
-      "detail": "def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():\n        puzzle = LevelSixPuzzle()\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:99: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ec4cadeecc0>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982b060>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982b060>()\n\ntests/test_level_six.py:23: AssertionError",
-      "time": 0.006
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be377e0>()",
+      "detail": "def test_colossus_sanctuary_powers_the_prism_and_all_required_systems():\n        puzzle = LevelSixPuzzle()\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:99: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5bd6b170>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be377e0>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be377e0>()\n\ntests/test_level_six.py:23: AssertionError",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4595,8 +4595,8 @@
       "name": "test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982b560>()",
-      "detail": "def test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion():\n        puzzle = LevelSixPuzzle()\n        player = Player()\n    \n        assert puzzle.sonar(player) is False\n        assert puzzle.is_boss_vulnerable() is False\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:126: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ec4c4b542f0>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982b560>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982b560>()\n\ntests/test_level_six.py:23: AssertionError",
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37d80>()",
+      "detail": "def test_sonar_only_exposes_the_ruin_colossus_after_puzzle_completion():\n        puzzle = LevelSixPuzzle()\n        player = Player()\n    \n        assert puzzle.sonar(player) is False\n        assert puzzle.is_boss_vulnerable() is False\n    \n>       _complete_sanctuary(puzzle)\n\ntests/test_level_six.py:126: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5bd6a1e0>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37d80>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37d80>()\n\ntests/test_level_six.py:23: AssertionError",
       "time": 0.005
     },
     {
@@ -4608,7 +4608,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4639,9 +4639,9 @@
       "name": "test_completing_level_six_and_entering_arena_spawns_ruin_colossus",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982bc40>()",
-      "detail": "def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:173: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ec4c4b55d90>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982bc40>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c982bc40>()\n\ntests/test_level_six.py:23: AssertionError",
-      "time": 0.006
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37f60>()",
+      "detail": "def test_completing_level_six_and_entering_arena_spawns_ruin_colossus():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:173: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5bdb5880>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37f60>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d5be37f60>()\n\ntests/test_level_six.py:23: AssertionError",
+      "time": 0.005
     },
     {
       "wrapper": false,
@@ -4650,8 +4650,8 @@
       "name": "test_game_sonar_opens_ruin_colossus_weak_point_window",
       "file": "tests.test_level_six",
       "status": "failed",
-      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c9808040>()",
-      "detail": "def test_game_sonar_opens_ruin_colossus_weak_point_window():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:186: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x7ec4c4b57860>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c9808040>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x7ec4c9808040>()\n\ntests/test_level_six.py:23: AssertionError",
+      "message": "AssertionError: movable core did not reach its cradle\nassert False\n +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d6ca904a0>()",
+      "detail": "def test_game_sonar_opens_ruin_colossus_weak_point_window():\n        game = Game(level_number=6)\n>       _complete_sanctuary(game.puzzle)\n\ntests/test_level_six.py:186: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntests/test_level_six.py:32: in _complete_sanctuary\n    _step_until(puzzle, lambda: puzzle.states[\"colossus-core-cradle-east\"])\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\npuzzle = <orca_game.level_six.LevelSixPuzzle object at 0x768d5be26f60>\npredicate = <function _complete_sanctuary.<locals>.<lambda> at 0x768d6ca904a0>\nframes = 900\n\n    def _step_until(puzzle: LevelSixPuzzle, predicate, frames: int = 900) -> None:\n        for _ in range(frames):\n            puzzle.update(1 / 60)\n            if predicate():\n                return\n>       assert predicate(), \"movable core did not reach its cradle\"\nE       AssertionError: movable core did not reach its cradle\nE       assert False\nE        +  where False = <function _complete_sanctuary.<locals>.<lambda> at 0x768d6ca904a0>()\n\ntests/test_level_six.py:23: AssertionError",
       "time": 0.005
     },
     {
@@ -4707,7 +4707,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.004
+      "time": 0.003
     },
     {
       "wrapper": false,
@@ -4718,7 +4718,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4727,9 +4727,9 @@
       "name": "test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion",
       "file": "tests.test_level_sixteen",
       "status": "failed",
-      "message": "assert -72.69009412604414 > 0\n +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x7ec4cacfbb00>.core_vx",
-      "detail": "def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():\n        puzzle = LevelSixteenPuzzle()\n        puzzle.core.x = 1001.0\n        puzzle.core.y = 330.0\n        puzzle.core_vx = -160.0\n        puzzle.core_vy = -40.0\n    \n        puzzle.update(0.05)\n    \n        assert puzzle.core.x == 1000.0\n>       assert puzzle.core_vx > 0\nE       assert -72.69009412604414 > 0\nE        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x7ec4cacfbb00>.core_vx\n\ntests/test_level_sixteen.py:163: AssertionError",
-      "time": 0.0
+      "message": "assert -72.69009412604414 > 0\n +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x768d5bd6a5a0>.core_vx",
+      "detail": "def test_pressure_core_wall_contact_bounces_and_preserves_vertical_motion():\n        puzzle = LevelSixteenPuzzle()\n        puzzle.core.x = 1001.0\n        puzzle.core.y = 330.0\n        puzzle.core_vx = -160.0\n        puzzle.core_vy = -40.0\n    \n        puzzle.update(0.05)\n    \n        assert puzzle.core.x == 1000.0\n>       assert puzzle.core_vx > 0\nE       assert -72.69009412604414 > 0\nE        +  where -72.69009412604414 = <orca_game.level_sixteen.LevelSixteenPuzzle object at 0x768d5bd6a5a0>.core_vx\n\ntests/test_level_sixteen.py:163: AssertionError",
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -4762,7 +4762,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -4938,7 +4938,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5015,7 +5015,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5158,7 +5158,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5180,7 +5180,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5191,7 +5191,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5213,7 +5213,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5510,7 +5510,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5543,7 +5543,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5598,7 +5598,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -5686,7 +5686,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5697,7 +5697,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5762,8 +5762,8 @@
       "file": "tests.test_presentation",
       "status": "failed",
       "message": "AssertionError: assert 'atlas' == 'worlds'\n  - worlds\n  + atlas",
-      "detail": "def test_title_to_world_to_stage_starts_campaign():\n        pygame.init()\n        ui = Presentation()\n        assert ui.mode == \"title\"\n        ui.handle_event(key(pygame.K_RETURN))\n>       assert ui.mode == \"worlds\"\nE       AssertionError: assert 'atlas' == 'worlds'\nE         - worlds\nE         + atlas\n\ntests/test_presentation.py:15: AssertionError",
-      "time": 0.032
+      "detail": "def test_title_to_world_to_stage_starts_campaign():\n        pygame.init()\n        ui = Presentation()\n        assert ui.mode == \"title\"\n        ui.handle_event(key(pygame.K_RETURN))\n>       assert ui.mode == \"worlds\"\nE       AssertionError: assert 'atlas' == 'worlds'\nE         - worlds\nE         + atlas\n\ntests/test_presentation.py:16: AssertionError",
+      "time": 0.029
     },
     {
       "wrapper": false,
@@ -5772,8 +5772,8 @@
       "name": "test_echo_realm_switch_selects_echo_stage",
       "file": "tests.test_presentation",
       "status": "failed",
-      "message": "assert (False)\n +  where False = <orca_game.game.Game object at 0x7ec4c4affad0>.is_bonus",
-      "detail": "def test_echo_realm_switch_selects_echo_stage():\n        pygame.init()\n        ui = Presentation()\n        ui.mode = \"worlds\"\n        ui.handle_event(key(pygame.K_TAB))\n        ui.handle_event(key(pygame.K_RETURN))\n        game = ui.handle_event(key(pygame.K_RIGHT))\n        assert game is None\n        game = ui.handle_event(key(pygame.K_RETURN))\n        assert game is not None\n>       assert game.is_bonus and game.bonus_stage == 2\nE       assert (False)\nE        +  where False = <orca_game.game.Game object at 0x7ec4c4affad0>.is_bonus\n\ntests/test_presentation.py:35: AssertionError",
+      "message": "assert (False)\n +  where False = <orca_game.game.Game object at 0x768d6828e2d0>.is_bonus",
+      "detail": "def test_echo_realm_switch_selects_echo_stage():\n        pygame.init()\n        ui = Presentation()\n        ui.mode = \"worlds\"\n        ui.handle_event(key(pygame.K_TAB))\n        ui.handle_event(key(pygame.K_RETURN))\n        game = ui.handle_event(key(pygame.K_RIGHT))\n        assert game is None\n        game = ui.handle_event(key(pygame.K_RETURN))\n        assert game is not None\n>       assert game.is_bonus and game.bonus_stage == 2\nE       assert (False)\nE        +  where False = <orca_game.game.Game object at 0x768d6828e2d0>.is_bonus\n\ntests/test_presentation.py:36: AssertionError",
       "time": 0.001
     },
     {
@@ -5785,7 +5785,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.075
+      "time": 0.05
     },
     {
       "wrapper": false,
@@ -5796,7 +5796,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.085
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -5806,8 +5806,8 @@
       "file": "tests.test_presentation",
       "status": "failed",
       "message": "assert {1, 2, 3, 4, 5, 6, ...} == {1, 4, 7}\n  Extra items in the left set:\n  2\n  3\n  5\n  6\n  Use -v to get more diff",
-      "detail": "def test_presentation_progress_round_trips_profile_options_and_unlocks():\n        pygame.init()\n        source = Presentation()\n        source.profile_name = \"Reef Pilot\"\n        source.character_index = 3\n        source.difficulty_index = 1\n        source.options[\"high_contrast\"] = True\n        source.completed_levels.update({1, 2, 21})\n        source.echo_cleared.update(range(1, 8))\n        source.convergence_complete = True\n        source.records[\"21\"] = {\"best_score\": 9000, \"completions\": 1}\n    \n        target = Presentation()\n        target.restore_progress(source.export_progress())\n        assert target.profile_name == \"Reef Pilot\"\n        assert target.character == \"fox\"\n        assert target.difficulty == \"hard\"\n        assert target.options[\"high_contrast\"] is True\n        assert target.completed_levels == {1, 2, 21}\n>       assert target.echo_cleared == {1, 4, 7}\nE       assert {1, 2, 3, 4, 5, 6, ...} == {1, 4, 7}\nE         Extra items in the left set:\nE         2\nE         3\nE         5\nE         6\nE         Use -v to get more diff\n\ntests/test_presentation.py:85: AssertionError",
-      "time": 0.031
+      "detail": "def test_presentation_progress_round_trips_profile_options_and_unlocks():\n        pygame.init()\n        source = Presentation()\n        source.profile_name = \"Reef Pilot\"\n        source.character_index = 3\n        source.difficulty_index = 1\n        source.options[\"high_contrast\"] = True\n        source.completed_levels.update({1, 2, 21})\n        source.badges.update({1, 2, 21})\n        source.echo_cleared.update(range(1, 8))\n        source.convergence_complete = True\n        source.records[\"21\"] = {\"best_score\": 9000, \"completions\": 1}\n    \n        target = Presentation()\n        target.restore_progress(source.export_progress())\n        assert target.profile_name == \"Reef Pilot\"\n        assert target.character == \"fox\"\n        assert target.difficulty == \"hard\"\n        assert target.options[\"high_contrast\"] is True\n        assert target.completed_levels == {1, 2, 21}\n        assert target.badges == {1, 2, 21}\n>       assert target.echo_cleared == {1, 4, 7}\nE       assert {1, 2, 3, 4, 5, 6, ...} == {1, 4, 7}\nE         Extra items in the left set:\nE         2\nE         3\nE         5\nE         6\nE         Use -v to get more diff\n\ntests/test_presentation.py:88: AssertionError",
+      "time": 0.028
     },
     {
       "wrapper": false,
@@ -5818,7 +5818,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.059
+      "time": 0.057
     },
     {
       "wrapper": false,
@@ -5829,7 +5829,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.102
+      "time": 0.088
     },
     {
       "wrapper": false,
@@ -5840,7 +5840,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.096
+      "time": 0.066
     },
     {
       "wrapper": false,
@@ -5851,7 +5851,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.095
     },
     {
       "wrapper": false,
@@ -5862,7 +5862,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.076
+      "time": 0.079
     },
     {
       "wrapper": false,
@@ -5873,7 +5873,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.098
+      "time": 0.105
     },
     {
       "wrapper": false,
@@ -5884,7 +5884,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.098
+      "time": 0.081
     },
     {
       "wrapper": false,
@@ -5895,7 +5895,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.077
+      "time": 0.1
     },
     {
       "wrapper": false,
@@ -5906,7 +5906,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.094
+      "time": 0.078
     },
     {
       "wrapper": false,
@@ -5917,7 +5917,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.099
+      "time": 0.108
     },
     {
       "wrapper": false,
@@ -5928,7 +5928,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.093
+      "time": 0.075
     },
     {
       "wrapper": false,
@@ -5939,7 +5939,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.08
+      "time": 0.083
     },
     {
       "wrapper": false,
@@ -5950,7 +5950,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -5961,7 +5961,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.809
+      "time": 0.833
     },
     {
       "wrapper": false,
@@ -5994,7 +5994,29 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.051
+      "time": 0.045
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_presentation",
+      "name": "test_observe_persists_badges_as_soon_as_they_are_collected",
+      "file": "tests.test_presentation",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.095
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_presentation",
+      "name": "test_replaying_a_stage_keeps_its_previously_earned_badge_claimed",
+      "file": "tests.test_presentation",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.092
     },
     {
       "wrapper": false,
@@ -6005,7 +6027,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6016,7 +6038,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6027,7 +6049,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6126,7 +6148,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.007
+      "time": 0.006
     },
     {
       "wrapper": false,
@@ -6280,7 +6302,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6324,7 +6346,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6379,7 +6401,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6412,7 +6434,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6456,7 +6478,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6511,13 +6533,46 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
       "location": "",
       "suite": "tests.test_save_data",
       "name": "test_both_player_touch_layouts_are_validated_and_persisted",
+      "file": "tests.test_save_data",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.0
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_save_data",
+      "name": "test_campaign_badges_are_validated_and_round_trip_in_progress_saves",
+      "file": "tests.test_save_data",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.0
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_save_data",
+      "name": "test_legacy_v8_progress_migrates_without_losing_existing_fields",
+      "file": "tests.test_save_data",
+      "status": "passed",
+      "message": "",
+      "detail": "",
+      "time": 0.0
+    },
+    {
+      "wrapper": false,
+      "location": "",
+      "suite": "tests.test_save_data",
+      "name": "test_javascript_profile_badges_are_imported",
       "file": "tests.test_save_data",
       "status": "passed",
       "message": "",
@@ -6542,9 +6597,9 @@
       "name": "test_all_four_original_playable_character_sheets_are_packaged",
       "file": "tests.test_sprites",
       "status": "failed",
-      "message": "AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\n +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x7ec4c4baa4d0>)\n +    where <built-in method join of str object at 0xb3d3f0> = ''.join\n +    and   <_elementtree._element_iterator object at 0x7ec4c4baa4d0> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x7ec4c970bfb0>()\n +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x7ec4c970bfb0> = <Element '{http://www.w3.org/2000/svg}svg' at 0x7ec4c970bfb0>.itertext",
-      "detail": "def test_all_four_original_playable_character_sheets_are_packaged():\n        root_dir = Path(__file__).parents[1] / \"assets\" / \"characters\"\n        expected = {\n            \"orca\": (1792, 28, \"idle, swim, swimUp, swimDown, attack, hurt, victory\"),\n            \"raccoon\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"octopus\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"fox\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n        }\n    \n        for character, (height, frame_count, states) in expected.items():\n            path = root_dir / character / \"sheet-classic.svg\"\n            assert path.is_file(), f\"Missing original {character} sprite sheet\"\n            root = ET.parse(path).getroot()\n            assert root.attrib[\"width\"] == \"1536\"\n            assert root.attrib[\"height\"] == str(height)\n            frames = [child for child in root if child.tag.endswith(\"svg\")]\n            assert len(frames) == frame_count\n>           assert states in \"\".join(root.itertext())\nE           AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\nE            +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x7ec4c4baa4d0>)\nE            +    where <built-in method join of str object at 0xb3d3f0> = ''.join\nE            +    and   <_elementtree._element_iterator object at 0x7ec4c4baa4d0> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x7ec4c970bfb0>()\nE            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x7ec4c970bfb0> = <Element '{http://www.w3.org/2000/svg}svg' at 0x7ec4c970bfb0>.itertext\n\ntests/test_sprites.py:33: AssertionError",
-      "time": 0.009
+      "message": "AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\n +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x768d6dcc9fd0>)\n +    where <built-in method join of str object at 0xb3d3f0> = ''.join\n +    and   <_elementtree._element_iterator object at 0x768d6dcc9fd0> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x768d6ca2e340>()\n +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x768d6ca2e340> = <Element '{http://www.w3.org/2000/svg}svg' at 0x768d6ca2e340>.itertext",
+      "detail": "def test_all_four_original_playable_character_sheets_are_packaged():\n        root_dir = Path(__file__).parents[1] / \"assets\" / \"characters\"\n        expected = {\n            \"orca\": (1792, 28, \"idle, swim, swimUp, swimDown, attack, hurt, victory\"),\n            \"raccoon\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"octopus\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n            \"fox\": (1536, 24, \"idle, swim, jump, fall, attack, hurt\"),\n        }\n    \n        for character, (height, frame_count, states) in expected.items():\n            path = root_dir / character / \"sheet-classic.svg\"\n            assert path.is_file(), f\"Missing original {character} sprite sheet\"\n            root = ET.parse(path).getroot()\n            assert root.attrib[\"width\"] == \"1536\"\n            assert root.attrib[\"height\"] == str(height)\n            frames = [child for child in root if child.tag.endswith(\"svg\")]\n            assert len(frames) == frame_count\n>           assert states in \"\".join(root.itertext())\nE           AssertionError: assert 'idle, swim, jump, fall, attack, hurt' in '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n'\nE            +  where '\\nFox sprite sheet (classic) \u2014 4 columns by 6 rows, 384 by 256 pixels per frame\\nTransparent side-facing fox characte...\\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n        \\n      \\n      \\n    \\n  \\n' = <built-in method join of str object at 0xb3d3f0>(<_elementtree._element_iterator object at 0x768d6dcc9fd0>)\nE            +    where <built-in method join of str object at 0xb3d3f0> = ''.join\nE            +    and   <_elementtree._element_iterator object at 0x768d6dcc9fd0> = <built-in method itertext of xml.etree.ElementTree.Element object at 0x768d6ca2e340>()\nE            +      where <built-in method itertext of xml.etree.ElementTree.Element object at 0x768d6ca2e340> = <Element '{http://www.w3.org/2000/svg}svg' at 0x768d6ca2e340>.itertext\n\ntests/test_sprites.py:33: AssertionError",
+      "time": 0.012
     },
     {
       "wrapper": false,
@@ -6621,7 +6676,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6632,7 +6687,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.001
+      "time": 0.0
     },
     {
       "wrapper": false,
@@ -6654,7 +6709,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.013
+      "time": 0.011
     },
     {
       "wrapper": false,
@@ -6676,7 +6731,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.026
+      "time": 0.025
     },
     {
       "wrapper": false,
@@ -6698,7 +6753,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6709,7 +6764,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6753,7 +6808,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6764,7 +6819,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6786,7 +6841,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6852,7 +6907,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.0
+      "time": 0.001
     },
     {
       "wrapper": false,
@@ -6918,7 +6973,7 @@
       "status": "passed",
       "message": "",
       "detail": "",
-      "time": 0.026
+      "time": 0.027
     },
     {
       "wrapper": false,
