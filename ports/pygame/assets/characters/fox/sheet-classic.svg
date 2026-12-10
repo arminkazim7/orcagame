@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1536" viewBox="0 0 1536 1536">
 <title>Fox sprite sheet (classic) — 4 columns by 6 rows, 384 by 256 pixels per frame</title>
-<desc>Transparent side-facing fox character animation: idle, swim, jump, fall, attack and hurt.</desc>
+<desc>Transparent side-facing fox character animation states: idle, swim, jump, fall, attack, hurt.</desc>
 <svg x="0" y="0" width="384" height="256" viewBox="0 0 384 256">
     <g transform="rotate(0 190 132) translate(0 0)">
       <g transform="translate(0 0) rotate(0 105 128)">
