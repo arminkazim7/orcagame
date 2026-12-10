@@ -5,6 +5,8 @@ multi-device engine puzzle remains a separate parity task.
 """
 from __future__ import annotations
 
+import math
+
 from .models import Player
 from .puzzle import PuzzleDevice
 from .environment import PressureDepthSystem as _PressureDepthSystem, PressureDome
