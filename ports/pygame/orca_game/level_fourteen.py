@@ -57,9 +57,6 @@ WATER_DRAG = 1.6
 ANGULAR_DRAG = 3.6
 MAX_FLOE_SPEED = 185.0
 MOORING_RADIUS = 12.0
-ANGULAR_DRAG = 3.6
-MAX_FLOE_SPEED = 185.0
-MOORING_RADIUS = 12.0
 
 class LevelFourteenPuzzle:
     """Guide three independently simulated ice floes into their moorings."""
