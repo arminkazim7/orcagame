@@ -85,6 +85,8 @@ def snapshot_game(game: Any) -> dict[str, Any]:
             "bosses": game.bosses.resume_state(),
             "boss_started": bool(game.boss_started),
         })} if not game.is_bonus else {}),
+        **({"echo_encounter": _safe(game.bonus_encounter.resume_state())}
+           if game.is_bonus and game.bonus_encounter is not None else {}),
     }
 
 
@@ -162,9 +164,15 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         for trace in data["shade_traces"]:
             if trace is not None and not NornsShadeSystem.validate_resume_state(trace):
                 return False, "Invalid Norn's Shade trace."
+    if "echo_encounter" in data:
+        if bonus is None:
+            return False, "An Echo guardian snapshot cannot be attached to a campaign level."
+        from .bonus_runtime import EchoEncounter
+        if not EchoEncounter.validate_stage_snapshot(bonus, data["difficulty"], data["echo_encounter"]):
+            return False, "Invalid Echo guardian resume state."
     if "encounters" in data:
         if bonus is not None:
-            return False, "Echo bonus encounter snapshots are not supported."
+            return False, "Campaign encounter snapshots cannot be attached to an Echo stage."
         encounters = data["encounters"]
         if (not isinstance(encounters, dict) or set(encounters) != {"walkers", "bosses", "boss_started"}
                 or type(encounters["boss_started"]) is not bool):
@@ -259,6 +267,18 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         game.walkers.restore_resume_state(data["encounters"]["walkers"])
         game.bosses.restore_resume_state(data["encounters"]["bosses"])
         game.boss_started = data["encounters"]["boss_started"]
+    if game.is_bonus:
+        if "echo_encounter" in data:
+            if game.bonus_encounter is None:
+                if game.boss_arena is None:
+                    raise ValueError("This Echo stage has no guardian arena to restore.")
+                from .bonus_runtime import EchoEncounter
+                game.bonus_encounter = EchoEncounter(game.bonus_stage, game.boss_arena, game.difficulty)
+            game.bonus_encounter.restore_resume_state(data["echo_encounter"])
+            game.boss_started = True
+        else:
+            game.bonus_encounter = None
+            game.boss_started = False
     if "puzzle_resume" in data:
         restore_puzzle = getattr(game.puzzle, "restore_resume_state", None)
         if not callable(restore_puzzle):
