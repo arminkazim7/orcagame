@@ -299,7 +299,7 @@ class LevelFourteenPuzzle:
 
             # Keep each floe inside its authored basin; mooring is the only
             # point at which the state advances and the next valve unlocks.
-            motion["x"] = max(floe.start_x - 90.0, min(floe.target_x + 45.0, motion["x"]))
+            motion["x"] = max(floe.start_x - 90.0, min(floe.target_x + 90.0, motion["x"]))
             motion["y"] = max(WATER_SURFACE_Y, min(WATER_FLOOR_Y, motion["y"]))
 
         self._refresh_moorings()
