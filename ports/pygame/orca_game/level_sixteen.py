@@ -47,6 +47,9 @@ class LevelSixteenPuzzle:
     water_wave_damping = 2.8
     water_wave_max_offset = 22.0
     water_wave_max_velocity = 150.0
+    water_transition_speed = 75.0
+    water_buoyancy = 48.0
+    water_drag = 2.2
     resume_state_fields = (
         "core_vx", "core_vy", "core_angle", "core_angular_velocity",
         "water_surface_y", "water_surface_offsets", "water_surface_velocities",
@@ -85,6 +88,13 @@ class LevelSixteenPuzzle:
         self.water_surface_y = 395.0
         self.water_surface_offsets = [0.0] * self.water_surface_sample_count
         self.water_surface_velocities = [0.0] * self.water_surface_sample_count
+
+    @property
+    def water_draw_volumes(self) -> tuple[dict[str, float | str], ...]:
+        x, y, width, height = self.water_volume
+        target = 350.0 if self.states["north-station-valve"] else 395.0
+        return ({"id": "north-station-basin", "x": x, "y": y, "w": width,
+                 "h": height, "surface_y": self.water_surface_y, "target_y": target},)
 
     @property
     def water_surface_points(self) -> tuple[tuple[float, float], ...]:
@@ -204,8 +214,8 @@ class LevelSixteenPuzzle:
         """Advance the valve-driven mean waterline and damped basin wave strip."""
         target_surface = 350.0 if self.states["north-station-valve"] else 395.0
         self.water_surface_y += max(
-            -75.0 * dt,
-            min(75.0 * dt, target_surface - self.water_surface_y),
+            -self.water_transition_speed * dt,
+            min(self.water_transition_speed * dt, target_surface - self.water_surface_y),
         )
         spacing = self.water_volume[2] / (self.water_surface_sample_count - 1)
         previous = self.water_surface_offsets[:]
@@ -498,8 +508,8 @@ class LevelSixteenPuzzle:
         if submerged <= 0:
             return
         surface_velocity = self.water_surface_velocity_at(player.center_x)
-        player.vy = max(-260.0, min(260.0, player.vy - 240.0 * submerged * dt))
-        damping = math.exp(-2.2 * submerged * dt)
+        player.vy = max(-260.0, min(260.0, player.vy - self.water_buoyancy * submerged * dt))
+        damping = math.exp(-self.water_drag * submerged * dt)
         player.vx *= damping
         player.vy = surface_velocity + (player.vy - surface_velocity) * damping
 
@@ -511,7 +521,9 @@ class LevelSixteenPuzzle:
         if submerged_fraction <= 0:
             return 0.0
 
-        buoyancy_acceleration = 210.0 * submerged_fraction / self.core_mass
+        # Source PuzzleSystem applies the authored water buoyancy directly to
+        # object velocity. Keep the port's angular response, but match 48 / 2.2.
+        buoyancy_acceleration = self.water_buoyancy * submerged_fraction
         self.core_vy -= buoyancy_acceleration * dt
         rx = buoyancy_centre[0] - self.core.x
         inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
@@ -520,9 +532,9 @@ class LevelSixteenPuzzle:
         )
 
         local_fluid_velocity = self.water_surface_velocity_at(buoyancy_centre[0])
-        damping = math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
+        damping = math.exp(-self.water_drag * submerged_fraction * dt)
         self.core_vx *= damping
-        self.core_vy = local_fluid_velocity + (self.core_vy - local_fluid_velocity) * damping
+        self.core_vy *= damping
         self.core_angular_velocity *= math.exp(-3.2 * submerged_fraction * dt / self.core_mass)
 
         # The moving core displaces the local surface and sheds a small trailing wave.
