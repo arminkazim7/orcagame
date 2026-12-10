@@ -7,6 +7,7 @@ from orca_game.game import Game
 
 from orca_game.tide_trials import (
     TIERS,
+    SOLUTION_BOUNDS,
     generate_daily_tide_trials,
     generate_tide_trial,
     generate_tide_trial_from_share_code,
