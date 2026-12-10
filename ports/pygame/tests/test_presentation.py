@@ -1,5 +1,6 @@
 import pygame
 
+from orca_game.game import Game
 from orca_game.presentation import CHARACTERS, Presentation
 
 
@@ -373,4 +374,18 @@ def test_observe_persists_badges_as_soon_as_they_are_collected():
 
     assert ui.badges == {4}
     assert ui.export_progress()["badges"] == [4]
+    pygame.quit()
+
+
+
+def test_replaying_a_stage_keeps_its_previously_earned_badge_claimed():
+    pygame.init()
+    ui = Presentation()
+    ui.badges.add(4)
+
+    game = ui.begin(level=4)
+
+    badge_id = next(item.id for item in game.world.collectibles if item.kind == "badge")
+    assert 4 in game.badges
+    assert badge_id in game.collected_ids
     pygame.quit()
