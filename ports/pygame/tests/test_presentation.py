@@ -210,10 +210,10 @@ def test_touch_layout_calibration_updates_normalized_saved_position():
     ui.mode = "controls"
     ui.handle_event(key(pygame.K_t))
     assert ui.mode == "touch_layout"
-    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300))
+    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(480, 270))
     ui.handle_event(event)
     assert ui.touch_layout["left"] == [0.5, 0.5]
-    assert ui._touch_key((400, 300)) == "a"
+    assert ui._touch_key((480, 270)) == "a"
     restored = Presentation()
     restored.restore_progress(ui.export_progress())
     assert restored.touch_layout["left"] == [0.5, 0.5]
@@ -257,7 +257,7 @@ def test_player_two_touch_controls_route_to_partner_input():
     ui.options["local_coop"] = True
     game = ui.begin(level=1)
     assert game.partner is not None
-    pos = (round(ui.touch_layout_player2["left"][0] * 800), round(ui.touch_layout_player2["left"][1] * 600))
+    pos = (round(ui.touch_layout_player2["left"][0] * 960), round(ui.touch_layout_player2["left"][1] * 540))
     down = pygame.event.Event(pygame.FINGERDOWN, finger_id=23)
     up = pygame.event.Event(pygame.FINGERUP, finger_id=23)
     ui._handle_touch(down, pos, game)
@@ -276,7 +276,7 @@ def test_player_two_touch_layout_calibration_is_independent_and_persistent():
     ui.controls_player = 1
     ui.handle_event(key(pygame.K_t))
     assert ui.touch_layout_player == 1
-    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(500, 300)))
+    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(600, 270)))
     assert ui.touch_layout_player2["left"] == [0.625, 0.5]
     assert ui.touch_layout["left"] == [0.09, 0.88]
     restored = Presentation()
@@ -309,3 +309,32 @@ def test_character_screen_draws_a_portrait_for_every_playable_character():
         pixels = {screen.get_at((x, y))[:3] for x in range(card.left + 8, card.right - 8, 4) for y in range(card.top + 8, card.bottom - 24, 4)}
         changed.append(len(pixels))
     assert all(count > 3 for count in changed), "each card should contain a drawn sprite, not a flat fill"
+
+
+def test_title_menu_buttons_are_evenly_spaced_and_fit_the_canvas():
+    for large_text in (False, True):
+        for resume in (False, True):
+            ui = Presentation()
+            ui.options["large_text"] = large_text
+            ui.resume_available = resume
+            rects = [rect for _action, rect in ui.title_button_rects()]
+            assert len(rects) == (6 if resume else 5)
+            assert all(a.bottom < b.top for a, b in zip(rects, rects[1:])), "buttons must not touch"
+            assert rects[0].top > 150 and rects[-1].bottom + 60 <= 540, "footer must fit under the buttons"
+
+
+def test_title_menu_buttons_respond_to_clicks_arrows_and_hotkeys():
+    ui = Presentation()
+    actions = dict(ui.title_button_rects())
+    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=actions["options"].center))
+    assert ui.mode == "options"
+    ui.mode = "title"
+    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=actions["tides"].center))
+    assert ui.mode == "tides"
+    ui.mode = "title"
+    ui.handle_event(key(pygame.K_DOWN))
+    ui.handle_event(key(pygame.K_RETURN))
+    assert ui.mode == "journal"
+    ui.mode = "title"
+    ui.handle_event(key(pygame.K_c))
+    assert ui.mode == "character"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pygame
 
+from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .game import Game
 from .models import Player
 from .sprite_manifest import SUPPORTED_CHARACTERS
@@ -30,12 +31,26 @@ TRAIL_STYLES = ("none", "bubbles", "stardust", "coral")
 VICTORY_EFFECTS = ("aurora", "burst", "bubbles")
 
 
+TITLE_ITEMS = (
+    ("play", "Expedition World Map", "ENTER"),
+    ("resume", "Resume Last Run", "R"),
+    ("journal", "Expedition Journal", "J"),
+    ("character", "Character & Profile", "C"),
+    ("options", "Accessibility, Co-op & Options", "O"),
+    ("tides", "Daily Tide Trials", "T"),
+)
+TITLE_HOTKEYS = {
+    "journal": pygame.K_j, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
+}
+
+
 class Presentation:
     """Small state machine for all front-end and between-stage screens."""
 
     def __init__(self) -> None:
         self.mode = "title"
         self._portrait_sheets: CharacterSpriteSheets | None = None
+        self.title_index_selected = 0
         self.world_index = 0
         self.stage_index = 0
         self.selected_level = 1
@@ -253,7 +268,7 @@ class Presentation:
             return None
 
         if event.type in (pygame.FINGERDOWN, pygame.FINGERUP, pygame.FINGERMOTION):
-            width, height = pygame.display.get_window_size()
+            width, height = (WINDOW_WIDTH, WINDOW_HEIGHT)
             pos = (int(event.x * width), int(event.y * height))
             if self.mode == "touch_layout" and event.type == pygame.FINGERDOWN:
                 self._set_touch_position(pos)
@@ -364,19 +379,17 @@ class Presentation:
                     self.journal_scroll = 0
                     self.mode = "journal"
             elif self.mode == "title":
-                if key == pygame.K_t:
-                    self.mode = "tides"
+                actions = [action for action, _rect in self.title_button_rects()]
+                if key in (pygame.K_DOWN, pygame.K_s):
+                    self.title_index_selected = (self.title_index_selected + 1) % len(actions)
+                elif key in (pygame.K_UP, pygame.K_w):
+                    self.title_index_selected = (self.title_index_selected - 1) % len(actions)
                 elif key in (pygame.K_RETURN, pygame.K_SPACE):
-                    self.mode = "atlas"
-                elif key == pygame.K_c:
-                    self.mode = "character"
-                elif key == pygame.K_j:
-                    self.journal_realm_index = 0
-                    self.journal_scroll = 0
-                    self.mode = "journal"
-                elif key == pygame.K_o:
-                    self.options_return_mode = "title"
-                    self.mode = "options"
+                    self._activate_title_action(actions[self.title_index_selected % len(actions)])
+                else:
+                    for action, hotkey in TITLE_HOTKEYS.items():
+                        if key == hotkey:
+                            self._activate_title_action(action)
             elif self.mode == "worlds":
                 if key in (pygame.K_LEFT, pygame.K_a):
                     self.world_index = (self.world_index - 1) % len(WORLDS)
@@ -548,7 +561,7 @@ class Presentation:
 
     def _touch_binding(self, pos: tuple[int, int]) -> tuple[str, str] | None:
         x, y = pos
-        width, height = pygame.display.get_window_size()
+        width, height = (WINDOW_WIDTH, WINDOW_HEIGHT)
         radius = min(37, max(20, round(min(width, height) * 0.06)))
         players = ("player1", "player2") if self.options["local_coop"] else ("player1",)
         layouts = {"player1": self.touch_layout, "player2": self.touch_layout_player2}
@@ -570,7 +583,7 @@ class Presentation:
         return binding[1] if binding else None
 
     def _set_touch_position(self, pos: tuple[int, int]) -> None:
-        width, height = pygame.display.get_window_size()
+        width, height = (WINDOW_WIDTH, WINDOW_HEIGHT)
         radius = min(37, max(20, round(min(width, height) * 0.06)))
         x, y = pos
         margin_x = min(0.45, (radius + 5) / max(1, width))
@@ -587,22 +600,17 @@ class Presentation:
         if self.mode == "touch_layout":
             self._set_touch_position(pos)
         elif self.mode == "title":
-            if 280 <= y < 355:
-                self.mode = "atlas"
-            elif 355 <= y < 420:
-                self.mode = "character"
-            elif y >= 440:
-                self.mode = "tides"
-            elif y >= 420:
-                self.options_return_mode = "title"
-                self.mode = "options"
+            for action, rect in self.title_button_rects():
+                if rect.collidepoint(pos):
+                    self._activate_title_action(action)
+                    break
         elif self.mode == "atlas":
-            selected = hit_test_world_map(pos, pygame.display.get_window_size(), self.completed_levels)
+            selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
             if selected is not None:
                 self.selected_level = selected
                 return self.begin(level=selected)
-            if y > pygame.display.get_window_size()[1] - 58:
-                if x < pygame.display.get_window_size()[0] // 2:
+            if y > (WINDOW_WIDTH, WINDOW_HEIGHT)[1] - 58:
+                if x < (WINDOW_WIDTH, WINDOW_HEIGHT)[0] // 2:
                     self.journal_realm_index = 0
                     self.journal_scroll = 0
                     self.mode = "journal"
@@ -728,7 +736,7 @@ class Presentation:
             return
         width, height = screen.get_size()
         overlay = pygame.Surface((width, height), pygame.SRCALPHA)
-        overlay.fill((3, 17, 34, 214))
+        overlay.fill((3, 17, 34, 244 if self.mode == "title" else 214))
         screen.blit(overlay, (0, 0))
         scale = 1.28 if self.options["large_text"] else 1.0
         title_font = pygame.font.Font(None, int(66 * scale))
@@ -745,20 +753,7 @@ class Presentation:
             screen.blit(image, (width // 2 - image.get_width() // 2, y))
 
         if self.mode == "title":
-            centred("ORCA ADVENTURE", 92, title_font, accent)
-            centred("A journey through seven ocean realms", 170, font)
-            centred(f"Profile: {self.profile_name}  ·  {self.profile_title}", 245, small, muted)
-            centred("ENTER  ·  EXPEDITION WORLD MAP", 315, font, accent)
-            centred("J  ·  EXPEDITION JOURNAL", 345, small, muted)
-            centred("C  ·  CHARACTER / PROFILE", 370, font)
-            centred("O  ·  ACCESSIBILITY, CO-OP & OPTIONS", 420, font)
-            centred("T  ·  DAILY TIDE TRIALS", 450, small, accent)
-            if self.resume_available:
-                centred("R  ·  RESUME LAST RUN", 445, small, accent)
-            centred(f"Saved progress: {len(self.completed_levels)}/21 campaign · {len(self.echo_cleared)}/7 Echo", 470, small, muted)
-            if self.save_notice:
-                centred(self.save_notice[:72], 495, small, (255, 190, 130))
-            centred("CTRL+I  IMPORT SAVE     CTRL+E  EXPORT SAVE", 520, small, muted)
+            self._draw_title(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "atlas":
             draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"])
         elif self.mode == "journal":
@@ -895,6 +890,67 @@ class Presentation:
             self._draw_victory_effects(screen)
         if self.options["touch_controls"] and self.mode != "playing":
             centred("Touch controls can be enabled in options", height - 34, small, muted)
+
+    def title_button_rects(self) -> list[tuple[str, pygame.Rect]]:
+        """Menu buttons in logical canvas coordinates (shared by drawing, keys and clicks)."""
+        items = [item for item in TITLE_ITEMS if item[0] != "resume" or self.resume_available]
+        large = bool(self.options["large_text"])
+        height = 46 if large else 38
+        gap = 6 if large else 8
+        top = 160 if large else 176
+        width = 460
+        left = (WINDOW_WIDTH - width) // 2
+        return [
+            (action, pygame.Rect(left, top + index * (height + gap), width, height))
+            for index, (action, _label, _hotkey) in enumerate(items)
+        ]
+
+    def _activate_title_action(self, action: str) -> None:
+        if action == "play":
+            self.mode = "atlas"
+        elif action == "resume":
+            pygame.event.post(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_r, "mod": 0, "unicode": "r"}))
+        elif action == "journal":
+            self.journal_realm_index = 0
+            self.journal_scroll = 0
+            self.mode = "journal"
+        elif action == "character":
+            self.mode = "character"
+        elif action == "options":
+            self.options_return_mode = "title"
+            self.mode = "options"
+        elif action == "tides":
+            self.mode = "tides"
+
+    def _draw_title(self, screen, title_font, font, small, primary, accent, muted) -> None:
+        width = screen.get_width()
+
+        def centred(value: str, y: int, chosen_font, colour) -> None:
+            image = chosen_font.render(value, True, colour)
+            screen.blit(image, (width // 2 - image.get_width() // 2, y))
+
+        centred("ORCA ADVENTURE", 34, title_font, accent)
+        centred("A journey through seven ocean realms", 98, small, primary)
+        centred(f"{self.profile_name}  ·  {self.profile_title}", 128, small, muted)
+        labels = {action: (label, hotkey) for action, label, hotkey in TITLE_ITEMS}
+        rects = self.title_button_rects()
+        for index, (action, rect) in enumerate(rects):
+            selected = index == self.title_index_selected % len(rects)
+            label, hotkey = labels[action]
+            pygame.draw.rect(screen, (24, 78, 102) if selected else (12, 40, 58), rect, border_radius=9)
+            pygame.draw.rect(screen, accent if selected else (70, 112, 132), rect, 3 if selected else 1, border_radius=9)
+            badge = small.render(hotkey, True, (6, 24, 38))
+            badge_rect = pygame.Rect(rect.x + 10, rect.y + 7, max(34, badge.get_width() + 14), rect.height - 14)
+            pygame.draw.rect(screen, accent if selected else muted, badge_rect, border_radius=6)
+            screen.blit(badge, (badge_rect.centerx - badge.get_width() // 2, badge_rect.centery - badge.get_height() // 2))
+            text = font.render(label, True, primary if selected else (206, 228, 238))
+            screen.blit(text, (badge_rect.right + 16, rect.centery - text.get_height() // 2))
+        footer = rects[-1][1].bottom + 14
+        centred(f"Saved progress: {len(self.completed_levels)}/21 campaign  ·  {len(self.echo_cleared)}/7 Echo", footer, small, muted)
+        if self.save_notice:
+            centred(self.save_notice[:72], footer + 24, small, (255, 190, 130))
+        else:
+            centred("↑ / ↓ SELECT   ENTER OPEN   CTRL+I IMPORT SAVE   CTRL+E EXPORT SAVE", footer + 24, small, muted)
 
     def _draw_character_choices(self, screen, width, small, primary, accent, muted) -> None:
         """Show every playable character as an animated portrait; the chosen one is larger."""

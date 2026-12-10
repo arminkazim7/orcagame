@@ -40,6 +40,10 @@ ECHO_KEYS = {
     pygame.K_g: 4, pygame.K_h: 5, pygame.K_j: 6, pygame.K_k: 7,
 }
 
+# Menus draw on a plain backdrop so the live level and its HUD never bleed through the text.
+MENU_MODES = frozenset(("title", "atlas", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
+
+
 async def main() -> None:
     pygame.init()
     try:
@@ -315,7 +319,7 @@ async def main() -> None:
             save_store.save_if_changed(presentation.export_progress())
             if save_store.last_error:
                 presentation.save_notice = "Save warning: " + save_store.last_error
-        if game is not None:
+        if game is not None and presentation.mode not in MENU_MODES:
             renderer.draw(screen, game)
         else:
             screen.fill((5, 37, 67))
