@@ -676,6 +676,8 @@ class Game:
             device_id = str(getattr(device, "id", ""))
             if not getattr(device, "hidden", False) or device_id not in revealed:
                 continue
+            if getattr(self.puzzle, "states", {}).get(device_id) is True:
+                continue
             x, y = float(device.x), float(device.y)
             dx, dy = x - origin_x, y - origin_y
             distance = math.hypot(dx, dy)
