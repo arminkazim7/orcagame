@@ -5,7 +5,9 @@ from __future__ import annotations
 import pygame
 
 from .game import Game
+from .models import Player
 from .sprite_manifest import SUPPORTED_CHARACTERS
+from .sprites import CharacterSpriteSheets
 from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
 from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
@@ -32,7 +34,8 @@ class Presentation:
     """Small state machine for all front-end and between-stage screens."""
 
     def __init__(self) -> None:
-        self.mode = "atlas"
+        self.mode = "title"
+        self._portrait_sheets: CharacterSpriteSheets | None = None
         self.world_index = 0
         self.stage_index = 0
         self.selected_level = 1
@@ -804,9 +807,10 @@ class Presentation:
             centred("← / →  CHANGE STAGE     ENTER  PLAY", 385, small, accent)
             centred("TAB  ·  CAMPAIGN / ECHO     ESC  ·  BACK", 435, small)
         elif self.mode == "character":
-            centred("CHARACTER & PROFILE", 70, title_font, accent)
-            centred(self.character.upper(), 185, title_font)
-            centred("← / →  CHANGE CHARACTER", 255, font)
+            centred("CHARACTER & PROFILE", 40, title_font, accent)
+            self._draw_character_choices(screen, width, small, primary, accent, muted)
+            centred(self.character.upper(), 215, font, accent)
+            centred("← / →  CHANGE CHARACTER", 255, small)
             centred(f"Profile name: {self.profile_name}", 325, font, muted)
             centred(f"Title: {self.profile_title}   ·   Sprite tint: {self.profile_palette.title()}", 355, small, muted)
             centred(f"Swim trail: {self.trail_style.title()}   ·   Victory: {self.victory_effect.title()}", 380, small, muted)
@@ -891,6 +895,30 @@ class Presentation:
             self._draw_victory_effects(screen)
         if self.options["touch_controls"] and self.mode != "playing":
             centred("Touch controls can be enabled in options", height - 34, small, muted)
+
+    def _draw_character_choices(self, screen, width, small, primary, accent, muted) -> None:
+        """Show every playable character as an animated portrait; the chosen one is larger."""
+        if self._portrait_sheets is None:
+            self._portrait_sheets = CharacterSpriteSheets()
+        count = len(CHARACTERS)
+        slot = min(190, (width - 80) // count)
+        left = (width - slot * count) // 2
+        seconds = pygame.time.get_ticks() / 1000.0
+        for index, name in enumerate(CHARACTERS):
+            chosen = index == self.character_index
+            card = pygame.Rect(left + index * slot + 6, 92, slot - 12, 112)
+            pygame.draw.rect(screen, (18, 64, 86) if chosen else (11, 33, 50), card, border_radius=10)
+            pygame.draw.rect(screen, accent if chosen else (62, 96, 118), card, 3 if chosen else 1, border_radius=10)
+            portrait = Player(character_type=name, facing=1)
+            portrait.base_width, portrait.base_height = (66.0, 43.0) if chosen else (50.0, 33.0)
+            drawn = self._portrait_sheets.draw(
+                screen, portrait, card.centerx - portrait.width / 2, card.centery - portrait.height / 2 - 6,
+                seconds if chosen else 0.0, palette=self.profile_palette if chosen else "classic",
+            )
+            if not drawn:
+                pygame.draw.ellipse(screen, muted, pygame.Rect(card.centerx - 24, card.centery - 16, 48, 28), 2)
+            label = small.render(name.upper(), True, primary if chosen else muted)
+            screen.blit(label, (card.centerx - label.get_width() // 2, card.bottom - 20))
 
     def _draw_journal(self, screen, title_font, font, small, primary, accent, muted) -> None:
         width, height = screen.get_size()

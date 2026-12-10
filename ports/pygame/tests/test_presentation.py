@@ -1,6 +1,6 @@
 import pygame
 
-from orca_game.presentation import Presentation
+from orca_game.presentation import CHARACTERS, Presentation
 
 
 def key(keycode):
@@ -283,3 +283,29 @@ def test_player_two_touch_layout_calibration_is_independent_and_persistent():
     restored.restore_progress(ui.export_progress())
     assert restored.touch_layout_player2["left"] == [0.625, 0.5]
     pygame.quit()
+
+
+def test_game_starts_on_the_title_screen_not_the_atlas():
+    assert Presentation().mode == "title"
+
+
+def test_character_screen_draws_a_portrait_for_every_playable_character():
+    import os
+
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    pygame.init()
+    pygame.display.set_mode((960, 540))
+    ui = Presentation()
+    ui.mode = "character"
+    background = (5, 37, 67)
+    screen = pygame.Surface((960, 540))
+    screen.fill(background)
+    ui.draw(screen)
+    changed = []
+    for index in range(len(CHARACTERS)):
+        slot = min(190, (960 - 80) // len(CHARACTERS))
+        left = (960 - slot * len(CHARACTERS)) // 2
+        card = pygame.Rect(left + index * slot + 6, 92, slot - 12, 112)
+        pixels = {screen.get_at((x, y))[:3] for x in range(card.left + 8, card.right - 8, 4) for y in range(card.top + 8, card.bottom - 24, 4)}
+        changed.append(len(pixels))
+    assert all(count > 3 for count in changed), "each card should contain a drawn sprite, not a flat fill"
