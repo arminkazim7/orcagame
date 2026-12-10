@@ -6,7 +6,7 @@ See the [main README](../../README.md) for the player guide, campaign and level 
 
 ## Port status
 
-Audited against `orca_game/` on 2026-12-09.
+Audited against `orca_game/` on 2026-12-10.
 
 | Area | Pygame implementation |
 |---|---|
