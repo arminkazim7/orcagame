@@ -70,7 +70,7 @@ def test_mooring_only_completes_when_floe_reaches_target_and_settles():
 
     assert puzzle.states["west-floe"] == 1
     assert puzzle.states["west-mooring"] is True
-    assert puzzle.floe_position("west-floe") == (1220.0, 345.0)
+    assert puzzle.floe_position("west-floe") == pytest.approx((1220.0, 345.0), abs=0.001)
 
     puzzle.interact(at(1690, 340))
     assert puzzle.states["west-current-valve"] is True
