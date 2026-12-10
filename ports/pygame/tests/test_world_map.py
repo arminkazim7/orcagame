@@ -43,4 +43,4 @@ def test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes():
                            round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
         unlocked = {1, 2, 3, 4, 5}
         for level in unlocked:
-            assert hit_test_world_map(level_position(level, rect), size, {1, 2, 3}) == level
+            assert hit_test_world_map(level_position(level, rect), size, unlocked) == level
