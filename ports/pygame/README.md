@@ -39,6 +39,7 @@ The following source features have implementation in the Pygame port. They are l
 | Valve-gated water volumes | Three independent Level 14 ice basins, the Level 16 north-station basin and the Level 18 engine-intake basin use authored transitions, fluid forces and shared water rendering. | Automated test execution and desktop/browser visual acceptance. |
 | Level 18 pressure relay | The pressure-coil emitter supports its authored warning/pulse timing and one-hop downstream crossflow relay, including co-op impulses. | Automated test execution and encounter acceptance. |
 | Level 7 regression fixes | Corrected the Level 7 builder selection and the stale sonar-buffer test expectation. | Run the committed regression tests and full suite. |
+| Entity-group currents | Level 11's `spore-garden-living-school` group applies the authored per-member mass/drag, 145 px/s cap, fan gate, exclusion zone, member bounds and school obstacle to its two source-authored members (glowfish school and spore companion). The JavaScript engine supports pushable-object group members generically, but Level 11's authored group contains no pushables. | Run the focused and full pytest suites; complete desktop/browser gameplay acceptance. |
 
 These items are implemented in code; “verification pending” does not mean the feature is missing. Regression tests have been added for several of these slices, but have not been confirmed as passing in this environment.
 
@@ -52,7 +53,6 @@ Only genuinely incomplete or unported source features belong in this section.
 | F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
 | JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
 | Level 18 Pressure Throne puzzle | The JavaScript reference defines `PUZZLE_LEVELS[18]`. The Pygame port has the pressure-coil/light-coil controls, engine-intake water volume, lift/crossflow fields and one-hop pressure relay, but still lacks the full authored intake-valve/deflector and hidden-receiver/prism sequence, engine light network, three conditional currents, boss station and weakness window. |
-| Entity-group currents | Level 11 has its authored crosswind current, but source-parity for carrying the complete `spore-garden-living-school` group (glowfish, companion and pushables with per-member mass/drag, speed caps and exclusion zones) remains unverified. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
 
 ### Verification still required
