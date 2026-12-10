@@ -160,13 +160,7 @@ class LevelFifteenPuzzle:
         elif self.completed and station_distance <= self.boss_station_radius:
             if self.boss_station_cooldown > 0:
                 self.last_hint = "AURORA CORE STATION RECHARGING — hold in the recovery state."
-            elif (
-                self.boss_station_safe_seconds_by_player[player_index] < self.boss_station_min_safe_seconds
-                and (
-                    self.frost_exposure_by_player[player_index] > 0.0
-                    or self.frost_recovery_by_player[player_index] > 0.0
-                )
-            ):
+            elif self.boss_station_safe_seconds_by_player[player_index] < self.boss_station_min_safe_seconds:
                 self.last_hint = "AURORA CORE STATION UNSTABLE — recover from frost exposure before exposing the heart."
             else:
                 self.boss_window_seconds = self.boss_weakness_window_seconds
