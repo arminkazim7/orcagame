@@ -5,8 +5,8 @@ import pytest
 
 from orca_game.game import Game
 from orca_game.level_fourteen import (
-    BUOYANCY_STIFFNESS, ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED,
-    WATER_DRAG, LevelFourteenPuzzle,
+    ICE_CURRENTS, LEVEL_FOURTEEN_REQUIRED, WATER_DRAG, WATER_VOLUMES,
+    LevelFourteenPuzzle,
 )
 from orca_game.models import Player
 from orca_game.resume_data import restore_game, snapshot_game, validate_resume
@@ -44,7 +44,7 @@ def test_buoyancy_returns_floe_toward_equilibrium_and_water_drag_damps_velocity(
     puzzle.update_floes(1 / 60)
     assert motion["vy"] < 0
     assert 0 < motion["vx"] < 100
-    assert BUOYANCY_STIFFNESS > 0 and WATER_DRAG > 0
+    assert WATER_DRAG > 0
 
 
 def test_player_contact_pushes_floe_and_enabled_current_adds_drift():
@@ -187,3 +187,38 @@ def test_diver_push_impulse_follows_rotated_floe_local_axis():
 
     assert floe["vx"] * tangent[0] + floe["vy"] * tangent[1] > 0.0
     assert abs(floe["angular_velocity"]) > 0.0
+
+
+
+def test_three_authored_ice_basins_raise_only_when_their_own_valves_open():
+    puzzle = LevelFourteenPuzzle()
+    assert [item["id"] for item in WATER_VOLUMES] == [
+        "west-ice-basin", "middle-ice-basin", "east-ice-basin"
+    ]
+    assert [item["surface_y"] for item in WATER_VOLUMES] == [332.0, 332.0, 332.0]
+    assert [item["active_surface_y"] for item in WATER_VOLUMES] == [305.0, 305.0, 305.0]
+    assert all(item["transition_speed"] == 90.0 for item in WATER_VOLUMES)
+
+    puzzle.states["middle-current-valve"] = True
+    for _ in range(6):
+        puzzle.update(0.05)
+
+    levels = puzzle.water_surface_levels
+    assert levels["west-ice-basin"] == pytest.approx(332.0)
+    assert levels["middle-ice-basin"] == pytest.approx(305.0)
+    assert levels["east-ice-basin"] == pytest.approx(332.0)
+
+
+def test_open_ice_basin_buoyancy_lifts_its_floe_and_affects_divers():
+    puzzle = LevelFourteenPuzzle()
+    player = Player(x=1000, y=330, vx=30.0, vy=0.0)
+    puzzle.states["west-current-valve"] = True
+    for _ in range(6):
+        puzzle.update(0.05)
+    puzzle.apply_water_volumes(0.05, (player,))
+    assert player.vy < 0.0
+
+    floe = puzzle.floe_motion["west-floe"]
+    for _ in range(30):
+        puzzle.update_floes(1 / 30)
+    assert floe["y"] < 345.0
