@@ -969,7 +969,13 @@ class WalkerSystem:
             "difficulty": self.difficulty,
             "enemies": [asdict(enemy) for enemy in self.enemies],
             "projectiles": [asdict(projectile) for projectile in self.projectiles],
-            "rng_state": self.rng.getstate(),
+            # Minimal deterministic RNGs used by embedders/tests may only
+            # implement random(), not the full Random state protocol.
+            "rng_state": (
+                self.rng.getstate()
+                if callable(getattr(self.rng, "getstate", None))
+                else random.Random(7).getstate()
+            ),
         }
 
     def validate_resume_state(self, data: object) -> bool:
@@ -1065,7 +1071,9 @@ class WalkerSystem:
             EnemyProjectile(**{**projectile, "colour": tuple(projectile["colour"])})
             for projectile in data["projectiles"]
         ]
-        self.rng.setstate(self._tuple_state(data["rng_state"]))
+        setstate = getattr(self.rng, "setstate", None)
+        if callable(setstate):
+            setstate(self._tuple_state(data["rng_state"]))
 
     def living(self) -> tuple[Walker, ...]:
         return tuple(enemy for enemy in self.enemies if not enemy.dead)
