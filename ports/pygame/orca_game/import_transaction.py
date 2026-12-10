@@ -21,9 +21,11 @@ def commit_import_stores(
     previous_progress = save_store.load()
     if save_store.last_error:
         raise OSError("Cannot safely import because the existing profile could not be read: " + save_store.last_error)
-    previous_resume = resume_store.load()
-    if resume_store.last_error:
-        raise OSError("Cannot safely import because the existing resume could not be read: " + resume_store.last_error)
+    previous_resume = None
+    if clear_resume or resume is not None:
+        previous_resume = resume_store.load()
+        if resume_store.last_error:
+            raise OSError("Cannot safely import because the existing resume could not be read: " + resume_store.last_error)
 
     try:
         # Write the sidecar first. SaveDataStore writes its profile atomically,
