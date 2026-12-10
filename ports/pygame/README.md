@@ -48,7 +48,7 @@ Found by comparing the JavaScript game (`src/worlds/puzzle-data.js`, `docs/level
 | 4 | Pressure relays | One-hop relay chaining of pressure bursts (Level 18) is unverified/missing. |
 | 5 | Entity-group currents | Level 11 `spore-garden-living-school` (glowfish school, companion and pushables carried by currents with per-member mass/drag, speed caps and exclusion zones) is unverified. |
 | 6 | Level introductions | **Implemented:** all 21 source-authored title, world and story briefings are shown before campaign gameplay; Enter begins the level and Escape returns to the atlas. |
-| 7 | World tint and hard-mode enemy look | Enemies tinted per world (hue-rotate by world index) and the saturated hard-mode look are not applied to the Python enemy sprites. |
+| 7 | World tint and hard-mode enemy look | **Implemented:** regular enemy sprite sheets use the source-matched seven-world hue-rotation filters and world-specific saturation; Hard composes `saturate(1.35) contrast(1.1)`. Filtered frames are cached separately by world and difficulty. |
 | 8 | Compact icon HUD | The JavaScript HUD was reduced to icon chips (world glyphs, short counters); the Pygame HUD still uses long text lines. |
 | 9 | Level 7 regressions | `create_campaign_level(7)` silently returned Level 1 until 2026-12-10 (fixed with a regression test). The sonar-buffer test had a stale expected value: its `player_at()` fixture already positions the player by centre, so the first retained centre is 2300, not 2333; the assertion now matches the fixture and the implementation's `Player.center_x`. |
 | 10 | Test status | Many tests in the port fail or cannot be collected without pygame installed; run `python -m pytest` and read `test-reports/REPORT.md` before relying on any “ported” claim above. |
