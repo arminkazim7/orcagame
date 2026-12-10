@@ -131,5 +131,6 @@ def test_sonar_markers_expire_after_their_pulse_window():
         "id": "hidden-relay", "label": "Hidden relay",
         "x": 900.0, "y": 250.0, "distance": 600.0, "remaining": 3.2,
     }]
-    game.update(3.3)
+    for _ in range(50):
+        game.update(1 / 15)
     assert game.sonar_markers == []
