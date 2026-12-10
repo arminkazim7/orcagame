@@ -221,11 +221,17 @@ class LevelSixPuzzle:
             ),
         )
         self.states["colossus-magnetic-core"] = max(0, stops["colossus-magnetic-core"])
-        self.states["colossus-core-cradle-west"] = inside_plate(
-            self.core_positions["colossus-magnetic-core"], CORE_WEST_CRADLE,
+        # Cradle activation is a one-way progression latch. Recomputing the
+        # western flag from the core's current position disables the repeller
+        # as soon as the core starts moving east, stranding it between cradles.
+        core_position = self.core_positions["colossus-magnetic-core"]
+        self.states["colossus-core-cradle-west"] = (
+            bool(self.states["colossus-core-cradle-west"])
+            or inside_plate(core_position, CORE_WEST_CRADLE)
         )
-        self.states["colossus-core-cradle-east"] = inside_plate(
-            self.core_positions["colossus-magnetic-core"], CORE_EAST_CRADLE,
+        self.states["colossus-core-cradle-east"] = (
+            bool(self.states["colossus-core-cradle-east"])
+            or inside_plate(core_position, CORE_EAST_CRADLE)
         )
         self.states["colossus-prism"] = False
         self.beam_segments = []

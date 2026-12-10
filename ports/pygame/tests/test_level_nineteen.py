@@ -407,6 +407,8 @@ def test_game_records_live_sigil_interaction_and_replays_shade_onto_memory_plate
         game.input.release_key("q")
         game.update(0.05)
         assert "shade-memory-sigil" in game.puzzle.revealed
+        # The optional memory sigil is gated by the first shore rune.
+        game.puzzle.states["shore-rune"] = True
 
         assert game.toggle_shade_recording()
         game.input.press_key("e")
