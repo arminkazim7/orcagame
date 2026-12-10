@@ -342,7 +342,7 @@ class Game:
         elif self.world.number == 9:
             active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
             self.puzzle.update(dt, active_players)
-        elif self.world.number == 16:
+        elif self.world.number in (16, 18):
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 17:
             active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
