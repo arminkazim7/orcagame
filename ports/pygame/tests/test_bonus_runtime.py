@@ -291,6 +291,7 @@ def test_presentation_locks_convergence_until_all_echoes_are_cleared():
 
     presentation = Presentation()
     presentation.completed_levels = set(range(1, 22))
+    presentation.badges = set(range(1, 22))
     presentation.echo_mode = True
     presentation.stage_index = 7
     assert presentation._start_selected_stage() is None
