@@ -1199,6 +1199,8 @@ def create_campaign_level(number: int = 1) -> CampaignLevel:
         return _create_sunken_ruins_level_five()
     if number == 6:
         return _create_sunken_ruins_level_six()
+    if number == 7:
+        return _create_deep_trench_level_seven()
     if number == 8:
         return _create_deep_trench_level_eight()
     if number == 9:

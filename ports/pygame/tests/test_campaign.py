@@ -285,3 +285,13 @@ def test_kelp_forest_level_eleven_static_layout_matches_authored_source():
     assert (items["checkpoint-11-5"].x, items["checkpoint-11-5"].y) == (2050, 465)
     assert (items["double-shot-11"].x, items["double-shot-11"].y) == (2400, 444)
     assert (items["badge-11"].x, items["badge-11"].y) == (2305, 442)
+
+
+def test_every_campaign_number_loads_its_own_layout_without_silent_fallback():
+    """Regression: level 7 had no dispatch entry and silently returned level 1."""
+    from orca_game.world import create_campaign_level
+
+    for number in range(1, 22):
+        level = create_campaign_level(number)
+        assert level.number == number
+        assert level.id == f"level-{number:02d}"
