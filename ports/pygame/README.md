@@ -43,6 +43,18 @@ The following source features have implementation in the Pygame port. They are l
 
 These items are implemented in code; “verification pending” does not mean the feature is missing. Regression tests have been added for several of these slices, but have not been confirmed as passing in this environment.
 
+
+## F-06 ecosystem behaviour backlog
+
+The existing Pygame port includes the source-authored whistle-led glowfish attraction, creature-only plates, school routing and companion commands. The following broader ecosystem behaviours are documented as future F-06 work, but are **not implemented in the JavaScript reference game either**. They are therefore upstream design/implementation backlog, not missing Pygame port features.
+
+| Behaviour | Status in JavaScript reference | Potential future work |
+|---|---|---|
+| General attractor/repeller fields, including flee-light | Not implemented; the F-06 handoff explicitly lists these behaviours as outstanding. | Define authored field types, influence/range rules, creature responses and puzzle use cases before implementing in either runtime. |
+| Predator/prey behaviours | Not implemented; the F-06 handoff explicitly lists these behaviours as outstanding. | Define species relationships, pursuit/avoidance rules, safe recovery and solo/co-op gameplay expectations before implementation. |
+
+See [the F-06 handoff](../../project/architecture/handoffs/AGENT_HANDOFF_F06.md) for the source-side scope and [the Zone 4 creature-cooperation design](../../docs/level-design/ZONE_4_CREATURE_COOPERATION.md) for the existing creature interaction design.
+
 ## Known gaps and acceptance
 
 Only genuinely incomplete or unported source features belong in this section.
@@ -50,7 +62,6 @@ Only genuinely incomplete or unported source features belong in this section.
 | Area | Remaining work |
 |---|---|
 | F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. Surface crossing, momentum-based breach, spyhop/camera look-ahead and authored air-hole/surface integration are not ported. |
-| F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
 | JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
 | Level 18 Pressure Throne puzzle | The JavaScript reference defines `PUZZLE_LEVELS[18]`. The Pygame port has the pressure-coil/light-coil controls, engine-intake water volume, lift/crossflow fields and one-hop pressure relay, but still lacks the full authored intake-valve/deflector and hidden-receiver/prism sequence, engine light network, three conditional currents, boss station and weakness window. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
