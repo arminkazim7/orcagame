@@ -136,8 +136,9 @@ def test_sanctum_dawn_dusk_roles_auto_activate_only_for_assigned_divers():
 
     puzzle.update(1 / 60, dawn_diver, dusk_diver)
     assert puzzle.duet_ready
-    assert puzzle.states["sanctum-duet-cache"] is True
-    assert "sanctum-duet-cache" in puzzle.revealed
+    # Co-op activates the live duet, not the solo-only optional cache.
+    assert puzzle.states["sanctum-duet-cache"] is False
+    assert "sanctum-duet-cache" not in puzzle.revealed
 
     # Releasing either assigned role releases the external cache output.
     puzzle.update(1 / 60, dawn_diver, None)
@@ -248,7 +249,7 @@ def test_level_twenty_one_runtime_updates_duet_with_both_players():
     game.update(1 / 60)
 
     assert game.puzzle.duet_ready
-    assert game.puzzle.states["sanctum-duet-cache"] is True
+    assert game.puzzle.states["sanctum-duet-cache"] is False
     assert "sanctum-duet-cache" in game.puzzle.revealed
 
 
