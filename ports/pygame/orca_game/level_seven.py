@@ -291,14 +291,31 @@ class LevelSevenPuzzle:
         if not self.validate_resume_state(data):
             raise ValueError("Invalid Level 7 acoustic-memory resume state.")
         restored = copy.deepcopy(data)
-        self.recordings = restored["recordings"]
-        self.playback = restored["playback"]
+
+        def restore_pulses(pulses):
+            return [
+                {
+                    **pulse,
+                    "origin": tuple(pulse["origin"]),
+                    "echoes": tuple(dict(echo) for echo in pulse["echoes"]),
+                }
+                for pulse in pulses
+            ]
+
+        def restore_wave(wave):
+            return None if wave is None else {**wave, "origin": tuple(wave["origin"])}
+
+        self.recordings = restore_pulses(restored["recordings"])
+        self.playback = restore_pulses(restored["playback"])
         self.playback_elapsed = float(restored["playback_elapsed"])
         self.playback_index = int(restored["playback_index"])
-        self.playback_wave = restored["playback_wave"]
-        self.playback_waves = restored["playback_waves"]
-        self.playback_echoes = restored["playback_echoes"]
-        self.echo_traces = restored["echo_traces"]
+        self.playback_wave = restore_wave(restored["playback_wave"])
+        self.playback_waves = [restore_wave(wave) for wave in restored["playback_waves"]]
+        self.playback_echoes = [dict(trace) for trace in restored["playback_echoes"]]
+        self.echo_traces = [
+            {**trace, "origin": tuple(trace["origin"]), "target": tuple(trace["target"])}
+            for trace in restored["echo_traces"]
+        ]
         self.cache_reveal_remaining = float(restored["cache_reveal_remaining"])
         self.revealed = set(restored["revealed"])
         self.last_replayed = restored["last_replayed"]
