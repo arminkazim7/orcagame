@@ -524,7 +524,7 @@ class LevelSixteenPuzzle:
         # Source PuzzleSystem applies the authored water buoyancy directly to
         # object velocity. Keep the port's angular response, but match 48 / 2.2.
         buoyancy_acceleration = self.water_buoyancy * submerged_fraction
-        self.core_vy -= buoyancy_acceleration * dt
+        self.core_vy = max(-180.0, min(180.0, self.core_vy - buoyancy_acceleration * dt))
         rx = buoyancy_centre[0] - self.core.x
         inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
         self.core_angular_velocity += (
