@@ -44,7 +44,7 @@ def javascript_live_save():
                 "completed": False,
                 "collectibles": [],
                 "puzzle": {
-                    "id": "reef-entrance",
+                    "id": "living-reef",
                     "states": {"outer-bud": False, "bubble-vent": False},
                 },
                 "encounter": {
@@ -179,3 +179,13 @@ def test_javascript_live_import_refuses_explicit_two_player_count():
 
     assert resume is None
     assert "co-op" in note
+
+
+def test_javascript_live_import_rejects_mismatched_puzzle_identity():
+    source = javascript_live_save()
+    source["gameplayState"]["world"]["puzzle"]["id"] = "anemone-gardens"
+
+    resume, note = convert_javascript_live_save(source, default_save())
+
+    assert resume is None
+    assert "puzzle ID does not match stage 1" in note
