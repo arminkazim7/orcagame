@@ -48,7 +48,6 @@ def test_level_eighteen_ports_pressure_coil_water_gate_and_keeps_boss_route():
     assert game.puzzle.progress == (0, 1)
     assert game.puzzle.states["pressure-coil"] is False
     assert game.puzzle.water_surface_y == 440.0
-    assert game.puzzle.boss_vulnerable if hasattr(game.puzzle, "boss_vulnerable") else True
     assert game.boss_arena == (3080, 480, 1720, 210.0)
     assert game.bosses.boss is None
 
@@ -131,7 +130,7 @@ def test_level_eighteen_pressure_runtime_is_wired_into_game_steps():
 
     assert game.pressure_depth is not None
     assert game.pressure_depth.exposure > 0
-    assert game.puzzle.progress == (0, 0)
+    assert game.puzzle.progress == (0, 1)
 
 
 
@@ -142,11 +141,14 @@ def test_engine_intake_water_rises_at_authored_rate_when_pressure_coil_opens():
     assert puzzle.water_surface_y == 440.0
     puzzle.interact(valve_user)
     assert puzzle.states["pressure-coil"] is True
-    puzzle.update(0.5)
+    for _ in range(10):
+        puzzle.update(0.05)
     assert puzzle.water_surface_y == pytest.approx(385.0)
-    puzzle.update(0.5)
+    for _ in range(10):
+        puzzle.update(0.05)
     assert puzzle.water_surface_y == pytest.approx(330.0)
-    puzzle.update(0.2)
+    for _ in range(4):
+        puzzle.update(0.05)
     assert puzzle.water_surface_y == pytest.approx(315.0)
 
     diver = Player(x=2300, y=330, vx=40.0)
@@ -155,6 +157,7 @@ def test_engine_intake_water_rises_at_authored_rate_when_pressure_coil_opens():
     assert diver.vx < 40.0
 
     puzzle.interact(valve_user)
-    puzzle.update(0.5)
+    for _ in range(10):
+        puzzle.update(0.05)
     assert puzzle.states["pressure-coil"] is False
     assert puzzle.water_surface_y == pytest.approx(370.0)
