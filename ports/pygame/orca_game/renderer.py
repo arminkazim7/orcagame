@@ -20,6 +20,7 @@ from .level_eight import LEVEL_EIGHT_ECHO_SURFACES
 from .level_nine import LEVEL_NINE_ECHO_SURFACES
 from .level_nineteen import LEVEL_NINETEEN_ECHO_SURFACES, FJORD_GRAVITY_FIELD, SHADE_MEMORY_PLATE
 from .visuals import PALETTES
+from .puzzle import LEVEL_TWO_ECOSYSTEM_FIELDS
 
 
 def _hex_colour(value: str) -> tuple[int, int, int]:
@@ -1482,6 +1483,24 @@ class Renderer:
             return
         puzzle = game.puzzle
         camera = game.camera
+        if puzzle.states.get("garden-flee-lamp", False):
+            field = next(item for item in LEVEL_TWO_ECOSYSTEM_FIELDS if item["id"] == "garden-flee-lamp-field")
+            field_x, field_y = field["center"]
+            field_sx, field_sy = camera.world_to_screen(field_x, field_y)
+            radius = round(field["radius"])
+            pygame.draw.circle(screen, (111, 211, 240), (round(field_sx), round(field_sy)), radius, width=2)
+            for segment in range(24):
+                start = math.tau * segment / 24
+                end = start + math.tau / 48
+                pygame.draw.arc(
+                    screen, (166, 235, 250),
+                    pygame.Rect(round(field_sx - radius), round(field_sy - radius), radius * 2, radius * 2),
+                    start, end, 3,
+                )
+            label = self.small_font.render(
+                "FLEE-LIGHT FIELD · SOLID GEOMETRY BLOCKS INFLUENCE", True, (205, 244, 255)
+            )
+            screen.blit(label, (round(field_sx - label.get_width() / 2), round(field_sy - radius - 22)))
         sx, sy = camera.world_to_screen(puzzle.school_x, puzzle.school_y)
         centre = (round(sx), round(sy))
         # A small luminous school follows the authored route or the diver's whistle.
