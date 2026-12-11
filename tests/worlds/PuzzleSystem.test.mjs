@@ -45,6 +45,14 @@ test('Level 2 authors a switch-gated flee-light field for the glowfish school', 
 });
 
 
+test('Level 2 authors a solid baffle between the flee-light lamp and school route', () => {
+  const baffle = createLevel(2).platforms.find(platform => platform.id === 'garden-flee-light-baffle');
+  assert.deepEqual(
+    baffle && { x: baffle.x, y: baffle.y, w: baffle.w, h: baffle.h },
+    { x: 3300, y: 380, w: 20, h: 80 },
+  );
+});
+
 test('Level 2 flee-light changes school steering and solid geometry casts a true shadow', () => {
   const step = (lampOn, collisionRects = []) => {
     const puzzles = new PuzzleSystem();
