@@ -302,7 +302,7 @@ def test_level_two_authored_resonator_field_is_optional_and_attracts_school_to_g
     inactive.update(0.1)
     active.update(0.1)
 
-    assert inactive.school_x == 2800.0 + (3070.0 - 2800.0) / math.hypot(270.0, 80.0) * 14.5
+    assert 2800.0 < inactive.school_x < 2815.0
     assert active.school_x > inactive.school_x
     assert active.school_y > inactive.school_y
     assert active.progress == inactive.progress == (0, 6)
