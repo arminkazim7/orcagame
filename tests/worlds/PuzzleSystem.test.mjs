@@ -2849,3 +2849,30 @@ test('low-pulse calls activate only matching listeners with a distinct visible w
   assert.equal(h.events.filter(event => event.name === 'player.call').length, 1,
     'holding low pulse does not repeat the call');
 });
+
+
+test('Anemone Gardens shell plate gates its authored optional glowfish attractor', () => {
+  const config = PUZZLE_LEVELS[2];
+  const influenced = harness(config);
+  const baseline = harness({ ...config, ecosystemFields: [] });
+  for (const h of [influenced, baseline]) {
+    const school = h.puzzles.schools.find(item => item.id === 'glowfish-school');
+    school.x = 3300; school.y = 390;
+    h.puzzles.states.set('blue-anemone', true);
+    h.puzzles.states.set('crosscurrent-anemone', true);
+  }
+  influenced.puzzles.update(1 / 60, [influenced.actor]);
+  baseline.puzzles.update(1 / 60, [baseline.actor]);
+  assert.equal(influenced.puzzles.schools[0].x, baseline.puzzles.schools[0].x,
+    'the source-gated field is inert before the shell plate is active');
+  assert.equal(influenced.puzzles.schools[0].y, baseline.puzzles.schools[0].y);
+
+  influenced.puzzles.states.set('shell-plate', true);
+  baseline.puzzles.states.set('shell-plate', true);
+  influenced.puzzles.update(1 / 60, [influenced.actor]);
+  baseline.puzzles.update(1 / 60, [baseline.actor]);
+  assert.ok(influenced.puzzles.schools[0].x > baseline.puzzles.schools[0].x);
+  assert.ok(influenced.puzzles.schools[0].y > baseline.puzzles.schools[0].y);
+  assert.equal(influenced.puzzles.isComplete(), false,
+    'the optional field does not satisfy mandatory campaign objectives');
+});
