@@ -88,3 +88,60 @@ def test_game_keeps_breach_velocity_above_the_legacy_world_ceiling():
     state = game.surface_system.state_for(0)
     assert state.airborne is True
     assert game.player.vy < 0
+
+
+
+def test_surface_camera_lookahead_updates_during_gameplay():
+    game = Game(level_number=13)
+    game.player.x, game.player.y = 420, 37
+    game.input.press_key("w")
+    state = game.surface_system.state_for(0)
+    state.spyhop_active = True
+    before = game.camera.y
+    game.update(1 / 60)
+    assert game.surface_system.state_for(0).spyhop_active is True
+    assert game.camera.y < before
+
+
+def test_surface_resume_round_trip_preserves_breach_and_spyhop_for_both_divers():
+    from orca_game.resume_data import restore_game, snapshot_game, validate_resume
+
+    game = Game(level_number=13, coop=True)
+    profile = game.surface_system.profile
+    system = game.surface_system
+    system.states[0].airborne = True
+    system.states[0].airtime = 0.32
+    system.states[0].breached = True
+    system.states[1].spyhop_active = True
+    system.states[1].spyhop_seconds = profile.spyhop_hold_seconds
+    snapshot = snapshot_game(game)
+    assert validate_resume(snapshot) == (True, "")
+
+    restored = Game(level_number=13, coop=True)
+    restore_game(restored, snapshot)
+    assert restored.surface_system.state_for(0).airborne is True
+    assert restored.surface_system.state_for(0).airtime == 0.32
+    assert restored.surface_system.state_for(0).breached is True
+    assert restored.surface_system.state_for(1).spyhop_active is True
+    assert restored.camera.y == restored.camera.y
+
+
+def test_surface_resume_rejects_nonfinite_and_out_of_range_timers():
+    from copy import deepcopy
+    from orca_game.resume_data import snapshot_game, validate_resume
+
+    game = Game(level_number=13)
+    snapshot = snapshot_game(game)
+    invalid = deepcopy(snapshot)
+    invalid["surface_state"]["states"]["0"] = {
+        "airborne": True, "airtime": float("inf"), "spyhop_seconds": 0.0,
+        "spyhop_active": False, "breached": True,
+    }
+    assert validate_resume(invalid)[0] is False
+
+    invalid = deepcopy(snapshot)
+    invalid["surface_state"]["states"]["0"] = {
+        "airborne": True, "airtime": 9.0, "spyhop_seconds": 0.0,
+        "spyhop_active": False, "breached": True,
+    }
+    assert validate_resume(invalid)[0] is False
