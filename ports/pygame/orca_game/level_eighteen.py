@@ -247,7 +247,7 @@ class LevelEighteenPuzzle:
         return False
 
     def nearest(self, player: Player):
-        best, distance = None, self.interaction_radius
+        best, distance = None, math.inf
         for device in self.devices:
             if device.id in ("intake-prism", "engine-prism"):
                 continue
@@ -256,8 +256,7 @@ class LevelEighteenPuzzle:
             candidate = math.hypot(player.center_x - device.x, player.center_y - device.y)
             radius = (self.boss_station["radius"]
                       if device.id == "hadal-sovereign-station" else self.interaction_radius)
-            if candidate <= radius and (best is None or candidate <= distance or
-                                        device.id == "hadal-sovereign-station"):
+            if candidate <= radius and candidate <= distance:
                 best, distance = device, candidate
         self.nearby = best
         return best
