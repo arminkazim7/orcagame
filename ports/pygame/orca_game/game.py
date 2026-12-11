@@ -369,6 +369,8 @@ class Game:
             self.puzzle.update(dt, active_players, self.active_platforms)
         else:
             self.puzzle.update(dt)
+        if self.world.number == 18:
+            self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if not pressure_was_active and pressure_is_active:
             if self.world.number == 16:
@@ -773,6 +775,8 @@ class Game:
             self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
             name = self.bosses.boss.name
         self.boss_started = True
+        if self.world.number == 18:
+            self.puzzle.update_boss_station(0.0, self.bosses.boss)
         active_boss_id = self.bonus_encounter.boss.id if self.is_bonus else self.bosses.boss.id
         self._emit_audio_event("bossStarted", boss_id=active_boss_id)
         self._set_message(f"{name} has entered the arena.", 4.0)
