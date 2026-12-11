@@ -1,8 +1,4 @@
-"""Hadal Depths Dive 3: pressure survival and valve-gated engine intake water.
-
-The Pygame port models the authored pressure-coil water gate here; the rest of
-the original engine puzzle remains a separate gameplay-parity item.
-"""
+"""Hadal Depths Dive 3: authored Abyssal Engine puzzle and pressure survival."""
 from __future__ import annotations
 
 from dataclasses import dataclass
