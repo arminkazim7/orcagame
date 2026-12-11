@@ -336,7 +336,11 @@ class Game:
             self.puzzle.update(dt, self.player, self.partner)
         elif self.world.number == 2:
             previous_optional_hint = self.puzzle.last_hint
-            self.puzzle.update(dt, self.player, self.partner)
+            solid_rects = tuple(
+                (platform.x, platform.y, platform.width, platform.height)
+                for platform in self.world.platforms
+            )
+            self.puzzle.update(dt, self.player, self.partner, collision_rects=solid_rects)
             if self.puzzle.last_hint and self.puzzle.last_hint != previous_optional_hint:
                 self._set_message(self.puzzle.last_hint)
         elif self.world.number == 21:
