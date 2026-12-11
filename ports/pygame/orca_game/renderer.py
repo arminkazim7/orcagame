@@ -337,6 +337,40 @@ class Renderer:
                                  (round(tip[0] - ux * 7 + uy * 4), round(tip[1] - uy * 7 - ux * 4)), 2)
             label = self.small_font.render("PRESSURE FLOW" if active else "PRESSURE SEALED", True, tint)
             screen.blit(label, (rect.left + 8, rect.top + 6))
+        if game.world.number == 18:
+            warning = float(getattr(puzzle, "pressure_warning_seconds", 0.0))
+            pulse = float(getattr(puzzle, "pressure_pulse_seconds", 0.0))
+            if warning > 0.0 or pulse > 0.0:
+                source = (3000.0, 340.0)
+                sx, sy = game.camera.world_to_screen(*source)
+                if warning > 0.0:
+                    half_angle = 0.52
+                    length = 760.0
+                    edge_a = (source[0] - math.sin(half_angle) * length,
+                              source[1] - math.cos(half_angle) * length)
+                    edge_b = (source[0] + math.sin(half_angle) * length,
+                              source[1] - math.cos(half_angle) * length)
+                    a = game.camera.world_to_screen(*edge_a)
+                    b = game.camera.world_to_screen(*edge_b)
+                    cone = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+                    pygame.draw.polygon(cone, (255, 104, 88, 34),
+                                        [(round(sx), round(sy)), (round(a[0]), round(a[1])),
+                                         (round(b[0]), round(b[1]))])
+                    screen.blit(cone, (0, 0))
+                    pygame.draw.line(screen, (255, 137, 111), (round(sx), round(sy)),
+                                     (round(a[0]), round(a[1])), 2)
+                    pygame.draw.line(screen, (255, 137, 111), (round(sx), round(sy)),
+                                     (round(b[0]), round(b[1])), 2)
+                    relay_start = game.camera.world_to_screen(3000.0, 280.0)
+                    relay_end = game.camera.world_to_screen(3620.0, 280.0)
+                    pygame.draw.line(screen, (255, 190, 112),
+                                     (round(relay_start[0]), round(relay_start[1])),
+                                     (round(relay_end[0]), round(relay_end[1])), 2)
+                    label = self.small_font.render("PRESSURE WARNING", True, (255, 190, 145))
+                    screen.blit(label, (round(sx - label.get_width() / 2), round(sy + 18)))
+                if pulse > 0.0:
+                    radius = max(8, round(38.0 * pulse / 0.26))
+                    pygame.draw.circle(screen, (111, 240, 224), (round(sx), round(sy)), radius, 3)
         regions = []
         if game.is_bonus:
             for current in puzzle.definition.get("currents", ()):
