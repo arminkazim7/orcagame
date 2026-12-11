@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Authored Behavior Contract
 
-Status: shared design contract; pure JavaScript and Python field evaluators are implemented, but creature ecology integration and gameplay are not.
+Status: shared contract, matching JavaScript/Python evaluators, first creature-school integrations and the first optional authored campaign field are implemented; flee-light content, generic movable-object field integration and predator/prey simulation remain outstanding.
 
 ## Goal and boundary
 
@@ -90,7 +90,7 @@ For every mandatory ecosystem objective:
 
 1. Add shared authored-data schema/validation and representative fixtures; no gameplay migration yet.
 2. **Evaluator slice implemented:** pure JavaScript and Python evaluators now cover radius boundaries, all falloffs, center singularity, vector summation, clamping, gating, occlusion and deterministic ordering. Verify matching fixtures and runtime suites before treating cross-runtime parity as accepted.
-3. Add creature response tags and integrate field acceleration without changing existing combat state machines.
+3. **Creature-school integration implemented:** JavaScript and Pygame Level 2 glowfish schools accept explicit response tags and bounded optional field acceleration while preserving route/whistle steering, collision and recovery safeguards. Level 2 now authors an optional resonator-gated attractor toward its creature-only garden plate; the field is inactive until the optional resonator is activated and does not change required progression.
 4. Migrate one existing attract/repel puzzle (Level 6) behind parity tests, preserving its current authored behavior.
 5. Add a dedicated flee-light puzzle fixture with a switch, occluding wall, light-shy creature and creature-only plate; test lamp on/off, blocked/unblocked line of sight, recovery and solo completion.
 6. Migrate whistle lure behavior only after the generic field evaluator and creature response layer are stable.
