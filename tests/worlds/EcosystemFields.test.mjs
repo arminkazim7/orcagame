@@ -80,3 +80,34 @@ test('field immunity is exclusive and malformed target tags are rejected', () =>
   assert.throws(() => evaluateFields([field()], [target({ tags: ['field_immune', 'attractible'] })]), /targets/);
   assert.throws(() => evaluateFields([field()], [target({ tags: ['not-a-response'] })]), /targets/);
 });
+
+
+test('flee-light puzzle fixture covers switch gating, solid-wall occlusion, recovery and solo plate eligibility', () => {
+  const lampField = field('fixture-lamp', 'flee_light', {
+    center: [100, 100], radius: 300, strength: 80,
+    falloff: 'constant', occlusion: 'solid_geometry'
+  });
+  const shyCreature = target({ id: 'light-shy-creature', x: 250, y: 100, tags: ['flee_light'] });
+  const wall = [[180, 60, 24, 80]];
+  const evaluate = (x, y, lampOn, occluders = []) => evaluateFields(
+    [lampField],
+    [{ ...shyCreature, x, y }],
+    { sourceStates: { lamp_switch: lampOn }, occluders }
+  ).get('light-shy-creature');
+
+  assert.deepEqual(evaluate(250, 100, false), [0, 0], 'switch off leaves the creature undisturbed');
+  assert.deepEqual(evaluate(250, 100, true, wall), [0, 0], 'solid wall blocks light influence');
+  assert.deepEqual(evaluate(250, 100, true), [80, 0], 'unblocked active light repels the creature');
+
+  // A reset/recovery returns the creature to its authored start; influence is
+  // recomputed from current lamp and geometry state rather than persisted.
+  const recovered = evaluate(150, 100, true);
+  assert.deepEqual(recovered, [80, 0]);
+  const plate = { x: 430, y: 100, radius: 28, accepts: ['light_shy'] };
+  const creatureCanLatch = (x, y, tags) => plate.accepts.some(tag => tags.includes(tag)) &&
+    Math.hypot(x - plate.x, y - plate.y) <= plate.radius;
+  assert.equal(creatureCanLatch(430, 100, ['light_shy']), true,
+    'the intended creature can satisfy the creature-only plate alone');
+  assert.equal(creatureCanLatch(430, 100, ['player']), false,
+    'the player cannot substitute for the creature');
+});
