@@ -23,7 +23,7 @@ def test_breach_requires_an_authored_hole_and_upward_momentum():
 
     blocked = SurfaceSystem(SurfaceProfile(70, (("hole", 400, 70, 190, 180),)))
     diver = Player(x=140, y=20, vy=-220)
-    result = blocked.update_after_swim(diver, controls, 1 / 60, 0, previous_bottom=75)
+    result = blocked.update_after_swim(diver, controls, 1 / 60, 0, previous_bottom=75, previous_top=70)
     assert result["airborne"] is False
     assert diver.vy == 0
     assert diver.y == 70
