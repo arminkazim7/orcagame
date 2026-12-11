@@ -137,3 +137,22 @@ def test_bioluminescence_sources_are_authored_in_trench_worlds():
     game = Game(level_number=7)
     assert game.bioluminescence.sources
     assert all(source.radius > 0 for source in game.bioluminescence.sources)
+
+
+def test_bioluminescence_has_authored_landmarks_across_all_campaign_worlds():
+    expected = {
+        1: "coral-coast",
+        4: "sunken-ruins",
+        7: "deep-sea-trench",
+        10: "kelp-forest",
+        13: "arctic-ice-shelf",
+        16: "hadal-depths",
+        19: "nordic-realms",
+    }
+    for level_number, world_id in expected.items():
+        game = Game(level_number=level_number)
+        assert game.world.world_id == world_id
+        assert game.bioluminescence.sources, f"{world_id} has no authored light landmarks"
+        assert len(game.bioluminescence.sources) <= 64
+        assert all(source.radius > 0 and 0 < source.intensity <= 1
+                   for source in game.bioluminescence.sources)
