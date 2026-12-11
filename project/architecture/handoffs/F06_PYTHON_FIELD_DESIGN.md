@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Python/Pygame Design Contract
 
-Status: Python-side design and integration contract only. This document does not add field evaluation, creature responses, flee-light gameplay, or predator/prey simulation to the runtime.
+Status: Python integration contract plus a pure headless evaluator in `orca_game/ecosystem_fields.py`. Creature movement integration, flee-light gameplay and predator/prey simulation are not implemented.
 
 ## Purpose and relationship to the shared contract
 
@@ -31,12 +31,12 @@ Shared authored record:
 | `max_acceleration` | Optional finite non-negative per-field cap |
 | `occlusion` | `none` or `solid_geometry`; default none |
 
-Recommended Python value objects (names are proposed, not existing runtime APIs):
+Python runtime value objects now implemented in `orca_game/ecosystem_fields.py`:
 
 - `FieldSpec`: frozen, slotted dataclass mirroring the validated authored record. Store center as a pair of floats and targets as a frozenset of strings.
-- `FieldSourceState`: immutable/read-only view of current source activation, keyed by stable `source_id`. The field evaluator must not own switch or puzzle progression state.
-- `FieldInfluence`: transient result containing field ID, target ID, and acceleration components. Never serialize it.
-- `CreatureFieldResponses`: immutable set of response tags attached to a species/archetype definition, not inferred from sprite or display name.
+- Source activation is supplied as a read-only mapping keyed by stable `source_id`; the field evaluator does not own switch or puzzle progression state.
+- `FieldInfluence` is available as a transient result record; never serialize derived influences.
+- Creature response tags are still to be attached to species/archetype definitions; they must not be inferred from sprite or display name.
 
 Use explicit conversion from JSON/dict authored data into `FieldSpec`. Reject unknown keys/types where the shared schema requires strictness, duplicate IDs, NaN/infinity, negative strength, zero/negative radius, unknown tags, invalid falloff/shape/occlusion, and unresolved source IDs. Do not silently default a missing target list to “all”; an omitted/empty target list affects nothing.
 
