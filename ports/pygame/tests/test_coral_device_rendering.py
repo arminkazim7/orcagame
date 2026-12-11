@@ -29,3 +29,39 @@ def test_coral_coast_devices_render_as_reef_art_not_generic_controls():
             for x in range(surface.get_width())
             for y in range(surface.get_height())
         ), device_id
+
+
+def test_coral_device_does_not_fall_through_to_generic_device_art():
+    from types import SimpleNamespace
+
+    pygame.init()
+    renderer = Renderer.__new__(Renderer)
+    renderer.width = 160
+    renderer.height = 120
+    renderer.small_font = pygame.font.Font(None, 20)
+
+    # Mark the centre with a distinctive pixel so a later generic gear-like
+    # device pass would overwrite it and make this regression detectable.
+    def draw_coral(surface, centre, *_args):
+        pygame.draw.circle(surface, (1, 2, 3), centre, 3)
+
+    renderer._draw_coral_device = draw_coral
+    device = SimpleNamespace(
+        id="outer-bud", x=80, y=60, hidden=False, shootable=False, label="Outer coral bud"
+    )
+    puzzle = SimpleNamespace(
+        devices=[device],
+        states={"outer-bud": False},
+        nearby=None,
+    )
+    camera = SimpleNamespace(world_to_screen=lambda x, y: (x, y))
+    game = SimpleNamespace(
+        camera=camera,
+        puzzle=puzzle,
+        elapsed_seconds=0.0,
+    )
+    surface = pygame.Surface((160, 120), pygame.SRCALPHA)
+
+    renderer._draw_devices(surface, game)
+
+    assert surface.get_at((80, 60))[:3] == (1, 2, 3)
