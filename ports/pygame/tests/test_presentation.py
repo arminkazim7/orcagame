@@ -489,14 +489,13 @@ def test_atlas_mouse_click_selects_before_enter_opens_the_briefing():
     ui = Presentation()
     ui.mode = "atlas"
     ui.completed_levels.update({1, 2, 3})
-    target = pygame.Rect(0, 0, 1, 1)
     from orca_game.world_map import MAP_RECT, level_position
     size = (960, 540)
     rect = pygame.Rect(round(size[0] * MAP_RECT[0]), round(size[1] * MAP_RECT[1]),
                        round(size[0] * MAP_RECT[2]), round(size[1] * MAP_RECT[3]))
-    target.center = level_position(4, rect)
+    target_pos = level_position(4, rect)
 
-    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=target.center))
+    ui.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=target_pos))
     assert ui.mode == "atlas"
     assert ui.selected_level == 4
     assert ui.pending_intro_level is None
@@ -546,4 +545,23 @@ def test_atlas_screen_reader_announcement_reports_realm_level_and_guardian_state
     assert "Sunken Ruins, realm 2 of 7" in next_realm
     assert "Level 4, ready to dive" in next_realm
     assert "0 of 3 levels cleared in this realm" in next_realm
+    pygame.quit()
+
+
+
+def test_atlas_keyboard_navigation_selects_unlocked_levels_before_dive():
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "atlas"
+    ui.completed_levels.update({1, 2, 3})
+
+    ui.handle_event(key(pygame.K_RIGHT))
+    assert ui.selected_level == 2
+    ui.handle_event(key(pygame.K_d))
+    assert ui.selected_level == 3
+    ui.handle_event(key(pygame.K_RIGHT))
+    assert ui.selected_level == 4
+    ui.handle_event(key(pygame.K_RETURN))
+    assert ui.mode == "briefing"
+    assert ui.pending_intro_level == 4
     pygame.quit()
