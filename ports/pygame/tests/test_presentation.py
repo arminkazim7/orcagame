@@ -37,6 +37,13 @@ def test_journal_hotkeys_navigation_and_screen_reader_field_notes():
     assert "Sideways locomotion" in spoken
     assert "pubmed.ncbi.nlm.nih.gov" in spoken
 
+    ui.journal_species.add("coral-warden")
+    ui.journal_scroll = 4
+    guardian_spoken = ui.narration_text()
+    assert "Coral Warden" in guardian_spoken
+    assert "In-game guardian record" in guardian_spoken
+    assert "fictional guardian" in guardian_spoken
+
     ui.handle_event(key(pygame.K_ESCAPE))
     assert ui.mode == "atlas"
     ui.handle_event(key(pygame.K_j))
