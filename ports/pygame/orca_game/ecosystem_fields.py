@@ -90,6 +90,8 @@ class FieldSpec:
             isinstance(tag, str) for tag in targets
         ):
             raise ValueError("targets must be a sequence of response-tag strings")
+        if isinstance(targets, (list, tuple)) and len(set(targets)) != len(targets):
+            raise ValueError("target response tags must be unique")
         try:
             return cls(
                 id=data["id"], type=data["type"], center=(float(center[0]), float(center[1])),
@@ -177,7 +179,8 @@ def evaluate_fields(fields: Iterable[FieldSpec], targets: Iterable[FieldTarget],
     """
     if type(max_total_acceleration) not in (int, float) or not math.isfinite(max_total_acceleration) or max_total_acceleration < 0:
         raise ValueError("max_total_acceleration must be finite and non-negative")
-    source_states = source_states or {}
+    if source_states is None:
+        source_states = {}
     if not isinstance(source_states, Mapping) or any(
         not isinstance(key, str) or not key.strip() or not isinstance(value, bool)
         for key, value in source_states.items()
