@@ -1126,8 +1126,33 @@ class Presentation:
         if found:
             fill = pygame.Rect(bar.x, bar.y, round(bar.width * found / total), bar.height)
             pygame.draw.rect(screen, (91, 211, 183), fill, border_radius=6)
-        reward_text = f"{mark} {reward}  ·  POD MARKING {'UNLOCKED' if complete else 'LOCKED'}"
-        centred(reward_text, 192, small, accent if complete else muted)
+        # Draw catalogue marks as vector artwork rather than Unicode glyphs.
+        # pygame's default bitmap font does not contain several of the symbols
+        # used by the source UI, which made these icons disappear on desktop
+        # and in the browser build.
+        def journal_icon(x, y, kind, colour, size=28):
+            cx, cy = round(x + size / 2), round(y + size / 2)
+            pygame.draw.circle(screen, (9, 35, 51), (cx, cy), size // 2)
+            pygame.draw.circle(screen, colour, (cx, cy), size // 2, 2)
+            if kind == "guardian":
+                shield = [(cx, cy - 9), (cx + 9, cy - 5), (cx + 7, cy + 5), (cx, cy + 11), (cx - 7, cy + 5), (cx - 9, cy - 5)]
+                pygame.draw.polygon(screen, colour, shield, 2)
+                pygame.draw.line(screen, colour, (cx - 5, cy - 3), (cx, cy - 7), 2)
+                pygame.draw.line(screen, colour, (cx, cy - 7), (cx + 5, cy - 3), 2)
+                pygame.draw.circle(screen, colour, (cx, cy + 2), 2)
+            elif kind == "reward":
+                points = [(cx, cy - 9), (cx + 3, cy - 3), (cx + 9, cy), (cx + 3, cy + 3), (cx, cy + 9), (cx - 3, cy + 3), (cx - 9, cy), (cx - 3, cy - 3)]
+                pygame.draw.polygon(screen, colour, points, 2)
+                pygame.draw.circle(screen, colour, (cx, cy), 2)
+            else:
+                body = pygame.Rect(cx - 7, cy - 5, 13, 10)
+                pygame.draw.ellipse(screen, colour, body, 2)
+                pygame.draw.polygon(screen, colour, [(cx - 6, cy), (cx - 12, cy - 6), (cx - 12, cy + 6)], 2)
+                pygame.draw.circle(screen, colour, (cx + 3, cy - 2), 1)
+
+        reward_colour = accent if complete else muted
+        journal_icon(width // 2 - 166, 185, "reward", reward_colour, 28)
+        centred(f"{reward}  ·  POD MARKING {'UNLOCKED' if complete else 'LOCKED'}", 192, small, reward_colour)
         entries = [entry for entry in SPECIES_CATALOG if entry[2] == realm]
         visible = entries[self.journal_scroll:self.journal_scroll + 4]
         top = 230
@@ -1138,8 +1163,9 @@ class Presentation:
             pygame.draw.rect(screen, (15, 54, 72) if logged else (24, 39, 54), card, border_radius=9)
             pygame.draw.rect(screen, (88, 194, 179) if logged else (83, 106, 122), card, 2, border_radius=9)
             label = name if logged else "Unknown creature"
-            icon = "♛" if logged and kind == "guardian" else "✦" if logged else "◈"
-            screen.blit(small.render(f"{icon}  {label}", True, accent if logged else muted), (card.x + 12, card.y + 7))
+            icon_colour = accent if logged else muted
+            journal_icon(card.x + 10, card.y + 15, "guardian" if kind == "guardian" else "creature", icon_colour)
+            screen.blit(small.render(label, True, accent if logged else muted), (card.x + 48, card.y + 7))
             detail = fact if logged else "Pulse sonar near this creature or guardian during its encounter to record a field note."
             detail = detail if len(detail) < 112 else detail[:109] + "..."
             screen.blit(pygame.font.Font(None, 18).render(detail, True, primary if logged else muted), (card.x + 12, card.y + 34))
