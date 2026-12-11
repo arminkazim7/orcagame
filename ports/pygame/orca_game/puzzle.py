@@ -453,7 +453,7 @@ class LevelTwoPuzzle:
     def nearest(self, player: Player) -> PuzzleDevice | None:
         candidates = [
             device for device in self._static_devices
-            if device.id not in ("shell-plate", "garden-flee-lamp") and not bool(self.states[device.id])
+            if device.id != "shell-plate" and (device.id == "garden-flee-lamp" or not bool(self.states[device.id]))
         ]
         if self.shell_position < 2:
             candidates.append(self._shell_device())
