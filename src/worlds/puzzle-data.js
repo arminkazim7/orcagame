@@ -91,7 +91,13 @@ export const PUZZLE_LEVELS = Object.freeze({
       listensTo: ['whistle'], callRadius: 900, callDurationMs: 8000,
       followDistance: 50, followHeight: 0, followSpeed: 230,
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
-      routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern']
+      routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern'],
+      responseTags: ['attractible', 'repellible', 'lureable', 'flee_light']
+    }],
+    ecosystemFields: [{
+      id: 'garden-resonator-attractor', type: 'attract', shape: 'circle',
+      center: [3650, 420], radius: 1900, strength: 140, falloff: 'smoothstep',
+      targets: ['attractible'], source_id: 'garden-resonator'
     }],
     currents: [{ x: 3140, y: 330, w: 330, h: 140, vx: 170, vy: -90, surfMultiplier: 1.24, when: { deviceId: 'shell-plate', value: true } }],
     required: [
