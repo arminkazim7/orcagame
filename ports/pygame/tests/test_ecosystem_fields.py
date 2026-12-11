@@ -174,6 +174,29 @@ def test_level_two_flee_light_changes_school_steering_and_solid_geometry_casts_s
         "a solid wall blocks the light field without blocking the school movement path"
     )
 
+def test_level_two_creature_only_plate_requires_half_second_of_school_dwell():
+    player = Player(x=3685, y=398)
+
+    # A diver standing on the hidden plate cannot activate its creature-only sensor.
+    player_only = LevelTwoPuzzle()
+    player_only.school_x, player_only.school_y = 3400.0, 420.0
+    player_only.update(0.1, player)
+    assert player_only.states["garden-ecosystem-plate"] is False
+
+    # The school can be held over the plate by its existing whistle-follow behavior.
+    puzzle = LevelTwoPuzzle()
+    puzzle.school_x, puzzle.school_y = 3650.0, 420.0
+    puzzle.school_follow_seconds = 1.0
+    for _ in range(4):
+        puzzle.update(0.1, player)
+    assert puzzle.states["garden-ecosystem-plate"] is False
+    assert puzzle.school_plate_seconds == pytest.approx(0.4)
+
+    puzzle.update(0.1, player)
+    assert puzzle.states["garden-ecosystem-plate"] is True
+    assert puzzle.school_plate_seconds >= 0.5
+
+
 def test_level_two_authors_optional_switch_gated_flee_light_field():
     puzzle = LevelTwoPuzzle()
     lamp = next(device for device in puzzle.devices if device.id == "garden-flee-lamp")
