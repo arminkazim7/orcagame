@@ -354,15 +354,34 @@ class BioluminescenceSystem:
 
     @classmethod
     def from_decorations(cls, decorations: Sequence[Any]) -> "BioluminescenceSystem":
+        # Authored decoration kinds provide local light landmarks in every
+        # campaign realm. These emitters are visual-only and remain bounded.
         palette = {
-            "crystal": ((111, 178, 255), 175.0),
-            "abyss-crystal": ((135, 125, 255), 205.0),
-            "angler": ((123, 236, 213), 190.0),
-            "angler-lantern": ((123, 236, 213), 210.0),
-            "rift-portal": ((173, 132, 255), 190.0),
-            "rift-spire": ((145, 130, 255), 150.0),
-            "kelp-glow": ((111, 231, 160), 165.0),
+            # Coral Coast
+            "coral": ((255, 164, 125), 105.0), "coral-arch": ((255, 183, 132), 145.0),
+            "coral-tower": ((255, 151, 119), 155.0), "reef-fan": ((117, 230, 211), 130.0),
+            "shell-bed": ((255, 218, 164), 120.0), "bubble-column": ((125, 226, 242), 145.0),
+            # Sunken Ruins
+            "mosaic": ((235, 196, 120), 150.0), "sunken-vault": ((231, 180, 105), 175.0),
+            # Deep Sea Trench
+            "crystal": ((111, 178, 255), 175.0), "abyss-crystal": ((135, 125, 255), 205.0),
+            "angler": ((123, 236, 213), 190.0), "angler-lantern": ((123, 236, 213), 210.0),
+            "rift-portal": ((173, 132, 255), 190.0), "rift-spire": ((145, 130, 255), 150.0),
             "glow-sponge": ((111, 220, 210), 170.0),
+            # Kelp Forest
+            "flower": ((174, 237, 142), 125.0), "forest-flower": ((164, 235, 126), 150.0),
+            "kelp": ((111, 231, 160), 135.0), "root-pillar": ((139, 218, 151), 145.0),
+            "root-tree": ((160, 235, 164), 185.0), "leaf-canopy": ((177, 229, 141), 155.0),
+            # Arctic Ice Shelf
+            "aurora-ribbon": ((116, 225, 255), 205.0), "frozen-cave": ((135, 194, 255), 175.0),
+            "glacier-spire": ((164, 215, 255), 185.0), "ice-crystal": ((151, 224, 255), 160.0),
+            "ice-arch": ((155, 215, 255), 145.0),
+            # Hadal Depths
+            "hadal-chimney": ((255, 150, 100), 175.0), "pressure-rift": ((185, 128, 255), 190.0),
+            "vent-stack": ((255, 166, 112), 145.0), "biolume-pillar": ((120, 223, 212), 165.0),
+            # Nordic Realms
+            "rune-stones": ((154, 193, 255), 155.0), "rune-arch": ((167, 193, 255), 175.0),
+            "seal": ((206, 177, 255), 145.0), "fjord-bridge": ((145, 214, 235), 135.0),
         }
         sources = []
         for index, decoration in enumerate(decorations):
