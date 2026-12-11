@@ -1218,7 +1218,8 @@ class Presentation:
                 label = label[:-4].rstrip() + "..."
             screen.blit(small.render(label, True, primary if unlocked else muted), (x + 45, y + 4))
             status_font = pygame.font.Font(None, max(14, round(small.get_height() * 0.68)))
-            status_image = status_font.render("EARNED" if unlocked else "LOCKED", True, medal_colour)
+            status_colour = badge_accent if unlocked else muted
+            status_image = status_font.render("EARNED" if unlocked else "LOCKED", True, status_colour)
             screen.blit(status_image, (x + 46, y + 27))
 
         centred("ESC  ·  BACK TO TITLE", height - 31, small, accent)
