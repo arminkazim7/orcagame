@@ -373,3 +373,33 @@ def test_pressure_core_station_renders_after_guardian_starts():
     # The station is a transient device, not a persisted puzzle-state key.
     # Rendering must not index it directly in the persistent states mapping.
     renderer._draw_devices(screen, game)
+
+
+def test_level_eighteen_encounter_and_pressure_transients_do_not_resume_as_free_windows():
+    source = Game(level_number=18)
+    source.puzzle.pressure_warning_seconds = 0.2
+    source.puzzle.pressure_pulse_seconds = 0.1
+    source.puzzle.pressure_cooldown_seconds = 0.8
+    source.puzzle.pressure_bursts = [{"emitter_id": "engine-pressure-coil"}]
+    source.puzzle.boss_window_seconds = 1.2
+    source.puzzle.boss_station_cooldown_seconds = 2.4
+    source.puzzle.boss_station_ready = True
+    source.puzzle.boss_started = True
+    source.puzzle.boss_station_opened = True
+
+    snapshot = snapshot_game(source)
+    transient = set(source.puzzle.resume_state_fields)
+    assert transient.isdisjoint(snapshot["puzzle_state"])
+
+    restored = Game(level_number=18)
+    restore_game(restored, snapshot)
+
+    assert restored.puzzle.pressure_warning_seconds == 0.0
+    assert restored.puzzle.pressure_pulse_seconds == 0.0
+    assert restored.puzzle.pressure_cooldown_seconds == 0.0
+    assert restored.puzzle.pressure_bursts == []
+    assert restored.puzzle.boss_window_seconds == 0.0
+    assert restored.puzzle.boss_station_cooldown_seconds == 0.0
+    assert restored.puzzle.boss_station_ready is False
+    assert restored.puzzle.boss_started is False
+    assert restored.puzzle.boss_station_opened is False
