@@ -1,100 +1,227 @@
-"""Momentum-gated surface crossings for under-ice swimming.
+"""Opt-in Arctic surface, ice-cover, breach and spyhop simulation.
 
-The system is deliberately data-driven: level authors provide the ice line and
-openings. It does not own player movement or air budgets; SwimPhysics remains
-the movement authority and BreathSystem remains the survival authority.
+The JavaScript reference currently supplies under-ice breath zones but not the
+surface actions. This module implements the documented F-05 Pygame extension as
+authored level data; it does not change non-Arctic levels.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import Iterable
-
-from .models import Player
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
-class SurfaceOpening:
-    """A world-space gap in an otherwise solid water surface."""
-
-    id: str
-    x: float
-    width: float
+class SurfaceProfile:
+    waterline_y: float
+    holes: tuple[tuple[str, float, float, float, float], ...]
+    breach_min_speed: float = 155.0
+    air_gravity: float = 620.0
+    max_airtime: float = 1.15
+    spyhop_hold_seconds: float = 0.18
+    spyhop_offset: float = 10.0
+    surface_drag: float = 0.985
 
     def __post_init__(self) -> None:
-        if not self.id or not all(math.isfinite(v) for v in (self.x, self.width)):
-            raise ValueError("Surface opening requires an ID and finite bounds")
-        if self.width <= 0:
-            raise ValueError(f"Surface opening {self.id!r} must have positive width")
+        values = (self.waterline_y, self.breach_min_speed, self.air_gravity,
+                  self.max_airtime, self.spyhop_hold_seconds, self.spyhop_offset,
+                  self.surface_drag)
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("Surface profile values must be finite")
+        if self.waterline_y <= 48 or self.breach_min_speed <= 0 or self.air_gravity <= 0:
+            raise ValueError("Invalid waterline or breach tuning")
+        if self.max_airtime <= 0 or self.spyhop_hold_seconds <= 0 or not 0 < self.surface_drag <= 1:
+            raise ValueError("Invalid surface timing or drag")
+        if len(self.holes) > 16:
+            raise ValueError("Surface profile exceeds the bounded air-hole limit")
+        for hole_id, x, y, width, height in self.holes:
+            if not hole_id or not all(math.isfinite(v) for v in (x, y, width, height)) or width <= 0 or height <= 0:
+                raise ValueError("Invalid authored surface opening")
 
 
-@dataclass(frozen=True, slots=True)
-class SurfaceCrossing:
-    """Result of attempting to cross an authored water surface."""
+def arctic_surface_profile() -> SurfaceProfile:
+    """Five source-aligned Arctic air holes; only this world opts into the surface."""
+    centres = (480.0, 1510.0, 2580.0, 3690.0, 4470.0)
+    holes = tuple(
+        (f"arctic-surface-hole-{index + 1}", max(0.0, min(4610.0, centre - 95.0)),
+         70.0, 190.0, 180.0)
+        for index, centre in enumerate(centres)
+    )
+    return SurfaceProfile(waterline_y=70.0, holes=holes)
 
-    crossed: bool
-    opening_id: str | None
-    reason: str
+
+@dataclass(slots=True)
+class SurfaceState:
+    airborne: bool = False
+    airtime: float = 0.0
+    spyhop_seconds: float = 0.0
+    spyhop_active: bool = False
+    breached: bool = False
 
 
 class SurfaceSystem:
-    """Resolve upward crossings through authored openings using swim momentum."""
+    """Per-diver surface state with momentum-gated breaches and low-speed spyhops."""
 
-    def __init__(
-        self,
-        *,
-        surface_y: float,
-        openings: Iterable[SurfaceOpening],
-        minimum_breach_speed: float = 175.0,
-        breach_damping: float = 0.72,
-    ) -> None:
-        values = (surface_y, minimum_breach_speed, breach_damping)
-        if not all(math.isfinite(value) for value in values):
-            raise ValueError("Surface system values must be finite")
-        if minimum_breach_speed <= 0 or not 0 < breach_damping <= 1:
-            raise ValueError("Invalid breach speed or damping")
-        self.surface_y = float(surface_y)
-        self.openings = tuple(openings)
-        if len({opening.id for opening in self.openings}) != len(self.openings):
-            raise ValueError("Surface opening IDs must be unique")
-        self.minimum_breach_speed = float(minimum_breach_speed)
-        self.breach_damping = float(breach_damping)
+    def __init__(self, profile: SurfaceProfile) -> None:
+        self.profile = profile
+        self.states: dict[int, SurfaceState] = {}
 
-    def opening_for(self, player: Player) -> SurfaceOpening | None:
-        """Return the opening containing the player's horizontal centre."""
-        centre_x = player.center_x
-        return next((
-            opening for opening in self.openings
-            if opening.x <= centre_x <= opening.x + opening.width
-        ), None)
+    def state_for(self, player_index: int) -> SurfaceState:
+        if type(player_index) is not int or player_index < 0:
+            raise ValueError("Player index must be a non-negative integer")
+        return self.states.setdefault(player_index, SurfaceState())
 
-    def try_cross(self, player: Player, *, previous_top: float | None = None) -> SurfaceCrossing:
-        """Attempt a surface crossing after a physics step.
+    def _in_opening(self, player: Any) -> bool:
+        centre = player.x + player.width / 2
+        return any(x <= centre <= x + width for _, x, _, width, _ in self.profile.holes)
 
-        A diver must approach from below, overlap an authored opening, and
-        carry enough upward velocity. Failed attempts are resolved against the
-        surface instead of allowing an accidental clip-through.
-        """
-        before = player.y if previous_top is None else float(previous_top)
-        if before < self.surface_y or player.y >= self.surface_y:
-            return SurfaceCrossing(False, None, "no-crossing")
-        opening = self.opening_for(player)
-        if opening is None:
-            player.y = self.surface_y
+    def update_after_swim(
+        self, player: Any, controls: Any, delta_time: float,
+        player_index: int = 0, previous_bottom: float | None = None,
+    ) -> dict[str, Any]:
+        dt = max(0.0, min(float(delta_time), 0.05))
+        state = self.state_for(player_index)
+        waterline = self.profile.waterline_y
+        bottom = player.y + player.height
+        old_bottom = bottom if previous_bottom is None else previous_bottom
+        up = bool(controls and controls.is_down("up"))
+        opening = self._in_opening(player)
+
+        if state.airborne:
+            return self.update_airborne(player, dt, player_index)
+
+        if state.spyhop_active:
+            if up and opening:
+                player.y = waterline - player.height + self.profile.spyhop_offset
+                player.vy = 0.0
+                return self._result(state, opening)
+            state.spyhop_active = False
+            state.spyhop_seconds = 0.0
+
+        crossed = old_bottom >= waterline and bottom < waterline
+        near_surface = bottom <= waterline + 18.0
+        if crossed:
+            if not opening:
+                player.y = waterline - player.height
+                player.vy = 0.0
+                state.spyhop_seconds = 0.0
+            elif player.vy <= -self.profile.breach_min_speed:
+                state.airborne = True
+                state.airtime = 0.0
+                state.breached = True
+                player.y = min(player.y, waterline - player.height - 1.0)
+            else:
+                player.y = waterline - player.height + self.profile.spyhop_offset
+                player.vy = 0.0
+                state.spyhop_seconds = state.spyhop_seconds + dt if up else 0.0
+                if state.spyhop_seconds >= self.profile.spyhop_hold_seconds:
+                    state.spyhop_active = True
+        elif near_surface and opening and up and abs(player.vy) < self.profile.breach_min_speed:
+            state.spyhop_seconds += dt
             player.vy = 0.0
-            return SurfaceCrossing(False, None, "blocked-by-ice")
-        if player.vy > -self.minimum_breach_speed:
-            player.y = self.surface_y
-            player.vy = 0.0
-            return SurfaceCrossing(False, opening.id, "insufficient-momentum")
-        player.vy *= self.breach_damping
-        return SurfaceCrossing(True, opening.id, "breached")
+            if state.spyhop_seconds >= self.profile.spyhop_hold_seconds:
+                state.spyhop_active = True
+                player.y = waterline - player.height + self.profile.spyhop_offset
+                player.vy = 0.0
+        else:
+            state.spyhop_seconds = 0.0
 
-    def camera_look_ahead(self, player: Player, *, maximum: float = 105.0) -> float:
-        """Return a bounded upward camera bias for a breach/spyhop."""
-        if not math.isfinite(maximum) or maximum < 0:
-            raise ValueError("Camera look-ahead maximum must be finite and non-negative")
-        distance_to_surface = max(0.0, player.y - self.surface_y)
-        proximity = max(0.0, 1.0 - distance_to_surface / 180.0)
-        upward_motion = max(0.0, min(1.0, -player.vy / self.minimum_breach_speed))
-        return -maximum * proximity * upward_motion
+        return self._result(state, opening)
+
+    def update_airborne(self, player: Any, delta_time: float, player_index: int = 0) -> dict[str, Any]:
+        dt = max(0.0, min(float(delta_time), 0.05))
+        state = self.state_for(player_index)
+        if not state.airborne:
+            return self._result(state, self._in_opening(player))
+        state.airtime += dt
+        player.vy += self.profile.air_gravity * dt
+        player.vx *= self.profile.surface_drag
+        player.x += player.vx * dt
+        player.y += player.vy * dt
+        if player.y + player.height >= self.profile.waterline_y or state.airtime >= self.profile.max_airtime:
+            player.y = self.profile.waterline_y - player.height + 1.0
+            player.vy = 0.0
+            state.airborne = False
+            state.airtime = 0.0
+            state.spyhop_seconds = 0.0
+            state.spyhop_active = False
+        return self._result(state, self._in_opening(player))
+
+    def camera_lookahead(self) -> float:
+        if any(state.airborne for state in self.states.values()):
+            return -108.0
+        if any(state.spyhop_active for state in self.states.values()):
+            return -82.0
+        return 0.0
+
+    def resume_state(self) -> dict[str, Any]:
+        """Return bounded JSON-safe state for active divers."""
+        return {
+            "version": 1,
+            "states": {
+                str(index): {
+                    "airborne": state.airborne,
+                    "airtime": state.airtime,
+                    "spyhop_seconds": state.spyhop_seconds,
+                    "spyhop_active": state.spyhop_active,
+                    "breached": state.breached,
+                }
+                for index, state in sorted(self.states.items())
+            },
+        }
+
+    def validate_resume_state(self, data: Any, *, coop: bool) -> bool:
+        if not isinstance(data, dict) or set(data) != {"version", "states"} or data.get("version") != 1:
+            return False
+        states = data.get("states")
+        if not isinstance(states, dict) or len(states) > (2 if coop else 1):
+            return False
+        allowed = {"0", "1"} if coop else {"0"}
+        for index, saved in states.items():
+            if index not in allowed or not isinstance(saved, dict) or set(saved) != {
+                "airborne", "airtime", "spyhop_seconds", "spyhop_active", "breached"
+            }:
+                return False
+            if any(type(saved[key]) is not bool for key in ("airborne", "spyhop_active", "breached")):
+                return False
+            for key in ("airtime", "spyhop_seconds"):
+                value = saved[key]
+                if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                    return False
+            if saved["airtime"] > self.profile.max_airtime or saved["spyhop_seconds"] > self.profile.spyhop_hold_seconds + 1e-6:
+                return False
+            if saved["airborne"] and saved["spyhop_active"]:
+                return False
+        return True
+
+    def restore_resume_state(self, data: Any) -> None:
+        if not self.validate_resume_state(data, coop=("1" in data.get("states", {}))):
+            raise ValueError("Invalid Arctic surface resume state.")
+        restored: dict[int, SurfaceState] = {}
+        for index, saved in data["states"].items():
+            state = SurfaceState(
+                airborne=saved["airborne"],
+                airtime=float(saved["airtime"]),
+                spyhop_seconds=float(saved["spyhop_seconds"]),
+                spyhop_active=saved["spyhop_active"],
+                breached=saved["breached"],
+            )
+            if state.airtime > self.profile.max_airtime or state.spyhop_seconds > self.profile.spyhop_hold_seconds + 1e-6:
+                raise ValueError("Arctic surface resume timer exceeds its authored limit.")
+            restored[int(index)] = state
+        self.states = restored
+
+    def reset(self, player_index: int | None = None) -> None:
+        if player_index is None:
+            self.states.clear()
+        else:
+            self.states.pop(player_index, None)
+
+    @staticmethod
+    def _result(state: SurfaceState, opening: bool) -> dict[str, Any]:
+        return {
+            "airborne": state.airborne,
+            "spyhop": state.spyhop_active,
+            "opening": opening,
+            "breached": state.breached,
+        }
