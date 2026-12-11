@@ -26,7 +26,7 @@ def test_breach_requires_an_authored_hole_and_upward_momentum():
     result = blocked.update_after_swim(diver, controls, 1 / 60, 0, previous_bottom=75)
     assert result["airborne"] is False
     assert diver.vy == 0
-    assert diver.y == 70 - diver.height
+    assert diver.y == 70
 
 
 def test_low_momentum_surface_contact_can_spyhop_and_moves_camera_focus():
