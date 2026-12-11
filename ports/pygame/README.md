@@ -8,21 +8,19 @@ See the [main README](../../README.md) for the player guide, campaign and level 
 
 Audited against `orca_game/` on 2026-12-10. This single status table combines implementation scope, automated evidence and outstanding work. “Missing?” is **Yes** whenever implementation, test execution or acceptance is still incomplete; it does not necessarily mean the feature itself is absent.
 
-The latest recorded full-suite baseline is from 2026-12-11, against main commit
-`7f08789b28504c04f42b506ab735015512323a5e`: **757 tests executed, 756 passed,
-1 failed, 0 errors and 0 skipped**. The failure was
-`tests.test_surface::test_ballistic_return_cannot_pass_through_solid_ice`.
-The fix was subsequently merged in [PR #131](https://github.com/testuserforme123777-byte/orcagame/pull/131),
-but a newer full-suite result is not recorded here. “No related failure reported”
-means only that the relevant tests did not report a failure in the cited run; it
-does not establish complete gameplay or platform acceptance.
+The latest recorded full-suite report is from 2026-12-11, against main commit
+`286318eee6a054fe55c5f253ba9ff78d1dd21417` (merge of [PR #138](https://github.com/testuserforme123777-byte/orcagame/pull/138)):
+**767 tests executed, 767 passed, 0 failed, 0 errors and 0 skipped**. The JUnit
+report includes both Journal integration tests added in PR #138. “No related
+failure reported” means only that the relevant tests did not report a failure
+in the cited run; it does not establish complete gameplay or platform acceptance.
 
 | Area / feature | Pygame implementation / port status | Automated verification recorded | Missing? | Missing work / acceptance |
 |---|---|---|---|---|
 | Runtime | pygame-ce, fixed 60 Hz simulation and Pygbag-compatible asynchronous loop. | No full runtime acceptance result recorded. | Yes | Verify desktop launch and Pygbag/browser execution. |
 | Campaign and level introductions | 21 campaign levels across seven worlds, with source-authored titles, world names and narrative briefings; seven Echo bonus encounters and The Convergence finale. | Briefing rendering and navigation tests are present; the briefing-render test passed in the reported suite. | Yes | Complete campaign-flow acceptance across all 21 levels; review desktop/browser presentation and source parity. |
 | World map | Interactive seven-realm expedition atlas with connected level routes, clear/ready/locked states, guardian seals, mouse selection and keyboard navigation. | Implementation is present; no complete visual/input acceptance result recorded. | Yes | Verify visual layout, input behaviour and accessibility. |
-| Expedition Journal and sonar discovery | 22 creature and guardian records grouped by realm; sonar discoveries, field notes, source references, saved discovery IDs and seven realm-completion pod markings. Open with `J` from the title/map. | Catalogue, nearest-target scan, save validation/migration, profile-store persistence, keyboard navigation and screen-reader field-note/source narration have regression coverage. | Yes | Execute the focused Journal tests and full pytest suite on the same commit; verify spoken output with a supported desktop reader and Pygbag browser speech, plus visual layout on desktop/browser. |
+| Expedition Journal and sonar discovery | 22 creature and guardian records grouped by realm; sonar discoveries, field notes, source references, saved discovery IDs and seven realm-completion pod markings. Open with `J` from the title/map. | Catalogue, nearest-target scan, save validation/migration, profile-store persistence, keyboard navigation and screen-reader field-note/source narration are covered by regression tests. Both PR #138 integration tests passed in the 767-test full-suite report on main commit `286318eee6a054fe55c5f253ba9ff78d1dd21417`. | Yes | Verify spoken output with a supported desktop reader and Pygbag browser speech, plus visual layout and navigation on desktop/browser. |
 | Core systems | Swimming, currents, collisions, hazards, pickups, power-ups, checkpoints, lives, puzzle devices and camera. | Broad test coverage exists; the recorded full suite had one Surface failure, fixed later by PR #131. | Yes | Record a new focused and full pytest run; complete end-to-end gameplay verification. |
 | Gameplay HUD | Compact, wrapping icon chips for world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual air/pressure/guardian status; concise key hints remain at the screen edge. | HUD regression coverage executed in the reported suite; no HUD test failure was reported. | Yes | Compare in-game layout with the JavaScript HUD and verify narrow/browser layouts. |
 | Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours, co-op targeting, per-world enemy hue filters and the saturated/contrasted hard-mode look. | Sprite-filter tables, hard-mode composition and alpha-preservation regression tests passed in the reported suite. | Yes | Complete encounter playthrough/source-parity review and desktop/browser visual comparison. |
@@ -65,12 +63,12 @@ Only genuinely incomplete or unported source features belong in this section.
 
 ### Verification still required
 
-- Re-run the focused Surface tests and the full pytest suite after the fix in [PR #131](https://github.com/testuserforme123777-byte/orcagame/pull/131); update the report with the new commit and result.
+- Complete desktop and Pygbag/browser acceptance for the Journal, including spoken output with supported assistive technology and visual layout/navigation.
 - Launch the desktop build and verify representative campaign, guardian, co-op and bonus encounters.
 - Package and run Pygbag in a browser; record runtime and visual acceptance.
 - Complete the source-vs-Python behaviour review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
-The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. The latest recorded suite ran 757 tests and reported 756 passes plus one Surface failure; desktop playthroughs and Pygbag/browser acceptance are still not recorded as complete. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
+The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. The latest recorded full suite ran 767 tests and passed all 767, including both Journal integration tests added in PR #138. Desktop playthroughs and Pygbag/browser acceptance are still not recorded as complete. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
 ## Requirements and setup
 
