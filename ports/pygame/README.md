@@ -15,36 +15,48 @@ Audited against `orca_game/` on 2026-12-10.
 | World map | Interactive seven-realm expedition atlas with connected level routes, clear/ready/locked states, guardian seals, mouse selection and keyboard navigation. | Implemented; visual, input and accessibility acceptance pending. |
 | Expedition Journal | 22 creature and guardian records grouped by realm; sonar discoveries, field notes, source references, saved discovery IDs and seven realm-completion pod markings. Open with `J` from the title/map. | Implemented; persistence, navigation and assistive-technology acceptance pending. |
 | Core systems | Swimming, currents, collisions, hazards, pickups, power-ups, checkpoints, lives, puzzle devices and camera. | Broad implementation present; full pytest execution and end-to-end gameplay verification pending. |
-| Gameplay HUD | Compact, wrapping icon chips for world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual air/pressure/guardian status; concise key hints remain at the screen edge. | Implemented and regression tests added; tests have not been run and visual comparison/in-game acceptance remain pending. |
-| Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours, co-op targeting, per-world enemy hue filters and the saturated/contrasted hard-mode look. | Implemented with regression coverage; tests have not been run, and full encounter playthrough/source-parity and visual acceptance remain pending. |
+| Gameplay HUD | Compact, wrapping icon chips for world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual air/pressure/guardian status; concise key hints remain at the screen edge. | Automated regression coverage executed in the 2026-12-11 suite; no HUD test failure reported. Visual comparison and in-game acceptance remain pending. |
+| Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours, co-op targeting, per-world enemy hue filters and the saturated/contrasted hard-mode look. | Automated regression coverage executed; no related failure reported. Full encounter playthrough/source-parity and visual acceptance remain pending. |
 | Level content | Authored campaign layouts and puzzle runtimes; see the source modules and [migration status](MIGRATION_STATUS.md) for the detailed implementation inventory. | Campaign level slices are implemented; end-to-end level playthroughs and source-parity acceptance pending. Level 18's authored engine, pressure and boss-station sequence is ported; runtime verification remains pending. |
 | Bonus content | Seven Echo routes and guardian rule engines, plus Convergence. Echo objects use continuous swimmer/gravity movement and bounded light tracing; visual/gameplay and source-parity acceptance remain pending. | Implemented; all-stage gameplay, visual and guardian source-parity acceptance pending. |
 | Local co-op | Same-device two-player play with independent controls and player ownership, shared progression/objectives, per-diver effects and recovery. Online multiplayer is out of scope. | Implemented; complete two-player gameplay and regression verification pending. |
 | Presentation and accessibility | Customization, palettes, reduced-motion-aware effects, touch controls, remappable inputs and supported speech/Braille output. Native reader support depends on the platform. | Implemented; desktop/browser visual acceptance and platform-specific assistive-technology checks pending. |
 | Audio | Runtime-synthesized music and sound effects, independent music/effects settings, positional sonar-return ticks, independent Sound Radar and Sonar Captions options, direction/distance captions and off-screen edge indicators. | Implemented; audio-device, settings and gameplay acceptance pending. |
-| Save portability | Pygame progression migration, JavaScript profile/progression import and a strict partial active-run importer, portable JSON transfer and campaign resume snapshots. Only explicitly solo, pristine puzzle/encounter snapshots are eligible; co-op, ambiguous legacy saves, active encounters, progressed puzzle state and unsupported environmental state fall back to profile/progression import while preserving the existing Pygame resume. | Partial; supported subset has validation and transactional persistence tests. Full cross-runtime gameplay parity and end-to-end acceptance remain outstanding. |
+| Save portability | Pygame progression migration, JavaScript profile/progression import and a strict partial active-run importer, portable JSON transfer and campaign resume snapshots. Only explicitly solo, pristine puzzle/encounter snapshots are eligible; co-op, ambiguous legacy saves, active encounters, progressed puzzle state and unsupported environmental state fall back to profile/progression import while preserving the existing Pygame resume. | Partial; supported-subset validation and transactional persistence tests are included in the executed suite. Full cross-runtime gameplay parity and end-to-end acceptance remain outstanding. |
 | Environmental systems | Reusable bounded light, breath and pressure systems. Levels 16 and 18 now include sustained, device-gated directional pressure fields in addition to the existing one-shot pressure bursts; broader cross-world authoring and visual tuning still need acceptance. | Implemented in selected levels; broader authoring remains incomplete and existing-level visual/gameplay acceptance pending. |
-| Daily Tide Trials | Deterministic daily challenges, source-compatible layouts/seeds, bounded solver/replay validation and saved best times. Desktop/browser visual acceptance remains pending. | Implemented with regression coverage; tests have not been run and desktop/browser visual acceptance remains pending. |
+| Daily Tide Trials | Deterministic daily challenges, source-compatible layouts/seeds, bounded solver/replay validation and saved best times. Desktop/browser visual acceptance remains pending. | Regression coverage executed in the reported suite; no related failure reported. Desktop/browser visual acceptance remains pending. |
 | Movable-object physics | Bounded continuous swimmer-push and magnetic-field movement for the Level 2 pearl shell, Level 4 relic/shield, Level 5 relic/weight, Level 6 core and Level 9 crystal. Purpose-built models provide continuous movement and contact-driven puzzle activation; this is not a general-purpose rigid-body solver. | Purpose-built level-specific models implemented; physics feel, collision and puzzle acceptance pending. |
 
-## Ported features awaiting verification
+## Ported feature verification status
 
-The following source features have implementation in the Pygame port. They are listed here as ported—not as outstanding porting work—because their automated tests, visual comparison or end-to-end acceptance have not yet been completed.
+The latest committed full-suite report is from 2026-12-11, against main commit
+`7f08789b28504c04f42b506ab735015512323a5e`: **757 tests executed, 756 passed,
+1 failed, 0 errors and 0 skipped**. The suite therefore did not pass overall.
+The one failure is the Arctic solid-ice return case in
+`tests.test_surface::test_ballistic_return_cannot_pass_through_solid_ice`.
+A fix is proposed in [PR #131](https://github.com/testuserforme123777-byte/orcagame/pull/131);
+that change has not yet been included in this report or confirmed by a new test run.
 
-| Feature | Ported implementation | Verification still pending |
+The table separates automated evidence from remaining manual acceptance. “No
+related failure reported” means the tests ran in the recorded suite without a
+reported failure; it does not mean that every behaviour or platform has been
+fully accepted.
+
+| Feature | Automated verification recorded | Remaining verification / acceptance |
 |---|---|---|
-| Level introductions | All 21 source-authored titles, world names and story briefings appear before campaign play; Enter starts the level and Escape returns to the atlas. | Test execution and full campaign-flow acceptance. |
-| World tint and hard-mode enemy look | Enemy SVG frames use the source world-index hue-rotate/saturation filters and the hard-mode `saturate(1.35) contrast(1.1)` treatment. | Sprite-filter tests and desktop/browser visual comparison. |
-| Compact icon HUD | Wrapping icon chips show world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual status. | HUD tests and in-game comparison with the JavaScript HUD. |
-| F-05 The Surface | Levels 13–15 use authored waterline/air regions and five openings aligned with the under-ice breath pockets. Implemented ice-cover blocking, momentum-gated breach with bounded ballistic re-entry only through authored openings (solid ice blocks other returns), low-speed spyhop, vertical camera look-ahead, per-diver air/surface state, resume validation and recovery resets. Non-Arctic levels and Tide Trials remain unchanged. This is a Pygame-side extension; the JavaScript reference currently defines breath zones but not surface traversal. | Run the focused and full pytest suites; verify desktop and Pygbag/browser gameplay; complete source-side parity review. |
-| Valve-gated water volumes | Three independent Level 14 ice basins, the Level 16 north-station basin and the Level 18 engine-intake basin use authored transitions, fluid forces and shared water rendering. | Automated test execution and desktop/browser visual acceptance. |
-| Level 18 Pressure Throne puzzle | Full authored intake-valve and deflector sequence, hidden sonar-revealed echo receiver, both reflected light paths/prism receivers, pressure-coil burst and one-hop relay, light-coil engine network, three conditional currents, four pressure domes and engine-heart restart. The Hadal Sovereign arena is gated on engine completion; its recovery-gated Pressure Core Station opens a 1.7-second weakness window with a 3-second cooldown. Co-op pressure effects apply to both divers. | Run focused/full pytest suites; verify desktop and Pygbag/browser playthrough, pressure/boss timing and source-parity acceptance. |
-| Level 7 regression fixes | Corrected the Level 7 builder selection and the stale sonar-buffer test expectation. | Run the committed regression tests and full suite. |
-| Entity-group currents | Level 11's `spore-garden-living-school` group applies the authored per-member mass/drag, 145 px/s cap, fan gate, exclusion zone, member bounds and school obstacle to its two source-authored members (glowfish school and spore companion). The JavaScript engine supports pushable-object group members generically, but Level 11's authored group contains no pushables. | Run the focused and full pytest suites; complete desktop/browser gameplay acceptance. |
-| JavaScript live-save import | Profile/progression import is supported. Active JavaScript `gameplayState` conversion is in progress; the source/target schema contract and acceptance matrix are documented in [the live-save import plan](JAVASCRIPT_LIVE_SAVE_IMPORT.md). Campaign puzzles, campaign encounters, Echo/Convergence guardian state and co-op partner state require explicit validated adapters; no lossy fallback is treated as a successful resume. |
+| Level introductions | Briefing rendering and navigation tests are present; the briefing-render test passed in the reported suite. | Full campaign-flow acceptance across all 21 levels; desktop/browser presentation review. |
+| World tint and hard-mode enemy look | Sprite-filter tables, hard-mode composition and alpha-preservation regression tests are present and passed in the reported suite. | Desktop/browser visual comparison against the JavaScript reference. |
+| Compact icon HUD | World glyphs, level counters, difficulty and campaign/bonus/trial HUD variants are covered; no related failure was reported. | In-game layout and visual comparison with the JavaScript HUD, including narrow/browser layouts. |
+| F-05 The Surface | Dedicated surface tests ran, but `test_ballistic_return_cannot_pass_through_solid_ice` failed in the recorded suite. | Re-run focused and full pytest suites after PR #131; then verify desktop and Pygbag/browser gameplay and complete the source-side parity review. This remains a Pygame-side extension: the JavaScript reference defines breath zones, not surface traversal. |
+| Valve-gated water volumes | Level 16 water-wave/co-op/resume coverage and Level 18 puzzle-runtime integration tests are present; no related failure was reported. | Confirm explicit coverage for all three Level 14 basins and the Level 16/18 basins; complete desktop/browser visual and gameplay acceptance. |
+| Level 18 Pressure Throne puzzle | The authored-layout test and Level 18 puzzle-runtime integration tests ran without a reported failure. | Full desktop/browser playthrough, pressure and boss timing checks, co-op acceptance and source-parity review. |
+| Level 7 regression fixes | Builder-selection and sonar-buffer regression tests are included; no related failure was reported. | Retain the regression tests and confirm them again in the next full-suite run. |
+| Entity-group currents | Level 11 spore-school, companion, anchor and current regression coverage is present; no related failure was reported. | Desktop/browser gameplay acceptance and review of member interactions in the authored level. |
+| JavaScript live-save import | Profile/progression migration, browser-storage adapters, portable JSON transfer and Pygame campaign/guardian resume have test coverage. | Partial feature only: arbitrary active JavaScript `gameplayState` is not fully imported. Puzzle, campaign-encounter, Echo/Convergence guardian and co-op partner state still need explicit validated adapters and end-to-end migration tests. |
 
-These items are implemented in code; “verification pending” does not mean the feature is missing. Regression tests have been added for several of these slices, but have not been confirmed as passing in this environment.
-
+Automated coverage is not the same as complete acceptance. In particular, a
+passing unit or integration test does not establish a full level playthrough,
+visual parity, desktop input/audio behaviour or Pygbag/browser compatibility.
 
 ## F-06 ecosystem behaviour backlog
 
@@ -67,12 +79,12 @@ Only genuinely incomplete or unported source features belong in this section.
 
 ### Verification still required
 
-- Run the full pytest suite from `ports/pygame/` and record the result.
+- Re-run the focused Surface tests and the full pytest suite after the fix in [PR #131](https://github.com/testuserforme123777-byte/orcagame/pull/131); update the report with the new commit and result.
 - Launch the desktop build and verify representative campaign, guardian, co-op and bonus encounters.
 - Package and run Pygbag in a browser; record runtime and visual acceptance.
-- Complete the source-vs-Python behavior review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
+- Complete the source-vs-Python behaviour review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
-The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. Tests exist under `tests/`, but the committed full suite, desktop playthroughs and Pygbag/browser runtime have not yet been recorded as passing. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
+The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. The latest recorded suite ran 757 tests and reported 756 passes plus one Surface failure; desktop playthroughs and Pygbag/browser acceptance are still not recorded as complete. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
 ## Requirements and setup
 
