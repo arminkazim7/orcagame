@@ -565,3 +565,48 @@ def test_atlas_keyboard_navigation_selects_unlocked_levels_before_dive():
     assert ui.mode == "briefing"
     assert ui.pending_intro_level == 4
     pygame.quit()
+
+
+def test_expedition_journal_draws_visible_vector_icons_for_creatures_guardians_and_rewards():
+    import os
+
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    pygame.init()
+    screen = pygame.Surface((960, 540))
+    screen.fill((5, 37, 67))
+    ui = Presentation()
+    ui.mode = "journal"
+    ui.journal_species.update({"reef-crab", "coral-warden"})
+    font = pygame.font.Font(None, 26)
+    small = pygame.font.Font(None, 20)
+    title = pygame.font.Font(None, 38)
+
+    # First catalogue row is a creature; the fifth row is the guardian.
+    ui.journal_scroll = 0
+    ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
+    creature_region = pygame.Rect(96, 245, 30, 30)
+    creature_pixels = sum(
+        1 for x in range(creature_region.left, creature_region.right)
+        for y in range(creature_region.top, creature_region.bottom)
+        if screen.get_at((x, y))[:3] != (15, 54, 72)
+    )
+    assert creature_pixels > 8, "creature icon should be drawn independently of font glyph support"
+
+    screen.fill((5, 37, 67))
+    ui.journal_scroll = 4
+    ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
+    guardian_region = pygame.Rect(96, 245, 30, 30)
+    guardian_pixels = sum(
+        1 for x in range(guardian_region.left, guardian_region.right)
+        for y in range(guardian_region.top, guardian_region.bottom)
+        if screen.get_at((x, y))[:3] != (15, 54, 72)
+    )
+    assert guardian_pixels > 8, "guardian icon should be drawn independently of font glyph support"
+    reward_region = pygame.Rect(960 // 2 - 166, 185, 28, 28)
+    reward_pixels = sum(
+        1 for x in range(reward_region.left, reward_region.right)
+        for y in range(reward_region.top, reward_region.bottom)
+        if screen.get_at((x, y))[:3] != (5, 37, 67)
+    )
+    assert reward_pixels > 8, "realm reward marking should use visible vector artwork"
+    pygame.quit()
