@@ -1090,6 +1090,10 @@ class Game:
         self.player.vy = 0.0
         self.player.grounded = support is not None
         self.player.invulnerability_seconds = invulnerability
+        if self.breath_system is not None:
+            self.breath_system.reset(0)
+        if self.surface_system is not None:
+            self.surface_system.reset(0)
         self.freeze_seconds = freeze
 
     def _recover_at_checkpoint(self) -> None:
@@ -1108,6 +1112,10 @@ class Game:
             self.partner.size_scale = 1.0
             self.partner.jump_scale = 1.0
             self.partner.double_shot = False
+            if self.breath_system is not None:
+                self.breath_system.reset(1)
+            if self.surface_system is not None:
+                self.surface_system.reset(1)
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
@@ -1121,6 +1129,8 @@ class Game:
 
         if self.surface_system is not None:
             self.surface_system.reset(1 if is_partner else 0)
+        if self.breath_system is not None:
+            self.breath_system.reset(1 if is_partner else 0)
         self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
         if is_partner:
