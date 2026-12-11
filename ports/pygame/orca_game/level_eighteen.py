@@ -63,6 +63,12 @@ class LevelEighteenPuzzle:
     water_transition_speed = 110.0
     water_buoyancy = 165.0
     water_drag = 1.9
+    resume_state_fields = (
+        "pressure_warning_seconds", "pressure_pulse_seconds",
+        "pressure_cooldown_seconds", "pressure_bursts",
+        "boss_window_seconds", "boss_station_cooldown_seconds",
+        "boss_station_ready", "boss_started", "boss_station_opened",
+    )
     required = (
         ("intake-valve", True), ("intake-deflector", 2),
         ("hidden-echo-receiver", True), ("pressure-coil", True),
