@@ -15,6 +15,11 @@ Requirements implemented:
 - **Save.** `serializeState()` / `validateSnapshot()` / `restore()`: level identity and bonus/final flags, elapsed, camera, collectibles, puzzle, encounter, breath, pressure, shades. Validation rejects snapshots that disagree with the active level (wrong puzzle, pressure/breath zone, shade traces, collectibles or boss), a completed level with an incomplete puzzle, and a boss before puzzle completion — **before** mutating anything.
 Tests: `tests/worlds/*.test.mjs`, `tests/integration/*.test.mjs`.
 
+## EcosystemFields.js — pure environmental influence evaluation
+- `createFieldSpec(data)` strictly validates/freeze-copies one authored circle field (`attract`, `repel`, `lure`, `flee_light`); `evaluateFields(fields, targets, options)` returns deterministic, capped acceleration vectors keyed by target ID.
+- The evaluator does not move actors, resolve collision, mutate puzzle state or persist transient forces. Integrate it through existing creature/object movement only after response tags and parity tests are in place.
+- Matching Python implementation: `ports/pygame/orca_game/ecosystem_fields.py`; tests: `tests/worlds/EcosystemFields.test.mjs` and `ports/pygame/tests/test_ecosystem_fields.py`.
+
 ## levels.js and level-data.js — campaign layouts
 - `AUTHORED_LEVELS` (21 deep-frozen, individually authored 4 800 px layouts: bottom terrain `floor(...)` rectangles, hazards, decorations, enemy spawn points, pickups) and `WORLD_THEMES` (seven themes). Keep the `p`/`floor` helpers defined: a missing helper makes the whole module (and the game) fail to import.
 - `createLevel(n)` (RangeError outside 1..21) clones a layout and builds: bottom-terrain platforms only (campaign levels are swim-through), enemy spawn points snapped to solid floor with ≥ 250 px clearance from puzzle devices, collectibles (power-ups, checkpoints, lives) snapped to floor and away from hazards, one Double Shot per world (levels 2, 5, 8, 11, 14, 17, 20), a badge at mid-level, start/exit, boss arena for levels 3, 6, 9, … 21, the level's puzzle, **breath zone** (levels 13–15: under-ice air with five breathing holes) and **pressure zone** (levels 16–18: authored domes, optionally powered by puzzle devices through `when`), bioluminescence (levels 7–9).
