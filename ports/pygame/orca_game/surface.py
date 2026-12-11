@@ -63,6 +63,15 @@ class SurfaceOpening:
             raise ValueError("Invalid surface opening.")
 
 
+@dataclass(frozen=True, slots=True)
+class SurfaceCrossing:
+    """Result of attempting to cross an authored surface."""
+
+    crossed: bool
+    opening_id: str | None
+    reason: str
+
+
 @dataclass(slots=True)
 class SurfaceState:
     airborne: bool = False
@@ -219,17 +228,9 @@ class SurfaceSystem:
 
     def try_cross(self, player: Any, *, previous_top: float | None = None) -> Any:
         """Compatibility crossing API used by the original isolated surface slice."""
-        from dataclasses import dataclass
-
-        @dataclass(frozen=True, slots=True)
-        class Crossing:
-            crossed: bool
-            opening_id: str | None
-            reason: str
-
         before = player.y if previous_top is None else float(previous_top)
         if before < self.surface_y or player.y >= self.surface_y:
-            return Crossing(False, None, "no-crossing")
+            return SurfaceCrossing(False, None, "no-crossing")
         opening = next((item for item in self.openings
                         if item.x <= player.center_x <= item.x + item.width), None)
         if opening is None:
@@ -245,14 +246,6 @@ class SurfaceSystem:
 
     def resolve_return(self, player: Any, *, previous_top: float) -> Any:
         """Resolve a return from above; solid ice blocks every non-opening."""
-        from dataclasses import dataclass
-
-        @dataclass(frozen=True, slots=True)
-        class Crossing:
-            crossed: bool
-            opening_id: str | None
-            reason: str
-
         if previous_top >= self.surface_y or player.y < self.surface_y:
             return Crossing(False, None, "no-return")
         opening = next((item for item in self.openings
