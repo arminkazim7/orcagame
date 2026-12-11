@@ -129,7 +129,7 @@ class Game:
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
         surface_profile = self.world.surface_profile
-        self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None else None
+        self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
         self.breath_system = (
             BreathSystem(
                 zone=(0.0, surface_profile.waterline_y, float(self.world.width),
