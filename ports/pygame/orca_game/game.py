@@ -443,10 +443,13 @@ class Game:
             if player_airborne:
                 self.surface_system.update_airborne(self.player, dt, 0)
             else:
+                previous_top = self.player.y
                 previous_bottom = self.player.y + self.player.height
                 self.physics.update(self.player, dt, self.input, self.active_platforms)
                 if self.surface_system:
-                    self.surface_system.update_after_swim(self.player, self.input, dt, 0, previous_bottom)
+                    self.surface_system.update_after_swim(
+                        self.player, self.input, dt, 0, previous_bottom, previous_top=previous_top
+                    )
             if not was_surfing and self.player.is_surfing_current:
                 self._emit_audio_event("currentSurf")
             if self.partner is not None:
@@ -456,10 +459,14 @@ class Game:
                 if partner_airborne:
                     self.surface_system.update_airborne(self.partner, dt, 1)
                 else:
+                    previous_partner_top = self.partner.y
                     previous_partner_bottom = self.partner.y + self.partner.height
                     self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
                     if self.surface_system:
-                        self.surface_system.update_after_swim(self.partner, self.partner_input, dt, 1, previous_partner_bottom)
+                        self.surface_system.update_after_swim(
+                            self.partner, self.partner_input, dt, 1, previous_partner_bottom,
+                            previous_top=previous_partner_top,
+                        )
                 if not partner_was_surfing and self.partner.is_surfing_current:
                     self._emit_audio_event("currentSurf")
         else:
@@ -468,14 +475,9 @@ class Game:
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
         if self.partner is not None:
-            partner_surface_state = self.surface_system.state_for(1) if self.surface_system else None
-            self.partner.y = max(0.0 if partner_surface_state and (partner_surface_state.airborne or partner_surface_state.spyhop_active or partner_surface_state.spyhop_seconds > 0) else 48.0, self.partner.y)
-            if self.partner.vy < 0 and self.partner.y <= 48 and not (
-                partner_surface_state and (
-                    partner_surface_state.airborne or partner_surface_state.spyhop_active
-                    or partner_surface_state.spyhop_seconds > 0
-                )
-            ):
+            partner_ceiling = 0.0 if self.surface_system is not None else 48.0
+            self.partner.y = max(partner_ceiling, self.partner.y)
+            if self.partner.vy < 0 and self.partner.y <= partner_ceiling:
                 self.partner.vy = 0.0
             self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
         if hasattr(self.puzzle, "update_environment"):
@@ -489,14 +491,9 @@ class Game:
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
-        player_surface_state = self.surface_system.state_for(0) if self.surface_system else None
-        self.player.y = max(0.0 if player_surface_state and (player_surface_state.airborne or player_surface_state.spyhop_active or player_surface_state.spyhop_seconds > 0) else 48.0, self.player.y)
-        if self.player.vy < 0 and self.player.y <= 48 and not (
-            player_surface_state and (
-                player_surface_state.airborne or player_surface_state.spyhop_active
-                or player_surface_state.spyhop_seconds > 0
-            )
-        ):
+        player_ceiling = 0.0 if self.surface_system is not None else 48.0
+        self.player.y = max(player_ceiling, self.player.y)
+        if self.player.vy < 0 and self.player.y <= player_ceiling:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
 

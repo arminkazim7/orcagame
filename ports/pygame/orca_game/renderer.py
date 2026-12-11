@@ -177,6 +177,9 @@ class Renderer:
                 x, y = game.camera.world_to_screen(actor.center_x, actor.y - 17)
                 label = self.small_font.render("SPYHOP", True, (230, 250, 255))
                 screen.blit(label, (round(x - label.get_width() / 2), round(y)))
+        if system.is_above_surface(game.player):
+            cue = self.small_font.render("SPYHOP · DIVE THROUGH THE SAME OPENING", True, (242, 253, 255))
+            screen.blit(cue, (max(12, min(self.width - cue.get_width() - 12, self.width // 2 - cue.get_width() // 2)), max(12, cover_top - 30)))
 
     def _draw_pressure_domes(self, screen: pygame.Surface, game: Game) -> None:
         if game.world.number != 18:
