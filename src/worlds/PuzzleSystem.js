@@ -2219,6 +2219,10 @@ export class PuzzleSystem {
           routeIndex = nextDeviceIndex < 0 ? school.route.length - 1 : nextDeviceIndex;
         }
         target = school.route[Math.min(routeIndex, school.route.length - 1)];
+        if (school.holdForDeviceId && this.states.get(school.holdForDeviceId) !== true) {
+          const holdDevice = this.deviceById.get(school.holdForDeviceId);
+          if (holdDevice) target = this.#position(holdDevice);
+        }
         school.following = false;
       } else {
         school.following = false;
