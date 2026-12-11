@@ -37,8 +37,8 @@ def test_badge_collection_draws_earned_and_locked_states():
 
     ui.draw(screen)
 
-    assert screen.get_at((50, 135))[:3] == (18, 68, 78)
-    assert screen.get_at((370, 135))[:3] == (19, 34, 48)
+    assert screen.get_at((300, 154))[:3] == (18, 68, 78)
+    assert screen.get_at((595, 154))[:3] == (19, 34, 48)
     pygame.quit()
 
 
