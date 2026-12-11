@@ -1121,15 +1121,19 @@ class Presentation:
         def centred(value, y, chosen=font, colour=primary):
             image = chosen.render(value, True, colour)
             screen.blit(image, (width // 2 - image.get_width() // 2, y))
-        centred("EXPEDITION JOURNAL", 24, title_font, accent)
-        centred(f"FIELD NOTES  ·  {total_found}/{total_entries} DISCOVERIES RECORDED", 84, small, muted)
+        # The Journal is a browsing screen, so keep its heading hierarchy
+        # compact and leave most of the vertical space for the field notes.
+        journal_title_font = pygame.font.Font(None, max(1, round(title_font.get_height() * 0.72)))
+        realm_font = pygame.font.Font(None, max(1, round(font.get_height() * 0.82)))
+        centred("EXPEDITION JOURNAL", 28, journal_title_font, accent)
+        centred(f"FIELD NOTES  ·  {total_found}/{total_entries} DISCOVERIES RECORDED", 78, small, muted)
         realm, found, total, reward, mark, complete = progress[self.journal_realm_index]
-        centred(f"{realm.upper()}  ·  {found}/{total} DISCOVERED", 126, font, accent)
-        bar = pygame.Rect(round(width * .18), 168, round(width * .64), 13)
-        pygame.draw.rect(screen, (37, 65, 82), bar, border_radius=6)
+        centred(f"{realm.upper()}  ·  {found}/{total} DISCOVERED", 112, realm_font, accent)
+        bar = pygame.Rect(round(width * .30), 148, round(width * .40), 8)
+        pygame.draw.rect(screen, (37, 65, 82), bar, border_radius=4)
         if found:
             fill = pygame.Rect(bar.x, bar.y, round(bar.width * found / total), bar.height)
-            pygame.draw.rect(screen, (91, 211, 183), fill, border_radius=6)
+            pygame.draw.rect(screen, (91, 211, 183), fill, border_radius=4)
         # Draw catalogue marks as vector artwork rather than Unicode glyphs.
         # pygame's default bitmap font does not contain several of the symbols
         # used by the source UI, which made these icons disappear on desktop
@@ -1155,11 +1159,11 @@ class Presentation:
                 pygame.draw.circle(screen, colour, (cx + 3, cy - 2), 1)
 
         reward_colour = accent if complete else muted
-        journal_icon(width // 2 - 166, 185, "reward", reward_colour, 28)
-        centred(f"{reward}  ·  POD MARKING {'UNLOCKED' if complete else 'LOCKED'}", 192, small, reward_colour)
+        journal_icon(width // 2 - 166, 166, "reward", reward_colour, 24)
+        centred(f"{reward}  ·  POD MARKING {'UNLOCKED' if complete else 'LOCKED'}", 171, small, reward_colour)
         entries = [entry for entry in SPECIES_CATALOG if entry[2] == realm]
         visible = entries[self.journal_scroll:self.journal_scroll + 4]
-        top = 230
+        top = 205
         for index, entry in enumerate(visible):
             entry_id, name, _realm, kind, _key, fact, source = entry
             logged = entry_id in self.journal_species
