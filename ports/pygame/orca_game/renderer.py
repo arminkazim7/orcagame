@@ -778,6 +778,9 @@ class Renderer:
             "nursery-bud": ((105, 207, 164), (218, 255, 226)),
             "reef-anemone": ((174, 133, 225), (239, 218, 255)),
             "gate-bud": ((247, 132, 125), (255, 218, 177)),
+            "blue-anemone": ((92, 170, 224), (207, 245, 255)),
+            "crosscurrent-anemone": ((80, 190, 174), (207, 255, 226)),
+            "hollow-anemone": ((157, 125, 211), (239, 218, 255)),
         }
         main, highlight = palettes[device_id]
         if not active:
@@ -807,7 +810,7 @@ class Renderer:
             pygame.draw.ellipse(screen, (255, 246, 216), (x - 7, y + 4, 14, 7))
             return
 
-        if device_id == "reef-anemone":
+        if device_id in {"reef-anemone", "blue-anemone", "crosscurrent-anemone", "hollow-anemone"}:
             pygame.draw.ellipse(screen, (51, 80, 107), (x - 17, y + 5, 34, 15))
             for tentacle in range(9):
                 angle = math.pi + tentacle * math.pi / 8
@@ -953,7 +956,7 @@ class Renderer:
             x, y = camera.world_to_screen(world_x, world_y)
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            if device.id in {"outer-bud", "bubble-vent", "seedshot-bud", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud"}:
+            if device.id in {"outer-bud", "bubble-vent", "seedshot-bud", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud", "blue-anemone", "crosscurrent-anemone", "hollow-anemone"}:
                 self._draw_coral_device(
                     screen, (round(x), round(y)), device.id, bool(active), game.elapsed_seconds
                 )
