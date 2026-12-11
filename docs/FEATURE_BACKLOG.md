@@ -216,13 +216,13 @@ The detailed implementation notes below document the five entries in the impleme
 
 ### F-06 Ecosystem puzzles
 
-**Status (2026-12-07).** In progress — [first slice PR #98](https://github.com/arminkazim7/orcagame/pull/98) adds an optional Anemone Gardens route where a nearby whistle attracts the glowfish school onto a creature-only latching pressure plate, opening a hidden grotto gate. The slice reuses existing school, whistle, plate and gate primitives; regression coverage is added but has not been run. Broader attractor/repeller and predator/prey behaviours remain future work.
+**Status (2026-12-11).** In progress — [first gameplay slice PR #98](https://github.com/arminkazim7/orcagame/pull/98) adds an optional Anemone Gardens route where a nearby whistle attracts the glowfish school onto a creature-only latching pressure plate, opening a hidden grotto gate. [Shared field semantics](../project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md), [predator/prey rules](../project/architecture/handoffs/F06_PREDATOR_PREY_SPEC.md) and [Python integration boundaries](../project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) are specified. The pure Python evaluator is in PR #209; this slice adds its JavaScript counterpart with matching field types, falloffs, target/source gating, occlusion, deterministic vector summation and caps. Creature movement integration, authored campaign field instances, playable flee-light behavior, predator/prey simulation and end-to-end cross-runtime parity remain outstanding.
 
 **Summary.** Creatures follow simple rules (follow a song, flee light, eat smaller fish), and puzzles emerge from those behaviours.
 
 **Builds on.** Schools and creature cooperation in `PuzzleSystem`, enemy AI, F-01 (songs as attractors), light sources.
 
-**Design sketch.** A small data-authored behaviour set per creature kind (attractors, repellers, bounds, speed); deterministic updates; authored exclusion zones; safe recovery so creatures are never permanently stuck or scattered. Needs a design pass with the creature-cooperation owner.
+**Design sketch.** A data-authored field set per creature kind (`attract`, `repel`, `lure`, `flee_light`) with explicit response tags, bounded world-space radii/falloff, source gating, optional solid-geometry occlusion and deterministic vector composition. Fields contribute acceleration only; species steering, speed limits and collision remain authoritative. Add explicit predator-to-prey relationships separately from environmental steering. Authored exclusion zones and recovery prevent creatures from becoming permanently stuck or scattered. See the shared field and predator/prey contracts linked above.
 
 **Tests.** Attractor and repeller response; bounds; recovery; deterministic snapshots; no hard requirement in co-op.
 
