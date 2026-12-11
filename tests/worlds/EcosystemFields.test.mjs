@@ -74,3 +74,9 @@ test('invalid field records, targets, source states and occluders fail closed', 
     sourceStates: { lamp: true }, occluders: [[0, 0, -1, 2]]
   }), /occluders/);
 });
+
+
+test('field immunity is exclusive and malformed target tags are rejected', () => {
+  assert.throws(() => evaluateFields([field()], [target({ tags: ['field_immune', 'attractible'] })]), /targets/);
+  assert.throws(() => evaluateFields([field()], [target({ tags: ['not-a-response'] })]), /targets/);
+});
