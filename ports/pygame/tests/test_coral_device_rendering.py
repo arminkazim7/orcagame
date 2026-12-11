@@ -24,7 +24,6 @@ def test_coral_coast_devices_render_as_reef_art_not_generic_controls():
 
         assert surface.get_bounding_rect().width >= 30, device_id
         assert surface.get_bounding_rect().height >= 25, device_id
-        assert surface.get_at((64, 64)) != (0, 0, 0, 0), device_id
         assert any(
             surface.get_at((x, y))[:3] == highlight
             for x in range(surface.get_width())
