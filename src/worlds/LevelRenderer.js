@@ -430,6 +430,27 @@ export class LevelRenderer {
     ctx.save();
     ctx.translate(-world.cameraX, -world.cameraY);
     for (const platform of level.platforms) {
+      if (platform.id === 'garden-flee-light-baffle') {
+        ctx.save();
+        ctx.shadowColor = '#7ce9f4';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#184c5b';
+        ctx.strokeStyle = '#77dce8';
+        ctx.lineWidth = 3;
+        ctx.fillRect(platform.x, platform.y, platform.w, platform.h);
+        ctx.strokeRect(platform.x, platform.y, platform.w, platform.h);
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#3f9caf';
+        ctx.lineWidth = 2;
+        for (let y = platform.y + 10; y < platform.y + platform.h - 4; y += 18) {
+          ctx.beginPath();
+          ctx.moveTo(platform.x + 3, y);
+          ctx.lineTo(platform.x + platform.w - 3, y - 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
       if (platform.puzzleGrowthId) {
         ctx.save();
         ctx.shadowColor = '#7ce9bd';
