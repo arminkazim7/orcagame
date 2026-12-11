@@ -93,7 +93,8 @@ export const PUZZLE_LEVELS = Object.freeze({
       followDistance: 50, followHeight: 0, followSpeed: 230,
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
       routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern'],
-      responseTags: ['attractible', 'flee_light']
+      responseTags: ['attractible', 'flee_light'],
+      holdForDeviceId: 'garden-ecosystem-plate'
     }],
     ecosystemFields: [{
       id: 'garden-cache-school-attractor', type: 'attract', shape: 'circle',
