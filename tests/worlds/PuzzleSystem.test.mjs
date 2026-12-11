@@ -68,7 +68,9 @@ test('Level 2 flee-light changes school steering and solid geometry casts a true
   };
   const lampOff = step(false);
   const lampOn = step(true);
-  const shadowed = step(true, [{ x: 3300, y: 380, w: 20, h: 80 }]);
+  const authoredBaffle = createLevel(2).platforms.find(platform => platform.id === 'garden-flee-light-baffle');
+  assert.ok(authoredBaffle && !authoredBaffle.oneWay, 'the authored baffle is solid world geometry');
+  const shadowed = step(true, [{ x: authoredBaffle.x, y: authoredBaffle.y, w: authoredBaffle.w, h: authoredBaffle.h }]);
   assert.ok(lampOn > lampOff, 'an exposed school receives flee-light acceleration away from the lamp');
   assert.ok(Math.abs(shadowed - lampOff) < 1e-8,
     'a solid wall blocks the light field without blocking the school movement path');
