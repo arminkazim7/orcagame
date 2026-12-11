@@ -103,10 +103,10 @@ test('flee-light puzzle fixture covers switch gating, solid-wall occlusion, reco
   // recomputed from current lamp and geometry state rather than persisted.
   const recovered = evaluate(150, 100, true);
   assert.deepEqual(recovered, [80, 0]);
-  const plate = { x: 430, y: 100, radius: 28, accepts: ['light_shy'] };
+  const plate = { x: 430, y: 100, radius: 28, accepts: ['flee_light'] };
   const creatureCanLatch = (x, y, tags) => plate.accepts.some(tag => tags.includes(tag)) &&
     Math.hypot(x - plate.x, y - plate.y) <= plate.radius;
-  assert.equal(creatureCanLatch(430, 100, ['light_shy']), true,
+  assert.equal(creatureCanLatch(430, 100, ['flee_light']), true,
     'the intended creature can satisfy the creature-only plate alone');
   assert.equal(creatureCanLatch(430, 100, ['player']), false,
     'the player cannot substitute for the creature');
