@@ -62,7 +62,7 @@ Only genuinely incomplete or unported source features belong in this section.
 
 | Area | Remaining work |
 |---|---|
-| F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. This slice adds a reusable, data-driven momentum-gated surface-crossing model and bounded upward camera look-ahead with focused unit tests. It is not yet wired into the Level 13 gameplay loop or renderer; authored surface geometry, live breach/return behavior, spyhop presentation and end-to-end air-hole integration remain outstanding. |
+| F-05 The Surface | Partial: Level 13 now integrates five authored air-hole openings with per-diver under-ice breath, momentum-gated upward breaches, safe return through the same openings, solid-ice blocking, bounded spyhop camera look-ahead and an ice-roof/spyhop presentation cue. Focused surface-system tests cover breach, return and opening validation. Full source-parity tuning, automated test execution and desktop/browser gameplay acceptance remain outstanding. |
 | Level 18 Pressure Throne puzzle | The JavaScript reference defines `PUZZLE_LEVELS[18]`. The Pygame port has the pressure-coil/light-coil controls, engine-intake water volume, lift/crossflow fields and one-hop pressure relay, but still lacks the full authored intake-valve/deflector and hidden-receiver/prism sequence, engine light network, three conditional currents, boss station and weakness window. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
 
