@@ -1,15 +1,16 @@
 # F-05 The Surface — implementation handoff
 
-- Agent number and module: Shared Pygame environmental mechanics; first isolated implementation slice.
-- Source files created/modified: `ports/pygame/orca_game/surface.py`, `ports/pygame/tests/test_surface.py`, `ports/pygame/README.md`.
-- Public API: `SurfaceOpening(id, x, width)`; `SurfaceSystem(surface_y, openings, minimum_breach_speed=175, breach_damping=0.72)`; `opening_for(player)`, `try_cross(player, previous_top=None)`, and `camera_look_ahead(player, maximum=105)`.
-- Dependencies and expected interfaces: Existing `Player` model; does not replace `SwimPhysics`, `BreathSystem`, or `Camera`.
-- State fields read: Player world position, dimensions, and vertical velocity.
-- State fields this module may mutate: Player y-position and vertical velocity only when a crossing attempt is blocked or successfully damped.
-- Setup and usage instructions: Level authors must supply the actual surface Y coordinate and stable, authored opening IDs/widths. Call `try_cross` after the movement step with the pre-step player top; use `camera_look_ahead` as a bounded camera offset.
-- Test command: `python -m pytest tests/test_surface.py` from `ports/pygame/`.
-- Tests actually executed: Not run in this environment.
+- Agent number and module: Shared Pygame environmental mechanics; integrated Arctic surface traversal slice.
+- Source files created/modified: `ports/pygame/orca_game/surface.py`, `environment.py`, `world.py`, `game.py`, `camera.py`, `renderer.py`, `resume_data.py`, `tests/test_surface.py`, `README.md`, and `MIGRATION_STATUS.md`.
+- Public API: `SurfaceProfile`, `SurfaceSystem`, `arctic_surface_profile()`, per-diver `state_for()`, `update_after_swim()`, `update_airborne()`, `camera_lookahead()`, `resume_state()`, `validate_resume_state()`, and `restore_resume_state()`.
+- Dependencies and expected interfaces: Existing `Player`, `InputState`, `SwimPhysics`, `BreathSystem`, `Camera`, and `CampaignLevel` data models. The surface system is opt-in via `CampaignLevel.surface_profile`.
+- Authored integration: Campaign Levels 13–15 use the five existing under-ice breath-pocket coordinates as openings in a waterline at Y=70. Non-Arctic campaign levels and Tide Trials do not instantiate surface traversal.
+- Behavior: Ice cover blocks upward crossings outside openings. An upward crossing through an opening requires the authored minimum vertical momentum; a successful breach follows a bounded ballistic arc with water/air drag and returns to the water. Low-speed upward contact at an opening supports a held-input spyhop. Camera look-ahead is updated during play and restored with the run.
+- Per-diver state: Breath, grace and damage timers are independent for P1/P2. Surface airborne/spyhop state is also independent. Checkpoint and void-fall recovery reset the affected diver's air and surface state.
+- Persistence: Resume snapshots include validated per-diver breath timers and surface airborne/spyhop timers/flags, in addition to the player's motion state. Validation rejects malformed, non-finite, out-of-range and unowned co-op state. JavaScript live-save import remains unchanged and does not claim support for this Pygame-only extension.
+- Test command: `python -m pytest tests/test_surface.py tests/test_environment.py` from `ports/pygame/`.
+- Tests actually executed: Not run in this environment; GitHub Actions has no run for the current feature head.
 - Passed / failed / not run: Not run; no test result is claimed.
-- Requirement status (implemented and tested / implemented untested / partial / not implemented): Partial. The isolated crossing/momentum/camera model and focused tests are added but are not integrated into gameplay.
-- Known issues and limitations: No authored surface geometry is configured; no live breach/return state, spyhop animation/camera integration, surface rendering, or air-hole-to-surface route has been connected. The thresholds are defaults for the reusable primitive, not a claim of source-tuned parity.
-- Integration notes and initialization order: Configure the system from authored level data; invoke after `SwimPhysics.update` before world-bound clamping; feed its camera offset into `Camera.follow`. Keep per-diver state independent when adding co-op surface transitions.
+- Requirement status: Integrated implementation with regression coverage added; runtime acceptance remains pending.
+- Source parity limitation: The JavaScript reference currently defines Arctic breath zones but not waterline crossing, breach, ballistic re-entry or spyhop. This work is a Pygame-side extension until corresponding source behavior is defined and matched.
+- Remaining acceptance: Run focused and full pytest suites, inspect the desktop build, package and run Pygbag in a browser, and perform a source-side parity review when the JavaScript behavior exists.

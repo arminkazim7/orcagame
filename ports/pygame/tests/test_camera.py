@@ -27,14 +27,3 @@ def test_world_to_screen_subtracts_camera_offset():
     camera = Camera(x=120, y=45)
 
     assert camera.world_to_screen(300, 100) == (180, 55)
-
-
-def test_surface_spyhop_camera_can_look_above_world_without_unbounded_drift():
-    camera = Camera(viewport_width=960, viewport_height=540, world_width=4_800, world_height=840)
-    player = Player(x=420, y=0)
-
-    camera.follow(player, look_ahead_y=-80, allow_above_world=True)
-    assert camera.y == -80
-
-    camera.follow(player)
-    assert camera.y == 0

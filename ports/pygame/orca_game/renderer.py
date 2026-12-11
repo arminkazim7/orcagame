@@ -72,6 +72,7 @@ class Renderer:
             self._draw_bubbles(screen, game.elapsed_seconds, game.camera.x)
         self._draw_decorations(screen, game)
         self._draw_water_volumes(screen, game)
+        self._draw_surface(screen, game)
         self._draw_platforms(screen, game)
         self._draw_hazards(screen, game)
         self._draw_currents(screen, game)
@@ -144,6 +145,38 @@ class Renderer:
                     [(round(px), round(py)) for px, py in points], 3,
                 )
             pygame.draw.rect(screen, (73, 185, 196), rect, width=1, border_radius=8)
+
+    def _draw_surface(self, screen: pygame.Surface, game: Game) -> None:
+        """Render the authored Arctic waterline, continuous ice cover and air holes."""
+        system = getattr(game, "surface_system", None)
+        if system is None:
+            return
+        profile = system.profile
+        water_y = round(game.camera.world_to_screen(0, profile.waterline_y)[1])
+        cover_top = round(game.camera.world_to_screen(0, profile.waterline_y - 10)[1])
+        cover_colour = (174, 218, 237)
+        cursor = 0.0
+        for _hole_id, hole_x, _hole_y, hole_width, _hole_height in profile.holes:
+            if hole_x > cursor:
+                left = round(cursor - game.camera.x)
+                right = round(hole_x - game.camera.x)
+                pygame.draw.rect(screen, cover_colour, (left, cover_top, max(0, right - left), 10))
+            hole_left = round(hole_x - game.camera.x)
+            pygame.draw.rect(screen, (73, 151, 185), (hole_left, cover_top, round(hole_width), 10), 2)
+            pygame.draw.line(screen, (225, 247, 255), (hole_left + 5, water_y), (hole_left + round(hole_width) - 5, water_y), 2)
+            cursor = hole_x + hole_width
+        if cursor < game.world.width:
+            left = round(cursor - game.camera.x)
+            right = round(game.world.width - game.camera.x)
+            pygame.draw.rect(screen, cover_colour, (left, cover_top, max(0, right - left), 10))
+        pygame.draw.line(screen, (120, 222, 239), (0, water_y), (self.width, water_y), 2)
+        for index, actor in enumerate((game.player, game.partner)):
+            if actor is None:
+                continue
+            if system.state_for(index).spyhop_active:
+                x, y = game.camera.world_to_screen(actor.center_x, actor.y - 17)
+                label = self.small_font.render("SPYHOP", True, (230, 250, 255))
+                screen.blit(label, (round(x - label.get_width() / 2), round(y)))
 
     def _draw_pressure_domes(self, screen: pygame.Surface, game: Game) -> None:
         if game.world.number != 18:
@@ -1416,24 +1449,6 @@ class Renderer:
             return
         from .level_thirteen import BREATH_HOLES
 
-        # The continuous ice roof is interrupted only at the five authored
-        # breathing shafts. The gaps align with both breath refill and breach physics.
-        roof_y = round(game.camera.world_to_screen(0, 70.0)[1])
-        roof_colour = (161, 218, 241)
-        cursor = 0.0
-        for x, _y, width, _height in BREATH_HOLES:
-            if x > cursor:
-                left = round(game.camera.world_to_screen(cursor, 0)[0])
-                right = round(game.camera.world_to_screen(x, 0)[0])
-                pygame.draw.line(screen, roof_colour, (left, roof_y), (right, roof_y), 7)
-                pygame.draw.line(screen, (225, 247, 255), (left, roof_y - 4), (right, roof_y - 4), 2)
-            cursor = x + width
-        if cursor < game.world.width:
-            left = round(game.camera.world_to_screen(cursor, 0)[0])
-            right = round(game.camera.world_to_screen(game.world.width, 0)[0])
-            pygame.draw.line(screen, roof_colour, (left, roof_y), (right, roof_y), 7)
-            pygame.draw.line(screen, (225, 247, 255), (left, roof_y - 4), (right, roof_y - 4), 2)
-
         for index, (x, y, width, height) in enumerate(BREATH_HOLES, start=1):
             sx, sy = game.camera.world_to_screen(x, y)
             rect = pygame.Rect(round(sx), round(sy), round(width), round(height))
@@ -1442,9 +1457,6 @@ class Renderer:
             pygame.draw.ellipse(screen, (227, 250, 255), rect.inflate(-18, -18), width=1)
             label = self.small_font.render(f"AIR {index}", True, (235, 252, 255))
             screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top + 8))
-        if game.surface_system is not None and game.surface_system.is_above_surface(game.player):
-            cue = self.small_font.render("SPYHOP · DIVE THROUGH THE SAME OPENING", True, (242, 253, 255))
-            screen.blit(cue, (max(12, min(self.width - cue.get_width() - 12, self.width // 2 - cue.get_width() // 2)), max(12, roof_y - 30)))
 
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:

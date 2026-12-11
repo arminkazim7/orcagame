@@ -21,8 +21,7 @@ from .level_nine import LevelNinePuzzle
 from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
-from .level_thirteen import LevelThirteenPuzzle, BREATH_HOLES
-from .surface import SurfaceOpening, SurfaceSystem
+from .level_thirteen import LevelThirteenPuzzle
 from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
@@ -35,6 +34,7 @@ from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
+from .surface import SurfaceSystem
 from .tide_trials import TideTrialPuzzle
 from .journal import nearest_species
 from .sonar_radar import sonar_caption
@@ -128,27 +128,21 @@ class Game:
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+        surface_profile = self.world.surface_profile
+        self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None and not self.is_tide_trial else None
         self.breath_system = (
             BreathSystem(
-                zone=(0.0, 70.0, float(self.world.width), float(self.world.height - 70)),
-                pockets=tuple(BreathPocket(f"breathing-hole-{index + 1}", *hole) for index, hole in enumerate(BREATH_HOLES)),
+                zone=(0.0, surface_profile.waterline_y, float(self.world.width),
+                      float(self.world.height - surface_profile.waterline_y)),
+                pockets=tuple(
+                    BreathPocket(hole_id, x, y, width, height)
+                    for hole_id, x, y, width, height in surface_profile.holes
+                ),
             )
-            if level_number == 13 else None
+            if surface_profile is not None else None
         )
         if self.is_tide_trial:
             self.breath_system = None
-        self.surface_system = (
-            SurfaceSystem(
-                surface_y=70.0,
-                openings=tuple(
-                    SurfaceOpening(f"air-hole-{index + 1}", hole[0], hole[2])
-                    for index, hole in enumerate(BREATH_HOLES)
-                ),
-                minimum_breach_speed=175.0,
-                breach_damping=0.72,
-            )
-            if level_number == 13 and not self.is_tide_trial else None
-        )
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
         self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
         # Keep the original P1 attribute for callers that only need the first trace.
@@ -172,13 +166,9 @@ class Game:
             world_width=self.world.width,
             world_height=self.world.height,
         )
-        look_ahead = (
-            self.surface_system.camera_look_ahead(self.player)
-            if self.surface_system is not None else 0.0
-        )
         self.camera.follow(
             self.player, self.partner,
-            look_ahead_y=look_ahead,
+            look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0,
             allow_above_world=self.surface_system is not None,
         )
 
@@ -330,13 +320,9 @@ class Game:
             self._step(step)
             remaining -= step
 
-        look_ahead = (
-            self.surface_system.camera_look_ahead(self.player)
-            if self.surface_system is not None else 0.0
-        )
         self.camera.follow(
             self.player, self.partner,
-            look_ahead_y=look_ahead,
+            look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0,
             allow_above_world=self.surface_system is not None,
         )
 
@@ -449,20 +435,29 @@ class Game:
         self._sync_puzzle_geometry()
         self.puzzle.update_currents(self.player)
 
-        surface_previous_tops: dict[int, float] = {}
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
-            if self.surface_system is not None:
-                surface_previous_tops[id(self.player)] = self.player.y
-            self.physics.update(self.player, dt, self.input, self.active_platforms)
+            player_airborne = bool(self.surface_system and self.surface_system.state_for(0).airborne)
+            if player_airborne:
+                self.surface_system.update_airborne(self.player, dt, 0)
+            else:
+                previous_bottom = self.player.y + self.player.height
+                self.physics.update(self.player, dt, self.input, self.active_platforms)
+                if self.surface_system:
+                    self.surface_system.update_after_swim(self.player, self.input, dt, 0, previous_bottom)
             if not was_surfing and self.player.is_surfing_current:
                 self._emit_audio_event("currentSurf")
             if self.partner is not None:
                 partner_was_surfing = self.partner.is_surfing_current
-                if self.surface_system is not None:
-                    surface_previous_tops[id(self.partner)] = self.partner.y
                 self.puzzle.update_currents(self.partner)
-                self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
+                partner_airborne = bool(self.surface_system and self.surface_system.state_for(1).airborne)
+                if partner_airborne:
+                    self.surface_system.update_airborne(self.partner, dt, 1)
+                else:
+                    previous_partner_bottom = self.partner.y + self.partner.height
+                    self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
+                    if self.surface_system:
+                        self.surface_system.update_after_swim(self.partner, self.partner_input, dt, 1, previous_partner_bottom)
                 if not partner_was_surfing and self.partner.is_surfing_current:
                     self._emit_audio_event("currentSurf")
         else:
@@ -470,20 +465,15 @@ class Game:
             self.player.vy = 0.0
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
-        if self.surface_system is not None and self.freeze_seconds <= 0:
-            actors = (self.player, self.partner) if self.partner is not None else (self.player,)
-            for actor in actors:
-                previous_top = surface_previous_tops.get(id(actor), actor.y)
-                if actor.y < previous_top:
-                    crossing = self.surface_system.try_cross(actor, previous_top=previous_top)
-                    if crossing.crossed:
-                        self._set_message("SURFACE BREACH — Spyhop above the ice and dive back through the air hole.")
-                elif actor.y > previous_top:
-                    self.surface_system.resolve_return(actor, previous_top=previous_top)
         if self.partner is not None:
-            ceiling = 0.0 if self.surface_system is not None else 48.0
-            self.partner.y = max(ceiling, self.partner.y)
-            if self.partner.vy < 0 and self.partner.y <= ceiling:
+            partner_surface_state = self.surface_system.state_for(1) if self.surface_system else None
+            self.partner.y = max(0.0 if partner_surface_state and (partner_surface_state.airborne or partner_surface_state.spyhop_active or partner_surface_state.spyhop_seconds > 0) else 48.0, self.partner.y)
+            if self.partner.vy < 0 and self.partner.y <= 48 and not (
+                partner_surface_state and (
+                    partner_surface_state.airborne or partner_surface_state.spyhop_active
+                    or partner_surface_state.spyhop_seconds > 0
+                )
+            ):
                 self.partner.vy = 0.0
             self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
         if hasattr(self.puzzle, "update_environment"):
@@ -497,9 +487,14 @@ class Game:
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
-        ceiling = 0.0 if self.surface_system is not None else 48.0
-        self.player.y = max(ceiling, self.player.y)
-        if self.player.vy < 0 and self.player.y <= ceiling:
+        player_surface_state = self.surface_system.state_for(0) if self.surface_system else None
+        self.player.y = max(0.0 if player_surface_state and (player_surface_state.airborne or player_surface_state.spyhop_active or player_surface_state.spyhop_seconds > 0) else 48.0, self.player.y)
+        if self.player.vy < 0 and self.player.y <= 48 and not (
+            player_surface_state and (
+                player_surface_state.airborne or player_surface_state.spyhop_active
+                or player_surface_state.spyhop_seconds > 0
+            )
+        ):
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
 
@@ -1100,6 +1095,10 @@ class Game:
         self.player.vy = 0.0
         self.player.grounded = support is not None
         self.player.invulnerability_seconds = invulnerability
+        if self.breath_system is not None:
+            self.breath_system.reset(0)
+        if self.surface_system is not None:
+            self.surface_system.reset(0)
         self.freeze_seconds = freeze
 
     def _recover_at_checkpoint(self) -> None:
@@ -1118,6 +1117,10 @@ class Game:
             self.partner.size_scale = 1.0
             self.partner.jump_scale = 1.0
             self.partner.double_shot = False
+            if self.breath_system is not None:
+                self.breath_system.reset(1)
+            if self.surface_system is not None:
+                self.surface_system.reset(1)
         self.projectiles.clear()
         self._set_message("Pod recovered at the checkpoint. Three lives restored.", 4.0)
 
@@ -1129,6 +1132,10 @@ class Game:
         if player.y <= GROUND_Y + 120 or cooldown > 0:
             return
 
+        if self.surface_system is not None:
+            self.surface_system.reset(1 if is_partner else 0)
+        if self.breath_system is not None:
+            self.breath_system.reset(1 if is_partner else 0)
         self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
         if is_partner:
