@@ -1715,7 +1715,17 @@ class Renderer:
             hint_colour = tuple(int(colour_hex.lstrip("#")[i:i+2], 16) for i in (0, 2, 4))
         else:
             vulnerable = game.puzzle.is_boss_vulnerable() if hasattr(game.puzzle, "is_boss_vulnerable") else True
-            hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
+            if game.world.number == 18:
+                if vulnerable:
+                    hint = "PRESSURE CORE EXPOSED — FIRE!"
+                elif game.puzzle.boss_station_cooldown_seconds > 0:
+                    hint = "PRESSURE STATION RECHARGING"
+                elif game.puzzle.boss_station_ready:
+                    hint = "ACTIVATE THE PRESSURE CORE STATION"
+                else:
+                    hint = "WAIT FOR HADAL SOVEREIGN RECOVERY"
+            else:
+                hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
             hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
         hint_surface = self.small_font.render(hint, True, hint_colour)
         screen.blit(hint_surface, (bar_x, bar_y + 19))
