@@ -6,6 +6,7 @@ const deepFreeze = value => {
   }
   return value;
 };
+const p = (id,x,y,w,h=18,oneWay=true) => ({id,x,y,w,h,oneWay});
 const floor = (id,x,w) => p(id,x,480,w,80,false);
 const spawn = (x,y,platform) => ({x,y,platform});
 const themes = {
