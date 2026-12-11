@@ -329,8 +329,8 @@ class LevelEighteenPuzzle:
         step = max(0.0, min(float(delta_time), 0.05))
         self.boss_station_cooldown_seconds = max(0.0, self.boss_station_cooldown_seconds - step)
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - step)
-        self.boss_started = boss is not None
-        if boss is None or getattr(boss, "defeated", False):
+        self.boss_started = boss is not None and not getattr(boss, "defeated", False)
+        if not self.boss_started:
             self.boss_station_ready = False
             self.boss_window_seconds = 0.0
             return
