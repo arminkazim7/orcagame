@@ -164,9 +164,12 @@ class Presentation:
     def export_progress(self) -> dict:
         """Return the portable profile/progression document (no transient runtime state)."""
         from .save_data import SAVE_VERSION
+        # Autosave runs while the name field is being edited. Never emit an
+        # invalid blank/whitespace-only profile while the user is clearing it.
+        profile_name = self.profile_name.strip()[:24] or "Ocean Explorer"
         return {
             "version": SAVE_VERSION,
-            "profile_name": self.profile_name,
+            "profile_name": profile_name,
             "profile_title": self.profile_title,
             "profile_palette": self.profile_palette,
             "trail_style": self.trail_style,
@@ -473,6 +476,7 @@ class Presentation:
                     elif key == pygame.K_a and event.mod & pygame.KMOD_CTRL:
                         self.profile_name = ""
                     elif key in (pygame.K_RETURN, pygame.K_ESCAPE):
+                        self.profile_name = self.profile_name.strip()[:24] or "Ocean Explorer"
                         self.editing_name = False
                         pygame.key.stop_text_input()
                     return None
