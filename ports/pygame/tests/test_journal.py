@@ -63,15 +63,28 @@ def test_journal_discoveries_are_validated_and_v7_saves_migrate():
 
 
 
-def test_journal_discoveries_round_trip_through_profile_store(tmp_path):
+def test_sonar_discovery_flows_into_journal_and_persists(tmp_path):
+    from orca_game.game import Game
     from orca_game.presentation import Presentation
     from orca_game.save_data import SaveDataStore
 
-    source = Presentation()
-    source.journal_species.update({"reef-crab", "coral-warden", "antarctic-icefish"})
-    store = SaveDataStore(tmp_path / "journal-progress.json")
+    game = Game(level_number=1)
+    game.walkers.enemies = [Target(game.player.x, game.player.y, type="walker")]
+    game._record_journal_scan(game.player)
 
-    assert store.save_if_changed(source.export_progress())
+    assert game.journal_discovered == {"reef-crab"}
+    assert game.journal_events == [{"id": "reef-crab", "name": "Reef crab", "kind": "creature"}]
+
+    presentation = Presentation()
+    presentation.mode = "playing"
+    presentation.observe(game)
+    assert presentation.journal_species == {"reef-crab"}
+    assert game.journal_events == []
+
+    # The profile store is the same persistence boundary used by autosave.
+    presentation.journal_species.update({"coral-warden", "antarctic-icefish"})
+    store = SaveDataStore(tmp_path / "journal-progress.json")
+    assert store.save_if_changed(presentation.export_progress())
 
     restored = Presentation()
     restored.restore_progress(SaveDataStore(store.path).load())
