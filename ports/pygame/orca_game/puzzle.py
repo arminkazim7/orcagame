@@ -201,6 +201,12 @@ LEVEL_TWO_DEVICES = (
     PuzzleDevice("garden-lantern", 4100, 270, "Light the garden lantern"),
 )
 LEVEL_TWO_CURRENT = CurrentField(3140, 330, 330, 140, 170, -90, 1.24, "shell-plate")
+LEVEL_TWO_ECOSYSTEM_FIELDS = ({
+    "id": "garden-cache-school-attractor", "type": "attract", "shape": "circle",
+    "center": [3650, 420], "radius": 520, "strength": 24,
+    "falloff": "smoothstep", "targets": ["attractible"],
+    "source_id": "shell-plate", "max_acceleration": 24,
+},)
 PEARL_SHELL_SPEC = ObjectSpec(
     "garden-shell-weight", 64, 46, (2860, 3080, 405, 455),
     ((2870, 430), (2970, 430), (3070, 430)), snap_radius=34,
@@ -221,7 +227,7 @@ class LevelTwoPuzzle:
         (4100.0, 270.0, "garden-lantern"),
     )
 
-    def __init__(self, ecosystem_fields=(),
+    def __init__(self, ecosystem_fields=None,
                  school_response_tags=("attractible", "repellible", "lureable", "flee_light")) -> None:
         self.states: dict[str, bool | int] = {
             "blue-anemone": False, "crosscurrent-anemone": False,
@@ -256,6 +262,8 @@ class LevelTwoPuzzle:
         if "field_immune" in school_response_tags and len(school_response_tags) > 1:
             raise ValueError("field_immune cannot be combined with other school response tags")
         self.school_response_tags = frozenset(school_response_tags)
+        if ecosystem_fields is None:
+            ecosystem_fields = LEVEL_TWO_ECOSYSTEM_FIELDS
         if not isinstance(ecosystem_fields, (tuple, list)) or len(ecosystem_fields) > 16:
             raise ValueError("ecosystem fields must be a sequence of at most 16 definitions")
         self.ecosystem_fields = tuple(
