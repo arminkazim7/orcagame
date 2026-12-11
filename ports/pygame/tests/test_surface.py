@@ -3,7 +3,7 @@ from __future__ import annotations
 from orca_game.controls import InputState
 from orca_game.game import Game
 from orca_game.models import Player
-from orca_game.surface import SurfaceProfile, SurfaceSystem, arctic_surface_profile
+from orca_game.surface import SurfaceOpening, SurfaceProfile, SurfaceSystem, arctic_surface_profile
 
 
 def test_arctic_profile_authors_five_holes_on_the_waterline():
@@ -26,7 +26,7 @@ def test_breach_requires_an_authored_hole_and_upward_momentum():
     result = blocked.update_after_swim(diver, controls, 1 / 60, 0, previous_bottom=75)
     assert result["airborne"] is False
     assert diver.vy == 0
-    assert diver.y == 70 - diver.height
+    assert diver.y == 70
 
 
 def test_low_momentum_surface_contact_can_spyhop_and_moves_camera_focus():
@@ -188,3 +188,134 @@ def test_checkpoint_recovery_resets_each_divers_air_and_surface_state():
     assert game.breath_system.state_for(1).air == game.breath_system.max_air
     assert game.surface_system.state_for(0).airborne is False
     assert game.surface_system.state_for(1).spyhop_active is False
+
+
+def test_ballistic_return_cannot_pass_through_solid_ice():
+    system = SurfaceSystem(
+        SurfaceProfile(70, (("hole", 100, 70, 190, 180),), max_airtime=1.15)
+    )
+    diver = Player(x=140, y=20, vx=600.0, vy=-190.0)
+    system.update_after_swim(diver, InputState(), 1 / 60, 0, previous_bottom=75)
+
+    for _ in range(20):
+        if not system.state_for(0).airborne:
+            break
+        system.update_airborne(diver, 0.05, 0)
+
+    assert system.state_for(0).airborne is False
+    assert diver.x + diver.width / 2 > 290
+    assert diver.y == 70 - diver.height
+    assert diver.vy == 0
+
+    previous_top = diver.y
+    diver.y = 75
+    system.update_after_swim(
+        diver, InputState(), 1 / 60, 0, previous_bottom=diver.y + diver.height,
+        previous_top=previous_top,
+    )
+    assert diver.y == 70 - diver.height
+    assert diver.vy == 0
+
+
+def test_surface_downward_crossing_is_allowed_through_an_authored_hole():
+    system = SurfaceSystem(SurfaceProfile(70, (("hole", 100, 70, 190, 180),)))
+    diver = Player(x=140, y=75, vy=120.0)
+    result = system.update_after_swim(
+        diver, InputState(), 1 / 60, 0, previous_bottom=60,
+        previous_top=17,
+    )
+    assert result["opening"] is True
+    assert diver.y == 75
+    assert diver.vy == 120.0
+
+
+# Compatibility checks for the original isolated surface API.
+
+
+
+def make_surface():
+    return SurfaceSystem(
+        surface_y=48,
+        openings=(SurfaceOpening("air-shaft", 380, 190),),
+        minimum_breach_speed=175,
+    )
+
+
+def test_surface_crossing_requires_an_authored_opening():
+    player = Player(x=80, y=42, vy=-220)
+    result = make_surface().try_cross(player, previous_top=55)
+
+    assert not result.crossed
+    assert result.reason == "blocked-by-ice"
+    assert player.y == 48
+    assert player.vy == 0
+
+
+def test_surface_crossing_requires_upward_momentum():
+    player = Player(x=420, y=42, vy=-120)
+    result = make_surface().try_cross(player, previous_top=55)
+
+    assert not result.crossed
+    assert result.opening_id == "air-shaft"
+    assert result.reason == "insufficient-momentum"
+    assert player.y == 48
+    assert player.vy == 0
+
+
+def test_surface_breach_preserves_damped_upward_momentum():
+    player = Player(x=420, y=42, vy=-250)
+    result = make_surface().try_cross(player, previous_top=55)
+
+    assert result.crossed
+    assert result.opening_id == "air-shaft"
+    assert result.reason == "breached"
+    assert player.vy == -180
+
+
+def test_spyhop_camera_look_ahead_is_bounded_and_directional():
+    system = make_surface()
+    rising = Player(x=420, y=60, vy=-175)
+    sinking = Player(x=420, y=60, vy=175)
+    far_below = Player(x=420, y=400, vy=-175)
+
+    assert system.camera_look_ahead(rising) == -98
+    assert system.camera_look_ahead(sinking) == 0
+    assert system.camera_look_ahead(far_below) == 0
+
+
+def test_surface_opening_validation_rejects_duplicate_ids():
+    import pytest
+
+    with pytest.raises(ValueError, match="unique"):
+        SurfaceSystem(
+            surface_y=48,
+            openings=(
+                SurfaceOpening("same", 0, 100),
+                SurfaceOpening("same", 200, 100),
+            ),
+        )
+
+
+
+def test_surface_return_is_allowed_only_through_the_authored_opening():
+    system = make_surface()
+    through_gap = Player(x=420, y=55, vy=120)
+    returned = system.resolve_return(through_gap, previous_top=40)
+    assert returned.crossed
+    assert returned.opening_id == "air-shaft"
+    assert returned.reason == "returned"
+
+    under_ice = Player(x=80, y=55, vy=120)
+    blocked = system.resolve_return(under_ice, previous_top=40)
+    assert not blocked.crossed
+    assert blocked.reason == "blocked-by-ice"
+    assert under_ice.y == 48 - under_ice.height
+    assert under_ice.vy == 0
+
+
+def test_surface_system_recognizes_open_air_above_a_gap():
+    system = make_surface()
+    player = Player(x=420, y=0)
+    assert system.is_above_surface(player)
+    player.x = 80
+    assert not system.is_above_surface(player)
