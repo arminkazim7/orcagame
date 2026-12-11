@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from .config import GROUND_Y, WORLD_HEIGHT, WORLD_WIDTH
 from .models import Platform
+from .surface import SurfaceProfile, arctic_surface_profile
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +66,7 @@ class CampaignLevel:
     enemy_spawn_points: tuple[EnemySpawnPoint, ...]
     collectibles: tuple[Collectible, ...]
     boss_id: str | None = None
+    surface_profile: SurfaceProfile | None = None
 
 
 def _checkpoint_position(
@@ -777,7 +779,7 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
         platforms=platforms, hazards=hazards, decorations=decorations,
-        enemy_spawn_points=spawns, collectibles=collectibles,
+        enemy_spawn_points=spawns, collectibles=surface_profile=arctic_surface_profile(), collectibles,
     )
 
 
@@ -824,7 +826,7 @@ def _create_arctic_ice_shelf_level_fourteen() -> CampaignLevel:
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
         platforms=platforms, hazards=hazards, decorations=decorations,
-        enemy_spawn_points=spawns, collectibles=collectibles,
+        enemy_spawn_points=spawns, collectibles=surface_profile=arctic_surface_profile(), collectibles,
     )
 
 
@@ -871,7 +873,7 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
         platforms=platforms, hazards=hazards, decorations=decorations,
-        enemy_spawn_points=spawns, collectibles=collectibles,
+        enemy_spawn_points=spawns, collectibles=surface_profile=arctic_surface_profile(), collectibles,
         boss_id="ice-leviathan",
     )
 
