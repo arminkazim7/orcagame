@@ -1,3 +1,5 @@
+import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
+
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
   const dx = to.x - from.x, dy = to.y - from.y;
@@ -596,6 +598,7 @@ export class PuzzleSystem {
     this.states = new Map();
     this.objectPositions = new Map();
     this.schools = [];
+    this.ecosystemFields = [];
     this.companions = [];
     this.nearbyCompanion = null;
     this.sequenceProgress = 0;
@@ -722,6 +725,10 @@ export class PuzzleSystem {
       const invalid = !school || typeof school !== 'object' || typeof school.id !== 'string' || !school.id ||
         schoolIds.has(school.id) || !Number.isFinite(school.x) || !Number.isFinite(school.y) ||
         !Number.isFinite(school.speed) || school.speed <= 0 || school.speed > 260 ||
+        (school.responseTags != null && (!Array.isArray(school.responseTags) || school.responseTags.length > FIELD_RESPONSE_TAGS.length ||
+          school.responseTags.some(tag => !FIELD_RESPONSE_TAGS.includes(tag)) ||
+          new Set(school.responseTags).size !== school.responseTags.length ||
+          (school.responseTags.includes('field_immune') && school.responseTags.length > 1))) ||
         (school.route != null && (!Array.isArray(school.route) || school.route.length > 16 ||
           school.route.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)))) ||
         (school.routeDevices != null && (!Array.isArray(school.routeDevices) ||
@@ -756,6 +763,14 @@ export class PuzzleSystem {
       ...school, lureSatisfied: false, callFollowMs: 0, callOwnerIndex: null, followingCall: false,
       recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y }
     }));
+    const fieldDefinitions = config?.ecosystemFields ?? [];
+    if (!Array.isArray(fieldDefinitions) || fieldDefinitions.length > 16) {
+      throw new TypeError('Invalid ecosystem field definitions');
+    }
+    this.ecosystemFields = fieldDefinitions.map(createFieldSpec);
+    if (new Set(this.ecosystemFields.map(field => field.id)).size !== this.ecosystemFields.length) {
+      throw new TypeError('Ecosystem field IDs must be unique');
+    }
     const companionIds = new Set();
     const companionDefinitions = config?.companions ?? [];
     if (!Array.isArray(companionDefinitions) || companionDefinitions.length > 4 || companionDefinitions.some(companion => {
@@ -1357,7 +1372,7 @@ export class PuzzleSystem {
       if (next === 0) this.pressurePulseMs.delete(id); else this.pressurePulseMs.set(id, next);
     }
     this.#updateHarmonyGates(actors);
-    this.#updateSchools(dt, actors);
+    this.#updateSchools(dt, actors, collisionRects);
     this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
     this.#applyCurrents(dt, actors);
@@ -2137,8 +2152,32 @@ export class PuzzleSystem {
     return Math.max(0, Math.min(1, transmission));
   }
 
-  #updateSchools(dt, actors = []) {
+  #updateSchools(dt, actors = [], collisionRects = []) {
     const stepTime = Math.max(0, Math.min(dt, 0.1));
+    const solids = (collisionRects ?? []).filter(rect =>
+      rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
+    );
+    const fieldTargets = this.schools.map(school => {
+      const lure = school.lureDeviceId ? this.deviceById.get(school.lureDeviceId) : null;
+      const lurePosition = lure ? this.#position(lure) : null;
+      const lureDistance = lurePosition ? Math.hypot(lurePosition.x - school.x, lurePosition.y - school.y) : Infinity;
+      const lureActive = Boolean(lure && !school.lureSatisfied &&
+        this.states.get(lure.id) === true &&
+        lureDistance <= (school.lureRadius ?? 900) &&
+        lureDistance > (school.lureArrivalRadius ?? 36));
+      return {
+        id: school.id, x: school.x, y: school.y,
+        tags: school.responseTags ?? [], lure_active: lureActive
+      };
+    });
+    const fieldAccelerations = this.ecosystemFields.length
+      ? evaluateFields(this.ecosystemFields, fieldTargets, {
+          sourceStates: Object.fromEntries(this.ecosystemFields
+            .filter(field => field.source_id !== null)
+            .map(field => [field.source_id, this.states.get(field.source_id) === true])),
+          occluders: solids.map(rect => [rect.x, rect.y, rect.w, rect.h])
+        })
+      : new Map();
     for (const school of this.schools) {
       if (school.bounds && (school.x < school.bounds.minX || school.x > school.bounds.maxX ||
           school.y < school.bounds.minY || school.y > school.bounds.maxY)) {
@@ -2225,6 +2264,20 @@ export class PuzzleSystem {
         const paddedObstacles = (school.obstacles ?? []).map(rect => ({ x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30 }));
         const blocked = paddedObstacles.some(rect => segmentIntersectsRect(school, proposed, rect));
         if (!blocked) { vx += currentX; vy += currentY; }
+      }
+      const fieldAcceleration = fieldAccelerations.get(school.id) ?? [0, 0];
+      if (fieldAcceleration[0] !== 0 || fieldAcceleration[1] !== 0) {
+        const proposed = {
+          x: school.x + (vx + fieldAcceleration[0] * stepTime) * stepTime,
+          y: school.y + (vy + fieldAcceleration[1] * stepTime) * stepTime
+        };
+        const padded = rect => ({ x: rect.x - 15, y: rect.y - 15, w: rect.w + 30, h: rect.h + 30 });
+        const blockedBySchool = (school.obstacles ?? []).some(rect => segmentIntersectsRect(school, proposed, padded(rect)));
+        const blockedByWorld = solids.some(rect => segmentIntersectsRect(school, proposed, padded(rect)));
+        if (!blockedBySchool && !blockedByWorld) {
+          vx += fieldAcceleration[0] * stepTime;
+          vy += fieldAcceleration[1] * stepTime;
+        }
       }
       const maxSpeed = speed * 1.35;
       const velocityLength = Math.hypot(vx, vy);

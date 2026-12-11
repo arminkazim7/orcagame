@@ -2516,6 +2516,96 @@ test('whistle temporarily attracts the nearest authored glowfish school to its c
   assert.ok(school.x > resumedX, 'the school resumes its authored route after the call expires');
 });
 
+
+test('ecosystem fields steer tagged schools without replacing route steering or speed limits', () => {
+  const config = {
+    id: 'school-field-steering-test',
+    devices: [],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 60,
+      route: [{ x: 0, y: 100 }], responseTags: ['attractible']
+    }],
+    ecosystemFields: [{
+      id: 'reef-lure', type: 'attract', center: [250, 100], radius: 300,
+      strength: 900, targets: ['attractible']
+    }]
+  };
+  const withField = harness(config);
+  const withoutField = harness({ ...config, ecosystemFields: [] });
+  withField.tick();
+  withoutField.tick();
+  assert.ok(withField.puzzles.schools[0].x > withoutField.puzzles.schools[0].x,
+    'the field acceleration bends the school toward the field while route steering remains active');
+  assert.ok(withField.puzzles.schools[0].x < 100, 'the field does not replace the authored route target');
+  assert.ok(withField.puzzles.schools[0].x > 99, 'movement remains bounded by the existing per-step speed cap');
+});
+
+test('ecosystem fields respect source activation, response tags, immunity and solid occlusion', () => {
+  const base = {
+    id: 'school-field-gates-test',
+    devices: [{ id: 'reef-switch', type: 'activate', x: 900, y: 900 }],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 60,
+      route: [{ x: 0, y: 100 }], responseTags: ['attractible']
+    }],
+    ecosystemFields: [{
+      id: 'gated-reef-lure', type: 'attract', center: [250, 100], radius: 300,
+      strength: 900, targets: ['attractible'], source_id: 'reef-switch'
+    }]
+  };
+  const inactive = harness(base);
+  const baseline = harness({ ...base, ecosystemFields: [] });
+  inactive.tick(); baseline.tick();
+  assert.equal(inactive.puzzles.schools[0].x, baseline.puzzles.schools[0].x,
+    'an inactive source contributes no acceleration');
+
+  const active = harness(base);
+  active.puzzles.states.set('reef-switch', true);
+  active.tick();
+  assert.ok(active.puzzles.schools[0].x > inactive.puzzles.schools[0].x,
+    'an active source enables the authored field');
+
+  const immune = harness({
+    ...base,
+    schools: [{ ...base.schools[0], responseTags: ['field_immune'] }]
+  });
+  immune.puzzles.states.set('reef-switch', true);
+  immune.tick();
+  assert.equal(immune.puzzles.schools[0].x, inactive.puzzles.schools[0].x,
+    'field_immune schools ignore all fields');
+
+  const fleeConfig = {
+    id: 'school-field-occlusion-test',
+    devices: [{ id: 'reef-lamp', type: 'activate', x: 900, y: 900 }],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 60,
+      route: [{ x: 0, y: 100 }], responseTags: ['flee_light']
+    }],
+    ecosystemFields: [{
+      id: 'reef-light', type: 'flee_light', center: [250, 100], radius: 300,
+      strength: 900, targets: ['flee_light'], source_id: 'reef-lamp',
+      occlusion: 'solid_geometry'
+    }]
+  };
+  const clearPath = harness(fleeConfig);
+  const blockedPath = harness(fleeConfig);
+  clearPath.puzzles.states.set('reef-lamp', true);
+  blockedPath.puzzles.states.set('reef-lamp', true);
+  clearPath.puzzles.update(1 / 60, [clearPath.actor]);
+  blockedPath.puzzles.update(1 / 60, [blockedPath.actor], null, [], [
+    { x: 160, y: 80, w: 20, h: 40 }
+  ]);
+  assert.ok(blockedPath.puzzles.schools[0].x > clearPath.puzzles.schools[0].x,
+    'solid geometry blocks flee-light influence between the source and school');
+
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, schools: [{ ...base.schools[0], responseTags: ['field_immune', 'attractible'] }]
+  }), /Invalid glowfish school definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, ecosystemFields: [{ ...base.ecosystemFields[0], targets: ['unknown'] }]
+  }), /response tags/);
+});
+
 test('whistle school attraction respects its authored range and configuration bounds', () => {
   const h = harness({
     id: 'whistle-school-range-test',
