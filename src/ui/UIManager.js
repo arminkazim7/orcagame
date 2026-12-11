@@ -388,7 +388,8 @@ export class UIManager {
     else if(a==='bonus-level') { const owned=new Set(this.runtime.profile?.badges??[]); if(Array.from({length:GAME_CONFIG.progression.totalLevels},(_,i)=>i+1).every(n=>owned.has(n)))this.onStartBonusLevel?.(Number(b.dataset.bonusIndex)); }
     else if(a==='bonus-next') { const next=(this.runtime.world?.level?.bonusIndex??0)+1; if(next<=7)this.onStartBonusLevel?.(next); }
     else if(a==='final-stage') this.onStartFinalLevel?.();
-    else if(a==='settings') this.showSettings();\n    else if(a==='controls') this.showControls();
+    else if(a==='settings') this.showSettings();
+    else if(a==='controls') this.showControls();
     else if(a==='load') this.showLoadSave();
     else if(a==='save'){try{this.runtime.saves.downloadSave();}catch(error){this.#shell('Save Failed',`<p class="orca-lead">${esc(error.message)}</p>${this.#button('Back','menu')}`,'SAVE ERROR');}}
     else if(a==='profile'){this.runtime.state.gameplay.paused=true;this.showProfile({returnToDive:true});}
