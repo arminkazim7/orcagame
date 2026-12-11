@@ -45,8 +45,16 @@ test('Level 2 authors a switch-gated flee-light field for the glowfish school', 
 });
 
 
+test('Level 2 authors a solid baffle between the flee-light lamp and school route', () => {
+  const baffle = createLevel(2).platforms.find(platform => platform.id === 'garden-flee-light-baffle');
+  assert.deepEqual(
+    baffle && { x: baffle.x, y: baffle.y, w: baffle.w, h: baffle.h },
+    { x: 3350, y: 330, w: 20, h: 26 },
+  );
+});
+
 test('Level 2 flee-light changes school steering and solid geometry casts a true shadow', () => {
-  const step = (lampOn, collisionRects = []) => {
+  const step = (lampOn, collisionRects = [], schoolY = 420) => {
     const puzzles = new PuzzleSystem();
     puzzles.start(PUZZLE_LEVELS[2]);
     for (const id of ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone']) {
@@ -54,15 +62,18 @@ test('Level 2 flee-light changes school steering and solid geometry casts a true
     }
     puzzles.states.set('garden-flee-lamp', lampOn);
     const school = puzzles.schools[0];
-    school.x = 3400; school.y = 420;
+    school.x = 3400; school.y = schoolY;
     puzzles.update(0.1, [], null, [], collisionRects);
     return school.x;
   };
   const lampOff = step(false);
   const lampOn = step(true);
-  const shadowed = step(true, [{ x: 3300, y: 380, w: 20, h: 80 }]);
+  const authoredBaffle = createLevel(2).platforms.find(platform => platform.id === 'garden-flee-light-baffle');
+  assert.ok(authoredBaffle && !authoredBaffle.oneWay, 'the authored baffle is solid world geometry');
+  const lampOffInShadowLane = step(false, [], 300);
+  const shadowed = step(true, [{ x: authoredBaffle.x, y: authoredBaffle.y, w: authoredBaffle.w, h: authoredBaffle.h }], 300);
   assert.ok(lampOn > lampOff, 'an exposed school receives flee-light acceleration away from the lamp');
-  assert.ok(Math.abs(shadowed - lampOff) < 1e-8,
+  assert.ok(Math.abs(shadowed - lampOffInShadowLane) < 1e-8,
     'a solid wall blocks the light field without blocking the school movement path');
 });
 

@@ -4,6 +4,7 @@ import pytest
 from orca_game.ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields
 from orca_game.puzzle import LevelTwoPuzzle, REQUIRED_LEVEL_TWO
 from orca_game.models import Player
+from orca_game.world import create_campaign_level
 
 
 def field(id="a", type="attract", **changes):
@@ -157,20 +158,25 @@ def test_flee_light_puzzle_fixture_switch_occlusion_recovery_and_solo_plate():
 
 
 def test_level_two_flee_light_changes_school_steering_and_solid_geometry_casts_shadow():
-    def step(lamp_on, walls=()):
+    def step(lamp_on, walls=(), school_y=420.0):
         puzzle = LevelTwoPuzzle()
         for device_id in ("blue-anemone", "crosscurrent-anemone", "shell-plate", "hollow-anemone"):
             puzzle.states[device_id] = True
         puzzle.states["garden-flee-lamp"] = lamp_on
-        puzzle.school_x, puzzle.school_y = 3400.0, 420.0
+        puzzle.school_x, puzzle.school_y = 3400.0, school_y
         puzzle.update(0.1, collision_rects=walls)
         return puzzle.school_x
 
     lamp_off = step(False)
     lamp_on = step(True)
-    shadowed = step(True, ((3300.0, 380.0, 20.0, 80.0),))
+    baffle = next(
+        platform for platform in create_campaign_level(2).platforms
+        if platform.id == "garden-flee-light-baffle"
+    )
+    lamp_off_in_shadow_lane = step(False, (), 300.0)
+    shadowed = step(True, ((baffle.x, baffle.y, baffle.width, baffle.height),), 300.0)
     assert lamp_on > lamp_off, "an exposed school receives flee-light acceleration away from the lamp"
-    assert shadowed == pytest.approx(lamp_off), (
+    assert shadowed == pytest.approx(lamp_off_in_shadow_lane), (
         "a solid wall blocks the light field without blocking the school movement path"
     )
 
@@ -213,3 +219,12 @@ def test_level_two_authors_optional_switch_gated_flee_light_field():
     assert puzzle.states["garden-flee-lamp"] is True
     puzzle.interact(player)
     assert puzzle.states["garden-flee-lamp"] is False
+
+
+def test_level_two_authors_solid_flee_light_occluder_in_world_geometry():
+    baffle = next(
+        platform for platform in create_campaign_level(2).platforms
+        if platform.id == "garden-flee-light-baffle"
+    )
+    assert (baffle.x, baffle.y, baffle.width, baffle.height) == (3350, 330, 20, 26)
+    assert baffle.one_way is False
