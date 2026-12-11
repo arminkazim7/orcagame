@@ -1,5 +1,6 @@
 from orca_game.game import Game
 from orca_game.models import Projectile
+from orca_game.puzzle import LevelTwoPuzzle
 
 
 def test_game_can_start_level_two_with_its_puzzle_and_source_encounters():
@@ -193,3 +194,96 @@ def test_pearl_shell_moves_continuously_under_swimmer_push_and_latches_plate():
     assert puzzle.shell_positions["garden-shell-weight"]["x"] > start_x + 100
     assert puzzle.states["garden-shell-weight"] == 2
     assert puzzle.states["shell-plate"] is True
+
+
+
+def test_level_two_ecosystem_field_acceleration_layers_over_authored_school_route():
+    baseline = LevelTwoPuzzle()
+    baseline.update(0.1)
+    baseline_y = baseline.school_y
+
+    influenced = LevelTwoPuzzle(ecosystem_fields=[{
+        "id": "reef-attractor", "type": "attract", "center": [430, 700],
+        "radius": 500, "strength": 9000, "falloff": "linear",
+        "targets": ["attractible"],
+    }])
+    influenced.update(0.1)
+
+    assert influenced.school_y > baseline_y
+    assert influenced.school_x > 430, "authored waypoint steering remains active"
+
+
+def test_level_two_ecosystem_field_source_gate_and_field_immunity():
+    field = {
+        "id": "switched-attractor", "type": "attract", "center": [430, 700],
+        "radius": 500, "strength": 9000, "falloff": "linear",
+        "targets": ["attractible"], "source_id": "garden-resonator",
+    }
+    inactive = LevelTwoPuzzle(ecosystem_fields=[field])
+    inactive.update(0.1)
+    active = LevelTwoPuzzle(ecosystem_fields=[field])
+    active.states["garden-resonator"] = True
+    active.update(0.1)
+    immune = LevelTwoPuzzle(
+        ecosystem_fields=[field], school_response_tags=("field_immune",)
+    )
+    immune.update(0.1)
+    baseline = LevelTwoPuzzle()
+    baseline.update(0.1)
+
+    assert abs(inactive.school_x - baseline.school_x) < 1e-9
+    assert abs(inactive.school_y - baseline.school_y) < 1e-9
+    assert abs(immune.school_x - baseline.school_x) < 1e-9
+    assert abs(immune.school_y - baseline.school_y) < 1e-9
+    assert active.school_y > baseline.school_y
+
+
+def test_level_two_flee_light_requires_active_source_and_respects_solid_occlusion():
+    field = {
+        "id": "garden-lamp", "type": "flee_light", "center": [430, 700],
+        "radius": 500, "strength": 9000, "falloff": "linear",
+        "targets": ["flee_light"], "source_id": "garden-resonator",
+        "occlusion": "solid_geometry",
+    }
+    wall = ((410, 480, 40, 30),)
+    blocked = LevelTwoPuzzle(ecosystem_fields=[field])
+    blocked.states["garden-resonator"] = True
+    blocked.update(0.1, collision_rects=wall)
+    clear = LevelTwoPuzzle(ecosystem_fields=[field])
+    clear.states["garden-resonator"] = True
+    clear.update(0.1)
+    baseline = LevelTwoPuzzle()
+    baseline.update(0.1)
+
+    assert abs(blocked.school_x - baseline.school_x) < 1e-9
+    assert abs(blocked.school_y - baseline.school_y) < 1e-9
+    assert clear.school_y < baseline.school_y
+
+
+def test_level_two_ecosystem_school_tags_and_sources_are_strictly_validated():
+    import pytest
+
+    with pytest.raises(ValueError, match="known ecosystem response tags"):
+        LevelTwoPuzzle(school_response_tags=("not-a-response",))
+    with pytest.raises(ValueError, match="field_immune"):
+        LevelTwoPuzzle(school_response_tags=("field_immune", "attractible"))
+    with pytest.raises(ValueError, match="unknown source IDs"):
+        LevelTwoPuzzle(ecosystem_fields=[{
+            "id": "orphan", "type": "attract", "center": [0, 0],
+            "radius": 100, "strength": 1, "targets": ["attractible"],
+            "source_id": "missing-device",
+        }])
+
+
+
+def test_level_two_ecosystem_field_can_move_school_at_a_route_waypoint():
+    puzzle = LevelTwoPuzzle(ecosystem_fields=[{
+        "id": "waypoint-attractor", "type": "attract", "center": [430, 700],
+        "radius": 500, "strength": 9000, "falloff": "linear",
+        "targets": ["attractible"],
+    }])
+    puzzle.school_route = ((430.0, 320.0, "blue-anemone"),)
+
+    puzzle.update(0.1)
+
+    assert puzzle.school_y > 320.0
