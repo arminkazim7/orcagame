@@ -114,3 +114,9 @@ def test_malformed_numeric_types_target_tags_and_occluders_are_rejected():
         evaluate_fields([field()], [target(tags=frozenset({"field_immune", "attractible"}))])
     with pytest.raises(ValueError):
         evaluate_fields([field()], [target()], occluders=[(0, 0, float("inf"), 2)])
+
+    with pytest.raises(ValueError):
+        FieldSpec.from_mapping({
+            "id": "bad", "type": "attract", "center": [0, 0],
+            "radius": 10, "strength": 1, "targets": ["attractible", "attractible"]
+        })
