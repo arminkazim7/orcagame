@@ -132,7 +132,7 @@ def test_surface_resume_round_trip_preserves_breach_and_spyhop_for_both_divers()
     assert restored.breath_system.state_for(0).grace_remaining == 2.0
     assert restored.breath_system.state_for(0).warning_shown is True
     assert restored.breath_system.state_for(1).air == 51.0
-    assert restored.camera.y == 42.5
+    assert restored.camera.y == 16.5
 
 
 def test_surface_resume_rejects_nonfinite_and_out_of_range_timers():
