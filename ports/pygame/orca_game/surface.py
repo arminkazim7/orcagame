@@ -143,11 +143,12 @@ class SurfaceSystem:
             state.spyhop_seconds = 0.0
 
         crossed = old_bottom >= waterline and bottom < waterline
-        returned = previous_top is not None and previous_top < waterline <= player.y
+        ice_top = waterline - 10.0
+        returned = previous_bottom is not None and previous_bottom <= ice_top < bottom
         near_surface = bottom <= waterline + 18.0
         if returned:
             if not opening:
-                player.y = waterline - player.height
+                player.y = ice_top - player.height
                 player.vy = 0.0
             else:
                 state.spyhop_active = False
@@ -190,16 +191,18 @@ class SurfaceSystem:
         player.vx *= self.profile.surface_drag
         player.x += player.vx * dt
         player.y += player.vy * dt
+        hit_ice = player.y + player.height >= self.profile.waterline_y - 10.0
         hit_waterline = player.y + player.height >= self.profile.waterline_y
         timed_out = state.airtime >= self.profile.max_airtime
-        if hit_waterline or timed_out:
+        opening = self._in_opening(player)
+        if (hit_ice and not opening) or (hit_waterline and opening) or timed_out:
             # The ice roof is solid from above too. A diver may return to the
             # water only through an authored opening; otherwise they settle on
-            # the ice and can swim across it to find a gap.
-            if self._in_opening(player):
+            # top of the ice and can swim across it to find a gap.
+            if opening and (hit_waterline or timed_out):
                 player.y = self.profile.waterline_y - player.height + 1.0
             else:
-                player.y = self.profile.waterline_y - player.height
+                player.y = self.profile.waterline_y - 10.0 - player.height
             player.vy = 0.0
             state.airborne = False
             state.airtime = 0.0
