@@ -459,7 +459,7 @@ class Game:
                 self.partner.vx = self.partner.vy = 0.0
         if self.partner is not None:
             partner_surface_state = self.surface_system.state_for(1) if self.surface_system else None
-            self.partner.y = max(0.0 if partner_surface_state and (partner_surface_state.airborne or partner_surface_state.spyhop_active) else 48.0, self.partner.y)
+            self.partner.y = max(0.0 if partner_surface_state and (partner_surface_state.airborne or partner_surface_state.spyhop_active or partner_surface_state.spyhop_seconds > 0) else 48.0, self.partner.y)
             if self.partner.vy < 0 and self.partner.y <= 48:
                 self.partner.vy = 0.0
             self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
@@ -475,7 +475,7 @@ class Game:
 
         # Match the source runtime's authored vertical ceiling and level bounds.
         player_surface_state = self.surface_system.state_for(0) if self.surface_system else None
-        self.player.y = max(0.0 if player_surface_state and (player_surface_state.airborne or player_surface_state.spyhop_active) else 48.0, self.player.y)
+        self.player.y = max(0.0 if player_surface_state and (player_surface_state.airborne or player_surface_state.spyhop_active or player_surface_state.spyhop_seconds > 0) else 48.0, self.player.y)
         if self.player.vy < 0 and self.player.y <= 48:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
