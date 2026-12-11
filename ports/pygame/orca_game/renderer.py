@@ -268,33 +268,6 @@ class Renderer:
                 continue
             rect = pygame.Rect(round(x), round(y), round(platform.width), round(platform.height))
             if platform.id == "garden-flee-light-baffle":
-                # Project the far edge away from the authored lamp to the field boundary.
-                # This makes the solid-geometry occlusion pocket legible during play.
-                lamp_x, lamp_y, field_radius = 3260.0, 420.0, 440.0
-                far_top = (platform.x + platform.width, platform.y)
-                far_bottom = (platform.x + platform.width, platform.y + platform.height)
-                def project_shadow(point):
-                    dx, dy = point[0] - lamp_x, point[1] - lamp_y
-                    distance = max(1e-9, math.hypot(dx, dy))
-                    return (
-                        round(lamp_x + dx / distance * field_radius),
-                        round(lamp_y + dy / distance * field_radius),
-                    )
-                shadow_top = project_shadow(far_top)
-                shadow_bottom = project_shadow(far_bottom)
-                shadow_points = [
-                    camera.world_to_screen(*point)
-                    for point in (far_top, far_bottom, shadow_bottom, shadow_top)
-                ]
-                shadow_points = [(round(px), round(py)) for px, py in shadow_points]
-                shadow_surface = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-                pygame.draw.polygon(shadow_surface, (3, 17, 31, 122), shadow_points)
-                pygame.draw.lines(shadow_surface, (168, 220, 235, 185), True, shadow_points, 2)
-                screen.blit(shadow_surface, (0, 0))
-                shadow_label = self.small_font.render("OCCLUDED SHADOW", True, (215, 244, 255))
-                label_world = ((far_top[0] + shadow_top[0]) / 2, (far_top[1] + shadow_top[1]) / 2 - 12)
-                label_screen = camera.world_to_screen(*label_world)
-                screen.blit(shadow_label, (round(label_screen[0] - shadow_label.get_width() / 2), round(label_screen[1])))
                 pygame.draw.rect(screen, (24, 76, 91), rect, border_radius=5)
                 pygame.draw.rect(screen, (119, 222, 231), rect, width=3, border_radius=5)
                 for offset in range(10, rect.height, 18):
@@ -1522,6 +1495,31 @@ class Renderer:
         if puzzle.states.get("garden-flee-lamp", False):
             field = next(item for item in LEVEL_TWO_ECOSYSTEM_FIELDS if item["id"] == "garden-flee-lamp-field")
             field_x, field_y = field["center"]
+            baffle = next((platform for platform in game.active_platforms if platform.id == "garden-flee-light-baffle"), None)
+            if baffle is not None:
+                far_top = (baffle.x + baffle.width, baffle.y)
+                far_bottom = (baffle.x + baffle.width, baffle.y + baffle.height)
+                def project_shadow(point):
+                    dx, dy = point[0] - field_x, point[1] - field_y
+                    distance = max(1e-9, math.hypot(dx, dy))
+                    return (
+                        field_x + dx / distance * field["radius"],
+                        field_y + dy / distance * field["radius"],
+                    )
+                shadow_top, shadow_bottom = project_shadow(far_top), project_shadow(far_bottom)
+                shadow_points = [
+                    camera.world_to_screen(*point)
+                    for point in (far_top, far_bottom, shadow_bottom, shadow_top)
+                ]
+                shadow_points = [(round(px), round(py)) for px, py in shadow_points]
+                shadow_surface = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+                pygame.draw.polygon(shadow_surface, (3, 17, 31, 122), shadow_points)
+                pygame.draw.lines(shadow_surface, (168, 220, 235, 185), True, shadow_points, 2)
+                screen.blit(shadow_surface, (0, 0))
+                shadow_label = self.small_font.render("OCCLUDED SHADOW", True, (215, 244, 255))
+                label_world = ((far_top[0] + shadow_top[0]) / 2, (far_top[1] + shadow_top[1]) / 2 - 12)
+                label_screen = camera.world_to_screen(*label_world)
+                screen.blit(shadow_label, (round(label_screen[0] - shadow_label.get_width() / 2), round(label_screen[1])))
             field_sx, field_sy = camera.world_to_screen(field_x, field_y)
             radius = round(field["radius"])
             pygame.draw.circle(screen, (111, 211, 240), (round(field_sx), round(field_sy)), radius, width=2)
