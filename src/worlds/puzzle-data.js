@@ -1,5 +1,5 @@
 /**
- * Interactive puzzle definitions for campaign levels 1–9.
+ * Interactive puzzle definitions for all 21 campaign levels, the seven bonus stages and the final stage.
  * Coordinates are world-space device centres in the authored 4,800px level.
  * Values are deliberately data-driven so the runtime can validate and persist them.
  */

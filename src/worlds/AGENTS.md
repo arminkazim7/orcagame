@@ -40,7 +40,6 @@ Tests: `tests/worlds/PuzzleSystem.test.mjs` and the many topic files in `tests/w
 ## puzzle-data.js — authored puzzles
 - `PUZZLE_LEVELS` (1–21), `BONUS_PUZZLE_LEVELS` (echo stages 1–7) and `FINAL_CONVERGENCE_PUZZLE`. Titles: 1 Awaken the Reef Gate, 2 Anemone lantern, 3 Three Reef Hearts, 4 Guardian Mirrors, 5 Archive Lift, 6 Colossus, 7 Echo Beacons, 8 Rift Gate, 9 Rift Anchors, 10 Root Gates, 11 Mooncap Bloom, 12 Root Pillars, 13 Iceflow Mirrors, 14 Moor the Ice Floes, 15 Aurora Vault, 16 Hadal Stations, 17 Black Smokers, 18 Abyssal Engine, 19 Fjord Runes, 20 Yggdrasil Roots, 21 Ragnarok Sanctum.
 - Helpers `device(...)`, `all(...)`, `beamNormals(...)` keep entries compact. Level 18 (Abyssal Engine): intake valve → intake deflector (mirror, target 2) → hidden echo receiver (sonar) → pressure coil (burst, relay, water volume, lift field) → light coil (mirror, target 3, crossflow field) → engine heart; `PRESSURE_DOMES` in `levels.js` are powered by `intake-deflector == 2`, `pressure-coil`, `engine-heart`; boss station `hadal-sovereign-station`.
-- The header comment still says "levels 1–9"; the file holds all 21 plus bonus and final puzzles.
 Tests: `tests/worlds/PuzzleSolver.test.mjs` (solvability), `tests/worlds/levels.test.mjs`.
 
 ## PuzzleSolver.js — development/test planner

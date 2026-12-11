@@ -89,11 +89,10 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/worlds/SurvivalZoneGeometry.js
 - [x] src/worlds/LevelRenderer.js
 
-## Asset generators and tooling -> src/assets/AGENTS.md and project/tools/AGENTS.md
+## Asset generators -> src/assets/AGENTS.md
 - [x] src/assets/characters/orca/generate-sheets.mjs
 - [x] src/assets/characters/octopus/generate-sheets.mjs
 - [x] src/assets/characters/raccoon/generate-sheets.mjs
 - [x] src/assets/enemies/generate-sheets.mjs
 - [x] src/assets/bosses/generate-sheets.mjs
 - [x] src/assets/bosses/coral-warden/generate-sheet.mjs
-- [x] project/tools/apply-bonus-bosses.mjs

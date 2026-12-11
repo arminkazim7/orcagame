@@ -1,6 +1,6 @@
 // Generates the octopus sprite sheets (one per palette) as transparent SVG.
 //   node src/assets/characters/octopus/generate-sheets.mjs
-// Layout (must match src/player/OctopusSprite.js): 4 columns x 6 rows of 384 x 256 frames.
+// Layout (must match src/player/characterManifests.js): 4 columns x 6 rows of 384 x 256 frames.
 // Rows: idle, swim, jump, fall, attack, hurt. The octopus faces right; the game mirrors it.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

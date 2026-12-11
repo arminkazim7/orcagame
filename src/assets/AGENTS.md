@@ -9,7 +9,7 @@ All generators: write transparent SVG, draw the subject **facing right and centr
 - Layout must match `src/player/characterManifests.js`: 4 columns × 7 rows of 384×256 frames; rows `idle, swim, swimUp, swimDown, attack, hurt, victory`.
 
 ## characters/octopus/generate-sheets.mjs
-- Same output scheme per palette; 4 columns × 6 rows of 384×256; rows `idle, swim, jump, fall, attack, hurt`. Its header still points to a non-existent `src/player/OctopusSprite.js`; the real grid is in `characterManifests.js`.
+- Same output scheme per palette; 4 columns × 6 rows of 384×256; rows `idle, swim, jump, fall, attack, hurt`.
 
 ## characters/raccoon/generate-sheets.mjs
 - Same scheme, same grid and rows as the octopus (4 × 6 of 384×256), raccoon palettes (fur, light, dark, belly, ear, nose).
