@@ -9,16 +9,17 @@ See the [main README](../../README.md) for the player guide, campaign and level 
 Audited against `orca_game/` on 2026-12-10. This table lists only features with known implementation gaps. Features whose implementation is present and only need automated-test execution or manual playtest/acceptance are listed under **User trying out** below.
 
 The latest recorded full-suite report is from 2026-12-11, against main commit
-`286318eee6a054fe55c5f253ba9ff78d1dd21417` (merge of [PR #138](https://github.com/testuserforme123777-byte/orcagame/pull/138)):
-**767 tests executed, 767 passed, 0 failed, 0 errors and 0 skipped**. The JUnit
-report includes both Journal integration tests added in PR #138. “No related
-failure reported” means only that the relevant tests did not report a failure
-in the cited run; it does not establish complete gameplay or platform acceptance.
+`7bf6e7aa7dd9fc9dbf09e8d6e2e25e4d0db45c21` (merge of [PR #159](https://github.com/testuserforme123777-byte/orcagame/pull/159)):
+**814 tests executed, 814 passed, 0 failed, 0 errors and 0 skipped**. See
+[`test-reports/REPORT.md`](test-reports/REPORT.md) and the accompanying JUnit
+and JSON reports. “No related failure reported” means only that the relevant
+tests did not report a failure in the cited run; it does not establish complete
+gameplay or platform acceptance.
 
 | Area / feature | Pygame implementation / port status | Automated verification recorded | Playtests / acceptance still needed | Implementation gaps |
 |---|---|---|---|---|
 | Save portability and JavaScript live-save import | Pygame progression migration, JavaScript profile/progression import, strict partial active-run importer, portable JSON transfer and campaign resume snapshots. Only explicitly solo, pristine puzzle/encounter snapshots are eligible; unsupported or ambiguous states fall back to profile/progression import while preserving the existing Pygame resume. | Profile/progression migration, browser-storage adapters, portable JSON transfer and Pygame campaign/guardian resume have test coverage in the reported suite. | Test supported imports, invalid/ambiguous snapshots, fallback to profile/progression import, and preservation of an existing Pygame resume. Verify that unsupported states fail safely and that documented fallback behaviour is clear. | The active-run importer is incomplete. Implement and validate adapters for puzzle state, campaign encounter/boss state, Echo/Convergence guardian state and co-op partner state. Add migration tests for each newly supported snapshot type. Document JavaScript runtime states that remain unsupported. |
-| Environmental systems and valve-gated water | Reusable bounded light, breath and pressure systems. Bioluminescent landmarks are authored across all seven campaign realms. Levels 16 and 18 include sustained, device-gated directional pressure fields. Level 14 has three independent valve-gated basins. | Focused coverage exists for Level 14 basin independence, buoyancy/drag and resume state; Level 16 pressure/core/wave/co-op interactions; Level 18 pressure fields, dome gating and resume state; and cross-world light landmark authoring. New cross-world light coverage and the Level 14/18 resume-waterline tests still require execution. | Run focused environmental tests, including Level 14 and Level 18 resume-waterline cases, then the full pytest suite; record results and fix failures. Manually verify the three Level 14 valves and basin isolation, waterline restoration, Level 16/18 pressure direction/range/device gating, buoyancy/drag, co-op forces, route safety, light visibility and browser/desktop readability. | No known missing shared-system implementation remains in this slice. Final light-range/intensity tuning and hands-on desktop/browser acceptance remain open. |
+
 
 ## User trying out
 
@@ -49,6 +50,14 @@ User trying out: Audio
 User trying out: Save portability and JavaScript live-save import
 
 User trying out: Environmental systems and valve-gated water
+
+The shared light, breath, pressure and valve-gated water systems have no known
+missing implementation in this slice. The full suite passed 814/814 tests,
+including Level 14 basin isolation and resume-waterline coverage, Level 16
+pressure/co-op coverage, Level 18 pressure and resume coverage, and cross-world
+light landmark authoring. Remaining tryout work: tune final light range and
+intensity, then complete hands-on desktop/browser acceptance for waterline
+visibility, pressure direction/range, route safety and co-op forces.
 
 User trying out: F-05 The Surface
 
@@ -89,7 +98,7 @@ Only genuinely incomplete or unported source features belong in this section.
 - Package and run Pygbag in a browser; record runtime and visual acceptance.
 - Complete the source-vs-Python behaviour review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
-The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. The latest recorded full suite ran 767 tests and passed all 767, including both Journal integration tests added in PR #138. Desktop playthroughs and Pygbag/browser acceptance are still not recorded as complete. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
+The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. The latest recorded full suite ran 814 tests and passed all 814. Desktop playthroughs and Pygbag/browser acceptance are still not recorded as complete. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
 ## Requirements and setup
 
