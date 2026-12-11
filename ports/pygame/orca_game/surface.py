@@ -236,25 +236,25 @@ class SurfaceSystem:
         if opening is None:
             player.y = self.surface_y
             player.vy = 0.0
-            return Crossing(False, None, "blocked-by-ice")
+            return SurfaceCrossing(False, None, "blocked-by-ice")
         if player.vy > -self.profile.breach_min_speed:
             player.y = self.surface_y
             player.vy = 0.0
-            return Crossing(False, opening.id, "insufficient-momentum")
+            return SurfaceCrossing(False, opening.id, "insufficient-momentum")
         player.vy *= self.breach_damping
-        return Crossing(True, opening.id, "breached")
+        return SurfaceCrossing(True, opening.id, "breached")
 
     def resolve_return(self, player: Any, *, previous_top: float) -> Any:
         """Resolve a return from above; solid ice blocks every non-opening."""
         if previous_top >= self.surface_y or player.y < self.surface_y:
-            return Crossing(False, None, "no-return")
+            return SurfaceCrossing(False, None, "no-return")
         opening = next((item for item in self.openings
                         if item.x <= player.center_x <= item.x + item.width), None)
         if opening is None:
             player.y = self.surface_y - player.height
             player.vy = 0.0
-            return Crossing(False, None, "blocked-by-ice")
-        return Crossing(True, opening.id, "returned")
+            return SurfaceCrossing(False, None, "blocked-by-ice")
+        return SurfaceCrossing(True, opening.id, "returned")
 
     def is_above_surface(self, player: Any) -> bool:
         return player.y + player.height <= self.surface_y and self._in_opening(player)
