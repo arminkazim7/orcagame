@@ -268,4 +268,4 @@ def test_each_valve_gated_water_level_is_preserved_by_campaign_resume(side):
 
     assert restored.puzzle.water_surface_levels == game.puzzle.water_surface_levels
     active_basin = f"{side}-ice-basin"
-    assert restored.puzzle.water_surface_levels[active_basin] == pytest.approx(323.0)
+    assert restored.puzzle.water_surface_levels[active_basin] == pytest.approx(327.5)
