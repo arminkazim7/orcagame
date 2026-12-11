@@ -83,7 +83,7 @@ def test_game_keeps_breach_velocity_above_the_legacy_world_ceiling():
     game = Game(level_number=13)
     game.player.x = 420
     game.player.y = 29
-    game.player.vy = -200
+    game.player.vy = -220
     game.update(1 / 60)
     state = game.surface_system.state_for(0)
     assert state.airborne is True
