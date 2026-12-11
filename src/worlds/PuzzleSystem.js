@@ -3283,21 +3283,21 @@ export class PuzzleSystem {
         ctx.globalAlpha = 0.2;
         ctx.fillStyle = '#9deaff';
         ctx.beginPath();
-        ctx.arc(field.center.x, field.center.y, field.radius, 0, Math.PI * 2);
+        ctx.arc(field.center[0], field.center[1], field.radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 0.82;
         ctx.strokeStyle = '#a8edff';
         ctx.lineWidth = 2;
         ctx.setLineDash([12, 9]);
         ctx.beginPath();
-        ctx.arc(field.center.x, field.center.y, field.radius, 0, Math.PI * 2);
+        ctx.arc(field.center[0], field.center[1], field.radius, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = 0.95;
         ctx.fillStyle = '#d9f8ff';
         ctx.font = 'bold 11px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('FLEE-LIGHT FIELD · SOLID GEOMETRY BLOCKS INFLUENCE', field.center.x, field.center.y - field.radius - 12);
+        ctx.fillText('FLEE-LIGHT FIELD · SOLID GEOMETRY BLOCKS INFLUENCE', field.center[0], field.center[1] - field.radius - 12);
         ctx.restore();
       }
     }
