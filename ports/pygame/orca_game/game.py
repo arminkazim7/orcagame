@@ -34,6 +34,7 @@ from .world import CampaignLevel, create_campaign_level
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
+from .surface import SurfaceSystem
 from .tide_trials import TideTrialPuzzle
 from .journal import nearest_species
 from .sonar_radar import sonar_caption
@@ -127,12 +128,18 @@ class Game:
             self.status_message = f"TIDE TRIAL · {tide_trial['title']} · {tide_trial['tier'].upper()}"
         self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
         self.pressure_depth_partner = PressureDepthSystem() if level_number == 18 and self.partner is not None else None
+        surface_profile = self.world.surface_profile
+        self.surface_system = SurfaceSystem(surface_profile) if surface_profile is not None else None
         self.breath_system = (
             BreathSystem(
-                zone=(0.0, 70.0, float(self.world.width), float(self.world.height - 70)),
-                pockets=tuple(BreathPocket(f"breathing-hole-{index + 1}", *hole) for index, hole in enumerate(BREATH_HOLES)),
+                zone=(0.0, surface_profile.waterline_y, float(self.world.width),
+                      float(self.world.height - surface_profile.waterline_y)),
+                pockets=tuple(
+                    BreathPocket(hole_id, x, y, width, height)
+                    for hole_id, x, y, width, height in surface_profile.holes
+                ),
             )
-            if level_number == 13 else None
+            if surface_profile is not None else None
         )
         if self.is_tide_trial:
             self.breath_system = None
@@ -159,7 +166,7 @@ class Game:
             world_width=self.world.width,
             world_height=self.world.height,
         )
-        self.camera.follow(self.player, self.partner)
+        self.camera.follow(self.player, self.partner, look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0)
 
         self.elapsed_seconds = 0.0
         # Presentation-only audio events are transient and intentionally not saved.
@@ -422,13 +429,27 @@ class Game:
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
-            self.physics.update(self.player, dt, self.input, self.active_platforms)
+            player_airborne = bool(self.surface_system and self.surface_system.state_for(0).airborne)
+            if player_airborne:
+                self.surface_system.update_airborne(self.player, dt, 0)
+            else:
+                previous_bottom = self.player.y + self.player.height
+                self.physics.update(self.player, dt, self.input, self.active_platforms)
+                if self.surface_system:
+                    self.surface_system.update_after_swim(self.player, self.input, dt, 0, previous_bottom)
             if not was_surfing and self.player.is_surfing_current:
                 self._emit_audio_event("currentSurf")
             if self.partner is not None:
                 partner_was_surfing = self.partner.is_surfing_current
                 self.puzzle.update_currents(self.partner)
-                self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
+                partner_airborne = bool(self.surface_system and self.surface_system.state_for(1).airborne)
+                if partner_airborne:
+                    self.surface_system.update_airborne(self.partner, dt, 1)
+                else:
+                    previous_partner_bottom = self.partner.y + self.partner.height
+                    self.physics.update(self.partner, dt, self.partner_input, self.active_platforms)
+                    if self.surface_system:
+                        self.surface_system.update_after_swim(self.partner, self.partner_input, dt, 1, previous_partner_bottom)
                 if not partner_was_surfing and self.partner.is_surfing_current:
                     self._emit_audio_event("currentSurf")
         else:
@@ -437,7 +458,8 @@ class Game:
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
         if self.partner is not None:
-            self.partner.y = max(48.0, self.partner.y)
+            partner_surface_state = self.surface_system.state_for(1) if self.surface_system else None
+            self.partner.y = max(0.0 if partner_surface_state and (partner_surface_state.airborne or partner_surface_state.spyhop_active) else 48.0, self.partner.y)
             if self.partner.vy < 0 and self.partner.y <= 48:
                 self.partner.vy = 0.0
             self.partner.x = max(0.0, min(self.world.width - self.partner.width, self.partner.x))
@@ -452,7 +474,8 @@ class Game:
         self.player.kelp_anchor_launch_impulse = False
 
         # Match the source runtime's authored vertical ceiling and level bounds.
-        self.player.y = max(48.0, self.player.y)
+        player_surface_state = self.surface_system.state_for(0) if self.surface_system else None
+        self.player.y = max(0.0 if player_surface_state and (player_surface_state.airborne or player_surface_state.spyhop_active) else 48.0, self.player.y)
         if self.player.vy < 0 and self.player.y <= 48:
             self.player.vy = 0.0
         self.player.x = max(0.0, min(self.world.width - self.player.width, self.player.x))
