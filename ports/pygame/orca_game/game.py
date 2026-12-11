@@ -435,7 +435,9 @@ class Game:
                     floe_id, old_transform = ride
                     self.puzzle.carry_player_with_floe(actor, floe_id, old_transform)
         self._sync_puzzle_geometry()
-        self.puzzle.update_currents(self.player)
+        update_currents = getattr(self.puzzle, "update_currents", None)
+        if callable(update_currents):
+            update_currents(self.player)
 
         if self.freeze_seconds <= 0:
             was_surfing = self.player.is_surfing_current
@@ -454,7 +456,8 @@ class Game:
                 self._emit_audio_event("currentSurf")
             if self.partner is not None:
                 partner_was_surfing = self.partner.is_surfing_current
-                self.puzzle.update_currents(self.partner)
+                if callable(update_currents):
+                    update_currents(self.partner)
                 partner_airborne = bool(self.surface_system and self.surface_system.state_for(1).airborne)
                 if partner_airborne:
                     self.surface_system.update_airborne(self.partner, dt, 1)
