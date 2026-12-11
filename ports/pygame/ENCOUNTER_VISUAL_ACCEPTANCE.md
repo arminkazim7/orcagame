@@ -36,7 +36,7 @@ Verify the source-defined level bands, spawn counts, easy/hard speeds, hard-mode
 | Hadal Sovereign | 18 / 6 | Dash charge | Pressure-interruptible wind-up, bounded recovery and correct pressure response |
 | Frost Jötunn | 21 / 7 | Ice spread | Five aimed shards, correct damage and hard-mode health |
 
-For every guardian, verify the puzzle/guardian-station prerequisite, shielded-shot rejection, exposed-core damage, phase transition, defeat animation, one-time defeat event, exit unlock and correct boss identity/name. Confirm hard-mode health is exactly twice easy-mode health and that phase two uses the source attack cadence.
+For every guardian, verify the level's authored puzzle prerequisite (and guardian station where present), shielded-shot rejection, exposed-core damage, phase transition, defeat animation, one-time defeat event, exit unlock and correct boss identity/name. Confirm hard-mode health is exactly twice easy-mode health and that phase two uses the source attack cadence.
 
 ## Desktop and browser visual comparison
 
