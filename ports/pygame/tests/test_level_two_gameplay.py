@@ -287,3 +287,22 @@ def test_level_two_ecosystem_field_can_move_school_at_a_route_waypoint():
     puzzle.update(0.1)
 
     assert puzzle.school_y > 320.0
+
+
+
+def test_level_two_authored_resonator_field_is_optional_and_attracts_school_to_garden_plate():
+    inactive = LevelTwoPuzzle()
+    active = LevelTwoPuzzle()
+    for puzzle in (inactive, active):
+        puzzle.school_x, puzzle.school_y = 2800.0, 350.0
+        puzzle.states["blue-anemone"] = True
+        puzzle.states["crosscurrent-anemone"] = True
+    active.states["garden-resonator"] = True
+
+    inactive.update(0.1)
+    active.update(0.1)
+
+    assert inactive.school_x == 2800.0 + (3070.0 - 2800.0) / math.hypot(270.0, 80.0) * 14.5
+    assert active.school_x > inactive.school_x
+    assert active.school_y > inactive.school_y
+    assert active.progress == inactive.progress == (0, 6)
