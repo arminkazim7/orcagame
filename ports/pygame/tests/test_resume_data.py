@@ -347,7 +347,7 @@ def test_echo_guardian_ai_and_inflight_projectiles_resume_mid_encounter():
     assert validate_resume(snapshot) == (True, "")
     assert "echo_encounter" in snapshot
 
-    restored = Game(bonus_stage=1)
+    restored = Game(bonus_stage=2)
     restore_game(restored, snapshot)
     assert restored.boss_started is True
     assert restored.bonus_encounter is not None
