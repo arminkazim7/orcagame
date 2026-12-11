@@ -198,6 +198,7 @@ LEVEL_TWO_DEVICES = (
     PuzzleDevice("crosscurrent-anemone", 2100, 255, "Crosscurrent anemone"),
     PuzzleDevice("hollow-anemone", 3300, 390, "Lantern hollow anemone"),
     PuzzleDevice("shell-plate", 3070, 430, "Pearl-shell pressure plate"),
+    PuzzleDevice("garden-flee-lamp", 3120, 300, "Switch the garden flee-light lamp"),
     PuzzleDevice("garden-lantern", 4100, 270, "Light the garden lantern"),
 )
 LEVEL_TWO_CURRENT = CurrentField(3140, 330, 330, 140, 170, -90, 1.24, "shell-plate")
@@ -206,6 +207,12 @@ LEVEL_TWO_ECOSYSTEM_FIELDS = ({
     "center": [3650, 420], "radius": 520, "strength": 24,
     "falloff": "smoothstep", "targets": ["attractible"],
     "source_id": "shell-plate", "max_acceleration": 24,
+}, {
+    "id": "garden-flee-lamp-field", "type": "flee_light", "shape": "circle",
+    "center": [3260, 420], "radius": 440, "strength": 52,
+    "falloff": "smoothstep", "targets": ["flee_light"],
+    "source_id": "garden-flee-lamp", "occlusion": "solid_geometry",
+    "max_acceleration": 52,
 },)
 PEARL_SHELL_SPEC = ObjectSpec(
     "garden-shell-weight", 64, 46, (2860, 3080, 405, 455),
@@ -233,7 +240,7 @@ class LevelTwoPuzzle:
             "blue-anemone": False, "crosscurrent-anemone": False,
             "hollow-anemone": False, "garden-lantern": False,
             "garden-shell-weight": 0, "shell-plate": False,
-            "garden-resonator": False, "garden-ecosystem-plate": False,
+            "garden-resonator": False, "garden-flee-lamp": False, "garden-ecosystem-plate": False,
             "garden-ecosystem-cache": False, "garden-harmony-fallback": False,
             "garden-harmony-cache": False,
         }
@@ -446,7 +453,7 @@ class LevelTwoPuzzle:
     def nearest(self, player: Player) -> PuzzleDevice | None:
         candidates = [
             device for device in self._static_devices
-            if device.id not in ("shell-plate",) and not bool(self.states[device.id])
+            if device.id != "shell-plate" and (device.id == "garden-flee-lamp" or not bool(self.states[device.id]))
         ]
         if self.shell_position < 2:
             candidates.append(self._shell_device())
@@ -507,6 +514,10 @@ class LevelTwoPuzzle:
             else:
                 self.states["garden-lantern"] = True
                 self.last_hint = "Garden lantern lit. The route is complete."
+            return self.last_hint
+        if device.id == "garden-flee-lamp":
+            self.states[device.id] = not bool(self.states[device.id])
+            self.last_hint = "Flee-light lamp on. The glowfish move away from its beam." if self.states[device.id] else "Flee-light lamp off. The glowfish can return toward the dark garden plate."
             return self.last_hint
         if device.id == "garden-resonator":
             self.last_hint = "Whistle (C) near the crystal to awaken it." if not self.states["garden-resonator"] else "The crystal is already resonating."

@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Authored Behavior Contract
 
-Status: shared design contract; pure JavaScript and Python evaluators and first creature-school integrations are implemented. An optional shell-plate-gated attractor is now authored in Level 2; standalone flee-light content, generic movable-object field integration and predator/prey gameplay remain outstanding.
+Status: shared design contract; pure JavaScript and Python evaluators and first creature-school integrations are implemented. Level 2 now includes an optional switch-controlled flee-light field for the glowfish school, integrated with its creature-only plate route. Generic movable-object field integration and predator/prey gameplay remain outstanding.
 
 ## Goal and boundary
 
@@ -92,7 +92,7 @@ For every mandatory ecosystem objective:
 2. **Evaluator slice implemented:** pure JavaScript and Python evaluators now cover radius boundaries, all falloffs, center singularity, vector summation, clamping, gating, occlusion and deterministic ordering. Verify matching fixtures and runtime suites before treating cross-runtime parity as accepted.
 3. **Creature response integration implemented:** Level 2's glowfish school has explicit response tags and bounded field acceleration in both runtimes. The first optional campaign field instance is a shell-plate-gated attractor that guides the school toward its optional cache plate; it does not latch the plate or affect mandatory completion.
 4. Migrate one existing attract/repel puzzle (Level 6) behind parity tests, preserving its current authored behavior.
-5. **Headless flee-light fixture tests added in both runtimes:** a switch-gated light-shy target, solid-wall occlusion, recomputation after recovery and creature-only solo plate eligibility are covered. This is evaluator/contract coverage only, not a playable campaign puzzle. Next: author the playable fixture in a level with an actual lamp control, collision geometry, creature route/recovery and latched plate.
+5. **Playable Level 2 flee-light slice authored in both runtimes:** a real toggle device controls a finite `flee_light` field targeting the glowfish school's explicit `flee_light` response tag. The field uses the runtime's solid collision rectangles for line-of-sight occlusion, blends with the existing shell-plate attractor, and steers toward the already-authored creature-only optional plate. Lamp state is puzzle state; acceleration is recomputed each update, and the existing bounded school recovery and latched plate remain in place. The lamp/cache route is optional and is not added to required campaign completion. Headless fixtures still cover source gating, occlusion and recovery. Next: verify switch usability and route stability in live play, and add an authored, visually legible occluding wall if current Level 2 geometry does not provide a clear shadow boundary.
 6. Migrate whistle lure behavior only after the generic field evaluator and creature response layer are stable.
 7. Add validated save/resume coverage, then desktop/browser acceptance and source-vs-Pygame playthroughs.
 

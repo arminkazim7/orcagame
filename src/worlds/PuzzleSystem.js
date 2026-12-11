@@ -735,6 +735,9 @@ export class PuzzleSystem {
           school.routeDevices.length > (school.route?.length ?? 0) ||
           school.routeDevices.some(id => !this.deviceById.has(id)))) ||
         (school.followPlayerAfterDevice != null && !this.deviceById.has(school.followPlayerAfterDevice)) ||
+        (school.holdForDeviceId != null && (!this.deviceById.has(school.holdForDeviceId) ||
+          this.deviceById.get(school.holdForDeviceId).type !== 'plate' ||
+          this.deviceById.get(school.holdForDeviceId).acceptCreatures !== true)) ||
         (school.lureDeviceId != null && (!this.deviceById.has(school.lureDeviceId) ||
           !['activate', 'toggle'].includes(this.deviceById.get(school.lureDeviceId).type))) ||
         (school.listensTo != null && (!Array.isArray(school.listensTo) || school.listensTo.length !== 1 ||
@@ -2219,6 +2222,10 @@ export class PuzzleSystem {
           routeIndex = nextDeviceIndex < 0 ? school.route.length - 1 : nextDeviceIndex;
         }
         target = school.route[Math.min(routeIndex, school.route.length - 1)];
+        if (school.holdForDeviceId && this.states.get(school.holdForDeviceId) !== true) {
+          const holdDevice = this.deviceById.get(school.holdForDeviceId);
+          if (holdDevice) target = this.#position(holdDevice);
+        }
         school.following = false;
       } else {
         school.following = false;

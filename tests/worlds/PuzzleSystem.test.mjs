@@ -23,6 +23,27 @@ function harness(config) {
   return { puzzles, events, controls, player, actor, lightBeams, tick };
 }
 
+test('Level 2 authors a switch-gated flee-light field for the glowfish school', () => {
+  const h = harness(PUZZLE_LEVELS[2]);
+  const lamp = PUZZLE_LEVELS[2].devices.find(device => device.id === 'garden-flee-lamp');
+  const field = h.puzzles.ecosystemFields.find(item => item.id === 'garden-flee-lamp-field');
+  assert.equal(lamp?.type, 'toggle');
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), false);
+  assert.equal(field?.type, 'flee_light');
+  assert.equal(field?.source_id, 'garden-flee-lamp');
+  assert.equal(field?.occlusion, 'solid_geometry');
+  assert.ok(PUZZLE_LEVELS[2].schools[0].responseTags.includes('flee_light'));
+  assert.equal(PUZZLE_LEVELS[2].schools[0].holdForDeviceId, 'garden-ecosystem-plate');
+  assert.ok(!PUZZLE_LEVELS[2].required.some(item => item.deviceId === 'garden-flee-lamp'),
+    'the lamp remains an optional solo puzzle interaction');
+  h.player.x = 3105; h.player.y = 288;
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), true, 'the player can switch the lamp on');
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), false, 'the player can switch the lamp back off');
+});
+
 test('sonar pulse emits a per-player scan event with its world-space origin and range', () => {
   const h = harness({ id: 'journal-sonar-test', sonarRange: 540, devices: [] });
   h.player.x = 100; h.player.y = 80; h.controls.sonar = true; h.tick();
