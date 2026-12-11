@@ -1,0 +1,99 @@
+import math
+import pytest
+
+from orca_game.ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields
+
+
+def field(id="a", type="attract", **changes):
+    data = {
+        "id": id, "type": type, "center": [0, 0], "radius": 10,
+        "strength": 100, "falloff": "linear", "targets": ["attractible"],
+    }
+    data.update(changes)
+    return FieldSpec.from_mapping(data)
+
+
+def target(**changes):
+    values = {"id": "fish", "x": 5.0, "y": 0.0, "tags": frozenset({"attractible"})}
+    values.update(changes)
+    return FieldTarget(**values)
+
+
+def test_linear_attraction_uses_world_distance_and_falloff():
+    result = evaluate_fields([field()], [target()])
+    assert result["fish"] == pytest.approx((-50.0, 0.0))
+
+
+def test_smoothstep_and_constant_falloff():
+    smooth = field(falloff="smoothstep")
+    constant = field(falloff="constant")
+    assert evaluate_fields([smooth], [target()])["fish"] == pytest.approx((-50.0, 0.0))
+    assert evaluate_fields([constant], [target()])["fish"] == pytest.approx((-100.0, 0.0))
+
+
+def test_exact_radius_and_field_center_have_zero_direction():
+    assert evaluate_fields([field()], [target(x=10)])["fish"] == (0.0, 0.0)
+    assert evaluate_fields([field()], [target(x=0)])["fish"] == (0.0, 0.0)
+
+
+def test_repel_and_lure_direction_and_lure_activation():
+    repel = field(type="repel", targets=["repellible"])
+    repelled = target(tags=frozenset({"repellible"}))
+    assert evaluate_fields([repel], [repelled])["fish"] == pytest.approx((50.0, 0.0))
+    lure = field(type="lure", targets=["lureable"])
+    lured = target(tags=frozenset({"lureable"}), lure_active=False)
+    assert evaluate_fields([lure], [lured])["fish"] == (0.0, 0.0)
+    active = FieldTarget(lured.id, lured.x, lured.y, lured.tags, True)
+    assert evaluate_fields([lure], [active])["fish"] == pytest.approx((-50.0, 0.0))
+
+
+def test_flee_light_requires_active_source_and_honors_occlusion():
+    light = field(type="flee_light", targets=["flee_light"], source_id="lamp",
+                  occlusion="solid_geometry")
+    shy = target(tags=frozenset({"flee_light"}))
+    assert evaluate_fields([light], [shy])["fish"] == (0.0, 0.0)
+    assert evaluate_fields([light], [shy], source_states={"lamp": True},
+                           occluders=[(2, -1, 1, 2)])["fish"] == (0.0, 0.0)
+    assert evaluate_fields([light], [shy], source_states={"lamp": True})["fish"] == pytest.approx((50.0, 0.0))
+
+
+def test_field_immunity_empty_targets_and_disabled_sources_are_inert():
+    immune = target(tags=frozenset({"attractible", "field_immune"}))
+    assert evaluate_fields([field()], [immune])["fish"] == (0.0, 0.0)
+    assert evaluate_fields([field(targets=["repellible"])], [target()])["fish"] == (0.0, 0.0)
+    disabled = field(enabled=False)
+    assert evaluate_fields([disabled], [target()])["fish"] == (0.0, 0.0)
+
+
+def test_multiple_fields_sum_deterministically_and_clamp_total():
+    left = field("a", strength=100)
+    right = field("b", center=[10, 0], strength=100)
+    a = evaluate_fields([left, right], [target()], max_total_acceleration=30)
+    b = evaluate_fields([right, left], [target()], max_total_acceleration=30)
+    assert a == b
+    assert math.hypot(*a["fish"]) == pytest.approx(30)
+
+
+@pytest.mark.parametrize("data", [
+    {"id": "bad", "type": "attract", "center": [0, 0], "radius": 0,
+     "strength": 1, "targets": ["attractible"]},
+    {"id": "bad", "type": "attract", "center": [0, 0], "radius": 2,
+     "strength": float("nan"), "targets": ["attractible"]},
+    {"id": "bad", "type": "unknown", "center": [0, 0], "radius": 2,
+     "strength": 1, "targets": ["attractible"]},
+    {"id": "bad", "type": "attract", "center": [0, 0], "radius": 2,
+     "strength": 1, "targets": ["not-a-tag"]},
+])
+def test_invalid_authored_fields_fail_closed(data):
+    with pytest.raises(ValueError):
+        FieldSpec.from_mapping(data)
+
+
+def test_duplicate_ids_and_non_boolean_source_states_are_rejected():
+    spec = field()
+    with pytest.raises(ValueError):
+        evaluate_fields([spec, spec], [target()])
+    light = field(type="flee_light", targets=["flee_light"], source_id="lamp")
+    with pytest.raises(ValueError):
+        evaluate_fields([light], [target(tags=frozenset({"flee_light"}))],
+                        source_states={"lamp": 1})
