@@ -14,7 +14,7 @@ If a sheet is missing, still loading or fails to load, `drawCharacterSprite` ret
 
 The template images in `templates/` are source-art guides and are not loaded by the game at runtime.
 
-The octopus sheets in `characters/octopus/` are transparent 4-column × 6-row SVG sheets (24 frames each, 384 × 256 per frame, same five palettes). Rows are idle, swim, jump, fall, attack and hurt. They are generated: edit `characters/octopus/generate-sheets.mjs` and run `node src/assets/characters/octopus/generate-sheets.mjs` rather than editing the SVGs by hand. `src/player/OctopusSprite.js` loads the selected palette sheet and Orca falls back to its procedural octopus until the sheet has loaded.
+The octopus sheets in `characters/octopus/` are transparent 4-column × 6-row SVG sheets (24 frames each, 384 × 256 per frame, same five palettes). Rows are idle, swim, jump, fall, attack and hurt. They are generated: edit `characters/octopus/generate-sheets.mjs` and run `node src/assets/characters/octopus/generate-sheets.mjs` rather than editing the SVGs by hand. `src/player/CharacterSprites.js` loads the selected palette sheet and Orca falls back to its procedural octopus until the sheet has loaded.
 
 The raccoon sheets in `characters/raccoon/` follow the octopus layout (4 columns × 6 rows: idle, swim, jump, fall, attack, hurt; five palettes) and are generated the same way with `node src/assets/characters/raccoon/generate-sheets.mjs`. The fox sheets in `characters/fox/` use the same 4 × 6 layout and five palettes, with a pointed-eared fox, cream muzzle and chest, and a large pale-tipped brush tail.
 
