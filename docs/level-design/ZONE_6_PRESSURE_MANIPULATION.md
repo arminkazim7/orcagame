@@ -23,7 +23,7 @@ Open the north station valve to trigger a forward pressure burst that propels th
 After sonar reveals the smoker receiver and the western basalt baffle is aligned, fire the smoker burst. Its cone pushes the basalt core toward its linked cradle. The smoker's repeating SURGE/QUIET phase continues to govern the later current lane; it is not replaced by the one-shot burst.
 
 ### Level 18 — Abyssal Engine
-The pressure coil releases an upward impulse that reaches an overhead relay. The relay redirects a weaker burst east across the upper shaft, extending traversal. Relay output is one hop only and shares its root emitter cooldown. Wake the hidden echo coil, route the two reflected light paths and restart the engine heart. The existing Hadal Sovereign arena and sonar weak-point window remain unchanged.
+Open the engine intake valve and align its deflector to route the first lantern into the intake prism. Use sonar to reveal and wake the hidden echo coil; this powers the pressure coil. Its upward impulse reaches an overhead relay, which redirects a weaker burst east across the upper shaft. Relay output is one hop only and shares its root emitter cooldown. Focus the engine light coil to route the second lantern into the engine prism, then restart the engine heart. In the Hadal Sovereign arena, activate the Pressure Core Station during the guardian's recovery to expose its core for a short damage window; the station then recharges.
 
 ## Runtime status and boundaries
 
