@@ -173,3 +173,18 @@ def test_breath_resume_rejects_excess_air_and_unowned_partner_state():
         "damage_remaining": 1.0, "warning_shown": True,
     }
     assert validate_resume(invalid)[0] is False
+
+
+def test_checkpoint_recovery_resets_each_divers_air_and_surface_state():
+    game = Game(level_number=13, coop=True)
+    game.breath_system.state_for(0).air = 0.0
+    game.breath_system.state_for(1).air = 0.0
+    game.surface_system.state_for(0).airborne = True
+    game.surface_system.state_for(1).spyhop_active = True
+
+    game._recover_at_checkpoint()
+
+    assert game.breath_system.state_for(0).air == game.breath_system.max_air
+    assert game.breath_system.state_for(1).air == game.breath_system.max_air
+    assert game.surface_system.state_for(0).airborne is False
+    assert game.surface_system.state_for(1).spyhop_active is False
