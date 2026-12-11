@@ -567,7 +567,7 @@ def test_atlas_keyboard_navigation_selects_unlocked_levels_before_dive():
     pygame.quit()
 
 
-def test_expedition_journal_draws_visible_vector_icons_for_creatures_guardians_and_rewards():
+def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
     import os
 
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -581,32 +581,27 @@ def test_expedition_journal_draws_visible_vector_icons_for_creatures_guardians_a
     small = pygame.font.Font(None, 20)
     title = pygame.font.Font(None, 38)
 
-    # First catalogue row is a creature; the fifth row is the guardian.
+    # Reef crab maps to the original walker sheet in the species catalogue.
     ui.journal_scroll = 0
     ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
-    creature_region = pygame.Rect(96, 245, 30, 30)
-    creature_pixels = sum(
-        1 for x in range(creature_region.left, creature_region.right)
-        for y in range(creature_region.top, creature_region.bottom)
-        if screen.get_at((x, y))[:3] != (15, 54, 72)
-    )
-    assert creature_pixels > 8, "creature icon should be drawn independently of font glyph support"
+    assert ui._journal_enemy_sheets is not None
+    assert "walker" in ui._journal_enemy_sheets._frames
+    assert ui._journal_enemy_sheets._frames["walker"][0][0].get_bounding_rect().width > 0
 
+    # The guardian entry uses the original Coral Warden boss sheet.
     screen.fill((5, 37, 67))
     ui.journal_scroll = 4
     ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
-    guardian_region = pygame.Rect(96, 245, 30, 30)
-    guardian_pixels = sum(
-        1 for x in range(guardian_region.left, guardian_region.right)
-        for y in range(guardian_region.top, guardian_region.bottom)
-        if screen.get_at((x, y))[:3] != (15, 54, 72)
-    )
-    assert guardian_pixels > 8, "guardian icon should be drawn independently of font glyph support"
+    assert ui._journal_boss_sheets is not None
+    assert "coral-warden" in ui._journal_boss_sheets._frames
+    assert ui._journal_boss_sheets._frames["coral-warden"][0][0].get_bounding_rect().width > 0
+
+    # Realm reward artwork remains vector-drawn and does not rely on font glyphs.
     reward_region = pygame.Rect(960 // 2 - 166, 185, 28, 28)
     reward_pixels = sum(
         1 for x in range(reward_region.left, reward_region.right)
         for y in range(reward_region.top, reward_region.bottom)
         if screen.get_at((x, y))[:3] != (5, 37, 67)
     )
-    assert reward_pixels > 8, "realm reward marking should use visible vector artwork"
+    assert reward_pixels > 8
     pygame.quit()
