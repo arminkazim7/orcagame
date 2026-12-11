@@ -779,7 +779,7 @@ def _create_arctic_ice_shelf_level_thirteen() -> CampaignLevel:
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
         platforms=platforms, hazards=hazards, decorations=decorations,
-        enemy_spawn_points=spawns, collectibles=surface_profile=arctic_surface_profile(), collectibles,
+        enemy_spawn_points=spawns, collectibles=collectibles, surface_profile=arctic_surface_profile(),
     )
 
 
@@ -826,7 +826,7 @@ def _create_arctic_ice_shelf_level_fourteen() -> CampaignLevel:
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
         platforms=platforms, hazards=hazards, decorations=decorations,
-        enemy_spawn_points=spawns, collectibles=surface_profile=arctic_surface_profile(), collectibles,
+        enemy_spawn_points=spawns, collectibles=collectibles, surface_profile=arctic_surface_profile(),
     )
 
 
@@ -873,7 +873,7 @@ def _create_arctic_ice_shelf_level_fifteen() -> CampaignLevel:
         theme=(("terrain", "#507d9a"), ("trim", "#c7efff"),
                ("accent", "#8ee7f5"), ("detail", "#f2fdff"), ("style", "arctic")),
         platforms=platforms, hazards=hazards, decorations=decorations,
-        enemy_spawn_points=spawns, collectibles=surface_profile=arctic_surface_profile(), collectibles,
+        enemy_spawn_points=spawns, collectibles=collectibles, surface_profile=arctic_surface_profile(),
         boss_id="ice-leviathan",
     )
 
