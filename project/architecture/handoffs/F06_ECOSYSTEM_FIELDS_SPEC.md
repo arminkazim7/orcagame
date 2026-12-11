@@ -92,7 +92,7 @@ For every mandatory ecosystem objective:
 2. **Evaluator slice implemented:** pure JavaScript and Python evaluators now cover radius boundaries, all falloffs, center singularity, vector summation, clamping, gating, occlusion and deterministic ordering. Verify matching fixtures and runtime suites before treating cross-runtime parity as accepted.
 3. **Creature response integration implemented:** Level 2's glowfish school has explicit response tags and bounded field acceleration in both runtimes. The first optional campaign field instance is a shell-plate-gated attractor that guides the school toward its optional cache plate; it does not latch the plate or affect mandatory completion.
 4. Migrate one existing attract/repel puzzle (Level 6) behind parity tests, preserving its current authored behavior.
-5. Add a dedicated flee-light puzzle fixture with a switch, occluding wall, light-shy creature and creature-only plate; test lamp on/off, blocked/unblocked line of sight, recovery and solo completion.
+5. **Headless flee-light fixture tests added in both runtimes:** a switch-gated light-shy target, solid-wall occlusion, recomputation after recovery and creature-only solo plate eligibility are covered. This is evaluator/contract coverage only, not a playable campaign puzzle. Next: author the playable fixture in a level with an actual lamp control, collision geometry, creature route/recovery and latched plate.
 6. Migrate whistle lure behavior only after the generic field evaluator and creature response layer are stable.
 7. Add validated save/resume coverage, then desktop/browser acceptance and source-vs-Pygame playthroughs.
 
