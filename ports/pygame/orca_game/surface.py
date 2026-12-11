@@ -145,8 +145,15 @@ class SurfaceSystem:
         crossed = old_bottom >= waterline and bottom < waterline
         ice_top = waterline - 10.0
         returned = previous_bottom is not None and previous_bottom <= ice_top < bottom
+        touched_ice_from_below = (
+            previous_top is not None and previous_top >= waterline and player.y < waterline
+        )
         near_surface = bottom <= waterline + 18.0
-        if returned:
+        if touched_ice_from_below and not opening:
+            player.y = waterline
+            player.vy = 0.0
+            state.spyhop_seconds = 0.0
+        elif returned:
             if not opening:
                 player.y = ice_top - player.height
                 player.vy = 0.0
@@ -155,7 +162,7 @@ class SurfaceSystem:
                 state.spyhop_seconds = 0.0
         elif crossed:
             if not opening:
-                player.y = waterline - player.height
+                player.y = waterline
                 player.vy = 0.0
                 state.spyhop_seconds = 0.0
             elif player.vy <= -self.profile.breach_min_speed:
