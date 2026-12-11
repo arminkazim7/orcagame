@@ -76,6 +76,7 @@ def snapshot_game(game: Any) -> dict[str, Any]:
         "checkpoint": list(game.checkpoint) if game.checkpoint else None,
         "projectiles": [_safe(asdict(item)) for item in game.projectiles],
         "puzzle_state": puzzle_state,
+        **({"surface_state": _safe(game.surface_system.resume_state())} if getattr(game, "surface_system", None) is not None else {}),
         **({"puzzle_resume": _safe(game.puzzle.resume_state())} if callable(getattr(game.puzzle, "resume_state", None)) else {}),
         **({"shade_traces": [
             _safe(shade.resume_state()) for shade in game.shades
@@ -142,6 +143,13 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
+    if "surface_state" in data:
+        if level not in (13, 14, 15) or not isinstance(data["surface_state"], dict):
+            return False, "Arctic surface state does not match the saved campaign level."
+        from .surface import SurfaceSystem, arctic_surface_profile
+        probe = SurfaceSystem(arctic_surface_profile())
+        if not probe.validate_resume_state(data["surface_state"], coop=data["coop"]):
+            return False, "Invalid Arctic surface resume state."
     if "puzzle_resume" in data:
         if not isinstance(data["puzzle_resume"], dict):
             return False, "Invalid specialized puzzle resume state."
@@ -170,6 +178,10 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         from .bonus_runtime import EchoEncounter
         if not EchoEncounter.validate_stage_snapshot(bonus, data["difficulty"], data["echo_encounter"]):
             return False, "Invalid Echo guardian resume state."
+    if "surface_state" in data:
+        if game.surface_system is None:
+            raise ValueError("This level cannot restore Arctic surface state.")
+        game.surface_system.restore_resume_state(data["surface_state"])
     if "encounters" in data:
         if bonus is not None:
             return False, "Campaign encounter snapshots cannot be attached to an Echo stage."
@@ -300,7 +312,10 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
         # Rebuild them from the restored gate orientation and current platform set.
         game.puzzle.update(0.0)
     game._sync_puzzle_geometry()
-    game.camera.follow(game.player, game.partner)
+    game.camera.follow(
+        game.player, game.partner,
+        look_ahead_y=game.surface_system.camera_lookahead() if game.surface_system else 0.0,
+    )
 
 
 class ResumeDataStore:
