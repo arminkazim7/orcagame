@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Python/Pygame Design Contract
 
-Status: Python integration contract, pure headless evaluator and first Level 2 creature-school integration are implemented. Authored campaign field instances, generic movable-object field integration, standalone flee-light gameplay and predator/prey simulation remain outstanding.
+Status: Python integration contract, pure headless evaluator, first Level 2 creature-school integration and first optional authored campaign field are implemented. Generic movable-object field integration, standalone flee-light gameplay and predator/prey simulation remain outstanding.
 
 ## Purpose and relationship to the shared contract
 
