@@ -27,7 +27,7 @@ def _rasterize_svg(data: bytes, size: tuple[int, int]) -> pygame.Surface:
     try:
         load_sized_svg = getattr(pygame.image, "load_sized_svg", None)
         if load_sized_svg is not None:
-            surface = load_sized_svg(BytesIO(data), size).convert_alpha()
+            surface = load_sized_svg(BytesIO(data), size)
         else:
             # pygame (rather than pygame-ce) and older SDL_image builds do not
             # expose load_sized_svg. CairoSVG provides the same SVG-to-raster
@@ -35,7 +35,16 @@ def _rasterize_svg(data: bytes, size: tuple[int, int]) -> pygame.Surface:
             import cairosvg
 
             png = cairosvg.svg2png(bytestring=data, output_width=size[0])
-            surface = pygame.image.load(BytesIO(png)).convert_alpha()
+            surface = pygame.image.load(BytesIO(png))
+
+        # convert_alpha() requires an active display mode. Sprite sheets are
+        # also loaded by off-screen UI rendering and headless tests, where no
+        # display surface exists. A copy retains the source alpha channel in
+        # those contexts without imposing a display dependency.
+        if pygame.display.get_surface() is not None:
+            surface = surface.convert_alpha()
+        else:
+            surface = surface.copy()
     except Exception as error:
         raise pygame.error(f"Could not rasterize SVG sprite frame: {error}") from error
 

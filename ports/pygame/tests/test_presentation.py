@@ -585,7 +585,7 @@ def test_expedition_journal_uses_original_creature_and_guardian_sprite_sheets():
     ui.journal_scroll = 0
     ui._draw_journal(screen, title, font, small, (225, 240, 245), (90, 220, 195), (130, 155, 170))
     assert ui._journal_enemy_sheets is not None
-    assert "walker" in ui._journal_enemy_sheets._frames
+    assert "walker" in ui._journal_enemy_sheets._frames, ui._journal_enemy_sheets.errors
     assert ui._journal_enemy_sheets._frames["walker"][0][0].get_bounding_rect().width > 0
 
     # The guardian entry uses the original Coral Warden boss sheet.

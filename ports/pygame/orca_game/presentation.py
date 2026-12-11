@@ -1163,7 +1163,7 @@ class Presentation:
         for index, entry in enumerate(visible):
             entry_id, name, _realm, kind, _key, fact, source = entry
             logged = entry_id in self.journal_species
-            card = pygame.Rect(round(width * .09), top + index * 68, round(width * .82), 60)
+            card = pygame.Rect(round(width * .09), top + index * 68, round(width * .82), 64)
             pygame.draw.rect(screen, (15, 54, 72) if logged else (24, 39, 54), card, border_radius=9)
             pygame.draw.rect(screen, (88, 194, 179) if logged else (83, 106, 122), card, 2, border_radius=9)
             label = name if logged else "Unknown creature"
@@ -1182,16 +1182,41 @@ class Presentation:
                         sprite = self._journal_enemy_sheets._frames[_key][0][0]
             if sprite is not None:
                 thumbnail = pygame.transform.smoothscale(sprite, (44, 44))
-                screen.blit(thumbnail, (card.x + 7, card.y + 8))
+                screen.blit(thumbnail, (card.x + 7, card.y + 10))
             else:
-                journal_icon(card.x + 10, card.y + 15, "guardian" if kind == "guardian" else "creature", icon_colour)
-            screen.blit(small.render(label, True, accent if logged else muted), (card.x + 60, card.y + 7))
+                journal_icon(card.x + 10, card.y + 18, "guardian" if kind == "guardian" else "creature", icon_colour)
+
+            text_x = card.x + 60
+            text_width = card.right - text_x - 12
+
+            def fit_line(value, chosen_font):
+                """Keep Journal copy inside its text column without clipping."""
+                if chosen_font.size(value)[0] <= text_width:
+                    return value
+                suffix = "..."
+                while value and chosen_font.size(value + suffix)[0] > text_width:
+                    value = value[:-1]
+                return value.rstrip() + suffix
+
+            label_font = small
+            detail_font = pygame.font.Font(None, 18)
+            source_font = pygame.font.Font(None, 13)
+            screen.blit(
+                label_font.render(fit_line(label, label_font), True, accent if logged else muted),
+                (text_x, card.y + 5),
+            )
             detail = fact if logged else "Pulse sonar near this creature or guardian during its encounter to record a field note."
-            detail = detail if len(detail) < 112 else detail[:109] + "..."
-            screen.blit(pygame.font.Font(None, 18).render(detail, True, primary if logged else muted), (card.x + 12, card.y + 34))
+            screen.blit(
+                detail_font.render(fit_line(detail, detail_font), True, primary if logged else muted),
+                (text_x, card.y + 27),
+            )
             if logged and source:
                 domain = source.split("/")[2] if "://" in source else source
-                screen.blit(pygame.font.Font(None, 14).render("FIELD SOURCE  ·  " + domain, True, muted), (card.x + 12, card.y + 51))
+                source_line = "FIELD SOURCE  ·  " + domain
+                screen.blit(
+                    source_font.render(fit_line(source_line, source_font), True, muted),
+                    (text_x, card.y + 47),
+                )
         centred(f"← / → REALM     ↑ / ↓ ENTRIES     ESC ATLAS     {self.journal_realm_index + 1}/7", height - 38, small, accent)
 
     def _draw_victory_effects(self, screen: pygame.Surface) -> None:
