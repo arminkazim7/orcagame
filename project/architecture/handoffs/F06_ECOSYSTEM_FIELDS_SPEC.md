@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Authored Behavior Contract
 
-Status: shared design contract; pure JavaScript and Python field evaluators are implemented, but creature ecology integration and gameplay are not.
+Status: design contract for implementation; this document does not claim that generic fields or creature ecology are implemented.
 
 ## Goal and boundary
 
@@ -89,7 +89,7 @@ For every mandatory ecosystem objective:
 ## Implementation sequence and acceptance
 
 1. Add shared authored-data schema/validation and representative fixtures; no gameplay migration yet.
-2. **Evaluator slice implemented:** pure JavaScript and Python evaluators now cover radius boundaries, all falloffs, center singularity, vector summation, clamping, gating, occlusion and deterministic ordering. Verify matching fixtures and runtime suites before treating cross-runtime parity as accepted.
+2. Implement the pure field evaluator in JavaScript and Pygame with matching tests for radius boundaries, all falloffs, center singularity, vector summation, clamping, gating, occlusion and deterministic ordering.
 3. Add creature response tags and integrate field acceleration without changing existing combat state machines.
 4. Migrate one existing attract/repel puzzle (Level 6) behind parity tests, preserving its current authored behavior.
 5. Add a dedicated flee-light puzzle fixture with a switch, occluding wall, light-shy creature and creature-only plate; test lamp on/off, blocked/unblocked line of sight, recovery and solo completion.
