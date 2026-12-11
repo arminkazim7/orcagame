@@ -216,6 +216,21 @@ def test_level_eighteen_light_coil_requires_pressure_and_has_four_positions():
     assert "crossflow field engages" in puzzle.last_hint.lower()
 
 
+def test_level_eighteen_engine_intake_waterline_round_trips_through_resume():
+    source = Game(level_number=18)
+    source.puzzle.states["hidden-echo-receiver"] = True
+    source.puzzle.states["pressure-coil"] = True
+    source.puzzle.update(0.05)
+    expected_waterline = source.puzzle.water_surface_y
+    assert expected_waterline < 440.0
+
+    snapshot = snapshot_game(source)
+    restored = Game(level_number=18)
+    restore_game(restored, snapshot)
+
+    assert restored.puzzle.water_surface_y == pytest.approx(expected_waterline)
+
+
 def test_level_eighteen_pressure_field_controls_round_trip_through_resume():
     source = Game(level_number=18)
     source.puzzle.states["pressure-coil"] = True
