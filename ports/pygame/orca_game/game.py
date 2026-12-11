@@ -1106,6 +1106,8 @@ class Game:
         if player.y <= GROUND_Y + 120 or cooldown > 0:
             return
 
+        if self.surface_system is not None:
+            self.surface_system.reset(1 if is_partner else 0)
         self.lives = max(0, self.lives - 1)
         self._emit_audio_event("playerDamage")
         if is_partner:
