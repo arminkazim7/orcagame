@@ -51,6 +51,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     }],
     devices: [
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
+      device('garden-flee-lamp', 'toggle', 3120, 300, 'Switch the garden flee-light lamp', { optionalOnRestore: true }),
       device('garden-resonator', 'activate', 1420, 292, 'Whistle to wake the garden crystal', {
         resonant: true, listensTo: ['whistle'], callRadius: 420, cooldownMs: 1200,
         optionalOnRestore: true,
@@ -92,12 +93,17 @@ export const PUZZLE_LEVELS = Object.freeze({
       followDistance: 50, followHeight: 0, followSpeed: 230,
       route: [{ x: 700, y: 390 }, { x: 2100, y: 255 }, { x: 3070, y: 430 }, { x: 3300, y: 390 }, { x: 4100, y: 270 }],
       routeDevices: ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone', 'garden-lantern'],
-      responseTags: ['attractible']
+      responseTags: ['attractible', 'flee_light']
     }],
     ecosystemFields: [{
       id: 'garden-cache-school-attractor', type: 'attract', shape: 'circle',
       center: [3650, 420], radius: 520, strength: 24, falloff: 'smoothstep',
       targets: ['attractible'], source_id: 'shell-plate', max_acceleration: 24
+    }, {
+      id: 'garden-flee-lamp-field', type: 'flee_light', shape: 'circle',
+      center: [3260, 420], radius: 440, strength: 52, falloff: 'smoothstep',
+      targets: ['flee_light'], source_id: 'garden-flee-lamp',
+      occlusion: 'solid_geometry', max_acceleration: 52
     }],
     currents: [{ x: 3140, y: 330, w: 330, h: 140, vx: 170, vy: -90, surfMultiplier: 1.24, when: { deviceId: 'shell-plate', value: true } }],
     required: [
