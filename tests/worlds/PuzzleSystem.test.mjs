@@ -36,6 +36,12 @@ test('Level 2 authors a switch-gated flee-light field for the glowfish school', 
   assert.equal(PUZZLE_LEVELS[2].schools[0].holdForDeviceId, 'garden-ecosystem-plate');
   assert.ok(!PUZZLE_LEVELS[2].required.some(item => item.deviceId === 'garden-flee-lamp'),
     'the lamp remains an optional solo puzzle interaction');
+  h.player.x = 3105; h.player.y = 288;
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), true, 'the player can switch the lamp on');
+  h.controls.interact = false; h.tick();
+  h.controls.interact = true; h.tick();
+  assert.equal(h.puzzles.states.get('garden-flee-lamp'), false, 'the player can switch the lamp back off');
 });
 
 test('sonar pulse emits a per-player scan event with its world-space origin and range', () => {
