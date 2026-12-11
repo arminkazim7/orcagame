@@ -319,3 +319,19 @@ def test_surface_system_recognizes_open_air_above_a_gap():
     assert system.is_above_surface(player)
     player.x = 80
     assert not system.is_above_surface(player)
+
+
+def test_spyhop_cannot_slide_out_of_an_opening_through_solid_ice():
+    system = SurfaceSystem(SurfaceProfile(70, (("hole", 100, 70, 190, 180),)))
+    diver = Player(x=300, y=37, vy=20.0)
+    state = system.state_for(0)
+    state.spyhop_active = True
+
+    system.update_after_swim(
+        diver, InputState(), 1 / 60, 0,
+        previous_bottom=80, previous_top=37,
+    )
+
+    assert state.spyhop_active is False
+    assert diver.y == 60 - diver.height
+    assert diver.vy == 0
