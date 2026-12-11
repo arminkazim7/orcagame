@@ -750,8 +750,18 @@ class Presentation:
             return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Press J for Expedition Journal. Click an unlocked marker or use left and right arrows, then Enter to dive."
         if self.mode == "journal":
             realm, found, total, reward, mark, complete = realm_progress(self.journal_species)[self.journal_realm_index]
+            entries = [entry for entry in SPECIES_CATALOG if entry[2] == realm]
+            entry_index = min(self.journal_scroll, max(0, len(entries) - 1))
+            entry_id, name, _realm, kind, _key, fact, source = entries[entry_index]
+            if entry_id in self.journal_species:
+                record_kind = "In-game guardian record" if kind == "guardian" else "Creature field note"
+                source_label = f" Source: {source.split('/')[2]}." if source else " No external source; this is a fictional guardian."
+                entry_summary = f"Entry {entry_index + 1} of {len(entries)}. {name}. {record_kind}. {fact}{source_label}"
+            else:
+                target = "active guardian encounter" if kind == "guardian" else "creature"
+                entry_summary = f"Entry {entry_index + 1} of {len(entries)}. Unknown {target}. Not discovered. Pulse sonar near the {target} to record it."
             state = "unlocked" if complete else "locked"
-            return f"Expedition Journal. {realm}. {found} of {total} discoveries. Reward {reward}: {state}. Use left and right arrows for realms, up and down to browse, Escape for atlas."
+            return f"Expedition Journal. {realm}. {found} of {total} discoveries. Reward {reward}: {state}. {entry_summary} Use left and right arrows for realms, up and down to browse entries, Escape for atlas."
         if self.mode == "worlds":
             name = "Echo bonus realms" if self.echo_mode else WORLDS[self.world_index][0]
             return f"Choose your journey. {name}. Realm {self.world_index + 1} of {len(WORLDS)}. Use left and right arrows to change, Enter to select."
