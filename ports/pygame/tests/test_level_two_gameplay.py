@@ -231,8 +231,10 @@ def test_level_two_ecosystem_field_source_gate_and_field_immunity():
     baseline = LevelTwoPuzzle()
     baseline.update(0.1)
 
-    assert (inactive.school_x, inactive.school_y) == (baseline.school_x, baseline.school_y)
-    assert (immune.school_x, immune.school_y) == (baseline.school_x, baseline.school_y)
+    assert abs(inactive.school_x - baseline.school_x) < 1e-9
+    assert abs(inactive.school_y - baseline.school_y) < 1e-9
+    assert abs(immune.school_x - baseline.school_x) < 1e-9
+    assert abs(immune.school_y - baseline.school_y) < 1e-9
     assert active.school_y > baseline.school_y
 
 
@@ -253,7 +255,8 @@ def test_level_two_flee_light_requires_active_source_and_respects_solid_occlusio
     baseline = LevelTwoPuzzle()
     baseline.update(0.1)
 
-    assert (blocked.school_x, blocked.school_y) == (baseline.school_x, baseline.school_y)
+    assert abs(blocked.school_x - baseline.school_x) < 1e-9
+    assert abs(blocked.school_y - baseline.school_y) < 1e-9
     assert clear.school_y < baseline.school_y
 
 
