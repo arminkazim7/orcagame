@@ -513,7 +513,7 @@ class EchoEncounter:
         rng_state = state["rng_state"]
         if (not isinstance(rng_state, list) or len(rng_state) != 3
                 or type(rng_state[0]) is not int or rng_state[0] != 3
-                or not isinstance(rng_state[1], list) or len(rng_state[1]) != 625
+                or not isinstance(rng_state[1], list) or not 1 <= len(rng_state[1]) <= 2048
                 or any(type(value) is not int or not 0 <= value <= 0xFFFFFFFF
                        for value in rng_state[1])
                 or (rng_state[2] is not None and

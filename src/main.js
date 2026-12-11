@@ -144,10 +144,11 @@ export function createGameRuntime({ canvas = null, uiRoot = null, profile = {}, 
   });
   const saves = new SaveManager({ player, progression, lives, score, powerUps, checkpoints, profile: playerProfile, settings: state.settings,
     totalLevels: TOTAL_LEVELS, bonusStages: BONUS_STAGES, characterTypes: GAME_CONFIG.playableCharacters.map(c => c.id),
-    getGameplayState: () => ({ elapsedSeconds: state.gameplay.elapsedSeconds, cameraX: state.gameplay.cameraX, paused: state.gameplay.paused, player: { x: player.x, y: player.y, vx: player.vx, vy: player.vy, grounded: player.grounded, facing: player.facing < 0 ? 'left' : 'right', animationState: player.animationState, characterType: player.characterType }, world: world?.serializeState?.() ?? null }),
+    getGameplayState: () => ({ playerCount, elapsedSeconds: state.gameplay.elapsedSeconds, cameraX: state.gameplay.cameraX, paused: state.gameplay.paused, player: { x: player.x, y: player.y, vx: player.vx, vy: player.vy, grounded: player.grounded, facing: player.facing < 0 ? 'left' : 'right', animationState: player.animationState, characterType: player.characterType }, world: world?.serializeState?.() ?? null }),
     validateGameplayState: snapshot => world?.validateSnapshot?.(snapshot),
     setGameplayState: snapshot => {
       input.releaseAll();
+      if (snapshot.playerCount === 1 || snapshot.playerCount === 2) setPlayerCount(snapshot.playerCount);
       world.restore(snapshot.world ?? null);
       bus.emit('puzzle.stateRestored', { level: world.level?.number ?? null, bonusIndex: world.level?.bonusIndex ?? null, finalStage: world.level?.finalStage ?? false, states: snapshot.world?.puzzle?.states ?? {}, completed: snapshot.world?.puzzle?.completed === true });
       state.gameplay.elapsedSeconds = snapshot.elapsedSeconds ?? 0;

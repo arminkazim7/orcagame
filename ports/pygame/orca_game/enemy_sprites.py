@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import pygame
@@ -33,6 +34,79 @@ SHOOTERS = {
     "lionfish": "spineTimer",
     "lanternfish": "lureTimer",
 }
+
+# Direct port of src/enemies/EnemySprites.js. There are three regular
+# campaign levels per world; Echo bonus stages use their authored world index.
+WORLD_FILTERS = (
+    (0.0, 1.0),
+    (45.0, 1.0),
+    (165.0, 1.0),
+    (-35.0, 0.9),
+    (205.0, 1.0),
+    (95.0, 1.1),
+    (-65.0, 1.0),
+)
+HARD_SATURATION = 1.35
+HARD_CONTRAST = 1.1
+
+
+def enemy_filter_parameters(level: int, difficulty: str) -> tuple[float, float, float]:
+    """Return source-equivalent (hue degrees, saturation, contrast) filters."""
+    world_index = max(0, math.floor((int(level or 1) - 1) / 3))
+    hue, saturation = WORLD_FILTERS[min(world_index, len(WORLD_FILTERS) - 1)]
+    if difficulty == "hard":
+        saturation *= HARD_SATURATION
+        return hue, saturation, HARD_CONTRAST
+    return hue, saturation, 1.0
+
+
+def _hue_rotate(r: float, g: float, b: float, degrees: float) -> tuple[float, float, float]:
+    """Apply the CSS hue-rotate matrix used by the JavaScript canvas renderer."""
+    angle = math.radians(degrees)
+    cosine, sine = math.cos(angle), math.sin(angle)
+    return (
+        (.213 + .787*cosine - .213*sine)*r + (.715 - .715*cosine - .715*sine)*g + (.072 - .072*cosine + .928*sine)*b,
+        (.213 - .213*cosine + .143*sine)*r + (.715 + .285*cosine + .140*sine)*g + (.072 - .072*cosine - .283*sine)*b,
+        (.213 - .213*cosine - .787*sine)*r + (.715 - .715*cosine + .715*sine)*g + (.072 + .928*cosine + .072*sine)*b,
+    )
+
+
+def _saturate(r: float, g: float, b: float, amount: float) -> tuple[float, float, float]:
+    """Apply the CSS saturate() color matrix."""
+    return (
+        (.213 + .787*amount)*r + (.715 - .715*amount)*g + (.072 - .072*amount)*b,
+        (.213 - .213*amount)*r + (.715 + .285*amount)*g + (.072 - .072*amount)*b,
+        (.213 - .213*amount)*r + (.715 - .715*amount)*g + (.072 + .928*amount)*b,
+    )
+
+
+def apply_enemy_colour_filter(surface: pygame.Surface, level: int, difficulty: str) -> pygame.Surface:
+    """Return a filtered copy, preserving alpha; callers cache the result."""
+    hue, saturation, contrast = enemy_filter_parameters(level, difficulty)
+    if hue == 0 and saturation == 1 and contrast == 1:
+        return surface
+    result = surface.copy()
+    result.lock()
+    try:
+        for y in range(result.get_height()):
+            for x in range(result.get_width()):
+                red, green, blue, alpha = result.get_at((x, y))
+                r, g, b = float(red), float(green), float(blue)
+                if hue:
+                    r, g, b = _hue_rotate(r, g, b, hue)
+                if saturation != 1:
+                    r, g, b = _saturate(r, g, b, saturation)
+                if contrast != 1:
+                    r, g, b = ((channel - 128.0) * contrast + 128.0 for channel in (r, g, b))
+                result.set_at((x, y), (
+                    max(0, min(255, round(r))),
+                    max(0, min(255, round(g))),
+                    max(0, min(255, round(b))),
+                    alpha,
+                ))
+    finally:
+        result.unlock()
+    return result
 
 
 def choose_enemy_state(enemy: object) -> str:
@@ -80,7 +154,7 @@ class EnemySpriteSheets:
         )
         self._frames: dict[str, tuple[tuple[pygame.Surface, ...], ...]] = {}
         self.errors: dict[str, str] = {}
-        self._scaled: dict[tuple[str, int, int, int, bool], pygame.Surface] = {}
+        self._scaled: dict[tuple[str, int, int, int, bool, int, str], pygame.Surface] = {}
 
     def _load(self, enemy_type: str) -> bool:
         if enemy_type in self._frames:
@@ -147,7 +221,9 @@ class EnemySpriteSheets:
         size = max(1, round(max(width, height) * DRAW_SCALE))
         direction = int(getattr(enemy, "dir", getattr(enemy, "direction", 1)))
         flipped = direction < 0
-        key = (enemy_type, row, column, size, flipped)
+        level = int(getattr(enemy, "level", 1))
+        difficulty = str(getattr(enemy, "difficulty_key", "easy"))
+        key = (enemy_type, row, column, size, flipped, level, difficulty)
 
         frame = self._scaled.get(key)
         if frame is None:
@@ -156,6 +232,7 @@ class EnemySpriteSheets:
             )
             if flipped:
                 frame = pygame.transform.flip(frame, True, False)
+            frame = apply_enemy_colour_filter(frame, level, difficulty)
             self._scaled[key] = frame
 
         x = float(getattr(enemy, "x", 0.0))
@@ -171,5 +248,3 @@ class EnemySpriteSheets:
 
 # The original first-slice name remains an alias for callers that only use walkers.
 WalkerSpriteSheet = EnemySpriteSheets
-
-

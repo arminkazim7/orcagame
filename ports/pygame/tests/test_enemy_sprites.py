@@ -45,3 +45,42 @@ def test_all_fifteen_original_enemy_sheets_are_packaged_on_the_shared_template()
         frames = [child for child in root if child.tag.endswith("svg")]
         assert len(frames) == 20
         assert "idle, move, telegraph, attack, hurt" in "".join(root.itertext())
+
+
+from types import SimpleNamespace
+
+import pygame
+
+from orca_game.enemy_sprites import (
+    WORLD_FILTERS,
+    apply_enemy_colour_filter,
+    enemy_filter_parameters,
+)
+
+
+def test_world_enemy_filters_match_javascript_world_index_table():
+    for world_index, expected in enumerate(WORLD_FILTERS):
+        level = world_index * 3 + 1
+        assert enemy_filter_parameters(level, "easy") == (*expected, 1.0)
+
+
+def test_hard_mode_composes_saturation_and_contrast_with_world_tint():
+    assert enemy_filter_parameters(1, "hard") == (0.0, 1.35, 1.1)
+    assert enemy_filter_parameters(7, "hard") == (165.0, 1.35, 1.1)
+    assert enemy_filter_parameters(19, "hard") == (-65.0, 1.35, 1.1)
+
+
+def test_enemy_colour_filter_preserves_alpha_and_leaves_world_one_easy_unchanged():
+    pygame.init()
+    source = pygame.Surface((1, 1), pygame.SRCALPHA)
+    source.set_at((0, 0), (180, 90, 40, 123))
+
+    unchanged = apply_enemy_colour_filter(source, 1, "easy")
+    tinted = apply_enemy_colour_filter(source, 4, "easy")
+    hard = apply_enemy_colour_filter(source, 4, "hard")
+
+    assert unchanged is source
+    assert tinted.get_at((0, 0)).a == 123
+    assert hard.get_at((0, 0)).a == 123
+    assert tinted.get_at((0, 0))[:3] != source.get_at((0, 0))[:3]
+    assert hard.get_at((0, 0))[:3] != tinted.get_at((0, 0))[:3]

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import math
 
+import pytest
+
 from orca_game.game import Game
 from orca_game.level_sixteen import LEVEL_SIXTEEN_REQUIRED, LevelSixteenPuzzle
 from orca_game.models import Player
@@ -366,3 +368,54 @@ def test_game_routes_level_sixteen_physics_to_both_coop_divers():
 
     assert called["player"] is game.player
     assert called["partner"] is game.partner
+
+
+
+def test_north_station_basin_tracks_authored_valve_surface_and_transition_rate():
+    puzzle = LevelSixteenPuzzle()
+    assert puzzle.water_surface_y == 395.0
+
+    puzzle.states["north-station-valve"] = True
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == 391.25
+
+    for _ in range(12):
+        puzzle.update(0.05)
+    assert puzzle.water_surface_y == 350.0
+
+    puzzle.states["north-station-valve"] = False
+    puzzle.update(0.05)
+    assert puzzle.water_surface_y == 353.75
+
+
+def test_level_sixteen_water_buoyancy_uses_authored_volume_strength():
+    puzzle = LevelSixteenPuzzle()
+    diver = Player(x=1000.0, y=390.0, vx=100.0, vy=0.0)
+
+    puzzle._apply_player_water(0.05, diver)
+
+    assert diver.vy < 0.0
+    assert 0.0 < diver.vx < 100.0
+    assert puzzle.water_buoyancy == 48.0
+    assert puzzle.water_drag == 2.2
+
+
+def test_sponge_gallery_pressure_is_a_sustained_device_gated_field_for_both_divers():
+    puzzle = LevelSixteenPuzzle()
+    player = Player(x=1950.0, y=300.0)
+    partner = Player(x=2000.0, y=300.0)
+
+    puzzle.update(0.05, player, partner)
+    assert (player.vx, player.vy) == (0.0, 0.0)
+    assert (partner.vx, partner.vy) == (0.0, 0.0)
+
+    puzzle.states["hidden-sponge-receiver"] = True
+    puzzle.update(0.05, player, partner)
+    assert player.vx == pytest.approx(9.85)
+    assert player.vy == pytest.approx(-0.6)
+    assert partner.vx == pytest.approx(9.85)
+    assert partner.vy == pytest.approx(-0.6)
+
+    puzzle.update(0.05, player, partner)
+    assert player.vx == pytest.approx(19.7)
+    assert player.vy == pytest.approx(-1.2)

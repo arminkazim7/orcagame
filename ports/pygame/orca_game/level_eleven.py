@@ -35,11 +35,37 @@ class GardenCurrent:
     height: float
     vx: float
     vy: float
+    exclusion_zones: tuple[tuple[float, float, float, float], ...]
+    entity_max_speed: float
+
+
+@dataclass(frozen=True, slots=True)
+class GardenEntityMember:
+    """One source-authored member of a current entity group."""
+
+    type: str
+    id: str
+    mass: float
+    drag: float
+    obstacles: tuple[tuple[float, float, float, float], ...] = ()
+
 
 GARDEN_ANCHORS = (
     GardenAnchor("spore-anchor-crosswind", 2300, 350, 70, 285, 1, 0),
 )
-GARDEN_CURRENT = GardenCurrent(1900, 270, 800, 190, 125, 0)
+GARDEN_ENTITY_GROUP_ID = "spore-garden-living-school"
+# The JavaScript Level 11 group currently contains exactly these two members.
+# Pushable objects are supported by the JS generic group-current engine, but
+# none are authored into this particular Level 11 group.
+GARDEN_ENTITY_GROUP = (
+    GardenEntityMember("school", "spore-glowfish", 1.6, 0.5, ((1390.0, 275.0, 115.0, 115.0),)),
+    GardenEntityMember("companion", "spore-sprite", 2.2, 1.1),
+)
+GARDEN_CURRENT = GardenCurrent(
+    1900, 270, 800, 190, 125, 0,
+    exclusion_zones=((2180.0, 300.0, 95.0, 90.0),),
+    entity_max_speed=145.0,
+)
 GLOWFISH_ROUTE = (
     (520.0, 340.0), (1710.0, 330.0), (2200.0, 330.0),
     (3020.0, 335.0), (3650.0, 340.0), (4200.0, 320.0),
@@ -313,24 +339,26 @@ class LevelElevenPuzzle:
                 actor.vy = max(-260.0, min(260.0, actor.vy + actor.current_flow_y * dt))
 
     def update_entities_current(self, dt: float) -> None:
-        """Apply the authored grouped current to the glowfish and spore sprite."""
+        """Apply the source-authored current to every member of its entity group."""
         if self.states["crosswind-fan"] != 1:
             return
-        current = GARDEN_CURRENT
-        exclusion = (2180.0, 300.0, 95.0, 90.0)
-        members = (
-            ("school", 1.6, 0.5, self.school_bounds, self.school_recovery, ((1390.0, 275.0, 115.0, 115.0),)),
-            ("companion", 2.2, 1.1, self.companion_bounds, self.companion_recovery, ()),
-        )
-        step_time = max(0.0, min(dt, 0.05))
 
-        def crosses_rect(start: tuple[float, float], end: tuple[float, float], rect: tuple[float, float, float, float]) -> bool:
+        current = GARDEN_CURRENT
+        step_time = max(0.0, min(float(dt), 0.05))
+
+        def crosses_rect(
+            start: tuple[float, float],
+            end: tuple[float, float],
+            rect: tuple[float, float, float, float],
+        ) -> bool:
             x, y = start
             dx, dy = end[0] - x, end[1] - y
             left, top, width, height = rect
             t_min, t_max = 0.0, 1.0
-            for p, q in ((-dx, x - (left - 15)), (dx, left + width + 15 - x),
-                         (-dy, y - (top - 15)), (dy, top + height + 15 - y)):
+            for p, q in (
+                (-dx, x - (left - 15)), (dx, left + width + 15 - x),
+                (-dy, y - (top - 15)), (dy, top + height + 15 - y),
+            ):
                 if abs(p) < 1e-9:
                     if q < 0:
                         return False
@@ -344,28 +372,54 @@ class LevelElevenPuzzle:
                     return False
             return True
 
-        for name, mass, drag, bounds, recovery, obstacles in members:
-            if name == "school":
+        for member in GARDEN_ENTITY_GROUP:
+            if member.type == "school":
                 x, y = self.school_x, self.school_y
-            else:
+                bounds, recovery = self.school_bounds, self.school_recovery
+            elif member.type == "companion":
                 x, y = self.companion_x, self.companion_y
-            if not (current.x <= x <= current.x + current.width and current.y <= y <= current.y + current.height):
+                bounds, recovery = self.companion_bounds, self.companion_recovery
+            else:
+                # The authored Level 11 group has no pushable-object member.
                 continue
-            if exclusion[0] <= x <= exclusion[0] + exclusion[2] and exclusion[1] <= y <= exclusion[1] + exclusion[3]:
+
+            if not (
+                current.x <= x <= current.x + current.width
+                and current.y <= y <= current.y + current.height
+            ):
                 continue
-            damping = 1.0 / (mass * (1.0 + drag))
+            if any(
+                left <= x <= left + width and top <= y <= top + height
+                for left, top, width, height in current.exclusion_zones
+            ):
+                continue
+
+            # Match PuzzleSystem: recover only an already-invalid position;
+            # clamp the proposed movement at authored bounds instead of
+            # teleporting a member when a normal current step reaches an edge.
+            if not (bounds[0] <= x <= bounds[1] and bounds[2] <= y <= bounds[3]):
+                if member.type == "school":
+                    self.school_x, self.school_y = recovery
+                    self.school_lure_satisfied = False
+                else:
+                    self.companion_x, self.companion_y = recovery
+                continue
+
+            damping = 1.0 / (member.mass * (1.0 + member.drag))
             vx, vy = current.vx * damping, current.vy * damping
             speed = math.hypot(vx, vy)
-            if speed > 145.0:
-                vx, vy = vx / speed * 145.0, vy / speed * 145.0
-            proposed = (x + vx * step_time, y + vy * step_time)
-            if any(crosses_rect((x, y), proposed, rect) for rect in obstacles):
+            if speed > current.entity_max_speed:
+                scale = current.entity_max_speed / speed
+                vx, vy = vx * scale, vy * scale
+
+            proposed = (
+                max(bounds[0], min(bounds[1], x + vx * step_time)),
+                max(bounds[2], min(bounds[3], y + vy * step_time)),
+            )
+            if any(crosses_rect((x, y), proposed, rect) for rect in member.obstacles):
                 continue
-            if not (bounds[0] <= proposed[0] <= bounds[1] and bounds[2] <= proposed[1] <= bounds[3]):
-                proposed = recovery
-                if name == "school":
-                    self.school_lure_satisfied = False
-            if name == "school":
+
+            if member.type == "school":
                 self.school_x, self.school_y = proposed
             else:
                 self.companion_x, self.companion_y = proposed

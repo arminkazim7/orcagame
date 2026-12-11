@@ -135,11 +135,105 @@ class BreathSystem:
             "damage_remaining": state.damage_remaining, "damage": damage,
         }
 
+    def resume_state(self) -> dict[str, Any]:
+        """Serialize independent per-diver air, grace and damage timers."""
+        return {
+            "version": 1,
+            "states": {
+                str(index): {
+                    "air": state.air,
+                    "grace_remaining": state.grace_remaining,
+                    "damage_remaining": state.damage_remaining,
+                    "warning_shown": state.warning_shown,
+                }
+                for index, state in sorted(self.states.items())
+            },
+        }
+
+    def validate_resume_state(self, data: Any, *, coop: bool) -> bool:
+        if not isinstance(data, dict) or set(data) != {"version", "states"} or data.get("version") != 1:
+            return False
+        states = data.get("states")
+        if not isinstance(states, dict) or len(states) > (2 if coop else 1):
+            return False
+        allowed = {"0", "1"} if coop else {"0"}
+        for index, saved in states.items():
+            if index not in allowed or not isinstance(saved, dict) or set(saved) != {
+                "air", "grace_remaining", "damage_remaining", "warning_shown"
+            }:
+                return False
+            if type(saved["warning_shown"]) is not bool:
+                return False
+            limits = (
+                ("air", self.max_air),
+                ("grace_remaining", self.grace_seconds),
+                ("damage_remaining", self.damage_interval_seconds),
+            )
+            for key, maximum in limits:
+                value = saved[key]
+                if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= maximum:
+                    return False
+        return True
+
+    def restore_resume_state(self, data: Any, *, coop: bool) -> None:
+        if not self.validate_resume_state(data, coop=coop):
+            raise ValueError("Invalid Arctic breath resume state.")
+        self.states = {
+            int(index): BreathState(
+                air=float(saved["air"]),
+                grace_remaining=float(saved["grace_remaining"]),
+                damage_remaining=float(saved["damage_remaining"]),
+                warning_shown=saved["warning_shown"],
+            )
+            for index, saved in data["states"].items()
+        }
+
     def reset(self, player_index: int | None = None) -> None:
         if player_index is None:
             self.states.clear()
         else:
             self.states.pop(player_index, None)
+
+
+@dataclass(frozen=True, slots=True)
+class DirectionalPressureField:
+    """A sustained, device-gated directional force over a rectangular swim volume."""
+
+    id: str
+    x: float
+    y: float
+    width: float
+    height: float
+    vx: float
+    vy: float
+    strength: float = 1.0
+    device_id: str | None = None
+    device_value: bool | int | str | None = None
+
+
+def apply_pressure_fields(
+    fields: Sequence[DirectionalPressureField],
+    states: Mapping[str, Any],
+    actors: Sequence[Player | None],
+    delta_time: float,
+) -> None:
+    """Apply continuous source-authored acceleration to divers inside active fields."""
+    dt = max(0.0, min(float(delta_time), 0.05))
+    if dt <= 0.0:
+        return
+    for field in fields:
+        if field.device_id is not None and states.get(field.device_id) != field.device_value:
+            continue
+        for actor in actors:
+            if actor is None or not (
+                actor.x < field.x + field.width and actor.x + actor.width > field.x
+                and actor.y < field.y + field.height and actor.y + actor.height > field.y
+            ):
+                continue
+            actor.vx = max(-300.0, min(300.0,
+                actor.vx + field.vx * field.strength * dt))
+            actor.vy = max(-260.0, min(260.0,
+                actor.vy + field.vy * field.strength * dt))
 
 
 @dataclass(frozen=True, slots=True)

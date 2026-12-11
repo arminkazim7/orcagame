@@ -250,3 +250,14 @@ test('older smaller campaign saves expand to the current campaign without unlock
   assert.deepEqual(migrated.progression.unlockedLevels, [1, 2, 3]);
   assert.equal(h.save.validateSave(migrated).valid, true);
 });
+
+
+test('gameplay saves preserve and validate the active local player count', () => {
+  const h = makeHarness();
+  const data = h.save.createSave({ gameplayState: { playerCount: 2 } });
+  assert.equal(data.gameplayState.playerCount, 2);
+  assert.equal(h.save.validateSave(data).valid, true);
+
+  data.gameplayState.playerCount = 3;
+  assert.equal(h.save.validateSave(data).valid, false);
+});

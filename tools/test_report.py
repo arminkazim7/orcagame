@@ -160,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     report = write_reports(args.inputs, args.out, args.title)
     print(f"Test report: {report['passed']}/{report['total']} passed, {report['failed'] + report['error']} failing "
-          f"-> {((args.out or (args.inputs[0] if args.inputs[0].is_dir() else args.inputs[0].parent)) / "REPORT.md").as_posix()}")
+          f"-> {((args.out or (args.inputs[0] if args.inputs[0].is_dir() else args.inputs[0].parent)) / 'REPORT.md').as_posix()}")
     return 0
 
 

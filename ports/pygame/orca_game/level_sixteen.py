@@ -5,6 +5,7 @@ import math
 from dataclasses import dataclass
 
 from .models import Player
+from .environment import DirectionalPressureField, apply_pressure_fields
 
 
 @dataclass(slots=True)
@@ -17,6 +18,14 @@ class LevelSixteenDevice:
     label: str
     hidden: bool = False
     shootable: bool = False
+
+
+LEVEL_SIXTEEN_PRESSURE_FIELDS = (
+    DirectionalPressureField(
+        "sponge-gallery-pressure", 1900.0, 280.0, 820.0, 180.0,
+        92.0, -12.0, device_id="hidden-sponge-receiver", device_value=True,
+    ),
+)
 
 
 LEVEL_SIXTEEN_REQUIRED = (
@@ -37,6 +46,8 @@ class LevelSixteenPuzzle:
     sonar_range = 900.0
     emitter = (700.0, 340.0, 760.0, 0.48, 300.0)
     water_volume = (920.0, 280.0, 520.0, 180.0)
+    water_buoyancy = 48.0
+    water_drag = 2.2
     core_half_width = 27.0
     core_half_height = 22.0
     core_mass = 2.4
@@ -85,6 +96,24 @@ class LevelSixteenPuzzle:
         self.water_surface_y = 395.0
         self.water_surface_offsets = [0.0] * self.water_surface_sample_count
         self.water_surface_velocities = [0.0] * self.water_surface_sample_count
+
+    @property
+    def pressure_field_render_data(self) -> tuple[dict[str, object], ...]:
+        return tuple({
+            "id": field.id, "x": field.x, "y": field.y,
+            "width": field.width, "height": field.height,
+            "vx": field.vx, "vy": field.vy,
+            "active": self.states.get(field.device_id) == field.device_value,
+        } for field in LEVEL_SIXTEEN_PRESSURE_FIELDS)
+
+    @property
+    def water_render_data(self) -> tuple[dict[str, object], ...]:
+        x, y, width, height = self.water_volume
+        return ({
+            "id": "north-station-basin", "x": x, "y": y, "width": width,
+            "height": height, "surface_y": self.water_surface_y,
+            "points": self.water_surface_points,
+        },)
 
     @property
     def water_surface_points(self) -> tuple[tuple[float, float], ...]:
@@ -497,11 +526,13 @@ class LevelSixteenPuzzle:
         )
         if submerged <= 0:
             return
-        surface_velocity = self.water_surface_velocity_at(player.center_x)
-        player.vy = max(-260.0, min(260.0, player.vy - 240.0 * submerged * dt))
-        damping = math.exp(-2.2 * submerged * dt)
+        # Match the authored waterVolume force: buoyancy and drag act on
+        # the diver, while the Pygame-only wave strip remains a visual detail.
+        player.vy = max(-260.0, min(260.0,
+            player.vy - self.water_buoyancy * submerged * dt))
+        damping = math.exp(-self.water_drag * submerged * dt)
         player.vx *= damping
-        player.vy = surface_velocity + (player.vy - surface_velocity) * damping
+        player.vy *= damping
 
     def _apply_core_water(self, dt: float) -> float:
         """Apply polygon-area buoyancy, angular torque and relative fluid drag."""
@@ -511,7 +542,9 @@ class LevelSixteenPuzzle:
         if submerged_fraction <= 0:
             return 0.0
 
-        buoyancy_acceleration = 210.0 * submerged_fraction / self.core_mass
+        # Match the authored waterVolume buoyancy (48) and drag (2.2);
+        # the free-surface wave strip remains a Pygame-only visual/interaction detail.
+        buoyancy_acceleration = self.water_buoyancy * submerged_fraction
         self.core_vy -= buoyancy_acceleration * dt
         rx = buoyancy_centre[0] - self.core.x
         inertia = self.core_mass * (self.core_half_width ** 2 + self.core_half_height ** 2) / 3
@@ -520,7 +553,7 @@ class LevelSixteenPuzzle:
         )
 
         local_fluid_velocity = self.water_surface_velocity_at(buoyancy_centre[0])
-        damping = math.exp(-2.4 * submerged_fraction * dt / self.core_mass)
+        damping = math.exp(-self.water_drag * submerged_fraction * dt)
         self.core_vx *= damping
         self.core_vy = local_fluid_velocity + (self.core_vy - local_fluid_velocity) * damping
         self.core_angular_velocity *= math.exp(-3.2 * submerged_fraction * dt / self.core_mass)
@@ -620,6 +653,7 @@ class LevelSixteenPuzzle:
     ) -> None:
         step = max(0.0, min(float(delta_time), 0.05))
         actors = tuple(actor for actor in (player, partner) if actor is not None)
+        apply_pressure_fields(LEVEL_SIXTEEN_PRESSURE_FIELDS, self.states, actors, step)
         self.pressure_cooldown_seconds = max(0.0, self.pressure_cooldown_seconds - step)
         if self.pressure_cooldown_seconds <= 1e-9:
             self.pressure_cooldown_seconds = 0.0
@@ -677,12 +711,6 @@ class LevelSixteenPuzzle:
         self._resolve_basin_walls()
         self._sync_cradle()
 
-        if self.states["hidden-sponge-receiver"]:
-            for actor in actors:
-                if (actor.x < 2720 and actor.x + actor.width > 1900
-                        and actor.y < 460 and actor.y + actor.height > 280):
-                    actor.vx = max(-300.0, min(300.0, actor.vx + 92.0 * step))
-                    actor.vy = max(-260.0, min(260.0, actor.vy - 12.0 * step))
 
     def resume_state(self) -> dict[str, object]:
         """Capture the pressure core and basin surface for a mid-level resume."""

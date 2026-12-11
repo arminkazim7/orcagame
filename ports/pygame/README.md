@@ -8,53 +8,71 @@ See the [main README](../../README.md) for the player guide, campaign and level 
 
 Audited against `orca_game/` on 2026-12-10.
 
-| Area | Pygame implementation |
-|---|---|
-| Runtime | pygame-ce, fixed 60 Hz simulation and Pygbag-compatible asynchronous loop. |
-| Campaign | 21 campaign levels across seven worlds, plus seven Echo bonus encounters and The Convergence finale. |
-| World map | Interactive seven-realm expedition atlas with connected level routes, clear/ready/locked states, guardian seals, mouse selection and keyboard navigation. |
-| Expedition Journal | 22 creature and guardian records grouped by realm; sonar discoveries, field notes, source references, saved discovery IDs and seven realm-completion pod markings. Open with `J` from the title/map. |
-| Core systems | Swimming, currents, collisions, hazards, pickups, power-ups, checkpoints, lives, puzzle devices and camera. |
-| Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours and co-op targeting. Regression coverage is present; full encounter playthrough/visual acceptance remains pending. |
-| Level content | Authored campaign layouts and puzzle runtimes; see the source modules and [migration status](MIGRATION_STATUS.md) for the detailed implementation inventory. |
-| Bonus content | Seven Echo routes and guardian rule engines, plus Convergence. Echo objects use continuous swimmer/gravity movement and bounded light tracing; visual/gameplay and source-parity acceptance remain pending. |
-| Local co-op | Same-device two-player play with independent controls and player ownership, shared progression/objectives, per-diver effects and recovery. Online multiplayer is out of scope. |
-| Presentation and accessibility | Customization, palettes, reduced-motion-aware effects, touch controls, remappable inputs and supported speech/Braille output. Native reader support depends on the platform. Desktop/browser visual acceptance remains pending. |
-| Audio | Runtime-synthesized music and sound effects, independent music/effects settings, positional sonar-return ticks, independent Sound Radar and Sonar Captions options, direction/distance captions and off-screen edge indicators. |
-| Save portability | Pygame progression migration, compatible JavaScript profile/progression import, portable JSON transfer and campaign resume snapshots. JavaScript live gameplay snapshots are not converted; Echo guardian AI, rule timers and markers, private RNG state, and in-flight guardian projectiles are included in validated mid-fight resume snapshots. |
-| Environmental systems | Reusable bounded light, breath and pressure systems. Their authored level coverage remains scoped; broader cross-world authoring and visual tuning need acceptance. |
-| Daily Tide Trials | Deterministic daily challenges, source-compatible layouts/seeds, bounded solver/replay validation and saved best times. Desktop/browser visual acceptance remains pending. |
-| Movable-object physics | Bounded continuous swimmer-push and magnetic-field movement for the Level 2 pearl shell, Level 4 relic/shield, Level 5 relic/weight, Level 6 core and Level 9 crystal. Purpose-built models provide continuous movement and contact-driven puzzle activation; this is not a general-purpose rigid-body solver. |
+| Area | Pygame implementation | Port / verification status |
+|---|---|---|
+| Runtime | pygame-ce, fixed 60 Hz simulation and Pygbag-compatible asynchronous loop. | Implemented; desktop launch and Pygbag/browser execution still need verification. |
+| Campaign | 21 campaign levels across seven worlds, plus seven Echo bonus encounters and The Convergence finale. Each campaign level displays its source-authored title, world and narrative briefing before play. | Content and briefing flow implemented; full campaign playthrough and source-parity review pending. |
+| World map | Interactive seven-realm expedition atlas with connected level routes, clear/ready/locked states, guardian seals, mouse selection and keyboard navigation. | Implemented; visual, input and accessibility acceptance pending. |
+| Expedition Journal | 22 creature and guardian records grouped by realm; sonar discoveries, field notes, source references, saved discovery IDs and seven realm-completion pod markings. Open with `J` from the title/map. | Implemented; persistence, navigation and assistive-technology acceptance pending. |
+| Core systems | Swimming, currents, collisions, hazards, pickups, power-ups, checkpoints, lives, puzzle devices and camera. | Broad implementation present; full pytest execution and end-to-end gameplay verification pending. |
+| Gameplay HUD | Compact, wrapping icon chips for world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual air/pressure/guardian status; concise key hints remain at the screen edge. | Implemented and regression tests added; tests have not been run and visual comparison/in-game acceptance remain pending. |
+| Enemies and guardians | All 15 regular enemy types and all seven campaign guardians, with source-authored behaviours, co-op targeting, per-world enemy hue filters and the saturated/contrasted hard-mode look. | Implemented with regression coverage; tests have not been run, and full encounter playthrough/source-parity and visual acceptance remain pending. |
+| Level content | Authored campaign layouts and puzzle runtimes; see the source modules and [migration status](MIGRATION_STATUS.md) for the detailed implementation inventory. | Campaign level slices are implemented; end-to-end level playthroughs and source-parity acceptance pending. Level 18's authored engine, pressure and boss-station sequence is ported; runtime verification remains pending. |
+| Bonus content | Seven Echo routes and guardian rule engines, plus Convergence. Echo objects use continuous swimmer/gravity movement and bounded light tracing; visual/gameplay and source-parity acceptance remain pending. | Implemented; all-stage gameplay, visual and guardian source-parity acceptance pending. |
+| Local co-op | Same-device two-player play with independent controls and player ownership, shared progression/objectives, per-diver effects and recovery. Online multiplayer is out of scope. | Implemented; complete two-player gameplay and regression verification pending. |
+| Presentation and accessibility | Customization, palettes, reduced-motion-aware effects, touch controls, remappable inputs and supported speech/Braille output. Native reader support depends on the platform. | Implemented; desktop/browser visual acceptance and platform-specific assistive-technology checks pending. |
+| Audio | Runtime-synthesized music and sound effects, independent music/effects settings, positional sonar-return ticks, independent Sound Radar and Sonar Captions options, direction/distance captions and off-screen edge indicators. | Implemented; audio-device, settings and gameplay acceptance pending. |
+| Save portability | Pygame progression migration, JavaScript profile/progression import and a strict partial active-run importer, portable JSON transfer and campaign resume snapshots. Only explicitly solo, pristine puzzle/encounter snapshots are eligible; co-op, ambiguous legacy saves, active encounters, progressed puzzle state and unsupported environmental state fall back to profile/progression import while preserving the existing Pygame resume. | Partial; supported subset has validation and transactional persistence tests. Full cross-runtime gameplay parity and end-to-end acceptance remain outstanding. |
+| Environmental systems | Reusable bounded light, breath and pressure systems. Levels 16 and 18 now include sustained, device-gated directional pressure fields in addition to the existing one-shot pressure bursts; broader cross-world authoring and visual tuning still need acceptance. | Implemented in selected levels; broader authoring remains incomplete and existing-level visual/gameplay acceptance pending. |
+| Daily Tide Trials | Deterministic daily challenges, source-compatible layouts/seeds, bounded solver/replay validation and saved best times. Desktop/browser visual acceptance remains pending. | Implemented with regression coverage; tests have not been run and desktop/browser visual acceptance remains pending. |
+| Movable-object physics | Bounded continuous swimmer-push and magnetic-field movement for the Level 2 pearl shell, Level 4 relic/shield, Level 5 relic/weight, Level 6 core and Level 9 crystal. Purpose-built models provide continuous movement and contact-driven puzzle activation; this is not a general-purpose rigid-body solver. | Purpose-built level-specific models implemented; physics feel, collision and puzzle acceptance pending. |
+
+## Ported features awaiting verification
+
+The following source features have implementation in the Pygame port. They are listed here as ported—not as outstanding porting work—because their automated tests, visual comparison or end-to-end acceptance have not yet been completed.
+
+| Feature | Ported implementation | Verification still pending |
+|---|---|---|
+| Level introductions | All 21 source-authored titles, world names and story briefings appear before campaign play; Enter starts the level and Escape returns to the atlas. | Test execution and full campaign-flow acceptance. |
+| World tint and hard-mode enemy look | Enemy SVG frames use the source world-index hue-rotate/saturation filters and the hard-mode `saturate(1.35) contrast(1.1)` treatment. | Sprite-filter tests and desktop/browser visual comparison. |
+| Compact icon HUD | Wrapping icon chips show world/level, difficulty, lives, score, deaths, power-ups, objectives and contextual status. | HUD tests and in-game comparison with the JavaScript HUD. |
+| F-05 The Surface | Levels 13–15 use authored waterline/air regions and five openings aligned with the under-ice breath pockets. Implemented ice-cover blocking, momentum-gated breach with bounded ballistic re-entry only through authored openings (solid ice blocks other returns), low-speed spyhop, vertical camera look-ahead, per-diver air/surface state, resume validation and recovery resets. Non-Arctic levels and Tide Trials remain unchanged. This is a Pygame-side extension; the JavaScript reference currently defines breath zones but not surface traversal. | Run the focused and full pytest suites; verify desktop and Pygbag/browser gameplay; complete source-side parity review. |
+| Valve-gated water volumes | Three independent Level 14 ice basins, the Level 16 north-station basin and the Level 18 engine-intake basin use authored transitions, fluid forces and shared water rendering. | Automated test execution and desktop/browser visual acceptance. |
+| Level 18 Pressure Throne puzzle | Full authored intake-valve and deflector sequence, hidden sonar-revealed echo receiver, both reflected light paths/prism receivers, pressure-coil burst and one-hop relay, light-coil engine network, three conditional currents, four pressure domes and engine-heart restart. The Hadal Sovereign arena is gated on engine completion; its recovery-gated Pressure Core Station opens a 1.7-second weakness window with a 3-second cooldown. Co-op pressure effects apply to both divers. | Run focused/full pytest suites; verify desktop and Pygbag/browser playthrough, pressure/boss timing and source-parity acceptance. |
+| Level 7 regression fixes | Corrected the Level 7 builder selection and the stale sonar-buffer test expectation. | Run the committed regression tests and full suite. |
+| Entity-group currents | Level 11's `spore-garden-living-school` group applies the authored per-member mass/drag, 145 px/s cap, fan gate, exclusion zone, member bounds and school obstacle to its two source-authored members (glowfish school and spore companion). The JavaScript engine supports pushable-object group members generically, but Level 11's authored group contains no pushables. | Run the focused and full pytest suites; complete desktop/browser gameplay acceptance. |
+| JavaScript live-save import | Profile/progression import is supported. Active JavaScript `gameplayState` conversion is in progress; the source/target schema contract and acceptance matrix are documented in [the live-save import plan](JAVASCRIPT_LIVE_SAVE_IMPORT.md). Campaign puzzles, campaign encounters, Echo/Convergence guardian state and co-op partner state require explicit validated adapters; no lossy fallback is treated as a successful resume. |
+
+These items are implemented in code; “verification pending” does not mean the feature is missing. Regression tests have been added for several of these slices, but have not been confirmed as passing in this environment.
+
+
+## F-06 ecosystem behaviour backlog
+
+The existing Pygame port includes the source-authored whistle-led glowfish attraction, creature-only plates, school routing and companion commands. The following broader ecosystem behaviours are documented as future F-06 work, but are **not implemented in the JavaScript reference game either**. They are therefore upstream design/implementation backlog, not missing Pygame port features.
+
+| Behaviour | Status in JavaScript reference | Potential future work |
+|---|---|---|
+| General attractor/repeller fields, including flee-light | Not implemented; the F-06 handoff explicitly lists these behaviours as outstanding. | Define authored field types, influence/range rules, creature responses and puzzle use cases before implementing in either runtime. |
+| Predator/prey behaviours | Not implemented; the F-06 handoff explicitly lists these behaviours as outstanding. | Define species relationships, pursuit/avoidance rules, safe recovery and solo/co-op gameplay expectations before implementation. |
+
+See [the F-06 handoff](../../project/architecture/handoffs/AGENT_HANDOFF_F06.md) for the source-side scope and [the Zone 4 creature-cooperation design](../../docs/level-design/ZONE_4_CREATURE_COOPERATION.md) for the existing creature interaction design.
 
 ## Known gaps and acceptance
 
+Only genuinely incomplete or unported source features belong in this section.
+
 | Area | Remaining work |
 |---|---|
-| F-05 The Surface | Partial: per-diver under-ice breath and selected buoyancy systems exist. Surface crossing, momentum-based breach, spyhop/camera look-ahead and authored air-hole/surface integration are not ported. |
-| F-06 Ecosystem puzzles | Partial: whistle-led glowfish attraction, creature-only plates, school routing and companion commands exist. General attractor/repeller (including flee-light) and predator/prey behaviors are not ported. |
-| JavaScript live-save import | Profile/progression import is supported; JavaScript active `gameplayState` snapshots are not converted. |
-| Level 18 puzzle | **Corrected 2026-12-10:** the JavaScript reference *does* define `PUZZLE_LEVELS[18]` (see gap 1 below). The port only has the pressure-dome survival layer, so the conditional domes stay unpowered because the devices that power them do not exist yet. |
 | Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
-| Verification | Run the full pytest suite, launch the desktop build, package/run Pygbag in a browser, and record visual/gameplay acceptance. |
 
-### Source comparison: not yet ported (JavaScript reference, reviewed 2026-12-10)
+### Verification still required
 
-Found by comparing the JavaScript game (`src/worlds/puzzle-data.js`, `docs/level-design/MECHANIC_BACKLOG.md`, `src/worlds/level-introductions.js`, enemy rendering) with the Python source. Puzzle-device IDs for Levels 1–17 and 19–21 all exist in the port; the gaps below are missing systems or content. “Unverified” means no counterpart was found by searching the port, not that behaviour was tested.
+- Run the full pytest suite from `ports/pygame/` and record the result.
+- Launch the desktop build and verify representative campaign, guardian, co-op and bonus encounters.
+- Package and run Pygbag in a browser; record runtime and visual acceptance.
+- Complete the source-vs-Python behavior review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
-| # | Gap | Details |
-|---|---|---|
-| 1 | Level 18 puzzle (Pressure Throne engine) | Missing devices `intake-valve`, `intake-deflector`, `hidden-echo-receiver`, `pressure-coil`, `light-coil`, `intake-prism`, `engine-prism`, `engine-heart`, plus the engine light network, a pressure emitter and relay, the valve-gated `engine-intake-water` volume, the `engine-lift-pressure` / `engine-crossflow-pressure` fields, three conditional currents, the boss station and weakness window. `level_eighteen.py` only models domes; its docstring claiming the source has no puzzle is wrong. |
-| 2 | Valve-gated water volumes | JS Level 14 has three basins (`west/middle/east-ice-basin`, surface 332 → 305 eased at 90 units/s when each current valve opens); the port uses one fixed shallow layer. Level 16 `north-station-basin` (395 → 350, valve-gated) and Level 18 intake water (440 → 315) have no valve-gated equivalent; Level 16's free-surface model needs a parity check. |
-| 3 | Sustained pressure fields | `sponge-gallery-pressure` (Level 16) and the Level 18 lift/crossflow fields (steady directional force on swimmers, gated by devices) have no counterpart; the port has pressure bursts only. |
-| 4 | Pressure relays | One-hop relay chaining of pressure bursts (Level 18) is unverified/missing. |
-| 5 | Entity-group currents | Level 11 `spore-garden-living-school` (glowfish school, companion and pushables carried by currents with per-member mass/drag, speed caps and exclusion zones) is unverified. |
-| 6 | Level introductions | The 21 narrative briefings shown before each campaign level (`level-introductions.js`: title, world, story text) have no equivalent. |
-| 7 | World tint and hard-mode enemy look | Enemies tinted per world (hue-rotate by world index) and the saturated hard-mode look are not applied to the Python enemy sprites. |
-| 8 | Compact icon HUD | The JavaScript HUD was reduced to icon chips (world glyphs, short counters); the Pygame HUD still uses long text lines. |
-| 9 | Level 7 regressions | `create_campaign_level(7)` silently returned Level 1 until 2026-12-10 (fixed with a regression test). The sonar-buffer test had a stale expected value: its `player_at()` fixture already positions the player by centre, so the first retained centre is 2300, not 2333; the assertion now matches the fixture and the implementation's `Player.center_x`. |
-| 10 | Test status | Many tests in the port fail or cannot be collected without pygame installed; run `python -m pytest` and read `test-reports/REPORT.md` before relying on any “ported” claim above. |
-
-The [migration status checklist](MIGRATION_STATUS.md) tracks implemented slices and outstanding work in more detail. Tests exist under `tests/`, but the committed full suite, desktop playthroughs and Pygbag/browser runtime have not yet been recorded as passing. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
+The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. Tests exist under `tests/`, but the committed full suite, desktop playthroughs and Pygbag/browser runtime have not yet been recorded as passing. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
 ## Requirements and setup
 
