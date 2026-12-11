@@ -51,7 +51,7 @@ export const PUZZLE_LEVELS = Object.freeze({
     }],
     devices: [
       device('blue-anemone', 'activate', 700, 390, 'Blue basin anemone'),
-      device('garden-flee-lamp', 'toggle', 3120, 300, 'Switch the garden flee-light lamp', { optionalOnRestore: true }),
+      device('garden-flee-lamp', 'toggle', 3120, 300, 'Switch the garden flee-light lamp'),
       device('garden-resonator', 'activate', 1420, 292, 'Whistle to wake the garden crystal', {
         resonant: true, listensTo: ['whistle'], callRadius: 420, cooldownMs: 1200,
         optionalOnRestore: true,
