@@ -365,7 +365,7 @@ def test_title_menu_buttons_are_evenly_spaced_and_fit_the_canvas():
             ui.options["large_text"] = large_text
             ui.resume_available = resume
             rects = [rect for _action, rect in ui.title_button_rects()]
-            assert len(rects) == (6 if resume else 5)
+            assert len(rects) == (7 if resume else 6)
             assert all(a.bottom < b.top for a, b in zip(rects, rects[1:])), "buttons must not touch"
             assert rects[0].top > 150 and rects[-1].bottom + 60 <= 540, "footer must fit under the buttons"
 

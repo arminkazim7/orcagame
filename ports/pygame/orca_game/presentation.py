@@ -38,12 +38,13 @@ TITLE_ITEMS = (
     ("play", "Expedition World Map", "ENTER"),
     ("resume", "Resume Last Run", "R"),
     ("journal", "Expedition Journal", "J"),
+    ("badges", "Badge Collection", "B"),
     ("character", "Character & Profile", "C"),
     ("options", "Accessibility, Co-op & Options", "O"),
     ("tides", "Daily Tide Trials", "T"),
 )
 TITLE_HOTKEYS = {
-    "journal": pygame.K_j, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
+    "journal": pygame.K_j, "badges": pygame.K_b, "character": pygame.K_c, "options": pygame.K_o, "tides": pygame.K_t,
 }
 
 
@@ -383,7 +384,10 @@ class Presentation:
                 elif key in (pygame.K_RIGHT, pygame.K_DOWN):
                     self.touch_layout_index = (self.touch_layout_index + 1) % len(self.touch_action_names)
                 return None
-            if self.mode == "journal":
+            if self.mode == "badges":
+                if key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
+                    self.mode = "title"
+            elif self.mode == "journal":
                 if key == pygame.K_ESCAPE:
                     self.mode = "atlas"
                 elif key in (pygame.K_LEFT, pygame.K_a):
@@ -658,6 +662,9 @@ class Presentation:
                 level = self.pending_intro_level
                 self.pending_intro_level = None
                 return self.begin(level=level) if level is not None else None
+        elif self.mode == "badges":
+            if y > WINDOW_HEIGHT - 58:
+                self.mode = "title"
         elif self.mode == "atlas":
             selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
             if selected is not None:
@@ -748,7 +755,10 @@ class Presentation:
     def narration_text(self, game: Game | None = None) -> str:
         """Describe the current screen and selection for spoken UI feedback."""
         if self.mode == "title":
-            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map or J for the Expedition Journal. Use left and right arrows to select an unlocked level, then Enter to dive."
+            return f"Orca Adventure. Profile {self.profile_name}, {self.profile_title}. Press Enter to open the expedition world map, J for the Expedition Journal or B for the Badge Collection."
+        if self.mode == "badges":
+            earned = len(self.badges.intersection(range(1, 22)))
+            return f"Badge Collection. {earned} of 21 campaign badges earned. Each badge is awarded by completing its campaign level. Press Escape to return to the title screen."
         if self.mode == "briefing" and self.pending_intro_level is not None:
             title, world, story = LEVEL_INTRODUCTIONS[self.pending_intro_level - 1]
             return f"Level {self.pending_intro_level}. {title}. {world}. {story} Press Enter to begin or Escape to return to the atlas."
@@ -853,6 +863,8 @@ class Presentation:
             draw_world_map(screen, self.completed_levels, self.selected_level, high_contrast=high, reduced_motion=self.options["reduced_motion"])
         elif self.mode == "journal":
             self._draw_journal(screen, title_font, font, small, primary, accent, muted)
+        elif self.mode == "badges":
+            self._draw_badges(screen, title_font, font, small, primary, accent, muted)
         elif self.mode == "worlds":
             centred("CHOOSE YOUR JOURNEY", 65, title_font, accent)
             if self.echo_mode:
@@ -993,9 +1005,9 @@ class Presentation:
         """Menu buttons in logical canvas coordinates (shared by drawing, keys and clicks)."""
         items = [item for item in TITLE_ITEMS if item[0] != "resume" or self.resume_available]
         large = bool(self.options["large_text"])
-        height = 46 if large else 38
-        gap = 6 if large else 8
-        top = 160 if large else 176
+        height = 42 if large else 36
+        gap = 4 if large else 5
+        top = 158 if large else 170
         width = 460
         left = (WINDOW_WIDTH - width) // 2
         return [
@@ -1012,6 +1024,8 @@ class Presentation:
             self.journal_realm_index = 0
             self.journal_scroll = 0
             self.mode = "journal"
+        elif action == "badges":
+            self.mode = "badges"
         elif action == "character":
             self.mode = "character"
         elif action == "options":
@@ -1112,6 +1126,59 @@ class Presentation:
                 pygame.draw.ellipse(screen, muted, pygame.Rect(card.centerx - 24, card.centery - 16, 48, 28), 2)
             label = small.render(name.upper(), True, primary if chosen else muted)
             screen.blit(label, (card.centerx - label.get_width() // 2, card.bottom - 20))
+
+    def _draw_badges(self, screen, title_font, font, small, primary, accent, muted) -> None:
+        """Show the full campaign badge set, with earned and locked states."""
+        width, height = screen.get_size()
+
+        def centred(value: str, y: int, chosen_font=font, colour=primary) -> None:
+            image = chosen_font.render(value, True, colour)
+            screen.blit(image, (width // 2 - image.get_width() // 2, y))
+
+        earned = self.badges.intersection(range(1, 22))
+        centred("BADGE COLLECTION", 25, title_font, accent)
+        centred(f"{len(earned)} OF 21 CAMPAIGN BADGES EARNED", 78, small, muted)
+
+        columns = 3
+        margin = max(24, round(width * 0.045))
+        gap_x, gap_y = 12, 8
+        card_width = (width - margin * 2 - gap_x * (columns - 1)) // columns
+        card_height, top = 47, 112
+        for level, (stage_title, _world_name, _story) in enumerate(LEVEL_INTRODUCTIONS, start=1):
+            index = level - 1
+            column, row = index % columns, index // columns
+            x = margin + column * (card_width + gap_x)
+            y = top + row * (card_height + gap_y)
+            unlocked = level in earned
+            card = pygame.Rect(x, y, card_width, card_height)
+            fill = (18, 68, 78) if unlocked else (19, 34, 48)
+            outline = accent if unlocked else (75, 96, 111)
+            pygame.draw.rect(screen, fill, card, border_radius=8)
+            pygame.draw.rect(screen, outline, card, 2, border_radius=8)
+
+            cx, cy = x + 24, y + 22
+            medal_colour = accent if unlocked else muted
+            pygame.draw.polygon(screen, medal_colour, [
+                (cx - 8, cy + 6), (cx - 6, cy + 19), (cx, cy + 14),
+                (cx + 6, cy + 19), (cx + 8, cy + 6),
+            ])
+            pygame.draw.circle(screen, fill, (cx, cy), 12)
+            pygame.draw.circle(screen, medal_colour, (cx, cy), 11, 2)
+            star = [(cx, cy - 7), (cx + 2, cy - 2), (cx + 7, cy),
+                    (cx + 2, cy + 2), (cx, cy + 7), (cx - 2, cy + 2),
+                    (cx - 7, cy), (cx - 2, cy - 2)]
+            pygame.draw.polygon(screen, medal_colour, star, 2)
+
+            label = f"{level:02d}  {stage_title}"
+            available_width = card_width - 58
+            while label and small.size(label)[0] > available_width:
+                label = label[:-4].rstrip() + "..."
+            screen.blit(small.render(label, True, primary if unlocked else muted), (x + 45, y + 4))
+            status_font = pygame.font.Font(None, max(14, round(small.get_height() * 0.68)))
+            status_image = status_font.render("EARNED" if unlocked else "LOCKED", True, medal_colour)
+            screen.blit(status_image, (x + 46, y + 27))
+
+        centred("ESC  ·  BACK TO TITLE", height - 31, small, accent)
 
     def _draw_journal(self, screen, title_font, font, small, primary, accent, muted) -> None:
         width, height = screen.get_size()
