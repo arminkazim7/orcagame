@@ -18,7 +18,7 @@ class Camera:
     x: float = 0.0
     y: float = 0.0
 
-    def follow(self, player: Player, partner: Player | None = None) -> None:
+    def follow(self, player: Player, partner: Player | None = None, *, look_ahead_y: float = 0.0) -> None:
         if partner is None:
             focus_x = player.x
             focus_y = player.center_y
@@ -26,7 +26,7 @@ class Camera:
             focus_x = (player.center_x + partner.center_x) / 2
             focus_y = (player.center_y + partner.center_y) / 2
         target_x = focus_x - self.viewport_width * self.lead
-        target_y = focus_y - self.viewport_height * 0.55
+        target_y = focus_y - self.viewport_height * 0.55 + float(look_ahead_y)
         max_x = max(0.0, self.world_width - self.viewport_width)
         max_y = max(0.0, self.world_height - self.viewport_height)
         self.x = min(max(target_x, 0.0), max_x)
