@@ -254,7 +254,10 @@ class LevelEighteenPuzzle:
             if device.hidden and device.id not in self.revealed:
                 continue
             candidate = math.hypot(player.center_x - device.x, player.center_y - device.y)
-            if candidate <= distance:
+            radius = (self.boss_station["radius"]
+                      if device.id == "hadal-sovereign-station" else self.interaction_radius)
+            if candidate <= radius and (best is None or candidate <= distance or
+                                        device.id == "hadal-sovereign-station"):
                 best, distance = device, candidate
         self.nearby = best
         return best
