@@ -1,6 +1,7 @@
 import pygame
 
 from orca_game.game import Game
+from orca_game.hud import build_hud_chips
 from orca_game.presentation import CHARACTERS, Presentation
 
 
@@ -454,6 +455,19 @@ def test_observe_persists_badges_as_soon_as_they_are_collected():
     assert ui.export_progress()["badges"] == [4]
     pygame.quit()
 
+
+
+
+def test_campaign_hud_shows_profile_wide_badge_total_on_new_level():
+    pygame.init()
+    ui = Presentation()
+    ui.badges.update({1, 4, 21})
+
+    game = ui.begin(level=7)
+
+    assert game.badges == {1, 4, 21}
+    assert ("✪", "3/21", "Badges") in build_hud_chips(game)
+    pygame.quit()
 
 
 def test_replaying_a_stage_keeps_its_previously_earned_badge_claimed():
