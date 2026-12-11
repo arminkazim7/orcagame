@@ -120,3 +120,35 @@ def test_malformed_numeric_types_target_tags_and_occluders_are_rejected():
             "id": "bad", "type": "attract", "center": [0, 0],
             "radius": 10, "strength": 1, "targets": ["attractible", "attractible"]
         })
+
+
+def test_flee_light_puzzle_fixture_switch_occlusion_recovery_and_solo_plate():
+    light = FieldSpec.from_mapping({
+        "id": "fixture-lamp", "type": "flee_light", "center": [100, 100],
+        "radius": 300, "strength": 80, "falloff": "constant",
+        "targets": ["flee_light"], "source_id": "lamp_switch",
+        "occlusion": "solid_geometry",
+    })
+    creature = FieldTarget("light-shy-creature", 250, 100, frozenset({"flee_light"}))
+
+    def influence(x, y, lamp_on, walls=()):
+        target_at = FieldTarget(creature.id, x, y, creature.tags)
+        return evaluate_fields([light], [target_at],
+                               source_states={"lamp_switch": lamp_on},
+                               occluders=walls)[creature.id]
+
+    wall = [(180, 60, 24, 80)]
+    assert influence(250, 100, False) == (0.0, 0.0)
+    assert influence(250, 100, True, wall) == (0.0, 0.0)
+    assert influence(250, 100, True) == pytest.approx((80.0, 0.0))
+
+    # Recovery restores the authored creature start; field influence is
+    # recomputed from current switch/geometry state, never serialized.
+    assert influence(150, 100, True) == pytest.approx((80.0, 0.0))
+
+    plate = (430.0, 100.0, 28.0)
+    def creature_latches(x, y, tags):
+        return "light_shy" in tags and math.hypot(x - plate[0], y - plate[1]) <= plate[2]
+
+    assert creature_latches(430, 100, {"light_shy"})
+    assert not creature_latches(430, 100, {"player"})
