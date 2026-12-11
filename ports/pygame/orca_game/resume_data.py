@@ -144,10 +144,6 @@ def validate_resume(data: Any) -> tuple[bool, str]:
             return False, "Invalid run counters."
     if not isinstance(data.get("puzzle_state"), dict) or not isinstance(data.get("projectiles"), list):
         return False, "Invalid puzzle or projectile state."
-    if "breath_state" in data:
-        if game.breath_system is None:
-            raise ValueError("This level cannot restore Arctic breath state.")
-        game.breath_system.restore_resume_state(data["breath_state"], coop=game.partner is not None)
     if "surface_state" in data:
         if level not in (13, 14, 15) or not isinstance(data["surface_state"], dict):
             return False, "Arctic surface state does not match the saved campaign level."
@@ -196,10 +192,6 @@ def validate_resume(data: Any) -> tuple[bool, str]:
         from .bonus_runtime import EchoEncounter
         if not EchoEncounter.validate_stage_snapshot(bonus, data["difficulty"], data["echo_encounter"]):
             return False, "Invalid Echo guardian resume state."
-    if "surface_state" in data:
-        if game.surface_system is None:
-            raise ValueError("This level cannot restore Arctic surface state.")
-        game.surface_system.restore_resume_state(data["surface_state"])
     if "encounters" in data:
         if bonus is not None:
             return False, "Campaign encounter snapshots cannot be attached to an Echo stage."
@@ -287,6 +279,14 @@ def restore_game(game: Any, data: dict[str, Any]) -> None:
     if checkpoint is not None and len(checkpoint) == 2 and all(type(v) in (int, float) and math.isfinite(v) for v in checkpoint):
         game.checkpoint = (float(checkpoint[0]), float(checkpoint[1]))
     game.projectiles = [Projectile(**item) for item in data["projectiles"]]
+    if "breath_state" in data:
+        if game.breath_system is None:
+            raise ValueError("This level cannot restore Arctic breath state.")
+        game.breath_system.restore_resume_state(data["breath_state"], coop=game.partner is not None)
+    if "surface_state" in data:
+        if game.surface_system is None:
+            raise ValueError("This level cannot restore Arctic surface state.")
+        game.surface_system.restore_resume_state(data["surface_state"])
     for key, value in data["puzzle_state"].items():
         if key not in vars(game.puzzle) or key.startswith("_") or key in {"nearby", "devices"}:
             continue
