@@ -154,6 +154,9 @@ class SurfaceSystem:
         crossed = old_bottom >= waterline and bottom < waterline
         ice_top = waterline - 10.0
         returned = previous_bottom is not None and previous_bottom <= ice_top < bottom
+        returned_from_above = (
+            previous_top is not None and previous_top < waterline <= player.y
+        )
         touched_ice_from_below = (
             previous_top is not None and previous_top >= waterline and player.y < waterline
         )
@@ -170,6 +173,14 @@ class SurfaceSystem:
             player.y = waterline
             player.vy = 0.0
             state.spyhop_seconds = 0.0
+        elif returned_from_above and not opening:
+            # The diver crossed downward through the waterline outside an
+            # authored opening. Stop at the waterline boundary rather than
+            # allowing the diver to pass through the solid ice.
+            player.y = waterline - player.height
+            player.vy = 0.0
+            state.spyhop_seconds = 0.0
+            state.spyhop_active = False
         elif returned:
             if not opening:
                 player.y = ice_top - player.height
