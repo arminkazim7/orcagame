@@ -44,6 +44,28 @@ test('Level 2 authors a switch-gated flee-light field for the glowfish school', 
   assert.equal(h.puzzles.states.get('garden-flee-lamp'), false, 'the player can switch the lamp back off');
 });
 
+
+test('Level 2 flee-light changes school steering and solid geometry casts a true shadow', () => {
+  const step = (lampOn, collisionRects = []) => {
+    const puzzles = new PuzzleSystem();
+    puzzles.start(PUZZLE_LEVELS[2]);
+    for (const id of ['blue-anemone', 'crosscurrent-anemone', 'shell-plate', 'hollow-anemone']) {
+      puzzles.states.set(id, true);
+    }
+    puzzles.states.set('garden-flee-lamp', lampOn);
+    const school = puzzles.schools[0];
+    school.x = 3400; school.y = 420;
+    puzzles.update(0.1, [], null, [], collisionRects);
+    return school.x;
+  };
+  const lampOff = step(false);
+  const lampOn = step(true);
+  const shadowed = step(true, [{ x: 3300, y: 380, w: 20, h: 80 }]);
+  assert.ok(lampOn > lampOff, 'an exposed school receives flee-light acceleration away from the lamp');
+  assert.ok(Math.abs(shadowed - lampOff) < 1e-8,
+    'a solid wall blocks the light field without blocking the school movement path');
+});
+
 test('sonar pulse emits a per-player scan event with its world-space origin and range', () => {
   const h = harness({ id: 'journal-sonar-test', sonarRange: 540, devices: [] });
   h.player.x = 100; h.player.y = 80; h.controls.sonar = true; h.tick();
