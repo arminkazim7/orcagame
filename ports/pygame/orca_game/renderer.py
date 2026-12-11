@@ -781,6 +781,10 @@ class Renderer:
             "blue-anemone": ((92, 170, 224), (207, 245, 255)),
             "crosscurrent-anemone": ((80, 190, 174), (207, 255, 226)),
             "hollow-anemone": ((157, 125, 211), (239, 218, 255)),
+            "tide-heart": ((70, 177, 195), (173, 246, 245)),
+            "glow-heart": ((218, 151, 66), (255, 232, 157)),
+            "deep-echo-shell": ((132, 111, 190), (222, 211, 255)),
+            "root-heart": ((92, 166, 112), (204, 255, 190)),
         }
         main, highlight = palettes[device_id]
         if not active:
@@ -789,6 +793,36 @@ class Renderer:
 
         pygame.draw.ellipse(screen, (15, 54, 66), (x - 27, y + 15, 54, 15))
         pygame.draw.ellipse(screen, (51, 105, 103), (x - 23, y + 16, 46, 8))
+
+        if device_id in {"tide-heart", "glow-heart", "root-heart"}:
+            # A luminous reef-heart silhouette, with branching root veins.
+            pygame.draw.polygon(screen, main, [
+                (x, y + 23), (x - 24, y + 2), (x - 27, y - 10),
+                (x - 20, y - 22), (x - 8, y - 23), (x, y - 13),
+                (x + 8, y - 23), (x + 20, y - 22), (x + 27, y - 10),
+                (x + 24, y + 2),
+            ])
+            pygame.draw.lines(screen, highlight, False, [
+                (x - 18, y - 11), (x - 8, y - 13), (x, y - 3),
+                (x + 8, y - 13), (x + 18, y - 11),
+            ], 3)
+            pygame.draw.line(screen, highlight, (x, y - 3), (x, y + 15), 2)
+            pygame.draw.circle(screen, highlight, (x, y - 4), 5)
+            return
+
+        if device_id == "deep-echo-shell":
+            shell = [
+                (x - 25, y + 13), (x - 24, y - 5), (x - 14, y - 20),
+                (x, y - 27), (x + 16, y - 19), (x + 25, y - 2),
+                (x + 23, y + 13),
+            ]
+            pygame.draw.polygon(screen, main, shell)
+            pygame.draw.lines(screen, highlight, False, shell, 3)
+            for offset in (-16, -8, 0, 8, 16):
+                pygame.draw.line(screen, highlight, (x, y + 10),
+                                 (x + offset, y - 18 + abs(offset) // 3), 2)
+            pygame.draw.ellipse(screen, (246, 239, 255), (x - 8, y + 4, 16, 8))
+            return
 
         if device_id == "bubble-vent":
             pygame.draw.ellipse(screen, (24, 91, 101), (x - 20, y - 5, 40, 27))
@@ -852,6 +886,9 @@ class Renderer:
             "nursery-bud": (143, 226, 190),
             "reef-anemone": (208, 170, 255),
             "gate-bud": (255, 165, 143),
+            "blue-anemone": (145, 210, 245),
+            "crosscurrent-anemone": (135, 225, 203),
+            "hollow-anemone": (205, 178, 245),
             "tide-heart": (109, 220, 232),
             "glow-heart": (255, 208, 126),
             "deep-echo-shell": (191, 176, 255),
@@ -956,7 +993,7 @@ class Renderer:
             x, y = camera.world_to_screen(world_x, world_y)
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            if device.id in {"outer-bud", "bubble-vent", "seedshot-bud", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud", "blue-anemone", "crosscurrent-anemone", "hollow-anemone"}:
+            if device.id in {"outer-bud", "bubble-vent", "seedshot-bud", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud", "blue-anemone", "crosscurrent-anemone", "hollow-anemone", "tide-heart", "glow-heart", "deep-echo-shell", "root-heart"}:
                 self._draw_coral_device(
                     screen, (round(x), round(y)), device.id, bool(active), game.elapsed_seconds
                 )
