@@ -44,3 +44,15 @@ def test_atlas_hit_targets_match_rendered_positions_at_multiple_sizes():
         unlocked = {1, 2, 3, 4, 5}
         for level in unlocked:
             assert hit_test_world_map(level_position(level, rect), size, unlocked) == level
+
+
+
+def test_atlas_renders_accessible_modes_without_relying_on_motion():
+    pygame.font.init()
+    for size in ((640, 480), (960, 540), (1280, 720)):
+        surface = pygame.Surface(size)
+        draw_world_map(surface, {1, 2, 3, 4, 5, 6}, selected=7,
+                       high_contrast=True, reduced_motion=True)
+        assert len(set(surface.get_at((x, y))[:3]
+                       for x in range(0, size[0], 8)
+                       for y in range(0, size[1], 8))) > 12

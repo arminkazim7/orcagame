@@ -201,10 +201,26 @@ def draw_world_map(
         guardian_open = last in available
         guardian_done = last in valid
         guardian_colour = gold if guardian_done or guardian_open else (104, 126, 137)
-        pygame.draw.circle(screen, (1, 16, 28), (seal[0] + 2, seal[1] + 3), 16)
-        pygame.draw.circle(screen, shadow, seal, 15)
-        pygame.draw.circle(screen, guardian_colour, seal, 12, 2)
-        _text(screen, body_font, "✦" if guardian_done else "♛", guardian_colour, seal)
+        # Draw the seal as geometry rather than a font glyph: this remains legible
+        # on platforms whose bundled UI font lacks chess/sparkle characters.
+        sx, sy = seal
+        shield = ((sx, sy - 14), (sx + 12, sy - 8), (sx + 10, sy + 5),
+                  (sx, sy + 14), (sx - 10, sy + 5), (sx - 12, sy - 8))
+        shadow_shield = tuple((px + 2, py + 3) for px, py in shield)
+        pygame.draw.polygon(screen, (1, 16, 28), shadow_shield)
+        pygame.draw.polygon(screen, shadow, shield)
+        pygame.draw.polygon(screen, guardian_colour, shield, 2)
+        if guardian_done:
+            # Broken seal: a bright four-point star.
+            pygame.draw.line(screen, guardian_colour, (sx, sy - 7), (sx, sy + 7), 2)
+            pygame.draw.line(screen, guardian_colour, (sx - 7, sy), (sx + 7, sy), 2)
+            pygame.draw.line(screen, guardian_colour, (sx - 5, sy - 5), (sx + 5, sy + 5), 1)
+            pygame.draw.line(screen, guardian_colour, (sx + 5, sy - 5), (sx - 5, sy + 5), 1)
+        else:
+            # Closed seal: a centered vertical crest with two shoulders.
+            pygame.draw.lines(screen, guardian_colour, False,
+                              ((sx - 6, sy - 3), (sx, sy - 8), (sx + 6, sy - 3)), 2)
+            pygame.draw.line(screen, guardian_colour, (sx, sy - 5), (sx, sy + 7), 2)
         _text(screen, micro_font, "FALLEN" if guardian_done else "AWAKENED" if guardian_open else "GUARDIAN",
               guardian_colour, (seal[0], seal[1] + 22))
 
