@@ -190,25 +190,59 @@ def test_diver_push_impulse_follows_rotated_floe_local_axis():
 
 
 
-def test_each_authored_ice_basin_lowers_only_when_its_own_valve_opens():
+@pytest.mark.parametrize(
+    ("side", "basin_id"),
+    (
+        ("west", "west-ice-basin"),
+        ("middle", "middle-ice-basin"),
+        ("east", "east-ice-basin"),
+    ),
+)
+def test_each_authored_ice_basin_lowers_and_recovers_only_with_its_own_valve(side, basin_id):
     puzzle = LevelFourteenPuzzle()
+    initial = {item["id"]: item["surface_y"] for item in puzzle.water_render_data}
+    assert set(initial.values()) == {332.0}
 
-    assert {item["id"]: item["surface_y"] for item in puzzle.water_render_data} == {
-        "west-ice-basin": 332.0,
-        "middle-ice-basin": 332.0,
-        "east-ice-basin": 332.0,
-    }
-
-    puzzle.states["west-current-valve"] = True
+    puzzle.states[f"{side}-current-valve"] = True
     puzzle.update(0.05)
     surfaces = {item["id"]: item["surface_y"] for item in puzzle.water_render_data}
-    assert surfaces["west-ice-basin"] == pytest.approx(327.5)
-    assert surfaces["middle-ice-basin"] == 332.0
-    assert surfaces["east-ice-basin"] == 332.0
+    assert surfaces[basin_id] == pytest.approx(327.5)
+    assert all(value == 332.0 for key, value in surfaces.items() if key != basin_id)
 
     for _ in range(5):
         puzzle.update(0.05)
-    assert {item["id"]: item["surface_y"] for item in puzzle.water_render_data}["west-ice-basin"] == 305.0
+    surfaces = {item["id"]: item["surface_y"] for item in puzzle.water_render_data}
+    assert surfaces[basin_id] == pytest.approx(305.0)
+    assert all(value == 332.0 for key, value in surfaces.items() if key != basin_id)
+
+    puzzle.states[f"{side}-current-valve"] = False
+    puzzle.update(0.05)
+    surfaces = {item["id"]: item["surface_y"] for item in puzzle.water_render_data}
+    assert surfaces[basin_id] == pytest.approx(309.5)
+    assert all(value == 332.0 for key, value in surfaces.items() if key != basin_id)
+
+    for _ in range(5):
+        puzzle.update(0.05)
+    assert {item["id"]: item["surface_y"] for item in puzzle.water_render_data}[basin_id] == pytest.approx(332.0)
+
+
+@pytest.mark.parametrize(
+    ("x", "basin_id"),
+    (
+        (1000.0, "west-ice-basin"),
+        (2500.0, "middle-ice-basin"),
+        (3800.0, "east-ice-basin"),
+    ),
+)
+def test_each_authored_ice_basin_applies_buoyancy_and_drag(x, basin_id):
+    puzzle = LevelFourteenPuzzle()
+    diver = Player(x=x, y=320.0, vx=100.0, vy=0.0)
+
+    assert basin_id in {item["id"] for item in puzzle.water_render_data}
+    puzzle.update_floes(0.05, (diver,))
+
+    assert diver.vy < 0.0
+    assert 0.0 < diver.vx < 100.0
 
 
 def test_level_fourteen_water_volume_applies_authored_buoyancy_and_drag():
@@ -222,9 +256,10 @@ def test_level_fourteen_water_volume_applies_authored_buoyancy_and_drag():
 
 
 
-def test_valve_gated_water_levels_are_preserved_by_campaign_resume():
+@pytest.mark.parametrize("side", ("west", "middle", "east"))
+def test_each_valve_gated_water_level_is_preserved_by_campaign_resume(side):
     game = Game(level_number=14)
-    game.puzzle.states["middle-current-valve"] = True
+    game.puzzle.states[f"{side}-current-valve"] = True
     game.puzzle.update(0.1)
     snapshot = snapshot_game(game)
 
@@ -232,3 +267,5 @@ def test_valve_gated_water_levels_are_preserved_by_campaign_resume():
     restore_game(restored, snapshot)
 
     assert restored.puzzle.water_surface_levels == game.puzzle.water_surface_levels
+    active_basin = f"{side}-ice-basin"
+    assert restored.puzzle.water_surface_levels[active_basin] == pytest.approx(323.0)
