@@ -169,7 +169,11 @@ def test_level_two_flee_light_changes_school_steering_and_solid_geometry_casts_s
 
     lamp_off = step(False)
     lamp_on = step(True)
-    shadowed = step(True, ((3300.0, 380.0, 20.0, 80.0),))
+    baffle = next(
+        platform for platform in create_campaign_level(2).platforms
+        if platform.id == "garden-flee-light-baffle"
+    )
+    shadowed = step(True, ((baffle.x, baffle.y, baffle.width, baffle.height),))
     assert lamp_on > lamp_off, "an exposed school receives flee-light acceleration away from the lamp"
     assert shadowed == pytest.approx(lamp_off), (
         "a solid wall blocks the light field without blocking the school movement path"
