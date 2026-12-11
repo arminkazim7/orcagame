@@ -2574,6 +2574,30 @@ test('ecosystem fields respect source activation, response tags, immunity and so
   assert.equal(immune.puzzles.schools[0].x, inactive.puzzles.schools[0].x,
     'field_immune schools ignore all fields');
 
+  const fleeConfig = {
+    id: 'school-field-occlusion-test',
+    devices: [{ id: 'reef-lamp', type: 'activate', x: 900, y: 900 }],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 60,
+      route: [{ x: 0, y: 100 }], responseTags: ['flee_light']
+    }],
+    ecosystemFields: [{
+      id: 'reef-light', type: 'flee_light', center: [250, 100], radius: 300,
+      strength: 900, targets: ['flee_light'], source_id: 'reef-lamp',
+      occlusion: 'solid_geometry'
+    }]
+  };
+  const clearPath = harness(fleeConfig);
+  const blockedPath = harness(fleeConfig);
+  clearPath.puzzles.states.set('reef-lamp', true);
+  blockedPath.puzzles.states.set('reef-lamp', true);
+  clearPath.puzzles.update(1 / 60, [clearPath.actor]);
+  blockedPath.puzzles.update(1 / 60, [blockedPath.actor], null, [], [
+    { x: 160, y: 80, w: 20, h: 40 }
+  ]);
+  assert.ok(blockedPath.puzzles.schools[0].x > clearPath.puzzles.schools[0].x,
+    'solid geometry blocks flee-light influence between the source and school');
+
   assert.throws(() => new PuzzleSystem().start({
     ...base, schools: [{ ...base.schools[0], responseTags: ['field_immune', 'attractible'] }]
   }), /Invalid glowfish school definition/);
