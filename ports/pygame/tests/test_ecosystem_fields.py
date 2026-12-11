@@ -156,8 +156,6 @@ def test_flee_light_puzzle_fixture_switch_occlusion_recovery_and_solo_plate():
     assert not creature_latches(430, 100, {"player"})
 
 
-
-
 def test_level_two_flee_light_changes_school_steering_and_solid_geometry_casts_shadow():
     def step(lamp_on, walls=()):
         puzzle = LevelTwoPuzzle()
