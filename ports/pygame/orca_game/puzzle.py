@@ -305,6 +305,7 @@ class LevelTwoPuzzle:
 
     def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None, *, collision_rects=()) -> None:
         dt = max(0.0, min(float(delta_time), 0.1))
+        collision_rects = tuple(collision_rects)
         self.elapsed_ms += dt * 1000
         self.call_cooldowns = {i: t - dt * 1000 for i, t in self.call_cooldowns.items() if t > dt * 1000}
         self.call_waves = [(x, y, call, owner, remaining - dt * 1000)
