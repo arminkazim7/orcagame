@@ -476,3 +476,17 @@ test('Anemone Gardens authors an optional, validated whistle resonator', () => {
     'the first voice lesson cannot block solo campaign completion');
   assert.doesNotThrow(() => new PuzzleSystem().start(puzzle));
 });
+
+
+test('Anemone Gardens authors a shell-plate-gated optional glowfish attractor', () => {
+  const config = PUZZLE_LEVELS[2];
+  const school = config.schools.find(item => item.id === 'glowfish-school');
+  assert.deepEqual(school.responseTags, ['attractible']);
+  assert.deepEqual(config.ecosystemFields, [{
+    id: 'garden-cache-school-attractor', type: 'attract', shape: 'circle',
+    center: [3650, 420], radius: 520, strength: 24, falloff: 'smoothstep',
+    targets: ['attractible'], source_id: 'shell-plate', max_acceleration: 24
+  }]);
+  assert.equal(config.required.some(item => item.deviceId === 'garden-ecosystem-plate'), false,
+    'the ecosystem cache remains optional');
+});
