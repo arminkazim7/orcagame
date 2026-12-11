@@ -221,8 +221,8 @@ def test_surface_downward_crossing_is_allowed_through_an_authored_hole():
     system = SurfaceSystem(SurfaceProfile(70, (("hole", 100, 70, 190, 180),)))
     diver = Player(x=140, y=75, vy=120.0)
     result = system.update_after_swim(
-        diver, InputState(), 1 / 60, 0, previous_bottom=70 + diver.height,
-        previous_top=60,
+        diver, InputState(), 1 / 60, 0, previous_bottom=60,
+        previous_top=17,
     )
     assert result["opening"] is True
     assert diver.y == 75
