@@ -115,5 +115,10 @@ def test_level_thirteen_authored_layout_runtime_and_f13_shortcut():
     assert game.world.number == 13
     assert game.world.boss_id is None
     assert isinstance(game.puzzle, LevelThirteenPuzzle)
+    assert game.surface_system is not None
+    assert game.surface_system.surface_y == 70.0
+    assert [
+        (opening.x, opening.width) for opening in game.surface_system.openings
+    ] == [(hole[0], hole[2]) for hole in BREATH_HOLES]
     assert len(BREATH_HOLES) == 5
     assert LEVEL_KEYS[pygame.K_F13] == 13

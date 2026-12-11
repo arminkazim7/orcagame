@@ -63,3 +63,28 @@ def test_surface_opening_validation_rejects_duplicate_ids():
                 SurfaceOpening("same", 200, 100),
             ),
         )
+
+
+
+def test_surface_return_is_allowed_only_through_the_authored_opening():
+    system = make_surface()
+    through_gap = Player(x=420, y=55, vy=120)
+    returned = system.resolve_return(through_gap, previous_top=40)
+    assert returned.crossed
+    assert returned.opening_id == "air-shaft"
+    assert returned.reason == "returned"
+
+    under_ice = Player(x=80, y=55, vy=120)
+    blocked = system.resolve_return(under_ice, previous_top=40)
+    assert not blocked.crossed
+    assert blocked.reason == "blocked-by-ice"
+    assert under_ice.y == 48 - under_ice.height
+    assert under_ice.vy == 0
+
+
+def test_surface_system_recognizes_open_air_above_a_gap():
+    system = make_surface()
+    player = Player(x=420, y=0)
+    assert system.is_above_surface(player)
+    player.x = 80
+    assert not system.is_above_surface(player)

@@ -1416,6 +1416,24 @@ class Renderer:
             return
         from .level_thirteen import BREATH_HOLES
 
+        # The continuous ice roof is interrupted only at the five authored
+        # breathing shafts. The gaps align with both breath refill and breach physics.
+        roof_y = round(game.camera.world_to_screen(0, 70.0)[1])
+        roof_colour = (161, 218, 241)
+        cursor = 0.0
+        for x, _y, width, _height in BREATH_HOLES:
+            if x > cursor:
+                left = round(game.camera.world_to_screen(cursor, 0)[0])
+                right = round(game.camera.world_to_screen(x, 0)[0])
+                pygame.draw.line(screen, roof_colour, (left, roof_y), (right, roof_y), 7)
+                pygame.draw.line(screen, (225, 247, 255), (left, roof_y - 4), (right, roof_y - 4), 2)
+            cursor = x + width
+        if cursor < game.world.width:
+            left = round(game.camera.world_to_screen(cursor, 0)[0])
+            right = round(game.camera.world_to_screen(game.world.width, 0)[0])
+            pygame.draw.line(screen, roof_colour, (left, roof_y), (right, roof_y), 7)
+            pygame.draw.line(screen, (225, 247, 255), (left, roof_y - 4), (right, roof_y - 4), 2)
+
         for index, (x, y, width, height) in enumerate(BREATH_HOLES, start=1):
             sx, sy = game.camera.world_to_screen(x, y)
             rect = pygame.Rect(round(sx), round(sy), round(width), round(height))
@@ -1424,6 +1442,9 @@ class Renderer:
             pygame.draw.ellipse(screen, (227, 250, 255), rect.inflate(-18, -18), width=1)
             label = self.small_font.render(f"AIR {index}", True, (235, 252, 255))
             screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top + 8))
+        if game.surface_system is not None and game.surface_system.is_above_surface(game.player):
+            cue = self.small_font.render("SPYHOP · DIVE THROUGH THE SAME OPENING", True, (242, 253, 255))
+            screen.blit(cue, (max(12, min(self.width - cue.get_width() - 12, self.width // 2 - cue.get_width() // 2)), max(12, roof_y - 30)))
 
     def _draw_projectiles(self, screen: pygame.Surface, game: Game) -> None:
         for projectile in game.projectiles:
