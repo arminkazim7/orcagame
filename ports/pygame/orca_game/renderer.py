@@ -337,6 +337,40 @@ class Renderer:
                                  (round(tip[0] - ux * 7 + uy * 4), round(tip[1] - uy * 7 - ux * 4)), 2)
             label = self.small_font.render("PRESSURE FLOW" if active else "PRESSURE SEALED", True, tint)
             screen.blit(label, (rect.left + 8, rect.top + 6))
+        if game.world.number == 18:
+            warning = float(getattr(puzzle, "pressure_warning_seconds", 0.0))
+            pulse = float(getattr(puzzle, "pressure_pulse_seconds", 0.0))
+            if warning > 0.0 or pulse > 0.0:
+                source = (3000.0, 340.0)
+                sx, sy = game.camera.world_to_screen(*source)
+                if warning > 0.0:
+                    half_angle = 0.52
+                    length = 760.0
+                    edge_a = (source[0] - math.sin(half_angle) * length,
+                              source[1] - math.cos(half_angle) * length)
+                    edge_b = (source[0] + math.sin(half_angle) * length,
+                              source[1] - math.cos(half_angle) * length)
+                    a = game.camera.world_to_screen(*edge_a)
+                    b = game.camera.world_to_screen(*edge_b)
+                    cone = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+                    pygame.draw.polygon(cone, (255, 104, 88, 34),
+                                        [(round(sx), round(sy)), (round(a[0]), round(a[1])),
+                                         (round(b[0]), round(b[1]))])
+                    screen.blit(cone, (0, 0))
+                    pygame.draw.line(screen, (255, 137, 111), (round(sx), round(sy)),
+                                     (round(a[0]), round(a[1])), 2)
+                    pygame.draw.line(screen, (255, 137, 111), (round(sx), round(sy)),
+                                     (round(b[0]), round(b[1])), 2)
+                    relay_start = game.camera.world_to_screen(3000.0, 280.0)
+                    relay_end = game.camera.world_to_screen(3620.0, 280.0)
+                    pygame.draw.line(screen, (255, 190, 112),
+                                     (round(relay_start[0]), round(relay_start[1])),
+                                     (round(relay_end[0]), round(relay_end[1])), 2)
+                    label = self.small_font.render("PRESSURE WARNING", True, (255, 190, 145))
+                    screen.blit(label, (round(sx - label.get_width() / 2), round(sy + 18)))
+                if pulse > 0.0:
+                    radius = max(8, round(38.0 * pulse / 0.26))
+                    pygame.draw.circle(screen, (111, 240, 224), (round(sx), round(sy)), radius, 3)
         regions = []
         if game.is_bonus:
             for current in puzzle.definition.get("currents", ()):
@@ -777,6 +811,10 @@ class Renderer:
             "hidden-smoker-receiver": (174, 245, 220), "west-basalt-baffle": (126, 216, 226),
             "smoker-burst-valve": (255, 190, 118), "smoker-core": (170, 212, 224),
             "pressure-coil": (116, 224, 238), "light-coil": (174, 218, 255),
+            "intake-valve": (111, 220, 232), "intake-deflector": (165, 236, 208),
+            "hidden-echo-receiver": (174, 245, 220), "intake-prism": (98, 231, 255),
+            "engine-prism": (98, 231, 255), "engine-heart": (255, 215, 151),
+            "hadal-sovereign-station": (255, 190, 118),
             "smoker-cradle": (140, 230, 211), "east-basalt-baffle": (128, 222, 230),
             "smoker-regulator": (165, 244, 210), "smoker-thermal-relay": (255, 160, 112),
             "shore-rune": (225, 205, 151), "tide-rune": (114, 216, 232),
@@ -816,7 +854,9 @@ class Renderer:
         for device in game.puzzle.devices:
             if device.hidden and device.id not in getattr(game.puzzle, "revealed", set()):
                 continue
-            active = game.puzzle.states[device.id]
+            active = game.puzzle.states.get(device.id, False)
+            if device.id == "hadal-sovereign-station":
+                active = bool(getattr(game.puzzle, "boss_station_ready", False))
             colour = active_colours.get(device.id, (153, 191, 181)) if active else (117, 165, 172)
             if device.id == "rift-resonant-crystal":
                 world_x, world_y = game.puzzle.crystal_position
@@ -941,6 +981,49 @@ class Renderer:
                 pygame.draw.circle(screen, colour, centre, 20, width=3)
                 angle = int(active) * math.pi / 4
                 pygame.draw.line(screen, (229, 248, 243), (round(x - math.cos(angle) * 16), round(y - math.sin(angle) * 16)), (round(x + math.cos(angle) * 16), round(y + math.sin(angle) * 16)), 5)
+            elif device.id == "hadal-sovereign-station":
+                centre = (round(x), round(y))
+                ready = bool(getattr(game.puzzle, "boss_station_ready", False))
+                exposed = bool(getattr(game.puzzle, "is_boss_vulnerable", lambda: False)())
+                station_colour = (255, 222, 153) if exposed else (130, 235, 211) if ready else (126, 163, 179)
+                pygame.draw.circle(screen, (14, 39, 59), centre, 34)
+                pygame.draw.circle(screen, station_colour, centre, 27, width=4)
+                pygame.draw.circle(screen, station_colour, centre, 17, width=2)
+                pygame.draw.line(screen, station_colour, (centre[0] - 12, centre[1]), (centre[0] + 12, centre[1]), 3)
+                pygame.draw.line(screen, station_colour, (centre[0], centre[1] - 12), (centre[0], centre[1] + 12), 3)
+                caption = "CORE EXPOSED" if exposed else "CORE READY" if ready else "WAIT FOR RECOVERY"
+                label = self.small_font.render(caption, True, station_colour)
+                screen.blit(label, (centre[0] - label.get_width() // 2, centre[1] + 39))
+            elif device.id == "intake-deflector":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 44, 62), centre, 25)
+                pygame.draw.circle(screen, colour, centre, 19, width=4)
+                angle = int(active) * math.pi / 2
+                pygame.draw.line(screen, (229, 248, 243),
+                                 (round(x - math.cos(angle) * 15), round(y - math.sin(angle) * 15)),
+                                 (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 4)
+            elif device.id in ("intake-valve", "pressure-coil"):
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 44, 62), centre, 25)
+                pygame.draw.circle(screen, colour, centre, 19, width=4)
+                for spoke in range(4):
+                    angle = spoke * math.pi / 2 + math.pi / 4
+                    pygame.draw.line(screen, colour, centre,
+                                     (round(x + math.cos(angle) * 15), round(y + math.sin(angle) * 15)), 3)
+            elif device.id in ("hidden-echo-receiver", "intake-prism", "engine-prism"):
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 50, 67), centre, 25)
+                pygame.draw.polygon(screen, colour, [
+                    (centre[0], centre[1] - 20), (centre[0] + 16, centre[1] - 2),
+                    (centre[0] + 8, centre[1] + 18), (centre[0] - 8, centre[1] + 18),
+                    (centre[0] - 16, centre[1] - 2),
+                ], width=3 if not active else 0)
+                pygame.draw.circle(screen, (235, 250, 245), centre, 5)
+            elif device.id == "engine-heart":
+                centre = (round(x), round(y))
+                pygame.draw.circle(screen, (15, 50, 67), centre, 27)
+                pygame.draw.circle(screen, colour, centre, 19, width=4)
+                pygame.draw.circle(screen, (255, 245, 205), centre, 8)
             elif device.id == "light-coil":
                 centre = (round(x), round(y))
                 pygame.draw.circle(screen, (15, 44, 62), centre, 25)
@@ -1681,7 +1764,17 @@ class Renderer:
             hint_colour = tuple(int(colour_hex.lstrip("#")[i:i+2], 16) for i in (0, 2, 4))
         else:
             vulnerable = game.puzzle.is_boss_vulnerable() if hasattr(game.puzzle, "is_boss_vulnerable") else True
-            hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
+            if game.world.number == 18:
+                if vulnerable:
+                    hint = "PRESSURE CORE EXPOSED — FIRE!"
+                elif game.puzzle.boss_station_cooldown_seconds > 0:
+                    hint = "PRESSURE STATION RECHARGING"
+                elif game.puzzle.boss_station_ready:
+                    hint = "ACTIVATE THE PRESSURE CORE STATION"
+                else:
+                    hint = "WAIT FOR HADAL SOVEREIGN RECOVERY"
+            else:
+                hint = "CORE EXPOSED — FIRE!" if vulnerable else "BOSS SHIELDED — PRESS Q FOR SONAR"
             hint_colour = (255, 236, 166) if vulnerable else (177, 220, 236)
         hint_surface = self.small_font.render(hint, True, hint_colour)
         screen.blit(hint_surface, (bar_x, bar_y + 19))

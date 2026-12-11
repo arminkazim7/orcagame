@@ -219,7 +219,7 @@ class Game:
             else "Restore the low, vault and crown aurora beacons in order. Use sonar to reveal the hidden archive receiver, align the prism wheel and expose the Ice Leviathan heart." if level_number == 15
             else "Open the north station valve, carry its pressure core into the cradle, align the deflector, then use sonar to find the sponge gallery relay and open the lower transit lock." if level_number == 16
             else "Reveal the smoker receiver, align both basalt baffles, fire the pressure burst to seat the core, then stabilize the regulator." if level_number == 17
-            else "Cross the Hadal pressure field using safe domes, then defeat the Hadal Sovereign at the Pressure Throne." if level_number == 18
+            else "Open the engine intake valve, align its deflector to route light into the intake prism, then use sonar to reveal and activate the hidden echo coil. Open the pressure coil, focus the engine light coil to the engine prism, and restart the engine heart. At the throne, activate the Pressure Core Station during the Hadal Sovereign recovery window." if level_number == 18
             else "Restore the shore, tide and sky runes in order; align the fjord gate with the prism. Optional: record and replay Norn's Shade to hold the memory plate." if level_number == 19
             else "Reconnect both World Tree roots, open the current, restore the hidden runes, tune the polarity anchors and focus the mirror into the prism." if level_number == 20
             else "Restore the three fjord runes, open the World Root current, attract the root into its cradle, align the sanctum wheel and awaken the aurora seal. Use Q near the Frost Jötunn rune station to expose its heart. Optional co-op cache: Player 1 holds Dawn while Player 2 holds Dusk; the solo release works when only one diver is active." if level_number == 21
@@ -369,6 +369,8 @@ class Game:
             self.puzzle.update(dt, active_players, self.active_platforms)
         else:
             self.puzzle.update(dt)
+        if self.world.number == 18:
+            self.puzzle.update_boss_station(dt, self.bosses.boss)
         pressure_is_active = float(getattr(self.puzzle, "pressure_pulse_seconds", 0.0)) > 0
         if not pressure_was_active and pressure_is_active:
             if self.world.number == 16:
@@ -773,6 +775,8 @@ class Game:
             self.bosses.spawn(self.world.boss_id, self.difficulty, self.boss_arena)
             name = self.bosses.boss.name
         self.boss_started = True
+        if self.world.number == 18:
+            self.puzzle.update_boss_station(0.0, self.bosses.boss)
         active_boss_id = self.bonus_encounter.boss.id if self.is_bonus else self.bosses.boss.id
         self._emit_audio_event("bossStarted", boss_id=active_boss_id)
         self._set_message(f"{name} has entered the arena.", 4.0)
@@ -838,6 +842,7 @@ class Game:
                     else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
                     else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
                     else "The Black Smoker Fields are stabilized. Swim to the exit." if self.world.number == 17
+                    else "The Abyssal Engine is restarted. Enter the Pressure Throne and expose the Hadal Sovereign." if self.world.number == 18
                     else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
                     else "The World Tree roots are reconnected. Swim to the exit." if self.world.number == 20
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
