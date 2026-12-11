@@ -157,8 +157,16 @@ class SurfaceSystem:
         touched_ice_from_below = (
             previous_top is not None and previous_top >= waterline and player.y < waterline
         )
+        overlaps_solid_ice = not opening and player.y < waterline and bottom > ice_top
         near_surface = bottom <= waterline + 18.0
-        if touched_ice_from_below and not opening:
+        if overlaps_solid_ice:
+            # A spyhopping diver cannot slide sideways out of the opening while
+            # their body still overlaps the solid roof.
+            player.y = waterline if touched_ice_from_below else ice_top - player.height
+            player.vy = 0.0
+            state.spyhop_seconds = 0.0
+            state.spyhop_active = False
+        elif touched_ice_from_below and not opening:
             player.y = waterline
             player.vy = 0.0
             state.spyhop_seconds = 0.0
