@@ -196,7 +196,7 @@ def evaluate_fields(fields: Iterable[FieldSpec], targets: Iterable[FieldTarget],
         if (not isinstance(target.id, str) or not target.id.strip() or
             type(target.x) not in (int, float) or type(target.y) not in (int, float) or
             not math.isfinite(target.x) or not math.isfinite(target.y) or
-            not isinstance(target.tags, (set, frozenset, tuple, list)) or
+            not isinstance(target.tags, (set, frozenset)) or
             any(not isinstance(tag, str) or tag not in RESPONSE_TAGS for tag in target.tags) or
             not isinstance(target.lure_active, bool)):
             raise ValueError("targets require an ID, finite position and known response tags")
