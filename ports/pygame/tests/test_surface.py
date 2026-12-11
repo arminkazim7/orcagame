@@ -3,7 +3,7 @@ from __future__ import annotations
 from orca_game.controls import InputState
 from orca_game.game import Game
 from orca_game.models import Player
-from orca_game.surface import SurfaceProfile, SurfaceSystem, arctic_surface_profile
+from orca_game.surface import SurfaceOpening, SurfaceProfile, SurfaceSystem, arctic_surface_profile
 
 
 def test_arctic_profile_authors_five_holes_on_the_waterline():
