@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Python/Pygame Design Contract
 
-Status: Python integration contract plus a pure headless evaluator in `orca_game/ecosystem_fields.py`. Creature movement integration, flee-light gameplay and predator/prey simulation are not implemented.
+Status: Python integration contract, pure headless evaluator and first Level 2 creature-school integration are implemented. Authored campaign field instances, generic movable-object field integration, standalone flee-light gameplay and predator/prey simulation remain outstanding.
 
 ## Purpose and relationship to the shared contract
 
@@ -36,10 +36,17 @@ Python runtime value objects now implemented in `orca_game/ecosystem_fields.py`:
 - `FieldSpec`: frozen, slotted dataclass mirroring the validated authored record. Store center as a pair of floats and targets as a frozenset of strings.
 - Source activation is supplied as a read-only mapping keyed by stable `source_id`; the field evaluator does not own switch or puzzle progression state.
 - `FieldInfluence` is available as a transient result record; never serialize derived influences.
-- Creature response tags are still to be attached to species/archetype definitions; they must not be inferred from sprite or display name.
+- The Level 2 glowfish school now declares explicit response tags at its `LevelTwoPuzzle` boundary; tags are validated against the shared allowlist and `field_immune` is exclusive. Other species/archetypes still need explicit response-tag integration; tags must never be inferred from sprite or display name.
 
 Use explicit conversion from JSON/dict authored data into `FieldSpec`. Reject unknown keys/types where the shared schema requires strictness, duplicate IDs, NaN/infinity, negative strength, zero/negative radius, unknown tags, invalid falloff/shape/occlusion, and unresolved source IDs. Do not silently default a missing target list to “all”; an omitted/empty target list affects nothing.
 
+## First movement integration: Level 2 glowfish school
+
+`LevelTwoPuzzle` accepts optional `ecosystem_fields` and explicit `school_response_tags`. The Level 2 game loop supplies the world's solid platform rectangles to the puzzle update so `flee_light` fields configured with `occlusion="solid_geometry"` can use the same collision snapshot as school steering.
+
+The evaluator's acceleration is layered onto the existing waypoint/whistle desired velocity, then capped at 1.35 times the active route speed. A field-steered segment that intersects padded solid geometry is rejected; the original route movement remains the fallback. Whistle-follow state is passed as the school's transient lure eligibility, and source IDs must resolve to known Level 2 puzzle state keys.
+
+No fields are authored by default, so the existing Level 2 route and timing remain unchanged unless optional field definitions are supplied. The school plate latch, cache state, required objectives, and save data are not changed by field evaluation. Focused tests cover route layering, source activation, immunity, invalid tags/source IDs and flee-light occlusion; they are added but still require execution.
 ## Field type semantics
 
 - **attract**: acceleration points from the target's center toward the field center.
