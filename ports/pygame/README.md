@@ -39,13 +39,12 @@ The remaining hands-on checks are grouped by area to avoid repeating the same ca
 - F-05 The Surface, entity-group currents and movable-object physics.
 - Daily Tide Trials.
 - Save portability and JavaScript live-save import, including supported cases and safe fallback behaviour.
-- Desktop playthroughs of representative campaign, guardian, co-op and bonus encounters.
-- Source-parity review against the JavaScript reference across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
 ### Runtime, presentation and accessibility
-- Desktop runtime and input behaviour.
+- Desktop runtime and input behaviour; play representative campaign, guardian, co-op and bonus encounters.
 - Presentation, accessibility and audio.
 - Pygbag/browser runtime: package and run the build in a browser, then verify compatibility, visual layout and behaviour.
+- Source-parity review against the JavaScript reference across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
 
 “Missing?” flags outstanding work, not necessarily absent implementation. Automated
