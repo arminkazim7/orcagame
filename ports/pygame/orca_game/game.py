@@ -21,7 +21,7 @@ from .level_nine import LevelNinePuzzle
 from .level_ten import LevelTenPuzzle, LEVEL_TEN_FIELDS
 from .level_eleven import LevelElevenPuzzle
 from .level_twelve import LevelTwelvePuzzle
-from .level_thirteen import LevelThirteenPuzzle, BREATH_HOLES
+from .level_thirteen import LevelThirteenPuzzle
 from .level_fourteen import LevelFourteenPuzzle, FLOES
 from .level_fifteen import LevelFifteenPuzzle
 from .level_sixteen import LevelSixteenPuzzle
