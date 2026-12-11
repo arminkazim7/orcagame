@@ -1,6 +1,6 @@
 # F-06 Ecosystem Fields — Authored Behavior Contract
 
-Status: shared design contract; pure JavaScript and Python evaluators and first creature-school integrations are implemented. An optional shell-plate-gated attractor is now authored in Level 2; standalone flee-light content, generic movable-object field integration and predator/prey gameplay remain outstanding.
+Status: shared design contract; pure JavaScript and Python evaluators and first creature-school integrations are implemented. Level 2 now includes an optional switch-controlled flee-light field for the glowfish school, integrated with its creature-only plate route. Generic movable-object field integration and predator/prey gameplay remain outstanding.
 
 ## Goal and boundary
 
