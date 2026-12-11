@@ -17,7 +17,7 @@ Tests: `tests/worlds/*.test.mjs`, `tests/integration/*.test.mjs`.
 
 ## EcosystemFields.js — pure environmental influence evaluation
 - `createFieldSpec(data)` strictly validates/freeze-copies one authored circle field (`attract`, `repel`, `lure`, `flee_light`); `evaluateFields(fields, targets, options)` returns deterministic, capped acceleration vectors keyed by target ID.
-- The evaluator does not move actors, resolve collision, mutate puzzle state or persist transient forces. Integrate it through existing creature/object movement only after response tags and parity tests are in place.
+- The evaluator does not move actors, resolve collision, mutate puzzle state or persist transient forces. `PuzzleSystem` integrates optional `ecosystemFields` into explicitly tagged schools as bounded acceleration; route/follow steering, speed caps, obstacle checks and recovery remain authoritative. No campaign field instances or flee-light gameplay are implied by this integration.
 - Matching Python implementation: `ports/pygame/orca_game/ecosystem_fields.py`; tests: `tests/worlds/EcosystemFields.test.mjs` and `ports/pygame/tests/test_ecosystem_fields.py`.
 
 ## levels.js and level-data.js — campaign layouts
