@@ -9,6 +9,8 @@ from .game import Game
 from .models import Player
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .sprites import CharacterSpriteSheets
+from .enemy_sprites import EnemySpriteSheets
+from .boss_sprites import BossSpriteSheets
 from .visuals import PALETTES
 from .tide_trials import TIERS, generate_tide_trial
 from .save_data import DEFAULT_CONTROL_BINDINGS, DEFAULT_TOUCH_LAYOUT, DEFAULT_TOUCH_LAYOUT_PLAYER2
@@ -51,6 +53,8 @@ class Presentation:
     def __init__(self) -> None:
         self.mode = "title"
         self._portrait_sheets: CharacterSpriteSheets | None = None
+        self._journal_enemy_sheets: EnemySpriteSheets | None = None
+        self._journal_boss_sheets: BossSpriteSheets | None = None
         self.title_index_selected = 0
         self.world_index = 0
         self.stage_index = 0
@@ -1164,8 +1168,24 @@ class Presentation:
             pygame.draw.rect(screen, (88, 194, 179) if logged else (83, 106, 122), card, 2, border_radius=9)
             label = name if logged else "Unknown creature"
             icon_colour = accent if logged else muted
-            journal_icon(card.x + 10, card.y + 15, "guardian" if kind == "guardian" else "creature", icon_colour)
-            screen.blit(small.render(label, True, accent if logged else muted), (card.x + 48, card.y + 7))
+            sprite = None
+            if logged:
+                if kind == "guardian":
+                    if self._journal_boss_sheets is None:
+                        self._journal_boss_sheets = BossSpriteSheets()
+                    if self._journal_boss_sheets._load(_key):
+                        sprite = self._journal_boss_sheets._frames[_key][0][0]
+                else:
+                    if self._journal_enemy_sheets is None:
+                        self._journal_enemy_sheets = EnemySpriteSheets()
+                    if self._journal_enemy_sheets._load(_key):
+                        sprite = self._journal_enemy_sheets._frames[_key][0][0]
+            if sprite is not None:
+                thumbnail = pygame.transform.smoothscale(sprite, (44, 44))
+                screen.blit(thumbnail, (card.x + 7, card.y + 8))
+            else:
+                journal_icon(card.x + 10, card.y + 15, "guardian" if kind == "guardian" else "creature", icon_colour)
+            screen.blit(small.render(label, True, accent if logged else muted), (card.x + 60, card.y + 7))
             detail = fact if logged else "Pulse sonar near this creature or guardian during its encounter to record a field note."
             detail = detail if len(detail) < 112 else detail[:109] + "..."
             screen.blit(pygame.font.Font(None, 18).render(detail, True, primary if logged else muted), (card.x + 12, card.y + 34))
