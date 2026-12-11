@@ -764,6 +764,81 @@ class Renderer:
             label = self.small_font.render(surface.material.upper(), True, (230, 225, 255))
             screen.blit(label, (rect.centerx - label.get_width() // 2, rect.top - 20))
 
+    def _draw_coral_device(
+        self, screen: pygame.Surface, centre: tuple[int, int], device_id: str,
+        active: bool, elapsed_seconds: float,
+    ) -> None:
+        """Draw the Living Reef's organic coral, shell and bubble-vent devices."""
+        x, y = centre
+        palettes = {
+            "outer-bud": ((255, 151, 139), (255, 218, 178)),
+            "bubble-vent": ((91, 220, 218), (207, 255, 245)),
+            "seedshot-bud": ((113, 211, 157), (216, 255, 226)),
+            "shell-organism": ((222, 169, 104), (255, 232, 177)),
+            "nursery-bud": ((105, 207, 164), (218, 255, 226)),
+            "reef-anemone": ((174, 133, 225), (239, 218, 255)),
+            "gate-bud": ((247, 132, 125), (255, 218, 177)),
+        }
+        main, highlight = palettes[device_id]
+        if not active:
+            main = tuple(round(channel * 0.82 + 28) for channel in main)
+        sway = math.sin(elapsed_seconds * 1.8 + x * 0.013) * 2.0
+
+        pygame.draw.ellipse(screen, (15, 54, 66), (x - 27, y + 15, 54, 15))
+        pygame.draw.ellipse(screen, (51, 105, 103), (x - 23, y + 16, 46, 8))
+
+        if device_id == "bubble-vent":
+            pygame.draw.ellipse(screen, (24, 91, 101), (x - 20, y - 5, 40, 27))
+            pygame.draw.ellipse(screen, main, (x - 16, y - 1, 32, 19), width=3)
+            for index, offset in enumerate((-11, 0, 12)):
+                rise = math.sin(elapsed_seconds * 2.5 + index) * 3
+                radius = 4 + (index % 2)
+                pygame.draw.circle(screen, highlight, (round(x + offset), round(y - 13 - rise - index * 8)), radius, width=2)
+                pygame.draw.circle(screen, (238, 255, 249), (round(x + offset - 1), round(y - 14 - rise - index * 8)), 1)
+            return
+
+        if device_id == "shell-organism":
+            shell = [(x - 23, y + 12), (x - 20, y - 4), (x - 10, y - 18),
+                     (x, y - 23), (x + 12, y - 16), (x + 22, y + 1), (x + 23, y + 12)]
+            pygame.draw.polygon(screen, main, shell)
+            pygame.draw.lines(screen, highlight, False, shell, 2)
+            for offset in (-14, -7, 0, 7, 14):
+                pygame.draw.line(screen, highlight, (x, y + 10), (x + offset, y - 14 + abs(offset) // 2), 2)
+            pygame.draw.ellipse(screen, (255, 246, 216), (x - 7, y + 4, 14, 7))
+            return
+
+        if device_id == "reef-anemone":
+            pygame.draw.ellipse(screen, (51, 80, 107), (x - 17, y + 5, 34, 15))
+            for tentacle in range(9):
+                angle = math.pi + tentacle * math.pi / 8
+                length = 19 + (tentacle % 3) * 4
+                end_x = round(x + math.cos(angle) * length)
+                end_y = round(y + math.sin(angle) * length - 3)
+                mid_x = round((x + end_x) / 2 + sway)
+                mid_y = round((y + end_y) / 2 - 4)
+                pygame.draw.line(screen, main, (x, y + 8), (mid_x, mid_y), 4)
+                pygame.draw.line(screen, main, (mid_x, mid_y), (end_x, end_y), 4)
+                pygame.draw.circle(screen, highlight, (end_x, end_y), 3)
+            pygame.draw.circle(screen, highlight, (x, y + 5), 6)
+            return
+
+        # Coral buds are branching organisms, not mechanical switches.
+        pygame.draw.line(screen, main, (x, y + 18), (round(x + sway), y - 7), 5)
+        branches = [(-19, -12), (-10, -25), (2, -29), (14, -23), (22, -9)]
+        for index, (dx, dy) in enumerate(branches):
+            branch_x = round(x + dx + sway * (0.4 if index % 2 else -0.4))
+            branch_y = y + dy
+            pygame.draw.line(screen, main, (round(x + sway), y - 3), (branch_x, branch_y), 5)
+            pygame.draw.circle(screen, main, (branch_x, branch_y), 6 if index % 2 else 7)
+            pygame.draw.circle(screen, highlight, (branch_x - 2, branch_y - 2), 2)
+        pygame.draw.circle(screen, highlight, (round(x + sway), y - 5), 6)
+        if device_id == "seedshot-bud":
+            pygame.draw.circle(screen, (238, 255, 221), (x, y - 5), 3)
+            pygame.draw.circle(screen, (175, 255, 206), (x, y - 5), 12, width=2)
+        elif device_id == "nursery-bud":
+            for dx, dy in ((-25, 4), (25, 1), (0, -34)):
+                pygame.draw.circle(screen, highlight, (x + dx, y + dy), 4)
+
     def _draw_devices(self, screen: pygame.Surface, game: Game) -> None:
         camera = game.camera
         active_colours = {
@@ -878,7 +953,11 @@ class Renderer:
             x, y = camera.world_to_screen(world_x, world_y)
             if device.shootable and not game.puzzle.states["outer-bud"] and not active:
                 continue
-            if device.id in ("west-root-weight", "east-root-weight"):
+            if device.id in {"outer-bud", "bubble-vent", "seedshot-bud", "shell-organism", "nursery-bud", "reef-anemone", "gate-bud"}:
+                self._draw_coral_device(
+                    screen, (round(x), round(y)), device.id, bool(active), game.elapsed_seconds
+                )
+            elif device.id in ("west-root-weight", "east-root-weight"):
                 weight = pygame.Rect(round(x - 26), round(y - 21), 52, 42)
                 pygame.draw.rect(screen, (19, 48, 69), weight.inflate(10, 8), border_radius=7)
                 pygame.draw.rect(screen, colour if active else (117, 153, 171), weight, border_radius=5)
