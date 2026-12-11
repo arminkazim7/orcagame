@@ -3279,6 +3279,38 @@ export class PuzzleSystem {
     if (this.config.id === 'anemone-gardens' && this.states.get('garden-flee-lamp') === true) {
       const field = this.ecosystemFields.find(item => item.id === 'garden-flee-lamp-field');
       if (field) {
+        // Match the authored solid baffle and project its far edge to the field radius.
+        const lamp = { x: field.center[0], y: field.center[1] };
+        const baffle = this.devices.find(item => item.id === 'garden-flee-light-baffle');
+        const platform = this.config.platforms?.find(item => item.id === 'garden-flee-light-baffle');
+        const blocker = platform ?? (baffle ? { x: baffle.x, y: baffle.y, w: baffle.w ?? 20, h: baffle.h ?? 26 } : null);
+        if (blocker) {
+          const farTop = { x: blocker.x + blocker.w, y: blocker.y };
+          const farBottom = { x: blocker.x + blocker.w, y: blocker.y + blocker.h };
+          const project = point => {
+            const dx = point.x - lamp.x, dy = point.y - lamp.y;
+            const distance = Math.hypot(dx, dy) || 1;
+            return { x: lamp.x + dx / distance * field.radius, y: lamp.y + dy / distance * field.radius };
+          };
+          const shadowTop = project(farTop), shadowBottom = project(farBottom);
+          ctx.save();
+          ctx.fillStyle = 'rgba(3, 17, 31, 0.48)';
+          ctx.strokeStyle = 'rgba(168, 220, 235, 0.72)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(farTop.x, farTop.y);
+          ctx.lineTo(farBottom.x, farBottom.y);
+          ctx.lineTo(shadowBottom.x, shadowBottom.y);
+          ctx.lineTo(shadowTop.x, shadowTop.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#d7f4ff';
+          ctx.font = 'bold 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('OCCLUDED SHADOW', (farTop.x + shadowTop.x) / 2, (farTop.y + shadowTop.y) / 2 - 7);
+          ctx.restore();
+        }
         ctx.save();
         ctx.globalAlpha = 0.2;
         ctx.fillStyle = '#9deaff';
