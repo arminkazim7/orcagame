@@ -431,6 +431,36 @@ export class LevelRenderer {
     ctx.translate(-world.cameraX, -world.cameraY);
     for (const platform of level.platforms) {
       if (platform.id === 'garden-flee-light-baffle') {
+        // Match the authored Level 2 flee-light source (3260, 420), radius 440.
+        // Project the baffle's far edge to the field boundary to show its occluded pocket.
+        const lamp = { x: 3260, y: 420 };
+        const radius = 440;
+        const farTop = { x: platform.x + platform.w, y: platform.y };
+        const farBottom = { x: platform.x + platform.w, y: platform.y + platform.h };
+        const projectToRadius = point => {
+          const dx = point.x - lamp.x, dy = point.y - lamp.y;
+          const distance = Math.hypot(dx, dy) || 1;
+          return { x: lamp.x + dx / distance * radius, y: lamp.y + dy / distance * radius };
+        };
+        const shadowTop = projectToRadius(farTop);
+        const shadowBottom = projectToRadius(farBottom);
+        ctx.save();
+        ctx.fillStyle = 'rgba(3, 17, 31, 0.48)';
+        ctx.strokeStyle = 'rgba(168, 220, 235, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(farTop.x, farTop.y);
+        ctx.lineTo(farBottom.x, farBottom.y);
+        ctx.lineTo(shadowBottom.x, shadowBottom.y);
+        ctx.lineTo(shadowTop.x, shadowTop.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d7f4ff';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OCCLUDED SHADOW', (farTop.x + shadowTop.x) / 2, (farTop.y + shadowTop.y) / 2 - 7);
+        ctx.restore();
         ctx.save();
         ctx.shadowColor = '#7ce9f4';
         ctx.shadowBlur = 12;
