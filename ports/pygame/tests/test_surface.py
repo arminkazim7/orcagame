@@ -77,3 +77,14 @@ def test_only_arctic_campaign_levels_enable_surface_and_per_diver_breath():
         assert len(game.surface_system.profile.holes) == 5
     assert Game(level_number=12).surface_system is None
     assert Game(level_number=16).surface_system is None
+
+
+def test_game_keeps_breach_velocity_above_the_legacy_world_ceiling():
+    game = Game(level_number=13)
+    game.player.x = 420
+    game.player.y = 29
+    game.player.vy = -200
+    game.update(1 / 60)
+    state = game.surface_system.state_for(0)
+    assert state.airborne is True
+    assert game.player.vy < 0
