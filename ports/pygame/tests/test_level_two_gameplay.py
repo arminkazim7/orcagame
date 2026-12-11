@@ -273,3 +273,17 @@ def test_level_two_ecosystem_school_tags_and_sources_are_strictly_validated():
             "radius": 100, "strength": 1, "targets": ["attractible"],
             "source_id": "missing-device",
         }])
+
+
+
+def test_level_two_ecosystem_field_can_move_school_at_a_route_waypoint():
+    puzzle = LevelTwoPuzzle(ecosystem_fields=[{
+        "id": "waypoint-attractor", "type": "attract", "center": [430, 700],
+        "radius": 500, "strength": 9000, "falloff": "linear",
+        "targets": ["attractible"],
+    }])
+    puzzle.school_route = ((430.0, 320.0, "blue-anemone"),)
+
+    puzzle.update(0.1)
+
+    assert puzzle.school_y > 320.0
