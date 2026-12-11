@@ -56,20 +56,20 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/save/index.js
 
 ## src/ui -> src/ui/AGENTS.md
-- [ ] src/ui/UIManager.js
-- [ ] src/ui/bindWorldEvents.js
-- [ ] src/ui/index.js
+- [x] src/ui/UIManager.js
+- [x] src/ui/bindWorldEvents.js
+- [x] src/ui/index.js
 
 ## src/enemies -> src/enemies/AGENTS.md
-- [ ] src/enemies/index.js
-- [ ] src/enemies/bosses.js
-- [ ] src/enemies/bonusBosses.js
-- [ ] src/enemies/entities.js
-- [ ] src/enemies/difficulty.js
-- [ ] src/enemies/EnemySprites.js
-- [ ] src/enemies/BossSprites.js
-- [ ] src/enemies/enemyManifests.js
-- [ ] src/enemies/bossManifests.js
+- [x] src/enemies/index.js
+- [x] src/enemies/bosses.js
+- [x] src/enemies/bonusBosses.js
+- [x] src/enemies/entities.js
+- [x] src/enemies/difficulty.js
+- [x] src/enemies/EnemySprites.js
+- [x] src/enemies/BossSprites.js
+- [x] src/enemies/enemyManifests.js
+- [x] src/enemies/bossManifests.js
 
 ## src/worlds -> src/worlds/AGENTS.md
 - [ ] src/worlds/WorldSystem.js
