@@ -364,6 +364,40 @@ def test_player_name_can_be_edited_by_clicking_the_name_field():
 
 
 
+
+def test_clearing_profile_name_does_not_break_autosave_or_leave_invalid_name():
+    from orca_game.save_data import validate_save
+
+    pygame.init()
+    ui = Presentation()
+    ui.mode = "character"
+    ui.editing_name = True
+
+    ui.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a, mod=pygame.KMOD_CTRL))
+    # The main loop autosaves even during text entry; the exported document
+    # must remain valid while the visible field is temporarily empty.
+    progress = ui.export_progress()
+    assert progress["profile_name"] == "Ocean Explorer"
+    assert validate_save(progress) == (True, [])
+
+    ui.handle_event(key(pygame.K_RETURN))
+    assert ui.editing_name is False
+    assert ui.profile_name == "Ocean Explorer"
+    assert validate_save(ui.export_progress()) == (True, [])
+    pygame.quit()
+
+
+def test_whitespace_only_profile_name_is_normalized_and_trimmed():
+    from orca_game.save_data import validate_save
+
+    ui = Presentation()
+    ui.profile_name = "   "
+    assert ui.export_progress()["profile_name"] == "Ocean Explorer"
+    ui.profile_name = "  Reef Pilot  "
+    assert ui.export_progress()["profile_name"] == "Reef Pilot"
+    assert validate_save(ui.export_progress()) == (True, [])
+
+
 def test_observe_persists_badges_as_soon_as_they_are_collected():
     pygame.init()
     ui = Presentation()
