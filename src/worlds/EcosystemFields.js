@@ -129,17 +129,22 @@ export function evaluateFields(fields, targets, {
     if (!target || typeof target !== 'object' || !nonEmptyString(target.id) ||
         !finite(target.x) || !finite(target.y) ||
         (!Array.isArray(target.tags) && !(target.tags instanceof Set)) ||
-        [...target.tags].some(tag => typeof tag !== 'string' || !TAGS.has(tag)) ||
         typeof (target.lure_active ?? false) !== 'boolean') {
       throw new TypeError('targets require an ID, finite position and known response tags');
     }
+    const tags = [...target.tags];
+    if (tags.some(tag => typeof tag !== 'string' || !TAGS.has(tag)) ||
+        (tags.includes('field_immune') && tags.length > 1)) {
+      throw new TypeError('targets require compatible known response tags');
+    }
     if (ids.has(target.id)) throw new TypeError('target IDs must be unique');
     ids.add(target.id);
-    return { ...target, tags: new Set(target.tags), lure_active: target.lure_active ?? false };
+    return { ...target, tags: new Set(tags), lure_active: target.lure_active ?? false };
   });
   const result = new Map();
-  specs.sort((a, b) => a.id.localeCompare(b.id));
-  normalizedTargets.sort((a, b) => a.id.localeCompare(b.id));
+  const compareIds = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  specs.sort((a, b) => compareIds(a.id, b.id));
+  normalizedTargets.sort((a, b) => compareIds(a.id, b.id));
   for (const target of normalizedTargets) {
     let ax = 0, ay = 0;
     for (const field of specs) {
