@@ -145,6 +145,10 @@ class Presentation:
 
     def begin(self, *, level: int | None = None, bonus: int | None = None) -> Game:
         game = Game(level_number=level or 1, difficulty=self.difficulty, bonus_stage=bonus, coop=self.options["local_coop"])
+        if not game.is_bonus and not game.is_tide_trial:
+            # The gameplay HUD reads Game.badges; seed it with the profile-wide
+            # campaign collection so its total matches the Badge Collection page.
+            game.badges.update(self.badges)
         if not game.is_bonus and game.world.number in self.badges:
             game.badges.add(game.world.number)
             badge_id = next((item.id for item in game.world.collectibles if item.kind == "badge"), None)
