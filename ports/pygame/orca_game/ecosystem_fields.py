@@ -30,37 +30,47 @@ class FieldSpec:
     occlusion: str = "none"
 
     def __post_init__(self) -> None:
-        if not self.id or not isinstance(self.id, str):
+        if not isinstance(self.id, str) or not self.id.strip():
             raise ValueError("field id must be a non-empty string")
-        if self.type not in FIELD_TYPES:
+        if not isinstance(self.type, str) or self.type not in FIELD_TYPES:
             raise ValueError(f"unsupported field type: {self.type!r}")
-        if len(self.center) != 2 or not all(math.isfinite(float(v)) for v in self.center):
+        if not isinstance(self.center, (tuple, list)) or len(self.center) != 2 or not all(
+            type(value) in (int, float) and math.isfinite(value) for value in self.center
+        ):
             raise ValueError("field center must contain two finite coordinates")
-        if not math.isfinite(self.radius) or self.radius <= 0:
+        object.__setattr__(self, "center", (float(self.center[0]), float(self.center[1])))
+        if type(self.radius) not in (int, float) or not math.isfinite(self.radius) or self.radius <= 0:
             raise ValueError("field radius must be finite and positive")
-        if not math.isfinite(self.strength) or self.strength < 0:
+        if type(self.strength) not in (int, float) or not math.isfinite(self.strength) or self.strength < 0:
             raise ValueError("field strength must be finite and non-negative")
-        if self.falloff not in FALLOFFS:
+        if not isinstance(self.falloff, str) or self.falloff not in FALLOFFS:
             raise ValueError(f"unsupported falloff: {self.falloff!r}")
+        if not isinstance(self.targets, (set, frozenset, tuple, list)) or not self.targets or any(
+            not isinstance(tag, str) or tag not in RESPONSE_TAGS for tag in self.targets
+        ):
+            raise ValueError("targets must explicitly name known response tags")
+        if len(set(self.targets)) != len(self.targets):
+            raise ValueError("target response tags must be unique")
+        object.__setattr__(self, "targets", frozenset(self.targets))
+        if self.source_id is not None and (not isinstance(self.source_id, str) or not self.source_id.strip()):
+            raise ValueError("source_id must be a non-empty string")
         if not isinstance(self.enabled, bool):
             raise ValueError("enabled must be a boolean")
         if self.max_acceleration is not None and (
+            type(self.max_acceleration) not in (int, float) or
             not math.isfinite(self.max_acceleration) or self.max_acceleration < 0
         ):
             raise ValueError("max_acceleration must be finite and non-negative")
-        if self.occlusion not in OCCLUSION_MODES:
+        if not isinstance(self.occlusion, str) or self.occlusion not in OCCLUSION_MODES:
             raise ValueError(f"unsupported occlusion mode: {self.occlusion!r}")
-        unknown = set(self.targets) - RESPONSE_TAGS
-        if unknown:
-            raise ValueError(f"unknown target response tags: {sorted(unknown)}")
-        if not self.targets:
-            raise ValueError("targets must explicitly name at least one response tag")
-        if self.type == "flee_light" and not self.source_id:
+        if self.type == "flee_light" and self.source_id is None:
             raise ValueError("flee_light fields require a source_id")
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, object]) -> "FieldSpec":
-        """Build a validated spec from authored plain data; reject unknown keys."""
+        """Build a strictly validated spec from authored plain data."""
+        if not isinstance(data, Mapping):
+            raise ValueError("field definition must be a mapping")
         allowed = {
             "id", "type", "shape", "center", "radius", "strength", "falloff",
             "targets", "source_id", "enabled", "max_acceleration", "occlusion",
@@ -72,28 +82,28 @@ class FieldSpec:
             raise ValueError("only circle fields are supported")
         center = data.get("center")
         targets = data.get("targets")
-        if not isinstance(center, (list, tuple)) or len(center) != 2:
-            raise ValueError("center must be a two-item sequence")
+        if not isinstance(center, (list, tuple)) or len(center) != 2 or not all(
+            type(value) in (int, float) and math.isfinite(value) for value in center
+        ):
+            raise ValueError("center must contain two finite numeric coordinates")
         if not isinstance(targets, (list, tuple, set, frozenset)) or not all(
             isinstance(tag, str) for tag in targets
         ):
             raise ValueError("targets must be a sequence of response-tag strings")
+        if isinstance(targets, (list, tuple)) and len(set(targets)) != len(targets):
+            raise ValueError("target response tags must be unique")
         try:
             return cls(
                 id=data["id"], type=data["type"], center=(float(center[0]), float(center[1])),
-                radius=float(data["radius"]), strength=float(data["strength"]),
+                radius=data["radius"], strength=data["strength"],
                 falloff=data.get("falloff", "linear"), targets=frozenset(targets),
                 source_id=data.get("source_id"), enabled=data.get("enabled", True),
-                max_acceleration=(
-                    None if data.get("max_acceleration") is None
-                    else float(data["max_acceleration"])
-                ),
+                max_acceleration=data.get("max_acceleration"),
                 occlusion=data.get("occlusion", "none"),
             )
         except KeyError as exc:
             raise ValueError(f"missing required field property: {exc.args[0]}") from exc
-        except (TypeError, OverflowError) as exc:
-            raise ValueError(f"invalid field property: {exc}") from exc
+
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,18 +177,41 @@ def evaluate_fields(fields: Iterable[FieldSpec], targets: Iterable[FieldTarget],
     Sources default inactive. Field vectors are accumulated in stable field-ID
     order, and the total vector is clamped once per target.
     """
-    if not math.isfinite(max_total_acceleration) or max_total_acceleration < 0:
+    if type(max_total_acceleration) not in (int, float) or not math.isfinite(max_total_acceleration) or max_total_acceleration < 0:
         raise ValueError("max_total_acceleration must be finite and non-negative")
-    source_states = source_states or {}
-    if any(not isinstance(value, bool) for value in source_states.values()):
-        raise ValueError("source states must be booleans")
+    if source_states is None:
+        source_states = {}
+    if not isinstance(source_states, Mapping) or any(
+        not isinstance(key, str) or not key.strip() or not isinstance(value, bool)
+        for key, value in source_states.items()
+    ):
+        raise ValueError("source states must map non-empty IDs to booleans")
     fields = tuple(fields)
     targets = tuple(targets)
+    if any(not isinstance(field, FieldSpec) for field in fields):
+        raise ValueError("fields must contain validated FieldSpec records")
     if len({f.id for f in fields}) != len(fields):
         raise ValueError("field IDs must be unique")
+    for target in targets:
+        if (not isinstance(target.id, str) or not target.id.strip() or
+            type(target.x) not in (int, float) or type(target.y) not in (int, float) or
+            not math.isfinite(target.x) or not math.isfinite(target.y) or
+            not isinstance(target.tags, (set, frozenset)) or
+            any(not isinstance(tag, str) or tag not in RESPONSE_TAGS for tag in target.tags) or
+            not isinstance(target.lure_active, bool)):
+            raise ValueError("targets require an ID, finite position and known response tags")
+        if "field_immune" in target.tags and len(target.tags) > 1:
+            raise ValueError("field_immune cannot be combined with other response tags")
     if len({t.id for t in targets}) != len(targets):
         raise ValueError("target IDs must be unique")
-    walls = tuple(tuple(map(float, r)) for r in occluders)
+    walls_list = []
+    for rect in occluders:
+        if (not isinstance(rect, (tuple, list)) or len(rect) != 4 or
+            any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or
+            rect[2] < 0 or rect[3] < 0):
+            raise ValueError("occluders must be finite x/y/width/height rectangles")
+        walls_list.append(tuple(float(value) for value in rect))
+    walls = tuple(walls_list)
     result: dict[str, tuple[float, float]] = {}
     for target in sorted(targets, key=lambda item: item.id):
         if not all(math.isfinite(v) for v in (target.x, target.y)):

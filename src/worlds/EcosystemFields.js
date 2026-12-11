@@ -113,6 +113,9 @@ export function evaluateFields(fields, targets, {
   if (!finite(maxTotalAcceleration) || maxTotalAcceleration < 0) {
     throw new TypeError('maxTotalAcceleration must be finite and non-negative');
   }
+  if (!(sourceStates instanceof Map) && (!sourceStates || typeof sourceStates !== 'object' || Array.isArray(sourceStates))) {
+    throw new TypeError('source states must be a mapping');
+  }
   const sourceEntries = sourceStates instanceof Map ? [...sourceStates] : Object.entries(sourceStates);
   if (sourceEntries.some(([id, value]) => !nonEmptyString(id) || typeof value !== 'boolean')) {
     throw new TypeError('source states must map non-empty IDs to booleans');
@@ -126,15 +129,17 @@ export function evaluateFields(fields, targets, {
     if (!target || typeof target !== 'object' || !nonEmptyString(target.id) ||
         !finite(target.x) || !finite(target.y) ||
         (!Array.isArray(target.tags) && !(target.tags instanceof Set)) ||
-        [...target.tags].some(tag => typeof tag !== 'string' || !TAGS.has(tag)) ||
-        (target.tags.includes?.('field_immune') && target.tags.size > 1) ||
-        (Array.isArray(target.tags) && target.tags.includes('field_immune') && target.tags.length > 1) ||
         typeof (target.lure_active ?? false) !== 'boolean') {
       throw new TypeError('targets require an ID, finite position and known response tags');
     }
+    const tags = [...target.tags];
+    if (tags.some(tag => typeof tag !== 'string' || !TAGS.has(tag)) ||
+        (tags.includes('field_immune') && tags.length > 1)) {
+      throw new TypeError('targets require compatible known response tags');
+    }
     if (ids.has(target.id)) throw new TypeError('target IDs must be unique');
     ids.add(target.id);
-    return { ...target, tags: new Set(target.tags), lure_active: target.lure_active ?? false };
+    return { ...target, tags: new Set(tags), lure_active: target.lure_active ?? false };
   });
   const result = new Map();
   const compareIds = (a, b) => a < b ? -1 : a > b ? 1 : 0;
