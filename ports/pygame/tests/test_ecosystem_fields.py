@@ -3,6 +3,7 @@ import pytest
 
 from orca_game.ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields
 from orca_game.puzzle import LevelTwoPuzzle, REQUIRED_LEVEL_TWO
+from orca_game.models import Player
 
 
 def field(id="a", type="attract", **changes):
@@ -166,3 +167,8 @@ def test_level_two_authors_optional_switch_gated_flee_light_field():
     assert light.occlusion == "solid_geometry"
     assert "flee_light" in puzzle.school_response_tags
     assert "garden-flee-lamp" not in REQUIRED_LEVEL_TWO
+    player = Player(x=3087, y=278)
+    puzzle.interact(player)
+    assert puzzle.states["garden-flee-lamp"] is True
+    puzzle.interact(player)
+    assert puzzle.states["garden-flee-lamp"] is False
