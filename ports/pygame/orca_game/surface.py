@@ -118,6 +118,7 @@ class SurfaceSystem:
                     state.spyhop_active = True
         elif near_surface and opening and up and abs(player.vy) < self.profile.breach_min_speed:
             state.spyhop_seconds += dt
+            player.vy = 0.0
             if state.spyhop_seconds >= self.profile.spyhop_hold_seconds:
                 state.spyhop_active = True
                 player.y = waterline - player.height + self.profile.spyhop_offset
