@@ -341,7 +341,7 @@ class LevelTwoPuzzle:
             speed = 145.0
         dx, dy = target_x - self.school_x, target_y - self.school_y
         distance = math.hypot(dx, dy)
-        if distance > 1:
+        if distance > 1 or self.ecosystem_fields:
             if not self.ecosystem_fields:
                 # Preserve the original route/whistle movement exactly when no
                 # optional ecosystem fields are authored.
@@ -349,7 +349,8 @@ class LevelTwoPuzzle:
                 self.school_x += dx / distance * travel
                 self.school_y += dy / distance * travel
             else:
-                base_vx, base_vy = dx / distance * speed, dy / distance * speed
+                base_vx, base_vy = ((dx / distance * speed, dy / distance * speed)
+                                     if distance > 1 else (0.0, 0.0))
                 source_states = {
                     field.source_id: bool(self.states.get(field.source_id, False))
                     for field in self.ecosystem_fields if field.source_id is not None
@@ -370,7 +371,7 @@ class LevelTwoPuzzle:
                 max_speed = speed * 1.35
                 if velocity > max_speed:
                     vx, vy = vx / velocity * max_speed, vy / velocity * max_speed
-                travel = min(distance, math.hypot(vx, vy) * dt)
+                travel = math.hypot(vx, vy) * dt
                 next_x = self.school_x + (vx / max(1e-9, math.hypot(vx, vy))) * travel
                 next_y = self.school_y + (vy / max(1e-9, math.hypot(vx, vy))) * travel
                 # Field steering may not push the school through solid geometry.
@@ -382,9 +383,9 @@ class LevelTwoPuzzle:
                     (self.school_x, self.school_y), (next_x, next_y), rect
                 ) for rect in padded_solids):
                     vx, vy = base_vx, base_vy
-                    travel = min(distance, speed * dt)
-                    next_x = self.school_x + dx / distance * travel
-                    next_y = self.school_y + dy / distance * travel
+                    travel = min(distance, speed * dt) if distance > 1 else 0.0
+                    next_x = self.school_x + (dx / distance * travel if distance > 1 else 0.0)
+                    next_y = self.school_y + (dy / distance * travel if distance > 1 else 0.0)
                 self.school_x, self.school_y = next_x, next_y
 
         # The source plate accepts creatures only and latches after 500 ms.
