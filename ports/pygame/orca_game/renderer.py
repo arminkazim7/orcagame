@@ -957,6 +957,14 @@ class Renderer:
                 self._draw_coral_device(
                     screen, (round(x), round(y)), device.id, bool(active), game.elapsed_seconds
                 )
+                if game.puzzle.nearby and game.puzzle.nearby.id == device.id:
+                    label = self.small_font.render(device.label, True, (243, 252, 240))
+                    screen.blit(label, (round(x - label.get_width() / 2), round(y - 43)))
+                    prompt = self.small_font.render("E  INTERACT", True, (255, 224, 168))
+                    screen.blit(prompt, (round(x - prompt.get_width() / 2), round(y + 29)))
+                # Coral organisms have their own complete artwork. Do not let
+                # them fall through to the generic device renderer below.
+                continue
             elif device.id in ("west-root-weight", "east-root-weight"):
                 weight = pygame.Rect(round(x - 26), round(y - 21), 52, 42)
                 pygame.draw.rect(screen, (19, 48, 69), weight.inflate(10, 8), border_radius=7)
