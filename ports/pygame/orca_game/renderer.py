@@ -267,7 +267,16 @@ class Renderer:
             if x + platform.width < 0 or x > self.width:
                 continue
             rect = pygame.Rect(round(x), round(y), round(platform.width), round(platform.height))
-            if platform.id == "upper-reef-seal":
+            if platform.id == "garden-flee-light-baffle":
+                pygame.draw.rect(screen, (24, 76, 91), rect, border_radius=5)
+                pygame.draw.rect(screen, (119, 222, 231), rect, width=3, border_radius=5)
+                for offset in range(10, rect.height, 18):
+                    pygame.draw.line(
+                        screen, (62, 151, 169),
+                        (rect.left + 4, rect.top + offset),
+                        (rect.right - 4, rect.top + offset - 5), 2,
+                    )
+            elif platform.id == "upper-reef-seal":
                 pygame.draw.rect(screen, (18, 54, 80), rect, border_radius=7)
                 pygame.draw.rect(screen, (112, 221, 225), rect, width=3, border_radius=7)
                 for offset in range(12, rect.height, 26):
