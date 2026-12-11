@@ -2157,11 +2157,21 @@ export class PuzzleSystem {
     const solids = (collisionRects ?? []).filter(rect =>
       rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
     );
+    const fieldTargets = this.schools.map(school => {
+      const lure = school.lureDeviceId ? this.deviceById.get(school.lureDeviceId) : null;
+      const lurePosition = lure ? this.#position(lure) : null;
+      const lureDistance = lurePosition ? Math.hypot(lurePosition.x - school.x, lurePosition.y - school.y) : Infinity;
+      const lureActive = Boolean(lure && !school.lureSatisfied &&
+        this.states.get(lure.id) === true &&
+        lureDistance <= (school.lureRadius ?? 900) &&
+        lureDistance > (school.lureArrivalRadius ?? 36));
+      return {
+        id: school.id, x: school.x, y: school.y,
+        tags: school.responseTags ?? [], lure_active: lureActive
+      };
+    });
     const fieldAccelerations = this.ecosystemFields.length
-      ? evaluateFields(this.ecosystemFields, this.schools.map(school => ({
-          id: school.id, x: school.x, y: school.y,
-          tags: school.responseTags ?? [], lure_active: school.followingLure === true
-        })), {
+      ? evaluateFields(this.ecosystemFields, fieldTargets, {
           sourceStates: Object.fromEntries(this.ecosystemFields
             .filter(field => field.source_id !== null)
             .map(field => [field.source_id, this.states.get(field.source_id) === true])),
