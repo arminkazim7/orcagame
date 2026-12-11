@@ -23,49 +23,28 @@ gameplay or platform acceptance.
 
 ## User trying out
 
-User trying out: Runtime
+The remaining hands-on checks are grouped by area to avoid repeating the same campaign levels across separate entries.
 
-User trying out: Campaign and level introductions
+### Campaign and level content
+- Campaign flow, level introductions and world map.
+- Levels 1–21, including the Level 18 Pressure Throne sequence.
+- Echo 1–7 and The Convergence bonus content.
+- Expedition Journal, sonar discovery and level-specific collectibles/routes.
 
-User trying out: World map
+### Gameplay systems
+- Core movement, combat, checkpoints, lives and progression.
+- HUD, enemies and guardians.
+- Local co-op, including player-specific interactions and shared forces.
+- Environmental systems: light range/intensity, breath and pressure behaviour, valve-gated water, waterline visibility and route safety.
+- F-05 The Surface, entity-group currents and movable-object physics.
+- Daily Tide Trials.
+- Save portability and JavaScript live-save import, including supported cases and safe fallback behaviour.
 
-User trying out: Expedition Journal and sonar discovery
+### Runtime, presentation and accessibility
+- Desktop runtime and input behaviour.
+- Presentation, accessibility and audio.
+- Pygbag/browser runtime, visual layout and compatibility.
 
-User trying out: Core systems
-
-User trying out: Gameplay HUD
-
-User trying out: Enemies and guardians
-
-User trying out: Level content and Level 18 Pressure Throne
-
-User trying out: Bonus content
-
-User trying out: Local co-op
-
-User trying out: Presentation and accessibility
-
-User trying out: Audio
-
-User trying out: Save portability and JavaScript live-save import
-
-User trying out: Environmental systems and valve-gated water
-
-The shared light, breath, pressure and valve-gated water systems have no known
-missing implementation in this slice. The full suite passed 814/814 tests,
-including Level 14 basin isolation and resume-waterline coverage, Level 16
-pressure/co-op coverage, Level 18 pressure and resume coverage, and cross-world
-light landmark authoring. Remaining tryout work: tune final light range and
-intensity, then complete hands-on desktop/browser acceptance for waterline
-visibility, pressure direction/range, route safety and co-op forces.
-
-User trying out: F-05 The Surface
-
-User trying out: Entity-group currents
-
-User trying out: Daily Tide Trials
-
-User trying out: Movable-object physics
 
 “Missing?” flags outstanding work, not necessarily absent implementation. Automated
 coverage is not complete acceptance: passing unit or integration tests do not
