@@ -62,6 +62,25 @@ def test_journal_discoveries_are_validated_and_v7_saves_migrate():
     assert migrated["journal_species"] == []
 
 
+
+def test_journal_discoveries_round_trip_through_profile_store(tmp_path):
+    from orca_game.presentation import Presentation
+    from orca_game.save_data import SaveDataStore
+
+    source = Presentation()
+    source.journal_species.update({"reef-crab", "coral-warden", "antarctic-icefish"})
+    store = SaveDataStore(tmp_path / "journal-progress.json")
+
+    assert store.save_if_changed(source.export_progress())
+
+    restored = Presentation()
+    restored.restore_progress(SaveDataStore(store.path).load())
+
+    assert restored.journal_species == {"reef-crab", "coral-warden", "antarctic-icefish"}
+    assert realm_progress(restored.journal_species)[0][-1] is False
+    assert realm_progress(restored.journal_species)[4][1] == 1
+
+
 def test_javascript_profile_journal_discoveries_import_with_stable_ids():
     source = {
         "version": 3,
