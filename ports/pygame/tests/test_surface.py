@@ -110,15 +110,15 @@ def test_surface_resume_round_trip_preserves_breach_and_spyhop_for_both_divers()
     game.player.y = game.partner.y = 400
     profile = game.surface_system.profile
     system = game.surface_system
-    system.states[0].airborne = True
-    system.states[0].airtime = 0.32
-    system.states[0].breached = True
-    system.states[1].spyhop_active = True
-    system.states[1].spyhop_seconds = profile.spyhop_hold_seconds
-    game.breath_system.states[0].air = 24.0
-    game.breath_system.states[0].grace_remaining = 2.0
-    game.breath_system.states[0].warning_shown = True
-    game.breath_system.states[1].air = 51.0
+    system.state_for(0).airborne = True
+    system.state_for(0).airtime = 0.32
+    system.state_for(0).breached = True
+    system.state_for(1).spyhop_active = True
+    system.state_for(1).spyhop_seconds = profile.spyhop_hold_seconds
+    game.breath_system.state_for(0).air = 24.0
+    game.breath_system.state_for(0).grace_remaining = 2.0
+    game.breath_system.state_for(0).warning_shown = True
+    game.breath_system.state_for(1).air = 51.0
     snapshot = snapshot_game(game)
     assert validate_resume(snapshot) == (True, "")
 
