@@ -154,6 +154,63 @@ class SurfaceSystem:
             return -82.0
         return 0.0
 
+    def resume_state(self) -> dict[str, Any]:
+        """Return bounded JSON-safe state for active divers."""
+        return {
+            "version": 1,
+            "states": {
+                str(index): {
+                    "airborne": state.airborne,
+                    "airtime": state.airtime,
+                    "spyhop_seconds": state.spyhop_seconds,
+                    "spyhop_active": state.spyhop_active,
+                    "breached": state.breached,
+                }
+                for index, state in sorted(self.states.items())
+            },
+        }
+
+    def validate_resume_state(self, data: Any, *, coop: bool) -> bool:
+        if not isinstance(data, dict) or set(data) != {"version", "states"} or data.get("version") != 1:
+            return False
+        states = data.get("states")
+        if not isinstance(states, dict) or len(states) > (2 if coop else 1):
+            return False
+        allowed = {"0", "1"} if coop else {"0"}
+        for index, saved in states.items():
+            if index not in allowed or not isinstance(saved, dict) or set(saved) != {
+                "airborne", "airtime", "spyhop_seconds", "spyhop_active", "breached"
+            }:
+                return False
+            if any(type(saved[key]) is not bool for key in ("airborne", "spyhop_active", "breached")):
+                return False
+            for key in ("airtime", "spyhop_seconds"):
+                value = saved[key]
+                if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+                    return False
+            if saved["airtime"] > self.profile.max_airtime or saved["spyhop_seconds"] > self.profile.spyhop_hold_seconds + 1e-6:
+                return False
+            if saved["airborne"] and saved["spyhop_active"]:
+                return False
+        return True
+
+    def restore_resume_state(self, data: Any) -> None:
+        if not self.validate_resume_state(data, coop=("1" in data.get("states", {}))):
+            raise ValueError("Invalid Arctic surface resume state.")
+        restored: dict[int, SurfaceState] = {}
+        for index, saved in data["states"].items():
+            state = SurfaceState(
+                airborne=saved["airborne"],
+                airtime=float(saved["airtime"]),
+                spyhop_seconds=float(saved["spyhop_seconds"]),
+                spyhop_active=saved["spyhop_active"],
+                breached=saved["breached"],
+            )
+            if state.airtime > self.profile.max_airtime or state.spyhop_seconds > self.profile.spyhop_hold_seconds + 1e-6:
+                raise ValueError("Arctic surface resume timer exceeds its authored limit.")
+            restored[int(index)] = state
+        self.states = restored
+
     def reset(self, player_index: int | None = None) -> None:
         if player_index is None:
             self.states.clear()
