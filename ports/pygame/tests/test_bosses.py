@@ -330,3 +330,34 @@ def test_boss_projectile_hits_vulnerable_partner_and_preserves_authored_damage()
     assert events[0].player is player_two
     assert events[0].damage == 2
     assert not system.projectiles
+
+
+
+@pytest.mark.parametrize("boss_id", tuple(BOSS_DEFINITIONS))
+def test_each_campaign_guardian_completes_attack_phase_and_defeat_lifecycle(boss_id):
+    system = BossSystem(rng=random.Random(7))
+    boss = system.spawn(boss_id, "easy", ARENA)
+    target = Player(x=3650, y=340)
+
+    # Reach a live attack state before moving through the health phase boundary.
+    boss.attack_timer = 0
+    system.update(1 / 60, target)
+    assert boss.id == boss_id
+    assert boss.attack_timer > 0 or boss.dash_state is not None
+
+    # Crossing half health enters the faster authored second phase.
+    system.damage((boss.max_health + 1) // 2)
+    assert boss.phase == 2
+
+    # Defeat remains a timed animation, then emits one terminal event.
+    assert system.damage(boss.health)
+    assert boss.defeated
+    assert not system.defeated
+    events = []
+    for _ in range(round(BOSS_DEFEAT_DURATION * 60) + 3):
+        events.extend(system.update(1 / 60, target))
+    defeated = [event for event in events if event.kind == "defeated"]
+    assert len(defeated) == 1
+    assert defeated[0].boss.id == boss_id
+    assert system.defeated
+    assert not [event for event in system.update(1 / 60, target) if event.kind == "defeated"]
