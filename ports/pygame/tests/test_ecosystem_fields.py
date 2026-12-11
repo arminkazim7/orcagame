@@ -4,6 +4,7 @@ import pytest
 from orca_game.ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields
 from orca_game.puzzle import LevelTwoPuzzle, REQUIRED_LEVEL_TWO
 from orca_game.models import Player
+from orca_game.world import create_campaign_level
 
 
 def field(id="a", type="attract", **changes):
@@ -213,3 +214,12 @@ def test_level_two_authors_optional_switch_gated_flee_light_field():
     assert puzzle.states["garden-flee-lamp"] is True
     puzzle.interact(player)
     assert puzzle.states["garden-flee-lamp"] is False
+
+
+def test_level_two_authors_solid_flee_light_occluder_in_world_geometry():
+    baffle = next(
+        platform for platform in create_campaign_level(2).platforms
+        if platform.id == "garden-flee-light-baffle"
+    )
+    assert (baffle.x, baffle.y, baffle.width, baffle.height) == (3300, 380, 20, 80)
+    assert baffle.one_way is False
