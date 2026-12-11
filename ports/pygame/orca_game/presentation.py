@@ -657,8 +657,10 @@ class Presentation:
         elif self.mode == "atlas":
             selected = hit_test_world_map(pos, (WINDOW_WIDTH, WINDOW_HEIGHT), self.completed_levels)
             if selected is not None:
+                # A pointer click selects; Enter/Space is the explicit dive action.
+                # This mirrors the keyboard flow and gives screen-reader users time
+                # to hear the newly selected level before launching its briefing.
                 self.selected_level = selected
-                self.request_campaign_level(selected)
                 return None
             if y > (WINDOW_WIDTH, WINDOW_HEIGHT)[1] - 58:
                 if x < (WINDOW_WIDTH, WINDOW_HEIGHT)[0] // 2:
@@ -747,7 +749,25 @@ class Presentation:
             title, world, story = LEVEL_INTRODUCTIONS[self.pending_intro_level - 1]
             return f"Level {self.pending_intro_level}. {title}. {world}. {story} Press Enter to begin or Escape to return to the atlas."
         if self.mode == "atlas":
-            return f"Expedition Atlas. Level {self.selected_level} selected. {len(self.completed_levels)} of 21 levels cleared. Press J for Expedition Journal. Click an unlocked marker or use left and right arrows, then Enter to dive."
+            level = self.selected_level
+            world_index = (level - 1) // 3
+            world_name, first, last = WORLDS[world_index]
+            available = set(unlocked_campaign_levels(self.completed_levels))
+            level_state = "cleared" if level in self.completed_levels else "ready to dive" if level in available else "locked"
+            guardian_state = (
+                "seal broken" if last in self.completed_levels
+                else "encounter available" if last in available
+                else "seal locked"
+            )
+            realm_clears = sum(stage in self.completed_levels for stage in range(first, last + 1))
+            return (
+                f"Expedition Atlas. {world_name}, realm {world_index + 1} of 7. "
+                f"Level {level}, {level_state}. {realm_clears} of 3 levels cleared in this realm. "
+                f"Guardian {guardian_state}. {len(self.completed_levels)} of 21 campaign levels cleared. "
+                "Use left and right arrows or A and D to select an unlocked level. "
+                "Click an unlocked marker to select it. Press Enter or Space to open its briefing. "
+                "Press J for the Expedition Journal or Escape for the title screen."
+            )
         if self.mode == "journal":
             realm, found, total, reward, mark, complete = realm_progress(self.journal_species)[self.journal_realm_index]
             entries = [entry for entry in SPECIES_CATALOG if entry[2] == realm]
