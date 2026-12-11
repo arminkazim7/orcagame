@@ -564,3 +564,17 @@ test('Orca whistle activates the optional Anemone Gardens crystal and persists i
     game.world.encounters.clearEnemies();
   }
 });
+
+
+test('Levels 1–3 use one continuous bottom terrain platform instead of redundant floor segments', () => {
+  for (const number of [1, 2, 3]) {
+    const level = createLevel(number);
+    assert.equal(level.platforms.length, 1, `level ${number} should have a single terrain platform`);
+    assert.deepEqual(
+      { x: level.platforms[0].x, y: level.platforms[0].y, w: level.platforms[0].w, h: level.platforms[0].h, oneWay: level.platforms[0].oneWay },
+      { x: 0, y: 480, w: 4800, h: 80, oneWay: false }
+    );
+    assert.ok(level.enemySpawnPoints.every(point => point.platform === 0),
+      `level ${number} enemy spawns should reference the consolidated floor`);
+  }
+});
