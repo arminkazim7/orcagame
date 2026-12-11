@@ -113,6 +113,9 @@ export function evaluateFields(fields, targets, {
   if (!finite(maxTotalAcceleration) || maxTotalAcceleration < 0) {
     throw new TypeError('maxTotalAcceleration must be finite and non-negative');
   }
+  if (!(sourceStates instanceof Map) && (!sourceStates || typeof sourceStates !== 'object' || Array.isArray(sourceStates))) {
+    throw new TypeError('source states must be a mapping');
+  }
   const sourceEntries = sourceStates instanceof Map ? [...sourceStates] : Object.entries(sourceStates);
   if (sourceEntries.some(([id, value]) => !nonEmptyString(id) || typeof value !== 'boolean')) {
     throw new TypeError('source states must map non-empty IDs to booleans');
