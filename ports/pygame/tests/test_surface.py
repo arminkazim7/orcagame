@@ -162,6 +162,7 @@ def test_breath_resume_rejects_excess_air_and_unowned_partner_state():
     from orca_game.resume_data import snapshot_game, validate_resume
 
     game = Game(level_number=13)
+    game.breath_system.state_for(0)
     snapshot = snapshot_game(game)
     invalid = deepcopy(snapshot)
     invalid["breath_state"]["states"]["0"]["air"] = 101.0
@@ -204,7 +205,8 @@ def test_ballistic_return_cannot_pass_through_solid_ice():
 
     assert system.state_for(0).airborne is False
     assert diver.x + diver.width / 2 > 290
-    assert diver.y == 70 - diver.height
+    # Solid ice begins 10 px above the waterline; land on its upper face.
+    assert diver.y == 70 - 10 - diver.height
     assert diver.vy == 0
 
     previous_top = diver.y

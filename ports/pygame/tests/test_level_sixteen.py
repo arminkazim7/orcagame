@@ -90,7 +90,9 @@ def test_deflector_unlocks_sonar_receiver_and_lower_transit_sequence():
 
 def test_basin_buoyancy_and_sponge_pressure_field_apply_to_player():
     puzzle = LevelSixteenPuzzle()
-    basin_player = Player(x=1000, y=330)
+    # Start below the authored waterline (y=395) so this checks buoyancy,
+    # rather than a diver who is still entirely above the water surface.
+    basin_player = Player(x=1000, y=400)
 
     puzzle.interact(at(700, 340))
     advance(puzzle, 0.5, basin_player)
