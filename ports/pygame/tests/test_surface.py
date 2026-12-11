@@ -107,6 +107,7 @@ def test_surface_resume_round_trip_preserves_breach_and_spyhop_for_both_divers()
     from orca_game.resume_data import restore_game, snapshot_game, validate_resume
 
     game = Game(level_number=13, coop=True)
+    game.player.y = game.partner.y = 400
     profile = game.surface_system.profile
     system = game.surface_system
     system.states[0].airborne = True
@@ -114,6 +115,10 @@ def test_surface_resume_round_trip_preserves_breach_and_spyhop_for_both_divers()
     system.states[0].breached = True
     system.states[1].spyhop_active = True
     system.states[1].spyhop_seconds = profile.spyhop_hold_seconds
+    game.breath_system.states[0].air = 24.0
+    game.breath_system.states[0].grace_remaining = 2.0
+    game.breath_system.states[0].warning_shown = True
+    game.breath_system.states[1].air = 51.0
     snapshot = snapshot_game(game)
     assert validate_resume(snapshot) == (True, "")
 
@@ -123,7 +128,11 @@ def test_surface_resume_round_trip_preserves_breach_and_spyhop_for_both_divers()
     assert restored.surface_system.state_for(0).airtime == 0.32
     assert restored.surface_system.state_for(0).breached is True
     assert restored.surface_system.state_for(1).spyhop_active is True
-    assert restored.camera.y == restored.camera.y
+    assert restored.breath_system.state_for(0).air == 24.0
+    assert restored.breath_system.state_for(0).grace_remaining == 2.0
+    assert restored.breath_system.state_for(0).warning_shown is True
+    assert restored.breath_system.state_for(1).air == 51.0
+    assert restored.camera.y == 42.5
 
 
 def test_surface_resume_rejects_nonfinite_and_out_of_range_timers():
@@ -143,5 +152,24 @@ def test_surface_resume_rejects_nonfinite_and_out_of_range_timers():
     invalid["surface_state"]["states"]["0"] = {
         "airborne": True, "airtime": 9.0, "spyhop_seconds": 0.0,
         "spyhop_active": False, "breached": True,
+    }
+    assert validate_resume(invalid)[0] is False
+
+
+
+def test_breath_resume_rejects_excess_air_and_unowned_partner_state():
+    from copy import deepcopy
+    from orca_game.resume_data import snapshot_game, validate_resume
+
+    game = Game(level_number=13)
+    snapshot = snapshot_game(game)
+    invalid = deepcopy(snapshot)
+    invalid["breath_state"]["states"]["0"]["air"] = 101.0
+    assert validate_resume(invalid)[0] is False
+
+    invalid = deepcopy(snapshot)
+    invalid["breath_state"]["states"]["1"] = {
+        "air": 50.0, "grace_remaining": 2.0,
+        "damage_remaining": 1.0, "warning_shown": True,
     }
     assert validate_resume(invalid)[0] is False
