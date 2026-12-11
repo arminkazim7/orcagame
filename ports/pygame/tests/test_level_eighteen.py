@@ -41,7 +41,7 @@ def test_level_eighteen_matches_authored_pressure_throne_layout():
     assert level.boss_id == "hadal-sovereign"
 
 
-def test_level_eighteen_pressure_coil_water_gate_does_not_block_guardian_entry():
+def test_level_eighteen_engine_sequence_gates_guardian_entry():
     game = Game(level_number=18)
 
     assert isinstance(game.puzzle, LevelEighteenPuzzle)
@@ -202,7 +202,7 @@ def test_engine_lift_and_crossflow_pressure_fields_are_sustained_and_device_gate
     assert crossflow_diver.vx == pytest.approx(10.5)  # 100 * .9 + 120
 
 
-def test_level_eighteen_light_coil_is_an_independent_four_position_control():
+def test_level_eighteen_light_coil_requires_pressure_and_has_four_positions():
     puzzle = LevelEighteenPuzzle()
     puzzle.states["pressure-coil"] = True
     diver = Player(x=3600.0 - 33.0, y=335.0 - 21.5)
