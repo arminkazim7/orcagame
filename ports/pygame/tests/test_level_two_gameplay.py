@@ -296,6 +296,9 @@ def test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated()
     assert authored.ecosystem_fields[0].source_id == "shell-plate"
     authored.school_x = baseline.school_x = 3300.0
     authored.school_y = baseline.school_y = 390.0
+    for puzzle in (authored, baseline):
+        puzzle.states["blue-anemone"] = True
+        puzzle.states["crosscurrent-anemone"] = True
 
     # The field is inert before the pearl-shell plate is activated.
     authored.update(0.1)
@@ -303,8 +306,10 @@ def test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated()
     assert authored.school_x == pytest.approx(baseline.school_x)
     assert authored.school_y == pytest.approx(baseline.school_y)
 
-    authored.states["shell-plate"] = True
-    baseline.states["shell-plate"] = True
+    # Move the pearl shell onto its real authored stop; update derives the
+    # source state from occupancy rather than trusting a synthetic latch.
+    for puzzle in (authored, baseline):
+        puzzle.shell_positions["garden-shell-weight"] = (3070.0, 430.0)
     authored.update(0.1)
     baseline.update(0.1)
     assert authored.school_x > baseline.school_x
