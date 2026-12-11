@@ -7,6 +7,28 @@ import math
 
 from .models import Player
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
+from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
+
+
+def _segment_intersects_rect(start, end, rect):
+    """Return whether a world-space segment intersects an x/y/w/h rectangle."""
+    x, y, width, height = rect
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, start[0] - x), (dx, x + width - start[0]),
+                 (-dy, start[1] - y), (dy, y + height - start[1])):
+        if p == 0:
+            if q < 0:
+                return False
+            continue
+        t = q / p
+        if p < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return False
+    return True
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,7 +221,8 @@ class LevelTwoPuzzle:
         (4100.0, 270.0, "garden-lantern"),
     )
 
-    def __init__(self) -> None:
+    def __init__(self, ecosystem_fields=(),
+                 school_response_tags=("attractible", "repellible", "lureable", "flee_light")) -> None:
         self.states: dict[str, bool | int] = {
             "blue-anemone": False, "crosscurrent-anemone": False,
             "hollow-anemone": False, "garden-lantern": False,
@@ -224,6 +247,29 @@ class LevelTwoPuzzle:
         self.harmony_cache_revealed = False
         self.shell_objects = MovableObjectSet((PEARL_SHELL_SPEC,))
         self.shell_positions = self.shell_objects.positions
+        if not isinstance(school_response_tags, (tuple, list, set, frozenset)) or any(
+            not isinstance(tag, str) or tag not in RESPONSE_TAGS for tag in school_response_tags
+        ):
+            raise ValueError("school response tags must contain known ecosystem response tags")
+        if len(set(school_response_tags)) != len(school_response_tags):
+            raise ValueError("school response tags must be unique")
+        if "field_immune" in school_response_tags and len(school_response_tags) > 1:
+            raise ValueError("field_immune cannot be combined with other school response tags")
+        self.school_response_tags = frozenset(school_response_tags)
+        if not isinstance(ecosystem_fields, (tuple, list)) or len(ecosystem_fields) > 16:
+            raise ValueError("ecosystem fields must be a sequence of at most 16 definitions")
+        self.ecosystem_fields = tuple(
+            field if isinstance(field, FieldSpec) else FieldSpec.from_mapping(field)
+            for field in ecosystem_fields
+        )
+        if len({field.id for field in self.ecosystem_fields}) != len(self.ecosystem_fields):
+            raise ValueError("ecosystem field IDs must be unique")
+        unresolved = sorted({
+            field.source_id for field in self.ecosystem_fields
+            if field.source_id is not None and field.source_id not in self.states
+        })
+        if unresolved:
+            raise ValueError(f"ecosystem fields reference unknown source IDs: {unresolved}")
 
     @property
     def devices(self) -> tuple[PuzzleDevice, ...]:
@@ -257,7 +303,7 @@ class LevelTwoPuzzle:
         )
         return complete, len(REQUIRED_LEVEL_TWO)
 
-    def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None) -> None:
+    def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None, *, collision_rects=()) -> None:
         dt = max(0.0, min(float(delta_time), 0.1))
         self.elapsed_ms += dt * 1000
         self.call_cooldowns = {i: t - dt * 1000 for i, t in self.call_cooldowns.items() if t > dt * 1000}
@@ -295,9 +341,50 @@ class LevelTwoPuzzle:
         dx, dy = target_x - self.school_x, target_y - self.school_y
         distance = math.hypot(dx, dy)
         if distance > 1:
-            travel = min(distance, speed * dt)
-            self.school_x += dx / distance * travel
-            self.school_y += dy / distance * travel
+            if not self.ecosystem_fields:
+                # Preserve the original route/whistle movement exactly when no
+                # optional ecosystem fields are authored.
+                travel = min(distance, speed * dt)
+                self.school_x += dx / distance * travel
+                self.school_y += dy / distance * travel
+            else:
+                base_vx, base_vy = dx / distance * speed, dy / distance * speed
+                source_states = {
+                    field.source_id: bool(self.states.get(field.source_id, False))
+                    for field in self.ecosystem_fields if field.source_id is not None
+                }
+                accelerations = evaluate_fields(
+                    self.ecosystem_fields,
+                    (FieldTarget(
+                        id="glowfish-school", x=self.school_x, y=self.school_y,
+                        tags=self.school_response_tags,
+                        lure_active=self.school_follow_seconds > 0,
+                    ),),
+                    source_states=source_states,
+                    occluders=collision_rects,
+                )
+                ax, ay = accelerations["glowfish-school"]
+                vx, vy = base_vx + ax * dt, base_vy + ay * dt
+                velocity = math.hypot(vx, vy)
+                max_speed = speed * 1.35
+                if velocity > max_speed:
+                    vx, vy = vx / velocity * max_speed, vy / velocity * max_speed
+                travel = min(distance, math.hypot(vx, vy) * dt)
+                next_x = self.school_x + (vx / max(1e-9, math.hypot(vx, vy))) * travel
+                next_y = self.school_y + (vy / max(1e-9, math.hypot(vx, vy))) * travel
+                # Field steering may not push the school through solid geometry.
+                padded_solids = (
+                    (x - 15, y - 15, width + 30, height + 30)
+                    for x, y, width, height in collision_rects
+                )
+                if any(_segment_intersects_rect(
+                    (self.school_x, self.school_y), (next_x, next_y), rect
+                ) for rect in padded_solids):
+                    vx, vy = base_vx, base_vy
+                    travel = min(distance, speed * dt)
+                    next_x = self.school_x + dx / distance * travel
+                    next_y = self.school_y + dy / distance * travel
+                self.school_x, self.school_y = next_x, next_y
 
         # The source plate accepts creatures only and latches after 500 ms.
         on_plate = math.hypot(self.school_x - 3650, self.school_y - 420) <= 58
