@@ -29,7 +29,7 @@ The remaining hands-on checks are grouped by area to avoid repeating the same ca
 - Campaign flow, level introductions and world map.
 - Levels 1–21, including the Level 18 Pressure Throne sequence.
 - Echo 1–7 and The Convergence bonus content.
-- Expedition Journal, sonar discovery and level-specific collectibles/routes.
+- Expedition Journal, sonar discovery and level-specific collectibles/routes; verify Journal layout/navigation and spoken output with supported assistive technology.
 
 ### Gameplay systems
 - Core movement, combat, checkpoints, lives and progression.
@@ -39,11 +39,13 @@ The remaining hands-on checks are grouped by area to avoid repeating the same ca
 - F-05 The Surface, entity-group currents and movable-object physics.
 - Daily Tide Trials.
 - Save portability and JavaScript live-save import, including supported cases and safe fallback behaviour.
+- Desktop playthroughs of representative campaign, guardian, co-op and bonus encounters.
+- Source-parity review against the JavaScript reference across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
 
 ### Runtime, presentation and accessibility
 - Desktop runtime and input behaviour.
 - Presentation, accessibility and audio.
-- Pygbag/browser runtime, visual layout and compatibility.
+- Pygbag/browser runtime: package and run the build in a browser, then verify compatibility, visual layout and behaviour.
 
 
 “Missing?” flags outstanding work, not necessarily absent implementation. Automated
@@ -61,20 +63,6 @@ The existing Pygame port includes the source-authored whistle-led glowfish attra
 | Predator/prey behaviours | Not implemented; the F-06 handoff explicitly lists these behaviours as outstanding. | Define species relationships, pursuit/avoidance rules, safe recovery and solo/co-op gameplay expectations before implementation. |
 
 See [the F-06 handoff](../../project/architecture/handoffs/AGENT_HANDOFF_F06.md) for the source-side scope and [the Zone 4 creature-cooperation design](../../docs/level-design/ZONE_4_CREATURE_COOPERATION.md) for the existing creature interaction design.
-
-## Known gaps and acceptance
-
-The remaining work in this section is acceptance and source-parity review, rather than a list of separate implementation gaps.
-
-| Area | Remaining work |
-|---|---|
-| Campaign and bonus content | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence. |
-| Journal and accessibility | Complete desktop and Pygbag/browser acceptance for the Journal, including spoken output with supported assistive technology and visual layout/navigation. |
-| Desktop gameplay | Launch the desktop build and verify representative campaign, guardian, co-op and bonus encounters. |
-| Pygbag/browser runtime | Package and run Pygbag in a browser; record runtime and visual acceptance. |
-| Source parity | Complete the source-vs-Python behaviour review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression. |
-
-The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. The latest recorded full suite ran 814 tests and passed all 814. Desktop playthroughs and Pygbag/browser acceptance are still not recorded as complete. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
 ## Requirements and setup
 
