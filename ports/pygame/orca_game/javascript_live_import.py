@@ -246,10 +246,12 @@ def convert_javascript_live_save(source: str | dict[str, Any], progress: dict[st
         if any(value not in (False, 0, None) for value in puzzle["states"].values()):
             return None, "JavaScript puzzle devices have progressed without a per-level adapter; profile/progression imported only."
         required_environment = (
-            ("breath",) if level == 13
-            else ("pressureDepth",) if level in (16, 17, 18)
-            else ("shadeTraces",) if level == 19
-            else ()
+            (
+                ("breath",) if level == 13
+                else ("pressureDepth",) if level in (16, 17, 18)
+                else ("shadeTraces",) if level == 19
+                else ()
+            ) if bonus_index is None else ()
         )
         for field in required_environment:
             if field not in world:
