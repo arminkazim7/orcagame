@@ -1,6 +1,6 @@
 # src/enemies/ — implemented requirements
 
-Read `../AGENTS.md` and the repository `AGENTS.md` first. Contract docs: `docs/ENEMY_API.md` (if present), `docs/BOSS_SPRITES.md`, `docs/ENEMY_SPRITES.md`, `docs/BONUS_BOSSES.md`. The code wins over this file.
+Read `../AGENTS.md` and the repository `AGENTS.md` first. Contract docs: `docs/BOSS_SPRITES.md`, `docs/ENEMY_SPRITES.md`, `docs/BONUS_BOSSES.md`. The code wins over this file.
 
 ## index.js — `EncounterSystem` (one instance per runtime)
 Requirements implemented:

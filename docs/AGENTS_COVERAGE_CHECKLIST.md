@@ -72,28 +72,28 @@ Format of each `AGENTS.md` entry: file, what it implements (requirements), invar
 - [x] src/enemies/bossManifests.js
 
 ## src/worlds -> src/worlds/AGENTS.md
-- [ ] src/worlds/WorldSystem.js
-- [ ] src/worlds/levels.js
-- [ ] src/worlds/level-data.js
-- [ ] src/worlds/level-introductions.js
-- [ ] src/worlds/PuzzleSystem.js
-- [ ] src/worlds/puzzle-data.js
-- [ ] src/worlds/PuzzleSolver.js
-- [ ] src/worlds/LightBeamSystem.js
-- [ ] src/worlds/PressureDomeSystem.js
-- [ ] src/worlds/BreathSystem.js
-- [ ] src/worlds/BioluminescenceSystem.js
-- [ ] src/worlds/NornsShadeSystem.js
-- [ ] src/worlds/TideTrials.js
-- [ ] src/worlds/CombatResolver.js
-- [ ] src/worlds/SurvivalZoneGeometry.js
-- [ ] src/worlds/LevelRenderer.js
+- [x] src/worlds/WorldSystem.js
+- [x] src/worlds/levels.js
+- [x] src/worlds/level-data.js
+- [x] src/worlds/level-introductions.js
+- [x] src/worlds/PuzzleSystem.js
+- [x] src/worlds/puzzle-data.js
+- [x] src/worlds/PuzzleSolver.js
+- [x] src/worlds/LightBeamSystem.js
+- [x] src/worlds/PressureDomeSystem.js
+- [x] src/worlds/BreathSystem.js
+- [x] src/worlds/BioluminescenceSystem.js
+- [x] src/worlds/NornsShadeSystem.js
+- [x] src/worlds/TideTrials.js
+- [x] src/worlds/CombatResolver.js
+- [x] src/worlds/SurvivalZoneGeometry.js
+- [x] src/worlds/LevelRenderer.js
 
 ## Asset generators and tooling -> src/assets/AGENTS.md and project/tools/AGENTS.md
-- [ ] src/assets/characters/orca/generate-sheets.mjs
-- [ ] src/assets/characters/octopus/generate-sheets.mjs
-- [ ] src/assets/characters/raccoon/generate-sheets.mjs
-- [ ] src/assets/enemies/generate-sheets.mjs
-- [ ] src/assets/bosses/generate-sheets.mjs
-- [ ] src/assets/bosses/coral-warden/generate-sheet.mjs
-- [ ] project/tools/apply-bonus-bosses.mjs
+- [x] src/assets/characters/orca/generate-sheets.mjs
+- [x] src/assets/characters/octopus/generate-sheets.mjs
+- [x] src/assets/characters/raccoon/generate-sheets.mjs
+- [x] src/assets/enemies/generate-sheets.mjs
+- [x] src/assets/bosses/generate-sheets.mjs
+- [x] src/assets/bosses/coral-warden/generate-sheet.mjs
+- [x] project/tools/apply-bonus-bosses.mjs
