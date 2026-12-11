@@ -10,6 +10,8 @@ from orca_game.level_eighteen import (
     PressureDepthSystem,
 )
 from orca_game.models import Player
+from orca_game.renderer import Renderer
+import pygame
 from orca_game.resume_data import restore_game, snapshot_game
 from orca_game.world import create_campaign_level
 
@@ -358,3 +360,16 @@ def test_level_eighteen_boss_station_opens_only_during_recovery_and_exposes_core
     boss.dash_state = {"phase": "dashing", "timer": 0.5}
     game.puzzle.update_boss_station(1 / 60, boss)
     assert not game.puzzle.is_boss_vulnerable()
+
+
+def test_pressure_core_station_renders_after_guardian_starts():
+    pygame.font.init()
+    game = Game(level_number=18)
+    game.puzzle.boss_started = True
+    game.puzzle.boss_station_ready = True
+    screen = pygame.Surface((960, 540))
+    renderer = Renderer(width=960, height=540)
+
+    # The station is a transient device, not a persisted puzzle-state key.
+    # Rendering must not index it directly in the persistent states mapping.
+    renderer._draw_devices(screen, game)
