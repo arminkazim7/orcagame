@@ -262,18 +262,19 @@ def test_all_campaign_guardians_use_phase_two_attack_counts_and_cadence(
 @pytest.mark.parametrize(
     ("boss_id", "expected"),
     [
-        ("coral-warden", (1, 96, 92, 32, 40, 2.2, "fire-lob", 2, 900, 260, False)),
-        ("ruin-colossus", (2, 84, 100, 42, 30, 2.6, "ice-spread", 1, 0, 320, False)),
-        ("abyss-emperor", (3, 110, 54, 52, 55, 3.0, "dash-charge", 1, 300, 340, False)),
-        ("kelp-guardian", (4, 90, 104, 62, 35, 2.4, "radial-summon", 1, 0, 240, False)),
-        ("ice-leviathan", (5, 100, 110, 76, 45, 2.0, "teleport-barrage", 2, 0, 280, False)),
-        ("hadal-sovereign", (6, 116, 62, 88, 52, 1.9, "dash-charge", 2, 150, 360, True)),
-        ("frost-jotunn", (7, 108, 116, 96, 28, 2.1, "ice-spread", 2, 0, 350, False)),
+        ("coral-warden", ("Coral Warden", 1, 96, 92, 32, 40, 2.2, "fire-lob", (255, 112, 67), 2, 900, 260, False)),
+        ("ruin-colossus", ("Ruin Colossus", 2, 84, 100, 42, 30, 2.6, "ice-spread", (159, 216, 255), 1, 0, 320, False)),
+        ("abyss-emperor", ("Abyss Emperor", 3, 110, 54, 52, 55, 3.0, "dash-charge", (255, 245, 157), 1, 300, 340, False)),
+        ("kelp-guardian", ("Kelp Guardian", 4, 90, 104, 62, 35, 2.4, "radial-summon", (187, 143, 206), 1, 0, 240, False)),
+        ("ice-leviathan", ("Ice Leviathan", 5, 100, 110, 76, 45, 2.0, "teleport-barrage", (195, 155, 211), 2, 0, 280, False)),
+        ("hadal-sovereign", ("Hadal Sovereign", 6, 116, 62, 88, 52, 1.9, "dash-charge", (101, 240, 223), 2, 150, 360, True)),
+        ("frost-jotunn", ("Frost Jötunn", 7, 108, 116, 96, 28, 2.1, "ice-spread", (199, 241, 255), 2, 0, 350, False)),
     ],
 )
 def test_each_campaign_guardian_matches_its_authored_source_definition(boss_id, expected):
     definition = BOSS_DEFINITIONS[boss_id]
     actual = (
+        definition.name,
         definition.world,
         definition.width,
         definition.height,
@@ -281,6 +282,7 @@ def test_each_campaign_guardian_matches_its_authored_source_definition(boss_id, 
         definition.walk_speed,
         definition.attack_interval,
         definition.pattern,
+        definition.projectile_colour,
         definition.projectile_damage,
         definition.projectile_gravity,
         definition.projectile_speed,
