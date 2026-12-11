@@ -1157,17 +1157,56 @@ class Presentation:
             pygame.draw.rect(screen, outline, card, 2, border_radius=8)
 
             cx, cy = x + 24, y + 22
-            medal_colour = accent if unlocked else muted
-            pygame.draw.polygon(screen, medal_colour, [
-                (cx - 8, cy + 6), (cx - 6, cy + 19), (cx, cy + 14),
-                (cx + 6, cy + 19), (cx + 8, cy + 6),
-            ])
-            pygame.draw.circle(screen, fill, (cx, cy), 12)
-            pygame.draw.circle(screen, medal_colour, (cx, cy), 11, 2)
-            star = [(cx, cy - 7), (cx + 2, cy - 2), (cx + 7, cy),
-                    (cx + 2, cy + 2), (cx, cy + 7), (cx - 2, cy + 2),
-                    (cx - 7, cy), (cx - 2, cy - 2)]
-            pygame.draw.polygon(screen, medal_colour, star, 2)
+            # Keep the browser edition's seven world palettes and seven
+            # repeating reef/ruin/trench/forest/ice/abyss/rune motifs.
+            badge_palettes = (
+                ((255, 176, 110), (113, 59, 69)),
+                ((98, 227, 207), (18, 84, 106)),
+                ((181, 162, 255), (62, 57, 119)),
+                ((159, 231, 210), (36, 94, 87)),
+                ((212, 241, 255), (49, 95, 134)),
+                ((107, 232, 223), (18, 63, 96)),
+                ((217, 244, 255), (69, 109, 145)),
+            )
+            badge_accent, badge_shadow = badge_palettes[(level - 1) // 3]
+            if not unlocked:
+                badge_accent = tuple(round(channel * 0.43 + 48 * 0.57) for channel in badge_accent)
+                badge_shadow = (20, 38, 52)
+            # Faceted shield silhouette with a bright inset, matching the
+            # browser collectible rather than the previous generic star medal.
+            outer = [(cx, cy - 14), (cx + 12, cy - 9), (cx + 14, cy + 3),
+                     (cx + 8, cy + 13), (cx, cy + 17), (cx - 8, cy + 13),
+                     (cx - 14, cy + 3), (cx - 12, cy - 9)]
+            inner = [(cx, cy - 10), (cx + 9, cy - 6), (cx + 10, cy + 3),
+                     (cx, cy + 12), (cx - 10, cy + 3), (cx - 9, cy - 6)]
+            pygame.draw.polygon(screen, badge_shadow, outer)
+            pygame.draw.polygon(screen, (255, 242, 200) if unlocked else muted, outer, 2)
+            pygame.draw.polygon(screen, badge_accent, inner)
+            motif = (level - 1) % 7
+            motif_colour = (255, 248, 220) if unlocked else (174, 190, 199)
+            if motif == 0:  # paired wave crests
+                pygame.draw.arc(screen, motif_colour, (cx - 7, cy - 5, 7, 9), 3.5, 6.0, 2)
+                pygame.draw.arc(screen, motif_colour, (cx, cy - 5, 7, 9), 3.5, 6.0, 2)
+            elif motif == 1:  # branching kelp
+                pygame.draw.line(screen, motif_colour, (cx, cy + 7), (cx, cy - 8), 2)
+                pygame.draw.line(screen, motif_colour, (cx, cy - 1), (cx - 5, cy - 7), 2)
+                pygame.draw.line(screen, motif_colour, (cx, cy - 3), (cx + 5, cy - 9), 2)
+            elif motif == 2:  # coral branches
+                pygame.draw.line(screen, motif_colour, (cx, cy + 7), (cx, cy - 8), 2)
+                pygame.draw.line(screen, motif_colour, (cx, cy - 1), (cx - 6, cy - 6), 2)
+                pygame.draw.line(screen, motif_colour, (cx, cy - 3), (cx + 6, cy - 7), 2)
+            elif motif == 3:  # crystal
+                pygame.draw.polygon(screen, motif_colour, [(cx, cy - 8), (cx + 7, cy), (cx, cy + 8), (cx - 7, cy)], 2)
+            elif motif == 4:  # shell
+                pygame.draw.ellipse(screen, motif_colour, (cx - 7, cy - 4, 14, 9), 2)
+                pygame.draw.line(screen, motif_colour, (cx, cy - 4), (cx + 4, cy + 4), 2)
+            elif motif == 5:  # curling current
+                pygame.draw.arc(screen, motif_colour, (cx - 7, cy - 7, 14, 14), 0.3, 5.4, 2)
+                pygame.draw.arc(screen, motif_colour, (cx - 3, cy - 3, 7, 7), 0.4, 5.0, 2)
+            else:  # rune mark
+                pygame.draw.rect(screen, motif_colour, (cx - 6, cy - 6, 12, 12), 2)
+                pygame.draw.lines(screen, motif_colour, False, [(cx - 4, cy + 1), (cx, cy + 5), (cx + 4, cy + 1)], 2)
+            pygame.draw.circle(screen, (255, 255, 255) if unlocked else (175, 188, 195), (cx - 7, cy - 8), 2)
 
             label = f"{level:02d}  {stage_title}"
             available_width = card_width - 58
