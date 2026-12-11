@@ -323,8 +323,9 @@ def test_level_seven_resume_payload_is_detached_from_live_nested_mutations():
 
 
 def test_echo_guardian_ai_and_inflight_projectiles_resume_mid_encounter():
-    source = Game(bonus_stage=1)
-    encounter = EchoEncounter(1, source.boss_arena, source.difficulty)
+    # Stage 2 uses the Echo Recall rule whose state includes history/markers.
+    source = Game(bonus_stage=2)
+    encounter = EchoEncounter(2, source.boss_arena, source.difficulty)
     source.bonus_encounter = encounter
     source.boss_started = True
     boss = encounter.boss
