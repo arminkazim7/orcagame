@@ -2849,3 +2849,25 @@ test('low-pulse calls activate only matching listeners with a distinct visible w
   assert.equal(h.events.filter(event => event.name === 'player.call').length, 1,
     'holding low pulse does not repeat the call');
 });
+
+
+test('Level 2 garden resonator activates its optional authored attractor without changing required progress', () => {
+  const authored = PUZZLE_LEVELS[2];
+  const withField = harness(authored);
+  const withoutField = harness({ ...authored, ecosystemFields: [] });
+  for (const runtime of [withField, withoutField]) {
+    const school = runtime.puzzles.schools[0];
+    school.x = 2800;
+    school.y = 350;
+    runtime.puzzles.states.set('blue-anemone', true);
+    runtime.puzzles.states.set('crosscurrent-anemone', true);
+    runtime.puzzles.states.set('garden-resonator', true);
+  }
+  withField.tick();
+  withoutField.tick();
+
+  assert.ok(withField.puzzles.schools[0].x > withoutField.puzzles.schools[0].x);
+  assert.ok(withField.puzzles.schools[0].y > withoutField.puzzles.schools[0].y);
+  assert.equal(withField.puzzles.completed, withoutField.puzzles.completed);
+  assert.equal(withField.puzzles.completed, false);
+});
