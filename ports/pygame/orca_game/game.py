@@ -166,7 +166,11 @@ class Game:
             world_width=self.world.width,
             world_height=self.world.height,
         )
-        self.camera.follow(self.player, self.partner, look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0)
+        self.camera.follow(
+            self.player, self.partner,
+            look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0,
+            allow_above_world=self.surface_system is not None,
+        )
 
         self.elapsed_seconds = 0.0
         # Presentation-only audio events are transient and intentionally not saved.
@@ -319,6 +323,7 @@ class Game:
         self.camera.follow(
             self.player, self.partner,
             look_ahead_y=self.surface_system.camera_lookahead() if self.surface_system else 0.0,
+            allow_above_world=self.surface_system is not None,
         )
 
     def _step(self, dt: float) -> None:

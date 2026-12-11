@@ -18,7 +18,14 @@ class Camera:
     x: float = 0.0
     y: float = 0.0
 
-    def follow(self, player: Player, partner: Player | None = None, *, look_ahead_y: float = 0.0) -> None:
+    def follow(
+        self,
+        player: Player,
+        partner: Player | None = None,
+        *,
+        look_ahead_y: float = 0.0,
+        allow_above_world: bool = False,
+    ) -> None:
         if partner is None:
             focus_x = player.x
             focus_y = player.center_y
@@ -30,7 +37,8 @@ class Camera:
         max_x = max(0.0, self.world_width - self.viewport_width)
         max_y = max(0.0, self.world_height - self.viewport_height)
         self.x = min(max(target_x, 0.0), max_x)
-        self.y = min(max(target_y, 0.0), max_y)
+        minimum_y = min(0.0, float(look_ahead_y)) if allow_above_world else 0.0
+        self.y = min(max(target_y, minimum_y), max_y)
 
     def world_to_screen(self, x: float, y: float) -> tuple[float, float]:
         return x - self.x, y - self.y
