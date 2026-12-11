@@ -90,6 +90,25 @@ class SurfaceSystem:
         player.vy *= self.breach_damping
         return SurfaceCrossing(True, opening.id, "breached")
 
+    def resolve_return(self, player: Player, *, previous_top: float) -> SurfaceCrossing:
+        """Resolve a diver returning from above the ice surface.
+
+        Returning through an authored opening is allowed; solid ice catches
+        the diver from above and removes downward velocity.
+        """
+        if previous_top >= self.surface_y or player.y < self.surface_y:
+            return SurfaceCrossing(False, None, "no-return")
+        opening = self.opening_for(player)
+        if opening is None:
+            player.y = self.surface_y - player.height
+            player.vy = 0.0
+            return SurfaceCrossing(False, None, "blocked-by-ice")
+        return SurfaceCrossing(True, opening.id, "returned")
+
+    def is_above_surface(self, player: Player) -> bool:
+        """Whether the diver is in open air above an authored surface gap."""
+        return player.y + player.height <= self.surface_y and self.opening_for(player) is not None
+
     def camera_look_ahead(self, player: Player, *, maximum: float = 105.0) -> float:
         """Return a bounded upward camera bias for a breach/spyhop."""
         if not math.isfinite(maximum) or maximum < 0:
