@@ -842,6 +842,7 @@ class Game:
                     else "The Aurora Vault is restored. Use sonar near the Ice Leviathan to expose its heart." if self.world.number == 15
                     else "The Hadal transit network is equalized. Swim to the exit." if self.world.number == 16
                     else "The Black Smoker Fields are stabilized. Swim to the exit." if self.world.number == 17
+                    else "The Abyssal Engine is restarted. Enter the Pressure Throne and expose the Hadal Sovereign." if self.world.number == 18
                     else "The Rune Fjords are restored. Swim to the exit." if self.world.number == 19
                     else "The World Tree roots are reconnected. Swim to the exit." if self.world.number == 20
                     else "All three ice floes are moored and their crossing currents are open. Swim to the exit." if self.world.number == 14
