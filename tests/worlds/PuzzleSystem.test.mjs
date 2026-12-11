@@ -33,6 +33,7 @@ test('Level 2 authors a switch-gated flee-light field for the glowfish school', 
   assert.equal(field?.source_id, 'garden-flee-lamp');
   assert.equal(field?.occlusion, 'solid_geometry');
   assert.ok(PUZZLE_LEVELS[2].schools[0].responseTags.includes('flee_light'));
+  assert.equal(PUZZLE_LEVELS[2].schools[0].holdForDeviceId, 'garden-ecosystem-plate');
   assert.ok(!PUZZLE_LEVELS[2].required.some(item => item.deviceId === 'garden-flee-lamp'),
     'the lamp remains an optional solo puzzle interaction');
 });
