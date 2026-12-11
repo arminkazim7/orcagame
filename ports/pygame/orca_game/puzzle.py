@@ -221,7 +221,7 @@ class LevelTwoPuzzle:
         (4100.0, 270.0, "garden-lantern"),
     )
 
-    def __init__(self, ecosystem_fields=(),
+    def __init__(self, ecosystem_fields=None,
                  school_response_tags=("attractible", "repellible", "lureable", "flee_light")) -> None:
         self.states: dict[str, bool | int] = {
             "blue-anemone": False, "crosscurrent-anemone": False,
@@ -256,6 +256,13 @@ class LevelTwoPuzzle:
         if "field_immune" in school_response_tags and len(school_response_tags) > 1:
             raise ValueError("field_immune cannot be combined with other school response tags")
         self.school_response_tags = frozenset(school_response_tags)
+        if ecosystem_fields is None:
+            ecosystem_fields = ({
+                "id": "garden-resonator-attractor", "type": "attract", "shape": "circle",
+                "center": [3650, 420], "radius": 1900, "strength": 140,
+                "falloff": "smoothstep", "targets": ["attractible"],
+                "source_id": "garden-resonator",
+            },)
         if not isinstance(ecosystem_fields, (tuple, list)) or len(ecosystem_fields) > 16:
             raise ValueError("ecosystem fields must be a sequence of at most 16 definitions")
         self.ecosystem_fields = tuple(
