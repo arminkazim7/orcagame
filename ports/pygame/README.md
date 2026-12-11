@@ -64,18 +64,15 @@ See [the F-06 handoff](../../project/architecture/handoffs/AGENT_HANDOFF_F06.md)
 
 ## Known gaps and acceptance
 
-Only genuinely incomplete or unported source features belong in this section.
+The remaining work in this section is acceptance and source-parity review, rather than a list of separate implementation gaps.
 
 | Area | Remaining work |
 |---|---|
-| Campaign and bonus acceptance | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence; finish source-parity review. |
-
-### Verification still required
-
-- Complete desktop and Pygbag/browser acceptance for the Journal, including spoken output with supported assistive technology and visual layout/navigation.
-- Launch the desktop build and verify representative campaign, guardian, co-op and bonus encounters.
-- Package and run Pygbag in a browser; record runtime and visual acceptance.
-- Complete the source-vs-Python behaviour review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression.
+| Campaign and bonus content | Complete end-to-end playthroughs and visual acceptance for Levels 1–21, Echo 1–7 and Convergence. |
+| Journal and accessibility | Complete desktop and Pygbag/browser acceptance for the Journal, including spoken output with supported assistive technology and visual layout/navigation. |
+| Desktop gameplay | Launch the desktop build and verify representative campaign, guardian, co-op and bonus encounters. |
+| Pygbag/browser runtime | Package and run Pygbag in a browser; record runtime and visual acceptance. |
+| Source parity | Complete the source-vs-Python behaviour review across movement, combat, puzzles, audio, accessibility, UI, save/restore and progression. |
 
 The [migration status checklist](MIGRATION_STATUS.md) tracks the detailed implementation inventory. The latest recorded full suite ran 814 tests and passed all 814. Desktop playthroughs and Pygbag/browser acceptance are still not recorded as complete. Do not treat regression coverage as a substitute for execution or gameplay acceptance.
 
