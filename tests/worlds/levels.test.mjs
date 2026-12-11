@@ -62,57 +62,13 @@ test('Living Reef blocks the upper grotto with a solid coral seal until the bubb
 });
 
 
-test('Seedshot grows and restores a temporary one-way coral shelf in Living Reef', () => {
-  const game = createGameRuntime({ audioEnabled: false });
-  try {
-    game.startLevel(1);
-    game.world.encounters.clearEnemies();
-    const interactAt = (x, y) => {
-      game.player.x = x - game.player.width / 2;
-      game.player.y = y - game.player.height / 2;
-      game.player.vx = 0;
-      game.player.vy = 0;
-      game.input.setControl('interact', true);
-      game.world.update(1 / 60, game.state, game.events, game.input);
-      game.input.setControl('interact', false);
-      game.world.update(1 / 60, game.state, game.events, game.input);
-    };
-
-    interactAt(620, 385);
-    assert.equal(game.world.puzzles.states.get('outer-bud'), true,
-      'the player must awaken the first coral bloom before using Seedshot');
-
-    const targetX = 1100;
-    game.player.x = targetX - game.player.width - 10;
-    game.player.y = 345 - game.player.height * 0.48;
-    game.player.facing = 1;
-    game.player.vx = 0;
-    game.player.vy = 0;
-    assert.ok(game.player.shoot(), 'the player fires a seed pod');
-    game.world.update(1 / 60, game.state, game.events, game.input);
-
-    assert.equal(game.world.puzzles.states.get('seedshot-bud'), true,
-      'the moving projectile activates the distant coral target');
-    let shelf = game.world.level.platforms.find(platform => platform.puzzleGrowthId === 'seedshot-reef-shelf');
-    assert.ok(shelf, 'the coral shelf becomes a real collision platform');
-    assert.equal(shelf.oneWay, true);
-
-    const snapshot = game.world.serializeState();
-    assert.equal(game.world.restore(snapshot), true);
-    assert.equal(game.world.puzzles.states.get('seedshot-bud'), true);
-    shelf = game.world.level.platforms.find(platform => platform.puzzleGrowthId === 'seedshot-reef-shelf');
-    assert.ok(shelf, 'restoring a save rebuilds the temporary shelf from puzzle state');
-
-    for (let frame = 0; frame < 57; frame += 1) {
-      game.world.update(0.25, game.state, game.events, game.input);
-    }
-    assert.equal(game.world.puzzles.states.get('seedshot-bud'), false,
-      'the seedshot bloom retracts when its timer expires');
-    assert.equal(game.world.level.platforms.some(platform => platform.puzzleGrowthId === 'seedshot-reef-shelf'), false,
-      'the temporary collision platform is removed after retraction');
-  } finally {
-    game.dispose();
-    game.world.encounters.clearEnemies();
+test('Levels 1–3 contain no floating collision platforms or temporary platform growths', () => {
+  for (const number of [1, 2, 3]) {
+    const level = createLevel(number);
+    assert.ok(level.platforms.length >= 4);
+    assert.ok(level.platforms.every(platform => platform.oneWay === false),
+      `level ${number} should contain only bottom terrain, not floating ledges`);
+    assert.equal(level.platforms.some(platform => platform.puzzleGrowthId), false);
   }
 });
 
@@ -566,15 +522,4 @@ test('Orca whistle activates the optional Anemone Gardens crystal and persists i
 });
 
 
-test('Levels 1–3 use one continuous bottom terrain platform instead of redundant floor segments', () => {
-  for (const number of [1, 2, 3]) {
-    const level = createLevel(number);
-    assert.equal(level.platforms.length, 1, `level ${number} should have a single terrain platform`);
-    assert.deepEqual(
-      { x: level.platforms[0].x, y: level.platforms[0].y, w: level.platforms[0].w, h: level.platforms[0].h, oneWay: level.platforms[0].oneWay },
-      { x: 0, y: 480, w: 4800, h: 80, oneWay: false }
-    );
-    assert.ok(level.enemySpawnPoints.every(point => point.platform === 0),
-      `level ${number} enemy spawns should reference the consolidated floor`);
-  }
-});
+

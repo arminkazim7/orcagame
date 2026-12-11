@@ -15,10 +15,6 @@ export const PUZZLE_LEVELS = Object.freeze({
       id: 'upper-reef-seal', x: 1240, y: 48, w: 52, h: 432,
       when: { deviceId: 'bubble-vent', value: true }
     }],
-    growths: [{
-      id: 'seedshot-reef-shelf', x: 680, y: 418, w: 430, h: 18, oneWay: true,
-      when: { deviceId: 'seedshot-bud', value: true }
-    }],
     schools: [{
       id: 'reef-companion-school', x: 620, y: 326, speed: 210,
       followPlayerAfterDevice: 'outer-bud', followSpeed: 230,
@@ -29,11 +25,6 @@ export const PUZZLE_LEVELS = Object.freeze({
       device('bubble-vent', 'activate', 850, 430, 'Wake the bubble gate', {
         requiresDevices: [{ deviceId: 'outer-bud', value: true }],
         blockedHint: 'Awaken the first coral bloom before opening the upper reef passage.'
-      }),
-      device('seedshot-bud', 'activate', 1100, 345, 'Seedshot coral bud', {
-        shootable: true, shootRadius: 32, temporaryMs: 14000, optionalOnRestore: true,
-        requiresDevices: [{ deviceId: 'outer-bud', value: true }],
-        blockedHint: 'Awaken the first coral bloom before firing a seedshot.'
       }),
       device('shell-organism', 'activate', 1510, 260, 'Open the shell nursery', {
         requiresDevices: [{ deviceId: 'bubble-vent', value: true }],
