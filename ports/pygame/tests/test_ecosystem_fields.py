@@ -2,6 +2,7 @@ import math
 import pytest
 
 from orca_game.ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields
+from orca_game.puzzle import LevelTwoPuzzle
 
 
 def field(id="a", type="attract", **changes):
@@ -152,3 +153,16 @@ def test_flee_light_puzzle_fixture_switch_occlusion_recovery_and_solo_plate():
 
     assert creature_latches(430, 100, {"flee_light"})
     assert not creature_latches(430, 100, {"player"})
+
+
+def test_level_two_authors_optional_switch_gated_flee_light_field():
+    puzzle = LevelTwoPuzzle()
+    lamp = next(device for device in puzzle.devices if device.id == "garden-flee-lamp")
+    light = next(field for field in puzzle.ecosystem_fields if field.id == "garden-flee-lamp-field")
+    assert lamp.label == "Switch the garden flee-light lamp"
+    assert puzzle.states["garden-flee-lamp"] is False
+    assert light.type == "flee_light"
+    assert light.source_id == "garden-flee-lamp"
+    assert light.occlusion == "solid_geometry"
+    assert "flee_light" in puzzle.school_response_tags
+    assert "garden-flee-lamp" not in REQUIRED_LEVEL_TWO_IDS
