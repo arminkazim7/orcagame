@@ -3276,6 +3276,31 @@ export class PuzzleSystem {
 
   render(ctx) {
     if (!this.config) return;
+    if (this.config.id === 'anemone-gardens' && this.states.get('garden-flee-lamp') === true) {
+      const field = this.ecosystemFields.find(item => item.id === 'garden-flee-lamp-field');
+      if (field) {
+        ctx.save();
+        ctx.globalAlpha = 0.2;
+        ctx.fillStyle = '#9deaff';
+        ctx.beginPath();
+        ctx.arc(field.center.x, field.center.y, field.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.82;
+        ctx.strokeStyle = '#a8edff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 9]);
+        ctx.beginPath();
+        ctx.arc(field.center.x, field.center.y, field.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = '#d9f8ff';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('FLEE-LIGHT FIELD · SOLID GEOMETRY BLOCKS INFLUENCE', field.center.x, field.center.y - field.radius - 12);
+        ctx.restore();
+      }
+    }
     for (const anchor of this.kelpAnchors) {
       const held = [...this.kelpAnchorHolds.values()].some(item => item.id === anchor.id);
       const color = held ? '#d9ffad' : '#9be8bd';
