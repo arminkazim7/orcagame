@@ -148,7 +148,7 @@ def test_flee_light_puzzle_fixture_switch_occlusion_recovery_and_solo_plate():
 
     plate = (430.0, 100.0, 28.0)
     def creature_latches(x, y, tags):
-        return "light_shy" in tags and math.hypot(x - plate[0], y - plate[1]) <= plate[2]
+        return "flee_light" in tags and math.hypot(x - plate[0], y - plate[1]) <= plate[2]
 
-    assert creature_latches(430, 100, {"light_shy"})
+    assert creature_latches(430, 100, {"flee_light"})
     assert not creature_latches(430, 100, {"player"})
