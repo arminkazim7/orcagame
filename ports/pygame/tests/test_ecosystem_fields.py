@@ -156,6 +156,26 @@ def test_flee_light_puzzle_fixture_switch_occlusion_recovery_and_solo_plate():
     assert not creature_latches(430, 100, {"player"})
 
 
+
+
+def test_level_two_flee_light_changes_school_steering_and_solid_geometry_casts_shadow():
+    def step(lamp_on, walls=()):
+        puzzle = LevelTwoPuzzle()
+        for device_id in ("blue-anemone", "crosscurrent-anemone", "shell-plate", "hollow-anemone"):
+            puzzle.states[device_id] = True
+        puzzle.states["garden-flee-lamp"] = lamp_on
+        puzzle.school_x, puzzle.school_y = 3400.0, 420.0
+        puzzle.update(0.1, collision_rects=walls)
+        return puzzle.school_x
+
+    lamp_off = step(False)
+    lamp_on = step(True)
+    shadowed = step(True, ((3300.0, 380.0, 20.0, 80.0),))
+    assert lamp_on > lamp_off, "an exposed school receives flee-light acceleration away from the lamp"
+    assert shadowed == pytest.approx(lamp_off), (
+        "a solid wall blocks the light field without blocking the school movement path"
+    )
+
 def test_level_two_authors_optional_switch_gated_flee_light_field():
     puzzle = LevelTwoPuzzle()
     lamp = next(device for device in puzzle.devices if device.id == "garden-flee-lamp")
