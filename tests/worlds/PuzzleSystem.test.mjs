@@ -244,7 +244,8 @@ test('latched linked pressure plates record sequential object visits and survive
   assert.equal(puzzles.states.get('east-cradle'), true);
 
   const snapshot = puzzles.serialize();
-  const restored = new PuzzleSystem();
+  const restoredEvents = [];
+  const restored = new PuzzleSystem({ emit: (name, payload) => restoredEvents.push({ name, payload }) });
   restored.start(config);
   assert.equal(restored.restore(snapshot), true);
   restored.objectPositions.set('core', { x: 100, y: 100 });
