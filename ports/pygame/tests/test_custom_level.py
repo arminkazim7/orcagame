@@ -127,6 +127,7 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert imported.platforms == authored.platforms
     assert imported.hazards == authored.hazards
     assert imported.collectibles == authored.collectibles
+    assert imported.surface_profile == authored.surface_profile
     mechanics = document["campaign_mechanics"]
     assert mechanics["campaign_level"] == number
     assert mechanics["editable"] is False
@@ -138,6 +139,27 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
         issue for issue in validate_level(restored)
         if issue.severity == "error"
     ]
+
+
+def test_surface_profile_is_editable_and_round_trips() -> None:
+    authored = create_campaign_level(13)
+    document = from_campaign_level(authored)
+    assert document["surface_profile"]["waterline_y"] == authored.surface_profile.waterline_y
+    assert len(document["surface_profile"]["holes"]) == len(authored.surface_profile.holes)
+
+    restored = loads_level(dumps_level(document))
+    imported = to_campaign_level(restored)
+    assert imported.surface_profile == authored.surface_profile
+
+
+def test_surface_profile_validation_rejects_duplicate_opening_ids() -> None:
+    document = from_campaign_level(create_campaign_level(13))
+    holes = document["surface_profile"]["holes"]
+    holes[1]["id"] = holes[0]["id"]
+    assert any(
+        issue.severity == "error" and "duplicate surface opening id" in issue.message
+        for issue in validate_level(document)
+    )
 
 
 def test_campaign_mechanics_snapshot_checksum_detects_tampering() -> None:
