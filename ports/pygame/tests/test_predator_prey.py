@@ -501,3 +501,69 @@ def test_school_member_movement_is_bounded_collision_aware_and_reports_arrival()
             member=member, target={"x": 100, "y": 10}, bounds=(0, 0, 40, 40),
             dt=1, speed=100,
         )
+
+
+def test_resolved_hunt_outcomes_apply_atomically_to_roster_and_are_idempotent():
+    from orca_game.predator_prey import apply_hunt_outcome_to_roster, resolve_hunt_outcome
+
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 110, 100)
+    relationship = {
+        "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+        "prey_species": "silver-minnow", "outcome": "consume",
+        "prey_recovery": "return_to_school",
+    }
+    ownership = {
+        "predator_id": predator["id"], "relationship_id": relationship["id"],
+        "target_id": prey["id"],
+    }
+    resolved = resolve_hunt_outcome(
+        event_id="roster-event-1", relationship=relationship, predator=predator,
+        prey=prey, ownership=ownership, hunt_state="capture",
+        predator_cooldown_seconds=4,
+    )
+    roster = [
+        {"id": predator["id"], "active": True, "species_id": predator["species_id"]},
+        {"id": prey["id"], "active": True, "species_id": prey["species_id"]},
+    ]
+    applied = apply_hunt_outcome_to_roster(roster=roster, outcome=resolved)
+    assert applied["roster"][0]["hunt_state"] == "cooldown"
+    assert applied["roster"][0]["cooldown_remaining"] == 4
+    assert applied["roster"][1]["active"] is False
+    assert applied["roster"][1]["lifecycle_state"] == "consumed"
+    assert [item["active"] for item in roster] == [True, True]
+    assert applied["processed_event_ids"] == ("roster-event-1",)
+    duplicate = apply_hunt_outcome_to_roster(
+        roster=applied["roster"], outcome=resolved,
+        processed_event_ids=applied["processed_event_ids"],
+    )
+    assert duplicate["applied"] is False
+    assert duplicate["duplicate"] is True
+    assert duplicate["roster"] == applied["roster"]
+
+
+def test_roster_lifecycle_application_rejects_partial_unknown_and_unsafe_transitions():
+    from orca_game.predator_prey import apply_hunt_outcome_to_roster
+
+    roster = [{"id": "hunter-1", "active": True}, {"id": "minnow-1", "active": True}]
+    valid = {
+        "applied": True, "duplicate": False, "event_id": "event-1",
+        "prey_transition": {
+            "id": "minnow-1", "active": False, "lifecycle_state": "consumed",
+            "recovery_policy": "return_to_school",
+        },
+        "predator_transition": {
+            "id": "hunter-1", "state": "cooldown", "cooldown_seconds": 2,
+        },
+    }
+    with pytest.raises(ValueError, match="must exist and be active"):
+        apply_hunt_outcome_to_roster(roster=roster, outcome={
+            **valid, "prey_transition": {**valid["prey_transition"], "id": "unknown"},
+        })
+    with pytest.raises(ValueError, match="invalid resolved hunt lifecycle event"):
+        apply_hunt_outcome_to_roster(roster=roster, outcome={
+            **valid, "predator_transition": {**valid["predator_transition"], "cooldown_seconds": 61},
+        })
+    with pytest.raises(ValueError, match="invalid creature roster lifecycle input"):
+        apply_hunt_outcome_to_roster(roster=roster + [roster[0]], outcome=valid)
+    assert [item["active"] for item in roster] == [True, True]
