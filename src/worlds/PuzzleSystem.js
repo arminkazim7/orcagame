@@ -3457,36 +3457,107 @@ export class PuzzleSystem {
       throw new TypeError('Saved hunt event ledger is invalid');
     }
     const savedPredatorPrey = snapshot.predatorPrey;
-    if (this.predatorPreyRuntime == null ? savedPredatorPrey != null : savedPredatorPrey != null && (
-      !Array.isArray(savedPredatorPrey.roster) ||
-      savedPredatorPrey.roster.length !== this.predatorPreyRuntime.roster.length ||
-      !Array.isArray(savedPredatorPrey.assignments) ||
-      !savedPredatorPrey.huntStates || typeof savedPredatorPrey.huntStates !== 'object' ||
-      Array.isArray(savedPredatorPrey.huntStates) ||
-      !Number.isSafeInteger(savedPredatorPrey.tickId) || savedPredatorPrey.tickId < 0 ||
-      savedPredatorPrey.roster.some(actor => {
-        const original = this.predatorPreyRuntime.roster.find(item => item.id === actor?.id);
-        return !original || actor.species_id !== original.species_id ||
-          typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
-          actor.x < this.predatorPreyRuntime.bounds[0] || actor.x > this.predatorPreyRuntime.bounds[2] ||
-          actor.y < this.predatorPreyRuntime.bounds[1] || actor.y > this.predatorPreyRuntime.bounds[3] ||
-          (actor.lifecycleState != null && !['active', 'fleeing', 'in-refuge', 'consumed',
-            'scattered', 'recovering', 'returned', 'displaced'].includes(actor.lifecycleState));
-      }) ||
-      new Set(savedPredatorPrey.roster.map(actor => actor.id)).size !== savedPredatorPrey.roster.length ||
-      savedPredatorPrey.assignments.some(item => !item ||
-        !this.predatorPreyRuntime.roster.some(actor => actor.id === item.predatorId) ||
-        !this.predatorPreyRuntime.roster.some(actor => actor.id === item.targetId) ||
-        !this.predatorPreyRuntime.relationships.some(relationship => relationship.id === item.relationshipId)) ||
-      new Set(savedPredatorPrey.assignments.map(item => item.predatorId)).size !== savedPredatorPrey.assignments.length ||
-      new Set(savedPredatorPrey.assignments.map(item => item.targetId)).size !== savedPredatorPrey.assignments.length ||
-      Object.entries(savedPredatorPrey.huntStates).some(([id, state]) =>
-        !this.predatorPreyRuntime.roster.some(actor => actor.id === id) || !state ||
-        !['idle', 'alert', 'pursuit', 'capture', 'cooldown', 'recover'].includes(state.state) ||
-        !['telegraphRemaining', 'unreachableFor', 'cooldownRemaining'].every(key =>
-          state[key] == null || (Number.isFinite(state[key]) && state[key] >= 0))
-      )
-    )) throw new TypeError('Saved predator-prey runtime does not match the active level');
+    const runtime = this.predatorPreyRuntime;
+    if (runtime == null ? savedPredatorPrey != null : savedPredatorPrey != null) {
+      if (!savedPredatorPrey || !Array.isArray(savedPredatorPrey.roster) ||
+          savedPredatorPrey.roster.length !== runtime.roster.length ||
+          !Array.isArray(savedPredatorPrey.assignments) ||
+          savedPredatorPrey.assignments.length > runtime.roster.length ||
+          !savedPredatorPrey.huntStates || typeof savedPredatorPrey.huntStates !== 'object' ||
+          Array.isArray(savedPredatorPrey.huntStates) ||
+          !Number.isSafeInteger(savedPredatorPrey.tickId) || savedPredatorPrey.tickId < 0) {
+        throw new TypeError('Saved predator-prey runtime does not match the active level');
+      }
+      const dynamicFields = new Set([
+        'x', 'y', 'active', 'lifecycleState', 'recoveryPolicy',
+        'vx', 'vy', 'heading', 'cooldownRemaining', 'huntState',
+      ]);
+      const savedById = new Map();
+      for (const actor of savedPredatorPrey.roster) {
+        const original = runtime.roster.find(item => item.id === actor?.id);
+        const staticActor = Object.fromEntries(Object.entries(actor ?? {})
+          .filter(([key]) => !dynamicFields.has(key)));
+        const originalStatic = Object.fromEntries(Object.entries(original ?? {})
+          .filter(([key]) => !dynamicFields.has(key)));
+        const role = actor && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role;
+        if (!original || JSON.stringify(staticActor) !== JSON.stringify(originalStatic) ||
+            savedById.has(actor.id) || typeof actor.active !== 'boolean' ||
+            !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+            actor.x < runtime.bounds[0] || actor.x > runtime.bounds[2] ||
+            actor.y < runtime.bounds[1] || actor.y > runtime.bounds[3] ||
+            (actor.lifecycleState != null && ![
+              'active', 'fleeing', 'in-refuge', 'consumed', 'scattered',
+              'recovering', 'returned', 'displaced'
+            ].includes(actor.lifecycleState)) ||
+            ((actor.lifecycleState === 'consumed') !== (actor.active === false)) ||
+            ['vx', 'vy'].some(key => key in actor &&
+              (!Number.isFinite(actor[key]) || Math.abs(actor[key]) > 400)) ||
+            ('heading' in actor && !Number.isFinite(actor.heading)) ||
+            (actor.recoveryPolicy != null && (role !== 'prey' ||
+              !['return_to_school', 'respawn_at_origin', 'remain_absent'].includes(actor.recoveryPolicy))) ||
+            (actor.cooldownRemaining != null && (role !== 'predator' ||
+              !Number.isFinite(actor.cooldownRemaining) || actor.cooldownRemaining < 0 ||
+              actor.cooldownRemaining > 60)) ||
+            (actor.huntState != null && (role !== 'predator' || actor.huntState !== 'cooldown'))) {
+          throw new TypeError('Saved predator-prey roster does not match the authored runtime');
+        }
+        savedById.set(actor.id, actor);
+      }
+      if (savedById.size !== runtime.roster.length) {
+        throw new TypeError('Saved predator-prey roster is incomplete');
+      }
+      const predatorCounts = new Map();
+      for (const actor of savedById.values()) {
+        if (actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator') {
+          predatorCounts.set(actor.species_id, (predatorCounts.get(actor.species_id) ?? 0) + 1);
+        }
+      }
+      const activeTags = new Set(runtime.puzzleTags.filter(id => this.states.get(id) === true));
+      const assignedPredators = new Set(), assignedPrey = new Set(), relationshipCounts = new Map();
+      for (const item of savedPredatorPrey.assignments) {
+        const predator = savedById.get(item?.predatorId);
+        const prey = savedById.get(item?.targetId);
+        const relationship = runtime.relationships.find(entry => entry.id === item?.relationshipId);
+        if (!predator || !prey || !relationship ||
+            assignedPredators.has(predator.id) || assignedPrey.has(prey.id) ||
+            !predator.active || !prey.active || predator.huntState === 'cooldown' ||
+            (predator.cooldownRemaining ?? 0) > 0 ||
+            runtime.speciesRegistry.get(predator.species_id)?.ecosystem_role !== 'predator' ||
+            runtime.speciesRegistry.get(prey.species_id)?.ecosystem_role !== 'prey' ||
+            relationship.enabled !== true || relationship.predator_species !== predator.species_id ||
+            relationship.prey_species !== prey.species_id || prey.protected === true ||
+            prey.huntable === false ||
+            (prey.lifecycleState != null && !['active', 'fleeing', 'returned'].includes(prey.lifecycleState)) ||
+            (predatorCounts.get(predator.species_id) ?? 0) < relationship.min_predator_count ||
+            relationship.puzzle_tags.some(tag => !activeTags.has(tag))) {
+          throw new TypeError('Saved predator-prey assignment is inconsistent');
+        }
+        assignedPredators.add(predator.id);
+        assignedPrey.add(prey.id);
+        const count = (relationshipCounts.get(relationship.id) ?? 0) + 1;
+        if (relationship.max_active_hunts !== null && count > relationship.max_active_hunts) {
+          throw new TypeError('Saved predator-prey assignment exceeds relationship capacity');
+        }
+        relationshipCounts.set(relationship.id, count);
+      }
+      const allowedHuntKeys = new Set([
+        'state', 'telegraph', 'captureReady', 'telegraphRemaining', 'unreachableFor', 'cooldownRemaining',
+      ]);
+      for (const [id, state] of Object.entries(savedPredatorPrey.huntStates)) {
+        const actor = savedById.get(id);
+        if (!actor || runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role !== 'predator' ||
+            !state || typeof state !== 'object' || Array.isArray(state) ||
+            !['idle', 'alert', 'pursuit', 'capture', 'cooldown', 'recover'].includes(state.state) ||
+            Object.keys(state).some(key => !allowedHuntKeys.has(key)) ||
+            ['telegraph', 'captureReady'].some(key => key in state && typeof state[key] !== 'boolean') ||
+            ['telegraphRemaining', 'unreachableFor', 'cooldownRemaining'].some(key =>
+              key in state && (!Number.isFinite(state[key]) || state[key] < 0 ||
+                state[key] > (key === 'telegraphRemaining' ? 10 : 60))) ||
+            (state.state === 'cooldown' && assignedPredators.has(id))) {
+          throw new TypeError('Saved predator-prey hunt state is inconsistent');
+        }
+      }
+    }
     const schoolData = snapshot.schools ?? [];
     if (!Array.isArray(schoolData) || schoolData.length > this.schools.length ||
         schoolData.some(saved => !saved || !this.schools.some(school => school.id === saved.id) ||
