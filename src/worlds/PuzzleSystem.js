@@ -839,7 +839,7 @@ export class PuzzleSystem {
           actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3] ||
           (actor.lifecycleState != null && (!['active', 'fleeing', 'in-refuge', 'consumed',
             'scattered', 'displaced', 'recovering', 'returned'].includes(actor.lifecycleState) ||
-            (actor.lifecycleState === 'consumed') !== (actor.active === false))) ||
+            (actor.lifecycleState != null && (actor.lifecycleState === 'consumed') !== (actor.active === false)))) ||
           (actor.recoveryPolicy != null && !['respawn_at_origin', 'return_to_school', 'remain_absent'].includes(actor.recoveryPolicy)) ||
           (actor.origin_x != null && (!Number.isFinite(actor.origin_x) ||
             actor.origin_x < predatorPrey.bounds[0] || actor.origin_x > predatorPrey.bounds[2])) ||
@@ -863,7 +863,10 @@ export class PuzzleSystem {
           (actor.lifecycleState === 'returned' && actor.huntable === false &&
             (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
              !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
-             actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS));
+             actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS)) ||
+          (['consumed', 'scattered', 'displaced'].includes(actor.lifecycleState) &&
+            actor.recoveryPolicy != null && actor.recoveryPolicy !== 'remain_absent' &&
+            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0));
       })) throw new TypeError('Invalid predator-prey recovery state');
       for (const actor of roster) {
         if (speciesRegistry.get(actor.species_id).ecosystem_role === 'prey') {
@@ -3549,7 +3552,10 @@ export class PuzzleSystem {
              actor.recoveryPolicy == null)) ||
           (actor.lifecycleState === 'returned' && actor.huntable === false &&
             (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
-             actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS));
+             actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS)) ||
+          (['consumed', 'scattered', 'displaced'].includes(actor.lifecycleState) &&
+            actor.recoveryPolicy != null && actor.recoveryPolicy !== 'remain_absent' &&
+            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0));
       }) ||
       new Set(savedPredatorPrey.roster.map(actor => actor.id)).size !== savedPredatorPrey.roster.length ||
       savedPredatorPrey.assignments.some(item => !item ||
