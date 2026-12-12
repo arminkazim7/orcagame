@@ -1,9 +1,12 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Follow-up branch: `feature/pygame-editor-inspector-layout` (this increment); previous implementation was merged in [PR #275](https://github.com/arminkazim7/orcagame/pull/275).
+- Follow-up branch: `feature/pygame-editor-accessibility-workflow-v2` (this increment, based on the latest `main`); prior increments merged in [PR #275](https://github.com/arminkazim7/orcagame/pull/275) and [PR #278](https://github.com/arminkazim7/orcagame/pull/278).
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
 - Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
 - New work in this follow-up:
+  - Dirty-document Save/Discard/Cancel flow for New/Open/Import/Quit; the file list supports rename/delete; autosave recovery is per-level (`<slug>.autosave.json`) and offers a choice on launch. Opening a file while dirty keeps the file browser available if the user cancels the discard prompt.
+  - Keyboard-only palette search and placement: slash opens search, arrow keys navigate tools, Enter arms a tool, arrows move the placement cursor, and Enter places.
+  - Tests cover dirty prompts, preserving the editor after cancelling Open, per-level autosave cleanup, file rename/delete and keyboard placement.
   - `ports/pygame/orca_game/editor/app.py`: clickable object and level properties inspector (including objective, boss, background and theme values), lower-right resize handles for rectangles, multi-object align/distribute commands, palette text search, and a clickable mini-map.
   - `ports/pygame/orca_game/editor/icons.py`: lazy original enemy and boss idle-frame previews with procedural fallback when SVG loading fails.
   - Tests cover selection alignment/distribution/resizing, palette search, typed inspector fields, level theme/objective editing and sprite-load fallback.
@@ -21,7 +24,7 @@
   - No JavaScript port, root/shared implementation, authored campaign level function, Echo/Convergence definition, enemy AI or boss definition was changed.
 - Verification:
   - Added unit tests for custom objective and boss lifecycle plus save-default immutability. Added example files.
-  - The tests, compile check and desktop interaction have **not yet been run in this execution environment**. The follow-up PR must be checked by GitHub Actions; no passing result is claimed here.
+  - The tests and compile check have **not yet been run in this execution environment**. Network access from the execution container was unavailable; rely on PR checks for CI verification. Desktop interaction remains unverified.
   - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
 - Still outstanding against the full brief:
   - Full rectangle drag placement, resize/rotate handles, box selection, multi-selection alignment/distribution and context menus.
