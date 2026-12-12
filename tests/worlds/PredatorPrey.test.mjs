@@ -4,7 +4,7 @@ import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
   assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
   planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster, stepOwnedHunt,
-  stepPredatorPreyFrame, commitPredatorPreyFrame,
+  stepPredatorPreyFrame, commitPredatorPreyFrame, stepPreyRecovery,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -607,4 +607,45 @@ test('scattered prey cannot be re-acquired and predators in cooldown cannot star
     ownership: { predatorId: predator.id, relationshipId: relationship.id, targetId: scattered.id },
     speciesRegistry: registry, bounds: [0, 0, 500, 300], dt: 0.1,
   }), /eligible actors/);
+});
+
+
+test('prey recovery returns actors to origin or school home and grants anti-repeat grace', () => {
+  const consumed = {
+    id: 'minnow-1', active: false, lifecycleState: 'consumed',
+    recoveryPolicy: 'respawn_at_origin', recoveryRemaining: 0.1,
+    origin_x: 12, origin_y: 24,
+  };
+  const pending = stepPreyRecovery({
+    prey: consumed, dt: 0.05, origin: { x: 12, y: 24 },
+  });
+  assert.equal(pending.lifecycleState, 'recovering');
+  assert.equal(pending.active, false);
+  assert.equal(pending.recoveryRemaining, 0.05);
+  const returned = stepPreyRecovery({
+    prey: pending, dt: 0.05, origin: { x: 12, y: 24 },
+  });
+  assert.deepEqual(
+    { x: returned.x, y: returned.y, active: returned.active, lifecycleState: returned.lifecycleState },
+    { x: 12, y: 24, active: true, lifecycleState: 'returned' },
+  );
+  assert.equal(returned.huntable, false);
+  const grace = stepPreyRecovery({
+    prey: returned, dt: 1.5, origin: { x: 12, y: 24 },
+  });
+  assert.equal(grace.huntable, true);
+  assert.equal(grace.recoveryRemaining, 0);
+
+  const schoolReturn = stepPreyRecovery({
+    prey: { ...consumed, recoveryPolicy: 'return_to_school' },
+    dt: 0.1, origin: { x: 12, y: 24 }, home: { x: 80, y: 90 },
+  });
+  assert.equal(schoolReturn.x, 80);
+  assert.equal(schoolReturn.y, 90);
+  const absent = stepPreyRecovery({
+    prey: { ...consumed, recoveryPolicy: 'remain_absent' },
+    dt: 0.1, origin: { x: 12, y: 24 },
+  });
+  assert.equal(absent.active, false);
+  assert.equal(absent.lifecycleState, 'consumed');
 });

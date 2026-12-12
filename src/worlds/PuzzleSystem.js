@@ -1,5 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
-import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
+import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, stepPreyRecovery, PREY_RECOVERY_DELAY_SECONDS, PREY_RECOVERY_GRACE_SECONDS, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -830,17 +830,49 @@ export class PuzzleSystem {
       }
       const speciesRegistry = createSpeciesRegistry(predatorPrey.species);
       const relationships = createHuntRelationships(predatorPrey.relationships, speciesRegistry);
-      const roster = predatorPrey.roster.map(actor => ({ ...actor }));
+      const roster = predatorPrey.roster.map(actor =>
+        actor && typeof actor === 'object' && !Array.isArray(actor) ? { ...actor } : actor);
       if (roster.some(actor => !actor || typeof actor.id !== 'string' || !actor.id ||
           typeof actor.species_id !== 'string' || !speciesRegistry.has(actor.species_id) ||
-          typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+          typeof actor.active !== 'boolean' || (actor.huntable != null && typeof actor.huntable !== 'boolean') || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
           actor.x < predatorPrey.bounds[0] || actor.x > predatorPrey.bounds[2] ||
           actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3] ||
           (actor.lifecycleState != null && (!['active', 'fleeing', 'in-refuge', 'consumed',
             'scattered', 'displaced', 'recovering', 'returned'].includes(actor.lifecycleState) ||
-            (actor.lifecycleState === 'consumed') !== (actor.active === false)))) ||
+            (actor.lifecycleState != null && (actor.lifecycleState === 'consumed') !== (actor.active === false)))) ||
+          (actor.recoveryPolicy != null && !['respawn_at_origin', 'return_to_school', 'remain_absent'].includes(actor.recoveryPolicy)) ||
+          (actor.origin_x != null && (!Number.isFinite(actor.origin_x) ||
+            actor.origin_x < predatorPrey.bounds[0] || actor.origin_x > predatorPrey.bounds[2])) ||
+          (actor.origin_y != null && (!Number.isFinite(actor.origin_y) ||
+            actor.origin_y < predatorPrey.bounds[1] || actor.origin_y > predatorPrey.bounds[3])) ||
+          ((actor.home_x == null) !== (actor.home_y == null)) ||
+          (actor.home_x != null && (!Number.isFinite(actor.home_x) || !Number.isFinite(actor.home_y) ||
+            actor.home_x < predatorPrey.bounds[0] || actor.home_x > predatorPrey.bounds[2] ||
+            actor.home_y < predatorPrey.bounds[1] || actor.home_y > predatorPrey.bounds[3])) ||
+          (actor.recoveryRemaining != null && (!Number.isFinite(actor.recoveryRemaining) ||
+            actor.recoveryRemaining < 0 || actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS))) ||
           new Set(roster.map(actor => actor.id)).size !== roster.length) {
         throw new TypeError('Invalid predator-prey actor roster');
+      }
+      if (roster.some(actor => {
+        const isPrey = speciesRegistry.get(actor.species_id).ecosystem_role === 'prey';
+        return ((actor.origin_x == null) !== (actor.origin_y == null)) ||
+          (!isPrey && (actor.recoveryPolicy != null || actor.recoveryRemaining != null)) ||
+          (actor.lifecycleState === 'recovering' &&
+            (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' || !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
+          (actor.lifecycleState === 'returned' && actor.huntable === false &&
+            (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
+             !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
+             actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS)) ||
+          (['consumed', 'scattered', 'displaced'].includes(actor.lifecycleState) &&
+            actor.recoveryPolicy != null && actor.recoveryPolicy !== 'remain_absent' &&
+            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0));
+      })) throw new TypeError('Invalid predator-prey recovery state');
+      for (const actor of roster) {
+        if (speciesRegistry.get(actor.species_id).ecosystem_role === 'prey') {
+          actor.origin_x ??= actor.x;
+          actor.origin_y ??= actor.y;
+        }
       }
       this.predatorPreyRuntime = {
         speciesRegistry, relationships, roster, bounds: [...predatorPrey.bounds],
@@ -2302,10 +2334,45 @@ export class PuzzleSystem {
     const runtime = this.predatorPreyRuntime;
     if (!runtime || dt <= 0) return;
     const stepTime = Math.min(0.25, dt);
-    const predators = runtime.roster.filter(actor =>
+    const workingRoster = runtime.roster.map(actor => {
+      const role = runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role;
+      if (role === 'predator') {
+        return { ...actor, cooldownRemaining: Math.max(0, (actor.cooldownRemaining ?? 0) - stepTime) };
+      }
+      if (role !== 'prey') return { ...actor };
+      const school = actor.group_id ? this.schools.find(item => item.id === actor.group_id) : null;
+      const schoolHome = school ? (school.recovery ?? { x: school.x, y: school.y }) : null;
+      const authoredHome = Number.isFinite(actor.home_x) && Number.isFinite(actor.home_y)
+        ? { x: actor.home_x, y: actor.home_y } : schoolHome;
+      const home = authoredHome &&
+        authoredHome.x >= runtime.bounds[0] && authoredHome.x <= runtime.bounds[2] &&
+        authoredHome.y >= runtime.bounds[1] && authoredHome.y <= runtime.bounds[3]
+        ? authoredHome : null;
+      return stepPreyRecovery({
+        prey: actor, dt: stepTime,
+        origin: { x: actor.origin_x ?? actor.x, y: actor.origin_y ?? actor.y },
+        home,
+      });
+    });
+    const huntStates = { ...runtime.huntStates };
+    for (const predator of workingRoster.filter(actor =>
+      runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator')) {
+      const current = huntStates[predator.id];
+      if (current?.state === 'cooldown') {
+        const remaining = Math.max(0, current.cooldownRemaining != null ? current.cooldownRemaining - stepTime : (predator.cooldownRemaining ?? 0));
+        if (remaining > 0) huntStates[predator.id] = { state: 'cooldown', cooldownRemaining: remaining };
+        else delete huntStates[predator.id];
+      }
+    }
+    const predators = workingRoster.filter(actor =>
       actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator');
-    if (!predators.length) return;
-    const creatures = runtime.roster.filter(actor =>
+    if (!predators.length) {
+      runtime.roster = workingRoster;
+      runtime.huntStates = huntStates;
+      runtime.tickId += 1;
+      return;
+    }
+    const creatures = workingRoster.filter(actor =>
       runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'prey');
     const activePuzzleTags = runtime.puzzleTags.filter(id => this.states.get(id) === true);
     const occluders = [
@@ -2317,17 +2384,23 @@ export class PuzzleSystem {
     const frame = stepPredatorPreyFrame({
       predators, creatures, speciesRegistry: runtime.speciesRegistry,
       relationships: runtime.relationships, bounds: runtime.bounds, dt: stepTime,
-      existingAssignments: runtime.assignments, huntStates: runtime.huntStates,
+      existingAssignments: runtime.assignments, huntStates,
       occluders, refuges: runtime.refuges, activePuzzleTags
     });
     const committed = commitPredatorPreyFrame({
-      frame, roster: runtime.roster, relationships: runtime.relationships,
-      speciesRegistry: runtime.speciesRegistry, huntStates: runtime.huntStates,
+      frame, roster: workingRoster, relationships: runtime.relationships,
+      speciesRegistry: runtime.speciesRegistry, huntStates,
       processedEventIds: [...this.processedHuntEventIds],
       eventPrefix: runtime.eventPrefix, tickId: runtime.tickId
     });
-    const beforeById = new Map(runtime.roster.map(actor => [actor.id, actor]));
-    const afterById = new Map(committed.roster.map(actor => [actor.id, actor]));
+    const beforeById = new Map(workingRoster.map(actor => [actor.id, actor]));
+    const committedRoster = committed.roster.map(actor => {
+      const outcome = committed.outcomes.find(item => item.preyTransition.id === actor.id);
+      return outcome && outcome.preyTransition.recoveryPolicy !== 'remain_absent'
+        ? { ...actor, recoveryRemaining: PREY_RECOVERY_DELAY_SECONDS }
+        : { ...actor };
+    });
+    const afterById = new Map(committedRoster.map(actor => [actor.id, actor]));
     for (const outcome of committed.outcomes) {
       const preyId = outcome.preyTransition.id;
       const encounter = frame.encounters.find(item => item.ownership.targetId === preyId);
@@ -2343,7 +2416,7 @@ export class PuzzleSystem {
         predatorId: predator?.id, preyId
       });
     }
-    runtime.roster = committed.roster.map(actor => ({ ...actor }));
+    runtime.roster = committedRoster;
     runtime.assignments = committed.assignments.map(item => ({ ...item }));
     runtime.huntStates = { ...committed.huntStates };
     runtime.tickId += 1;
@@ -3472,7 +3545,7 @@ export class PuzzleSystem {
         throw new TypeError('Saved predator-prey runtime does not match the active level');
       }
       const dynamicFields = new Set([
-        'x', 'y', 'active', 'lifecycleState', 'recoveryPolicy',
+        'x', 'y', 'active', 'lifecycleState', 'recoveryPolicy', 'recoveryRemaining', 'huntable',
         'vx', 'vy', 'heading', 'cooldownRemaining', 'huntState',
       ]);
       const savedById = new Map();
@@ -3492,12 +3565,30 @@ export class PuzzleSystem {
               'active', 'fleeing', 'in-refuge', 'consumed', 'scattered',
               'recovering', 'returned', 'displaced'
             ].includes(actor.lifecycleState)) ||
-            ((actor.lifecycleState === 'consumed') !== (actor.active === false)) ||
+            (actor.lifecycleState != null && (actor.lifecycleState === 'consumed') !== (actor.active === false)) ||
             ['vx', 'vy'].some(key => key in actor &&
               (!Number.isFinite(actor[key]) || Math.abs(actor[key]) > 400)) ||
             ('heading' in actor && !Number.isFinite(actor.heading)) ||
             (actor.recoveryPolicy != null && (role !== 'prey' ||
               !['return_to_school', 'respawn_at_origin', 'remain_absent'].includes(actor.recoveryPolicy))) ||
+            (actor.recoveryRemaining != null && (role !== 'prey' ||
+              !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining < 0 ||
+              actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS)) ||
+            ('huntable' in actor && typeof actor.huntable !== 'boolean') ||
+            ('huntable' in original && !('huntable' in actor)) ||
+            (actor.lifecycleState === 'returned' && !('huntable' in actor)) ||
+            ('huntable' in original && !('huntable' in actor)) ||
+            (actor.lifecycleState === 'returned' && !('huntable' in actor)) ||
+            (actor.lifecycleState === 'recovering' &&
+              (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
+               !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
+            (actor.lifecycleState === 'returned' && actor.huntable === false &&
+              (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
+               !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
+               actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS)) ||
+            (['consumed', 'scattered', 'displaced'].includes(actor.lifecycleState) &&
+              actor.recoveryPolicy != null && actor.recoveryPolicy !== 'remain_absent' &&
+              (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
             (actor.cooldownRemaining != null && (role !== 'predator' ||
               !Number.isFinite(actor.cooldownRemaining) || actor.cooldownRemaining < 0 ||
               actor.cooldownRemaining > 60)) ||

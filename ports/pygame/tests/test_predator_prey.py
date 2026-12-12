@@ -6,7 +6,7 @@ import pytest
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
-    step_predator_prey_frame, commit_predator_prey_frame,
+    step_predator_prey_frame, commit_predator_prey_frame, step_prey_recovery,
 )
 
 
@@ -776,3 +776,44 @@ def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
             },
             species_registry=registry, bounds=(0, 0, 500, 300), dt=0.1,
         )
+
+
+def test_prey_recovery_returns_to_origin_or_school_home_then_releases_hunt_immunity():
+    consumed = {
+        "id": "minnow-1", "active": False, "lifecycle_state": "consumed",
+        "recovery_policy": "respawn_at_origin", "recovery_remaining": 0.1,
+        "origin_x": 12, "origin_y": 24,
+    }
+    pending = step_prey_recovery(
+        prey=consumed, dt=0.05, origin={"x": 12, "y": 24},
+    )
+    assert pending["lifecycle_state"] == "recovering"
+    assert pending["active"] is False
+    assert pending["recovery_remaining"] == pytest.approx(0.05)
+
+    returned = step_prey_recovery(
+        prey=pending, dt=0.05, origin={"x": 12, "y": 24},
+    )
+    assert (returned["x"], returned["y"]) == (12, 24)
+    assert returned["active"] is True
+    assert returned["lifecycle_state"] == "returned"
+    assert returned["huntable"] is False
+
+    grace = step_prey_recovery(
+        prey=returned, dt=1.5, origin={"x": 12, "y": 24},
+    )
+    assert grace["huntable"] is True
+    assert grace["recovery_remaining"] == 0
+
+    school_return = step_prey_recovery(
+        prey={**consumed, "recovery_policy": "return_to_school"},
+        dt=0.1, origin={"x": 12, "y": 24}, home={"x": 80, "y": 90},
+    )
+    assert (school_return["x"], school_return["y"]) == (80, 90)
+
+    absent = step_prey_recovery(
+        prey={**consumed, "recovery_policy": "remain_absent"},
+        dt=0.1, origin={"x": 12, "y": 24},
+    )
+    assert absent["active"] is False
+    assert absent["lifecycle_state"] == "consumed"
