@@ -3002,6 +3002,10 @@ test('authored school members scatter through the live runtime and restore their
   assert.equal(restored.scatterSchool('school', { x: 410, y: 410 }), true);
   assert.equal(resumedSchool.scatterRemaining, 1.5,
     'a renewed threat interrupts recovery and restarts the scatter hold');
+  for (let frame = 0; frame < 20; frame += 1) restored.update(0.1, []);
+  assert.equal(resumedSchool.scatterState, 'schooling');
+  assert.ok(restored.events?.length === undefined ||
+    restored.events.some(event => event.name === 'puzzle.schoolReformed'));
 });
 
 test('school member scatter configuration and saved roster reject invalid identities and positions', () => {
