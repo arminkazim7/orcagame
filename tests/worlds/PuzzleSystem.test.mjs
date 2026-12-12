@@ -53,6 +53,35 @@ test('Level 2 authors a solid baffle between the flee-light lamp and school rout
   );
 });
 
+test('ecosystem fields steer explicitly tagged movable puzzle objects with bounded collision-safe motion', () => {
+  const config = {
+    id: 'movable-ecosystem-field',
+    devices: [
+      { id: 'field-switch', type: 'toggle', x: 100, y: 100 },
+      { id: 'field-shell', type: 'activate', x: 260, y: 100, pushable: true,
+        w: 30, h: 24, bounds: { minX: 40, maxX: 300, minY: 70, maxY: 130 },
+        fieldResponseTags: ['attractible'] }
+    ],
+    ecosystemFields: [{
+      id: 'shell-attractor', type: 'attract', shape: 'circle', center: [100, 100],
+      radius: 220, strength: 180, falloff: 'linear', targets: ['attractible'],
+      source_id: 'field-switch', max_acceleration: 180
+    }]
+  };
+  const make = () => { const puzzles = new PuzzleSystem(); puzzles.start(config); return puzzles; };
+  const inactive = make(), active = make();
+  inactive.update(0.05, []);
+  active.states.set('field-switch', true);
+  active.update(0.05, []);
+  assert.equal(inactive.objectPositions.get('field-shell').x, 260,
+    'a source-gated field is inert while its switch is off');
+  assert.ok(active.objectPositions.get('field-shell').x < 260,
+    'the tagged movable object is attracted when its source is active');
+  assert.ok(active.objectPositions.get('field-shell').x >= 40,
+    'field movement remains inside the authored object bounds');
+  assert.equal(active.isComplete(), false, 'field influence does not complete puzzle objectives');
+});
+
 test('Level 2 flee-light changes school steering and solid geometry casts a true shadow', () => {
   const step = (lampOn, collisionRects = [], schoolY = 420) => {
     const puzzles = new PuzzleSystem();

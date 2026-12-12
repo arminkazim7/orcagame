@@ -228,3 +228,27 @@ def test_level_two_authors_solid_flee_light_occluder_in_world_geometry():
     )
     assert (baffle.x, baffle.y, baffle.width, baffle.height) == (3350, 330, 20, 26)
     assert baffle.one_way is False
+
+
+
+def test_generic_movable_objects_receive_source_gated_ecosystem_field_acceleration():
+    from orca_game.ecosystem_fields import FieldSpec
+    from orca_game.movable_objects import MovableObjectSet, ObjectSpec
+
+    shell = ObjectSpec(
+        "field-shell", 30, 24, (40, 300, 70, 130), ((260, 100),),
+        field_response_tags=frozenset({"attractible"}),
+    )
+    field = FieldSpec.from_mapping({
+        "id": "shell-attractor", "type": "attract", "center": (100, 100),
+        "radius": 220, "strength": 180, "falloff": "linear",
+        "targets": ("attractible",), "source_id": "field-switch",
+        "max_acceleration": 180,
+    })
+    inactive = MovableObjectSet((shell,))
+    active = MovableObjectSet((shell,))
+    inactive.step(0.05, (), {}, ecosystem_fields=(field,), source_states={"field-switch": False})
+    active.step(0.05, (), {}, ecosystem_fields=(field,), source_states={"field-switch": True})
+    assert inactive.x("field-shell") == 260
+    assert active.x("field-shell") < 260
+    assert active.x("field-shell") >= 40
