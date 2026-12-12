@@ -612,3 +612,41 @@ def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, mon
 
     assert editor.recover_selected() is True
     assert editor.doc["name"] == "Second recovery"
+
+
+
+def test_editor_draw_order_moves_single_and_multi_selection_as_a_block() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["platforms"] = [
+        {"id": f"platform-{index}", "x": index * 100, "y": 400, "w": 80, "h": 20,
+         "one_way": False, "angle": 0.0}
+        for index in range(4)
+    ]
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {("platforms", 0), ("platforms", 2)}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    assert editor.reorder_selection("forward") is True
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-1", "platform-0", "platform-3", "platform-2"
+    ]
+    assert editor.selected_items == {("platforms", 1), ("platforms", 3)}
+
+    editor.reorder_selection("backward")
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-0", "platform-1", "platform-2", "platform-3"
+    ]
+    editor.reorder_selection("front")
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-1", "platform-3", "platform-0", "platform-2"
+    ]
+    editor.reorder_selection("back")
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "platform-0", "platform-2", "platform-1", "platform-3"
+    ]
