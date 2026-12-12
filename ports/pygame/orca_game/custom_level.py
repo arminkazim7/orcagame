@@ -202,6 +202,58 @@ def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssu
         issues.append(ValidationIssue("error", str(exc), "campaign_mechanics"))
     return issues
 
+def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate editable, data-only puzzle devices and their state dependencies."""
+    raw_devices = data.get("puzzle_devices")
+    if raw_devices is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        devices = _sequence(raw_devices, "puzzle_devices")
+        if len(devices) > 256:
+            issues.append(ValidationIssue("error", "puzzle_devices supports at most 256 devices"))
+        ids: set[str] = set()
+        normalized: list[tuple[str, Any, list[Any]]] = []
+        for index, raw in enumerate(devices):
+            device = _mapping(raw, f"puzzle_devices[{index}]")
+            device_id = _required_text(device, "id", f"puzzle_devices[{index}].id")
+            if device_id in ids:
+                issues.append(ValidationIssue("error", f"duplicate puzzle device id {device_id!r}", device_id))
+            ids.add(device_id)
+            _required_text(device, "label", f"{device_id}.label")
+            _number(device.get("x"), f"{device_id}.x")
+            _number(device.get("y"), f"{device_id}.y")
+            radius = _number(device.get("interaction_radius", 112), f"{device_id}.interaction_radius", minimum=1)
+            state = device.get("initial_state", False)
+            if type(state) not in (bool, int):
+                issues.append(ValidationIssue("error", f"{device_id}.initial_state must be a boolean or integer", device_id))
+            required = device.get("required", True)
+            if type(required) is not bool:
+                issues.append(ValidationIssue("error", f"{device_id}.required must be a boolean", device_id))
+            dependencies = _sequence(device.get("requires", []), f"{device_id}.requires")
+            if len(dependencies) > 32:
+                issues.append(ValidationIssue("error", f"{device_id} has more than 32 dependencies", device_id))
+            normalized.append((device_id, state, dependencies))
+        for device_id, _, dependencies in normalized:
+            seen_dependencies: set[str] = set()
+            for index, raw_dependency in enumerate(dependencies):
+                dependency = _mapping(raw_dependency, f"{device_id}.requires[{index}]")
+                dependency_id = _required_text(dependency, "id", f"{device_id}.requires[{index}].id")
+                expected = dependency.get("state", True)
+                if type(expected) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{device_id} dependency state must be a boolean or integer", device_id))
+                if dependency_id == device_id:
+                    issues.append(ValidationIssue("error", f"{device_id} cannot depend on itself", device_id))
+                if dependency_id in seen_dependencies:
+                    issues.append(ValidationIssue("error", f"{device_id} repeats dependency {dependency_id!r}", device_id))
+                seen_dependencies.add(dependency_id)
+                if dependency_id not in ids:
+                    issues.append(ValidationIssue("error", f"{device_id} references missing puzzle device {dependency_id!r}", device_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "puzzle_devices"))
+    return issues
+
+
 def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Return structural errors and gameplay warnings without raising."""
     issues: list[ValidationIssue] = []
@@ -403,6 +455,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                         "surface_profile",
                     ))
         issues.extend(_validate_campaign_mechanics(data))
+        issues.extend(_validate_puzzle_devices(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
