@@ -3,10 +3,46 @@ from __future__ import annotations
 
 import pygame
 
+_enemy_sheets = None
+_boss_sheets = None
+
+
+def _sprite_icon(tool: str, size: int) -> pygame.Surface | None:
+    global _enemy_sheets, _boss_sheets
+    try:
+        if tool.startswith("boss:"):
+            from ..boss_sprites import BossSpriteSheets
+            if _boss_sheets is None:
+                _boss_sheets = BossSpriteSheets()
+            boss_id = tool.split(":", 1)[1]
+            if _boss_sheets.ready(boss_id):
+                frame = _boss_sheets._frames[boss_id][0][0]
+                result = pygame.Surface((size, size), pygame.SRCALPHA)
+                sprite = pygame.transform.smoothscale(frame, (size-4, size-4))
+                result.blit(sprite, sprite.get_rect(center=(size//2, size//2)))
+                return result
+        else:
+            from ..enemy_sprites import ENEMY_TYPES, EnemySpriteSheets
+            if tool in ENEMY_TYPES:
+                if _enemy_sheets is None:
+                    _enemy_sheets = EnemySpriteSheets()
+                if _enemy_sheets.ready(tool):
+                    frame = _enemy_sheets._frames[tool][0][0]
+                    result = pygame.Surface((size, size), pygame.SRCALPHA)
+                    sprite = pygame.transform.smoothscale(frame, (size-4, size-4))
+                    result.blit(sprite, sprite.get_rect(center=(size//2, size//2)))
+                    return result
+    except (OSError, pygame.error, ValueError, KeyError):
+        return None
+    return None
+
 
 def make_icon(tool: str, size: int = 40) -> pygame.Surface:
     if not pygame.font.get_init():
         pygame.font.init()
+    sprite = _sprite_icon(tool, size)
+    if sprite is not None:
+        return sprite
     surface = pygame.Surface((size, size), pygame.SRCALPHA)
     if tool in {"platform", "one_way", "slope"}:
         colour = (192, 112, 91) if tool == "platform" else (242, 184, 112)
