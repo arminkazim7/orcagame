@@ -176,5 +176,6 @@ def test_custom_completion_does_not_mutate_campaign_save_defaults() -> None:
 def test_boss_arena_validation_uses_selected_boss_width() -> None:
     data = sample_level()
     data["boss"] = {"id": "hadal-sovereign"}
+    data["platforms"][-1]["w"] = 100
     issues = validate_level(data)
     assert any("Hadal Sovereign" in issue.message and issue.severity == "error" for issue in issues)
