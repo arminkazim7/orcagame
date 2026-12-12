@@ -1658,7 +1658,7 @@ class Editor:
             "Ctrl+A Select all   Delete Remove   Arrows Nudge · Shift=10× · Alt=1px",
             "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom   Wheel zooms to cursor",
             "Home Start   End Exit   Enter Place   Tab/Shift+Tab Cycle objects",
-            "1–8 Palette groups   [ ] Cycle groups   Search box filters palette",
+            "1–8 Palette groups   [ ] Cycle items in group   Search box filters palette",
             "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
             "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order",
