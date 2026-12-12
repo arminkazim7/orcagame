@@ -161,3 +161,27 @@ def test_perception_boundary_puzzle_tags_and_relationship_hunt_caps_fail_closed(
         *args, active_puzzle_tags=("nursery-open",),
         active_hunts_by_relationship={"gated-hunt": 1},
     ) is None
+
+
+
+def test_role_labels_alone_do_not_authorize_a_hunt():
+    registry = create_species_registry((
+        {
+            "species_id": "role-only-hunter", "ecosystem_role": "predator",
+            "behavior_tags": (), "perception_radius": 100, "cruise_speed": 50,
+            "pursuit_speed": 80, "escape_speed": 0, "turn_rate": 2,
+            "capture_radius": 12, "cooldown_seconds": 1,
+        },
+        {
+            "species_id": "role-only-prey", "ecosystem_role": "prey",
+            "behavior_tags": (), "perception_radius": 100, "cruise_speed": 50,
+            "pursuit_speed": 0, "escape_speed": 80, "turn_rate": 2,
+            "capture_radius": 8, "cooldown_seconds": 1,
+        },
+    ))
+    with pytest.raises(ValueError, match="hunts capability"):
+        create_hunt_relationships(({
+            "id": "implicit", "predator_species": "role-only-hunter",
+            "prey_species": "role-only-prey", "outcome": "scatter",
+            "prey_recovery": "return_to_school",
+        },), registry)
