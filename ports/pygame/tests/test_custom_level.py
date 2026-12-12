@@ -964,3 +964,35 @@ def test_editor_draw_order_panel_keyboard_focus_handles_empty_layers() -> None:
     assert editor.layer_focus_index is None
     assert editor.layer_scroll == 0
     assert editor._activate_layer_focus() is False
+
+
+
+def test_typed_puzzle_device_graph_validates_and_round_trips() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "reef-bud", "label": "Wake reef bud", "x": 620, "y": 385,
+         "initial_state": False, "required": True, "interaction_radius": 112},
+        {"id": "bubble-gate", "label": "Open bubble gate", "x": 850, "y": 430,
+         "initial_state": False, "required": True,
+         "requires": [{"id": "reef-bud", "state": True}]},
+    ]
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    assert loads_level(dumps_level(document))["puzzle_devices"] == document["puzzle_devices"]
+
+
+@pytest.mark.parametrize("mutate, message", [
+    (lambda devices: devices.append(dict(devices[0])), "duplicate puzzle device id"),
+    (lambda devices: devices[1].update(requires=[{"id": "missing"}]), "references missing puzzle device"),
+    (lambda devices: devices[0].update(requires=[{"id": "reef-bud"}]), "cannot depend on itself"),
+    (lambda devices: devices[1].update(requires=[{"id": "reef-bud"}, {"id": "reef-bud"}]), "repeats dependency"),
+    (lambda devices: devices[0].update(initial_state="awake"), "initial_state must be"),
+])
+def test_typed_puzzle_device_graph_rejects_invalid_records(mutate, message: str) -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "reef-bud", "label": "Wake reef bud", "x": 620, "y": 385},
+        {"id": "bubble-gate", "label": "Open bubble gate", "x": 850, "y": 430},
+    ]
+    mutate(document["puzzle_devices"])
+    assert any(issue.severity == "error" and message in issue.message
+               for issue in validate_level(document))
