@@ -925,7 +925,7 @@ def test_level_two_predator_prey_runtime_receives_authored_ecosystem_fields():
                 "behavior_tags": ("evades",), "perception_radius": 100,
                 "cruise_speed": 55, "pursuit_speed": 0, "escape_speed": 105,
                 "turn_rate": 2.8, "capture_radius": 8, "cooldown_seconds": 1,
-                "field_response_tags": ("attractible",),
+                "field_response_tags": ("flee_light",),
             },
         ),
         "relationships": ({
@@ -940,14 +940,19 @@ def test_level_two_predator_prey_runtime_receives_authored_ecosystem_fields():
         "bounds": (0, 0, 4500, 720),
     }
     field = {
-        "id": "reef-lure", "type": "attract", "center": [160, 0],
+        "id": "reef-flee-lamp", "type": "flee_light", "center": [160, 0],
         "radius": 220, "strength": 180, "falloff": "linear",
-        "targets": ["attractible"],
+        "targets": ["flee_light"], "source_id": "garden-flee-lamp",
     }
     puzzle = LevelTwoPuzzle(ecosystem_fields=(field,), predator_prey=definition)
 
     puzzle._step_predator_prey(0.1)
-
     prey = next(actor for actor in puzzle.predator_prey_runtime["roster"]
                 if actor["id"] == "minnow-1")
-    assert prey["y"] < 100
+    assert prey["y"] == pytest.approx(100)
+
+    puzzle.states["garden-flee-lamp"] = True
+    puzzle._step_predator_prey(0.1)
+    prey = next(actor for actor in puzzle.predator_prey_runtime["roster"]
+                if actor["id"] == "minnow-1")
+    assert prey["y"] > 100
