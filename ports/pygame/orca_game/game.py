@@ -617,6 +617,8 @@ class Game:
         if self.partner is not None:
             self._check_void_fall(self.partner)
         self._collect_items()
+        if self.is_custom:
+            self.puzzle.set_enemies_remaining(len(self.walkers.enemies))
         self._check_exit()
 
     def _emit_audio_event(self, name: str, **details: object) -> None:
