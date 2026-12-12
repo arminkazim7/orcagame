@@ -137,6 +137,7 @@ class Editor:
         self.context_pos = (0, 0)
         self.context_index = 0
         self.layer_panel_open = False
+        self.layer_focus_index: int | None = None
         self.layer_rows: list[tuple[pygame.Rect, str, int]] = []
         self.layer_drag: tuple[str, int] | None = None
         self.layer_drop_index: int | None = None
@@ -1393,6 +1394,35 @@ class Editor:
         self.selected_items = {self.selected}
         self.message = f"Reordered {key[:-1]} draw order"
 
+    def _layer_items(self) -> list[tuple[str, int, dict]]:
+        return [(key, index, obj) for key in ("platforms", "hazards", "decorations", "enemies", "collectibles")
+                for index, obj in enumerate(self.doc.get(key, []))]
+
+    def _move_layer_focus(self, delta: int) -> bool:
+        items = self._layer_items()
+        if not items:
+            self.layer_focus_index = None
+            self.layer_scroll = 0
+            return False
+        current = self.layer_focus_index
+        self.layer_focus_index = 0 if current is None else (current + delta) % len(items)
+        visible = max(1, (min(300, self.screen.get_height()-STATUS-120)-40)//24)
+        if self.layer_focus_index < self.layer_scroll:
+            self.layer_scroll = self.layer_focus_index
+        elif self.layer_focus_index >= self.layer_scroll + visible:
+            self.layer_scroll = self.layer_focus_index - visible + 1
+        return True
+
+    def _activate_layer_focus(self) -> bool:
+        items = self._layer_items()
+        if self.layer_focus_index is None or not 0 <= self.layer_focus_index < len(items):
+            return False
+        key, index, _ = items[self.layer_focus_index]
+        self.selected = (key, index)
+        self.selected_items = {self.selected}
+        self.message = f"Selected {key[:-1]} from draw order"
+        return True
+
     def _draw_layer_panel(self, sw: int, sh: int) -> None:
         self.layer_rows = []
         if not self.layer_panel_open: return
@@ -1400,15 +1430,17 @@ class Editor:
         pygame.draw.rect(self.screen, (18,30,47), rect, border_radius=6)
         pygame.draw.rect(self.screen, (128,191,205), rect, 1, border_radius=6)
         self.screen.blit(self.small.render("Draw order · drag rows",True,(245,248,250)),(rect.x+8,rect.y+8))
-        items = [(key,index,obj) for key in ("platforms","hazards","decorations","enemies","collectibles")
-                 for index,obj in enumerate(self.doc.get(key,[]))]
+        items = self._layer_items()
         visible = max(1,(rect.height-40)//24)
         self.layer_scroll = max(0,min(self.layer_scroll,max(0,len(items)-visible)))
         for row_index,(key,index,obj) in enumerate(items[self.layer_scroll:self.layer_scroll+visible]):
             y = rect.y+32+row_index*24
             row = pygame.Rect(rect.x+6,y,rect.width-12,22)
+            absolute_index = self.layer_scroll + row_index
             if self.selected == (key,index): pygame.draw.rect(self.screen,(54,105,130),row,border_radius=3)
             elif self.layer_drag == (key,index): pygame.draw.rect(self.screen,(79,115,93),row,border_radius=3)
+            if self.layer_focus_index == absolute_index:
+                pygame.draw.rect(self.screen,(255,220,135),row,2,border_radius=3)
             label = str(obj.get("id",obj.get("kind",obj.get("type",key[:-1]))))
             self.screen.blit(self.small.render(f"{key[:-1]} · {label}"[:25],True,(225,233,238)),(row.x+5,row.y+4))
             self.layer_rows.append((row,key,index))
@@ -1860,6 +1892,17 @@ class Editor:
                 elif event.key in (pygame.K_UP, pygame.K_DOWN): self.menu_index = (self.menu_index + (-1 if event.key == pygame.K_UP else 1)) % len(items)
                 elif event.key == pygame.K_RETURN: self._activate_menu_item(items[self.menu_index][1])
                 return
+            if self.layer_panel_open and self.layer_focus_index is not None:
+                if event.key == pygame.K_ESCAPE:
+                    self.layer_panel_open = False
+                    self.layer_focus_index = None
+                    return
+                if event.key in (pygame.K_UP, pygame.K_DOWN):
+                    self._move_layer_focus(-1 if event.key == pygame.K_UP else 1)
+                    return
+                if event.key == pygame.K_RETURN:
+                    self._activate_layer_focus()
+                    return
             if event.key == pygame.K_F10:
                 self.menu_open = "File" if self.menu_open is None else None
                 self.menu_index = 0
@@ -1953,7 +1996,14 @@ class Editor:
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
             elif event.key == pygame.K_F7: self.show_overlays = not self.show_overlays
             elif event.key == pygame.K_F8: self.show_minimap = not self.show_minimap
-            elif event.key == pygame.K_F9: self.layer_panel_open = not self.layer_panel_open
+            elif event.key == pygame.K_F9:
+                self.layer_panel_open = not self.layer_panel_open
+                if self.layer_panel_open:
+                    self.palette_search_focus = False
+                    self.inspector_focus_index = None
+                    self.layer_focus_index = 0 if self._layer_items() else None
+                else:
+                    self.layer_focus_index = None
             elif pygame.K_1 <= event.key <= pygame.K_8:
                 self.palette_group = event.key - pygame.K_1
                 self.palette_scroll = 0
@@ -2001,6 +2051,7 @@ class Editor:
             if event.button == 1 and self.layer_panel_open:
                 for row_index, (row_rect,key,index) in enumerate(self.layer_rows):
                     if row_rect.collidepoint(event.pos):
+                        self.layer_focus_index = self.layer_scroll + row_index
                         self.layer_drag = (key,index)
                         self.layer_drop_index = row_index
                         self.layer_drop_target = (key,index)
