@@ -253,6 +253,12 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     editor.select_all()
     assert len(editor.selected_items) == 6
 
+    old_width = editor.doc["platforms"][0]["w"]
+    editor.resize_selection(20, 0)
+    assert editor.doc["platforms"][0]["w"] == old_width + 20
+    editor.rotate_selection(15)
+    assert editor.doc["platforms"][0]["angle"] > 0
+
     old_platform_x = editor.doc["platforms"][0]["x"]
     editor.nudge_selection(10, 0)
     assert editor.doc["platforms"][0]["x"] == old_platform_x + 10
