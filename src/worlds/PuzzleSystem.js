@@ -2370,12 +2370,6 @@ export class PuzzleSystem {
     }
     const predators = workingRoster.filter(actor =>
       actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator');
-    if (!predators.length) {
-      runtime.roster = workingRoster;
-      runtime.huntStates = huntStates;
-      runtime.tickId += 1;
-      return;
-    }
     const creatures = workingRoster.filter(actor =>
       runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'prey');
     const activePuzzleTags = runtime.puzzleTags.filter(id => this.states.get(id) === true);
