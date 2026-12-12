@@ -2321,7 +2321,11 @@ export class PuzzleSystem {
     if (!runtime || dt <= 0) return;
     const stepTime = Math.min(0.25, dt);
     const workingRoster = runtime.roster.map(actor => {
-      if (runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role !== 'prey') return { ...actor };
+      const role = runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role;
+      if (role === 'predator') {
+        return { ...actor, cooldownRemaining: Math.max(0, (actor.cooldownRemaining ?? 0) - stepTime) };
+      }
+      if (role !== 'prey') return { ...actor };
       const school = actor.group_id ? this.schools.find(item => item.id === actor.group_id) : null;
       const home = Number.isFinite(actor.home_x) && Number.isFinite(actor.home_y)
         ? { x: actor.home_x, y: actor.home_y }
@@ -2332,6 +2336,16 @@ export class PuzzleSystem {
         home,
       });
     });
+    const huntStates = { ...runtime.huntStates };
+    for (const predator of workingRoster.filter(actor =>
+      runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator')) {
+      const current = huntStates[predator.id];
+      if (current?.state === 'cooldown') {
+        const remaining = Math.max(0, (current.cooldownRemaining ?? predator.cooldownRemaining ?? 0));
+        if (remaining > 0) huntStates[predator.id] = { state: 'cooldown', cooldownRemaining: remaining };
+        else delete huntStates[predator.id];
+      }
+    }
     const predators = workingRoster.filter(actor =>
       actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator');
     if (!predators.length) {
@@ -2351,12 +2365,12 @@ export class PuzzleSystem {
     const frame = stepPredatorPreyFrame({
       predators, creatures, speciesRegistry: runtime.speciesRegistry,
       relationships: runtime.relationships, bounds: runtime.bounds, dt: stepTime,
-      existingAssignments: runtime.assignments, huntStates: runtime.huntStates,
+      existingAssignments: runtime.assignments, huntStates,
       occluders, refuges: runtime.refuges, activePuzzleTags
     });
     const committed = commitPredatorPreyFrame({
       frame, roster: workingRoster, relationships: runtime.relationships,
-      speciesRegistry: runtime.speciesRegistry, huntStates: runtime.huntStates,
+      speciesRegistry: runtime.speciesRegistry, huntStates,
       processedEventIds: [...this.processedHuntEventIds],
       eventPrefix: runtime.eventPrefix, tickId: runtime.tickId
     });
