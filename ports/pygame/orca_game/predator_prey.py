@@ -1067,6 +1067,8 @@ def step_prey_recovery(*, prey, dt, origin, home=None):
                 not 0 <= remaining <= PREY_RECOVERY_GRACE_SECONDS):
             raise ValueError("invalid returned prey grace timer")
         remaining = max(0.0, remaining - dt)
+        if remaining <= 1e-9:
+            remaining = 0.0
         result = {**prey, "recovery_remaining": remaining}
         if remaining == 0:
             result["huntable"] = True
@@ -1079,6 +1081,8 @@ def step_prey_recovery(*, prey, dt, origin, home=None):
             not 0 < remaining <= PREY_RECOVERY_DELAY_SECONDS):
         raise ValueError("invalid pending prey recovery state")
     remaining = max(0.0, remaining - dt)
+    if remaining <= 1e-9:
+        remaining = 0.0
     if remaining > 0:
         return {**prey, "lifecycle_state": "recovering", "recovery_remaining": remaining}
     destination = home if policy == "return_to_school" and home is not None else origin
