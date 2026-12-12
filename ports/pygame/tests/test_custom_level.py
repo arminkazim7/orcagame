@@ -356,3 +356,41 @@ def test_palette_sprite_failures_fall_back_to_procedural_icons(monkeypatch) -> N
         icon = icons.make_icon(tool, 24)
         assert icon.get_size() == (24, 24)
         assert icon.get_bounding_rect().width > 0
+
+
+
+def test_editor_marquee_selects_all_intersecting_placeables() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+    editor.select_in_world_rect((0, 0), (600, 500))
+    assert ("platforms", 0) in editor.selected_items
+    assert ("enemies", 0) in editor.selected_items
+    assert ("collectibles", 0) in editor.selected_items
+    assert ("platforms", 1) not in editor.selected_items
+    assert editor.selected in editor.selected_items
+
+
+def test_editor_platform_rotation_is_finite_and_undoable() -> None:
+    import math
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {editor.selected}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    platform = editor.doc["platforms"][0]
+    center = (platform["x"] + platform["w"] / 2, platform["y"] + platform["h"] / 2)
+    editor.rotate_selection_to((center[0] + 100, center[1]))
+    angle = editor.doc["platforms"][0]["angle"]
+    assert math.isfinite(angle)
+    assert angle == pytest.approx(math.pi / 2)
+    assert len(editor.undo) == 1
