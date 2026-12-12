@@ -876,3 +876,47 @@ def test_editor_keyboard_palette_navigation_handles_empty_filter() -> None:
     assert editor._cycle_palette_tool(1) is False
     assert editor.palette_focus_tool is None
     assert editor.tool == "platform"
+
+
+
+def test_editor_draw_order_panel_keyboard_focus_wraps_and_activates() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["platforms"] = [
+        {"id": "p0", "x": 0, "y": 400, "w": 80, "h": 20},
+        {"id": "p1", "x": 100, "y": 400, "w": 80, "h": 20},
+    ]
+    editor.doc["hazards"] = [{"id": "h0", "kind": "spikes", "x": 200, "y": 400, "w": 20, "h": 20}]
+    editor.screen = pygame.Surface((1280, 720))
+    editor.layer_focus_index = None
+    editor.layer_scroll = 0
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+
+    assert editor._move_layer_focus(1) is True
+    assert editor.layer_focus_index == 0
+    assert editor._move_layer_focus(-1) is True
+    assert editor.layer_focus_index == 2
+    assert editor._move_layer_focus(1) is True
+    assert editor.layer_focus_index == 0
+    assert editor._activate_layer_focus() is True
+    assert editor.selected == ("platforms", 0)
+    assert editor.selected_items == {("platforms", 0)}
+
+
+def test_editor_draw_order_panel_keyboard_focus_handles_empty_layers() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = {key: [] for key in ("platforms", "hazards", "decorations", "enemies", "collectibles")}
+    editor.layer_focus_index = 0
+    editor.layer_scroll = 4
+
+    assert editor._move_layer_focus(1) is False
+    assert editor.layer_focus_index is None
+    assert editor.layer_scroll == 0
+    assert editor._activate_layer_focus() is False
