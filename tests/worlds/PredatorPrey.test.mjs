@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
+  assignHuntOwnership,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -28,6 +29,29 @@ const relationships = registry => createHuntRelationships([{
 }], registry);
 const actor = (id, species_id, x, y, extra = {}) => ({
   id, species_id, x, y, active: true, protected: false, ...extra,
+});
+
+test('hunt ownership is exclusive, deterministic and preserves valid existing assignments', () => {
+  const candidates = [
+    { predatorId: 'p1', relationshipId: 'r', targetId: 'a', distanceSquared: 25 },
+    { predatorId: 'p1', relationshipId: 'r', targetId: 'b', distanceSquared: 100 },
+    { predatorId: 'p2', relationshipId: 'r', targetId: 'a', distanceSquared: 1 },
+    { predatorId: 'p2', relationshipId: 'r', targetId: 'b', distanceSquared: 36 },
+  ];
+  assert.deepEqual(assignHuntOwnership({ candidates }), [
+    { predatorId: 'p1', relationshipId: 'r', targetId: 'b' },
+    { predatorId: 'p2', relationshipId: 'r', targetId: 'a' },
+  ]);
+  assert.deepEqual(assignHuntOwnership({
+    candidates,
+    existingAssignments: [{ predatorId: 'p1', relationshipId: 'r', targetId: 'a' }],
+  }), [
+    { predatorId: 'p1', relationshipId: 'r', targetId: 'a' },
+    { predatorId: 'p2', relationshipId: 'r', targetId: 'b' },
+  ]);
+  assert.throws(() => assignHuntOwnership({
+    candidates: [{ predatorId: 'p', relationshipId: 'r', targetId: 'a', distanceSquared: -1 }],
+  }), /finite non-negative distanceSquared/);
 });
 
 test('species records reject duplicate IDs, unknown tags and unbounded capture radii', () => {

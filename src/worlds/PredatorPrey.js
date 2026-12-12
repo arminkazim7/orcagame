@@ -214,6 +214,47 @@ export function selectPreyTarget({
 }
 
 
+
+/**
+ * Resolve candidate hunts into exclusive, deterministic predator/prey ownership.
+ * Existing assignments are retained only while the same candidate remains valid.
+ */
+export function assignHuntOwnership({ candidates, existingAssignments = [] }) {
+  if (!Array.isArray(candidates) || !Array.isArray(existingAssignments)) {
+    throw new TypeError('candidates and existingAssignments must be arrays');
+  }
+  const validate = (item, label, withDistance) => {
+    if (!item || !nonEmpty(item.predatorId) || !nonEmpty(item.relationshipId) ||
+        !nonEmpty(item.targetId) ||
+        (withDistance && (!finite(item.distanceSquared) || item.distanceSquared < 0))) {
+      throw new TypeError(`${label} require non-empty predator, relationship and target IDs${withDistance ? ' and finite non-negative distanceSquared' : ''}`);
+    }
+  };
+  candidates.forEach(item => validate(item, 'hunt candidates', true));
+  existingAssignments.forEach(item => validate(item, 'existing assignments', false));
+  const assignmentKey = item => JSON.stringify([item.predatorId, item.relationshipId, item.targetId]);
+  const retained = new Set(existingAssignments.map(assignmentKey));
+  const ordered = [...candidates].sort((a, b) =>
+    Number(retained.has(assignmentKey(b))) - Number(retained.has(assignmentKey(a))) ||
+    a.distanceSquared - b.distanceSquared ||
+    compareIds(a.predatorId, b.predatorId) ||
+    compareIds(a.targetId, b.targetId) ||
+    compareIds(a.relationshipId, b.relationshipId));
+  const assignedPredators = new Set(), assignedPrey = new Set(), result = [];
+  for (const candidate of ordered) {
+    if (assignedPredators.has(candidate.predatorId) || assignedPrey.has(candidate.targetId)) continue;
+    assignedPredators.add(candidate.predatorId);
+    assignedPrey.add(candidate.targetId);
+    result.push(Object.freeze({
+      predatorId: candidate.predatorId,
+      relationshipId: candidate.relationshipId,
+      targetId: candidate.targetId,
+    }));
+  }
+  return Object.freeze(result.sort((a, b) =>
+    compareIds(a.predatorId, b.predatorId) || compareIds(a.targetId, b.targetId)));
+}
+
 function pointInRect(point, rect) {
   return point.x >= rect[0] && point.x <= rect[0] + rect[2] &&
     point.y >= rect[1] && point.y <= rect[1] + rect[3];

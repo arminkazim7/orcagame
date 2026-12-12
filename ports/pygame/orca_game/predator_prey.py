@@ -292,6 +292,59 @@ def select_prey_target(
     ))
 
 
+
+@dataclass(frozen=True, slots=True)
+class HuntOwnership:
+    predator_id: str
+    relationship_id: str
+    target_id: str
+
+
+def assign_hunt_ownership(
+    candidates: Iterable[Mapping],
+    existing_assignments: Iterable[Mapping] = (),
+) -> tuple[HuntOwnership, ...]:
+    """Resolve eligible candidates into stable, exclusive predator/prey ownership."""
+    def validate(item: Mapping, label: str, with_distance: bool) -> None:
+        if (not isinstance(item, Mapping) or
+                not all(_non_empty(item.get(key)) for key in ("predator_id", "relationship_id", "target_id")) or
+                (with_distance and (
+                    type(item.get("distance_squared")) not in (int, float) or
+                    not math.isfinite(item["distance_squared"]) or item["distance_squared"] < 0
+                ))):
+            suffix = " and finite non-negative distance_squared" if with_distance else ""
+            raise ValueError(f"{label} require non-empty predator, relationship and target IDs{suffix}")
+
+    candidate_list = tuple(candidates)
+    existing_list = tuple(existing_assignments)
+    for candidate in candidate_list:
+        validate(candidate, "hunt candidates", True)
+    for assignment in existing_list:
+        validate(assignment, "existing assignments", False)
+    retained = {
+        (item["predator_id"], item["relationship_id"], item["target_id"])
+        for item in existing_list
+    }
+    ordered = sorted(candidate_list, key=lambda item: (
+        (item["predator_id"], item["relationship_id"], item["target_id"]) not in retained,
+        item["distance_squared"], item["predator_id"], item["target_id"], item["relationship_id"],
+    ))
+    assigned_predators: set[str] = set()
+    assigned_prey: set[str] = set()
+    result: list[HuntOwnership] = []
+    for candidate in ordered:
+        predator_id, target_id = candidate["predator_id"], candidate["target_id"]
+        if predator_id in assigned_predators or target_id in assigned_prey:
+            continue
+        assigned_predators.add(predator_id)
+        assigned_prey.add(target_id)
+        result.append(HuntOwnership(
+            predator_id, candidate["relationship_id"], target_id,
+        ))
+    return tuple(sorted(result, key=lambda item: (item.predator_id, item.target_id)))
+
+
+
 def _point_in_rect(point: Mapping, rect: tuple[float, float, float, float]) -> bool:
     return rect[0] <= point["x"] <= rect[0] + rect[2] and rect[1] <= point["y"] <= rect[1] + rect[3]
 

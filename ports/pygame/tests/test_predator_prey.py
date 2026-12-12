@@ -4,7 +4,7 @@ import pytest
 
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
-    step_predator_prey_steering,
+    step_predator_prey_steering, assign_hunt_ownership,
 )
 
 
@@ -44,6 +44,30 @@ def actor(actor_id, species_id, x, y, **extra):
         "id": actor_id, "species_id": species_id, "x": x, "y": y,
         "active": True, "protected": False, **extra,
     }
+
+
+def test_hunt_ownership_is_exclusive_deterministic_and_preserves_valid_assignments():
+    candidates = (
+        {"predator_id": "p1", "relationship_id": "r", "target_id": "a", "distance_squared": 25},
+        {"predator_id": "p1", "relationship_id": "r", "target_id": "b", "distance_squared": 100},
+        {"predator_id": "p2", "relationship_id": "r", "target_id": "a", "distance_squared": 1},
+        {"predator_id": "p2", "relationship_id": "r", "target_id": "b", "distance_squared": 36},
+    )
+    fresh = assign_hunt_ownership(candidates)
+    assert [(item.predator_id, item.relationship_id, item.target_id) for item in fresh] == [
+        ("p1", "r", "b"), ("p2", "r", "a"),
+    ]
+    retained = assign_hunt_ownership(
+        candidates, ({"predator_id": "p1", "relationship_id": "r", "target_id": "a"},),
+    )
+    assert [(item.predator_id, item.target_id) for item in retained] == [
+        ("p1", "a"), ("p2", "b"),
+    ]
+    with pytest.raises(ValueError, match="finite non-negative distance_squared"):
+        assign_hunt_ownership(({
+            "predator_id": "p", "relationship_id": "r", "target_id": "a",
+            "distance_squared": -1,
+        },))
 
 
 def test_species_records_reject_duplicates_unknown_tags_and_unbounded_capture_radius():
