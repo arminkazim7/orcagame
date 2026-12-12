@@ -3579,8 +3579,6 @@ export class PuzzleSystem {
             ('huntable' in actor && typeof actor.huntable !== 'boolean') ||
             ('huntable' in original && !('huntable' in actor)) ||
             (actor.lifecycleState === 'returned' && !('huntable' in actor)) ||
-            ('huntable' in original && !('huntable' in actor)) ||
-            (actor.lifecycleState === 'returned' && !('huntable' in actor)) ||
             (actor.lifecycleState === 'recovering' &&
               (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
                !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
