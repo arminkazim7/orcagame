@@ -3467,7 +3467,7 @@ export class PuzzleSystem {
           typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
           actor.x < this.predatorPreyRuntime.bounds[0] || actor.x > this.predatorPreyRuntime.bounds[2] ||
           actor.y < this.predatorPreyRuntime.bounds[1] || actor.y > this.predatorPreyRuntime.bounds[3] ||
-          (actor.lifecycleState != null && !['active', 'fleeing', 'in_refuge', 'consumed',
+          (actor.lifecycleState != null && !['active', 'fleeing', 'in-refuge', 'consumed',
             'scattered', 'recovering', 'returned', 'displaced'].includes(actor.lifecycleState));
       }) ||
       new Set(savedPredatorPrey.roster.map(actor => actor.id)).size !== savedPredatorPrey.roster.length ||
