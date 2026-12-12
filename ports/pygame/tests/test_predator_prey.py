@@ -547,7 +547,7 @@ def test_roster_lifecycle_application_rejects_partial_unknown_and_unsafe_transit
 
     roster = [{"id": "hunter-1", "active": True}, {"id": "minnow-1", "active": True}]
     valid = {
-        "applied": True, "duplicate": False, "event_id": "event-1",
+        "applied": True, "duplicate": False, "event_id": "event-1", "outcome": "consume",
         "prey_transition": {
             "id": "minnow-1", "active": False, "lifecycle_state": "consumed",
             "recovery_policy": "return_to_school",
@@ -563,6 +563,13 @@ def test_roster_lifecycle_application_rejects_partial_unknown_and_unsafe_transit
     with pytest.raises(ValueError, match="invalid resolved hunt lifecycle event"):
         apply_hunt_outcome_to_roster(roster=roster, outcome={
             **valid, "predator_transition": {**valid["predator_transition"], "cooldown_seconds": 61},
+        })
+    with pytest.raises(ValueError, match="invalid resolved hunt lifecycle event"):
+        apply_hunt_outcome_to_roster(roster=roster, outcome={**valid, "outcome": "scatter"})
+    with pytest.raises(ValueError, match="invalid resolved hunt lifecycle event"):
+        apply_hunt_outcome_to_roster(roster=roster, outcome={
+            **valid, "outcome": "unknown",
+            "prey_transition": {**valid["prey_transition"], "lifecycle_state": "returned", "active": True},
         })
     with pytest.raises(ValueError, match="invalid creature roster lifecycle input"):
         apply_hunt_outcome_to_roster(roster=roster + [roster[0]], outcome=valid)

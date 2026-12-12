@@ -430,13 +430,18 @@ test('resolved hunt outcomes apply atomically to a roster and remain idempotent'
 
 test('roster lifecycle application rejects partial, unknown and unsafe transitions atomically', () => {
   const roster = [{ id: 'hunter-1', active: true }, { id: 'minnow-1', active: true }];
-  const valid = { applied: true, duplicate: false, eventId: 'event-1',
+  const valid = { applied: true, duplicate: false, eventId: 'event-1', outcome: 'consume',
     preyTransition: { id: 'minnow-1', active: false, lifecycleState: 'consumed', recoveryPolicy: 'return_to_school' },
     predatorTransition: { id: 'hunter-1', state: 'cooldown', cooldownSeconds: 2 } };
   assert.throws(() => applyHuntOutcomeToRoster({ roster, outcome: { ...valid,
     preyTransition: { ...valid.preyTransition, id: 'unknown' } } }), /must exist and be active/);
   assert.throws(() => applyHuntOutcomeToRoster({ roster, outcome: { ...valid,
     predatorTransition: { ...valid.predatorTransition, cooldownSeconds: 61 } } }), /invalid resolved hunt lifecycle event/);
+  assert.throws(() => applyHuntOutcomeToRoster({ roster, outcome: { ...valid, outcome: 'scatter' } }),
+    /invalid resolved hunt lifecycle event/);
+  assert.throws(() => applyHuntOutcomeToRoster({ roster, outcome: { ...valid,
+    outcome: 'unknown', preyTransition: { ...valid.preyTransition, lifecycleState: 'returned', active: true } } }),
+    /invalid resolved hunt lifecycle event/);
   assert.throws(() => applyHuntOutcomeToRoster({ roster: [...roster, roster[0]], outcome: valid }),
     /invalid creature roster lifecycle input/);
   assert.deepEqual(roster.map(item => item.active), [true, true]);

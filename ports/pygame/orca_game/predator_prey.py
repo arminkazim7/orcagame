@@ -766,14 +766,17 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
                 "roster": [dict(actor) for actor in roster],
                 "processed_event_ids": processed}
     prey, predator = outcome.get("prey_transition"), outcome.get("predator_transition")
+    expected_lifecycle = {"consume": "consumed", "scatter": "scattered", "drive_off": "displaced"}
+    event_outcome = outcome.get("outcome")
     if (outcome.get("applied") is not True or outcome.get("duplicate") is not False or
+            event_outcome not in expected_lifecycle or
             not isinstance(prey, Mapping) or not isinstance(predator, Mapping) or
             not valid_id(prey.get("id")) or not valid_id(predator.get("id")) or
             prey["id"] == predator["id"] or
-            prey.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES or
+            prey.get("lifecycle_state") != expected_lifecycle.get(event_outcome) or
             type(prey.get("active")) is not bool or
+            prey["active"] is not (event_outcome != "consume") or
             prey.get("recovery_policy") not in PREY_RECOVERY_POLICIES or
-            (prey["lifecycle_state"] == "consumed") != (prey["active"] is False) or
             predator.get("state") != "cooldown" or
             type(predator.get("cooldown_seconds")) not in (int, float) or
             not math.isfinite(predator["cooldown_seconds"]) or
