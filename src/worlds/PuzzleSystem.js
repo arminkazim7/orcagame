@@ -859,9 +859,10 @@ export class PuzzleSystem {
         return ((actor.origin_x == null) !== (actor.origin_y == null)) ||
           (!isPrey && (actor.recoveryPolicy != null || actor.recoveryRemaining != null)) ||
           (actor.lifecycleState === 'recovering' &&
-            (!actor.recoveryPolicy || !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
+            (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' || !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
           (actor.lifecycleState === 'returned' && actor.huntable === false &&
-            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
+            (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
+             !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
              actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS));
       })) throw new TypeError('Invalid predator-prey recovery state');
       for (const actor of roster) {
