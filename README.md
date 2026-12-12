@@ -234,11 +234,9 @@ Automated Node tests live in `tests/`; interactive browser harnesses are grouped
 Keep project planning and acceptance criteria in `project/`; keep technical architecture and integration contracts in `project/architecture/`. Use the latest relevant handoff in `project/architecture/handoffs/` to resume work, and use `project/architecture/INTEGRATION_STATUS.md` plus the source code for current integration state. The `src/AGENT_*_HANDOFF.md` files are historical specialist notes, not authoritative current status. Keep documentation aligned with implementation and tests.
 
 
-## F-06 ecosystem fields — implementation status
+## F-06 ecosystem fields — remaining implementation work
 
-F-06 is partially implemented in both JavaScript and Python/Pygame. The shared field evaluators and authored field schema support attraction, repulsion, light avoidance and lure behavior, with bounded acceleration, falloff, source gating, response tags and solid-geometry occlusion. Level 2 uses shared fields for its optional glowfish lure and flee-light route. Level 6's Colossus core has been migrated to shared attract/repel fields while retaining its one-way cradle latch and polarity handoff. Predator/prey movement can also receive authored field steering through opt-in species response tags. These integrations have regression tests in both runtimes; that coverage does not by itself establish full gameplay or cross-runtime acceptance.
-
-### Remaining F-06 work
+The following work remains before F-06 can be considered complete:
 
 1. **Complete live Level 2 acceptance.** Playtest the lamp switch, creature-plate dwell/latching and route stability. Confirm the coral-baffle shadow is legible and does not obscure the glowfish route.
 2. **Expand movable-object coverage.** Add and verify multi-field combinations and solid-geometry occlusion for tagged puzzle objects, including deterministic outcomes when fields compete.
@@ -248,7 +246,8 @@ F-06 is partially implemented in both JavaScript and Python/Pygame. The shared f
 6. **Prove JavaScript/Pygame parity.** Run matching authored fixtures and gameplay scenarios for field direction, falloff, gating, occlusion, collision and puzzle completion. Keep update ordering deterministic and compare outcomes within documented numeric tolerances.
 7. **Complete runtime acceptance.** Run the full JavaScript and Pygame test suites, then perform browser and desktop playthroughs of the affected levels and predator/prey encounters. Record any platform-specific gaps before calling F-06 complete.
 
-F-06 should be considered complete only when the shared evaluator, creature and movable-object integrations, playable flee-light use case, deterministic recovery/persistence, cross-runtime parity and both runtimes' gameplay acceptance have all been verified. See the [F-06 authored behavior contract](project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md) and [Python/Pygame design contract](project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) for detailed requirements.
+F-06 should be considered complete only when these remaining acceptance, integration, recovery, parity and gameplay verification tasks have been completed. See the [F-06 authored behavior contract](project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md) and [Python/Pygame design contract](project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) for detailed requirements.
+
 
 
 ## Experimental Python/Pygame port
