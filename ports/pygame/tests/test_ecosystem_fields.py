@@ -289,3 +289,58 @@ def test_numeric_polarity_and_cradle_condition_gate_shared_movable_object_fields
     inert.step(0.05, (), {}, ecosystem_fields=(repel,),
                source_states={"east-coil": 1, "west-cradle": True})
     assert inert.x("magnetic-core") == 2200
+
+
+
+def test_tagged_movable_object_combines_competing_fields_independent_of_order():
+    from orca_game.movable_objects import MovableObjectSet, ObjectSpec
+
+    core = ObjectSpec(
+        "field-core", 30, 24, (40, 300, 70, 130), ((260, 100),),
+        field_response_tags=frozenset({"attractible"}),
+    )
+    west = field(
+        "west-well", center=[100, 100], radius=300, strength=180,
+        targets=["attractible"],
+    )
+    east = field(
+        "east-well", center=[420, 100], radius=300, strength=180,
+        targets=["attractible"],
+    )
+    forward = MovableObjectSet((core,))
+    reverse = MovableObjectSet((core,))
+
+    forward.apply_ecosystem_fields(0.05, (west, east), {})
+    reverse.apply_ecosystem_fields(0.05, (east, west), {})
+
+    assert forward.x("field-core") == pytest.approx(260)
+    assert reverse.x("field-core") == pytest.approx(forward.x("field-core"))
+
+    single = MovableObjectSet((core,))
+    single.apply_ecosystem_fields(0.05, (west,), {})
+    assert single.x("field-core") < 260
+
+
+def test_tagged_movable_object_flee_light_is_occluded_by_solid_geometry():
+    from orca_game.movable_objects import MovableObjectSet, ObjectSpec
+
+    shell = ObjectSpec(
+        "light-shy-shell", 30, 24, (40, 340, 70, 130), ((260, 100),),
+        field_response_tags=frozenset({"flee_light"}),
+    )
+    light = field(
+        "garden-light", type="flee_light", center=[100, 100],
+        radius=300, strength=180, targets=["flee_light"],
+        source_id="garden-lamp", occlusion="solid_geometry",
+    )
+    exposed = MovableObjectSet((shell,))
+    shadowed = MovableObjectSet((shell,))
+    source = {"garden-lamp": True}
+
+    exposed.apply_ecosystem_fields(0.05, (light,), source)
+    shadowed.apply_ecosystem_fields(
+        0.05, (light,), source, solids=((180, 60, 24, 80, False),),
+    )
+
+    assert exposed.x("light-shy-shell") > 260
+    assert shadowed.x("light-shy-shell") == pytest.approx(260)
