@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -196,10 +195,8 @@ def test_bundled_custom_level_examples_are_structurally_valid() -> None:
 
 
 def test_every_editor_palette_item_has_a_procedural_icon() -> None:
-    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     import pygame
-    pygame.init()
+    pygame.font.init()
     from orca_game.editor.app import PALETTE
     from orca_game.editor.icons import make_icon
 
@@ -207,7 +204,6 @@ def test_every_editor_palette_item_has_a_procedural_icon() -> None:
         icon = make_icon(tool)
         assert icon.get_size() == (40, 40)
         assert icon.get_bounding_rect().width > 0
-    pygame.quit()
 
 
 
@@ -439,3 +435,15 @@ def test_editor_rectangle_click_uses_a_useful_default_size() -> None:
     editor.place_rectangle("platform", (900, 600), (900, 600))
     assert editor.doc["platforms"][-1]["w"] == 180
     assert editor.doc["platforms"][-1]["h"] == 20
+
+
+
+def test_custom_game_uses_reserved_level_zero_without_campaign_systems() -> None:
+    game = Game(custom_level=to_campaign_level(sample_level()), custom_objective={"type": "reach_exit"})
+    assert game.is_custom is True
+    assert game.world.number == 0
+    assert game.pressure_depth is None
+    assert game.surface_system is None
+    assert game.breath_system is None
+    assert game.shades == []
+    assert game.status_message == "Reach the exit"
