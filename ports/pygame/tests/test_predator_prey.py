@@ -333,3 +333,75 @@ def test_hunt_state_recovers_after_bounded_target_loss_and_resets_grace_on_reacq
     assert regained["state"] == "pursuit"
     with pytest.raises(ValueError, match="invalid hunt state input"):
         step_hunt_state(dt=1, capture_radius=24)
+
+
+def test_capture_outcomes_are_explicit_non_graphic_and_idempotent_by_event_id():
+    from orca_game.predator_prey import resolve_hunt_outcome
+
+    predator = {"id": "hunter-1", "active": True}
+    prey = {"id": "minnow-1", "active": True}
+    relationship = {
+        "id": "reef-hunter-minnow", "enabled": True,
+        "outcome": "consume", "prey_recovery": "return_to_school",
+    }
+    ownership = {
+        "predator_id": predator["id"], "relationship_id": relationship["id"],
+        "target_id": prey["id"],
+    }
+    consumed = resolve_hunt_outcome(
+        event_id="hunt-event-1", relationship=relationship, predator=predator, prey=prey,
+        ownership=ownership, hunt_state="capture", predator_cooldown_seconds=2,
+    )
+    assert consumed["applied"] is True
+    assert consumed["prey_transition"] == {
+        "id": "minnow-1", "active": False, "lifecycle_state": "consumed",
+        "recovery_policy": "return_to_school",
+    }
+    assert consumed["predator_transition"] == {
+        "id": "hunter-1", "state": "cooldown", "cooldown_seconds": 2,
+    }
+    duplicate = resolve_hunt_outcome(
+        event_id="hunt-event-1", relationship=relationship, predator=predator, prey=prey,
+        ownership=ownership, hunt_state="capture", processed_event_ids=("hunt-event-1",),
+    )
+    assert duplicate == {
+        "applied": False, "duplicate": True, "event_id": "hunt-event-1",
+        "processed_event_ids": ("hunt-event-1",),
+    }
+    scattered = resolve_hunt_outcome(
+        event_id="hunt-event-2", relationship={**relationship, "outcome": "scatter"},
+        predator=predator, prey=prey, ownership=ownership, hunt_state="capture",
+    )
+    assert scattered["prey_transition"]["active"] is True
+    assert scattered["prey_transition"]["lifecycle_state"] == "scattered"
+    displaced = resolve_hunt_outcome(
+        event_id="hunt-event-3", relationship={**relationship, "outcome": "drive_off"},
+        predator=predator, prey=prey, ownership=ownership, hunt_state="capture",
+    )
+    assert displaced["prey_transition"]["lifecycle_state"] == "displaced"
+    assert displaced["prey_transition"]["active"] is True
+
+
+def test_lifecycle_outcomes_reject_unauthorized_protected_and_malformed_captures():
+    from orca_game.predator_prey import resolve_hunt_outcome
+
+    predator = {"id": "hunter-1", "active": True}
+    prey = {"id": "minnow-1", "active": True}
+    relationship = {
+        "id": "reef-hunter-minnow", "outcome": "consume",
+        "prey_recovery": "return_to_school",
+    }
+    ownership = {
+        "predator_id": predator["id"], "relationship_id": relationship["id"],
+        "target_id": prey["id"],
+    }
+    args = dict(event_id="event-1", relationship=relationship, predator=predator,
+                prey=prey, ownership=ownership, hunt_state="capture")
+    with pytest.raises(ValueError, match="active authorized capture"):
+        resolve_hunt_outcome(**{**args, "hunt_state": "pursuit"})
+    with pytest.raises(ValueError, match="active authorized capture"):
+        resolve_hunt_outcome(**{**args, "prey": {**prey, "protected": True}})
+    with pytest.raises(ValueError, match="invalid authorized hunt outcome input"):
+        resolve_hunt_outcome(**{**args, "ownership": {**ownership, "target_id": "other"}})
+    with pytest.raises(ValueError, match="invalid authorized hunt outcome input"):
+        resolve_hunt_outcome(**{**args, "processed_event_ids": ("same", "same")})
