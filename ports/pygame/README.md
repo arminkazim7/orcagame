@@ -40,6 +40,33 @@ The remaining hands-on checks are grouped by area to avoid repeating the same ca
 - Daily Tide Trials.
 - Save portability and JavaScript live-save import, including supported cases and safe fallback behaviour.
 
+#### F-06 predator/prey ecosystem
+
+The predator/prey runtime is implemented in both the JavaScript reference game and the Pygame port. The older F-06 feature branches have been integrated or superseded by newer implementations; treat them as historical references, not as branches to merge.
+
+Implemented behaviour:
+- Authored species registries and predator/prey relationships.
+- Predator targeting, steering, hunt ownership and deterministic frame updates/commits.
+- Hunt outcomes and prey lifecycle transitions.
+- Authored prey recovery destinations with collision-aware movement. Recovery policies can return prey to its school, respawn it at its origin or leave it absent.
+- Runtime snapshot persistence and validation for predator/prey state.
+- A 1.5-second hunt-immunity grace period after returned prey reaches its recovery destination. The timer advances deterministically in both runtimes and is persisted and validated in snapshots.
+
+The final implementation gap found in the branch audit was the short post-recovery immunity window. It was added in [PR #260](https://github.com/arminkazim7/orcagame/pull/260), now merged into `main`. The older branches `feature/f06-live-predator-prey-runtime`, `feature/f06-live-predator-prey-runtime-v2`, `feature/f06-owned-hunt-step-runtime` and `feature/f06-prey-recovery-runtime` have no outstanding features to merge separately. The old timer/teleport recovery approach was superseded by movement-based recovery.
+
+The implementation is considered complete; the remaining work is verification and playtesting:
+- Run the full JavaScript/Node test suite.
+- Run the full Pygame test suite with `py -m pytest`.
+- In both runtimes, verify the full recovery sequence: prey reaches its authored recovery destination, remains unhuntable for 1.5 seconds, then becomes huntable again.
+- Verify snapshot round-trips while the immunity timer is active, including preservation of the remaining duration and correct expiry after restore.
+- Manually playtest representative predator/prey encounters and recovery behaviour.
+
+No full-suite result or successful CI run is claimed here for the merge of PR #260. Automated helper coverage exists for grace-timer countdown, expiry and invalid values, but the full cross-runtime and end-to-end checks above remain to be confirmed.
+
+General attractor/repeller fields, including flee-light, remain future design and implementation work and are not part of the completed predator/prey runtime. They are not implemented in the JavaScript reference game either, so they are not currently a Pygame-only porting gap. Define authored field types, influence/range rules, creature responses and puzzle use cases before implementing them in either runtime.
+
+See [the F-06 handoff](../../project/architecture/handoffs/AGENT_HANDOFF_F06.md) for the source-side scope and [the Zone 4 creature-cooperation design](../../docs/level-design/ZONE_4_CREATURE_COOPERATION.md) for the existing creature interaction design.
+
 ### Runtime, presentation and accessibility
 - Desktop runtime and input behaviour; play representative campaign, guardian, co-op and bonus encounters.
 - Presentation, accessibility and audio.
@@ -51,37 +78,6 @@ The remaining hands-on checks are grouped by area to avoid repeating the same ca
 coverage is not complete acceptance: passing unit or integration tests do not
 establish full level playthroughs, visual parity, desktop input/audio behaviour
 or Pygbag/browser compatibility.
-
-## F-06 ecosystem behaviour status
-
-The predator/prey runtime is implemented in both the JavaScript reference game and the Pygame port. The work from the older F-06 feature branches has been integrated or superseded by newer implementations; those branches should be treated as historical references rather than work to merge.
-
-Implemented behaviour includes:
-- Authored species registries and predator/prey relationships.
-- Predator targeting, steering, hunt ownership and deterministic frame updates/commits.
-- Hunt outcomes and prey lifecycle transitions.
-- Authored prey recovery destinations with collision-aware movement, including policies that return prey to its school, respawn it at its origin or leave it absent.
-- Runtime snapshot persistence and validation for predator/prey state.
-- A 1.5-second hunt-immunity grace period after returned prey reaches its recovery destination. The timer advances deterministically in both runtimes and is persisted and validated in snapshots.
-
-The final F-06 implementation gap identified during the branch audit was the short post-recovery immunity window. It was added in [PR #260](https://github.com/arminkazim7/orcagame/pull/260), which is merged into `main`. The older branches `feature/f06-live-predator-prey-runtime`, `feature/f06-live-predator-prey-runtime-v2`, `feature/f06-owned-hunt-step-runtime` and `feature/f06-prey-recovery-runtime` do not contain outstanding features that should be merged separately. In particular, the old timer/teleport recovery approach was superseded by the newer movement-based recovery implementation.
-
-### Remaining F-06 verification
-
-The implementation is considered complete, but final verification should still be recorded:
-- Run the full JavaScript/Node test suite.
-- Run the full Pygame test suite with `py -m pytest`.
-- Verify the complete recovery sequence in both runtimes: prey reaches its authored recovery destination, remains unhuntable for 1.5 seconds, then becomes huntable again.
-- Verify snapshot round-trips while the immunity timer is active, including preservation of the remaining duration and correct expiry after restore.
-- Manually playtest representative predator/prey encounters and recovery behaviour.
-
-No full-suite result or successful CI run is claimed here for the merge of PR #260. Automated helper coverage exists for grace-timer countdown, expiry and invalid values, but the full cross-runtime and end-to-end checks above remain to be confirmed.
-
-### Broader ecosystem design backlog
-
-General attractor/repeller fields, including flee-light, remain future design and implementation work and are not part of the completed predator/prey runtime. They are not implemented in the JavaScript reference game either, so they are not currently a Pygame-only porting gap. Define authored field types, influence/range rules, creature responses and puzzle use cases before implementing them in either runtime.
-
-See [the F-06 handoff](../../project/architecture/handoffs/AGENT_HANDOFF_F06.md) for the source-side scope and [the Zone 4 creature-cooperation design](../../docs/level-design/ZONE_4_CREATURE_COOPERATION.md) for the existing creature interaction design.
 
 ## Requirements and setup
 
