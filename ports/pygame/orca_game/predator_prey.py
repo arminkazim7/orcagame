@@ -475,7 +475,7 @@ def step_owned_hunt(
         **state_input, dt=dt, target_visible=target_visible,
         target_reachable=target_visible, distance=distance,
         capture_radius=predator_species.capture_radius,
-        cooldown_seconds=relationship.cooldown_seconds or predator_species.cooldown_seconds,
+        cooldown_seconds=relationship.cooldown_seconds,
     )
     predator_movement = step_predator_prey_steering(
         predator, predator_species, "pursuit", prey, bounds, dt,
