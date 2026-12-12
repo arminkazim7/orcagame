@@ -413,6 +413,7 @@ def test_editor_sprite_previews_fall_back_without_svg_assets(tmp_path) -> None:
     pygame.init()
     editor = Editor.__new__(Editor)
     editor.icon_cache = {}
+    editor.ui_scale = 1.0
     editor.enemy_sprite_loader = EnemySpriteSheets(tmp_path / "missing-enemies")
     editor.boss_sprite_loader = BossSpriteSheets(tmp_path / "missing-bosses")
     assert editor.palette_icon("lionfish").get_size() == (40, 40)
