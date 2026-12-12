@@ -23,7 +23,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste; Ctrl+D duplicate.
 - Ctrl+L opens a level-property field editor. Press P with an object selected to edit a property using `field=value`.
 - Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. Tab cycles through placed objects in horizontal order.
-- Enter places the armed palette item at the last cursor position. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
+- Enter places the armed palette item at the last cursor position. Drag with platform, hazard or exit tools to size a rectangle; click places a sensible default. Select a platform/hazard/exit and drag one of its eight handles to resize; drag the platform's upper handle to rotate in 5° increments (hold Shift for free rotation). Alt-drag moves/resizes without grid snapping. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
 - F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation.
 
