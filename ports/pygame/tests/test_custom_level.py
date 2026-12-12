@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+from orca_game.enemies import WalkerSystem
+from orca_game.game import Game
 from orca_game.custom_level import (
     LevelFileError,
     dumps_level,
@@ -76,3 +78,28 @@ def test_invalid_level_cannot_be_converted() -> None:
 def test_malformed_json_has_readable_error() -> None:
     with pytest.raises(LevelFileError, match="Invalid level JSON"):
         loads_level("{not json")
+
+
+
+def test_custom_enemy_placements_are_exact_and_keep_declared_types() -> None:
+    level = to_campaign_level(sample_level())
+    walkers = WalkerSystem(level)
+    assert len(walkers.enemies) == 1
+    enemy = walkers.enemies[0]
+    assert enemy.type == "lionfish"
+    assert (enemy.x, enemy.y) == (300.0, 360.0)
+
+
+def test_game_accepts_custom_level_without_campaign_puzzle() -> None:
+    level = to_campaign_level(sample_level())
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    assert game.is_custom is True
+    assert game.world.number == 0
+    assert game.puzzle.completed is True
+
+
+def test_custom_puzzle_collect_n_objective() -> None:
+    level = to_campaign_level(sample_level())
+    game = Game(custom_level=level, custom_objective={"type": "collect_n", "count": 1})
+    game.puzzle.collect(level.collectibles[0])
+    assert game.puzzle.completed is True
