@@ -511,6 +511,9 @@ def step_owned_hunt(
     blocked = any(_segment_intersects_rect(predator, prey, rect) for rect in walls)
     target_visible = not blocked and distance <= predator_species.perception_radius
     state_input = dict(hunt or {})
+    # These are derived output flags, not inputs accepted by step_hunt_state.
+    state_input.pop("telegraph", None)
+    state_input.pop("capture_ready", None)
     next_hunt = step_hunt_state(
         **state_input, dt=dt, target_visible=target_visible,
         target_reachable=target_visible, distance=distance,
