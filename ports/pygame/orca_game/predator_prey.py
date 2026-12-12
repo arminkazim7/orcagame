@@ -1043,11 +1043,15 @@ def step_prey_recovery(*, prey, dt, origin, home=None):
             not valid_point(origin) or (home is not None and not valid_point(home))):
         raise ValueError("invalid prey recovery input")
     policy = prey.get("recovery_policy")
-    if prey.get("protected") is True or policy is None or policy == "remain_absent":
+    state = prey.get("lifecycle_state", "active")
+    if prey.get("protected") is True:
+        return dict(prey)
+    if policy is None or policy == "remain_absent":
+        if state == "recovering" or (state == "returned" and prey.get("huntable") is False):
+            raise ValueError("pending prey recovery requires an active recovery policy")
         return dict(prey)
     if policy not in PREY_RECOVERY_POLICIES:
         raise ValueError("invalid prey recovery policy")
-    state = prey.get("lifecycle_state", "active")
     if state == "returned" and prey.get("huntable") is False:
         remaining = prey.get("recovery_remaining")
         if (type(remaining) not in (int, float) or not math.isfinite(remaining) or
