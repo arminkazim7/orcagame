@@ -284,3 +284,43 @@ test('lost or unreachable prey gets a bounded grace period before recovery', () 
   assert.equal(regained.state, 'pursuit');
   assert.throws(() => stepHuntState({ dt: 1, captureRadius: 24 }), /invalid hunt state input/);
 });
+
+
+test('capture outcomes are explicit, non-graphic and idempotent by stable event ID', () => {
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 110, 100);
+  const ownership = { predatorId: predator.id, relationshipId: 'reef-hunter-minnow', targetId: prey.id };
+  const relationship = { id: 'reef-hunter-minnow', enabled: true,
+    outcome: 'consume', prey_recovery: 'return_to_school' };
+  const consumed = resolveHuntOutcome({ eventId: 'hunt-event-1', relationship, predator, prey,
+    ownership, huntState: 'capture', predatorCooldownSeconds: 2 });
+  assert.equal(consumed.applied, true);
+  assert.deepEqual(consumed.preyTransition, { id: 'minnow-1', active: false,
+    lifecycleState: 'consumed', recoveryPolicy: 'return_to_school' });
+  assert.deepEqual(consumed.predatorTransition, { id: 'hunter-1', state: 'cooldown', cooldownSeconds: 2 });
+  assert.deepEqual(resolveHuntOutcome({ eventId: 'hunt-event-1', relationship, predator, prey,
+    ownership, huntState: 'capture', processedEventIds: ['hunt-event-1'] }),
+  { applied: false, duplicate: true, eventId: 'hunt-event-1', processedEventIds: ['hunt-event-1'] });
+  const scattered = resolveHuntOutcome({ eventId: 'hunt-event-2',
+    relationship: { ...relationship, outcome: 'scatter' }, predator, prey, ownership, huntState: 'capture' });
+  assert.equal(scattered.preyTransition.active, true);
+  assert.equal(scattered.preyTransition.lifecycleState, 'scattered');
+  const drivenOff = resolveHuntOutcome({ eventId: 'hunt-event-3',
+    relationship: { ...relationship, outcome: 'drive_off' }, predator, prey, ownership, huntState: 'capture' });
+  assert.equal(drivenOff.preyTransition.lifecycleState, 'displaced');
+  assert.equal(drivenOff.preyTransition.active, true);
+});
+
+test('lifecycle outcome resolution fails closed for unauthorized, protected or malformed captures', () => {
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 110, 100);
+  const relationship = { id: 'reef-hunter-minnow', outcome: 'consume', prey_recovery: 'return_to_school' };
+  const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
+  const args = { eventId: 'event-1', relationship, predator, prey, ownership, huntState: 'capture' };
+  assert.throws(() => resolveHuntOutcome({ ...args, huntState: 'pursuit' }), /active authorized capture/);
+  assert.throws(() => resolveHuntOutcome({ ...args, prey: { ...prey, protected: true } }), /active authorized capture/);
+  assert.throws(() => resolveHuntOutcome({ ...args, ownership: { ...ownership, targetId: 'other' } }),
+    /invalid authorized hunt outcome input/);
+  assert.throws(() => resolveHuntOutcome({ ...args, processedEventIds: ['duplicate', 'duplicate'] }),
+    /invalid authorized hunt outcome input/);
+});
