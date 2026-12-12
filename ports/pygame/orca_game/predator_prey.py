@@ -514,6 +514,8 @@ def resolve_hunt_outcome(
 
     This pure helper never mutates actors, rosters, puzzles or persistence.
     """
+    if not isinstance(processed_event_ids, (list, tuple)):
+        raise ValueError("invalid creature roster lifecycle input")
     processed = tuple(processed_event_ids)
     outcomes = {"consume", "scatter", "drive_off"}
     recovery = {"respawn_at_origin", "return_to_school", "remain_absent"}
@@ -687,3 +689,61 @@ def step_school_member_movement(*, member, target, bounds, dt, speed, obstacles=
     y = max(bounds[1], min(bounds[3], member["y"] if y_blocked else desired_y))
     return {"x": x, "y": y, "vx": (x - member["x"]) / dt, "vy": (y - member["y"]) / dt,
             "arrived": math.hypot(target["x"] - x, target["y"] - y) <= 0.5}
+
+
+ROSTER_LIFECYCLE_STATES = frozenset({
+    "active", "fleeing", "in-refuge", "consumed", "scattered", "displaced",
+    "recovering", "returned",
+})
+
+
+def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
+    """Atomically apply one resolved event; return copied state without mutating inputs."""
+    processed = tuple(processed_event_ids)
+    valid_id = lambda value: (
+        isinstance(value, str) and bool(re.fullmatch(r"[a-z0-9][a-z0-9._:-]{0,63}", value))
+    )
+    if (not isinstance(roster, (list, tuple)) or len(roster) > 256 or
+            any(not isinstance(actor, Mapping) or not valid_id(actor.get("id")) or
+                type(actor.get("active")) is not bool or
+                (actor.get("lifecycle_state") is not None and
+                 actor.get("lifecycleState") not in ROSTER_LIFECYCLE_STATES)
+                for actor in roster) or
+            len({actor["id"] for actor in roster}) != len(roster) or
+            len(processed) > 4096 or any(not _non_empty(event_id) for event_id in processed) or
+            len(set(processed)) != len(processed) or
+            not isinstance(outcome, Mapping) or not _non_empty(outcome.get("event_id"))):
+        raise ValueError("invalid creature roster lifecycle input")
+    if outcome["event_id"] in processed:
+        return {"applied": False, "duplicate": True,
+                "roster": [dict(actor) for actor in roster],
+                "processed_event_ids": processed}
+    prey, predator = outcome.get("prey_transition"), outcome.get("predator_transition")
+    if (outcome.get("applied") is not True or outcome.get("duplicate") is not False or
+            not isinstance(prey, Mapping) or not isinstance(predator, Mapping) or
+            not valid_id(prey.get("id")) or not valid_id(predator.get("id")) or
+            prey["id"] == predator["id"] or
+            prey.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES or
+            type(prey.get("active")) is not bool or
+            prey.get("recovery_policy") not in PREY_RECOVERY_POLICIES or
+            (prey["lifecycle_state"] == "consumed") != (prey["active"] is False) or
+            predator.get("state") != "cooldown" or
+            type(predator.get("cooldown_seconds")) not in (int, float) or
+            not math.isfinite(predator["cooldown_seconds"]) or
+            not 0 <= predator["cooldown_seconds"] <= 60):
+        raise ValueError("invalid resolved hunt lifecycle event")
+    prey_index = next((i for i, actor in enumerate(roster) if actor["id"] == prey["id"]), -1)
+    predator_index = next((i for i, actor in enumerate(roster) if actor["id"] == predator["id"]), -1)
+    if (prey_index < 0 or predator_index < 0 or
+            roster[prey_index]["active"] is not True or roster[predator_index]["active"] is not True):
+        raise ValueError("hunt lifecycle actors must exist and be active in roster")
+    next_roster = [dict(actor) for actor in roster]
+    next_roster[prey_index].update({
+        "active": prey["active"], "lifecycle_state": prey["lifecycle_state"],
+        "recovery_policy": prey["recovery_policy"],
+    })
+    next_roster[predator_index].update({
+        "hunt_state": "cooldown", "cooldown_remaining": predator["cooldown_seconds"],
+    })
+    return {"applied": True, "duplicate": False, "roster": next_roster,
+            "processed_event_ids": processed + (outcome["event_id"],)}

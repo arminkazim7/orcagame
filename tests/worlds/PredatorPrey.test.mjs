@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
   assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
-  planSchoolScatterDestinations, stepSchoolMemberMovement,
+  planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -398,4 +398,46 @@ test('school member movement is bounded, collision-aware and reports arrival', (
   assert.throws(() => stepSchoolMemberMovement({
     member, target: { x: 100, y: 10 }, bounds: [0, 0, 40, 40], dt: 1, speed: 100,
   }), /invalid school member movement input/);
+});
+
+
+test('resolved hunt outcomes apply atomically to a roster and remain idempotent', () => {
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 110, 100);
+  const relationship = { id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+    prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'return_to_school' };
+  const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
+  const resolved = resolveHuntOutcome({ eventId: 'roster-event-1', relationship,
+    predator, prey, ownership, huntState: 'capture', predatorCooldownSeconds: 4 });
+  const roster = [
+    { id: predator.id, active: true, speciesId: predator.species_id },
+    { id: prey.id, active: true, speciesId: prey.species_id },
+  ];
+  const applied = applyHuntOutcomeToRoster({ roster, outcome: resolved });
+  assert.equal(applied.roster[0].huntState, 'cooldown');
+  assert.equal(applied.roster[0].cooldownRemaining, 4);
+  assert.equal(applied.roster[1].active, false);
+  assert.equal(applied.roster[1].lifecycleState, 'consumed');
+  assert.deepEqual(roster.map(item => item.active), [true, true], 'input roster remains untouched');
+  assert.deepEqual(applied.processedEventIds, ['roster-event-1']);
+  const duplicate = applyHuntOutcomeToRoster({
+    roster: applied.roster, outcome: resolved, processedEventIds: applied.processedEventIds,
+  });
+  assert.equal(duplicate.applied, false);
+  assert.equal(duplicate.duplicate, true);
+  assert.deepEqual(duplicate.roster, applied.roster);
+});
+
+test('roster lifecycle application rejects partial, unknown and unsafe transitions atomically', () => {
+  const roster = [{ id: 'hunter-1', active: true }, { id: 'minnow-1', active: true }];
+  const valid = { applied: true, duplicate: false, eventId: 'event-1',
+    preyTransition: { id: 'minnow-1', active: false, lifecycleState: 'consumed', recoveryPolicy: 'return_to_school' },
+    predatorTransition: { id: 'hunter-1', state: 'cooldown', cooldownSeconds: 2 } };
+  assert.throws(() => applyHuntOutcomeToRoster({ roster, outcome: { ...valid,
+    preyTransition: { ...valid.preyTransition, id: 'unknown' } } }), /must exist and be active/);
+  assert.throws(() => applyHuntOutcomeToRoster({ roster, outcome: { ...valid,
+    predatorTransition: { ...valid.predatorTransition, cooldownSeconds: 61 } } }), /invalid resolved hunt lifecycle event/);
+  assert.throws(() => applyHuntOutcomeToRoster({ roster: [...roster, roster[0]], outcome: valid }),
+    /invalid creature roster lifecycle input/);
+  assert.deepEqual(roster.map(item => item.active), [true, true]);
 });
