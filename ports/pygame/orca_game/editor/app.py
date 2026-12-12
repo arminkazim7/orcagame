@@ -1181,6 +1181,8 @@ class Editor:
             elif event.button == 2:
                 self.drag_start = event.pos
         elif event.type == pygame.MOUSEMOTION:
+            if SIDEBAR <= event.pos[0] < self.screen.get_width() - INSPECTOR and event.pos[1] >= 42:
+                self.cursor_world = self.world_pos(event.pos, snap=False)
             if self.drag_start:
                 self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
             if self.drag_mode == "box" and self.box_start_screen:
