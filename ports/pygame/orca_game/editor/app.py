@@ -935,8 +935,27 @@ class Editor:
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
             self.running = False
+        elif event.type in (pygame.VIDEORESIZE, pygame.WINDOWRESIZED):
+            width = max(960, int(getattr(event, "w", getattr(event, "x", WIDTH))))
+            height = max(540, int(getattr(event, "h", getattr(event, "y", HEIGHT))))
+            if (width, height) != self.screen.get_size():
+                self.screen = pygame.display.set_mode((width, height), pygame.RESIZABLE)
         elif self.dialog and event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE: self.dialog = ""
+            if self.dialog == "new-confirm":
+                if event.key == pygame.K_s:
+                    self.pending_new = True
+                    self.dialog = ""
+                    self.save()
+                elif event.key == pygame.K_d:
+                    self._new_document()
+                    self.dialog = ""
+                elif event.key in (pygame.K_ESCAPE, pygame.K_c):
+                    self.dialog = ""
+                return
+            if event.key == pygame.K_ESCAPE:
+                if self.pending_new:
+                    self.pending_new = False
+                self.dialog = ""
             elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
             elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
                 if self.browser_entries:
@@ -968,12 +987,11 @@ class Editor:
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
                 self.dialog, self.dialog_text = "import", "1"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
-                self.snapshot()
-                self.doc = new_document()
-                self.path = None
-                self.selected = None
-                self.selected_items.clear()
-                self.message = "New level"
+                if self.dirty:
+                    self.dialog = "new-confirm"
+                    self.dialog_text = ""
+                else:
+                    self._new_document()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
                 self.dialog, self.dialog_text = "level", "name=Untitled Reef"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
@@ -993,6 +1011,12 @@ class Editor:
                 self.paste_selection()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
                 self.duplicate_selection()
+            elif mods & pygame.KMOD_CTRL and event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                step = self.grid
+                self.resize_selection_by(-step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0,
+                                         -step if event.key == pygame.K_UP else step if event.key == pygame.K_DOWN else 0)
+            elif event.key == pygame.K_r:
+                self.rotate_selection(-15 if mods & pygame.KMOD_SHIFT else 15)
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
@@ -1025,6 +1049,8 @@ class Editor:
             elif event.key == pygame.K_F1 or event.unicode == "?": self.help_open = not self.help_open
             elif event.key == pygame.K_F5: self.playtest(from_cursor=bool(mods & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
+            elif event.key == pygame.K_F7: self.show_guides = not self.show_guides
+            elif event.key == pygame.K_F8: self.show_minimap = not self.show_minimap
             elif event.key == pygame.K_ESCAPE:
                 self.selected = None
                 self.selected_items.clear()
