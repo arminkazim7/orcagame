@@ -601,6 +601,16 @@ class LevelTwoPuzzle:
             dt=min(0.25, dt), existing_assignments=runtime["assignments"],
             hunt_states=runtime["hunt_states"], occluders=walls,
             refuges=runtime["refuges"], active_puzzle_tags=active_tags,
+            ecosystem_fields=self.ecosystem_fields,
+            source_states={
+                source_id: self.states[source_id]
+                for field in self.ecosystem_fields
+                for source_id in (
+                    *((field.source_id,) if field.source_id is not None else ()),
+                    *((field.when.device_id,) if field.when is not None else ()),
+                )
+                if source_id in self.states
+            },
         )
         committed = commit_predator_prey_frame(
             frame=frame, roster=runtime["roster"], relationships=runtime["relationships"],
