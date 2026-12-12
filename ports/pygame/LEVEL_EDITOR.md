@@ -32,6 +32,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - The properties inspector has inline boolean toggles, numeric +/- and drag-scrub controls, enum dropdowns and colour swatches. Click a field or use Ctrl+Tab to focus it; Tab moves between fields, arrows adjust values, Space toggles booleans and Enter opens a selector/editor.
 - Multi-selection exposes align/distribute buttons; Shift+A aligns left and Shift+D distributes horizontally.
 - Ctrl+Plus/Minus changes the persistent UI scale; Ctrl+0 resets it.
+- F9 opens the Draw order panel; drag rows to reorder objects within a category. Ctrl+Up/Down moves the selected object within its draw-order category.
 - Right-click an object for Duplicate, Delete, Bring to front and Properties. F7 overlays show platform IDs, enemy patrol ranges, jump reach, camera viewport and the boss arena when present.
 - In the file browser, F2 renames the selected level and Delete starts its delete confirmation; the selected level has a cached thumbnail preview. New/Open/Quit prompt to Save, Discard or Cancel when the document is dirty.
 - Recovery copies are kept per document. If multiple autosaves exist at startup, use Up/Down to choose one and Enter to recover it; Esc skips recovery without deleting the copies. Delete opens a confirmation to remove the selected recovery copy.
