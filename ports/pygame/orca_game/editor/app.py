@@ -570,7 +570,10 @@ class Editor:
         if platform is None:
             platform = {
                 "id": self._unique_id("platform"),
-                "x": max(0.0, float(self.doc["width"]) - required_width),
+                "x": max(0.0, min(
+                    float(self.doc["width"]) - required_width,
+                    float(self.doc["exit"]["x"]) - required_width,
+                )),
                 "y": min(480.0, float(self.doc["height"]) - 80.0),
                 "w": required_width, "h": 80.0,
                 "one_way": False, "angle": 0.0,
