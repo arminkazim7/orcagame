@@ -4,7 +4,7 @@ import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
   assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
   planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster, stepOwnedHunt,
-  stepPredatorPreyFrame, commitPredatorPreyFrame, stepPreyLifecycleRecovery,
+  stepPredatorPreyFrame, commitPredatorPreyFrame, stepPreyLifecycleRecovery, stepPreyRecoveryGrace,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -659,4 +659,20 @@ test('predators in cooldown release retained prey assignments', () => {
   assert.deepEqual(frame.assignments, [],
     'a cooldown predator must not keep an otherwise valid target reserved');
   assert.deepEqual(frame.encounters, []);
+});
+
+test('returned prey remains unhuntable for a bounded recovery grace period', () => {
+  const returned = actor('minnow-1', 'silver-minnow', 100, 100, {
+    lifecycleState: 'returned', huntable: false, recoveryGraceRemaining: 1.5,
+  });
+  const first = stepPreyRecoveryGrace({ actor: returned, dt: 0.5 });
+  assert.equal(first.huntable, false);
+  assert.equal(first.recoveryGraceRemaining, 1);
+  assert.equal(returned.recoveryGraceRemaining, 1.5, 'the input actor is not mutated');
+  const second = stepPreyRecoveryGrace({ actor: first, dt: 1 });
+  assert.equal(second.huntable, true);
+  assert.equal(Object.hasOwn(second, 'recoveryGraceRemaining'), false);
+  assert.throws(() => stepPreyRecoveryGrace({
+    actor: { ...returned, recoveryGraceRemaining: 2 }, dt: 0.1,
+  }), /grace timer/);
 });

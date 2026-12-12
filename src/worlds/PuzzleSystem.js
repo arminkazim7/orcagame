@@ -1,5 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
-import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster, stepPreyLifecycleRecovery } from './PredatorPrey.js';
+import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster, stepPreyLifecycleRecovery, stepPreyRecoveryGrace } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -2366,6 +2366,10 @@ export class PuzzleSystem {
     const recoveryObstacles = occluders.filter(rect => rect[2] > 0 && rect[3] > 0).slice(0, 32);
     for (let index = 0; index < nextRoster.length; index += 1) {
       const actor = nextRoster[index];
+      if (actor.recoveryGraceRemaining != null) {
+        nextRoster[index] = stepPreyRecoveryGrace({ actor, dt: stepTime });
+        continue;
+      }
       if (!['consumed', 'scattered', 'displaced', 'recovering'].includes(actor.lifecycleState) ||
           !['respawn_at_origin', 'return_to_school'].includes(actor.recoveryPolicy)) continue;
       const target = actor.recoveryPolicy === 'respawn_at_origin'
@@ -2377,7 +2381,9 @@ export class PuzzleSystem {
       });
       nextRoster[index] = {
         ...actor, x: recovery.actor.x, y: recovery.actor.y,
-        active: recovery.actor.active, lifecycleState: recovery.actor.lifecycleState
+        active: recovery.actor.active, lifecycleState: recovery.actor.lifecycleState,
+        ...(recovery.recovered && actor.huntable !== false
+          ? { huntable: false, recoveryGraceRemaining: 1.5 } : {})
       };
     }
     runtime.roster = nextRoster;
@@ -3509,7 +3515,7 @@ export class PuzzleSystem {
         throw new TypeError('Saved predator-prey runtime does not match the active level');
       }
       const dynamicFields = new Set([
-        'x', 'y', 'active', 'lifecycleState', 'recoveryPolicy',
+        'x', 'y', 'active', 'lifecycleState', 'recoveryPolicy', 'huntable', 'recoveryGraceRemaining',
         'vx', 'vy', 'heading', 'cooldownRemaining', 'huntState',
       ]);
       const savedById = new Map();
@@ -3535,6 +3541,11 @@ export class PuzzleSystem {
             ('heading' in actor && !Number.isFinite(actor.heading)) ||
             (actor.recoveryPolicy != null && (role !== 'prey' ||
               !['return_to_school', 'respawn_at_origin', 'remain_absent'].includes(actor.recoveryPolicy))) ||
+            (actor.huntable != null && typeof actor.huntable !== 'boolean') ||
+            (actor.recoveryGraceRemaining != null && (role !== 'prey' ||
+              actor.lifecycleState !== 'returned' || actor.huntable !== false ||
+              !Number.isFinite(actor.recoveryGraceRemaining) ||
+              actor.recoveryGraceRemaining <= 0 || actor.recoveryGraceRemaining > 1.5)) ||
             (actor.cooldownRemaining != null && (role !== 'predator' ||
               !Number.isFinite(actor.cooldownRemaining) || actor.cooldownRemaining < 0 ||
               actor.cooldownRemaining > 60)) ||
