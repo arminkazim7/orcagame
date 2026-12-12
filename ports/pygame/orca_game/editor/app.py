@@ -610,6 +610,11 @@ class Editor:
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
+        if tool in {"pan", "erase"}:
+            return
+        if tool in ENEMY_TYPES and not self.doc["platforms"]:
+            self.message = "Add a platform before placing an enemy"
+            return
         if tool == "select":
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
@@ -628,9 +633,6 @@ class Editor:
             self.selected = ("hazards", len(self.doc["hazards"]) - 1)
         elif tool in ENEMY_TYPES:
             platforms = self.doc["platforms"]
-            if not platforms:
-                self.message = "Add a platform before placing an enemy"
-                return
             host = min(platforms, key=lambda p: abs((p["x"] + p["w"]/2) - x))
             self.doc["enemies"].append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
@@ -720,6 +722,7 @@ class Editor:
 
     def align_selection(self, mode: str) -> None:
         targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        targets = [target for target in targets if target[0] != "boss"]
         bounds = [(target, self.object_bounds(*target)) for target in targets]
         bounds = [(target, rect) for target, rect in bounds if rect]
         if len(bounds) < 2: self.message = "Select at least two objects to align"; return
@@ -737,8 +740,9 @@ class Editor:
         self.message = f"Aligned selection: {mode}"
 
     def distribute_selection(self, axis: str = "x") -> None:
-        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()),
-                         key=lambda target: self.object_bounds(*target).centerx if axis == "x" else self.object_bounds(*target).centery)
+        targets = [target for target in (self.selected_items or ({self.selected} if self.selected else set()))
+                   if target[0] != "boss" and self.object_bounds(*target) is not None]
+        targets.sort(key=lambda target: self.object_bounds(*target).centerx if axis == "x" else self.object_bounds(*target).centery)
         if len(targets) < 3: self.message = "Select at least three objects to distribute"; return
         rects = [self.object_bounds(*target) for target in targets]
         if any(rect is None for rect in rects): return
