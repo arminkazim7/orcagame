@@ -474,7 +474,11 @@ class LevelTwoPuzzle:
         hunt_state, processed_event_ids=(), predator_cooldown_seconds=0.0,
     ):
         """Bridge an authorized scatter capture to this exact school; lifecycle remains caller-owned."""
-        if (relationship.get("outcome") != "scatter" or
+        if (not isinstance(relationship, dict) or not isinstance(prey, dict) or
+                not isinstance(predator, dict) or
+                not all(type(predator.get(key)) in (int, float) and math.isfinite(predator[key])
+                        for key in ("x", "y")) or
+                relationship.get("outcome") != "scatter" or
                 prey.get("group_id") != self.school_runtime.school_id or
                 prey.get("protected") is True):
             return None
