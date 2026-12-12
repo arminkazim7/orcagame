@@ -887,11 +887,15 @@ export function stepPreyRecovery({ prey, dt, origin, home = null }) {
     throw new TypeError('invalid prey recovery input');
   }
   const policy = prey.recoveryPolicy;
-  if (prey.protected === true || policy == null || policy === 'remain_absent') {
+  const state = prey.lifecycleState ?? 'active';
+  if (prey.protected === true) return Object.freeze({ ...prey });
+  if (policy == null || policy === 'remain_absent') {
+    if (state === 'recovering' || (state === 'returned' && prey.huntable === false)) {
+      throw new TypeError('pending prey recovery requires an active recovery policy');
+    }
     return Object.freeze({ ...prey });
   }
   if (!RECOVERY.has(policy)) throw new TypeError('invalid prey recovery policy');
-  const state = prey.lifecycleState ?? 'active';
   if (state === 'returned' && prey.huntable === false) {
     if (!finite(prey.recoveryRemaining) || prey.recoveryRemaining < 0 ||
         prey.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS) {
