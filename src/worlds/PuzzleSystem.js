@@ -2453,9 +2453,9 @@ export class PuzzleSystem {
     });
     const fieldAccelerations = this.ecosystemFields.length
       ? evaluateFields(this.ecosystemFields, fieldTargets, {
-          sourceStates: Object.fromEntries(this.ecosystemFields
-            .filter(field => field.source_id !== null)
-            .map(field => [field.source_id, this.states.get(field.source_id) === true])),
+          sourceStates: Object.fromEntries([...new Set(this.ecosystemFields.flatMap(field =>
+            [field.source_id, field.when?.deviceId].filter(Boolean)
+          ))].filter(id => this.states.has(id)).map(id => [id, this.states.get(id)])),
           occluders: solids.map(rect => [rect.x, rect.y, rect.w, rect.h])
         })
       : new Map();
@@ -3077,9 +3077,9 @@ export class PuzzleSystem {
         return position ? { id: item.id, x: position.x, y: position.y, tags: item.fieldResponseTags } : null;
       }).filter(Boolean);
     if (!targets.length) return;
-    const sourceStates = Object.fromEntries(this.ecosystemFields
-      .filter(field => field.source_id !== null)
-      .map(field => [field.source_id, this.states.get(field.source_id) === true]));
+    const sourceStates = Object.fromEntries([...new Set(this.ecosystemFields.flatMap(field =>
+      [field.source_id, field.when?.deviceId].filter(Boolean)
+    ))].filter(id => this.states.has(id)).map(id => [id, this.states.get(id)]));
     const solids = (collisionRects ?? []).filter(rect =>
       rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
     );
