@@ -140,3 +140,24 @@ def test_group_threshold_and_solid_geometry_gate_target_selection():
         hunter, (prey,), registry, links, predator_count=2,
         occluders=((130, 80, 10, 40),),
     ) is None
+
+
+
+def test_perception_boundary_puzzle_tags_and_relationship_hunt_caps_fail_closed():
+    registry = species()
+    links = create_hunt_relationships(({
+        "id": "gated-hunt", "predator_species": "reef-hunter",
+        "prey_species": "silver-minnow", "puzzle_tags": ("nursery-open",),
+        "max_active_hunts": 1, "outcome": "drive_off",
+        "prey_recovery": "return_to_school",
+    },), registry)
+    hunter = actor("hunter-1", "reef-hunter", 100, 100)
+    edge = actor("edge", "silver-minnow", 400, 100)
+    outside = actor("outside", "silver-minnow", 401, 100)
+    args = (hunter, (outside, edge), registry, links)
+    assert select_prey_target(*args) is None
+    assert select_prey_target(*args, active_puzzle_tags=("nursery-open",)).target_id == "edge"
+    assert select_prey_target(
+        *args, active_puzzle_tags=("nursery-open",),
+        active_hunts_by_relationship={"gated-hunt": 1},
+    ) is None
