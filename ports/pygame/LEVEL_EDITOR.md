@@ -19,7 +19,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 ## Editor controls
 
 - Ctrl+S save; Ctrl+Shift+S save as; Ctrl+O open the in-app custom-level browser.
-- Ctrl+N new document; Ctrl+I import an authored campaign level (enter 1–21).
+- Ctrl+N new document (when dirty: S saves, D discards, Esc cancels); Ctrl+I imports an authored campaign level (enter 1–21).
 - Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste; Ctrl+D duplicate.
 - Ctrl+L opens a level-property field editor. Press P with an object selected to edit a property using `field=value`.
 - Drag on empty canvas space to box-select; Shift+click toggles objects in the multi-selection. Arrow keys nudge; Shift+Arrow moves ten grid steps; Alt+Arrow moves one pixel; Ctrl+Arrow resizes selected platforms/hazards; R / Shift+R rotates selected platforms. Tab cycles through objects.
@@ -55,4 +55,4 @@ The pure-Python conversion and IO functions live in `orca_game.custom_level`: `l
 
 ## Current limitations
 
-This is an incremental editor implementation, not yet the full UX in `LEVEL_EDITOR_AGENT_BRIEF.md`. The canvas is horizontally scrollable and supports grid/zoom, but full rectangle drag placement, resize/rotate handles, multi-selection alignment/distribution, context menus, palette tabs, real enemy/boss sprite previews, a full numeric/dropdown/colour properties panel, file rename/delete, per-level autosave recovery history, UI scaling and the complete keyboard menu-navigation model remain outstanding. Play-test uses the real runtime but has not yet been manually acceptance-tested on desktop platforms. Special authored mechanics such as currents, pressure domes, bespoke puzzle devices and ice floes remain outside v1.
+This is an incremental editor implementation, not yet the full UX in `LEVEL_EDITOR_AGENT_BRIEF.md`. The canvas is horizontally scrollable and supports grid/zoom, but full rectangle drag placement, resize/rotate handles, multi-selection alignment/distribution, context menus, palette tabs, real enemy/boss sprite previews, a full numeric/dropdown/colour properties panel, file rename/delete, dirty prompts on open/exit, per-level autosave recovery history, UI scaling and the complete keyboard menu-navigation model remain outstanding. Play-test uses the real runtime but has not yet been manually acceptance-tested on desktop platforms. Special authored mechanics such as currents, pressure domes, bespoke puzzle devices and ice floes remain outside v1.
