@@ -676,11 +676,6 @@ class LevelTwoPuzzle:
                     hunt_states.pop(predator["id"], None)
         predators = [actor for actor in working_roster
                      if actor["active"] and registry[actor["species_id"]].ecosystem_role == "predator"]
-        if not predators:
-            runtime["roster"] = working_roster
-            runtime["hunt_states"] = hunt_states
-            runtime["tick_id"] += 1
-            return
         creatures = [actor for actor in working_roster
                      if registry[actor["species_id"]].ecosystem_role == "prey"]
         active_tags = tuple(tag for tag in runtime["puzzle_tags"] if self.states.get(tag) is True)
