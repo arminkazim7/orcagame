@@ -1,34 +1,36 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Branch: `feature/pygame-level-editor`.
-- Scope: first implementation slice of the GUI custom-level editor described in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Changes are limited to the Pygame port, plus this required handoff.
-- Files changed:
-  - `ports/pygame/orca_game/custom_level.py`: version 1 JSON parsing/serialization, structural validation and gameplay warnings, `CampaignLevel` conversion in both directions, atomic saves and one backup.
-  - `ports/pygame/orca_game/world.py`: optional `EnemySpawnPoint.enemy_type`; existing call sites continue to use the default `None`.
-  - `ports/pygame/orca_game/custom_puzzle.py`: data-driven objective adapter for reach-exit, collect badges/count, defeat-boss and defeat-all-enemies.
-  - `ports/pygame/orca_game/enemies.py`: level number 0 uses one explicit enemy per authored spawn point; campaign spawn rolls remain on their existing path.
-  - `ports/pygame/orca_game/game.py`: optional custom-level construction path and custom objective adapter; boss can start for the defeat-boss objective on arena entry.
-  - `ports/pygame/orca_game/editor/`: Pygame editor window/canvas, palette, placement, selection/move, zoom, grid, validation display, basic undo/redo, and file open/save.
-  - `ports/pygame/main.py`: `--editor` launch switch; `py -m orca_game.editor` is also supported.
-  - `ports/pygame/examples/tutorial_reef.orcalevel.json`, `ports/pygame/tests/test_custom_level.py`, `ports/pygame/LEVEL_EDITOR.md`, `ports/pygame/README.md`, and `ports/pygame/pyproject.toml`.
-  - `ports/pygame/.gitignore`: ignore only custom-level autosaves.
-- Compatibility decisions:
-  - Authored campaign levels are not converted or edited. Existing enemy spawn points retain `enemy_type=None`, and only reserved custom level number 0 takes the explicit placement path.
-  - No JavaScript or shared/root game implementation files were changed.
-  - The custom file mapping retains unknown top-level JSON keys when round-tripped.
+- Follow-up branch: `feature/pygame-level-editor-followup`.
+- Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
+- Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
+- New work in this follow-up:
+  - `ports/pygame/orca_game/app.py` and `main.py`: `py main.py --level path.orcalevel.json` starts the custom level through the normal Game/Renderer loop. Custom mode skips campaign `Presentation.observe`, campaign progression writes, resume writes/clears, and save import/export; F1–F21 campaign jumps are disabled during the custom run.
+  - `ports/pygame/orca_game/editor/app.py`: F5/Shift+F5 play-test using the real `Game` and `Renderer` in the same window, returning to the editor without replacing the document/camera/selection/undo state; import authored levels 1–21; open-file list; basic keyboard property editing, copy/cut/paste/duplicate, nudge/cycle, validation panel toggle, help overlay and periodic recovery autosave.
+  - `ports/pygame/orca_game/editor/icons.py`: procedural palette icon generation with no new binary assets or SVG dependency.
+  - `ports/pygame/orca_game/custom_level.py`: boss arena validation now uses the selected `BOSS_DEFINITIONS[id].width`, rather than one fixed width threshold; unsupported boss + `defeat_boss` is an error.
+  - `ports/pygame/orca_game/custom_puzzle.py`: a `defeat_all_enemies` objective with no authored enemies starts complete.
+  - Tests cover custom objective completion, boss arena start/defeat gating, campaign-save default immutability and boss-specific arena width.
+  - Added `examples/guardian_arena.orcalevel.json` and `examples/enemy_showcase.orcalevel.json`; updated `LEVEL_EDITOR.md`, `README.md`, and autosave ignore patterns.
+- Compatibility and engine audit:
+  - Reserved custom level number remains `0`; authored levels 1–21 keep `EnemySpawnPoint.enemy_type=None` and the existing random/difficulty spawn path.
+  - A source scan of `game.py` checked explicit `level_number ==`, `world.number ==`, and `world.number in (...)` branches in construction and the simulation methods. The custom sentinel does not match the authored branches for levels 1–21, level 18 pressure depth, level 19 shade systems, level 14 floes, or authored puzzle updates; it falls through to the generic puzzle update. This was a targeted source audit, not a proof of every indirect level-number dependency in the full codebase.
+  - Custom play bypasses campaign progress observation and persistence in the desktop app. The custom runtime can still collect in-memory items and populate transient game state; it is not connected to the atlas or campaign stores.
+  - No JavaScript port, root/shared implementation, authored campaign level function, Echo/Convergence definition, enemy AI or boss definition was changed.
 - Verification:
-  - Added tests for JSON round-trip/unknown keys, platform ID conversion, explicit enemy type/position/count, custom Game construction, objective completion and readable malformed-file errors.
-  - Tests and compile checks have **not** been run in this execution environment. No claim is made that the existing suite passes. CI should run after this PR is opened.
-  - Desktop interaction, SVG sprite availability, screen resizing and actual gameplay play-test are not verified.
-- Not yet implemented from the full brief:
-  - Complete palette/icon coverage for all enemy, boss and decoration types; a searchable/tabbed palette and procedural icon cache.
-  - Full properties editing, multi-selection, resize/rotate handles, box selection, context menus, alignment/distribution and keyboard-only parity.
-  - In-app file browser, import of all 21 authored levels, autosave/recovery, UI scale, comprehensive help overlay and full play-test round-trip.
-  - Full custom-run progression/save isolation, command-line `--level` launch and campaign title/atlas entry.
-  - A full audit of all level-number branches and the complete objective/boss lifecycle regression suite.
-- Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op placement and multi-level packs.
+  - Added unit tests for custom objective and boss lifecycle plus save-default immutability. Added example files.
+  - The tests, compile check and desktop interaction have **not yet been run in this execution environment**. The follow-up PR must be checked by GitHub Actions; no passing result is claimed here.
+  - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
+- Still outstanding against the full brief:
+  - Full rectangle drag placement, resize/rotate handles, box/multi-selection, alignment/distribution and context menus.
+  - Palette search/tabs and real enemy/boss sprite previews; full per-element icon semantics and tooltips.
+  - Complete numeric/dropdown/colour properties inspector, menu keyboard navigation, focus rings and UI scaling.
+  - Full in-app file-browser rename/delete, named per-document autosaves/recovery choices, dirty Save/Discard/Cancel prompts and thumbnail previews.
+  - Mini-map, all overlay guides, validation-click navigation and one-click boss-arena fix.
+  - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
+- Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
 - Run locally from `ports/pygame/`:
   - `py -m pip install -e ".[test]"`
   - `py -m compileall -q orca_game`
   - `py -m pytest`
-  - `py -m orca_game.editor` or `py main.py --editor`
+  - `py -m orca_game.editor`
+  - `py main.py --level examples/guardian_arena.orcalevel.json`
