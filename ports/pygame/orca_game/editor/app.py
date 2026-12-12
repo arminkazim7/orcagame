@@ -90,6 +90,8 @@ class Editor:
         self.box_start_world: tuple[float, float] | None = None
         self.box_start_screen: tuple[int, int] | None = None
         self.box_current_screen: tuple[int, int] | None = None
+        self.creation_start_world: tuple[float, float] | None = None
+        self.creation_current_world: tuple[float, float] | None = None
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -538,6 +540,33 @@ class Editor:
             self.dialog = "property"
             self.dialog_text = f"{field}="
 
+    def place_rectangle(self, tool: str, start: tuple[float, float], end: tuple[float, float]) -> None:
+        """Create a platform or hazard from a dragged world-space rectangle."""
+        x1, x2 = sorted((start[0], end[0]))
+        y1, y2 = sorted((start[1], end[1]))
+        width, height = x2 - x1, y2 - y1
+        if width < 10 and height < 10:
+            width, height = ((70, 60) if tool == "vent" else
+                             (70, 22) if tool == "spikes" else (180, 20))
+        else:
+            width, height = max(10, width), max(10, height)
+        self.snapshot()
+        if tool in ("platform", "one_way", "slope"):
+            self.doc["platforms"].append({
+                "id": self._unique_id("platform"), "x": x1, "y": y1,
+                "w": width, "h": height, "one_way": tool != "platform",
+                "angle": 0.18 if tool == "slope" else 0.0,
+            })
+            self.selected = ("platforms", len(self.doc["platforms"]) - 1)
+        elif tool in ("spikes", "vent"):
+            self.doc["hazards"].append({
+                "id": self._unique_id("hazard"), "kind": tool,
+                "x": x1, "y": y1, "w": width, "h": height,
+            })
+            self.selected = ("hazards", len(self.doc["hazards"]) - 1)
+        self.selected_items = {self.selected} if self.selected else set()
+        self.message = f"Created {tool} ({round(width)} × {round(height)})"
+
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
@@ -723,6 +752,11 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        if self.drag_mode == "create_rect" and self.creation_start_world and self.creation_current_world:
+            x1, x2 = sorted((self.creation_start_world[0], self.creation_current_world[0]))
+            y1, y2 = sorted((self.creation_start_world[1], self.creation_current_world[1]))
+            preview = screen_rect(x1, y1, max(10, x2-x1), max(10, y2-y1))
+            pygame.draw.rect(self.screen, (255, 230, 150), preview, 2)
         if self.selected:
             key, index = self.selected
             obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
@@ -1018,6 +1052,10 @@ class Editor:
                             self.box_start_screen = event.pos
                             self.box_current_screen = event.pos
                             self.drag_world = None
+                    elif self.tool in ("platform", "one_way", "slope", "spikes", "vent"):
+                        self.drag_mode = "create_rect"
+                        self.creation_start_world = world
+                        self.creation_current_world = world
                     else:
                         self.place(world)
             elif event.button == 2:
@@ -1027,10 +1065,18 @@ class Editor:
                 self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
             if self.drag_mode == "box" and self.box_start_screen:
                 self.box_current_screen = event.pos
+            elif self.drag_mode == "create_rect" and self.creation_start_world:
+                self.creation_current_world = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button == 2:
                 self.drag_start = None
-            if event.button == 1 and self.drag_mode == "box" and self.box_start_world:
+            if event.button == 1 and self.drag_mode == "create_rect" and self.creation_start_world:
+                end = self.world_pos(event.pos)
+                self.place_rectangle(self.tool, self.creation_start_world, end)
+                self.creation_start_world = None
+                self.creation_current_world = None
+                self.drag_mode = "move"
+            elif event.button == 1 and self.drag_mode == "box" and self.box_start_world:
                 end = self.world_pos(event.pos, snap=False)
                 self.select_in_world_rect(self.box_start_world, end)
                 self.box_start_world = None
