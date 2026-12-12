@@ -42,7 +42,7 @@ PALETTE = [
     ("Power-up: Bubble shell", "bubble-shell"),
     ("Power-up: Double shot", "double-shot"),
     ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
-    ("Player start", "start"), ("Exit zone", "exit"),
+    ("Player start", "start"), ("Exit zone", "exit"), ("Puzzle device", "puzzle_device"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
 ]
@@ -258,7 +258,7 @@ class Editor:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            entries = [entry for entry in PALETTE if entry[1].startswith("boss:")]
+            entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] == "puzzle_device"]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
         query = self.palette_search.casefold().strip()
@@ -819,6 +819,13 @@ class Editor:
             self.doc["enemies"].append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc["enemies"]) - 1)
+        elif tool == "puzzle_device":
+            self.doc.setdefault("puzzle_devices", []).append({
+                "id": self._unique_id("device"), "label": "Puzzle device",
+                "x": x, "y": y, "initial_state": False, "required": True,
+                "interaction_radius": 112, "requires": [],
+            })
+            self.selected = ("puzzle_devices", len(self.doc["puzzle_devices"]) - 1)
         elif tool.startswith("boss:"):
             self.doc["boss"] = {"id": tool.split(":", 1)[1]}
             self.selected = ("boss", 0)
@@ -959,7 +966,7 @@ class Editor:
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
-        for key in ("collectibles", "enemies", "hazards", "platforms"):
+        for key in ("puzzle_devices", "collectibles", "enemies", "hazards", "platforms"):
             for i in range(len(self.doc[key]) - 1, -1, -1):
                 obj = self.doc[key][i]
                 ox, oy = obj["x"], obj["y"]
@@ -1125,6 +1132,14 @@ class Editor:
                 if host:
                     y_line = rect.centery
                     pygame.draw.line(self.screen, (255, 235, 155), (round(canvas.left+(host["x"]-self.camera_x)*self.zoom), y_line), (round(canvas.left+(host["x"]+host["w"]-self.camera_x)*self.zoom), y_line), 1)
+        for i, device in enumerate(self.doc.get("puzzle_devices", [])):
+            pos = screen_rect(device["x"] - 10, device["y"] - 10, 20, 20)
+            pygame.draw.circle(self.screen, (104, 221, 235), pos.center, max(6, pos.width // 2), 3)
+            pygame.draw.circle(self.screen, (235, 248, 255), pos.center, max(2, pos.width // 5))
+            if ("puzzle_devices", i) in self.selected_items or self.selected == ("puzzle_devices", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), pos.center, max(9, pos.width // 2 + 3), 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(device.get("label", device["id"])[:18], True, (205, 240, 250)), (pos.right + 3, pos.top))
         for i, c in enumerate(self.doc["collectibles"]):
             pos = screen_rect(c["x"], c["y"], 24, 24)
             pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
