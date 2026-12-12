@@ -26,6 +26,7 @@ class FieldSpec:
     targets: frozenset[str]
     source_id: str | None = None
     source_value: bool | int | float = True
+    when: tuple[str, bool | int | float] | None = None
     enabled: bool = True
     max_acceleration: float | None = None
     occlusion: str = "none"
@@ -57,6 +58,14 @@ class FieldSpec:
             raise ValueError("source_id must be a non-empty string")
         if not isinstance(self.source_value, bool) and (type(self.source_value) not in (int, float) or not math.isfinite(self.source_value)):
             raise ValueError("source_value must be a boolean or finite number")
+        if self.when is not None and (
+            not isinstance(self.when, (tuple, list)) or len(self.when) != 2 or
+            not isinstance(self.when[0], str) or not self.when[0].strip() or
+            (not isinstance(self.when[1], bool) and (type(self.when[1]) not in (int, float) or not math.isfinite(self.when[1])))
+        ):
+            raise ValueError("when must contain a device ID and boolean or finite numeric value")
+        if self.when is not None:
+            object.__setattr__(self, "when", (self.when[0], self.when[1]))
         if not isinstance(self.enabled, bool):
             raise ValueError("enabled must be a boolean")
         if self.max_acceleration is not None and (
@@ -76,7 +85,7 @@ class FieldSpec:
             raise ValueError("field definition must be a mapping")
         allowed = {
             "id", "type", "shape", "center", "radius", "strength", "falloff",
-            "targets", "source_id", "source_value", "enabled", "max_acceleration", "occlusion",
+            "targets", "source_id", "source_value", "when", "enabled", "max_acceleration", "occlusion",
         }
         unknown = set(data) - allowed
         if unknown:
@@ -101,6 +110,7 @@ class FieldSpec:
                 radius=data["radius"], strength=data["strength"],
                 falloff=data.get("falloff", "linear"), targets=frozenset(targets),
                 source_id=data.get("source_id"), source_value=data.get("source_value", True),
+                when=tuple(data["when"][key] for key in ("deviceId", "value")) if data.get("when") is not None else None,
                 enabled=data.get("enabled", True),
                 max_acceleration=data.get("max_acceleration"),
                 occlusion=data.get("occlusion", "none"),
@@ -156,6 +166,8 @@ def _eligible(field: FieldSpec, target: FieldTarget, sources: Mapping[str, bool 
     if not field.enabled or "field_immune" in target.tags or not (field.targets & target.tags):
         return False
     if field.source_id is not None and sources.get(field.source_id, False) != field.source_value:
+        return False
+    if field.when is not None and sources.get(field.when[0]) != field.when[1]:
         return False
     required = {
         "attract": "attractible", "repel": "repellible",
