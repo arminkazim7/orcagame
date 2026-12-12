@@ -27,7 +27,7 @@ def _decoration_kinds() -> list[str]:
 
 
 PALETTE = [
-    ("Select / Move", "select"), ("Platform", "platform"),
+    ("Select / Move", "select"), ("Pan", "pan"), ("Erase", "erase"), ("Platform", "platform"),
     ("One-way platform", "one_way"), ("Slope", "slope"),
     ("Spikes", "spikes"), ("Vent hazard", "vent"),
     *[(f"Enemy: {kind}", kind) for kind in sorted(ENEMY_TYPES)],
@@ -663,25 +663,54 @@ class Editor:
             view = pygame.Rect(mini.x+self.camera_x*scale, mini.y, max(2,canvas.width/self.zoom*scale), mini.height)
             pygame.draw.rect(self.screen, (240, 240, 240), view, 1)
 
+    def _property_item(self):
+        if not self.selected: return None
+        key, index = self.selected
+        if key in self.doc and isinstance(self.doc[key], list):
+            return self.doc[key][index] if index < len(self.doc[key]) else None
+        return self.doc.get(key)
+
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
-        self.screen.blit(self.font.render("Properties / Validation", True, (240, 244, 247)), (x, 56))
-        self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 88))
-        self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 110))
-        if self.selected:
+        self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
+        self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
+        self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 104))
+        if len(self.selected_items) > 1:
+            self.screen.blit(self.small.render(f"{len(self.selected_items)} objects selected", True, (255, 220, 135)), (x, 132))
+            actions = (("Align L", "left"), ("Align R", "right"), ("Align T", "top"),
+                       ("Align B", "bottom"), ("Center X", "center-x"), ("Center Y", "center-y"),
+                       ("Dist X", "dist-x"), ("Dist Y", "dist-y"))
+            for index, (label, action) in enumerate(actions):
+                row, col = divmod(index, 2)
+                rect = pygame.Rect(x + col*108, 158 + row*30, 100, 24)
+                pygame.draw.rect(self.screen, (49, 83, 105), rect, border_radius=4)
+                self.screen.blit(self.small.render(label, True, (245, 248, 250)), (rect.x+8, rect.y+5))
+        elif self.selected:
             key, index = self.selected
-            self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 145))
-            if key in self.doc and isinstance(self.doc[key], list):
-                obj = self.doc[key][index]
-                for n, (k, v) in enumerate(obj.items()):
-                    self.screen.blit(self.small.render(f"{k}: {str(v)[:25]}", True, (210, 221, 229)), (x, 170+n*20))
+            self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 132))
+            obj = self._property_item()
+            if isinstance(obj, dict):
+                for n, (field, value) in enumerate(obj.items()):
+                    if field == "id": continue
+                    y = 158 + n*21
+                    if y > sh - 330: break
+                    pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
+                    self.screen.blit(self.small.render(f"{field}: {str(value)[:24]}", True, (210, 221, 229)), (x+5, y+2))
+        else:
+            self.screen.blit(self.small.render("Level properties · Ctrl+L", True, (255, 220, 135)), (x, 132))
+            fields = ("name", "author", "description", "width", "height", "realm", "objective")
+            for n, field in enumerate(fields):
+                y = 158+n*21
+                if y > sh-330: break
+                pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
+                self.screen.blit(self.small.render(f"{field}: {str(self.doc.get(field, ''))[:22]}", True, (210, 221, 229)), (x+5, y+2))
         if self.validation_visible:
             issues = validate_level(self.doc)
-            y = max(300, sh - 300)
+            y = max(380, sh - 270)
             self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
-            for i, issue in enumerate(issues[:10]):
-                colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
-                self.screen.blit(self.small.render(str(issue)[:32], True, colour), (x, y+28+i*19))
+            for i, issue in enumerate(issues[:8]):
+                colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
+                self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
 
     def _draw_help(self, sw: int, sh: int) -> None:
         lines = (
@@ -836,7 +865,31 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1:
+            if event.button == 1 and event.pos[0] >= self.screen.get_width()-INSPECTOR:
+                x = self.screen.get_width()-INSPECTOR+14
+                if len(self.selected_items) > 1 and 158 <= event.pos[1] < 278:
+                    actions = ("left", "right", "top", "bottom", "center-x", "center-y", "dist-x", "dist-y")
+                    index = (event.pos[1]-158)//30*2 + (1 if event.pos[0] >= x+108 else 0)
+                    if 0 <= index < len(actions):
+                        action = actions[index]
+                        self.distribute_selection(action[-1] if action.startswith("dist-") else "x") if action.startswith("dist-") else self.align_selection(action)
+                elif self.selected and 158 <= event.pos[1] < 360:
+                    obj = self._property_item()
+                    if isinstance(obj, dict):
+                        row = (event.pos[1]-158)//21
+                        fields = [field for field in obj if field != "id"]
+                        if 0 <= row < len(fields):
+                            field = fields[row]
+                            self.dialog = "property"
+                            self.dialog_text = f"{field}="
+                elif not self.selected and 158 <= event.pos[1] < 320:
+                    row = (event.pos[1]-158)//21
+                    fields = ("name", "author", "description", "width", "height", "realm", "objective")
+                    if 0 <= row < len(fields):
+                        field = fields[row]
+                        self.dialog = "level"
+                        self.dialog_text = f"{field}={self.doc.get(field, '')}"
+            elif event.button == 1:
                 if event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73:
                     self.palette_search_focus = True
                     self.palette_search = ""
@@ -849,7 +902,14 @@ class Editor:
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     world = self.world_pos(event.pos)
                     self.cursor_world = world
-                    if self.tool == "select":
+                    if self.tool == "pan":
+                        self.drag_start = event.pos
+                    elif self.tool == "erase":
+                        target = self.hit_test(world)
+                        self.selected = target
+                        self.selected_items = {target} if target else set()
+                        self.delete_selection()
+                    elif self.tool == "select":
                         self.palette_search_focus = False
                         target = self.hit_test(world)
                         mods = pygame.key.get_mods()
@@ -874,6 +934,7 @@ class Editor:
                 self.drag_start = event.pos
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
+            self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.rel[1] / self.zoom))
         elif event.type == pygame.MOUSEMOTION and self.box_start:
             self.box_end = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEBUTTONUP:
