@@ -263,3 +263,96 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     assert len(editor.doc["platforms"]) == 4
     editor.delete_selection()
     assert len(editor.doc["platforms"]) == 2
+
+
+
+def test_editor_align_distribute_and_resize_selection() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.doc["platforms"][0]["y"] = 500
+    editor.doc["platforms"][1]["y"] = 400
+    editor.doc["platforms"].append({"id": "middle-floor", "x": 2100, "y": 450, "w": 160, "h": 20})
+    editor.selected_items = {("platforms", 0), ("platforms", 1), ("platforms", 2)}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.align_selection("top")
+    assert editor.doc["platforms"][0]["y"] == editor.doc["platforms"][1]["y"]
+    editor.distribute_selection("x")
+    xs = [editor.doc["platforms"][i]["x"] for i in range(3)]
+    assert xs[1] == pytest.approx((xs[0] + xs[2]) / 2)
+
+    editor.selected_items = {("platforms", 0)}
+    old_width = editor.doc["platforms"][0]["w"]
+    editor.resize_selection(35, 10)
+    assert editor.doc["platforms"][0]["w"] == old_width + 35
+    assert editor.doc["platforms"][0]["h"] == 90
+
+
+def test_editor_palette_search_filters_names_and_tool_ids() -> None:
+    from orca_game.editor.app import Editor, PALETTE
+
+    editor = Editor.__new__(Editor)
+    editor.palette_query = "lionfish"
+    filtered = editor.filtered_palette()
+    assert filtered
+    assert all("lionfish" in label.casefold() or "lionfish" in tool.casefold()
+               for label, tool in filtered)
+    assert any(tool == "lionfish" for _, tool in filtered)
+    editor.palette_query = "power-up"
+    assert editor.filtered_palette() == []
+
+
+def test_editor_property_dialog_applies_typed_values() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_property("w=275")
+    editor._apply_property("one_way=true")
+    assert editor.doc["platforms"][0]["w"] == 275
+    assert editor.doc["platforms"][0]["one_way"] is True
+
+
+
+def test_editor_level_inspector_edits_theme_and_objective_fields() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_level_property("theme.terrain=#123456")
+    editor._apply_level_property("background.top=#abcdef")
+    editor._apply_level_property("objective.count=3")
+    editor._apply_level_property("objective.target=badge")
+    assert editor.doc["theme"]["terrain"] == "#123456"
+    assert editor.doc["background"]["top"] == "#abcdef"
+    assert editor.doc["objective"]["count"] == 3
+    assert editor.doc["objective"]["target"] == "badge"
+
+
+def test_palette_sprite_failures_fall_back_to_procedural_icons(monkeypatch) -> None:
+    import orca_game.editor.icons as icons
+
+    class FailedSprites:
+        def ready(self, _identifier: str) -> bool:
+            return False
+
+    monkeypatch.setattr(icons, "_enemy_sheets", FailedSprites())
+    monkeypatch.setattr(icons, "_boss_sheets", FailedSprites())
+    for tool in ("walker", "coral-warden"):
+        icon = icons.make_icon(tool, 24)
+        assert icon.get_size() == (24, 24)
+        assert icon.get_bounding_rect().width > 0
