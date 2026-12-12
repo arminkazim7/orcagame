@@ -624,7 +624,9 @@ def plan_school_scatter_destinations(*, members, safe_points, threat):
     )
     if (not isinstance(members, (list, tuple)) or len(members) > 32 or
             not isinstance(safe_points, (list, tuple)) or len(safe_points) > 64 or
-            len(safe_points) < len(members) or not isinstance(threat, Mapping) or\n            type(threat.get("x")) not in (int, float) or not math.isfinite(threat["x"]) or\n            type(threat.get("y")) not in (int, float) or not math.isfinite(threat["y"]) or
+            len(safe_points) < len(members) or not isinstance(threat, Mapping) or
+            type(threat.get("x")) not in (int, float) or not math.isfinite(threat["x"]) or
+            type(threat.get("y")) not in (int, float) or not math.isfinite(threat["y"]) or
             any(not valid_point(member) for member in members) or
             any(not valid_point(point) for point in safe_points) or
             len({member["id"] for member in members}) != len(members) or
