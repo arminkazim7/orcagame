@@ -263,3 +263,32 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     assert len(editor.doc["platforms"]) == 4
     editor.delete_selection()
     assert len(editor.doc["platforms"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("handle", "dx", "dy", "expected"),
+    [
+        ("se", 20, 10, {"x": 10.0, "y": 20.0, "w": 120.0, "h": 70.0}),
+        ("nw", 20, 10, {"x": 30.0, "y": 30.0, "w": 100.0, "h": 50.0}),
+        ("e", -200, 0, {"x": 10.0, "y": 20.0, "w": 10.0, "h": 60.0}),
+        ("s", 0, -200, {"x": 10.0, "y": 20.0, "w": 100.0, "h": 10.0}),
+    ],
+)
+def test_editor_resize_handles_keep_positive_dimensions(handle, dx, dy, expected) -> None:
+    from orca_game.editor.app import Editor
+
+    original = {"x": 10, "y": 20, "w": 100, "h": 60}
+    updated = Editor.resize_box(original, handle, dx, dy)
+    assert updated == expected
+    assert original == {"x": 10, "y": 20, "w": 100, "h": 60}
+
+
+def test_editor_resize_west_and_north_handles_keep_opposite_edges_fixed() -> None:
+    from orca_game.editor.app import Editor
+
+    original = {"x": 10, "y": 20, "w": 100, "h": 60}
+    updated = Editor.resize_box(original, "nw", -15, -5)
+    assert updated["x"] == -5
+    assert updated["y"] == 15
+    assert updated["x"] + updated["w"] == 110
+    assert updated["y"] + updated["h"] == 80
