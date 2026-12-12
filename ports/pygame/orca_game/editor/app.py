@@ -8,7 +8,7 @@ from pathlib import Path
 import pygame
 
 from ..custom_level import (
-    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, load_level, save_level, validate_level,
+    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, load_level, save_level, to_campaign_level, validate_level,
 )
 from ..world import create_campaign_level
 
@@ -85,6 +85,9 @@ class Editor:
         self.dialog = ""
         self.dialog_text = ""
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
+        self.cursor_world = (80.0, 432.0)
+        self.help_open = False
+        self.validation_visible = True
         self.running = True
 
     def snapshot(self) -> None:
@@ -136,6 +139,89 @@ class Editor:
         except (OSError, ValueError) as exc:
             self.message = str(exc)
         self.dialog = ""
+
+    def playtest(self, *, from_cursor: bool = False) -> None:
+        """Run the real Game and Renderer in this window without touching campaign stores."""
+        issues = validate_level(self.doc)
+        errors = [issue for issue in issues if issue.severity == "error"]
+        if errors:
+            first = errors[0]
+            self.message = f"Play-test blocked: {first.message}"
+            self.selected = self._selection_for_issue(first.object_id)
+            return
+        from ..config import WINDOW_HEIGHT, WINDOW_WIDTH, TARGET_FPS
+        from ..game import Game
+        from ..renderer import Renderer
+
+        try:
+            world = to_campaign_level(self.doc)
+            game = Game(
+                custom_level=world,
+                custom_objective=self.doc.get("objective", {"type": "reach_exit"}),
+            )
+        except (ValueError, TypeError, KeyError) as error:
+            self.message = f"Play-test could not start: {error}"
+            return
+
+        if from_cursor:
+            position = self.cursor_world
+            if self.selected and self.selected[0] == "collectibles":
+                item = self.doc["collectibles"][self.selected[1]]
+                if item.get("kind") == "checkpoint":
+                    position = (float(item["x"]), float(item["y"]))
+            game.player.x, game.player.y = position
+            game.player.vx = game.player.vy = 0.0
+            game.camera.follow(game.player, game.partner)
+
+        logical = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+        renderer = Renderer()
+        clock = pygame.time.Clock()
+        game.input.release_all()
+        self.message = "Play-test · Esc returns to editor"
+        playing = True
+        while playing and self.running and not game.level_complete:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.running = False
+                    playing = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        playing = False
+                    else:
+                        game.input.press_key(pygame.key.name(event.key))
+                elif event.type == pygame.KEYUP:
+                    game.input.release_key(pygame.key.name(event.key))
+                elif event.type == pygame.WINDOWFOCUSLOST:
+                    game.input.release_all()
+            dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
+            if playing:
+                game.update(dt)
+                renderer.draw(logical, game)
+                self.screen = pygame.display.get_surface() or self.screen
+                window_size = self.screen.get_size()
+                scaled = pygame.transform.smoothscale(logical, window_size)
+                self.screen.blit(scaled, (0, 0))
+                pygame.display.flip()
+        game.stop()
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
+        self.clock = pygame.time.Clock()
+        self.message = (
+            "Play-test complete · campaign progress was not changed"
+            if game.level_complete else "Returned from play-test · editor state restored"
+        )
+
+    def _selection_for_issue(self, object_id: str | None) -> tuple[str, int] | None:
+        if not object_id:
+            return None
+        for key in ("platforms", "hazards", "enemies", "collectibles"):
+            for index, item in enumerate(self.doc.get(key, [])):
+                if item.get("id") == object_id:
+                    return key, index
+        if object_id == "start":
+            return "start", 0
+        if object_id == "exit":
+            return "exit", 0
+        return None
 
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
@@ -326,8 +412,9 @@ class Editor:
             elif event.key in (pygame.K_EQUALS, pygame.K_PLUS): self.zoom = min(2.0, self.zoom * 1.15)
             elif event.key == pygame.K_MINUS: self.zoom = max(.25, self.zoom / 1.15)
             elif event.key == pygame.K_0: self.zoom = 1.0
-            elif event.key == pygame.K_F1:
-                self.message = "Ctrl+S save · Ctrl+O open · Ctrl+Z/Y undo/redo · G grid · +/- zoom · Delete"
+            elif event.key == pygame.K_F1 or event.unicode == "?": self.help_open = not self.help_open
+            elif event.key == pygame.K_F5: self.playtest(from_cursor=bool(mods & pygame.KMOD_SHIFT))
+            elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
             elif event.key == pygame.K_ESCAPE: self.selected = None
         elif event.type == pygame.MOUSEWHEEL:
             mouse_x, mouse_y = pygame.mouse.get_pos()
@@ -345,6 +432,7 @@ class Editor:
                     if 0 <= idx < len(PALETTE): self.tool = PALETTE[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     world = self.world_pos(event.pos)
+                    self.cursor_world = world
                     if self.tool == "select":
                         self.selected = self.hit_test(world)
                         if self.selected: self.drag_world = world
