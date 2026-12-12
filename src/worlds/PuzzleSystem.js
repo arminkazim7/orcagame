@@ -2234,7 +2234,6 @@ export class PuzzleSystem {
     school.scatterRemaining = transition.scatterRemaining;
     school.reformRemaining = transition.reformRemaining;
     const count = school.members.length;
-    let allArrived = true;
     school.members.forEach((member, index) => {
       let target;
       if (school.scatterState === 'scattered') {
@@ -2251,10 +2250,8 @@ export class PuzzleSystem {
         obstacles: [...(school.obstacles ?? []), ...solids].map(rect => [rect.x, rect.y, rect.w, rect.h])
       });
       member.x = result.x; member.y = result.y;
-      if (!result.arrived) allArrived = false;
     });
-    if ((wasReforming && school.scatterState === 'schooling') ||
-        (school.scatterState === 'reforming' && allArrived)) {
+    if (wasReforming && school.scatterState === 'schooling') {
       school.scatterState = 'schooling';
       school.reformRemaining = 0;
       school.scatterDestinations.clear();
@@ -3114,10 +3111,15 @@ export class PuzzleSystem {
       if (plate.acceptCreatures) {
         for (const creature of this.schools) {
           const creatureWidth = creature.w ?? 40, creatureHeight = creature.h ?? 28;
-          if (creature.x - creatureWidth / 2 < left + width && creature.x + creatureWidth / 2 > left &&
-              creature.y - creatureHeight / 2 < top + height && creature.y + creatureHeight / 2 > top) {
-            occupants.push(`creature:school:${creature.id}`);
-          }
+          const centerOnPlate = creature.x - creatureWidth / 2 < left + width &&
+            creature.x + creatureWidth / 2 > left &&
+            creature.y - creatureHeight / 2 < top + height &&
+            creature.y + creatureHeight / 2 > top;
+          const memberOnPlate = creature.members?.some(member =>
+            member.x - 7 < left + width && member.x + 7 > left &&
+            member.y - 7 < top + height && member.y + 7 > top
+          ) ?? false;
+          if (centerOnPlate || memberOnPlate) occupants.push(`creature:school:${creature.id}`);
         }
         for (const creature of this.companions) {
           const creatureWidth = creature.w ?? 34, creatureHeight = creature.h ?? 28;
@@ -3328,6 +3330,7 @@ export class PuzzleSystem {
               saved.y < school.bounds.minY || saved.y > school.bounds.maxY)) return true;
           if (!school.members || saved.members == null) return false;
           return !Array.isArray(saved.members) || saved.members.length !== school.members.length ||
+            new Set(saved.members.map(member => member?.id)).size !== school.members.length ||
             saved.members.some(member => !member || !school.members.some(original => original.id === member.id) ||
               !Number.isFinite(member.x) || !Number.isFinite(member.y) ||
               member.x < school.bounds.minX || member.x > school.bounds.maxX ||
@@ -3338,10 +3341,13 @@ export class PuzzleSystem {
             !Number.isFinite(saved.reformRemaining) || saved.reformRemaining < 0 ||
             saved.reformRemaining > (school.reformSeconds ?? 1) ||
             !Array.isArray(saved.scatterDestinations) || saved.scatterDestinations.length > school.members.length ||
+            (saved.scatterState !== 'schooling' && saved.scatterDestinations.length !== school.members.length) ||
             saved.scatterDestinations.some(item => !item ||
               !school.members.some(member => member.id === item.memberId) ||
               !school.scatterSafePoints.some(point => point.id === item.destinationId) ||
-              !Number.isFinite(item.x) || !Number.isFinite(item.y));
+              !Number.isFinite(item.x) || !Number.isFinite(item.y) ||
+              item.x < school.bounds.minX || item.x > school.bounds.maxX ||
+              item.y < school.bounds.minY || item.y > school.bounds.maxY);
         })) throw new TypeError('Saved glowfish school states do not match the active level');
     const companionData = snapshot.companions ?? {};
     if (typeof companionData !== 'object' || Array.isArray(companionData) || Object.keys(companionData).some(id => !this.companions.some(companion => companion.id === id)) || this.companions.some(companion => {
