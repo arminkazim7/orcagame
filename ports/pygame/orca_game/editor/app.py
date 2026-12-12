@@ -93,6 +93,7 @@ class Editor:
         self.placement_start: tuple[float, float] | None = None
         self.placement_tool = ""
         self.preview_rect: pygame.Rect | None = None
+        self.box_select_start: tuple[float, float] | None = None
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -486,6 +487,25 @@ class Editor:
             self.dialog = "property"
             self.dialog_text = f"{field}="
 
+    def select_box(self, start: tuple[float, float], end: tuple[float, float], *, additive: bool = False) -> None:
+        left, right = sorted((start[0], end[0]))
+        top, bottom = sorted((start[1], end[1]))
+        selected = set(self.selected_items) if additive else set()
+        for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+            for index, item in enumerate(self.doc.get(key, [])):
+                width = float(item.get("w", 36 if key == "decorations" else 38))
+                height = float(item.get("h", 48 if key == "decorations" else 28))
+                x, y = float(item["x"]), float(item["y"])
+                if x <= right and x+width >= left and y <= bottom and y+height >= top:
+                    selected.add((key, index))
+        for key in ("start", "exit"):
+            item = self.doc[key]
+            width, height = (18.0, 26.0) if key == "start" else (float(item["w"]), float(item["h"]))
+            if item["x"] <= right and item["x"]+width >= left and item["y"] <= bottom and item["y"]+height >= top:
+                selected.add((key, 0))
+        self.selected_items = selected
+        self.selected = next(iter(selected), None)
+        self.message = f"Box selected {len(selected)} object(s)"
     def _finish_rectangle_placement(self, start: tuple[float, float], end: tuple[float, float], tool: str) -> None:
         x, y = min(start[0], end[0]), min(start[1], end[1])
         width, height = abs(end[0]-start[0]), abs(end[1]-start[1])
