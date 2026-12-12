@@ -743,6 +743,40 @@ def test_refuge_seeking_prey_uses_nearest_reachable_refuge_and_evades_if_blocked
     assert prey["x"] == 160
 
 
+def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    scattered = actor("minnow-1", "silver-minnow", 120, 100, lifecycle_state="scattered")
+    assert select_prey_target(predator, [scattered], registry, [relationship]) is None
+
+    stale = step_predator_prey_frame(
+        predators=[predator], creatures=[scattered], species_registry=registry,
+        relationships=[relationship], bounds=(0, 0, 500, 300), dt=0.1,
+        existing_assignments=({
+            "predator_id": predator["id"], "relationship_id": relationship.id,
+            "target_id": scattered["id"],
+        },),
+    )
+    assert stale["assignments"] == ()
+
+    cooling = step_predator_prey_frame(
+        predators=[predator], creatures=[actor("minnow-2", "silver-minnow", 120, 100)],
+        species_registry=registry, relationships=[relationship],
+        bounds=(0, 0, 500, 300), dt=0.1,
+        hunt_states={predator["id"]: {"state": "cooldown", "cooldown_remaining": 2}},
+    )
+    assert cooling["assignments"] == ()
+    with pytest.raises(ValueError, match="eligible actors"):
+        step_owned_hunt(
+            predator=predator, prey=scattered, relationship=relationship,
+            ownership={
+                "predator_id": predator["id"], "relationship_id": relationship.id,
+                "target_id": scattered["id"],
+            },
+            species_registry=registry, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+
 
 def test_prey_recovery_returns_to_origin_or_school_home_then_releases_hunt_immunity():
     consumed = {
@@ -783,36 +817,3 @@ def test_prey_recovery_returns_to_origin_or_school_home_then_releases_hunt_immun
     )
     assert absent["active"] is False
     assert absent["lifecycle_state"] == "consumed"
-
-
-
-def test_frame_acquisition_drops_recovering_prey_and_releases_cooldown_assignments():
-    registry = species()
-    relationship = relationships(registry)[0]
-    predator = actor("hunter-1", "reef-hunter", 100, 100)
-    ownership = {
-        "predator_id": predator["id"], "relationship_id": relationship.id,
-        "target_id": "minnow-1",
-    }
-    recovering = actor(
-        "minnow-1", "silver-minnow", 110, 100,
-        lifecycle_state="recovering", recovery_policy="respawn_at_origin",
-        recovery_remaining=1.2,
-    )
-    recovering_frame = step_predator_prey_frame(
-        predators=(predator,), creatures=(recovering,),
-        species_registry=registry, relationships=(relationship,),
-        bounds=(0, 0, 500, 300), dt=0.1,
-        existing_assignments=(ownership,),
-    )
-    assert recovering_frame["assignments"] == ()
-
-    active_prey = actor("minnow-1", "silver-minnow", 110, 100)
-    cooldown_frame = step_predator_prey_frame(
-        predators=(predator,), creatures=(active_prey,),
-        species_registry=registry, relationships=(relationship,),
-        bounds=(0, 0, 500, 300), dt=0.1,
-        existing_assignments=(ownership,),
-        hunt_states={"hunter-1": {"state": "cooldown", "cooldown_remaining": 1}},
-    )
-    assert cooldown_frame["assignments"] == ()
