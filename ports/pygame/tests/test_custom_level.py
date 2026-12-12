@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from orca_game.custom_level import (
+    LevelFileError,
+    dumps_level,
+    loads_level,
+    to_campaign_level,
+    validate_level,
+)
+
+
+def sample_level() -> dict:
+    return {
+        "format": "orca-level",
+        "version": 1,
+        "name": "Test Reef",
+        "realm": "coral-coast",
+        "width": 4800,
+        "height": 840,
+        "start": {"x": 80, "y": 432},
+        "exit": {"x": 4690, "y": 390, "w": 70, "h": 90},
+        "background": {"top": "#0b7189", "bottom": "#43c6ac"},
+        "theme": {
+            "terrain": "#a94f54", "trim": "#ffb36b", "accent": "#ff6f91",
+            "detail": "#ffe0a8", "style": "coral",
+        },
+        "objective": {"type": "reach_exit"},
+        "boss": None,
+        "platforms": [
+            {"id": "start-floor", "x": 0, "y": 480, "w": 760, "h": 80,
+             "one_way": False, "angle": 0.0},
+            {"id": "exit-floor", "x": 4500, "y": 480, "w": 300, "h": 80,
+             "one_way": False, "angle": 0.0},
+        ],
+        "hazards": [{"id": "h1", "kind": "spikes", "x": 600, "y": 458, "w": 60, "h": 22}],
+        "decorations": [{"kind": "coral", "x": 350, "y": 470, "scale": 1.2}],
+        "enemies": [{"id": "e1", "type": "lionfish", "x": 300, "y": 360, "platform": "start-floor"}],
+        "collectibles": [{"id": "c1", "kind": "powerup", "power_up": "sea-berry", "x": 520, "y": 350}],
+    }
+
+
+def test_json_round_trip_preserves_unknown_top_level_keys() -> None:
+    data = sample_level()
+    data["future_extension"] = {"enabled": True, "values": [1, 2, 3]}
+    loaded = loads_level(dumps_level(data))
+    assert loaded == data
+
+
+def test_loader_converts_platform_references_and_explicit_enemy_type() -> None:
+    level = to_campaign_level(sample_level())
+    assert level.number == 0
+    assert level.platforms[0].id == "start-floor"
+    assert level.enemy_spawn_points[0].platform_index == 0
+    assert level.enemy_spawn_points[0].enemy_type == "lionfish"
+    assert level.exit_bounds == (4690.0, 390.0, 70.0, 90.0)
+
+
+def test_validation_reports_missing_enemy_platform() -> None:
+    data = sample_level()
+    data["enemies"][0]["platform"] = "deleted-floor"
+    assert any("references missing platform" in issue.message
+               for issue in validate_level(data))
+
+
+def test_invalid_level_cannot_be_converted() -> None:
+    data = sample_level()
+    data["platforms"][0]["w"] = 0
+    with pytest.raises(LevelFileError):
+        to_campaign_level(data)
+
+
+def test_malformed_json_has_readable_error() -> None:
+    with pytest.raises(LevelFileError, match="Invalid level JSON"):
+        loads_level("{not json")
