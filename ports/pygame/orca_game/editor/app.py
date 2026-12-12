@@ -405,6 +405,35 @@ class Editor:
                 self.doc[key]["x"] += dx
                 self.doc[key]["y"] += dy
 
+    def resize_selection(self, dw: float, dh: float) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        editable = [(key, index) for key, index in targets
+                    if key in self.doc and isinstance(self.doc[key], list)
+                    and 0 <= index < len(self.doc[key])
+                    and ("w" in self.doc[key][index] or "h" in self.doc[key][index])]
+        if not editable:
+            self.message = "Select a platform or hazard to resize"
+            return
+        self.snapshot()
+        for key, index in editable:
+            item = self.doc[key][index]
+            if "w" in item:
+                item["w"] = max(8, float(item["w"]) + dw)
+            if "h" in item:
+                item["h"] = max(8, float(item["h"]) + dh)
+
+    def rotate_selection(self, degrees: float) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        editable = [(key, index) for key, index in targets
+                    if key == "platforms" and 0 <= index < len(self.doc["platforms"])]
+        if not editable:
+            self.message = "Select a platform to rotate"
+            return
+        self.snapshot()
+        for _, index in editable:
+            platform = self.doc["platforms"][index]
+            platform["angle"] = float(platform.get("angle", 0.0)) + degrees * 3.141592653589793 / 180.0
+
     def cycle_selection(self, *, reverse: bool = False) -> None:
         objects = []
         for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
@@ -633,6 +662,7 @@ class Editor:
                 pygame.draw.rect(self.screen, (185, 122, 102), rect)
             view_width = min(mini.width, int((canvas.width/self.zoom)*sx))
             view_x = mini.x + int(self.camera_x*sx)
+            view_x = max(mini.x, min(mini.right - view_width, view_x))
             pygame.draw.rect(self.screen, (250, 224, 142),
                              (view_x, mini.y, view_width, mini.height), 1)
 
@@ -665,6 +695,7 @@ class Editor:
             "Ctrl+A Select all   Delete Remove   Arrows Nudge   Tab Cycle",
             "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
             "Home Start   End Exit   Enter Place   F5 Play-test",
+            "Ctrl+Arrow resize platform/hazard   R / Shift+R rotate platform",
             "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
             "/ Palette search   F7 Patrol/boss/jump guides   F8 Mini-map",
             "F1 or ? Close this help   Esc Clear selection / return from test",
@@ -756,6 +787,12 @@ class Editor:
                 self.paste_selection()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
                 self.duplicate_selection()
+            elif mods & pygame.KMOD_CTRL and event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                step = self.grid
+                self.resize_selection(-step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0,
+                                      -step if event.key == pygame.K_UP else step if event.key == pygame.K_DOWN else 0)
+            elif event.key == pygame.K_r:
+                self.rotate_selection(-15 if mods & pygame.KMOD_SHIFT else 15)
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
