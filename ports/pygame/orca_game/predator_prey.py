@@ -1076,7 +1076,8 @@ def step_prey_recovery(*, prey, dt, origin, home=None):
     if state not in ("consumed", "scattered", "displaced", "recovering"):
         return dict(prey)
     remaining = prey.get("recovery_remaining")
-    if ((state == "consumed") != (prey["active"] is False) or
+    if (((state == "consumed" and prey["active"] is not False) or
+         (state not in ("consumed", "recovering") and prey["active"] is not True)) or
             type(remaining) not in (int, float) or not math.isfinite(remaining) or
             not 0 < remaining <= PREY_RECOVERY_DELAY_SECONDS):
         raise ValueError("invalid pending prey recovery state")
