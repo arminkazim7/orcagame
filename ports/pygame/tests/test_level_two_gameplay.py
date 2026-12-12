@@ -356,3 +356,56 @@ def test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated()
     assert authored.school_y > baseline.school_y
     assert not authored.completed
     assert not authored.states["garden-ecosystem-plate"], "the field does not directly latch the optional plate"
+
+
+
+def test_level_two_recovers_consumed_prey_and_expires_predator_cooldown_without_immediate_recapture():
+    predator_prey = {
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ("hunts",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 20, "cooldown_seconds": 2,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ("evades",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 0, "cooldown_seconds": 0,
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": "consume",
+            "prey_recovery": "respawn_at_origin",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 100, "y": 100, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 110, "y": 100, "active": True},
+        ],
+        "bounds": (0, 0, 500, 300),
+    }
+    puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
+    for _ in range(8):
+        puzzle.update(0.1)
+    runtime = puzzle.predator_prey_runtime
+    captured = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
+    assert captured["lifecycle_state"] == "consumed"
+    assert captured["active"] is False
+    assert captured["recovery_remaining"] == 2
+
+    for _ in range(20):
+        puzzle.update(0.1)
+    prey = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
+    assert prey["lifecycle_state"] == "returned"
+    assert prey["active"] is True
+    assert prey["huntable"] is False
+    assert (prey["x"], prey["y"]) == (110, 100)
+    assert runtime["assignments"] == ()
+
+    for _ in range(15):
+        puzzle.update(0.1)
+    prey = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
+    assert prey["huntable"] is True
+    assert len(runtime["assignments"]) == 1
