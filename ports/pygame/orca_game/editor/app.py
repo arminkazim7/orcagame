@@ -484,6 +484,26 @@ class Editor:
             self.dialog = "property"
             self.dialog_text = f"{field}="
 
+    def _finish_rectangle_placement(self, start: tuple[float, float], end: tuple[float, float], tool: str) -> None:
+        x, y = min(start[0], end[0]), min(start[1], end[1])
+        width, height = abs(end[0]-start[0]), abs(end[1]-start[1])
+        if width < self.grid or height < self.grid:
+            width, height = (max(width, 180.0), max(height, 20.0)) if tool in ("platform", "one_way", "slope") else (max(width, 70.0), max(height, 24.0))
+        self.snapshot()
+        if tool in ("platform", "one_way", "slope"):
+            self.doc["platforms"].append({"id": self._unique_id("platform"), "x": x, "y": y,
+                "w": width, "h": height, "one_way": tool != "platform",
+                "angle": 0.18 if tool == "slope" else 0.0})
+            self.selected = ("platforms", len(self.doc["platforms"])-1)
+        elif tool in ("spikes", "vent"):
+            self.doc["hazards"].append({"id": self._unique_id("hazard"), "kind": tool,
+                "x": x, "y": y, "w": width, "h": height})
+            self.selected = ("hazards", len(self.doc["hazards"])-1)
+        elif tool == "exit":
+            self.doc["exit"] = {"x": x, "y": y, "w": width, "h": height}
+            self.selected = ("exit", 0)
+        self.selected_items = {self.selected}
+
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
@@ -642,6 +662,20 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        if self.preview_rect is not None:
+            pygame.draw.rect(self.screen, (255, 255, 255), self.preview_rect, 2)
+        selected_box = self._selected_box()
+        if selected_box:
+            key, _, box = selected_box
+            rect = screen_rect(box["x"], box["y"], box["w"], box["h"])
+            pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
+            points = (rect.topleft, rect.midtop, rect.topright, rect.midright,
+                      rect.bottomright, rect.midbottom, rect.bottomleft, rect.midleft)
+            for point in points:
+                pygame.draw.rect(self.screen, (245, 248, 250), pygame.Rect(point[0]-4, point[1]-4, 8, 8))
+            if key == "platforms":
+                pygame.draw.line(self.screen, (245, 248, 250), rect.midtop, (rect.centerx, rect.top-15), 2)
+                pygame.draw.circle(self.screen, (255, 220, 135), (rect.centerx, rect.top-15), 5)
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
