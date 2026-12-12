@@ -607,7 +607,7 @@ class LevelTwoPuzzle:
                 for field in self.ecosystem_fields
                 for source_id in (
                     *((field.source_id,) if field.source_id is not None else ()),
-                    *((field.when.device_id,) if field.when is not None else ()),
+                    *((field.when[0],) if field.when is not None else ()),
                 )
                 if source_id in self.states
             },
