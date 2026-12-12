@@ -164,7 +164,9 @@ class Editor:
     def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
         x = (pos[0] - SIDEBAR) / self.zoom + self.camera_x
         y = (pos[1] - 42) / self.zoom + self.camera_y
-        if self.snap:
+        mods = pygame.key.get_mods()
+        free_rotate = bool(self.resize_state and self.resize_state[1] == "rotate" and mods & pygame.KMOD_SHIFT)
+        if self.snap and not (mods & pygame.KMOD_ALT) and not free_rotate:
             x = round(x / self.grid) * self.grid
             y = round(y / self.grid) * self.grid
         return x, y
@@ -292,6 +294,8 @@ class Editor:
                     self.message = f"Deleted {target.name}"
             else:
                 name = value
+                if Path(name).name != name or name in {".", ".."}:
+                    raise ValueError("Use a filename without folder paths.")
                 if not name.endswith(".orcalevel.json"):
                     name += ".orcalevel.json"
                 path = Path(__file__).resolve().parents[2] / "custom_levels" / name
@@ -785,16 +789,6 @@ class Editor:
             self.screen.blit(self.font.render(name, True, (235, 242, 247)), (x, 13))
         pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
-        if self.menu_open:
-            items = self._menu_definitions()[self.menu_open]
-            menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
-            rect = pygame.Rect(menu_positions[self.menu_open]-5, 42, 190, len(items)*25+8)
-            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
-            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
-            for index, (label, _) in enumerate(items):
-                y = rect.y+4+index*25
-                if index == self.menu_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, y, rect.width-8, 23), border_radius=3)
-                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
         pygame.draw.rect(self.screen, (10, 18, 29), (8, 48, SIDEBAR - 16, 25), border_radius=4)
         search_label = self.palette_search if self.palette_search_focus else (self.palette_search or "Search palette…")
         self.screen.blit(self.small.render(search_label[:24], True, (245, 248, 250)), (14, 54))
@@ -832,6 +826,16 @@ class Editor:
             self._draw_dialog(sw, sh)
         if self.help_open:
             self._draw_help(sw, sh)
+        if self.menu_open:
+            items = self._menu_definitions()[self.menu_open]
+            menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+            rect = pygame.Rect(menu_positions[self.menu_open]-5, 42, 190, len(items)*25+8)
+            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
+            for index, (label, _) in enumerate(items):
+                y = rect.y+4+index*25
+                if index == self.menu_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, y, rect.width-8, 23), border_radius=3)
+                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
         pygame.display.flip()
 
     def _draw_world(self, canvas: pygame.Rect) -> None:
@@ -1235,7 +1239,7 @@ class Editor:
                 if clicked:
                     self.menu_open = None if self.menu_open == clicked else clicked
                     self.menu_index = 0
-            elif event.button == 1 and self.menu_open and 42 <= event.pos[1] < 42+len(self._menu_definitions()[self.menu_open])*25+8 and menu_positions[self.menu_open]-5 <= event.pos[0] <= menu_positions[self.menu_open]+185:
+            elif event.button == 1 and self.menu_open and 42 <= event.pos[1] < 42+len(self._menu_definitions()[self.menu_open])*25+8 and {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}[self.menu_open]-5 <= event.pos[0] <= {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}[self.menu_open]+185:
                 index = (event.pos[1]-46)//25
                 items = self._menu_definitions()[self.menu_open]
                 if 0 <= index < len(items): self._activate_menu_item(items[index][1])
@@ -1351,6 +1355,8 @@ class Editor:
             entries = self.filtered_palette()
             self.hovered_tool = entries[idx][1] if 0 <= idx < len(entries) else None
             self.hover_started = pygame.time.get_ticks()
+        elif event.type == pygame.MOUSEMOTION:
+            self.hovered_tool = None
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button in (1, 2): self.drag_start = None
             if event.button == 1 and self.resize_state:
