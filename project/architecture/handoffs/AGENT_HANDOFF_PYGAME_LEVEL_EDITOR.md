@@ -1,6 +1,6 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Current branch: `feature/pygame-editor-keyboard-accessibility`; previous file-browser/draw-order and context-menu phases are on `main`.
+- Current branch: `feature/pygame-editor-search-focus-indicator`; previous file-browser/draw-order, context-menu and palette-navigation phases are on `main`.
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
 - Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
 - New work in this follow-up:
@@ -59,3 +59,8 @@
   - `py -m pytest`
   - `py -m orca_game.editor`
   - `py main.py --level examples/guardian_arena.orcalevel.json`
+
+- Current palette-search focus refinement on this branch:
+  - `ports/pygame/orca_game/editor/app.py`: focused palette search now has a high-contrast outline, visible caret and a focused empty-state prompt; inactive search retains a subdued outline.
+  - `ports/pygame/LEVEL_EDITOR.md`: documents the visible focus treatment.
+  - Verification: tests, compile check and desktop rendering have not been run for this change; no passing result is claimed.
