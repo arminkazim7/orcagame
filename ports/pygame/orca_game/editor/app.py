@@ -181,6 +181,21 @@ class Editor:
         }
         save_level(self.recovery_path, recovery)
 
+    def cleanup_recovery_files(self, max_age_days: int = 30) -> list[Path]:
+        cutoff = time.time() - max_age_days*86400
+        removed: list[Path] = []
+        for candidate in self._find_recovery_files():
+            try:
+                if candidate.stat().st_mtime < cutoff:
+                    candidate.unlink(missing_ok=True)
+                    removed.append(candidate)
+            except OSError:
+                continue
+        self.recovery_candidates = self._find_recovery_files()
+        self.recovery_index = max(0,min(self.recovery_index,len(self.recovery_candidates)-1))
+        self.message = f"Cleaned {len(removed)} recovery copy/copies older than {max_age_days} days"
+        return removed
+
     def recover_selected(self) -> bool:
         candidates = self._find_recovery_files()
         if not candidates:
@@ -384,6 +399,10 @@ class Editor:
                 self.browser_entries[self.browser_index] = name
                 if self.path == source: self.path = destination
                 self.message = f"Renamed to {name}"
+            elif mode == "recovery_cleanup_confirm":
+                if value.lower().startswith("y"): self.cleanup_recovery_files(30)
+                self.dialog = "recover" if self.recovery_candidates else ""
+                return
             elif mode == "recovery_delete_confirm":
                 if value.lower().startswith("y") and self.recovery_candidates:
                     target = self.recovery_candidates[self.recovery_index]
@@ -1623,6 +1642,7 @@ class Editor:
             "Rename selected level · Enter confirms" if self.dialog == "rename" else
             "Delete selected level? Type yes and press Enter" if self.dialog == "delete_confirm" else
             "Delete this recovery copy? Type yes and press Enter" if self.dialog == "recovery_delete_confirm" else
+            "Remove recovery copies older than 30 days? Type yes" if self.dialog == "recovery_cleanup_confirm" else
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
@@ -1644,6 +1664,7 @@ class Editor:
                 self.screen.blit(self.small.render(candidate.name[:58], True, colour), (rect.x+22, rect.y+52+index*24))
             if not self.recovery_candidates:
                 self.screen.blit(self.small.render("No recovery files were found.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
+            self.screen.blit(self.small.render("Delete removes one · C cleans copies older than 30 days",True,(190,205,215)),(rect.x+22,rect.y+265))
         pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.bottom-54, rect.width-36, 36))
         self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.bottom-46))
 
@@ -1667,6 +1688,10 @@ class Editor:
                 return
             if self.dialog == "recover" and event.key == pygame.K_DELETE and self.recovery_candidates:
                 self.dialog = "recovery_delete_confirm"
+                self.dialog_text = "no"
+                return
+            if self.dialog == "recover" and event.key == pygame.K_c:
+                self.dialog = "recovery_cleanup_confirm"
                 self.dialog_text = "no"
                 return
             if event.key == pygame.K_ESCAPE:
