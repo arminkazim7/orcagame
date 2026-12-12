@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
-  assignHuntOwnership, stepHuntState, resolveHuntOutcome,
+  assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -323,4 +323,21 @@ test('lifecycle outcome resolution fails closed for unauthorized, protected or m
     /invalid authorized hunt outcome input/);
   assert.throws(() => resolveHuntOutcome({ ...args, processedEventIds: ['duplicate', 'duplicate'] }),
     /invalid authorized hunt outcome input/);
+});
+
+
+test('school scatter holds after threat clears, reforms after a delay, and re-scatters on renewed threat', () => {
+  const scattered = stepSchoolScatterReform({ dt: 0.1, threatPresent: true });
+  assert.deepEqual(scattered, { state: 'scattered', scatterRemaining: 1.5, reformRemaining: 0 });
+  const held = stepSchoolScatterReform({ state: 'scattered', dt: 0.5,
+    threatPresent: false, scatterRemaining: 0.4 });
+  assert.deepEqual(held, { state: 'reforming', scatterRemaining: 0, reformRemaining: 1 });
+  const interrupted = stepSchoolScatterReform({ state: 'reforming', dt: 0.1,
+    threatPresent: true, reformRemaining: 0.8 });
+  assert.deepEqual(interrupted, { state: 'scattered', scatterRemaining: 1.5, reformRemaining: 0 });
+  const regrouped = stepSchoolScatterReform({ state: 'reforming', dt: 0.25,
+    threatPresent: false, reformRemaining: 0.2 });
+  assert.deepEqual(regrouped, { state: 'schooling', scatterRemaining: 0, reformRemaining: 0 });
+  assert.throws(() => stepSchoolScatterReform({ dt: 1, threatPresent: true }),
+    /invalid school scatter\/reform input/);
 });
