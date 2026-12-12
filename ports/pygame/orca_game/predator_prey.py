@@ -982,6 +982,27 @@ ROSTER_LIFECYCLE_STATES = frozenset({
 })
 
 
+def step_prey_recovery_grace(*, actor, dt, duration=1.5):
+    """Advance the short hunt-immunity window after prey reaches its recovery target."""
+    if (not isinstance(actor, Mapping) or type(dt) not in (int, float) or
+            not math.isfinite(dt) or not 0 <= dt <= 0.25 or
+            type(duration) not in (int, float) or not math.isfinite(duration) or
+            not 0 < duration <= 5):
+        raise ValueError("invalid prey recovery grace input")
+    if actor.get("lifecycle_state") != "returned" or actor.get("huntable") is not False:
+        return dict(actor)
+    remaining = actor.get("recovery_grace_remaining")
+    if (type(remaining) not in (int, float) or not math.isfinite(remaining) or
+            not 0 < remaining <= duration):
+        raise ValueError("invalid returned prey grace timer")
+    remaining = max(0.0, remaining - dt)
+    if remaining <= 1e-9:
+        result = {**actor, "huntable": True}
+        result.pop("recovery_grace_remaining", None)
+        return result
+    return {**actor, "recovery_grace_remaining": remaining}
+
+
 def step_prey_lifecycle_recovery(*, actor, target, bounds, dt, speed=90.0, obstacles=()):
     """Advance a prey actor through its authored post-hunt recovery policy."""
     recoverable = {"consumed", "scattered", "displaced", "recovering"}
