@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 
 from orca_game.enemies import WalkerSystem
 from orca_game.game import Game
 from orca_game.world import create_campaign_level
+from orca_game.custom_puzzle import CustomLevelPuzzle
+from orca_game.save_data import default_save
 from orca_game.custom_level import (
     LevelFileError,
     dumps_level,
@@ -120,3 +124,142 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert imported.platforms == authored.platforms
     assert imported.hazards == authored.hazards
     assert imported.collectibles == authored.collectibles
+
+
+
+def test_custom_puzzle_objectives_cover_badges_enemies_and_boss() -> None:
+    data = sample_level()
+    data["collectibles"].append({"id": "badge-1", "kind": "badge", "x": 540, "y": 350})
+    level = to_campaign_level(data)
+    badge_puzzle = CustomLevelPuzzle({"type": "collect_all_badges"}, level.collectibles)
+    badge = next(item for item in level.collectibles if item.kind == "badge")
+    badge_puzzle.collect(badge)
+    assert badge_puzzle.completed is True
+    assert badge_puzzle.progress == (1, 1)
+
+    enemy_puzzle = CustomLevelPuzzle({"type": "defeat_all_enemies"}, enemy_count=1)
+    assert enemy_puzzle.completed is False
+    enemy_puzzle.set_enemies_remaining(0)
+    assert enemy_puzzle.completed is True
+
+    boss_puzzle = CustomLevelPuzzle({"type": "defeat_boss"})
+    assert boss_puzzle.completed is False
+    boss_puzzle.boss_defeated()
+    assert boss_puzzle.completed is True
+
+
+def test_custom_boss_uses_arena_and_waits_for_boss_defeat() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "coral-warden"}
+    data["objective"] = {"type": "defeat_boss"}
+    game = Game(custom_level=to_campaign_level(data), custom_objective=data["objective"])
+    assert game.boss_arena == (4500.0, 480.0, 300.0, 210.0)
+    game.player.x = game.boss_arena[0]
+    game._start_boss_if_ready()
+    assert game.boss_started is True
+    assert game.bosses.boss is not None
+    assert game.puzzle.completed is False
+    game.puzzle.boss_defeated()
+    assert game.puzzle.completed is True
+
+
+def test_custom_completion_does_not_mutate_campaign_save_defaults() -> None:
+    before = default_save()
+    data = sample_level()
+    game = Game(custom_level=to_campaign_level(data), custom_objective={"type": "reach_exit"})
+    game.player.x, game.player.y = data["exit"]["x"], data["exit"]["y"]
+    game._check_exit()
+    assert game.level_complete is True
+    assert game.badges == set()
+    assert game.journal_events == []
+    assert default_save() == before
+
+
+def test_boss_arena_validation_uses_selected_boss_width() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "hadal-sovereign"}
+    data["platforms"][-1]["w"] = 100
+    issues = validate_level(data)
+    assert any("Hadal Sovereign" in issue.message and issue.severity == "error" for issue in issues)
+
+
+
+def test_bundled_custom_level_examples_are_structurally_valid() -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    for filename in (
+        "tutorial_reef.orcalevel.json",
+        "guardian_arena.orcalevel.json",
+        "enemy_showcase.orcalevel.json",
+    ):
+        data = loads_level((examples / filename).read_text(encoding="utf-8"))
+        assert not [issue for issue in validate_level(data) if issue.severity == "error"], filename
+
+
+def test_every_editor_palette_item_has_a_procedural_icon() -> None:
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    import pygame
+    pygame.init()
+    from orca_game.editor.app import PALETTE
+    from orca_game.editor.icons import make_icon
+
+    for _, tool in PALETTE:
+        icon = make_icon(tool)
+        assert icon.get_size() == (40, 40)
+        assert icon.get_bounding_rect().width > 0
+    pygame.quit()
+
+
+
+def test_enemy_showcase_spawns_exactly_the_fifteen_authored_types() -> None:
+    path = Path(__file__).resolve().parents[1] / "examples" / "enemy_showcase.orcalevel.json"
+    document = loads_level(path.read_text(encoding="utf-8"))
+    level = to_campaign_level(document)
+    walkers = WalkerSystem(level)
+    expected = [entry["type"] for entry in document["enemies"]]
+    assert [enemy.type for enemy in walkers.enemies] == expected
+    assert [(enemy.x, enemy.y) for enemy in walkers.enemies] == [
+        (entry["x"], entry["y"]) for entry in document["enemies"]
+    ]
+
+
+def test_authored_campaign_spawn_points_keep_implicit_enemy_type() -> None:
+    for number in range(1, 22):
+        level = create_campaign_level(number)
+        assert all(point.enemy_type is None for point in level.enemy_spawn_points)
+        first = WalkerSystem(level)
+        second = WalkerSystem(level)
+        snapshot = lambda system: [
+            (enemy.type, enemy.x, enemy.y, enemy.patrol_min, enemy.patrol_max)
+            for enemy in system.enemies
+        ]
+        assert snapshot(first) == snapshot(second)
+
+
+
+def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.clipboard = []
+    editor.grid = 20
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.select_all()
+    assert len(editor.selected_items) == 6
+
+    old_platform_x = editor.doc["platforms"][0]["x"]
+    editor.nudge_selection(10, 0)
+    assert editor.doc["platforms"][0]["x"] == old_platform_x + 10
+    editor.copy_selection()
+    assert len(editor.clipboard) == 6
+    editor.paste_selection()
+    assert len(editor.selected_items) == 6
+    assert len(editor.doc["platforms"]) == 4
+    editor.delete_selection()
+    assert len(editor.doc["platforms"]) == 2

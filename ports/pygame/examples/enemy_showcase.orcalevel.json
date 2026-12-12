@@ -1,0 +1,227 @@
+{
+  "format": "orca-level",
+  "version": 1,
+  "author": "Orca Adventure",
+  "description": "All fifteen regular enemy types at authored positions, plus representative pickups and hazards.",
+  "realm": "coral-coast",
+  "width": 4800,
+  "height": 840,
+  "start": {
+    "x": 80,
+    "y": 432
+  },
+  "exit": {
+    "x": 4690,
+    "y": 390,
+    "w": 70,
+    "h": 90
+  },
+  "background": {
+    "top": "#0b7189",
+    "bottom": "#43c6ac"
+  },
+  "theme": {
+    "terrain": "#a94f54",
+    "trim": "#ffb36b",
+    "accent": "#ff6f91",
+    "detail": "#ffe0a8",
+    "style": "coral"
+  },
+  "boss": null,
+  "platforms": [
+    {
+      "id": "reef-floor",
+      "x": 0,
+      "y": 480,
+      "w": 4800,
+      "h": 80,
+      "one_way": false,
+      "angle": 0
+    }
+  ],
+  "hazards": [
+    {
+      "id": "spikes-demo",
+      "kind": "spikes",
+      "x": 900,
+      "y": 458,
+      "w": 80,
+      "h": 22
+    },
+    {
+      "id": "vent-demo",
+      "kind": "vent",
+      "x": 3300,
+      "y": 420,
+      "w": 70,
+      "h": 60
+    }
+  ],
+  "decorations": [
+    {
+      "kind": "coral",
+      "x": 420,
+      "y": 470,
+      "scale": 1.2
+    }
+  ],
+  "enemies": [
+    {
+      "id": "enemy-1",
+      "type": "walker",
+      "x": 260,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-2",
+      "type": "flyer",
+      "x": 530,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-3",
+      "type": "shooter",
+      "x": 800,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-4",
+      "type": "razorfin",
+      "x": 1070,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-5",
+      "type": "electricRay",
+      "x": 1340,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-6",
+      "type": "undertowEel",
+      "x": 1610,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-7",
+      "type": "bubbleMine",
+      "x": 1880,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-8",
+      "type": "frostWisp",
+      "x": 2150,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-9",
+      "type": "angelfish",
+      "x": 2420,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-10",
+      "type": "clownfish",
+      "x": 2690,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-11",
+      "type": "piranha",
+      "x": 2960,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-12",
+      "type": "swordfish",
+      "x": 3230,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-13",
+      "type": "lionfish",
+      "x": 3500,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-14",
+      "type": "lanternfish",
+      "x": 3770,
+      "y": 390,
+      "platform": "reef-floor"
+    },
+    {
+      "id": "enemy-15",
+      "type": "barracuda",
+      "x": 4040,
+      "y": 390,
+      "platform": "reef-floor"
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "berry-demo",
+      "kind": "powerup",
+      "power_up": "sea-berry",
+      "x": 1200,
+      "y": 380
+    },
+    {
+      "id": "krill-demo",
+      "kind": "powerup",
+      "power_up": "golden-krill",
+      "x": 1600,
+      "y": 380
+    },
+    {
+      "id": "shell-demo",
+      "kind": "powerup",
+      "power_up": "bubble-shell",
+      "x": 2000,
+      "y": 380
+    },
+    {
+      "id": "shot-demo",
+      "kind": "powerup",
+      "power_up": "double-shot",
+      "x": 2400,
+      "y": 380
+    },
+    {
+      "id": "life-demo",
+      "kind": "life",
+      "x": 2800,
+      "y": 380
+    },
+    {
+      "id": "checkpoint-demo",
+      "kind": "checkpoint",
+      "x": 3200,
+      "y": 465
+    },
+    {
+      "id": "badge-demo",
+      "kind": "badge",
+      "x": 3600,
+      "y": 380
+    }
+  ],
+  "name": "Enemy Showcase",
+  "objective": {
+    "type": "reach_exit"
+  }
+}

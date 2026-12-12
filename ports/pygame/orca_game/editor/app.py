@@ -8,9 +8,10 @@ from pathlib import Path
 import pygame
 
 from ..custom_level import (
-    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, load_level, save_level, validate_level,
+    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, from_campaign_level, load_level, save_level, to_campaign_level, validate_level,
 )
 from ..world import create_campaign_level
+from .icons import make_icon
 
 WIDTH, HEIGHT = 1280, 720
 SIDEBAR, INSPECTOR, STATUS = 190, 250, 28
@@ -71,12 +72,16 @@ class Editor:
         self.path = Path(path) if path else None
         self.tool = "select"
         self.palette_scroll = 0
+        self.icon_cache: dict[str, pygame.Surface] = {}
+        self.clipboard: list[tuple[str, dict]] = []
+        self.palette_group = 0
         self.camera_x = 0.0
         self.zoom = 1.0
         self.grid = GRID
         self.snap = True
         self.show_grid = True
         self.selected: tuple[str, int] | None = None
+        self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
         self.drag_world: tuple[float, float] | None = None
         self.undo: list[dict] = []
@@ -84,7 +89,16 @@ class Editor:
         self.dirty = False
         self.dialog = ""
         self.dialog_text = ""
+        self.browser_entries: list[str] = []
+        self.browser_index = 0
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
+        self.cursor_world = (80.0, 432.0)
+        self.help_open = False
+        self.validation_visible = True
+        self.autosave_elapsed = 0.0
+        self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
+        if self.recovery_path.exists() and path is None:
+            self.dialog = "recover"
         self.running = True
 
     def snapshot(self) -> None:
@@ -107,58 +121,329 @@ class Editor:
             self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             return
         save_level(self.path, self.doc)
+        self.recovery_path.unlink(missing_ok=True)
         self.dirty = False
         self.message = f"Saved {self.path.name}"
 
     def open_dialog(self) -> None:
+        directory = Path(__file__).resolve().parents[2] / "custom_levels"
+        directory.mkdir(parents=True, exist_ok=True)
+        self.browser_entries = sorted(path.name for path in directory.glob("*.orcalevel.json"))
+        self.browser_index = 0
         self.dialog, self.dialog_text = "open", ""
 
     def finish_dialog(self) -> None:
-        name = self.dialog_text.strip()
-        if not name:
+        mode = self.dialog
+        value = self.dialog_text.strip()
+        if not value and mode == "open" and self.browser_entries:
+            value = self.browser_entries[self.browser_index]
+        if not value and mode != "recover":
             self.dialog = ""
             return
-        if not name.endswith(".orcalevel.json"):
-            name += ".orcalevel.json"
-        path = Path(__file__).resolve().parents[2] / "custom_levels" / name
         try:
-            if self.dialog == "save":
-                self.path = path
-                save_level(path, self.doc)
-                self.dirty = False
-                self.message = f"Saved {path.name}"
-            else:
-                self.doc = load_level(path)
-                self.path = path
+            if mode == "recover":
+                self.doc = load_level(self.recovery_path)
+                self.path = None
+                self.dirty = True
+                self.message = "Recovered autosave · use Ctrl+Shift+S to save a named copy"
+            elif mode == "property":
+                self._apply_property(value)
+            elif mode == "level":
+                self._apply_level_property(value)
+            elif mode == "import":
+                number = int(value)
+                if number not in range(1, 22):
+                    raise ValueError("Choose an authored campaign level from 1 to 21.")
+                self.snapshot()
+                self.doc = from_campaign_level(create_campaign_level(number))
+                self.path = None
                 self.selected = None
-                self.dirty = False
-                self.message = f"Opened {path.name}"
-        except (OSError, ValueError) as exc:
+                self.selected_items.clear()
+                self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
+            else:
+                name = value
+                if not name.endswith(".orcalevel.json"):
+                    name += ".orcalevel.json"
+                path = Path(__file__).resolve().parents[2] / "custom_levels" / name
+                if mode == "save":
+                    save_level(path, self.doc)
+                    self.recovery_path.unlink(missing_ok=True)
+                    self.path = path
+                    self.dirty = False
+                    self.message = f"Saved {path.name}"
+                elif mode == "open":
+                    self.doc = load_level(path)
+                    self.path = path
+                    self.selected = None
+                    self.selected_items.clear()
+                    self.dirty = False
+                    self.message = f"Opened {path.name}"
+        except (OSError, ValueError, TypeError, KeyError) as exc:
             self.message = str(exc)
         self.dialog = ""
+
+    def _apply_property(self, expression: str) -> None:
+        if not self.selected or "=" not in expression:
+            raise ValueError("Property format is field=value; select an object first.")
+        field, raw = (part.strip() for part in expression.split("=", 1))
+        key, index = self.selected
+        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
+        if not isinstance(item, dict) or field not in item:
+            raise ValueError(f"{field!r} is not editable on this selection.")
+        original = item[field]
+        if isinstance(original, bool):
+            if raw.lower() not in {"true", "false"}:
+                raise ValueError("Boolean properties accept true or false.")
+            value = raw.lower() == "true"
+        elif isinstance(original, float):
+            value = float(raw)
+        elif isinstance(original, int):
+            value = int(raw)
+        else:
+            value = raw
+        self.snapshot()
+        item[field] = value
+        self.message = f"Updated {field}"
+
+    def _apply_level_property(self, expression: str) -> None:
+        if "=" not in expression:
+            raise ValueError("Level property format is field=value.")
+        field, raw = (part.strip() for part in expression.split("=", 1))
+        if field in {"name", "author", "description", "realm"}:
+            value = raw
+        elif field in {"width", "height"}:
+            value = int(raw)
+        elif field == "objective":
+            if raw not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
+                raise ValueError("Unknown objective type.")
+            value = {"type": raw}
+        else:
+            raise ValueError("Editable level fields: name, author, description, realm, width, height, objective.")
+        self.snapshot()
+        self.doc[field] = value
+        self.message = f"Updated level {field}"
+
+    def playtest(self, *, from_cursor: bool = False) -> None:
+        """Run the real Game and Renderer in this window without touching campaign stores."""
+        issues = validate_level(self.doc)
+        errors = [issue for issue in issues if issue.severity == "error"]
+        if errors:
+            first = errors[0]
+            self.message = f"Play-test blocked: {first.message}"
+            self.selected = self._selection_for_issue(first.object_id)
+            self.selected_items = {self.selected} if self.selected else set()
+            return
+        from ..config import WINDOW_HEIGHT, WINDOW_WIDTH, TARGET_FPS
+        from ..game import Game
+        from ..renderer import Renderer
+
+        try:
+            world = to_campaign_level(self.doc)
+            game = Game(
+                custom_level=world,
+                custom_objective=self.doc.get("objective", {"type": "reach_exit"}),
+            )
+        except (ValueError, TypeError, KeyError) as error:
+            self.message = f"Play-test could not start: {error}"
+            return
+
+        if from_cursor:
+            position = self.cursor_world
+            if self.selected and self.selected[0] == "collectibles":
+                item = self.doc["collectibles"][self.selected[1]]
+                if item.get("kind") == "checkpoint":
+                    position = (float(item["x"]), float(item["y"]))
+            game.player.x, game.player.y = position
+            game.player.vx = game.player.vy = 0.0
+            game.camera.follow(game.player, game.partner)
+
+        editor_window_size = self.screen.get_size()
+        logical = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+        renderer = Renderer()
+        clock = pygame.time.Clock()
+        game.input.release_all()
+        self.message = "Play-test · Esc returns to editor"
+        playing = True
+        while playing and self.running and not game.level_complete:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self.running = False
+                    playing = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        playing = False
+                    else:
+                        game.input.press_key(pygame.key.name(event.key))
+                elif event.type == pygame.KEYUP:
+                    game.input.release_key(pygame.key.name(event.key))
+                elif event.type == pygame.WINDOWFOCUSLOST:
+                    game.input.release_all()
+            dt = min(clock.tick(TARGET_FPS) / 1000.0, 1.0 / 15.0)
+            if playing:
+                game.update(dt)
+                renderer.draw(logical, game)
+                self.screen = pygame.display.get_surface() or self.screen
+                window_size = self.screen.get_size()
+                scaled = pygame.transform.smoothscale(logical, window_size)
+                self.screen.blit(scaled, (0, 0))
+                pygame.display.flip()
+        game.stop()
+        self.screen = pygame.display.set_mode(editor_window_size, pygame.RESIZABLE)
+        self.clock = pygame.time.Clock()
+        self.message = (
+            "Play-test complete · campaign progress was not changed"
+            if game.level_complete else "Returned from play-test · editor state restored"
+        )
+
+    def _selection_for_issue(self, object_id: str | None) -> tuple[str, int] | None:
+        if not object_id:
+            return None
+        for key in ("platforms", "hazards", "enemies", "collectibles"):
+            for index, item in enumerate(self.doc.get(key, [])):
+                if item.get("id") == object_id:
+                    return key, index
+        if object_id == "start":
+            return "start", 0
+        if object_id == "exit":
+            return "exit", 0
+        return None
+
+    def select_all(self) -> None:
+        candidates = [(key, index) for key in ("platforms", "hazards", "enemies", "collectibles", "decorations")
+                      for index in range(len(self.doc.get(key, [])))]
+        self.selected_items = set(candidates)
+        self.selected = candidates[0] if candidates else None
+        self.message = f"Selected {len(candidates)} objects"
+
+    def delete_selection(self) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        removable = [(key, index) for key, index in targets
+                     if key in self.doc and isinstance(self.doc[key], list)
+                     and 0 <= index < len(self.doc[key])]
+        if not removable:
+            if self.selected:
+                self.message = "Start, exit and boss markers cannot be deleted; move or replace them"
+            return
+        self.snapshot()
+        removed_platforms = {self.doc[key][index].get("id") for key, index in removable if key == "platforms"}
+        for key in {key for key, _ in removable}:
+            for _, index in sorted((item for item in removable if item[0] == key), key=lambda item: item[1], reverse=True):
+                self.doc[key].pop(index)
+        if removed_platforms:
+            fallback = self.doc["platforms"][0]["id"] if self.doc["platforms"] else ""
+            for enemy in self.doc["enemies"]:
+                if enemy.get("platform") in removed_platforms:
+                    enemy["platform"] = fallback
+        self.message = f"Deleted {len(removable)} object(s)"
+        self.selected = None
+        self.selected_items.clear()
+
+    def copy_selection(self) -> None:
+        self.clipboard = []
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        for key, index in targets:
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                self.clipboard.append((key, copy.deepcopy(self.doc[key][index])))
+        if self.clipboard:
+            self.message = f"Copied {len(self.clipboard)} object(s)"
+
+    def paste_selection(self) -> None:
+        if not self.clipboard:
+            return
+        self.snapshot()
+        self.selected_items.clear()
+        for key, original in self.clipboard:
+            item = copy.deepcopy(original)
+            item["x"] = float(item.get("x", 0)) + self.grid
+            item["y"] = float(item.get("y", 0)) + self.grid
+            if "id" in item:
+                prefix = {"platforms": "platform", "hazards": "hazard",
+                          "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
+                item["id"] = self._unique_id(prefix)
+            if key == "enemies" and self.doc["platforms"]:
+                item["platform"] = min(self.doc["platforms"], key=lambda p: abs(p["x"] - item["x"]))["id"]
+            self.doc[key].append(item)
+            self.selected = (key, len(self.doc[key]) - 1)
+            self.selected_items.add(self.selected)
+        self.message = f"Pasted {len(self.selected_items)} object(s)"
+
+    def duplicate_selection(self) -> None:
+        self.copy_selection()
+        self.paste_selection()
+
+    def _unique_id(self, prefix: str) -> str:
+        used = {str(item.get("id")) for key in ("platforms", "hazards", "enemies", "collectibles")
+                for item in self.doc.get(key, [])}
+        index = 1
+        while f"{prefix}-{index}" in used:
+            index += 1
+        return f"{prefix}-{index}"
+
+    def nudge_selection(self, dx: float, dy: float) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        if not targets:
+            return
+        self.snapshot()
+        for key, index in targets:
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                item = self.doc[key][index]
+                item["x"] = float(item.get("x", 0)) + dx
+                item["y"] = float(item.get("y", 0)) + dy
+            elif key in ("start", "exit"):
+                self.doc[key]["x"] += dx
+                self.doc[key]["y"] += dy
+
+    def cycle_selection(self, *, reverse: bool = False) -> None:
+        objects = []
+        for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+            objects.extend((key, index, item.get("x", 0)) for index, item in enumerate(self.doc.get(key, [])))
+        objects.sort(key=lambda item: item[2])
+        if not objects:
+            self.selected = None
+            return
+        current = next((i for i, item in enumerate(objects)
+                        if self.selected == (item[0], item[1])), -1)
+        current = (current + (-1 if reverse else 1)) % len(objects)
+        self.selected = objects[current][:2]
+        self.selected_items = {self.selected}
+
+    def open_property_dialog(self) -> None:
+        key, index = self.selected
+        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
+        if not isinstance(item, dict):
+            return
+        field = next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
+                      if name in item), None)
+        if field:
+            self.dialog = "property"
+            self.dialog_text = f"{field}="
 
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
         if tool == "select":
             self.selected = self.hit_test(world)
+            self.selected_items = {self.selected} if self.selected else set()
             return
         self.snapshot()
         if tool in ("platform", "one_way", "slope"):
-            pid = f"platform-{len(self.doc['platforms']) + 1}"
+            pid = self._unique_id("platform")
             self.doc["platforms"].append({
                 "id": pid, "x": x, "y": y, "w": 180, "h": 20,
                 "one_way": tool != "platform", "angle": 0.18 if tool == "slope" else 0.0,
             })
             self.selected = ("platforms", len(self.doc["platforms"]) - 1)
         elif tool in ("spikes", "vent"):
-            self.doc["hazards"].append({"id": f"hazard-{len(self.doc['hazards'])+1}",
+            self.doc["hazards"].append({"id": self._unique_id("hazard"),
                 "kind": tool, "x": x, "y": y, "w": 70, "h": 24 if tool == "spikes" else 60})
             self.selected = ("hazards", len(self.doc["hazards"]) - 1)
         elif tool in ENEMY_TYPES:
             platforms = self.doc["platforms"]
+            if not platforms:
+                self.message = "Add a platform before placing an enemy"
+                return
             host = min(platforms, key=lambda p: abs((p["x"] + p["w"]/2) - x))
-            self.doc["enemies"].append({"id": f"enemy-{len(self.doc['enemies'])+1}",
+            self.doc["enemies"].append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc["enemies"]) - 1)
         elif tool.startswith("boss:"):
@@ -169,17 +454,19 @@ class Editor:
                               else {"x": x, "y": y, "w": 70, "h": 90})
             self.selected = (tool, 0)
         elif tool in ("sea-berry", "golden-krill", "bubble-shell", "double-shot"):
-            self.doc["collectibles"].append({"id": f"item-{len(self.doc['collectibles'])+1}",
+            self.doc["collectibles"].append({"id": self._unique_id("collectible"),
                 "kind": "powerup", "power_up": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc["collectibles"]) - 1)
         elif tool in ("life", "checkpoint", "badge"):
-            self.doc["collectibles"].append({"id": f"item-{len(self.doc['collectibles'])+1}",
+            self.doc["collectibles"].append({"id": self._unique_id("collectible"),
                 "kind": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc["collectibles"]) - 1)
         elif tool.startswith("decoration:"):
             kind = tool.split(":", 1)[1]
             self.doc["decorations"].append({"kind": kind, "x": x, "y": y, "scale": 1.0})
             self.selected = ("decorations", len(self.doc["decorations"]) - 1)
+        if self.selected is not None:
+            self.selected_items = {self.selected}
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
@@ -192,6 +479,14 @@ class Editor:
                     return key, i
         if abs(x - self.doc["start"]["x"]) < 24 and abs(y - self.doc["start"]["y"]) < 24:
             return "start", 0
+        exit_box = self.doc["exit"]
+        if exit_box["x"] <= x <= exit_box["x"] + exit_box["w"] and exit_box["y"] <= y <= exit_box["y"] + exit_box["h"]:
+            return "exit", 0
+        for i in range(len(self.doc["decorations"]) - 1, -1, -1):
+            item = self.doc["decorations"][i]
+            extent = 24 * item.get("scale", 1)
+            if abs(x - item["x"]) < extent and abs(y - item["y"]) < extent:
+                return "decorations", i
         return None
 
     def draw(self) -> None:
@@ -212,8 +507,12 @@ class Editor:
             active = tool == self.tool
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
-            pygame.draw.circle(self.screen, (237, 187, 120) if active else (114, 163, 177), (20, y+12), 7)
-            self.screen.blit(self.small.render(label, True, (245, 248, 250)), (32, y + 5))
+            icon = self.icon_cache.get(tool)
+            if icon is None:
+                icon = make_icon(tool, 40)
+                self.icon_cache[tool] = icon
+            self.screen.blit(pygame.transform.smoothscale(icon, (22, 22)), (10, y + 1))
+            self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
         self.screen.set_clip(None)
         self._draw_world(canvas)
         self._draw_inspector(sw, sh)
@@ -225,6 +524,8 @@ class Editor:
         self.screen.blit(self.small.render(status[:180], True, (215, 225, 233)), (10, sh - STATUS + 7))
         if self.dialog:
             self._draw_dialog(sw, sh)
+        if self.help_open:
+            self._draw_help(sw, sh)
         pygame.display.flip()
 
     def _draw_world(self, canvas: pygame.Rect) -> None:
@@ -252,22 +553,25 @@ class Editor:
             rect = screen_rect(p["x"], p["y"], p["w"], p["h"])
             colour = (185, 102, 91) if not p.get("one_way") else (237, 177, 108)
             pygame.draw.rect(self.screen, colour, rect, border_radius=4)
-            if self.selected == ("platforms", i):
+            if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         for i, h in enumerate(self.doc["hazards"]):
             rect = screen_rect(h["x"], h["y"], h["w"], h["h"])
             pygame.draw.rect(self.screen, (240, 91, 93), rect)
-            if self.selected == ("hazards", i): pygame.draw.rect(self.screen, (255,255,255), rect, 2)
+            if self.selected == ("hazards", i) or ("hazards", i) in self.selected_items: pygame.draw.rect(self.screen, (255,255,255), rect, 2)
         for i, e in enumerate(self.doc["enemies"]):
             rect = screen_rect(e["x"], e["y"], 32, 24)
             pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
             self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
+            if ("enemies", i) in self.selected_items or self.selected == ("enemies", i): pygame.draw.ellipse(self.screen, (255,255,255), rect, 2)
         for i, c in enumerate(self.doc["collectibles"]):
             pos = screen_rect(c["x"], c["y"], 24, 24)
             pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
-        for d in self.doc["decorations"]:
+            if ("collectibles", i) in self.selected_items or self.selected == ("collectibles", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(6, pos.width//2), 2)
+        for i, d in enumerate(self.doc["decorations"]):
             pos = screen_rect(d["x"], d["y"], 18, 24)
             pygame.draw.circle(self.screen, (82, 191, 157), pos.center, max(4, pos.width//2))
+            if ("decorations", i) in self.selected_items or self.selected == ("decorations", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(5, pos.width//2), 2)
         start = screen_rect(self.doc["start"]["x"], self.doc["start"]["y"], 18, 26)
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
@@ -285,50 +589,131 @@ class Editor:
                 obj = self.doc[key][index]
                 for n, (k, v) in enumerate(obj.items()):
                     self.screen.blit(self.small.render(f"{k}: {str(v)[:25]}", True, (210, 221, 229)), (x, 170+n*20))
-        issues = validate_level(self.doc)
-        y = max(300, sh - 300)
-        self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
-        for i, issue in enumerate(issues[:10]):
-            colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
-            self.screen.blit(self.small.render(str(issue)[:32], True, colour), (x, y+28+i*19))
+        if self.validation_visible:
+            issues = validate_level(self.doc)
+            y = max(300, sh - 300)
+            self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
+            for i, issue in enumerate(issues[:10]):
+                colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
+                self.screen.blit(self.small.render(str(issue)[:32], True, colour), (x, y+28+i*19))
+
+    def _draw_help(self, sw: int, sh: int) -> None:
+        lines = (
+            "EDITOR SHORTCUTS",
+            "Ctrl+N New   Ctrl+O Open   Ctrl+S Save   Ctrl+Shift+S Save As",
+            "Ctrl+I Import authored level   Ctrl+Z / Ctrl+Y Undo / Redo",
+            "Ctrl+C Copy   Ctrl+X Cut   Ctrl+V Paste   Ctrl+D Duplicate",
+            "Ctrl+A Select all   Delete Remove   Arrows Nudge   Tab Cycle",
+            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
+            "Home Start   End Exit   Enter Place   F5 Play-test",
+            "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
+            "F1 or ? Close this help   Esc Clear selection / return from test",
+        )
+        panel = pygame.Rect(90, 110, min(900, sw - 180), min(430, sh - 150))
+        pygame.draw.rect(self.screen, (18, 30, 47), panel, border_radius=10)
+        pygame.draw.rect(self.screen, (128, 191, 205), panel, 2, border_radius=10)
+        for index, line in enumerate(lines):
+            self.screen.blit(self.font.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 22 + index * 39))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        rect = pygame.Rect(sw//2-230, sh//2-65, 460, 130)
+        height = 360 if self.dialog == "open" else 150
+        rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        self.screen.blit(self.font.render("File name (Enter confirms, Esc cancels)", True, (245,245,245)), (rect.x+18, rect.y+22))
-        pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.y+62, rect.width-36, 36))
-        self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.y+70))
+        heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
+            "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
+            "Import campaign level number (1–21)" if self.dialog == "import" else
+            "Edit property as field=value" if self.dialog == "property" else
+            "Edit level property as field=value" if self.dialog == "level" else
+            "Save as · enter filename"
+        ))
+        self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
+        if self.dialog == "open":
+            for index, name in enumerate(self.browser_entries[:10]):
+                colour = (255, 220, 135) if index == self.browser_index else (210, 221, 229)
+                self.screen.blit(self.small.render(name[:48], True, colour), (rect.x+22, rect.y+52+index*22))
+            if not self.browser_entries:
+                self.screen.blit(self.small.render("No saved levels yet. Type a new filename below to open by name.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
+        pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.bottom-54, rect.width-36, 36))
+        self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.bottom-46))
 
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
             self.running = False
         elif self.dialog and event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE: self.dialog = ""
+            elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
+            elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
+                if self.browser_entries:
+                    delta = -1 if event.key == pygame.K_UP else 1
+                    self.browser_index = (self.browser_index + delta) % len(self.browser_entries)
             elif event.key == pygame.K_RETURN: self.finish_dialog()
             elif event.key == pygame.K_BACKSPACE: self.dialog_text = self.dialog_text[:-1]
             elif event.unicode and event.unicode.isprintable(): self.dialog_text += event.unicode
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
-            if mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
+            if mods & pygame.KMOD_CTRL and event.key == pygame.K_s and mods & pygame.KMOD_SHIFT:
+                self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_o: self.open_dialog()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
+                self.dialog, self.dialog_text = "import", "1"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
+                self.snapshot()
+                self.doc = new_document()
+                self.path = None
+                self.selected = None
+                self.selected_items.clear()
+                self.message = "New level"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
+                self.dialog, self.dialog_text = "level", "name=Untitled Reef"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
                 self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
             elif (mods & pygame.KMOD_CTRL and event.key == pygame.K_y or
                   mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_z) and self.redo:
                 self.undo.append(copy.deepcopy(self.doc)); self.doc = self.redo.pop(); self.dirty = True
-            elif event.key == pygame.K_DELETE and self.selected:
-                key, index = self.selected
-                if key in self.doc and isinstance(self.doc[key], list):
-                    self.snapshot(); self.doc[key].pop(index); self.selected = None
+            elif event.key == pygame.K_DELETE or event.key == pygame.K_BACKSPACE:
+                self.delete_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_a:
+                self.select_all()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_c:
+                self.copy_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_x:
+                self.copy_selection(); self.delete_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_v:
+                self.paste_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
+                self.duplicate_selection()
+            elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
+                dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
+                dy = -step if event.key == pygame.K_UP else step if event.key == pygame.K_DOWN else 0
+                self.nudge_selection(dx, dy)
+            elif event.key == pygame.K_TAB:
+                self.cycle_selection(reverse=bool(mods & pygame.KMOD_SHIFT))
+            elif event.key == pygame.K_RETURN:
+                self.place(self.cursor_world)
+            elif event.key == pygame.K_s and not (mods & pygame.KMOD_CTRL):
+                self.snap = not self.snap
+            elif event.key == pygame.K_HOME:
+                self.camera_x = max(0, self.doc["start"]["x"] - 200)
+            elif event.key == pygame.K_END:
+                self.camera_x = max(0, self.doc["exit"]["x"] - 200)
+            elif event.key == pygame.K_p and self.selected:
+                self.open_property_dialog()
+            elif event.key == pygame.K_g and mods & pygame.KMOD_SHIFT:
+                self.grid = {10: 20, 20: 40, 40: 80, 80: 10}[self.grid]
             elif event.key == pygame.K_g: self.show_grid = not self.show_grid
             elif event.key in (pygame.K_EQUALS, pygame.K_PLUS): self.zoom = min(2.0, self.zoom * 1.15)
             elif event.key == pygame.K_MINUS: self.zoom = max(.25, self.zoom / 1.15)
             elif event.key == pygame.K_0: self.zoom = 1.0
-            elif event.key == pygame.K_F1:
-                self.message = "Ctrl+S save · Ctrl+O open · Ctrl+Z/Y undo/redo · G grid · +/- zoom · Delete"
-            elif event.key == pygame.K_ESCAPE: self.selected = None
+            elif event.key == pygame.K_F1 or event.unicode == "?": self.help_open = not self.help_open
+            elif event.key == pygame.K_F5: self.playtest(from_cursor=bool(mods & pygame.KMOD_SHIFT))
+            elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
+            elif event.key == pygame.K_ESCAPE:
+                self.selected = None
+                self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
             mouse_x, mouse_y = pygame.mouse.get_pos()
             if mouse_x < SIDEBAR:
@@ -345,8 +730,19 @@ class Editor:
                     if 0 <= idx < len(PALETTE): self.tool = PALETTE[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     world = self.world_pos(event.pos)
+                    self.cursor_world = world
                     if self.tool == "select":
-                        self.selected = self.hit_test(world)
+                        target = self.hit_test(world)
+                        mods = pygame.key.get_mods()
+                        if mods & pygame.KMOD_SHIFT and target:
+                            if target in self.selected_items:
+                                self.selected_items.remove(target)
+                            else:
+                                self.selected_items.add(target)
+                            self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
+                        else:
+                            self.selected = target
+                            self.selected_items = {target} if target else set()
                         if self.selected: self.drag_world = world
                     else:
                         self.place(world)
@@ -357,30 +753,44 @@ class Editor:
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button == 2: self.drag_start = None
             if event.button == 1 and self.drag_world and self.selected:
-                key, index = self.selected
-                if key in self.doc and isinstance(self.doc[key], list) and index < len(self.doc[key]):
-                    now = self.world_pos(event.pos)
-                    dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
-                    if dx or dy:
-                        self.snapshot()
-                        self.doc[key][index]["x"] += dx
-                        self.doc[key][index]["y"] += dy
+                now = self.world_pos(event.pos)
+                dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
+                targets = set(self.selected_items) or {self.selected}
+                if dx or dy:
+                    self.snapshot()
+                    for key, index in targets:
+                        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                            self.doc[key][index]["x"] += dx
+                            self.doc[key][index]["y"] += dy
+                        elif key in ("start", "exit"):
+                            self.doc[key]["x"] += dx
+                            self.doc[key]["y"] += dy
                 self.drag_world = None
 
     def run(self) -> None:
         while self.running:
+            dt = self.clock.tick(60) / 1000.0
+            self.autosave_elapsed += dt
+            if self.autosave_elapsed >= 60.0 and self.dirty:
+                try:
+                    save_level(self.recovery_path, self.doc)
+                    self.message = "Autosaved recovery copy"
+                except (OSError, ValueError) as error:
+                    self.message = f"Autosave failed: {error}"
+                self.autosave_elapsed = 0.0
             for event in pygame.event.get(): self.handle(event)
             if self.dirty:
                 pygame.display.set_caption("Orca Adventure — Level Editor *")
             else:
                 pygame.display.set_caption("Orca Adventure — Level Editor")
             self.draw()
-            self.clock.tick(60)
         pygame.quit()
 
 
-def main() -> None:
-    Editor(sys.argv[1] if len(sys.argv) > 1 else None).run()
+def main(path: str | None = None) -> None:
+    if path is None and len(sys.argv) > 1:
+        path = sys.argv[1]
+    Editor(path).run()
 
 
 if __name__ == "__main__":

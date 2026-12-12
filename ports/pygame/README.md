@@ -131,4 +131,6 @@ For gameplay controls and in-game menu instructions, use the [main README](../..
 
 ## Custom level editor
 
-The Pygame port includes a versioned `.orcalevel.json` level format and an editor. From this directory run `py -m orca_game.editor` (or `py main.py --editor`) to open the editor. See [LEVEL_EDITOR.md](LEVEL_EDITOR.md) for the format, controls, validation and current implementation scope. A starter file is available at [examples/tutorial_reef.orcalevel.json](examples/tutorial_reef.orcalevel.json).
+The Pygame port includes a versioned `.orcalevel.json` format, a desktop editor and a custom-level runtime. Launch the editor with `py -m orca_game.editor` or `py main.py --editor`; launch a saved custom level directly with `py main.py --level examples/tutorial_reef.orcalevel.json`. In the editor, F5 starts a play-test in the same window and Esc returns to the editor. Custom runs are isolated from campaign progression and resume saves.
+
+See [LEVEL_EDITOR.md](LEVEL_EDITOR.md) for the schema, shortcuts, validation and current limitations. Example files: [tutorial reef](examples/tutorial_reef.orcalevel.json), [guardian arena](examples/guardian_arena.orcalevel.json), and [enemy showcase](examples/enemy_showcase.orcalevel.json).
