@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from .models import Platform
+from .bosses import BOSS_DEFINITIONS
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
 
 FORMAT = "orca-level"
@@ -220,13 +221,21 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         boss = data.get("boss")
         if boss is not None:
             boss_data = _mapping(boss, "boss")
-            if boss_data.get("id") not in BOSS_IDS:
-                issues.append(ValidationIssue("warning", f"unknown boss id {boss_data.get('id')!r}", "boss"))
+            boss_id = boss_data.get("id")
+            definition = BOSS_DEFINITIONS.get(boss_id)
+            if boss_id not in BOSS_IDS:
+                issues.append(ValidationIssue("warning", f"unknown boss id {boss_id!r}", "boss"))
+                if objective_type == "defeat_boss":
+                    issues.append(ValidationIssue("error", "defeat_boss requires a supported boss definition", "boss"))
             last_solid = next((p for p in reversed(platforms) if not p.get("one_way", False)), None)
             if last_solid is None:
                 issues.append(ValidationIssue("error", "a boss requires a last non-one-way arena platform", "boss"))
-            elif _number(last_solid.get("w"), "boss arena width") <= 96:
-                issues.append(ValidationIssue("error", "boss arena rule: the last non-one-way platform must be wider than the boss definition (minimum known width: 96 px)", str(last_solid.get("id", "boss-arena"))))
+            elif definition is not None and _number(last_solid.get("w"), "boss arena width") <= definition.width:
+                issues.append(ValidationIssue(
+                    "error",
+                    f"boss arena rule: the last non-one-way platform must be wider than {definition.name} ({definition.width:g} px)",
+                    str(last_solid.get("id", "boss-arena")),
+                ))
         elif objective_type == "defeat_boss":
             issues.append(ValidationIssue("error", "objective defeat_boss requires a boss", "boss"))
 
