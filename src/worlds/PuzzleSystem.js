@@ -3453,6 +3453,37 @@ export class PuzzleSystem {
         new Set(processedHuntEventIds).size !== processedHuntEventIds.length) {
       throw new TypeError('Saved hunt event ledger is invalid');
     }
+    const savedPredatorPrey = snapshot.predatorPrey;
+    if (this.predatorPreyRuntime == null ? savedPredatorPrey != null : savedPredatorPrey != null && (
+      !Array.isArray(savedPredatorPrey.roster) ||
+      savedPredatorPrey.roster.length !== this.predatorPreyRuntime.roster.length ||
+      !Array.isArray(savedPredatorPrey.assignments) ||
+      !savedPredatorPrey.huntStates || typeof savedPredatorPrey.huntStates !== 'object' ||
+      Array.isArray(savedPredatorPrey.huntStates) ||
+      !Number.isSafeInteger(savedPredatorPrey.tickId) || savedPredatorPrey.tickId < 0 ||
+      savedPredatorPrey.roster.some(actor => {
+        const original = this.predatorPreyRuntime.roster.find(item => item.id === actor?.id);
+        return !original || actor.species_id !== original.species_id ||
+          typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+          actor.x < this.predatorPreyRuntime.bounds[0] || actor.x > this.predatorPreyRuntime.bounds[2] ||
+          actor.y < this.predatorPreyRuntime.bounds[1] || actor.y > this.predatorPreyRuntime.bounds[3] ||
+          (actor.lifecycleState != null && !['active', 'fleeing', 'in_refuge', 'consumed',
+            'scattered', 'recovering', 'returned', 'displaced'].includes(actor.lifecycleState));
+      }) ||
+      new Set(savedPredatorPrey.roster.map(actor => actor.id)).size !== savedPredatorPrey.roster.length ||
+      savedPredatorPrey.assignments.some(item => !item ||
+        !this.predatorPreyRuntime.roster.some(actor => actor.id === item.predatorId) ||
+        !this.predatorPreyRuntime.roster.some(actor => actor.id === item.targetId) ||
+        !this.predatorPreyRuntime.relationships.some(relationship => relationship.id === item.relationshipId)) ||
+      new Set(savedPredatorPrey.assignments.map(item => item.predatorId)).size !== savedPredatorPrey.assignments.length ||
+      new Set(savedPredatorPrey.assignments.map(item => item.targetId)).size !== savedPredatorPrey.assignments.length ||
+      Object.entries(savedPredatorPrey.huntStates).some(([id, state]) =>
+        !this.predatorPreyRuntime.roster.some(actor => actor.id === id) || !state ||
+        !['idle', 'alert', 'pursuit', 'capture', 'cooldown', 'recover'].includes(state.state) ||
+        !['telegraphRemaining', 'unreachableFor', 'cooldownRemaining'].every(key =>
+          state[key] == null || (Number.isFinite(state[key]) && state[key] >= 0))
+      )
+    )) throw new TypeError('Saved predator-prey runtime does not match the active level');
     const schoolData = snapshot.schools ?? [];
     if (!Array.isArray(schoolData) || schoolData.length > this.schools.length ||
         schoolData.some(saved => !saved || !this.schools.some(school => school.id === saved.id) ||
@@ -3560,6 +3591,14 @@ export class PuzzleSystem {
     this.platePlayerOccupancy.clear();
     this.plateOccupancy.clear();
     this.processedHuntEventIds = new Set(snapshot.processedHuntEventIds ?? []);
+    if (this.predatorPreyRuntime) {
+      const saved = snapshot.predatorPrey;
+      this.predatorPreyRuntime.roster = (saved?.roster ?? this.predatorPreyRuntime.roster)
+        .map(actor => ({ ...actor }));
+      this.predatorPreyRuntime.assignments = (saved?.assignments ?? []).map(item => ({ ...item }));
+      this.predatorPreyRuntime.huntStates = { ...(saved?.huntStates ?? {}) };
+      this.predatorPreyRuntime.tickId = saved?.tickId ?? 0;
+    }
     for (const group of this.cooperativeGroups) this.states.set(group.outputDeviceId, false);
     for (const school of this.schools) {
       const saved = snapshot.schools?.find(item => item.id === school.id);
