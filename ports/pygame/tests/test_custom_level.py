@@ -16,6 +16,7 @@ from orca_game.custom_level import (
     dumps_level,
     from_campaign_level,
     loads_level,
+    save_level,
     to_campaign_level,
     validate_level,
 )
@@ -439,3 +440,139 @@ def test_editor_rectangle_click_uses_a_useful_default_size() -> None:
     editor.place_rectangle("platform", (900, 600), (900, 600))
     assert editor.doc["platforms"][-1]["w"] == 180
     assert editor.doc["platforms"][-1]["h"] == 20
+
+
+def test_editor_dirty_action_prompts_before_discarding_changes(tmp_path: Path) -> None:
+    import pygame
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.level_dir = tmp_path
+    editor.path = None
+    editor.recovery_source = None
+    editor.dirty = True
+    editor.pending_action = None
+    editor.pending_cancel_dialog = ""
+    editor.dialog = ""
+    editor.dialog_text = ""
+    editor.undo = []
+    editor.redo = []
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+    editor._request_action("new")
+    assert editor.dialog == "dirty"
+    assert editor.pending_action == ("new", None)
+
+    editor.handle(pygame.event.Event(
+        pygame.KEYDOWN, key=pygame.K_d, mod=0, unicode="d"
+    ))
+    assert editor.dialog == ""
+    assert editor.doc["name"] == "Untitled Reef"
+    assert editor.dirty is False
+
+
+def test_editor_named_autosave_and_recovery_cleanup(tmp_path: Path) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.level_dir = tmp_path
+    editor.doc = sample_level()
+    editor.path = None
+    editor.recovery_source = None
+    editor.dirty = True
+    editor.message = ""
+    editor._write_autosave()
+    recovery = tmp_path / "test-reef.autosave.json"
+    assert recovery.exists()
+
+    editor.path = tmp_path / "test-reef.orcalevel.json"
+    editor.recovery_source = recovery
+    editor._clear_autosave()
+    assert not recovery.exists()
+
+
+def test_editor_file_browser_rename_and_delete(tmp_path: Path) -> None:
+    from orca_game.editor.app import Editor
+
+    old_path = tmp_path / "old.orcalevel.json"
+    save_level(old_path, sample_level())
+    editor = Editor.__new__(Editor)
+    editor.level_dir = tmp_path
+    editor.browser_entries = [old_path.name]
+    editor.browser_index = 0
+    editor.path = old_path
+    editor.message = ""
+    editor.dialog = "rename"
+    editor.dialog_text = "renamed.orcalevel.json"
+    editor.finish_dialog()
+    renamed = tmp_path / "renamed.orcalevel.json"
+    assert renamed.exists()
+    assert editor.path == renamed
+
+    editor.browser_entries = [renamed.name]
+    editor.browser_index = 0
+    editor.dialog = "delete_confirm"
+    editor.dialog_text = "yes"
+    editor.finish_dialog()
+    assert not renamed.exists()
+
+
+def test_editor_keyboard_can_choose_tool_move_cursor_and_place() -> None:
+    import pygame
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.path = None
+    editor.tool = "select"
+    editor.palette_search_active = True
+    editor.palette_query = "lionfish"
+    editor.palette_focus_index = 0
+    editor.palette_scroll = 0
+    editor.cursor_world = (300.0, 360.0)
+    editor.grid = 20
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+    editor.dialog = ""
+
+    editor.handle(pygame.event.Event(
+        pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="\\r"
+    ))
+    assert editor.tool == "lionfish"
+    editor.handle(pygame.event.Event(
+        pygame.KEYDOWN, key=pygame.K_RIGHT, mod=0, unicode=""
+    ))
+    assert editor.cursor_world[0] == 320.0
+    editor.handle(pygame.event.Event(
+        pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="\\r"
+    ))
+    assert len(editor.doc["enemies"]) == 2
+    assert editor.doc["enemies"][-1]["type"] == "lionfish"
+
+
+
+def test_editor_cancel_open_returns_to_file_list_without_discarding(tmp_path: Path) -> None:
+    import pygame
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.dirty = True
+    editor.pending_action = None
+    editor.pending_cancel_dialog = ""
+    editor.dialog = "open"
+    editor.dialog_text = ""
+    editor._request_action("open_file", tmp_path / "another.orcalevel.json")
+    assert editor.dialog == "dirty"
+    editor.handle(pygame.event.Event(
+        pygame.KEYDOWN, key=pygame.K_c, mod=0, unicode="c"
+    ))
+    assert editor.dialog == "open"
+    assert editor.dirty is True
+    assert editor.doc["name"] == "Test Reef"
