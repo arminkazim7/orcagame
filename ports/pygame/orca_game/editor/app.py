@@ -1104,6 +1104,10 @@ class Editor:
                 self.paste_selection()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
                 self.duplicate_selection()
+            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_ALT and event.key == pygame.K_LEFT: self.align_selection("left")
+            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_ALT and event.key == pygame.K_RIGHT: self.align_selection("right")
+            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_ALT and event.key == pygame.K_UP: self.align_selection("top")
+            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_ALT and event.key == pygame.K_DOWN: self.align_selection("bottom")
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN) and self.tool != "select":
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
@@ -1120,10 +1124,6 @@ class Editor:
                 self.nudge_selection(dx, dy)
             elif event.key == pygame.K_TAB:
                 self.cycle_selection(reverse=bool(mods & pygame.KMOD_SHIFT))
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_LEFT: self.align_selection("left")
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_RIGHT: self.align_selection("right")
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_UP: self.align_selection("top")
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_DOWN: self.align_selection("bottom")
             elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_h: self.distribute_selection("x")
             elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_v: self.distribute_selection("y")
             elif event.key == pygame.K_RETURN:
