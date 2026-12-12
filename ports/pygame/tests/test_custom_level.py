@@ -1037,9 +1037,12 @@ def test_custom_puzzle_device_dependency_blocks_interaction_until_ready() -> Non
              "requires": [{"id": "first", "state": True}]},
         ],
     )
-    actor = SimpleNamespace(x=110.0, y=100.0)
+    actor = SimpleNamespace(x=100.0, y=100.0)
     puzzle.nearest(actor)
     assert puzzle.interact(actor) == "First activated"
+    actor.x = 110.0
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Second activated"
     puzzle.states["first"] = False
     puzzle.nearest(actor)
     assert puzzle.interact(actor) == "This device is still locked by another puzzle mechanism."
