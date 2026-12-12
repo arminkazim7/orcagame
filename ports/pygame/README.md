@@ -50,7 +50,7 @@ The implementation is complete in both runtimes. Remaining verification:
 
 These end-to-end checks have not yet been confirmed for the merge of [PR #260](https://github.com/arminkazim7/orcagame/pull/260).
 
-Shared ecosystem fields are implemented in both runtimes: circular attraction, repulsion, lure and flee-light influences; tagged creature/object responses; configurable falloff and acceleration limits; and source-controlled activation. Flee-light also supports switch activation and solid-geometry occlusion. Remaining work is broader predator/prey integration and migration of the Level 6 magnetic-core puzzle from its legacy magnetic-field path to the shared field system, with parity and gameplay verification in both runtimes.
+Shared ecosystem fields are implemented in both runtimes: circular attraction, repulsion, lure and flee-light influences; tagged creature/object responses; configurable falloff and acceleration limits; and source-controlled activation. Flee-light also supports switch activation and solid-geometry occlusion. The JavaScript Level 6 magnetic-core puzzle now uses shared attract/repel fields with numeric polarity sources and a cradle-stage gate. The Pygame evaluator supports the same typed source and stage-condition contract, but the Pygame port does not yet include the matching Level 6 puzzle integration. Broader predator/prey field steering and cross-runtime gameplay verification remain outstanding.
 
 ### Runtime, presentation and accessibility
 - Desktop runtime and input behaviour; play representative campaign, guardian, co-op and bonus encounters.
