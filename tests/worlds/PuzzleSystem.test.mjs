@@ -3028,3 +3028,24 @@ test('school member scatter configuration and saved roster reject invalid identi
   assert.throws(() => puzzles.validateSnapshot(snapshot),
     /Saved glowfish school states do not match the active level/);
 });
+
+
+test('scattered school members can occupy a creature-only pressure plate independently of the school centroid', () => {
+  const config = {
+    id: 'school-member-plate-test',
+    devices: [{
+      id: 'member-plate', type: 'plate', x: 300, y: 300, w: 80, h: 80,
+      acceptCreatures: true, acceptPlayer: false, holdMs: 0, latch: true,
+    }],
+    schools: [{
+      id: 'school', x: 80, y: 80, speed: 40,
+      bounds: { minX: 0, maxX: 500, minY: 0, maxY: 500 },
+      members: [{ id: 'member-a', x: 300, y: 300 }],
+      scatterSafePoints: [{ id: 'safe-a', x: 400, y: 400 }],
+    }],
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('member-plate'), true);
+});
