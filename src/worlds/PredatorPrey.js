@@ -352,7 +352,7 @@ export function stepPredatorPreySteering({
 
 
 function applyEcosystemFieldMovement(movement, actor, species, fields, sourceStates, dt, bounds, occluders) {
-  if (!movement || !fields.length || !species.field_response_tags.length || movement.state === 'in_refuge') return movement;
+  if (!movement || !fields.length || !species.field_response_tags.length || (movement.state === 'in_refuge' || movement.state === 'refuge')) return movement;
   const [ax, ay] = evaluateFields(fields, [{
     id: actor.id, x: actor.x, y: actor.y, tags: species.field_response_tags
   }], { sourceStates, occluders }).get(actor.id) ?? [0, 0];
