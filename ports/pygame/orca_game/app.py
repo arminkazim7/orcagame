@@ -79,6 +79,12 @@ async def main(level_path: str | None = None) -> None:
     if custom_mode:
         presentation.mode = "playing"
         presentation.save_notice = "Custom level · campaign progress is disabled"
+        game.profile_name = presentation.profile_name
+        game.profile_title = presentation.profile_title
+        game.profile_palette = presentation.profile_palette
+        game.trail_style = presentation.trail_style
+        game.victory_effect = presentation.victory_effect
+        game.accessibility = {**presentation.options, "palette": presentation.palette}
     audio = AudioManager(
         music_enabled=presentation.options["music_enabled"],
         sound_enabled=presentation.options["sound_enabled"],
