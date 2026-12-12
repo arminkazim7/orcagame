@@ -99,13 +99,20 @@ class Editor:
         self.dialog_text = ""
         self.browser_entries: list[str] = []
         self.browser_index = 0
+        self.pending_action: tuple[str, object | None] | None = None
+        self.pending_cancel_dialog = ""
+        self.palette_focus_index = 0
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
         self.cursor_world = (80.0, 432.0)
         self.help_open = False
         self.validation_visible = True
         self.autosave_elapsed = 0.0
-        self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
-        if self.recovery_path.exists() and path is None:
+        self.level_dir = Path(__file__).resolve().parents[2] / "custom_levels"
+        self.level_dir.mkdir(parents=True, exist_ok=True)
+        self.recovery_candidates = sorted(self.level_dir.glob("*.autosave.json"))
+        self.recovery_index = 0
+        self.recovery_source: Path | None = None
+        if self.recovery_candidates and path is None:
             self.dialog = "recover"
         self.running = True
 
@@ -124,36 +131,122 @@ class Editor:
             y = round(y / self.grid) * self.grid
         return x, y
 
+    def _autosave_path(self) -> Path:
+        if self.path is not None:
+            stem = self.path.name.removesuffix(".orcalevel.json")
+        else:
+            stem = self.doc.get("name", "level")
+        slug = "".join(char.lower() if char.isalnum() else "-" for char in str(stem))
+        slug = "-".join(part for part in slug.split("-") if part)[:48] or "level"
+        return self.level_dir / f"{slug}.autosave.json"
+
+    def _clear_autosave(self) -> None:
+        for candidate in (self._autosave_path(), self.recovery_source):
+            if candidate is not None:
+                try:
+                    candidate.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        self.recovery_source = None
+
+    def _write_autosave(self) -> None:
+        if not self.dirty:
+            return
+        try:
+            save_level(self._autosave_path(), self.doc)
+            self.message = "Autosaved recovery copy"
+        except (OSError, ValueError) as error:
+            self.message = f"Autosave failed: {error}"
+
+    def _perform_action(self, action: str, value: object | None = None) -> None:
+        if action == "new":
+            self.dialog = ""
+            self._clear_autosave()
+            self.snapshot()
+            self.doc = new_document()
+            self.path = None
+            self.selected = None
+            self.selected_items.clear()
+            self.undo.clear()
+            self.redo.clear()
+            self.dirty = False
+            self.message = "New level"
+        elif action == "open":
+            self.open_dialog()
+        elif action == "import":
+            self.dialog, self.dialog_text = "import", "1"
+        elif action == "open_file" and isinstance(value, Path):
+            loaded_document = load_level(value)
+            self._clear_autosave()
+            self.doc = loaded_document
+            self.path = value
+            self.dialog = ""
+            self.selected = None
+            self.selected_items.clear()
+            self.undo.clear()
+            self.redo.clear()
+            self.dirty = False
+            self.message = f"Opened {value.name}"
+        elif action == "quit":
+            self.dialog = ""
+            self._clear_autosave()
+            self.running = False
+
+    def _request_action(self, action: str, value: object | None = None) -> None:
+        if action == "open":
+            self._perform_action(action, value)
+        elif self.dirty:
+            self.pending_action = (action, value)
+            self.pending_cancel_dialog = "open" if action == "open_file" else ""
+            self.dialog = "dirty"
+            self.dialog_text = ""
+        else:
+            self._perform_action(action, value)
+
+    def _finish_pending_action(self) -> None:
+        pending = self.pending_action
+        self.pending_action = None
+        if pending:
+            self._perform_action(*pending)
+
     def save(self) -> None:
         if self.path is None:
             self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             return
         save_level(self.path, self.doc)
-        self.recovery_path.unlink(missing_ok=True)
+        self._clear_autosave()
         self.dirty = False
         self.message = f"Saved {self.path.name}"
+        self._finish_pending_action()
 
     def open_dialog(self) -> None:
-        directory = Path(__file__).resolve().parents[2] / "custom_levels"
-        directory.mkdir(parents=True, exist_ok=True)
-        self.browser_entries = sorted(path.name for path in directory.glob("*.orcalevel.json"))
-        self.browser_index = 0
+        self.level_dir.mkdir(parents=True, exist_ok=True)
+        self.browser_entries = sorted(path.name for path in self.level_dir.glob("*.orcalevel.json"))
+        self.browser_index = min(self.browser_index, max(0, len(self.browser_entries)-1))
         self.dialog, self.dialog_text = "open", ""
 
     def finish_dialog(self) -> None:
         mode = self.dialog
         value = self.dialog_text.strip()
-        if not value and mode == "open" and self.browser_entries:
-            value = self.browser_entries[self.browser_index]
-        if not value and mode != "recover":
+        if mode in {"open", "recover"} and not value:
+            entries = self.browser_entries if mode == "open" else [path.name for path in self.recovery_candidates]
+            if entries:
+                index = self.browser_index if mode == "open" else self.recovery_index
+                value = entries[index]
+        if not value and mode not in {"recover"}:
             self.dialog = ""
             return
         try:
             if mode == "recover":
-                self.doc = load_level(self.recovery_path)
-                self.path = None
-                self.dirty = True
-                self.message = "Recovered autosave · use Ctrl+Shift+S to save a named copy"
+                if not self.recovery_candidates:
+                    self.message = "No recovery copies found"
+                else:
+                    recovery = self.recovery_candidates[self.recovery_index]
+                    self.doc = load_level(recovery)
+                    self.recovery_source = recovery
+                    self.path = None
+                    self.dirty = True
+                    self.message = f"Recovered {recovery.name}; use Save As to keep it"
             elif mode == "property":
                 self._apply_property(value)
             elif mode == "level":
@@ -162,30 +255,55 @@ class Editor:
                 number = int(value)
                 if number not in range(1, 22):
                     raise ValueError("Choose an authored campaign level from 1 to 21.")
+                self._clear_autosave()
                 self.snapshot()
                 self.doc = from_campaign_level(create_campaign_level(number))
                 self.path = None
                 self.selected = None
                 self.selected_items.clear()
                 self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
-            else:
-                name = value
+            elif mode in {"save", "open", "rename"}:
+                name = Path(value).name
+                if name != value or name in {"", ".", ".."}:
+                    raise ValueError("Use a filename without directory components.")
                 if not name.endswith(".orcalevel.json"):
                     name += ".orcalevel.json"
-                path = Path(__file__).resolve().parents[2] / "custom_levels" / name
+                path = self.level_dir / name
                 if mode == "save":
                     save_level(path, self.doc)
-                    self.recovery_path.unlink(missing_ok=True)
+                    self._clear_autosave()
                     self.path = path
                     self.dirty = False
                     self.message = f"Saved {path.name}"
+                    had_pending_action = self.pending_action is not None
+                    self._finish_pending_action()
+                    self.pending_cancel_dialog = ""
+                    if had_pending_action:
+                        return
                 elif mode == "open":
-                    self.doc = load_level(path)
-                    self.path = path
-                    self.selected = None
-                    self.selected_items.clear()
-                    self.dirty = False
-                    self.message = f"Opened {path.name}"
+                    self._request_action("open_file", path)
+                    if self.dialog != "dirty":
+                        self.dialog = ""
+                    return
+                elif mode == "rename":
+                    if self.browser_entries and self.browser_index < len(self.browser_entries):
+                        old_path = self.level_dir / self.browser_entries[self.browser_index]
+                        if old_path.exists():
+                            if path.exists() and path != old_path:
+                                raise ValueError(f"{path.name} already exists.")
+                            old_path.rename(path)
+                            if self.path == old_path: self.path = path
+                            self.message = f"Renamed to {path.name}"
+            elif mode == "delete_confirm":
+                if value.lower() in {"y", "yes"} and self.browser_entries:
+                    path = self.level_dir / self.browser_entries[self.browser_index]
+                    path.unlink(missing_ok=True)
+                    if self.path == path:
+                        self.path = None
+                        self.dirty = True
+                    self.message = f"Deleted {path.name}"
+                    self.browser_entries = sorted(item.name for item in self.level_dir.glob("*.orcalevel.json"))
+                    self.browser_index = min(self.browser_index, max(0, len(self.browser_entries)-1))
         except (OSError, ValueError, TypeError, KeyError) as exc:
             self.message = str(exc)
         self.dialog = ""
@@ -666,8 +784,10 @@ class Editor:
             if y < 46 or y > sh - STATUS - 24:
                 continue
             active = tool == self.tool
+            focused = self.palette_search_active and i == self.palette_focus_index
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
+            if focused: pygame.draw.rect(self.screen, (255, 220, 135), rect, 2, border_radius=4)
             icon = self.icon_cache.get(tool)
             if icon is None:
                 icon = make_icon(tool, 40)
@@ -748,6 +868,8 @@ class Editor:
             pos = screen_rect(d["x"], d["y"], 18, 24)
             pygame.draw.circle(self.screen, (82, 191, 157), pos.center, max(4, pos.width//2))
             if ("decorations", i) in self.selected_items or self.selected == ("decorations", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(5, pos.width//2), 2)
+        cursor = screen_rect(self.cursor_world[0], self.cursor_world[1], 12, 12)
+        pygame.draw.circle(self.screen, (255, 245, 180), cursor.center, max(4, round(5*self.zoom)), 1)
         start = screen_rect(self.doc["start"]["x"], self.doc["start"]["y"], 18, 26)
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
@@ -854,18 +976,25 @@ class Editor:
             self.screen.blit(self.font.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 22 + index * 39))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 150
+        height = 360 if self.dialog in {"open", "recover"} else 190 if self.dialog in {"dirty", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
-            "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
+        heading = ("Unsaved changes · S Save · D Discard · C Cancel" if self.dialog == "dirty" else
+            "Delete selected level? Y confirm · N cancel" if self.dialog == "delete_confirm" else
+            "Rename selected level · enter new filename" if self.dialog == "rename" else
+            "Recover autosave · ↑/↓ choose · Enter recover · Esc skip" if self.dialog == "recover" else (
+            "Open levels · ↑/↓ choose · Enter open · R rename · Delete remove" if self.dialog == "open" else (
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
             "Save as · enter filename"
-        ))
+        )))
         self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
+        if self.dialog == "recover":
+            for index, recovery in enumerate(self.recovery_candidates[:10]):
+                colour = (255, 220, 135) if index == self.recovery_index else (210, 221, 229)
+                self.screen.blit(self.small.render(recovery.name[:48], True, colour), (rect.x+22, rect.y+52+index*22))
         if self.dialog == "open":
             for index, name in enumerate(self.browser_entries[:10]):
                 colour = (255, 220, 135) if index == self.browser_index else (210, 221, 229)
@@ -877,14 +1006,44 @@ class Editor:
 
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
-            self.running = False
+            self._request_action("quit")
         elif self.dialog and event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE: self.dialog = ""
+            if event.key == pygame.K_ESCAPE:
+                self.dialog = ""
+                if self.pending_action:
+                    self.pending_action = None
+                    self.dialog = self.pending_cancel_dialog
+                    self.pending_cancel_dialog = ""
+            elif self.dialog == "dirty" and event.key in (pygame.K_s, pygame.K_d, pygame.K_c):
+                if event.key == pygame.K_c:
+                    self.pending_action = None
+                    self.dialog = self.pending_cancel_dialog
+                    self.pending_cancel_dialog = ""
+                elif event.key == pygame.K_d:
+                    pending = self.pending_action
+                    self.pending_action = None
+                    self.pending_cancel_dialog = ""
+                    self.dialog = ""
+                    if pending: self._perform_action(*pending)
+                else:
+                    self.dialog = ""
+                    self.save()
             elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
-            elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
-                if self.browser_entries:
+            elif self.dialog in ("open", "recover") and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
+                entries = self.browser_entries if self.dialog == "open" else self.recovery_candidates
+                if entries:
                     delta = -1 if event.key == pygame.K_UP else 1
-                    self.browser_index = (self.browser_index + delta) % len(self.browser_entries)
+                    if self.dialog == "open": self.browser_index = (self.browser_index + delta) % len(entries)
+                    else: self.recovery_index = (self.recovery_index + delta) % len(entries)
+            elif self.dialog == "open" and event.key == pygame.K_DELETE and self.browser_entries:
+                self.dialog, self.dialog_text = "delete_confirm", ""
+            elif self.dialog == "open" and event.key == pygame.K_r and self.browser_entries:
+                self.dialog, self.dialog_text = "rename", self.browser_entries[self.browser_index]
+            elif self.dialog == "delete_confirm" and event.key == pygame.K_y:
+                self.dialog_text = "yes"
+                self.finish_dialog()
+            elif self.dialog == "delete_confirm" and event.key in (pygame.K_n, pygame.K_ESCAPE):
+                self.dialog = ""
             elif event.key == pygame.K_RETURN: self.finish_dialog()
             elif event.key == pygame.K_BACKSPACE: self.dialog_text = self.dialog_text[:-1]
             elif event.unicode and event.unicode.isprintable(): self.dialog_text += event.unicode
@@ -892,13 +1051,26 @@ class Editor:
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
             if self.palette_search_active:
-                if event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
+                entries = self.filtered_palette()
+                if event.key == pygame.K_ESCAPE:
                     self.palette_search_active = False
+                elif event.key == pygame.K_RETURN:
+                    if entries:
+                        self.palette_focus_index = max(0, min(self.palette_focus_index, len(entries)-1))
+                        self.tool = entries[self.palette_focus_index][1]
+                        self.palette_search_active = False
+                        self.message = f"Selected tool: {entries[self.palette_focus_index][0]}"
+                elif event.key in (pygame.K_UP, pygame.K_DOWN) and entries:
+                    delta = -1 if event.key == pygame.K_UP else 1
+                    self.palette_focus_index = (self.palette_focus_index + delta) % len(entries)
+                    self.palette_scroll = max(0, self.palette_focus_index * 27 - (self.screen.get_height()-STATUS-110))
                 elif event.key == pygame.K_BACKSPACE:
                     self.palette_query = self.palette_query[:-1]
+                    self.palette_focus_index = 0
                     self.palette_scroll = 0
                 elif event.unicode and event.unicode.isprintable():
                     self.palette_query += event.unicode
+                    self.palette_focus_index = 0
                     self.palette_scroll = 0
                 return
             if event.unicode == "/" and not (mods & (pygame.KMOD_CTRL | pygame.KMOD_ALT)):
@@ -907,16 +1079,10 @@ class Editor:
             if mods & pygame.KMOD_CTRL and event.key == pygame.K_s and mods & pygame.KMOD_SHIFT:
                 self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
-            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_o: self.open_dialog()
-            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
-                self.dialog, self.dialog_text = "import", "1"
-            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
-                self.snapshot()
-                self.doc = new_document()
-                self.path = None
-                self.selected = None
-                self.selected_items.clear()
-                self.message = "New level"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_o: self._request_action("open")
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i: self._request_action("import")
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n: self._request_action("new")
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_q: self._request_action("quit")
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
                 self.dialog, self.dialog_text = "level", "name=Untitled Reef"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
@@ -936,6 +1102,15 @@ class Editor:
                 self.paste_selection()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
                 self.duplicate_selection()
+            elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN) and self.tool != "select":
+                step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
+                dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
+                dy = -step if event.key == pygame.K_UP else step if event.key == pygame.K_DOWN else 0
+                self.cursor_world = (
+                    max(0, min(self.doc["width"], self.cursor_world[0] + dx)),
+                    max(0, min(self.doc["height"], self.cursor_world[1] + dy)),
+                )
+                self.message = f"Placement cursor: {self.cursor_world[0]:.0f}, {self.cursor_world[1]:.0f}"
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
@@ -1112,11 +1287,7 @@ class Editor:
             dt = self.clock.tick(60) / 1000.0
             self.autosave_elapsed += dt
             if self.autosave_elapsed >= 60.0 and self.dirty:
-                try:
-                    save_level(self.recovery_path, self.doc)
-                    self.message = "Autosaved recovery copy"
-                except (OSError, ValueError) as error:
-                    self.message = f"Autosave failed: {error}"
+                self._write_autosave()
                 self.autosave_elapsed = 0.0
             for event in pygame.event.get(): self.handle(event)
             if self.dirty:
