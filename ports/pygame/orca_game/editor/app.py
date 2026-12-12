@@ -1682,6 +1682,9 @@ class Editor:
                 if 0 <= index < len(items): self._activate_menu_item(items[index][1])
             elif event.button == 1 and event.pos[0] >= self.screen.get_width()-INSPECTOR:
                 x = self.screen.get_width()-INSPECTOR+14
+                if self.inspector_popup and self.inspector_popup_rect and self.inspector_popup_rect.collidepoint(event.pos):
+                    self._handle_inspector_click(event.pos)
+                    return
                 if self.boss_fix_rect and self.boss_fix_rect.collidepoint(event.pos):
                     self.fix_boss_arena()
                 elif len(self.selected_items) > 1 and 158 <= event.pos[1] < 278:
@@ -1701,31 +1704,8 @@ class Editor:
                         if bounds:
                             self.camera_x = max(0, bounds.centerx - 250)
                             self.camera_y = max(0, bounds.centery - 180)
-                elif self.selected and 158 <= event.pos[1] < 450:
-                    obj = self._property_item()
-                    if isinstance(obj, dict):
-                        row = (event.pos[1]-158+self.inspector_scroll)//21
-                        fields = [field for field in obj if field != "id" or self.selected[0] == "boss"]
-                        if 0 <= row < len(fields):
-                            field = fields[row]
-                            self.dialog = "property"
-                            self.dialog_text = f"{field}="
-                elif not self.selected and 158 <= event.pos[1] < 450:
-                    row = (event.pos[1]-158+self.inspector_scroll)//21
-                    fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
-                              "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
-                    if 0 <= row < len(fields):
-                        field = fields[row]
-                        value = self.doc.get(field, "")
-                        if field.startswith("background."): value = self.doc["background"].get(field.split(".", 1)[1], "")
-                        elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
-                        elif field == "boss": value = (self.doc.get("boss") or {}).get("id", "none")
-                        elif field == "objective":
-                            objective = self.doc.get("objective", {"type": "reach_exit"})
-                            value = objective.get("type", "reach_exit")
-                            if value == "collect_n": value += f":{objective.get('count', 1)}:{objective.get('target', 'either')}"
-                        self.dialog = "level"
-                        self.dialog_text = f"{field}={value}"
+                else:
+                    self._handle_inspector_click(event.pos)
             elif event.button == 1:
                 if event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73:
                     self.palette_search_focus = True
