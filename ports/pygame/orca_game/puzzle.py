@@ -9,7 +9,7 @@ from .models import Player
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
 from .school_runtime import SchoolMemberRuntime
-from .predator_prey import resolve_hunt_outcome
+from .predator_prey import resolve_hunt_outcome, apply_hunt_outcome_to_roster
 
 
 def _segment_intersects_rect(start, end, rect):
@@ -472,6 +472,7 @@ class LevelTwoPuzzle:
     def apply_hunt_outcome_to_school(
         self, *, event_id, relationship, predator, prey, ownership,
         hunt_state, processed_event_ids=(), predator_cooldown_seconds=0.0,
+        creature_roster=None,
     ):
         """Bridge an authorized scatter capture to this exact school; lifecycle remains caller-owned."""
         if (not isinstance(relationship, dict) or not isinstance(prey, dict) or
@@ -497,9 +498,17 @@ class LevelTwoPuzzle:
             return outcome
         if len(ledger) >= 512:
             raise ValueError("hunt event ledger capacity reached")
+        roster_transition = None if creature_roster is None else apply_hunt_outcome_to_roster(
+            roster=creature_roster, outcome=outcome, processed_event_ids=ledger,
+        )
+        if roster_transition is not None and not roster_transition["applied"]:
+            return roster_transition
         self.scatter_school({"x": predator["x"], "y": predator["y"]})
         self.school_runtime.processed_event_ids.append(event_id)
-        return {**outcome, "processed_event_ids": tuple(self.school_runtime.processed_event_ids)}
+        result = {**outcome, "processed_event_ids": tuple(self.school_runtime.processed_event_ids)}
+        if roster_transition is not None:
+            result["roster_transition"] = roster_transition
+        return result
 
     def scatter_school(self, threat_position, *, obstacles=()):
         """Expose the authored predator-threat hook without changing puzzle state."""
