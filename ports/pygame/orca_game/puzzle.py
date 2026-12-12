@@ -415,7 +415,7 @@ class LevelTwoPuzzle:
              (not actor.get("recovery_policy") or actor.get("recovery_policy") == "remain_absent" or
               type(actor.get("recovery_remaining")) not in (int, float) or
               actor["recovery_remaining"] <= 0 or
-              actor["recovery_remaining"] > PREY_RECOVERY_GRACE_SECONDS)) or
+              actor["recovery_remaining"] > PREY_RECOVERY_DELAY_SECONDS)) or
             (actor.get("lifecycle_state") == "returned" and actor.get("huntable") is False and
              (not actor.get("recovery_policy") or actor.get("recovery_policy") == "remain_absent" or
               type(actor.get("recovery_remaining")) not in (int, float) or
