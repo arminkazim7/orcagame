@@ -1279,7 +1279,7 @@ class Editor:
             if isinstance(item, dict):
                 if key == "puzzle_devices" and field == "requires":
                     try:
-                        parsed = json.loads(str(value))
+                        parsed = value if isinstance(value, list) else json.loads(str(value))
                     except (TypeError, json.JSONDecodeError):
                         self.message = "Dependencies must be a valid JSON array"
                         return
