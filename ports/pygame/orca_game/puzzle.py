@@ -492,6 +492,7 @@ class LevelTwoPuzzle:
         registry = runtime["species_registry"]
         assignments = []
         assigned_predators, assigned_prey = set(), set()
+        active_tags = {tag for tag in runtime["puzzle_tags"] if self.states.get(tag) is True}
         for item in snapshot["assignments"]:
             if not isinstance(item, dict):
                 raise ValueError("invalid predator-prey snapshot assignment")
@@ -510,6 +511,7 @@ class LevelTwoPuzzle:
                     registry[predator["species_id"]].ecosystem_role != "predator" or
                     registry[prey["species_id"]].ecosystem_role != "prey" or
                     relationship.enabled is not True or
+                    any(tag not in active_tags for tag in relationship.puzzle_tags) or
                     relationship.predator_species != predator["species_id"] or
                     relationship.prey_species != prey["species_id"] or
                     sum(1 for actor in restored if actor["active"] and
