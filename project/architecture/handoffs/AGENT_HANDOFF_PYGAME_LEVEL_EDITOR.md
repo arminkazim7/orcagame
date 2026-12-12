@@ -1,6 +1,6 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Follow-up branch: `feature/pygame-level-editor-ux-phase` (current phase); predecessor follow-up branch: `feature/pygame-level-editor-followup`.
+- Current branch: `feature/pygame-editor-inspector-controls`; previous UX phase was merged in [PR #280](https://github.com/arminkazim7/orcagame/pull/280).
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
 - Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
 - New work in this follow-up:
@@ -25,11 +25,16 @@
   - `enemy_sprites.py` and `boss_sprites.py`: expose idle-frame preview surfaces; the editor uses source enemy/guardian artwork when the SVG renderer is available and falls back to procedural glyphs otherwise.
   - `tests/test_custom_level.py`: adds headless coverage for palette group filtering, alignment/distribution, drag rectangle placement, theme/objective property editing, box selection and resize handles. The follow-up adds per-document autosave identity/recovery selection and boss arena quick-fix tests.
   - `LEVEL_EDITOR.md`: documents the new controls and states the remaining gaps.
-- Verification status for this phase: no local test or compile run has been performed here. No Actions run/check is currently visible for PR #280, despite the Pygame workflow being active. Do not treat this branch as green until tests and compile run. Mouse/keyboard acceptance, SVG-failure behavior on supported desktops, and dirty-prompt/file-browser round trips still need hands-on testing.
+- Verification status for the previous UX phase: no local test or compile run was performed in this execution environment. PR #280 was merged; desktop keyboard/mouse acceptance and dirty-prompt/file-browser round trips still need hands-on testing.
+- Current inspector-controls phase:
+  - `editor/app.py`: inline inspector widgets for booleans, numeric +/- and drag scrubbing, enum dropdowns, colour swatches, keyboard focus and Tab/arrow/Space/Enter navigation; UI scale is adjustable and persisted in `custom_levels/.editor-settings.json`.
+  - `tests/test_custom_level.py`: tests native inspector typing, numeric scrubbing, enum popup keyboard selection and UI-scale persistence.
+  - `LEVEL_EDITOR.md`: documents inspector controls and UI-scale shortcuts.
+- Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance and keyboard-only checks remain outstanding.
 - Still outstanding against the full brief:
   - Drag-reorder draw order and richer context-menu actions.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
-  - Complete native numeric/dropdown/colour properties widgets, focus rings and persistent UI scaling.
+  - Complete keyboard-only coverage and focus rings across every widget; richer native colour/dropdown controls.
   - Thumbnail previews, recovery-copy cleanup/history management and additional overlay refinements.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
