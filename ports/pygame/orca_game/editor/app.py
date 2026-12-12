@@ -923,6 +923,7 @@ class Editor:
             self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, y))
             y += 24
             editable = ("x", "y", "w", "h", "angle", "scale", "kind", "type", "power_up", "platform", "one_way")
+            if key == "boss": editable = ("id",)
             if isinstance(obj, dict):
                 for field in editable:
                     if field not in obj: continue
@@ -960,14 +961,15 @@ class Editor:
     def _draw_help(self, sw: int, sh: int) -> None:
         lines = (
             "EDITOR SHORTCUTS",
-            "Ctrl+N New   Ctrl+O Open   Ctrl+S Save   Ctrl+Shift+S Save As",
-            "Ctrl+I Import authored level   Ctrl+Z / Ctrl+Y Undo / Redo",
-            "Ctrl+C Copy   Ctrl+X Cut   Ctrl+V Paste   Ctrl+D Duplicate",
-            "Ctrl+A Select all   Delete Remove   Arrows Nudge   Tab Cycle",
-            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
-            "Home Start   End Exit   Enter Place   F5 Play-test",
-            "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
-            "F1 or ? Close this help   Esc Clear selection / return from test",
+            "Ctrl+N New  Ctrl+O Open  Ctrl+S Save  Ctrl+Shift+S Save As  Ctrl+Q Quit",
+            "Ctrl+I Import  Ctrl+Z/Y Undo/Redo  Ctrl+C/X/V Copy/Cut/Paste  Ctrl+D Duplicate",
+            "Ctrl+A Select all  Delete Remove  Tab Cycle  Arrows Nudge / move placement cursor",
+            "/ Search palette  Up/Down choose tool  Enter arm tool or place at cursor",
+            "Drag empty canvas to marquee-select; drag platform/hazard tool to size",
+            "Drag selected object to move; lower-right handle resize; platform top handle rotate",
+            "Alt+Arrow Align  Ctrl+Shift+H/V Distribute  G Grid  Shift+G Size  S Snap",
+            "Browser: Up/Down select  R Rename  Delete Remove  Dirty prompt: S/D/C",
+            "Home/End Start/Exit  +/-/0 Zoom  F5 Test  Shift+F5 Cursor  F6 Validate  F1 Help",
         )
         panel = pygame.Rect(90, 110, min(900, sw - 180), min(430, sh - 150))
         pygame.draw.rect(self.screen, (18, 30, 47), panel, border_radius=10)
