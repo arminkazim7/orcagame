@@ -97,7 +97,7 @@ class Editor:
         self.validation_visible = True
         self.autosave_elapsed = 0.0
         self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
-        if self.recovery_path.exists() and path is None:
+        if self.recovery_path.exists():
             self.dialog = "recover"
         self.running = True
 
