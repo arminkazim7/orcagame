@@ -7,6 +7,7 @@ import pytest
 
 from orca_game.enemies import WalkerSystem
 from orca_game.game import Game
+from orca_game.app import progress_for_launch
 from orca_game.world import create_campaign_level
 from orca_game.custom_puzzle import CustomLevelPuzzle
 from orca_game.save_data import default_save
@@ -447,3 +448,30 @@ def test_custom_game_uses_reserved_level_zero_without_campaign_systems() -> None
     assert game.breath_system is None
     assert game.shades == []
     assert game.status_message == "Reach the exit"
+
+
+
+def test_custom_launch_does_not_read_campaign_save_store() -> None:
+    class StoreThatMustNotBeRead:
+        def load(self):
+            raise AssertionError("custom mode must not read campaign save data")
+
+    assert progress_for_launch(StoreThatMustNotBeRead(), True) == default_save()
+
+
+def test_editor_keyboard_transform_helpers_resize_and_rotate_selection() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {editor.selected}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    original_width = editor.doc["platforms"][0]["w"]
+    editor.resize_selection_by(20, 0)
+    assert editor.doc["platforms"][0]["w"] == original_width + 20
+    editor.rotate_selection(15)
+    assert editor.doc["platforms"][0]["angle"] > 0
