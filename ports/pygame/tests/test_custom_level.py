@@ -394,3 +394,48 @@ def test_editor_platform_rotation_is_finite_and_undoable() -> None:
     assert math.isfinite(angle)
     assert angle == pytest.approx(math.pi / 2)
     assert len(editor.undo) == 1
+
+
+
+@pytest.mark.parametrize(
+    ("tool", "collection", "expected_size"),
+    [
+        ("platform", "platforms", (200, 80)),
+        ("one_way", "platforms", (200, 80)),
+        ("spikes", "hazards", (200, 80)),
+        ("vent", "hazards", (200, 80)),
+    ],
+)
+def test_editor_drag_rectangle_creates_sized_platforms_and_hazards(
+    tool: str, collection: str, expected_size: tuple[int, int]
+) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+    editor.place_rectangle(tool, (900, 600), (1100, 680))
+    created = editor.doc[collection][-1]
+    assert (created["w"], created["h"]) == expected_size
+    assert editor.selected_items == {(collection, len(editor.doc[collection]) - 1)}
+
+
+def test_editor_rectangle_click_uses_a_useful_default_size() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+    editor.place_rectangle("platform", (900, 600), (900, 600))
+    assert editor.doc["platforms"][-1]["w"] == 180
+    assert editor.doc["platforms"][-1]["h"] == 20
