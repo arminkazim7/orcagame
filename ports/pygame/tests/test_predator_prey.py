@@ -444,3 +444,60 @@ def test_school_scatter_holds_then_reforms_and_renews_scatter_on_threat():
     }
     with pytest.raises(ValueError, match="invalid school scatter/reform input"):
         step_school_scatter_reform(dt=1, threat_present=True)
+
+
+
+def test_school_scatter_destinations_are_stable_and_prioritize_distance_from_threat():
+    from orca_game.predator_prey import plan_school_scatter_destinations
+
+    members = [
+        {"id": "member-b", "x": 20, "y": 20},
+        {"id": "member-a", "x": 10, "y": 10},
+    ]
+    safe_points = [
+        {"id": "near", "x": 10, "y": 10},
+        {"id": "far-b", "x": 90, "y": 90},
+        {"id": "far-a", "x": 90, "y": -90},
+    ]
+    planned = plan_school_scatter_destinations(
+        members=members, safe_points=safe_points, threat={"x": 0, "y": 0},
+    )
+    assert planned == [
+        {"member_id": "member-a", "destination_id": "far-a", "x": 90, "y": -90},
+        {"member_id": "member-b", "destination_id": "far-b", "x": 90, "y": 90},
+    ]
+    assert plan_school_scatter_destinations(
+        members=list(reversed(members)), safe_points=list(reversed(safe_points)),
+        threat={"x": 0, "y": 0},
+    ) == planned
+    with pytest.raises(ValueError, match="invalid school scatter destination input"):
+        plan_school_scatter_destinations(
+            members=members, safe_points=safe_points[:1], threat={"x": 0, "y": 0},
+        )
+
+
+def test_school_member_movement_is_bounded_collision_aware_and_reports_arrival():
+    from orca_game.predator_prey import step_school_member_movement
+
+    member = {"id": "member-a", "x": 10, "y": 10}
+    moved = step_school_member_movement(
+        member=member, target={"x": 100, "y": 10}, bounds=(0, 0, 40, 40),
+        dt=0.1, speed=100,
+    )
+    assert moved == {"x": 20.0, "y": 10.0, "vx": 100.0, "vy": 0.0, "arrived": False}
+    blocked = step_school_member_movement(
+        member=member, target={"x": 100, "y": 10}, bounds=(0, 0, 100, 40),
+        dt=0.1, speed=100, obstacles=((14, 0, 4, 20),),
+    )
+    assert blocked["x"] == 10
+    assert blocked["vx"] == 0
+    arrived = step_school_member_movement(
+        member=member, target={"x": 10.2, "y": 10}, bounds=(0, 0, 40, 40),
+        dt=0.1, speed=100,
+    )
+    assert arrived["arrived"] is True
+    with pytest.raises(ValueError, match="invalid school member movement input"):
+        step_school_member_movement(
+            member=member, target={"x": 100, "y": 10}, bounds=(0, 0, 40, 40),
+            dt=1, speed=100,
+        )
