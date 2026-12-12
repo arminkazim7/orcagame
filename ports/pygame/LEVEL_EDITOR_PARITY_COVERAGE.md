@@ -149,3 +149,21 @@ campaign importer or playable mechanic adapter: campaign import still preserves
 its source snapshot, and the custom runtime/editor does not yet instantiate,
 draw, edit, or execute these records. Dependency-cycle detection and
 mechanic-specific device behaviors remain follow-up work.
+## 11. Custom puzzle-device editor and runtime slice
+
+The Pygame editor now offers a Puzzle device palette item in the Boss/Devices
+palette group. Placed devices are selectable and movable, render as visible
+cyan markers, and expose their label, position, initial state, required flag,
+and interaction radius through the inspector. Dependency records are editable
+as a JSON array in the inspector.
+
+Custom-level conversion carries `puzzle_devices` into the runtime level model.
+The custom puzzle adapter creates runtime device objects, tracks per-device
+state, finds devices within their interaction radius, and blocks interactions
+until declared state dependencies are satisfied. This is a generic switch-like
+interaction model; it does not yet reproduce each campaign mechanic's bespoke
+device type, timing, light/pressure/current behavior, or puzzle completion
+logic. Authored campaign devices are not automatically extracted yet.
+
+Tests were added for device placement/inspection, runtime interaction, dependency
+gating, and document conversion. They have not been executed in this environment.
