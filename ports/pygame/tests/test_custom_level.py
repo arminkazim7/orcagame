@@ -485,3 +485,55 @@ def test_editor_dirty_prompt_saves_before_discarding_to_new(tmp_path) -> None:
     assert editor.dirty is False
     assert (tmp_path / "draft.orcalevel.json").is_file()
     assert not editor.recovery_path.exists()
+
+
+
+def test_editor_boss_arena_quick_fix_widens_last_solid_platform() -> None:
+    from orca_game.bosses import BOSS_DEFINITIONS
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["boss"] = {"id": "hadal-sovereign"}
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    definition = BOSS_DEFINITIONS["hadal-sovereign"]
+
+    assert editor.fix_boss_arena() is True
+    arena = editor.doc["platforms"][-1]
+    assert arena["w"] > definition.width
+    assert arena["x"] + arena["w"] <= editor.doc["width"]
+    assert len(editor.undo) == 1
+    assert not [
+        issue for issue in validate_level(editor.doc)
+        if issue.severity == "error" and "boss arena" in issue.message
+    ]
+
+
+def test_editor_boss_arena_quick_fix_creates_missing_solid_platform() -> None:
+    from orca_game.bosses import BOSS_DEFINITIONS
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["boss"] = {"id": "coral-warden"}
+    editor.doc["platforms"] = [
+        {"id": "one-way-only", "x": 0, "y": 400, "w": 300, "h": 20,
+         "one_way": True, "angle": 0.0}
+    ]
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    assert editor.fix_boss_arena() is True
+    arena = next(platform for platform in reversed(editor.doc["platforms"])
+                 if not platform.get("one_way", False))
+    assert arena["w"] > BOSS_DEFINITIONS["coral-warden"].width
+    assert arena["x"] + arena["w"] <= editor.doc["width"]
