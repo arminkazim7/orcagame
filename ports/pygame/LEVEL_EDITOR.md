@@ -27,7 +27,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
 - F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation.
 
-The editor includes procedural palette icons, a in-app file list and filename entry, authored-level import, object placement/movement, basic keyboard property editing, undo/redo, validation feedback, periodic recovery autosave and an autosave recovery prompt. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
+The editor includes procedural palette icons, an in-app file list and filename entry, authored-level import, object placement/movement, basic keyboard property editing, undo/redo, validation feedback, periodic recovery autosave and an autosave recovery prompt. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
 
 ## File format v1
 
