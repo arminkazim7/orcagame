@@ -1212,6 +1212,7 @@ class Editor:
                     entries = self.filtered_palette()
                     if entries: self.tool = entries[0][1]
                     self.palette_search_focus = False
+                elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.palette_search = ""
                 elif event.key == pygame.K_BACKSPACE: self.palette_search = self.palette_search[:-1]
                 elif event.unicode and event.unicode.isprintable(): self.palette_search += event.unicode
                 return
@@ -1385,7 +1386,6 @@ class Editor:
             elif event.button == 1:
                 if event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73:
                     self.palette_search_focus = True
-                    self.palette_search = ""
                     self.palette_scroll = 0
                 elif event.pos[0] < SIDEBAR and event.pos[1] >= 100:
                     self.palette_search_focus = False
@@ -1394,6 +1394,7 @@ class Editor:
                     entries = self.filtered_palette()
                     if 0 <= idx < len(entries): self.tool = entries[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
+                    self.palette_search_focus = False
                     if self.show_minimap:
                         mini = pygame.Rect(self.screen.get_width()-INSPECTOR-150, self.screen.get_height()-STATUS-55, 140, 45)
                         if mini.collidepoint(event.pos):
