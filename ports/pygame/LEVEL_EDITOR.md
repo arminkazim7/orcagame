@@ -25,6 +25,8 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - Drag the lower-right selection handle to resize platforms, hazards and the exit rectangle.
 - Select multiple objects with Shift+click or Ctrl+A. Alt+Arrow aligns the selection to the corresponding edge; Ctrl+Shift+H / Ctrl+Shift+V distributes selected objects horizontally / vertically.
 - Click the mini-map to move the viewport. Press / or click the palette search box to filter placeable elements.
+- Drag on empty canvas space to marquee-select multiple objects; Shift-click adds/removes individual objects. Drag a selected object to move the selection.
+- Selected platforms expose a bottom-right resize handle and a top rotation handle; resize/move respect grid snapping, while rotation follows the pointer.
 - Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. Tab cycles through placed objects in horizontal order.
 - Enter places the armed palette item at the last cursor position. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
