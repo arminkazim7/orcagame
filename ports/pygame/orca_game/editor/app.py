@@ -1273,6 +1273,30 @@ class Editor:
                 return True
         return False
 
+    def _activate_inspector_focus(self) -> None:
+        row = next((item for item in self.inspector_rows if item["index"] == self.inspector_focus_index), None)
+        if row is None: return
+        if row["kind"] == "bool": self._apply_inspector_value(row["field"], not bool(row["value"]))
+        elif row["kind"] in {"enum", "color"}:
+            options = row["options"] if row["kind"] == "enum" else ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8")
+            self._open_inspector_popup(row["field"], options, row["kind"])
+        elif row["kind"] == "number":
+            self.dialog = "property" if self.selected else "level"
+            self.dialog_text = f"{row['field']}={row['value']}"
+        else:
+            self.dialog = "property" if self.selected else "level"
+            self.dialog_text = f"{row['field']}={row['value']}"
+
+    def _move_inspector_focus(self, delta: int) -> None:
+        specs = self._inspector_specs()
+        if not specs: self.inspector_focus_index = None; return
+        current = self.inspector_focus_index if self.inspector_focus_index is not None else 0
+        self.inspector_focus_index = (current+delta) % len(specs)
+        visible_height = max(0, self.screen.get_height()-330-158)
+        top = self.inspector_focus_index*24
+        if top < self.inspector_scroll: self.inspector_scroll = top
+        elif top+24 > self.inspector_scroll+visible_height: self.inspector_scroll = max(0,top+24-visible_height)
+
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
         self.boss_fix_rect = None
@@ -1524,6 +1548,40 @@ class Editor:
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
+            if self.inspector_popup:
+                options = self.inspector_popup["options"]
+                if event.key == pygame.K_ESCAPE:
+                    self.inspector_popup = None; self.inspector_popup_rect = None
+                elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT):
+                    delta = -1 if event.key in (pygame.K_UP, pygame.K_LEFT) else 1
+                    self.inspector_popup["index"] = (self.inspector_popup["index"]+delta) % max(1,len(options))
+                    if self.inspector_popup["kind"] == "enum":
+                        visible = max(1,(self.inspector_popup_rect.height-8)//23)
+                        index = self.inspector_popup["index"]
+                        scroll = self.inspector_popup.get("scroll",0)
+                        if index < scroll: self.inspector_popup["scroll"] = index
+                        elif index >= scroll+visible: self.inspector_popup["scroll"] = index-visible+1
+                elif event.key == pygame.K_RETURN: self._choose_inspector_popup(self.inspector_popup["index"])
+                return
+            if mods & pygame.KMOD_CTRL and event.key == pygame.K_TAB:
+                self._move_inspector_focus(-1 if mods & pygame.KMOD_SHIFT else 1)
+                return
+            if self.inspector_focus_index is not None:
+                row = next((item for item in self.inspector_rows if item["index"] == self.inspector_focus_index), None)
+                if event.key == pygame.K_ESCAPE: self.inspector_focus_index = None; return
+                if event.key == pygame.K_TAB:
+                    self._move_inspector_focus(-1 if mods & pygame.KMOD_SHIFT else 1); return
+                if row and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                    delta = -1 if event.key == pygame.K_LEFT else 1
+                    if row["kind"] == "number": self._adjust_inspector_number(row["field"],delta*self._inspector_step(row["field"]))
+                    elif row["kind"] == "enum" and row["options"]:
+                        current = str(row["value"]); index = row["options"].index(current) if current in row["options"] else 0
+                        self._apply_inspector_value(row["field"],row["options"][(index+delta)%len(row["options"])])
+                    return
+                if row and event.key == pygame.K_SPACE and row["kind"] == "bool":
+                    self._apply_inspector_value(row["field"],not bool(row["value"])); return
+                if event.key == pygame.K_RETURN or event.key == pygame.K_SPACE:
+                    self._activate_inspector_focus(); return
             if self.context_open:
                 if event.key == pygame.K_ESCAPE: self.context_open = False
                 elif event.key in (pygame.K_UP, pygame.K_DOWN): self.context_index = (self.context_index + (-1 if event.key == pygame.K_UP else 1)) % 4
@@ -1647,6 +1705,9 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1 and self.inspector_popup and self.inspector_popup_rect and not self.inspector_popup_rect.collidepoint(event.pos):
+                self.inspector_popup = None
+                self.inspector_popup_rect = None
             if event.button == 1 and not (event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73):
                 self.palette_search_focus = False
             if event.button == 1 and self.context_open:
