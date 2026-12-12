@@ -651,11 +651,13 @@ export function applyHuntOutcomeToRoster({ roster, outcome, processedEventIds = 
       processedEventIds: Object.freeze([...processedEventIds]) });
   }
   const prey = outcome.preyTransition, predator = outcome.predatorTransition;
+  const expectedLifecycle = { consume: 'consumed', scatter: 'scattered', drive_off: 'displaced' };
   if (outcome.applied !== true || outcome.duplicate !== false ||
+      !LIFECYCLE_OUTCOMES.has(outcome.outcome) ||
       !prey || !predator || !validId(prey.id) || !validId(predator.id) ||
-      prey.id === predator.id || !ROSTER_LIFECYCLE_STATES.has(prey.lifecycleState) ||
-      typeof prey.active !== 'boolean' || !LIFECYCLE_RECOVERY.has(prey.recoveryPolicy) ||
-      (prey.lifecycleState === 'consumed') !== (prey.active === false) ||
+      prey.id === predator.id || prey.lifecycleState !== expectedLifecycle[outcome.outcome] ||
+      typeof prey.active !== 'boolean' || prey.active !== (outcome.outcome !== 'consume') ||
+      !LIFECYCLE_RECOVERY.has(prey.recoveryPolicy) ||
       predator.state !== 'cooldown' || !finite(predator.cooldownSeconds) ||
       predator.cooldownSeconds < 0 || predator.cooldownSeconds > 60) {
     throw new TypeError('invalid resolved hunt lifecycle event');
