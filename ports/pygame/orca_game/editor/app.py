@@ -249,6 +249,7 @@ class Editor:
         if action == "new":
             self.doc = new_document()
             self.path = None
+            self._reset_recovery_for_document(None)
             self.selected = None
             self.selected_items.clear()
             self.undo.clear()
@@ -263,6 +264,7 @@ class Editor:
             else:
                 self.doc = loaded
                 self.path = Path(payload)
+                self._reset_recovery_for_document(self.path)
                 self.selected = None
                 self.selected_items.clear()
                 self.undo.clear()
@@ -334,10 +336,7 @@ class Editor:
             return
         try:
             if mode == "recover":
-                self.doc = load_level(self.recovery_path)
-                self.path = None
-                self.dirty = True
-                self.message = "Recovered autosave · use Ctrl+Shift+S to save a named copy"
+                self.recover_selected()
             elif mode == "property":
                 self._apply_property(value)
             elif mode == "level":
@@ -349,6 +348,7 @@ class Editor:
                 self.snapshot()
                 self.doc = from_campaign_level(create_campaign_level(number))
                 self.path = None
+                self._reset_recovery_for_document(None)
                 self.selected = None
                 self.selected_items.clear()
                 self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
@@ -383,6 +383,7 @@ class Editor:
                     save_level(path, self.doc)
                     self.recovery_path.unlink(missing_ok=True)
                     self.path = path
+                    self._reset_recovery_for_document(path)
                     self.dirty = False
                     self.message = f"Saved {path.name}"
                     if self.pending_action and self.save_then_continue:
@@ -396,6 +397,7 @@ class Editor:
                         return
                     self.doc = load_level(path)
                     self.path = path
+                    self._reset_recovery_for_document(path)
                     self.selected = None
                     self.selected_items.clear()
                     self.undo.clear()
@@ -1630,8 +1632,8 @@ class Editor:
             self.autosave_elapsed += dt
             if self.autosave_elapsed >= 60.0 and self.dirty:
                 try:
-                    save_level(self.recovery_path, self.doc)
-                    self.message = "Autosaved recovery copy"
+                    self._write_recovery_copy()
+                    self.message = f"Autosaved recovery for {self.doc.get('name', 'Untitled')}"
                 except (OSError, ValueError) as error:
                     self.message = f"Autosave failed: {error}"
                 self.autosave_elapsed = 0.0
