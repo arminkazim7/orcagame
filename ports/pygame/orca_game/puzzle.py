@@ -9,7 +9,10 @@ from .models import Player
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
 from .school_runtime import SchoolMemberRuntime
-from .predator_prey import resolve_hunt_outcome, apply_hunt_outcome_to_roster
+from .predator_prey import (
+    create_species_registry, create_hunt_relationships, step_predator_prey_frame,
+    commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
+)
 
 
 def _segment_intersects_rect(start, end, rect):
@@ -237,7 +240,8 @@ class LevelTwoPuzzle:
     )
 
     def __init__(self, ecosystem_fields=None,
-                 school_response_tags=("attractible", "repellible", "lureable", "flee_light")) -> None:
+                 school_response_tags=("attractible", "repellible", "lureable", "flee_light"),
+                 predator_prey=None) -> None:
         self.states: dict[str, bool | int] = {
             "blue-anemone": False, "crosscurrent-anemone": False,
             "hollow-anemone": False, "garden-lantern": False,
@@ -270,6 +274,9 @@ class LevelTwoPuzzle:
         self.school_follow_seconds = 0.0
         self.school_owner_index: int | None = None
         self.school_plate_seconds = 0.0
+        self.predator_prey_runtime = None
+        if predator_prey is not None:
+            self.predator_prey_runtime = self._create_predator_prey_runtime(predator_prey)
         self.elapsed_ms = 0.0
         self.call_cooldowns: dict[int, float] = {}
         self.call_history: list[tuple[int, str, float]] = []
@@ -335,6 +342,110 @@ class LevelTwoPuzzle:
             else bool(self.states[key]) for key in REQUIRED_LEVEL_TWO
         )
         return complete, len(REQUIRED_LEVEL_TWO)
+
+    @staticmethod
+    def _create_predator_prey_runtime(definition):
+        if (not isinstance(definition, dict) or
+                not isinstance(definition.get("species"), (list, tuple)) or
+                not isinstance(definition.get("relationships"), (list, tuple)) or
+                not isinstance(definition.get("roster"), (list, tuple)) or
+                len(definition["roster"]) > 256):
+            raise ValueError("invalid predator-prey runtime definition")
+        bounds = definition.get("bounds")
+        if (not isinstance(bounds, (list, tuple)) or len(bounds) != 4 or
+                any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds) or
+                bounds[2] < bounds[0] or bounds[3] < bounds[1]):
+            raise ValueError("predator-prey bounds must be finite min-x, min-y, max-x, max-y")
+        def rects(name):
+            values = definition.get(name, ())
+            if not isinstance(values, (list, tuple)):
+                raise ValueError(f"predator-prey {name} must be a sequence")
+            result = []
+            for rect in values:
+                if (not isinstance(rect, (list, tuple)) or len(rect) != 4 or
+                        any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or
+                        rect[2] < 0 or rect[3] < 0):
+                    raise ValueError(f"predator-prey {name} contains an invalid rectangle")
+                result.append(tuple(rect))
+            return tuple(result)
+        species_registry = create_species_registry(definition["species"])
+        relationships = create_hunt_relationships(definition["relationships"], species_registry)
+        roster = [dict(actor) for actor in definition["roster"]]
+        ids = set()
+        for actor in roster:
+            if (not isinstance(actor, dict) or not isinstance(actor.get("id"), str) or not actor["id"] or
+                    actor["id"] in ids or actor.get("species_id") not in species_registry or
+                    type(actor.get("active")) is not bool or
+                    any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key]) for key in ("x", "y")) or
+                    not bounds[0] <= actor["x"] <= bounds[2] or not bounds[1] <= actor["y"] <= bounds[3]):
+                raise ValueError("invalid predator-prey actor roster")
+            ids.add(actor["id"])
+        puzzle_tags = definition.get("puzzle_tags", ())
+        if (not isinstance(puzzle_tags, (list, tuple)) or
+                any(not isinstance(item, str) or item not in LEVEL_TWO_DEVICE_IDS for item in puzzle_tags) or
+                len(set(puzzle_tags)) != len(puzzle_tags)):
+            raise ValueError("predator-prey puzzle tags must reference unique level-two devices")
+        return {
+            "species_registry": species_registry, "relationships": relationships,
+            "roster": roster, "bounds": tuple(bounds), "refuges": rects("refuges"),
+            "occluders": rects("occluders"), "puzzle_tags": tuple(puzzle_tags),
+            "assignments": (), "hunt_states": {}, "processed_event_ids": (),
+            "tick_id": 0,
+        }
+
+    def _step_predator_prey(self, dt, collision_rects=()):
+        runtime = self.predator_prey_runtime
+        if runtime is None or dt <= 0:
+            return
+        registry = runtime["species_registry"]
+        predators = [actor for actor in runtime["roster"]
+                     if actor["active"] and registry[actor["species_id"]].ecosystem_role == "predator"]
+        if not predators:
+            return
+        creatures = [actor for actor in runtime["roster"]
+                     if registry[actor["species_id"]].ecosystem_role == "prey"]
+        active_tags = tuple(tag for tag in runtime["puzzle_tags"] if self.states.get(tag) is True)
+        walls = list(runtime["occluders"])
+        walls.extend(tuple(rect) for rect in collision_rects)
+        frame = step_predator_prey_frame(
+            predators=predators, creatures=creatures, species_registry=registry,
+            relationships=runtime["relationships"], bounds=runtime["bounds"],
+            dt=min(0.25, dt), existing_assignments=runtime["assignments"],
+            hunt_states=runtime["hunt_states"], occluders=walls,
+            refuges=runtime["refuges"], active_puzzle_tags=active_tags,
+        )
+        committed = commit_predator_prey_frame(
+            frame=frame, roster=runtime["roster"], relationships=runtime["relationships"],
+            species_registry=registry, hunt_states=runtime["hunt_states"],
+            processed_event_ids=runtime["processed_event_ids"],
+            event_prefix="level-two", tick_id=runtime["tick_id"],
+        )
+        before = {actor["id"]: actor for actor in runtime["roster"]}
+        after = {actor["id"]: actor for actor in committed["roster"]}
+        for outcome in committed["outcomes"]:
+            prey_id = outcome["prey_transition"]["id"]
+            encounter = next((item for item in frame["encounters"]
+                              if item["ownership"]["target_id"] == prey_id), None)
+            prey = before.get(prey_id)
+            predator = after.get(encounter["ownership"]["predator_id"]) if encounter else None
+            relationship = next((item for item in runtime["relationships"]
+                                 if encounter and item.id == encounter["ownership"]["relationship_id"]), None)
+            if (relationship and relationship.outcome == "scatter" and prey and predator and
+                    prey.get("group_id") == self.school_runtime.school_id):
+                self.scatter_school(
+                    {"x": predator["x"], "y": predator["y"]}, obstacles=collision_rects,
+                )
+                if outcome["event_id"] not in self.school_runtime.processed_event_ids:
+                    self.school_runtime.processed_event_ids.append(outcome["event_id"])
+        runtime["roster"] = [dict(actor) for actor in committed["roster"]]
+        runtime["assignments"] = tuple({
+            "predator_id": item.predator_id,
+            "relationship_id": item.relationship_id,
+            "target_id": item.target_id,
+        } for item in committed["assignments"])
+        runtime["hunt_states"] = dict(committed["hunt_states"])
+        runtime["processed_event_ids"] = tuple(committed["processed_event_ids"])
+        runtime["tick_id"] += 1
 
     def update(self, delta_time: float, player: Player | None = None, partner: Player | None = None, *, collision_rects=()) -> None:
         dt = max(0.0, min(float(delta_time), 0.1))
@@ -441,6 +552,8 @@ class LevelTwoPuzzle:
                 member["y"] = min(700.0, max(20.0, self.school_y + math.sin(self.elapsed_ms / 280 + offset) * 5))
                 member["vx"] = member["vy"] = 0.0
                 member["arrived"] = True
+
+        self._step_predator_prey(dt, collision_rects)
 
         # Creature-only occupancy: each school member counts independently.
         on_plate = any(
