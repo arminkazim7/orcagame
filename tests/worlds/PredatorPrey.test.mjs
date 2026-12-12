@@ -441,3 +441,15 @@ test('roster lifecycle application rejects partial, unknown and unsafe transitio
     /invalid creature roster lifecycle input/);
   assert.deepEqual(roster.map(item => item.active), [true, true]);
 });
+
+
+test('roster lifecycle state validation rejects unknown persisted states', () => {
+  const roster = [
+    { id: 'hunter-1', active: true, lifecycleState: 'active' },
+    { id: 'minnow-1', active: true, lifecycleState: 'active' },
+  ];
+  const invalidRoster = [{ ...roster[0], lifecycleState: 'teleporting' }, roster[1]];
+  assert.throws(() => applyHuntOutcomeToRoster({
+    roster: invalidRoster, outcome: { eventId: 'event-1' },
+  }), /invalid creature roster lifecycle input/);
+});
