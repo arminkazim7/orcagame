@@ -446,7 +446,8 @@ export function stepPredatorPreyFrame({
     const prey = creatureById.get(item.targetId);
     const relationship = relationshipById.get(item.relationshipId);
     const predatorSpec = predator && speciesRegistry.get(predator.species_id);
-    return predator?.active === true && prey?.active === true && prey.protected !== true &&
+    return predator?.active === true && huntStates[item.predatorId]?.state !== 'cooldown' &&
+      prey?.active === true && prey.protected !== true &&
       prey.huntable !== false &&
       (prey.lifecycleState == null || ['active', 'fleeing', 'returned'].includes(prey.lifecycleState)) &&
       relationship?.enabled === true &&

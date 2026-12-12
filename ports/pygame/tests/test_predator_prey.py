@@ -814,3 +814,19 @@ def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_abs
         step_prey_lifecycle_recovery(
             actor=base, target=None, bounds=(0, 0, 500, 300), dt=0.1,
         )
+
+def test_predators_in_cooldown_release_retained_prey_assignments():
+    registry = species()
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 120, 100)
+    frame = step_predator_prey_frame(
+        predators=(predator,), creatures=(prey,), species_registry=registry,
+        relationships=relationships(registry), bounds=(0, 0, 500, 300), dt=0.1,
+        existing_assignments=({
+            "predator_id": "hunter-1", "relationship_id": "reef-hunter-minnow",
+            "target_id": "minnow-1",
+        },),
+        hunt_states={"hunter-1": {"state": "cooldown", "cooldown_remaining": 1}},
+    )
+    assert frame["assignments"] == ()
+    assert frame["encounters"] == ()

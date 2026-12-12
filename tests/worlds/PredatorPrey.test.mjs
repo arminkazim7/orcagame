@@ -643,3 +643,20 @@ test('prey lifecycle recovery returns to authored anchors and keeps remain-absen
     actor: base, target: null, bounds: [0, 0, 500, 300], dt: 0.1,
   }), /authored target/);
 });
+
+test('predators in cooldown release retained prey assignments', () => {
+  const registry = species();
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 120, 100);
+  const frame = stepPredatorPreyFrame({
+    predators: [predator], creatures: [prey], speciesRegistry: registry,
+    relationships: relationships(registry), bounds: [0, 0, 500, 300], dt: 0.1,
+    existingAssignments: [{
+      predatorId: 'hunter-1', relationshipId: 'reef-hunter-minnow', targetId: 'minnow-1'
+    }],
+    huntStates: { 'hunter-1': { state: 'cooldown', cooldownRemaining: 1 } },
+  });
+  assert.deepEqual(frame.assignments, [],
+    'a cooldown predator must not keep an otherwise valid target reserved');
+  assert.deepEqual(frame.encounters, []);
+});
