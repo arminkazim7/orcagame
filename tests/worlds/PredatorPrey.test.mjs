@@ -176,7 +176,7 @@ test('bounded pursuit advances toward focus and clamps to world bounds', () => {
 test('evasion turns away from threat and refuge halts movement', () => {
   const registry = species();
   const fleeing = stepPredatorPreySteering({
-    actor: actor('minnow-1', 'silver-minnow', 100, 100, { heading: 0 }),
+    actor: actor('minnow-1', 'silver-minnow', 100, 100, { heading: Math.PI }),
     species: registry.get('silver-minnow'), mode: 'evade',
     focus: { x: 200, y: 100 }, bounds: [0, 0, 500, 500], dt: 0.1,
   });
