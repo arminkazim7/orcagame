@@ -496,7 +496,7 @@ def step_owned_hunt(
 def step_predator_prey_frame(
     *, predators, creatures, species_registry, relationships, bounds, dt,
     existing_assignments=(), hunt_states=None, occluders=(), refuges=(),
-    active_puzzle_tags=(),
+    active_puzzle_tags=(), target_release_multiplier=1.25,
 ):
     """Acquire prey, arbitrate exclusive ownership and step each encounter once.
 
@@ -530,6 +530,7 @@ def step_predator_prey_frame(
             species_id = predator.get("species_id")
             predator_counts[species_id] = predator_counts.get(species_id, 0) + 1
     walls = tuple(tuple(rect) for rect in occluders)
+    active_tags = set(active_puzzle_tags)
     valid_existing = []
     for item in existing_assignments:
         predator = predator_by_id.get(item["predator_id"])
@@ -541,8 +542,11 @@ def step_predator_prey_frame(
                 relationship and relationship.enabled is True and
                 relationship.predator_species == predator.get("species_id") and
                 relationship.prey_species == prey.get("species_id") and
+                relationship.min_predator_count <= predator_counts.get(predator.get("species_id"), 0) and
+                all(tag in active_tags for tag in relationship.puzzle_tags) and
                 predator_spec and predator_spec.ecosystem_role == "predator" and
-                math.hypot(prey["x"] - predator["x"], prey["y"] - predator["y"]) <= predator_spec.perception_radius and
+                math.hypot(prey["x"] - predator["x"], prey["y"] - predator["y"]) <=
+                predator_spec.perception_radius * target_release_multiplier and
                 not any(_segment_intersects_rect(predator, prey, rect) for rect in walls)):
             valid_existing.append(item)
     capacity_assignments = []
@@ -579,6 +583,7 @@ def step_predator_prey_frame(
                 active_hunts_by_relationship=active_counts,
                 claimed_prey_ids=claimed, active_puzzle_tags=active_puzzle_tags,
                 current_target_id=current["target_id"] if current else None,
+                target_release_multiplier=target_release_multiplier,
             )
             if selection is None:
                 break
