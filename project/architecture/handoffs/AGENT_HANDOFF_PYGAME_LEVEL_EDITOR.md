@@ -21,17 +21,17 @@
   - The tests, compile check and desktop interaction have **not yet been run in this execution environment**. The follow-up PR must be checked by GitHub Actions; no passing result is claimed here.
   - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
 - Current UX phase work (new branch after merged PR #275):
-  - `editor/app.py`: category palette groups with text filtering, delayed palette tooltips, Pan/Erase tools, cursor-anchored zoom and vertical camera scrolling, drag-box selection including start/exit/boss markers, drag-to-size platform/hazard/exit placement, eight resize handles and a 5-degree platform rotation handle (Shift disables snapping), multi-selection alignment/distribution buttons, editable object and level inspector fields, validation-click navigation, mini-map and overlay toggles, keyboard/mouse File/Edit/View/Level/Play/Help menus, dirty Save/Discard/Cancel prompts, and file browser rename/delete.
+  - `editor/app.py`: category palette groups with text filtering, delayed palette tooltips, Pan/Erase tools, cursor-anchored zoom and vertical camera scrolling, drag-box selection including start/exit/boss markers, drag-to-size platform/hazard/exit placement, eight resize handles and a 5-degree platform rotation handle (Shift disables snapping), multi-selection alignment/distribution buttons, editable object and level inspector fields, validation-click navigation, mini-map click-to-navigate, platform/enemy/jump/camera/boss overlays, right-click context menus, keyboard/mouse File/Edit/View/Level/Play/Help menus, dirty Save/Discard/Cancel prompts, and file browser rename/delete.
   - `enemy_sprites.py` and `boss_sprites.py`: expose idle-frame preview surfaces; the editor uses source enemy/guardian artwork when the SVG renderer is available and falls back to procedural glyphs otherwise.
   - `tests/test_custom_level.py`: adds headless coverage for palette group filtering, alignment/distribution, drag rectangle placement, theme/objective property editing, box selection and resize handles.
   - `LEVEL_EDITOR.md`: documents the new controls and states the remaining gaps.
-- Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must verify the draft PR before considering the branch green. Mouse/keyboard acceptance, SVG-failure behavior on supported desktops, and dirty-prompt/file-browser round trips still need hands-on testing.
+- Verification status for this phase: no local test or compile run has been performed here. No Actions run/check is currently visible for PR #280, despite the Pygame workflow being active. Do not treat this branch as green until tests and compile run. Mouse/keyboard acceptance, SVG-failure behavior on supported desktops, and dirty-prompt/file-browser round trips still need hands-on testing.
 - Still outstanding against the full brief:
   - Full rectangle drag placement, resize/rotate handles, box selection, multi-selection alignment/distribution and context menus.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
   - Complete native numeric/dropdown/colour properties widgets, focus rings and persistent UI scaling.
   - Per-document autosaves/recovery choices, thumbnail previews, and richer file-browser previews.
-  - Mini-map click-to-navigate, full overlay guides and one-click boss-arena fix.
+  - One-click boss-arena fix and additional overlay refinements.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
 - Run locally from `ports/pygame/`:
