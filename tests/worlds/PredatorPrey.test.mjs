@@ -349,3 +349,52 @@ test('school scatter holds after threat clears, reforms after a delay, and re-sc
   assert.throws(() => stepSchoolScatterReform({ dt: 1, threatPresent: true }),
     /invalid school scatter\/reform input/);
 });
+
+
+test('school scatter destinations are stable across input order and prioritize safe points away from threat', () => {
+  const members = [
+    { id: 'member-b', x: 20, y: 20 }, { id: 'member-a', x: 10, y: 10 },
+  ];
+  const safePoints = [
+    { id: 'near', x: 10, y: 10 }, { id: 'far-b', x: 90, y: 90 },
+    { id: 'far-a', x: 90, y: -90 },
+  ];
+  const planned = planSchoolScatterDestinations({
+    members, safePoints, threat: { x: 0, y: 0 },
+  });
+  assert.deepEqual(planned, [
+    { memberId: 'member-a', destinationId: 'far-a', x: 90, y: -90 },
+    { memberId: 'member-b', destinationId: 'far-b', x: 90, y: 90 },
+  ]);
+  assert.deepEqual(planSchoolScatterDestinations({
+    members: [...members].reverse(), safePoints: [...safePoints].reverse(),
+    threat: { x: 0, y: 0 },
+  }), planned);
+  assert.throws(() => planSchoolScatterDestinations({
+    members, safePoints: safePoints.slice(0, 1), threat: { x: 0, y: 0 },
+  }), /invalid school scatter destination input/);
+});
+
+test('school member movement is bounded, collision-aware and reports arrival', () => {
+  const member = { id: 'member-a', x: 10, y: 10 };
+  const moved = stepSchoolMemberMovement({
+    member, target: { x: 100, y: 10 }, bounds: [0, 0, 40, 40], dt: 0.1, speed: 100,
+  });
+  assert.equal(moved.x, 20);
+  assert.equal(moved.y, 10);
+  assert.equal(moved.vx, 100);
+  assert.equal(moved.arrived, false);
+  const blocked = stepSchoolMemberMovement({
+    member, target: { x: 100, y: 10 }, bounds: [0, 0, 100, 40], dt: 0.1, speed: 100,
+    obstacles: [[14, 0, 4, 20]],
+  });
+  assert.equal(blocked.x, 10);
+  assert.equal(blocked.vx, 0);
+  const arrived = stepSchoolMemberMovement({
+    member, target: { x: 10.2, y: 10 }, bounds: [0, 0, 40, 40], dt: 0.1, speed: 100,
+  });
+  assert.equal(arrived.arrived, true);
+  assert.throws(() => stepSchoolMemberMovement({
+    member, target: { x: 100, y: 10 }, bounds: [0, 0, 40, 40], dt: 1, speed: 100,
+  }), /invalid school member movement input/);
+});
