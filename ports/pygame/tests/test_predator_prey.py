@@ -630,3 +630,10 @@ def test_owned_hunt_tick_composes_visibility_intent_and_movement_without_mutatio
     )
     assert occluded["target_visible"] is False
     assert occluded["hunt"]["state"] == "idle"
+    cooldown = step_owned_hunt(
+        predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+        hunt={"state": "capture"},
+    )
+    assert cooldown["hunt"]["state"] == "cooldown"
+    assert cooldown["hunt"]["cooldown_remaining"] == 3
