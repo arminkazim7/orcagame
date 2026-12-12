@@ -3056,3 +3056,41 @@ test('scattered school members can occupy a creature-only pressure plate indepen
   puzzles.update(1 / 60, []);
   assert.equal(puzzles.states.get('member-plate'), true);
 });
+
+
+test('authorized scatter capture outcomes bridge only to their explicitly assigned school', () => {
+  const config = {
+    id: 'school-hunt-bridge-test', devices: [],
+    schools: [{
+      id: 'school', x: 200, y: 200, speed: 40,
+      bounds: { minX: 0, maxX: 500, minY: 0, maxY: 500 },
+      members: [{ id: 'member-a', x: 100, y: 100 }],
+      scatterSafePoints: [{ id: 'safe-a', x: 400, y: 400 }],
+    }]
+  };
+  const events = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => events.push({ name, payload }) });
+  puzzles.start(config);
+  const relationship = {
+    id: 'reef-hunt', predator_species: 'reef-shark', prey_species: 'silver-fish',
+    enabled: true, outcome: 'scatter', prey_recovery: 'return_to_school'
+  };
+  const predator = { id: 'predator-1', species_id: 'reef-shark', active: true, x: 80, y: 90 };
+  const prey = {
+    id: 'school-actor', species_id: 'silver-fish', group_id: 'school',
+    active: true, protected: false, huntable: true
+  };
+  const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
+  const args = { schoolId: 'school', eventId: 'capture-1', relationship, predator, prey, ownership, huntState: 'capture' };
+
+  const result = puzzles.applyHuntOutcomeToSchool(args);
+  assert.equal(result.applied, true);
+  assert.equal(puzzles.schools[0].scatterState, 'scattered');
+  assert.ok(events.some(event => event.name === 'puzzle.schoolHuntOutcomeApplied'));
+  assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, processedEventIds: ['capture-1'] }).duplicate, true);
+
+  const unrelated = { ...prey, id: 'unrelated-fish', group_id: 'other-school' };
+  assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, eventId: 'capture-2', prey: unrelated }), null);
+  const protectedPrey = { ...prey, protected: true };
+  assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, eventId: 'capture-3', prey: protectedPrey }), null);
+});
