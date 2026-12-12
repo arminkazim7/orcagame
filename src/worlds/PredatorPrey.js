@@ -912,7 +912,8 @@ export function stepPreyRecovery({ prey, dt, origin, home = null }) {
   if (!['consumed', 'scattered', 'displaced', 'recovering'].includes(state)) {
     return Object.freeze({ ...prey });
   }
-  if ((state === 'consumed') !== (prey.active === false) ||
+  if (((state === 'consumed' && prey.active !== false) ||
+       (state !== 'consumed' && state !== 'recovering' && prey.active !== true)) ||
       !finite(prey.recoveryRemaining) || prey.recoveryRemaining <= 0 ||
       prey.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS) {
     throw new TypeError('invalid pending prey recovery state');
