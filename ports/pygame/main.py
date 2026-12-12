@@ -7,7 +7,7 @@ import sys
 if __name__ == "__main__" and "--editor" in sys.argv:
     from orca_game.editor import main
     editor_args = [argument for argument in sys.argv[1:] if argument != "--editor"]
-    main(editor_args[0] if editor_args else None)
+    main(editor_args[0] if editor_args else "")
 else:
     from orca_game.app import main
     if __name__ == "__main__":
