@@ -202,3 +202,65 @@ export function selectPreyTarget({
     compareIds(a.targetId, b.targetId) || compareIds(a.relationshipId, b.relationshipId));
   return candidates.length ? Object.freeze(candidates[0]) : null;
 }
+
+
+function predatorPreyPointInRect(point, rect) {
+  return point.x >= rect[0] && point.x <= rect[0] + rect[2] &&
+    point.y >= rect[1] && point.y <= rect[1] + rect[3];
+}
+
+function predatorPreyWrapAngle(angle) {
+  return ((angle + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+}
+
+/**
+ * Advance one already-authorized pursuit/evasion actor by one bounded step.
+ * This primitive does not select targets, authorize hunts, capture prey or mutate puzzles.
+ */
+export function stepPredatorPreySteering({
+  actor, species, mode, focus, bounds, dt, occluders = [], refuges = []
+}) {
+  if (!actor || !nonEmpty(actor.id) || !finite(actor.x) || !finite(actor.y) ||
+      !finite(actor.vx ?? 0) || !finite(actor.vy ?? 0) ||
+      (actor.heading !== undefined && !finite(actor.heading)) ||
+      !species || !['pursuit', 'evade'].includes(mode) ||
+      !focus || !finite(focus.x) || !finite(focus.y) ||
+      !Array.isArray(bounds) || bounds.length !== 4 ||
+      bounds.some(value => !finite(value)) || bounds[2] < bounds[0] || bounds[3] < bounds[1] ||
+      !finite(dt) || dt <= 0 || dt > 1 / 30 ||
+      !Array.isArray(occluders) || !Array.isArray(refuges)) {
+    throw new TypeError('invalid predator/prey steering input');
+  }
+  for (const key of ['turn_rate', 'pursuit_speed', 'escape_speed']) {
+    if (!finite(species[key]) || species[key] < 0) throw new TypeError('invalid species steering value: ' + key);
+  }
+  const walls = occluders.map(validateRect);
+  const safeZones = refuges.map(validateRect);
+  const oldHeading = actor.heading ?? (Math.hypot(actor.vx ?? 0, actor.vy ?? 0) > 0
+    ? Math.atan2(actor.vy ?? 0, actor.vx ?? 0) : 0);
+  if (mode === 'evade' && safeZones.some(rect => predatorPreyPointInRect(actor, rect))) {
+    return Object.freeze({ x: actor.x, y: actor.y, vx: 0, vy: 0, heading: oldHeading, state: 'in_refuge' });
+  }
+  const dx = focus.x - actor.x, dy = focus.y - actor.y;
+  if (dx === 0 && dy === 0) {
+    return Object.freeze({ x: actor.x, y: actor.y, vx: 0, vy: 0, heading: oldHeading, state: mode });
+  }
+  const desired = Math.atan2(mode === 'evade' ? -dy : dy, mode === 'evade' ? -dx : dx);
+  const current = actor.heading ?? (Math.hypot(actor.vx ?? 0, actor.vy ?? 0) > 0
+    ? Math.atan2(actor.vy ?? 0, actor.vx ?? 0) : desired);
+  const delta = predatorPreyWrapAngle(desired - current);
+  const heading = current + Math.max(-species.turn_rate * dt, Math.min(species.turn_rate * dt, delta));
+  const speed = mode === 'pursuit' ? species.pursuit_speed : species.escape_speed;
+  const vx = Math.cos(heading) * speed, vy = Math.sin(heading) * speed;
+  const nextX = actor.x + vx * dt, nextY = actor.y + vy * dt;
+  const xBlocked = walls.some(rect => segmentIntersectsRect(actor, { x: nextX, y: actor.y }, rect));
+  const boundedX = Math.max(bounds[0], Math.min(bounds[2], xBlocked ? actor.x : nextX));
+  const x = boundedX;
+  const yBlocked = walls.some(rect => segmentIntersectsRect({ x, y: actor.y }, { x, y: nextY }, rect));
+  const boundedY = Math.max(bounds[1], Math.min(bounds[3], yBlocked ? actor.y : nextY));
+  const y = boundedY;
+  return Object.freeze({
+    x, y, vx: x === actor.x ? 0 : vx, vy: y === actor.y ? 0 : vy,
+    heading, state: mode
+  });
+}
