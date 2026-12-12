@@ -1498,6 +1498,7 @@ class Editor:
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
             "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
             "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
+            "Ctrl+Tab focuses inspector · Tab cycles fields · Arrows adjust · Space toggles · Enter selects",
             "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
             "Ctrl+Plus/Minus changes UI scale (saved); Ctrl+0 resets it",
             "F1 or ? Close this help   Esc Clear selection / return from test",
