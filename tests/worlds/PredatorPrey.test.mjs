@@ -493,4 +493,10 @@ test('owned hunt tick composes visibility, bounded intent and movement without m
   });
   assert.equal(occluded.targetVisible, false);
   assert.equal(occluded.hunt.state, 'idle');
+  const cooldown = stepOwnedHunt({
+    predator, prey, relationship, ownership, speciesRegistry: registry,
+    bounds: [0, 0, 500, 500], dt: 0.1, hunt: { state: 'capture' },
+  });
+  assert.equal(cooldown.hunt.state, 'cooldown');
+  assert.equal(cooldown.hunt.cooldownRemaining, 3);
 });
