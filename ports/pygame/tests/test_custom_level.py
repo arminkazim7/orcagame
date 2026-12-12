@@ -6,9 +6,11 @@ import pytest
 
 from orca_game.enemies import WalkerSystem
 from orca_game.game import Game
+from orca_game.world import create_campaign_level
 from orca_game.custom_level import (
     LevelFileError,
     dumps_level,
+    from_campaign_level,
     loads_level,
     to_campaign_level,
     validate_level,
@@ -103,3 +105,18 @@ def test_custom_puzzle_collect_n_objective() -> None:
     game = Game(custom_level=level, custom_objective={"type": "collect_n", "count": 1})
     game.puzzle.collect(level.collectibles[0])
     assert game.puzzle.completed is True
+
+
+
+@pytest.mark.parametrize("number", range(1, 22))
+def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> None:
+    authored = create_campaign_level(number)
+    document = from_campaign_level(authored)
+    imported = to_campaign_level(document)
+    assert imported.width == authored.width
+    assert imported.height == authored.height
+    assert imported.start == authored.start
+    assert imported.exit_bounds == authored.exit_bounds
+    assert imported.platforms == authored.platforms
+    assert imported.hazards == authored.hazards
+    assert imported.collectibles == authored.collectibles
