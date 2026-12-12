@@ -71,6 +71,46 @@ def test_level_two_whistle_resonance_crystal_requires_blue_anemone_and_range():
     assert puzzle.states["garden-resonator"]
 
 
+def test_level_two_update_runs_and_commits_an_authored_predator_prey_frame():
+    predator_prey = {
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ("hunts",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 20, "cooldown_seconds": 2,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ("evades",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 0, "cooldown_seconds": 0,
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": "consume",
+            "prey_recovery": "remain_absent",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 100, "y": 100, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 110, "y": 100, "active": True},
+        ],
+        "bounds": (0, 0, 500, 300),
+    }
+    puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
+    for _ in range(8):
+        puzzle.update(0.1)
+    runtime = puzzle.predator_prey_runtime
+    minnow = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
+    hunter = next(actor for actor in runtime["roster"] if actor["id"] == "hunter-1")
+    assert minnow["active"] is False
+    assert minnow["lifecycle_state"] == "consumed"
+    assert hunter["hunt_state"] == "cooldown"
+    assert len(runtime["processed_event_ids"]) == 1
+    assert runtime["assignments"] == ()
+
+
 def test_level_two_glowfish_school_can_latch_creature_plate_and_reveal_cache():
     game = Game(level_number=2)
     puzzle = game.puzzle
