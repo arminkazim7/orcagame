@@ -3087,7 +3087,12 @@ test('authorized scatter capture outcomes bridge only to their explicitly assign
   assert.equal(result.applied, true);
   assert.equal(puzzles.schools[0].scatterState, 'scattered');
   assert.ok(events.some(event => event.name === 'puzzle.schoolHuntOutcomeApplied'));
-  assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, processedEventIds: ['capture-1'] }).duplicate, true);
+  assert.equal(puzzles.applyHuntOutcomeToSchool(args).duplicate, true);
+  const saved = puzzles.serialize();
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  assert.equal(restored.restore(saved), true);
+  assert.equal(restored.applyHuntOutcomeToSchool(args).duplicate, true);
 
   const unrelated = { ...prey, id: 'unrelated-fish', group_id: 'other-school' };
   assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, eventId: 'capture-2', prey: unrelated }), null);
