@@ -232,16 +232,42 @@ class Editor:
         field, raw = (part.strip() for part in expression.split("=", 1))
         if field in {"name", "author", "description", "realm"}:
             value = raw
+            self.snapshot()
+            self.doc[field] = value
         elif field in {"width", "height"}:
             value = int(raw)
+            self.snapshot()
+            self.doc[field] = value
         elif field == "objective":
-            if raw not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
+            parts = raw.split(":")
+            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
                 raise ValueError("Unknown objective type.")
-            value = {"type": raw}
+            value = {"type": parts[0]}
+            if parts[0] == "collect_n":
+                if len(parts) != 3: raise ValueError("Use collect_n:COUNT:badge|powerup|either")
+                value.update({"count": int(parts[1]), "target": parts[2]})
+            self.snapshot()
+            self.doc[field] = value
+        elif field == "boss":
+            self.snapshot()
+            self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
+        elif field.startswith("background.") and field.split(".", 1)[1] in {"top", "bottom"}:
+            colour = raw.strip()
+            if not colour.startswith("#") or len(colour) not in {4, 7}: raise ValueError("Use a hex colour such as #0b7189.")
+            pygame.Color(colour)
+            self.snapshot()
+            self.doc["background"][field.split(".", 1)[1]] = colour
+        elif field.startswith("theme.") and field.split(".", 1)[1] in {"terrain", "trim", "accent", "detail", "style"}:
+            subfield = field.split(".", 1)[1]
+            if subfield == "style" and raw not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
+                raise ValueError("Unknown theme style.")
+            if subfield != "style":
+                if not raw.startswith("#") or len(raw) not in {4, 7}: raise ValueError("Use a hex colour such as #a94f54.")
+                pygame.Color(raw)
+            self.snapshot()
+            self.doc["theme"][subfield] = raw
         else:
-            raise ValueError("Editable level fields: name, author, description, realm, width, height, objective.")
-        self.snapshot()
-        self.doc[field] = value
+            raise ValueError("Editable fields: name, author, description, realm, width, height, objective, boss, background.top/bottom, theme.terrain/trim/accent/detail/style.")
         self.message = f"Updated level {field}"
 
     def playtest(self, *, from_cursor: bool = False) -> None:
@@ -698,12 +724,16 @@ class Editor:
                     self.screen.blit(self.small.render(f"{field}: {str(value)[:24]}", True, (210, 221, 229)), (x+5, y+2))
         else:
             self.screen.blit(self.small.render("Level properties · Ctrl+L", True, (255, 220, 135)), (x, 132))
-            fields = ("name", "author", "description", "width", "height", "realm", "objective")
+            fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
+                      "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
             for n, field in enumerate(fields):
                 y = 158+n*21
                 if y > sh-330: break
                 pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
-                self.screen.blit(self.small.render(f"{field}: {str(self.doc.get(field, ''))[:22]}", True, (210, 221, 229)), (x+5, y+2))
+                value = self.doc.get(field, "")
+                if field.startswith("background."): value = self.doc["background"].get(field.split(".", 1)[1], "")
+                elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
+                self.screen.blit(self.small.render(f"{field}: {str(value)[:22]}", True, (210, 221, 229)), (x+5, y+2))
         if self.validation_visible:
             issues = validate_level(self.doc)
             y = max(380, sh - 270)
@@ -873,6 +903,17 @@ class Editor:
                     if 0 <= index < len(actions):
                         action = actions[index]
                         self.distribute_selection(action[-1] if action.startswith("dist-") else "x") if action.startswith("dist-") else self.align_selection(action)
+                elif self.validation_visible and event.pos[1] >= max(380, self.screen.get_height()-270):
+                    issue_index = (event.pos[1] - max(380, self.screen.get_height()-270) - 25) // 18
+                    issues = validate_level(self.doc)
+                    if 0 <= issue_index < min(8, len(issues)):
+                        issue = issues[issue_index]
+                        self.selected = self._selection_for_issue(issue.object_id)
+                        self.selected_items = {self.selected} if self.selected else set()
+                        bounds = self.object_bounds(*self.selected) if self.selected else None
+                        if bounds:
+                            self.camera_x = max(0, bounds.centerx - 250)
+                            self.camera_y = max(0, bounds.centery - 180)
                 elif self.selected and 158 <= event.pos[1] < 360:
                     obj = self._property_item()
                     if isinstance(obj, dict):
@@ -884,11 +925,20 @@ class Editor:
                             self.dialog_text = f"{field}="
                 elif not self.selected and 158 <= event.pos[1] < 320:
                     row = (event.pos[1]-158)//21
-                    fields = ("name", "author", "description", "width", "height", "realm", "objective")
+                    fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
+                              "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
                     if 0 <= row < len(fields):
                         field = fields[row]
+                        value = self.doc.get(field, "")
+                        if field.startswith("background."): value = self.doc["background"].get(field.split(".", 1)[1], "")
+                        elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
+                        elif field == "boss": value = (self.doc.get("boss") or {}).get("id", "none")
+                        elif field == "objective":
+                            objective = self.doc.get("objective", {"type": "reach_exit"})
+                            value = objective.get("type", "reach_exit")
+                            if value == "collect_n": value += f":{objective.get('count', 1)}:{objective.get('target', 'either')}"
                         self.dialog = "level"
-                        self.dialog_text = f"{field}={self.doc.get(field, '')}"
+                        self.dialog_text = f"{field}={value}"
             elif event.button == 1:
                 if event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73:
                     self.palette_search_focus = True
@@ -949,6 +999,9 @@ class Editor:
                     for index, _ in enumerate(self.doc.get(key, [])):
                         bounds = self.object_bounds(key, index)
                         if bounds and bounds.colliderect(box): found.add((key, index))
+                for key in ("start", "exit"):
+                    bounds = self.object_bounds(key, 0)
+                    if bounds and bounds.colliderect(box): found.add((key, 0))
                 self.selected_items = found
                 self.selected = next(iter(found)) if found else None
                 self.box_start = self.box_end = None
