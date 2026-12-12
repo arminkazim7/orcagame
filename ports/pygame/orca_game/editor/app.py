@@ -821,15 +821,32 @@ class Editor:
                         else:
                             self.selected = target
                             self.selected_items = {target} if target else set()
-                        if self.selected: self.drag_world = world
+                        if self.selected:
+                            self.drag_world = world
+                        elif target is None:
+                            self.box_start = world
+                            self.box_current = world
                     else:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
+        elif event.type == pygame.MOUSEMOTION and self.box_start:
+            self.box_current = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button == 2: self.drag_start = None
+            if event.button == 1 and self.box_start and self.box_current:
+                left, right = sorted((self.box_start[0], self.box_current[0]))
+                top, bottom = sorted((self.box_start[1], self.box_current[1]))
+                targets = []
+                for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+                    for index, item in enumerate(self.doc.get(key, [])):
+                        if left <= item.get("x", 0) <= right and top <= item.get("y", 0) <= bottom:
+                            targets.append((key, index))
+                self.selected_items = set(targets)
+                self.selected = targets[0] if targets else None
+                self.box_start = self.box_current = None
             if event.button == 1 and self.drag_world and self.selected:
                 now = self.world_pos(event.pos)
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
