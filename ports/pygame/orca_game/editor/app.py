@@ -1429,7 +1429,7 @@ class Editor:
         rect = pygame.Rect(sw-INSPECTOR-210, 100, 200, min(300, sh-STATUS-120))
         pygame.draw.rect(self.screen, (18,30,47), rect, border_radius=6)
         pygame.draw.rect(self.screen, (128,191,205), rect, 1, border_radius=6)
-        self.screen.blit(self.small.render("Draw order · drag rows",True,(245,248,250)),(rect.x+8,rect.y+8))
+        self.screen.blit(self.small.render("Draw order · ↑/↓ focus · Enter select · Esc close",True,(245,248,250)),(rect.x+8,rect.y+8))
         items = self._layer_items()
         visible = max(1,(rect.height-40)//24)
         self.layer_scroll = max(0,min(self.layer_scroll,max(0,len(items)-visible)))
@@ -1702,7 +1702,7 @@ class Editor:
             "1–8 Palette groups   [ ] Cycle items   Ctrl+K Search palette",
             "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
-            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order",
+            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order (↑/↓, Enter, Esc)",
             "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
             "PageUp/PageDown move selection in draw order · Right-click offers front/back/step actions",
             "Ctrl+Tab focuses inspector · Tab cycles fields · Arrows adjust · Space toggles · Enter selects",
