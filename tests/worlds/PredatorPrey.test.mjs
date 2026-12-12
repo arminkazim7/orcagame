@@ -94,7 +94,8 @@ test('selection excludes protected, inactive, claimed, out-of-range and occluded
   const inactive = actor('inactive', 'silver-minnow', 130, 100, { active: false });
   const unhuntable = actor('unhuntable', 'silver-minnow', 140, 100, { huntable: false });
   const blocked = actor('blocked', 'silver-minnow', 180, 100);
-  const candidate = [protectedPrey, inactive, unhuntable, blocked];
+  const far = actor('far', 'silver-minnow', 450, 100);
+  const candidate = [protectedPrey, inactive, unhuntable, blocked, far];
   assert.equal(selectPreyTarget({
     predator: hunter, creatures: candidate, speciesRegistry: registry, relationships: links,
     occluders: [[145, 80, 10, 40]],
