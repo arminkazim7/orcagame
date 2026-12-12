@@ -12,7 +12,7 @@ from .school_runtime import SchoolMemberRuntime
 from .predator_prey import (
     create_species_registry, create_hunt_relationships, step_predator_prey_frame,
     commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
-    step_prey_recovery, PREY_RECOVERY_DELAY_SECONDS,
+    step_prey_recovery, PREY_RECOVERY_DELAY_SECONDS, PREY_RECOVERY_GRACE_SECONDS,
 )
 
 
@@ -414,10 +414,12 @@ class LevelTwoPuzzle:
             (actor.get("lifecycle_state") == "recovering" and
              (not actor.get("recovery_policy") or
               type(actor.get("recovery_remaining")) not in (int, float) or
-              actor["recovery_remaining"] <= 0)) or
+              actor["recovery_remaining"] <= 0 or
+              actor["recovery_remaining"] > PREY_RECOVERY_GRACE_SECONDS)) or
             (actor.get("lifecycle_state") == "returned" and actor.get("huntable") is False and
              (type(actor.get("recovery_remaining")) not in (int, float) or
-              actor["recovery_remaining"] <= 0))
+              actor["recovery_remaining"] <= 0 or
+              actor["recovery_remaining"] > PREY_RECOVERY_GRACE_SECONDS))
             for actor in roster
         ):
             raise ValueError("invalid predator-prey recovery state")
