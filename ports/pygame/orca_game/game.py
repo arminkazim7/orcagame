@@ -31,6 +31,7 @@ from .level_nineteen import LevelNineteenPuzzle, NornsShadeSystem
 from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
+from .custom_puzzle import CustomLevelPuzzle
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
@@ -50,11 +51,20 @@ def _overlaps(
 class Game:
     """Owns the active migrated stage, gameplay state, simulation and camera."""
 
-    def __init__(self, level_number: int = 1, difficulty: str = "easy", *, bonus_stage: int | None = None, coop: bool = False, tide_trial: dict | None = None) -> None:
+    def __init__(
+        self, level_number: int = 1, difficulty: str = "easy", *,
+        bonus_stage: int | None = None, coop: bool = False,
+        tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
+        custom_objective: dict | None = None,
+    ) -> None:
         self.is_tide_trial = tide_trial is not None
         self.tide_trial = dict(tide_trial) if tide_trial is not None else None
+        self.is_custom = custom_level is not None
+        self.custom_objective = dict(custom_objective or {"type": "reach_exit"})
         if tide_trial is not None:
             level_number = int(tide_trial["realm"]["level"])
+        if self.is_custom:
+            level_number = 0
         self.is_bonus = bonus_stage is not None
         self.is_convergence = bonus_stage == 8
         self.bonus_stage = bonus_stage
@@ -63,6 +73,8 @@ class Game:
                 raise NotImplementedError("Pygame supports Echo stages 1–7 and the Convergence finale")
             self.world = create_echo_world(bonus_stage)
             level_number = self.world.number
+        elif self.is_custom:
+            self.world = custom_level
         else:
             if level_number not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21):
                 raise NotImplementedError("The Python runtime currently plays campaign levels 1–21 only")
@@ -100,7 +112,11 @@ class Game:
         self.input = InputState()
         self.physics = SwimPhysics()
         self.puzzle = (
-            EchoPuzzle(bonus_stage) if self.is_bonus
+            CustomLevelPuzzle(
+                self.custom_objective, self.world.collectibles,
+                enemy_count=len(self.world.enemy_spawn_points),
+            ) if self.is_custom
+            else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
             else LevelTwoPuzzle() if level_number == 2
             else LevelThreePuzzle() if level_number == 3
@@ -956,6 +972,8 @@ class Game:
             if collector is None:
                 continue
             self.collected_ids.add(item.id)
+            if self.is_custom:
+                self.puzzle.collect(item)
             if item.kind == "powerup":
                 self._emit_audio_event("powerUp")
                 self._apply_power_up(item.power_up or "", collector)
@@ -1186,6 +1204,10 @@ class Game:
         )
 
     def _check_exit(self) -> None:
+        if self.is_custom:
+            self.puzzle.set_enemies_remaining(len(self.walkers.enemies))
+            if self.world.boss_id and self.bosses.defeated:
+                self.puzzle.boss_defeated()
         x, y, width, height = self.world.exit_bounds
         players = [self.player] + ([self.partner] if self.partner is not None else [])
         inside = [_overlaps(player.x, player.y, player.width, player.height, x, y, width, height) for player in players]
