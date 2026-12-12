@@ -726,12 +726,13 @@ class Editor:
         rects = [self.object_bounds(*target) for target in targets]
         if any(rect is None for rect in rects): return
         self.snapshot()
-        first = rects[0].left if axis == "x" else rects[0].top
-        last = rects[-1].left if axis == "x" else rects[-1].top
+        first = rects[0].centerx if axis == "x" else rects[0].centery
+        last = rects[-1].centerx if axis == "x" else rects[-1].centery
         step = (last-first)/(len(rects)-1)
         for i, (key, index) in enumerate(targets[1:-1], 1):
             item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
-            item["x" if axis == "x" else "y"] = first + step*i
+            extent = rects[i].width if axis == "x" else rects[i].height
+            item["x" if axis == "x" else "y"] = first + step*i - extent/2
         self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
 
     def place_rectangle(self, start: tuple[float, float], end: tuple[float, float]) -> None:
