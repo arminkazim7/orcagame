@@ -482,16 +482,24 @@ class LevelTwoPuzzle:
                 prey.get("group_id") != self.school_runtime.school_id or
                 prey.get("protected") is True):
             return None
+        if not isinstance(processed_event_ids, (list, tuple)) or any(
+            not isinstance(item, str) or not item for item in processed_event_ids
+        ):
+            raise ValueError("invalid caller hunt event ledger")
+        ledger = tuple(dict.fromkeys((*self.school_runtime.processed_event_ids, *processed_event_ids)))
         outcome = resolve_hunt_outcome(
             event_id=event_id, relationship=relationship, predator=predator, prey=prey,
             ownership=ownership, hunt_state=hunt_state,
-            processed_event_ids=processed_event_ids,
+            processed_event_ids=ledger,
             predator_cooldown_seconds=predator_cooldown_seconds,
         )
         if not outcome.get("applied"):
             return outcome
+        if len(ledger) >= 512:
+            raise ValueError("hunt event ledger capacity reached")
         self.scatter_school({"x": predator["x"], "y": predator["y"]})
-        return outcome
+        self.school_runtime.processed_event_ids.append(event_id)
+        return {**outcome, "processed_event_ids": tuple(self.school_runtime.processed_event_ids)}
 
     def scatter_school(self, threat_position, *, obstacles=()):
         """Expose the authored predator-threat hook without changing puzzle state."""
