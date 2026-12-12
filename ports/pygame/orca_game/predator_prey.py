@@ -338,6 +338,5 @@ def step_predator_prey_steering(
     x = max(bounds[0], min(bounds[2], actor["x"] if x_blocked else next_x))
     y_blocked = any(_segment_intersects_rect({"x": x, "y": actor["y"]}, {"x": x, "y": next_y}, rect) for rect in walls)
     y = max(bounds[1], min(bounds[3], actor["y"] if y_blocked else next_y))
-    stopped = x == actor["x"] and y == actor["y"]
-    return {"x": x, "y": y, "vx": 0.0 if stopped else vx, "vy": 0.0 if stopped else vy,
+    return {"x": x, "y": y, "vx": 0.0 if x == actor["x"] else vx, "vy": 0.0 if y == actor["y"] else vy,
             "heading": heading, "state": mode}
