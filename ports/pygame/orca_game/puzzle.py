@@ -8,6 +8,7 @@ import math
 from .models import Player
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
+from .school_runtime import SchoolMemberRuntime
 
 
 def _segment_intersects_rect(start, end, rect):
@@ -249,6 +250,22 @@ class LevelTwoPuzzle:
         self.nearby: PuzzleDevice | None = None
         self.last_hint = ""
         self.school_x, self.school_y = 430.0, 320.0
+        self.school_runtime = SchoolMemberRuntime(
+            school_id="level-two-glowfish",
+            members=[
+                {"id": f"glowfish-{index}", "x": 430.0 + (index - 2) * 9, "y": 320.0}
+                for index in range(5)
+            ],
+            safe_points=[
+                {"id": "garden-north", "x": 3700.0, "y": 300.0},
+                {"id": "garden-south", "x": 3700.0, "y": 540.0},
+                {"id": "garden-east", "x": 3920.0, "y": 420.0},
+                {"id": "garden-west", "x": 3420.0, "y": 420.0},
+                {"id": "garden-deep", "x": 3650.0, "y": 600.0},
+            ],
+            bounds=(0.0, 0.0, 4500.0, 720.0),
+            anchor={"x": 430.0, "y": 320.0},
+        )
         self.school_follow_seconds = 0.0
         self.school_owner_index: int | None = None
         self.school_plate_seconds = 0.0
@@ -403,8 +420,25 @@ class LevelTwoPuzzle:
                     next_y = self.school_y + (dy / distance * travel if distance > 1 else 0.0)
                 self.school_x, self.school_y = next_x, next_y
 
-        # The source plate accepts creatures only and latches after 500 ms.
-        on_plate = math.hypot(self.school_x - 3650, self.school_y - 420) <= 58
+        # Scatter/reform moves individual members; the legacy route steers their centroid.
+        if self.school_runtime.state in ("scattered", "reforming"):
+            self.school_runtime.update(dt, obstacles=collision_rects)
+            if self.school_runtime.members:
+                self.school_x = sum(member["x"] for member in self.school_runtime.members) / len(self.school_runtime.members)
+                self.school_y = sum(member["y"] for member in self.school_runtime.members) / len(self.school_runtime.members)
+        else:
+            offsets = (-18.0, -9.0, 0.0, 9.0, 18.0)
+            for member, offset in zip(self.school_runtime.members, offsets):
+                member["x"] = min(4480.0, max(20.0, self.school_x + offset))
+                member["y"] = min(700.0, max(20.0, self.school_y + math.sin(self.elapsed_ms / 280 + offset) * 5))
+                member["vx"] = member["vy"] = 0.0
+                member["arrived"] = True
+
+        # Creature-only occupancy: each school member counts independently.
+        on_plate = any(
+            math.hypot(member["x"] - 3650, member["y"] - 420) <= 58
+            for member in self.school_runtime.members
+        )
         if on_plate:
             self.school_plate_seconds += dt
             if self.school_plate_seconds >= 0.5 and not self.states["garden-ecosystem-plate"]:
@@ -426,6 +460,10 @@ class LevelTwoPuzzle:
             self.states["garden-harmony-cache"] = True
             self.harmony_cache_revealed = True
             self.last_hint = "The solo harmony release opens the hidden cache."
+
+    def scatter_school(self, threat_position, *, obstacles=()):
+        """Expose the authored predator-threat hook without changing puzzle state."""
+        return self.school_runtime.scatter_school(threat_position, obstacles=obstacles)
 
     def emit_call(self, player: Player, call: str, actor_index: int = 0) -> bool:
         if call not in ("whistle", "pulse") or self.call_cooldowns.get(actor_index, 0) > 0:
