@@ -273,7 +273,10 @@ def select_prey_target(
                     prey.get("id") == predator["id"] or not _non_empty(prey.get("id")) or
                     any(type(prey.get(key)) not in (int, float) or not math.isfinite(prey[key]) for key in ("x", "y")) or
                     prey.get("active") is not True or prey.get("protected") is True or
-                    prey.get("huntable") is False or prey.get("id") in claimed):
+                    prey.get("huntable") is False or
+                    (prey.get("lifecycle_state") is not None and
+                     prey.get("lifecycle_state") not in {"active", "fleeing", "returned"}) or
+                    prey.get("id") in claimed):
                 continue
             dx, dy = prey["x"] - predator["x"], prey["y"] - predator["y"]
             distance_squared = dx * dx + dy * dy
@@ -555,6 +558,8 @@ def step_predator_prey_frame(
                 all(type(predator.get(key)) in (int, float) and math.isfinite(predator[key]) for key in ("x", "y")) and
                 all(type(prey.get(key)) in (int, float) and math.isfinite(prey[key]) for key in ("x", "y")) and
                 prey.get("protected") is not True and prey.get("huntable") is not False and
+                (prey.get("lifecycle_state") is None or
+                 prey.get("lifecycle_state") in {"active", "fleeing", "returned"}) and
                 relationship and relationship.enabled is True and
                 relationship.predator_species == predator.get("species_id") and
                 relationship.prey_species == prey.get("species_id") and
@@ -577,8 +582,10 @@ def step_predator_prey_frame(
         capacity_assignments.append(item)
         retained_counts[item["relationship_id"]] = count + 1
     candidates = []
+    states = hunt_states or {}
     for predator in predators:
-        if predator.get("active") is not True:
+        if (predator.get("active") is not True or
+                states.get(predator["id"], {}).get("state") == "cooldown"):
             continue
         current = next((item for item in capacity_assignments
                         if item["predator_id"] == predator["id"]), None)
@@ -620,7 +627,6 @@ def step_predator_prey_frame(
             continue
         assignments.append(ownership)
         active_counts[ownership.relationship_id] = count + 1
-    states = hunt_states or {}
     encounters = []
     for ownership in assignments:
         predator = predator_by_id[ownership.predator_id]
