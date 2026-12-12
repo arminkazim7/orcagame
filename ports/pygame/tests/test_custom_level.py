@@ -234,3 +234,32 @@ def test_authored_campaign_spawn_points_keep_implicit_enemy_type() -> None:
             for enemy in system.enemies
         ]
         assert snapshot(first) == snapshot(second)
+
+
+
+def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.clipboard = []
+    editor.grid = 20
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.select_all()
+    assert len(editor.selected_items) == 6
+
+    old_platform_x = editor.doc["platforms"][0]["x"]
+    editor.nudge_selection(10, 0)
+    assert editor.doc["platforms"][0]["x"] == old_platform_x + 10
+    editor.copy_selection()
+    assert len(editor.clipboard) == 6
+    editor.paste_selection()
+    assert len(editor.selected_items) == 6
+    assert len(editor.doc["platforms"]) == 4
+    editor.delete_selection()
+    assert len(editor.doc["platforms"]) == 2
