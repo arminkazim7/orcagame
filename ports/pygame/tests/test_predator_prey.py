@@ -606,10 +606,12 @@ def test_owned_hunt_tick_composes_visibility_intent_and_movement_without_mutatio
     assert first["target_visible"] is True
     assert first["hunt"]["state"] == "alert"
     assert first["predator_movement"] is None
+    # Feed the complete returned state into the next tick, as the runtime does.
+    assert first["hunt"]["telegraph"] is True
     second = step_owned_hunt(
         predator=predator, prey=prey, relationship=relationship, ownership=ownership,
         species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
-        hunt={"state": "alert", "telegraph_remaining": 0.05},
+        hunt=first["hunt"],
     )
     assert second["hunt"]["state"] == "pursuit"
     assert second["predator_movement"] is not None
