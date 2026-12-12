@@ -413,13 +413,14 @@ class Editor:
                       if name in item), None)
         if field:
             self.dialog = "property"
-            self.dialog_text = f"{field}={item[field]}"
+            self.dialog_text = f"{field}="
 
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
         if tool == "select":
             self.selected = self.hit_test(world)
+            self.selected_items = {self.selected} if self.selected else set()
             return
         self.snapshot()
         if tool in ("platform", "one_way", "slope"):
@@ -454,7 +455,7 @@ class Editor:
                 "kind": "powerup", "power_up": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc["collectibles"]) - 1)
         elif tool in ("life", "checkpoint", "badge"):
-            self.doc["collectibles"].append({"id": f"item-{len(self.doc['collectibles'])+1}",
+            self.doc["collectibles"].append({"id": self._unique_id("collectible"),
                 "kind": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc["collectibles"]) - 1)
         elif tool.startswith("decoration:"):
@@ -638,6 +639,7 @@ class Editor:
             self.running = False
         elif self.dialog and event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE: self.dialog = ""
+            elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
             elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
                 if self.browser_entries:
                     delta = -1 if event.key == pygame.K_UP else 1
