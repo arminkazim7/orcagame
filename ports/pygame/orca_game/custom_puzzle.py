@@ -16,7 +16,7 @@ class CustomLevelPuzzle:
         self.progress_count = 0
         self.enemy_remaining = max(0, int(enemy_count))
         self.initial_enemy_count = self.enemy_remaining
-        self.completed = self.kind == "reach_exit"
+        self.completed = self.kind == "reach_exit" or (self.kind == "defeat_all_enemies" and self.enemy_remaining == 0)
         self.last_hint = ""
         self.last_interaction_id = None
         self.states: dict[str, Any] = {}
