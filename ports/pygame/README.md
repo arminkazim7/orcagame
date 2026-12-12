@@ -42,15 +42,16 @@ The remaining hands-on checks are grouped by area to avoid repeating the same ca
 
 #### F-06 predator/prey ecosystem
 
-The implementation is complete in both runtimes. Remaining verification:
-- Run the full JavaScript/Node and Pygame test suites (`py -m pytest` for Pygame).
-- Verify recovery, the 1.5-second immunity window and subsequent huntability in both runtimes.
-- Confirm snapshots preserve an active immunity timer and its remaining duration.
-- Manually playtest representative encounters.
+Remaining implementation and acceptance work:
+- Complete live Level 2 acceptance: playtest the lamp switch, creature-plate dwell/latching and route stability; confirm the coral-baffle shadow remains legible and does not obscure the glowfish route.
+- Expand tagged movable-object coverage for simultaneous/competing fields and solid-geometry occlusion. Verify deterministic steering, collision and recovery outcomes.
+- Validate combined lure and flee-light behavior, source activation, response-tag filtering and recovery. Migrate any remaining legacy whistle-lure path only after the shared implementation is stable.
+- Verify authored ecosystem fields are wired through the complete predator/prey encounter and population update in both runtimes. Playtest pursuit, prey evasion, refuge behavior, speed limits, world bounds and solid-geometry collision.
+- Validate save/resume for authored field controls, puzzle latches and relevant encounter state. Recompute transient acceleration after restore; reject invalid field IDs, controller states and creature/object references safely.
+- Run matching JavaScript and Pygame fixtures and gameplay scenarios for field direction, falloff, source gating, occlusion, collision and puzzle completion. Keep update ordering deterministic and compare outcomes within documented numeric tolerances.
+- Run the full JavaScript/Node and Pygame test suites (including `py -m pytest` for Pygame), then complete browser and desktop playthroughs of the affected levels and predator/prey encounters.
 
-These end-to-end checks have not yet been confirmed for the merge of [PR #260](https://github.com/arminkazim7/orcagame/pull/260).
-
-Shared ecosystem fields are implemented in both runtimes: circular attraction, repulsion, lure and flee-light influences; tagged creature/object responses; configurable falloff and acceleration limits; and source-controlled activation. Flee-light also supports switch activation and solid-geometry occlusion. The JavaScript Level 6 magnetic-core puzzle now uses shared attract/repel fields with numeric polarity sources and a cradle-stage gate. The Pygame evaluator supports the same typed source and stage-condition contract, but the Pygame port does not yet include the matching Level 6 puzzle integration. Broader predator/prey field steering and cross-runtime gameplay verification remain outstanding.
+F-06 is not complete until these remaining implementation checks and gameplay acceptance tasks pass in both runtimes. See the [authored behavior contract](../../project/architecture/handoffs/F06_ECOSYSTEM_FIELDS_SPEC.md) and [Python/Pygame design contract](../../project/architecture/handoffs/F06_PYTHON_FIELD_DESIGN.md) for detailed requirements.
 
 ### Runtime, presentation and accessibility
 - Desktop runtime and input behaviour; play representative campaign, guardian, co-op and bonus encounters.
