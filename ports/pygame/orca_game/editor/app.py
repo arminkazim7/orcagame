@@ -185,14 +185,19 @@ class Editor:
             self.dirty = False
             self.message = "New level"
         elif action == "open" and payload:
-            self.doc = load_level(Path(payload))
-            self.path = Path(payload)
-            self.selected = None
-            self.selected_items.clear()
-            self.undo.clear()
-            self.redo.clear()
-            self.dirty = False
-            self.message = f"Opened {self.path.name}"
+            try:
+                loaded = load_level(Path(payload))
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                self.message = f"Could not open level: {error}"
+            else:
+                self.doc = loaded
+                self.path = Path(payload)
+                self.selected = None
+                self.selected_items.clear()
+                self.undo.clear()
+                self.redo.clear()
+                self.dirty = False
+                self.message = f"Opened {self.path.name}"
         elif action == "quit":
             self.running = False
         self.dialog = ""
@@ -220,8 +225,12 @@ class Editor:
                 self.dialog = "save"
                 self.dialog_text = "my-level.orcalevel.json"
             else:
-                save_level(self.path, self.doc)
-                self.recovery_path.unlink(missing_ok=True)
+                try:
+                    save_level(self.path, self.doc)
+                    self.recovery_path.unlink(missing_ok=True)
+                except (OSError, ValueError) as error:
+                    self.message = f"Could not save before continuing: {error}"
+                    return
                 self.dirty = False
                 self._perform_pending_action()
 
@@ -294,7 +303,7 @@ class Editor:
                     self.message = f"Deleted {target.name}"
             else:
                 name = value
-                if Path(name).name != name or name in {".", ".."}:
+                if Path(name).name != name or "/" in name or "\\" in name or name in {".", ".."}:
                     raise ValueError("Use a filename without folder paths.")
                 if not name.endswith(".orcalevel.json"):
                     name += ".orcalevel.json"
