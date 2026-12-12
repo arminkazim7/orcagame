@@ -4,7 +4,7 @@ import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
   assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
   planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster, stepOwnedHunt,
-  stepPredatorPreyFrame,
+  stepPredatorPreyFrame, commitPredatorPreyFrame,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -520,4 +520,36 @@ test('predator-prey frame dispatch acquires targets and enforces exclusive owner
   });
   assert.equal(capped.assignments.length, 1);
   assert.equal(capped.encounters.length, 1);
+});
+
+
+test('frame commit atomically applies movement, lifecycle and cooldown to a copied roster', () => {
+  const registry = species();
+  const relationship = relationships(registry)[0];
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 110, 100);
+  const roster = [predator, prey];
+  const frame = {
+    assignments: [{ predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id }],
+    encounters: [{
+      ownership: { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id },
+      hunt: { state: 'capture', captureReady: true },
+      predatorMovement: { x: 104, y: 100, vx: 40, vy: 0, heading: 0 },
+      preyMovement: { x: 112, y: 100, vx: 20, vy: 0, heading: 0 },
+    }],
+  };
+  const committed = commitPredatorPreyFrame({
+    frame, roster, relationships: [relationship], speciesRegistry: registry,
+    eventPrefix: 'puzzle-test', tickId: 7,
+  });
+  assert.equal(committed.roster[0].x, 104);
+  assert.equal(committed.roster[0].huntState, 'cooldown');
+  assert.equal(committed.roster[0].cooldownRemaining, 3);
+  assert.equal(committed.roster[1].lifecycleState, 'scattered');
+  assert.equal(committed.roster[1].active, true);
+  assert.equal(committed.outcomes.length, 1);
+  assert.deepEqual(committed.processedEventIds, ['puzzle-test:7:hunter-1:minnow-1']);
+  assert.equal(committed.assignments.length, 0);
+  assert.equal(roster[0].x, 100);
+  assert.equal(roster[1].x, 110);
 });

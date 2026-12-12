@@ -617,6 +617,78 @@ export function resolveHuntOutcome({
 
 
 /**
+ * Commit one frame of pure encounter proposals as a single copied-roster transaction.
+ * The caller persists the returned roster, hunt states, ownership and event ledger together.
+ */
+export function commitPredatorPreyFrame({
+  frame, roster, relationships, speciesRegistry, huntStates = {}, processedEventIds = [],
+  eventPrefix, tickId,
+}) {
+  if (!frame || !Array.isArray(frame.assignments) || !Array.isArray(frame.encounters) ||
+      !Array.isArray(roster) || roster.length > 256 ||
+      roster.some(actor => !actor || typeof actor.id !== 'string' || !actor.id || typeof actor.active !== 'boolean') ||
+      new Set(roster.map(actor => actor.id)).size !== roster.length ||
+      !Array.isArray(relationships) || new Set(relationships.map(item => item?.id)).size !== relationships.length ||
+      !(speciesRegistry instanceof Map) || !Array.isArray(processedEventIds) ||
+      processedEventIds.length > 512 || processedEventIds.some(id => typeof id !== 'string' || !id) ||
+      new Set(processedEventIds).size !== processedEventIds.length ||
+      !eventPrefix || typeof eventPrefix !== 'string' ||
+      !(typeof tickId === 'string' || (Number.isSafeInteger(tickId) && tickId >= 0))) {
+    throw new TypeError('invalid predator-prey frame commit input');
+  }
+  const relationshipById = new Map(relationships.map(item => [item.id, item]));
+  const nextHuntStates = { ...huntStates };
+  let nextRoster = roster.map(actor => ({ ...actor }));
+  let ledger = [...processedEventIds];
+  const outcomes = [];
+  const completedPredators = new Set();
+  const actorById = new Map(nextRoster.map(actor => [actor.id, actor]));
+  for (const encounter of frame.encounters) {
+    const { ownership, hunt, predatorMovement, preyMovement } = encounter;
+    if (!ownership || !actorById.has(ownership.predatorId) || !actorById.has(ownership.targetId)) {
+      throw new TypeError('frame encounter actors must exist in the committed roster');
+    }
+    nextHuntStates[ownership.predatorId] = hunt;
+    for (const [id, movement] of [[ownership.predatorId, predatorMovement], [ownership.targetId, preyMovement]]) {
+      if (!movement) continue;
+      const actor = actorById.get(id);
+      Object.assign(actor, { x: movement.x, y: movement.y, vx: movement.vx, vy: movement.vy, heading: movement.heading });
+    }
+    if (!hunt?.captureReady) continue;
+    const predator = actorById.get(ownership.predatorId);
+    const prey = actorById.get(ownership.targetId);
+    const relationship = relationshipById.get(ownership.relationshipId);
+    if (!relationship) throw new TypeError('frame encounter relationship is not authored');
+    const eventId = `${eventPrefix}:${tickId}:${predator.id}:${prey.id}`;
+    const predatorSpecies = speciesRegistry.get(predator.species_id);
+    if (!predatorSpecies) throw new TypeError('capture predator species is not registered');
+    const cooldown = relationship.cooldown_seconds ?? predatorSpecies.cooldown_seconds;
+    const outcome = resolveHuntOutcome({
+      eventId, relationship, predator, prey, ownership, huntState: 'capture',
+      processedEventIds: ledger, predatorCooldownSeconds: cooldown,
+    });
+    if (!outcome.applied) continue;
+    const transition = applyHuntOutcomeToRoster({
+      roster: nextRoster, outcome, processedEventIds: ledger,
+    });
+    if (!transition.applied) throw new TypeError('capture roster transaction was not applied');
+    nextRoster = transition.roster.map(actor => ({ ...actor }));
+    ledger = [...transition.processedEventIds];
+    nextHuntStates[predator.id] = { state: 'cooldown', cooldownRemaining: cooldown };
+    completedPredators.add(predator.id);
+    outcomes.push(outcome);
+  }
+  const assignments = frame.assignments.filter(item => !completedPredators.has(item.predatorId));
+  return Object.freeze({
+    roster: Object.freeze(nextRoster.map(actor => Object.freeze(actor))),
+    assignments: Object.freeze(assignments),
+    huntStates: Object.freeze(nextHuntStates),
+    processedEventIds: Object.freeze(ledger),
+    outcomes: Object.freeze(outcomes),
+  });
+}
+
+/**
  * Advance deterministic school scatter/reform intent timers.
  * This reports formation intent only; callers own movement and roster mutation.
  */

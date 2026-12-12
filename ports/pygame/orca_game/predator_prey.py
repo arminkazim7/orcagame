@@ -748,6 +748,87 @@ def resolve_hunt_outcome(
     }
 
 
+def commit_predator_prey_frame(
+    *, frame, roster, relationships, species_registry, hunt_states=None,
+    processed_event_ids=(), event_prefix, tick_id,
+):
+    """Commit movement and capture lifecycle proposals to one copied roster."""
+    if (not isinstance(frame, Mapping) or not isinstance(frame.get("assignments"), (list, tuple)) or
+            not isinstance(frame.get("encounters"), (list, tuple)) or
+            not isinstance(roster, (list, tuple)) or len(roster) > 256 or
+            any(not isinstance(actor, Mapping) or not _non_empty(actor.get("id")) or
+                type(actor.get("active")) is not bool for actor in roster) or
+            len({actor["id"] for actor in roster}) != len(roster) or
+            not isinstance(relationships, (list, tuple)) or
+            len({item.id for item in relationships}) != len(relationships) or
+            not isinstance(species_registry, Mapping) or
+            not isinstance(processed_event_ids, (list, tuple)) or len(processed_event_ids) > 512 or
+            any(not _non_empty(event_id) for event_id in processed_event_ids) or
+            len(set(processed_event_ids)) != len(processed_event_ids) or not _non_empty(event_prefix) or
+            not (isinstance(tick_id, str) or (type(tick_id) is int and tick_id >= 0))):
+        raise ValueError("invalid predator-prey frame commit input")
+    relationship_by_id = {item.id: item for item in relationships}
+    next_roster = [dict(actor) for actor in roster]
+    actor_by_id = {actor["id"]: actor for actor in next_roster}
+    if len(actor_by_id) != len(next_roster):
+        raise ValueError("committed roster actor IDs must be unique")
+    next_hunt_states = dict(hunt_states or {})
+    ledger = tuple(processed_event_ids)
+    outcomes, completed_predators = [], set()
+    for encounter in frame["encounters"]:
+        ownership = encounter.get("ownership")
+        if not isinstance(ownership, Mapping):
+            raise ValueError("frame encounter ownership is required")
+        predator_id, prey_id = ownership.get("predator_id"), ownership.get("target_id")
+        if predator_id not in actor_by_id or prey_id not in actor_by_id:
+            raise ValueError("frame encounter actors must exist in the committed roster")
+        next_hunt_states[predator_id] = dict(encounter["hunt"])
+        for actor_id, movement in ((predator_id, encounter.get("predator_movement")),
+                                   (prey_id, encounter.get("prey_movement"))):
+            if movement is not None:
+                actor_by_id[actor_id].update({key: movement[key] for key in ("x", "y", "vx", "vy", "heading")})
+        if not encounter["hunt"].get("capture_ready"):
+            continue
+        predator, prey = actor_by_id[predator_id], actor_by_id[prey_id]
+        relationship = relationship_by_id.get(ownership.get("relationship_id"))
+        if relationship is None:
+            raise ValueError("frame encounter relationship is not authored")
+        predator_species = species_registry.get(predator.get("species_id"))
+        if predator_species is None:
+            raise ValueError("capture predator species is not registered")
+        cooldown = relationship.cooldown_seconds if relationship.cooldown_seconds is not None else predator_species.cooldown_seconds
+        relationship_data = {
+            "id": relationship.id, "predator_species": relationship.predator_species,
+            "prey_species": relationship.prey_species, "enabled": relationship.enabled,
+            "outcome": relationship.outcome, "prey_recovery": relationship.prey_recovery,
+        }
+        event_id = f"{event_prefix}:{tick_id}:{predator_id}:{prey_id}"
+        outcome = resolve_hunt_outcome(
+            event_id=event_id, relationship=relationship_data, predator=predator, prey=prey,
+            ownership=ownership, hunt_state="capture", processed_event_ids=ledger,
+            predator_cooldown_seconds=cooldown,
+        )
+        if not outcome["applied"]:
+            continue
+        transition = apply_hunt_outcome_to_roster(
+            roster=next_roster, outcome=outcome, processed_event_ids=ledger,
+        )
+        if not transition["applied"]:
+            raise ValueError("capture roster transaction was not applied")
+        next_roster = [dict(actor) for actor in transition["roster"]]
+        actor_by_id = {actor["id"]: actor for actor in next_roster}
+        ledger = tuple(transition["processed_event_ids"])
+        next_hunt_states[predator_id] = {"state": "cooldown", "cooldown_remaining": cooldown}
+        completed_predators.add(predator_id)
+        outcomes.append(outcome)
+    assignments = tuple(item for item in frame["assignments"]
+                         if item.predator_id not in completed_predators)
+    return {
+        "roster": tuple(next_roster), "assignments": assignments,
+        "hunt_states": next_hunt_states, "processed_event_ids": ledger,
+        "outcomes": tuple(outcomes),
+    }
+
 def step_school_scatter_reform(
     *,
     state: str = "schooling",
