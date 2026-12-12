@@ -367,3 +367,46 @@ def test_editor_canvas_box_selection_and_resize_handles() -> None:
     editor._apply_resize((860, 660))
     assert (editor.doc["platforms"][0]["w"], editor.doc["platforms"][0]["h"]) == (860, 180)
     pygame.quit()
+
+
+
+def test_editor_dirty_prompt_supports_discard_and_cancel() -> None:
+    from orca_game.editor.app import Editor, new_document
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.path = None
+    editor.dirty = True
+    editor.pending_action = None
+    editor.dialog = ""
+    editor.dialog_text = ""
+    editor.selected_items = set()
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.running = True
+    editor._request_action("new")
+    assert editor.dialog == "unsaved"
+    editor._resolve_unsaved("c")
+    assert editor.doc["name"] == "Test Reef"
+    assert editor.dialog == ""
+    editor._request_action("new")
+    editor._resolve_unsaved("d")
+    assert editor.doc == new_document()
+    assert editor.dirty is False
+
+
+def test_editor_sprite_previews_fall_back_without_svg_assets(tmp_path) -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.boss_sprites import BossSpriteSheets
+    from orca_game.enemy_sprites import EnemySpriteSheets
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor.__new__(Editor)
+    editor.icon_cache = {}
+    editor.enemy_sprite_loader = EnemySpriteSheets(tmp_path / "missing-enemies")
+    editor.boss_sprite_loader = BossSpriteSheets(tmp_path / "missing-bosses")
+    assert editor.palette_icon("lionfish").get_size() == (40, 40)
+    assert editor.palette_icon("boss:coral-warden").get_size() == (40, 40)
+    pygame.quit()
