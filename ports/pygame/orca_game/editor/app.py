@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import math
 import sys
 import time
@@ -215,8 +216,11 @@ class Editor:
                 elif tool.startswith("boss:"): preview = self.boss_sprite_loader.preview(tool.split(":", 1)[1], 40)
             except (OSError, pygame.error, RuntimeError):
                 preview = None
-            self.icon_cache[tool] = preview if preview is not None else make_icon(tool, 40)
-        return self.icon_cache[tool]
+            self.icon_cache[tool] = preview if preview is not None else make_icon(tool, round(40*self.ui_scale))
+        icon = self.icon_cache[tool]
+        if icon.get_width() != round(40*self.ui_scale):
+            icon = pygame.transform.smoothscale(icon, (round(40*self.ui_scale), round(40*self.ui_scale)))
+        return icon
 
     def filtered_palette(self) -> list[tuple[str, str]]:
         groups = [
@@ -1422,6 +1426,26 @@ class Editor:
                 self.selected = (key, len(self.doc[key])-1)
                 self.selected_items = {self.selected}
                 self.message = "Moved object to front"
+
+    def _load_ui_scale(self) -> float:
+        try:
+            value = float(json.loads(self.settings_path.read_text(encoding="utf-8")).get("ui_scale", 1.0))
+            return max(0.8, min(1.4, value))
+        except (OSError, ValueError, TypeError, AttributeError):
+            return 1.0
+
+    def set_ui_scale(self, value: float) -> None:
+        self.ui_scale = max(0.8, min(1.4, round(value, 2)))
+        self.font = pygame.font.Font(None, round(22*self.ui_scale))
+        self.small = pygame.font.Font(None, round(17*self.ui_scale))
+        self.icon_cache.clear()
+        try:
+            self.settings_path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.settings_path.with_suffix(".tmp")
+            temporary.write_text(json.dumps({"ui_scale": self.ui_scale}), encoding="utf-8")
+            temporary.replace(self.settings_path)
+        except OSError as error:
+            self.message = f"Could not save UI scale: {error}"
 
     def _menu_definitions(self) -> dict[str, tuple[tuple[str, str], ...]]:
         return {
