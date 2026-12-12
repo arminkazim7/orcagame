@@ -75,7 +75,10 @@ class Editor:
         self.icon_cache: dict[str, pygame.Surface] = {}
         self.clipboard: list[tuple[str, dict]] = []
         self.palette_group = 0
+        self.palette_search = ""
+        self.palette_search_focus = False
         self.camera_x = 0.0
+        self.camera_y = 0.0
         self.zoom = 1.0
         self.grid = GRID
         self.snap = True
@@ -84,6 +87,10 @@ class Editor:
         self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
         self.drag_world: tuple[float, float] | None = None
+        self.box_start: tuple[float, float] | None = None
+        self.box_end: tuple[float, float] | None = None
+        self.show_overlays = False
+        self.show_minimap = False
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -108,9 +115,23 @@ class Editor:
         self.redo.clear()
         self.dirty = True
 
+    def filtered_palette(self) -> list[tuple[str, str]]:
+        groups = [
+            {"select", "pan", "erase"}, {"platform", "one_way", "slope"},
+            {"spikes", "vent"}, set(ENEMY_TYPES),
+            {"sea-berry", "golden-krill", "bubble-shell", "double-shot", "life", "checkpoint", "badge"},
+            set(), {"start", "exit"}, set(),
+        ]
+        group = groups[self.palette_group]
+        entries = [entry for entry in PALETTE if not group or entry[1] in group or
+                   (self.palette_group == 5 and entry[1].startswith("decoration:")) or
+                   (self.palette_group == 7 and entry[1].startswith("boss:"))]
+        query = self.palette_search.casefold().strip()
+        return [entry for entry in entries if not query or query in entry[0].casefold() or query in entry[1].casefold()]
+
     def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
         x = (pos[0] - SIDEBAR) / self.zoom + self.camera_x
-        y = (pos[1] - 42) / self.zoom
+        y = (pos[1] - 42) / self.zoom + self.camera_y
         if self.snap:
             x = round(x / self.grid) * self.grid
             y = round(y / self.grid) * self.grid
@@ -468,6 +489,48 @@ class Editor:
         if self.selected is not None:
             self.selected_items = {self.selected}
 
+    def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
+        if key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
+        elif key in ("start", "exit"): item = self.doc[key]
+        else: return None
+        width = item.get("w", 32 if key == "enemies" else 24)
+        height = item.get("h", 24)
+        if key == "decorations": width = height = 48 * item.get("scale", 1.0)
+        return pygame.Rect(item["x"], item["y"], max(1, width), max(1, height))
+
+    def align_selection(self, mode: str) -> None:
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        bounds = [(target, self.object_bounds(*target)) for target in targets]
+        bounds = [(target, rect) for target, rect in bounds if rect]
+        if len(bounds) < 2: self.message = "Select at least two objects to align"; return
+        self.snapshot()
+        lefts, rights = [r.left for _, r in bounds], [r.right for _, r in bounds]
+        tops, bottoms = [r.top for _, r in bounds], [r.bottom for _, r in bounds]
+        for (key, index), rect in bounds:
+            item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+            if mode == "left": item["x"] = min(lefts)
+            elif mode == "right": item["x"] = max(rights) - rect.width
+            elif mode == "top": item["y"] = min(tops)
+            elif mode == "bottom": item["y"] = max(bottoms) - rect.height
+            elif mode == "center-x": item["x"] = (min(lefts)+max(rights))/2 - rect.width/2
+            elif mode == "center-y": item["y"] = (min(tops)+max(bottoms))/2 - rect.height/2
+        self.message = f"Aligned selection: {mode}"
+
+    def distribute_selection(self, axis: str = "x") -> None:
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()),
+                         key=lambda target: self.object_bounds(*target).centerx if axis == "x" else self.object_bounds(*target).centery)
+        if len(targets) < 3: self.message = "Select at least three objects to distribute"; return
+        rects = [self.object_bounds(*target) for target in targets]
+        if any(rect is None for rect in rects): return
+        self.snapshot()
+        first = rects[0].left if axis == "x" else rects[0].top
+        last = rects[-1].left if axis == "x" else rects[-1].top
+        step = (last-first)/(len(rects)-1)
+        for i, (key, index) in enumerate(targets[1:-1], 1):
+            item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+            item["x" if axis == "x" else "y"] = first + step*i
+        self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
+
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
         for key in ("collectibles", "enemies", "hazards", "platforms"):
@@ -499,9 +562,15 @@ class Editor:
         self.screen.blit(title, (14, 13))
         pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
-        self.screen.set_clip(pygame.Rect(0, 46, SIDEBAR, sh - STATUS - 46))
-        for i, (label, tool) in enumerate(PALETTE):
-            y = 52 + i * 27 - self.palette_scroll
+        pygame.draw.rect(self.screen, (10, 18, 29), (8, 48, SIDEBAR - 16, 25), border_radius=4)
+        search_label = self.palette_search if self.palette_search_focus else (self.palette_search or "Search palette…")
+        self.screen.blit(self.small.render(search_label[:24], True, (245, 248, 250)), (14, 54))
+        group_names = ("Select", "Terrain", "Hazards", "Enemies", "Items", "Decor", "Markers", "Boss")
+        self.screen.blit(self.small.render(f"{self.palette_group + 1}/8 {group_names[self.palette_group]} · 1–8 groups", True, (160, 205, 220)), (10, 78))
+        self.screen.set_clip(pygame.Rect(0, 100, SIDEBAR, sh - STATUS - 100))
+        palette_entries = self.filtered_palette()
+        for i, (label, tool) in enumerate(palette_entries):
+            y = 104 + i * 27 - self.palette_scroll
             if y < 46 or y > sh - STATUS - 24:
                 continue
             active = tool == self.tool
@@ -537,7 +606,7 @@ class Editor:
             pygame.draw.line(self.screen, colour, (canvas.left, canvas.top+y), (canvas.right, canvas.top+y))
         def screen_rect(x, y, w, h):
             return pygame.Rect(round(canvas.left + (x-self.camera_x)*self.zoom),
-                               round(canvas.top + y*self.zoom),
+                               round(canvas.top + (y-self.camera_y)*self.zoom),
                                max(1, round(w*self.zoom)), max(1, round(h*self.zoom)))
         if self.show_grid and self.zoom >= .35:
             step = max(10, self.grid)
@@ -545,8 +614,9 @@ class Editor:
             for x in range(first, int(self.camera_x + canvas.width/self.zoom) + step, step):
                 sx = round(canvas.left + (x-self.camera_x)*self.zoom)
                 pygame.draw.line(self.screen, (55, 94, 108), (sx, canvas.top), (sx, canvas.bottom), 1)
-            for y in range(0, int(self.doc["height"]), step):
-                sy = round(canvas.top + y*self.zoom)
+            first_y = int(self.camera_y // step) * step
+            for y in range(first_y, int(self.camera_y + canvas.height/self.zoom) + step, step):
+                sy = round(canvas.top + (y-self.camera_y)*self.zoom)
                 if canvas.top <= sy <= canvas.bottom:
                     pygame.draw.line(self.screen, (55, 94, 108), (canvas.left, sy), (canvas.right, sy), 1)
         for i, p in enumerate(self.doc["platforms"]):
@@ -576,6 +646,22 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        if self.box_start and self.box_end:
+            left = canvas.left + (min(self.box_start[0], self.box_end[0])-self.camera_x)*self.zoom
+            top = canvas.top + (min(self.box_start[1], self.box_end[1])-self.camera_y)*self.zoom
+            width = abs(self.box_end[0]-self.box_start[0])*self.zoom
+            height = abs(self.box_end[1]-self.box_start[1])*self.zoom
+            pygame.draw.rect(self.screen, (150, 225, 255), pygame.Rect(left, top, width, height), 1)
+        if self.show_overlays:
+            self.screen.blit(self.small.render("Platform IDs · " + ", ".join(p["id"] for p in self.doc["platforms"][:5]), True, (240, 240, 210)), (canvas.left+8, canvas.top+8))
+        if self.show_minimap:
+            mini = pygame.Rect(canvas.right-150, canvas.bottom-55, 140, 45)
+            pygame.draw.rect(self.screen, (8, 20, 32), mini)
+            scale = mini.width / max(1, self.doc["width"])
+            for platform in self.doc["platforms"]:
+                pygame.draw.rect(self.screen, (210, 150, 120), (mini.x+platform["x"]*scale, mini.y+platform["y"]*scale/8, max(1,platform["w"]*scale), 3))
+            view = pygame.Rect(mini.x+self.camera_x*scale, mini.y, max(2,canvas.width/self.zoom*scale), mini.height)
+            pygame.draw.rect(self.screen, (240, 240, 240), view, 1)
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
@@ -653,6 +739,15 @@ class Editor:
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
+            if self.palette_search_focus:
+                if event.key == pygame.K_ESCAPE: self.palette_search_focus = False
+                elif event.key == pygame.K_RETURN:
+                    entries = self.filtered_palette()
+                    if entries: self.tool = entries[0][1]
+                    self.palette_search_focus = False
+                elif event.key == pygame.K_BACKSPACE: self.palette_search = self.palette_search[:-1]
+                elif event.unicode and event.unicode.isprintable(): self.palette_search += event.unicode
+                return
             if mods & pygame.KMOD_CTRL and event.key == pygame.K_s and mods & pygame.KMOD_SHIFT:
                 self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
@@ -698,8 +793,10 @@ class Editor:
                 self.snap = not self.snap
             elif event.key == pygame.K_HOME:
                 self.camera_x = max(0, self.doc["start"]["x"] - 200)
+                self.camera_y = max(0, self.doc["start"]["y"] - 150)
             elif event.key == pygame.K_END:
                 self.camera_x = max(0, self.doc["exit"]["x"] - 200)
+                self.camera_y = max(0, self.doc["exit"]["y"] - 150)
             elif event.key == pygame.K_p and self.selected:
                 self.open_property_dialog()
             elif event.key == pygame.K_g and mods & pygame.KMOD_SHIFT:
@@ -711,27 +808,49 @@ class Editor:
             elif event.key == pygame.K_F1 or event.unicode == "?": self.help_open = not self.help_open
             elif event.key == pygame.K_F5: self.playtest(from_cursor=bool(mods & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
+            elif event.key == pygame.K_F7: self.show_overlays = not self.show_overlays
+            elif event.key == pygame.K_F8: self.show_minimap = not self.show_minimap
+            elif pygame.K_1 <= event.key <= pygame.K_8:
+                self.palette_group = event.key - pygame.K_1
+                self.palette_scroll = 0
+            elif event.key == pygame.K_LEFTBRACKET: self.palette_group = (self.palette_group - 1) % 8; self.palette_scroll = 0
+            elif event.key == pygame.K_RIGHTBRACKET: self.palette_group = (self.palette_group + 1) % 8; self.palette_scroll = 0
+            elif event.key == pygame.K_a and mods & pygame.KMOD_SHIFT: self.align_selection("left")
+            elif event.key == pygame.K_d and mods & pygame.KMOD_SHIFT: self.distribute_selection("x")
             elif event.key == pygame.K_ESCAPE:
                 self.selected = None
                 self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
             mouse_x, mouse_y = pygame.mouse.get_pos()
             if mouse_x < SIDEBAR:
-                max_scroll = max(0, len(PALETTE) * 27 - (self.screen.get_height() - STATUS - 54))
+                max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
             elif pygame.key.get_mods() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
+            elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
+                self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.y * 80))
             else:
+                anchor_x = self.camera_x + (mouse_x - SIDEBAR) / self.zoom
+                anchor_y = self.camera_y + (mouse_y - 42) / self.zoom
                 self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
+                self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
+                self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
-                if event.pos[0] < SIDEBAR and event.pos[1] >= 50:
-                    idx = (event.pos[1] - 52 + self.palette_scroll) // 27
-                    if 0 <= idx < len(PALETTE): self.tool = PALETTE[idx][1]
+                if event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73:
+                    self.palette_search_focus = True
+                    self.palette_search = ""
+                    self.palette_scroll = 0
+                elif event.pos[0] < SIDEBAR and event.pos[1] >= 100:
+                    self.palette_search_focus = False
+                    idx = (event.pos[1] - 104 + self.palette_scroll) // 27
+                    entries = self.filtered_palette()
+                    if 0 <= idx < len(entries): self.tool = entries[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     world = self.world_pos(event.pos)
                     self.cursor_world = world
                     if self.tool == "select":
+                        self.palette_search_focus = False
                         target = self.hit_test(world)
                         mods = pygame.key.get_mods()
                         if mods & pygame.KMOD_SHIFT and target:
@@ -743,15 +862,35 @@ class Editor:
                         else:
                             self.selected = target
                             self.selected_items = {target} if target else set()
-                        if self.selected: self.drag_world = world
+                        if self.selected:
+                            self.drag_world = world
+                            self.box_start = self.box_end = None
+                        else:
+                            self.box_start = world
+                            self.box_end = world
                     else:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
+        elif event.type == pygame.MOUSEMOTION and self.box_start:
+            self.box_end = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button == 2: self.drag_start = None
+            if event.button == 1 and self.box_start:
+                self.box_end = self.world_pos(event.pos)
+                left, right = sorted((self.box_start[0], self.box_end[0]))
+                top, bottom = sorted((self.box_start[1], self.box_end[1]))
+                box = pygame.Rect(left, top, right-left or 1, bottom-top or 1)
+                found = set()
+                for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+                    for index, _ in enumerate(self.doc.get(key, [])):
+                        bounds = self.object_bounds(key, index)
+                        if bounds and bounds.colliderect(box): found.add((key, index))
+                self.selected_items = found
+                self.selected = next(iter(found)) if found else None
+                self.box_start = self.box_end = None
             if event.button == 1 and self.drag_world and self.selected:
                 now = self.world_pos(event.pos)
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
