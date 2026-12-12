@@ -186,3 +186,48 @@ def test_role_labels_alone_do_not_authorize_a_hunt():
             "prey_species": "role-only-prey", "outcome": "scatter",
             "prey_recovery": "return_to_school",
         },), registry)
+
+
+def test_bounded_steering_turns_toward_target_with_speed_and_turn_limits():
+    registry = species()
+    hunter = actor("hunter-1", "reef-hunter", 100, 100, heading=0)
+    result = step_predator_prey_steering(
+        hunter, registry["reef-hunter"], "pursuit", {"x": 100, "y": 200},
+        (0, 0, 500, 500), 1 / 60,
+    )
+    assert result["x"] > 100 and result["y"] > 100
+    assert (result["vx"] ** 2 + result["vy"] ** 2) ** 0.5 <= 130 + 1e-9
+    assert abs(result["heading"]) <= 2.4 / 60 + 1e-9
+    assert result["state"] == "pursuit"
+
+
+def test_evasion_holds_in_refuge_and_steering_respects_walls_and_bounds():
+    registry = species()
+    fish = actor("minnow-1", "silver-minnow", 100, 100, heading=0)
+    refuge = step_predator_prey_steering(
+        fish, registry["silver-minnow"], "evade", {"x": 200, "y": 100},
+        (0, 0, 500, 500), 1 / 60, refuges=((90, 90, 30, 30),),
+    )
+    assert refuge["state"] == "in_refuge"
+    assert refuge["vx"] == 0
+    blocked = step_predator_prey_steering(
+        fish, registry["silver-minnow"], "pursuit", {"x": 300, "y": 100},
+        (0, 0, 500, 500), 1 / 60, occluders=((100.5, 90, 10, 20),),
+    )
+    assert blocked["x"] == fish["x"]
+    bounded = step_predator_prey_steering(
+        actor("hunter-edge", "reef-hunter", 499, 100, heading=0),
+        registry["reef-hunter"], "pursuit", {"x": 600, "y": 100},
+        (0, 0, 500, 500), 1 / 60,
+    )
+    assert bounded["x"] == 500
+    assert bounded["vx"] == 0
+
+
+def test_steering_rejects_steps_outside_fixed_step_budget():
+    registry = species()
+    with pytest.raises(ValueError, match="invalid predator/prey steering input"):
+        step_predator_prey_steering(
+            actor("hunter", "reef-hunter", 0, 0), registry["reef-hunter"],
+            "pursuit", {"x": 10, "y": 0}, (0, 0, 100, 100), 0.1,
+        )
