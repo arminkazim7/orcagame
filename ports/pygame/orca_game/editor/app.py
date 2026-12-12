@@ -84,6 +84,7 @@ class Editor:
         self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
         self.drag_world: tuple[float, float] | None = None
+        self.drag_mode = "move"
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -407,6 +408,61 @@ class Editor:
         self.selected = objects[current][:2]
         self.selected_items = {self.selected}
 
+    def _selection_objects(self) -> list[dict]:
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        result = []
+        for key, index in targets:
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                result.append(self.doc[key][index])
+        return result
+
+    def align_selection(self, mode: str) -> None:
+        objects = self._selection_objects()
+        if len(objects) < 2:
+            self.message = "Select at least two objects to align"
+            return
+        bounds = [(obj, float(obj.get("x", 0)), float(obj.get("y", 0)),
+                   float(obj.get("w", 32)), float(obj.get("h", 24))) for obj in objects]
+        left = min(x for _, x, _, _, _ in bounds)
+        right = max(x + w for _, x, _, w, _ in bounds)
+        top = min(y for _, _, y, _, _ in bounds)
+        bottom = max(y + h for _, _, y, _, h in bounds)
+        self.snapshot()
+        for obj, x, y, w, h in bounds:
+            if mode == "left": obj["x"] = left
+            elif mode == "right": obj["x"] = right - w
+            elif mode == "top": obj["y"] = top
+            elif mode == "bottom": obj["y"] = bottom - h
+            elif mode == "center-x": obj["x"] = (left + right - w) / 2
+            elif mode == "center-y": obj["y"] = (top + bottom - h) / 2
+        self.message = f"Aligned {len(objects)} objects ({mode})"
+
+    def distribute_selection(self, axis: str = "x") -> None:
+        objects = self._selection_objects()
+        if len(objects) < 3:
+            self.message = "Select at least three objects to distribute"
+            return
+        objects.sort(key=lambda obj: float(obj.get(axis, 0)))
+        first = float(objects[0].get(axis, 0))
+        last = float(objects[-1].get(axis, 0))
+        step = (last - first) / (len(objects) - 1)
+        self.snapshot()
+        for index, obj in enumerate(objects[1:-1], 1):
+            obj[axis] = first + step * index
+        self.message = f"Distributed {len(objects)} objects horizontally" if axis == "x" else f"Distributed {len(objects)} objects vertically"
+
+    def resize_selection(self, dx: float, dy: float) -> None:
+        if not self.selected:
+            return
+        key, index = self.selected
+        obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
+        if not isinstance(obj, dict) or not any(field in obj for field in ("w", "h")):
+            return
+        self.snapshot()
+        if "w" in obj: obj["w"] = max(10.0, float(obj["w"]) + dx)
+        if "h" in obj: obj["h"] = max(10.0, float(obj["h"]) + dy)
+        self.message = "Resized selection"
+
     def open_property_dialog(self) -> None:
         key, index = self.selected
         item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
@@ -576,26 +632,68 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        if self.selected:
+            key, index = self.selected
+            obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
+            if isinstance(obj, dict) and "w" in obj and "h" in obj:
+                bounds = screen_rect(obj["x"], obj["y"], obj["w"], obj["h"])
+                pygame.draw.rect(self.screen, (255, 255, 255), bounds, 2)
+                pygame.draw.rect(self.screen, (255, 220, 135), (bounds.right-6, bounds.bottom-6, 12, 12))
+        # Mini-map: full level extent and current viewport.
+        mini = pygame.Rect(canvas.right-154, canvas.top+12, 142, 52)
+        pygame.draw.rect(self.screen, (13, 27, 40), mini, border_radius=4)
+        scale = (mini.width-8) / max(1, self.doc["width"])
+        for platform in self.doc["platforms"]:
+            px = mini.x+4+round(platform["x"]*scale)
+            py = mini.y+4+round(platform["y"]/max(1,self.doc["height"])*(mini.height-8))
+            pygame.draw.rect(self.screen, (183, 126, 104), (px, py, max(1, round(platform["w"]*scale)), 3))
+        view_width = canvas.width / self.zoom
+        view = pygame.Rect(mini.x+4+round(self.camera_x*scale), mini.y+4,
+                           max(3, round(view_width*scale)), mini.height-8)
+        pygame.draw.rect(self.screen, (255, 230, 155), view, 1)
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
-        self.screen.blit(self.font.render("Properties / Validation", True, (240, 244, 247)), (x, 56))
-        self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 88))
-        self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 110))
+        self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
+        self.screen.blit(self.small.render(self.doc.get("name", "Untitled")[:30], True, (191, 213, 226)), (x, 84))
+        self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 104))
+        y = 132
+        self.inspector_rows = []
         if self.selected:
             key, index = self.selected
-            self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 145))
-            if key in self.doc and isinstance(self.doc[key], list):
-                obj = self.doc[key][index]
-                for n, (k, v) in enumerate(obj.items()):
-                    self.screen.blit(self.small.render(f"{k}: {str(v)[:25]}", True, (210, 221, 229)), (x, 170+n*20))
+            obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
+            self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, y))
+            y += 24
+            editable = ("x", "y", "w", "h", "angle", "scale", "kind", "type", "power_up", "platform", "one_way")
+            if isinstance(obj, dict):
+                for field in editable:
+                    if field not in obj: continue
+                    rect = pygame.Rect(x, y, INSPECTOR-28, 22)
+                    pygame.draw.rect(self.screen, (38, 55, 73), rect, border_radius=3)
+                    value = str(obj[field])
+                    self.screen.blit(self.small.render(f"{field}: {value[:22]}", True, (220, 230, 238)), (x+5, y+4))
+                    self.inspector_rows.append((rect, field))
+                    y += 25
+            self.screen.blit(self.small.render("Click a field or press P to edit", True, (148, 183, 199)), (x, y+2))
+            y += 24
+        else:
+            self.screen.blit(self.font.render("Level settings", True, (220, 230, 238)), (x, y))
+            y += 26
+            for field in ("name", "author", "width", "height", "objective"):
+                rect = pygame.Rect(x, y, INSPECTOR-28, 22)
+                pygame.draw.rect(self.screen, (38, 55, 73), rect, border_radius=3)
+                value = self.doc.get(field, "")
+                self.screen.blit(self.small.render(f"{field}: {str(value)[:20]}", True, (220, 230, 238)), (x+5, y+4))
+                self.inspector_rows.append((rect, field))
+                y += 25
         if self.validation_visible:
             issues = validate_level(self.doc)
-            y = max(300, sh - 300)
+            y = max(y+12, sh - min(250, len(issues)*19+42))
             self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
-            for i, issue in enumerate(issues[:10]):
+            for i, issue in enumerate(issues[:8]):
                 colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
-                self.screen.blit(self.small.render(str(issue)[:32], True, colour), (x, y+28+i*19))
+                marker = "!" if issue.severity == "error" else "△"
+                self.screen.blit(self.small.render(f"{marker} {str(issue)[:29]}", True, colour), (x, y+24+i*19))
 
     def _draw_help(self, sw: int, sh: int) -> None:
         lines = (
@@ -692,6 +790,12 @@ class Editor:
                 self.nudge_selection(dx, dy)
             elif event.key == pygame.K_TAB:
                 self.cycle_selection(reverse=bool(mods & pygame.KMOD_SHIFT))
+            elif mods & pygame.KMOD_ALT and event.key == pygame.K_LEFT: self.align_selection("left")
+            elif mods & pygame.KMOD_ALT and event.key == pygame.K_RIGHT: self.align_selection("right")
+            elif mods & pygame.KMOD_ALT and event.key == pygame.K_UP: self.align_selection("top")
+            elif mods & pygame.KMOD_ALT and event.key == pygame.K_DOWN: self.align_selection("bottom")
+            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_h: self.distribute_selection("x")
+            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_v: self.distribute_selection("y")
             elif event.key == pygame.K_RETURN:
                 self.place(self.cursor_world)
             elif event.key == pygame.K_s and not (mods & pygame.KMOD_CTRL):
@@ -725,7 +829,18 @@ class Editor:
                 self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
-                if event.pos[0] < SIDEBAR and event.pos[1] >= 50:
+                if event.pos[0] >= self.screen.get_width()-INSPECTOR:
+                    for rect, field in getattr(self, "inspector_rows", []):
+                        if rect.collidepoint(event.pos):
+                            if self.selected:
+                                key, index = self.selected
+                                obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
+                                if isinstance(obj, dict) and field in obj:
+                                    self.dialog, self.dialog_text = "property", f"{field}="
+                            else:
+                                self.dialog, self.dialog_text = "level", f"{field}="
+                            break
+                elif event.pos[0] < SIDEBAR and event.pos[1] >= 50:
                     idx = (event.pos[1] - 52 + self.palette_scroll) // 27
                     if 0 <= idx < len(PALETTE): self.tool = PALETTE[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
@@ -733,6 +848,14 @@ class Editor:
                     self.cursor_world = world
                     if self.tool == "select":
                         target = self.hit_test(world)
+                        self.drag_mode = "move"
+                        if target and target[0] in ("platforms", "hazards", "exit"):
+                            key, index = target
+                            obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+                            handle_x = obj["x"] + obj.get("w", 0)
+                            handle_y = obj["y"] + obj.get("h", 0)
+                            if abs(world[0]-handle_x) <= 16/self.zoom and abs(world[1]-handle_y) <= 16/self.zoom:
+                                self.drag_mode = "resize"
                         mods = pygame.key.get_mods()
                         if mods & pygame.KMOD_SHIFT and target:
                             if target in self.selected_items:
@@ -757,15 +880,19 @@ class Editor:
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
                 targets = set(self.selected_items) or {self.selected}
                 if dx or dy:
-                    self.snapshot()
-                    for key, index in targets:
-                        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                            self.doc[key][index]["x"] += dx
-                            self.doc[key][index]["y"] += dy
-                        elif key in ("start", "exit"):
-                            self.doc[key]["x"] += dx
-                            self.doc[key]["y"] += dy
+                    if self.drag_mode == "resize" and len(targets) == 1:
+                        self.resize_selection(dx, dy)
+                    else:
+                        self.snapshot()
+                        for key, index in targets:
+                            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                                self.doc[key][index]["x"] += dx
+                                self.doc[key][index]["y"] += dy
+                            elif key in ("start", "exit"):
+                                self.doc[key]["x"] += dx
+                                self.doc[key]["y"] += dy
                 self.drag_world = None
+                self.drag_mode = "move"
 
     def run(self) -> None:
         while self.running:
