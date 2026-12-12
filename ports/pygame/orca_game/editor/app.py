@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import math
 import sys
+import time
+import uuid
 from pathlib import Path
 
 import pygame
@@ -126,10 +129,70 @@ class Editor:
         self.validation_visible = True
         self.boss_fix_rect: pygame.Rect | None = None
         self.autosave_elapsed = 0.0
-        self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
-        if self.recovery_path.exists() and path is None:
+        self.recovery_session_id = uuid.uuid4().hex[:12]
+        self.recovery_path = self._recovery_path_for(self.path)
+        self.recovery_candidates = self._find_recovery_files()
+        self.recovery_index = 0
+        if self.recovery_candidates:
             self.dialog = "recover"
         self.running = True
+
+    def _recovery_directory(self) -> Path:
+        return Path(__file__).resolve().parents[2] / "custom_levels"
+
+    def _recovery_path_for(self, document_path: Path | None) -> Path:
+        if document_path is None:
+            label = "untitled"
+            token = self.recovery_session_id
+        else:
+            label = "".join(char.lower() if char.isalnum() else "-" for char in document_path.stem)
+            label = "-".join(part for part in label.split("-") if part)[:32] or "level"
+            identity = str(document_path.resolve()).encode("utf-8")
+            token = hashlib.sha256(identity).hexdigest()[:12]
+        return self._recovery_directory() / f".{label}-{token}.autosave.json"
+
+    def _find_recovery_files(self) -> list[Path]:
+        directory = self._recovery_directory()
+        try:
+            return sorted(directory.glob("*.autosave.json"), key=lambda item: item.stat().st_mtime, reverse=True)
+        except OSError:
+            return []
+
+    def _write_recovery_copy(self) -> None:
+        recovery = copy.deepcopy(self.doc)
+        recovery["__editor_recovery__"] = {
+            "source": str(self.path.resolve()) if self.path is not None else "",
+            "saved_at": int(time.time()),
+        }
+        save_level(self.recovery_path, recovery)
+
+    def recover_selected(self) -> bool:
+        candidates = self._find_recovery_files()
+        if not candidates:
+            self.message = "No autosave recovery files were found."
+            return False
+        self.recovery_index = max(0, min(self.recovery_index, len(candidates) - 1))
+        candidate = candidates[self.recovery_index]
+        recovered = load_level(candidate)
+        metadata = recovered.pop("__editor_recovery__", {})
+        source = metadata.get("source", "") if isinstance(metadata, dict) else ""
+        source_path = Path(source) if source else None
+        self.path = (
+            source_path if source_path is not None and source_path.name.endswith(".orcalevel.json")
+            and source_path.exists() else None
+        )
+        self.doc = recovered
+        self.recovery_path = candidate
+        self.recovery_candidates = candidates
+        self.dirty = True
+        self.message = f"Recovered {candidate.name}; save to replace its source file or use Save As"
+        return True
+
+    def _reset_recovery_for_document(self, document_path: Path | None) -> None:
+        self.recovery_session_id = uuid.uuid4().hex[:12]
+        self.recovery_path = self._recovery_path_for(document_path)
+        self.recovery_candidates = self._find_recovery_files()
+        self.recovery_index = 0
 
     def snapshot(self) -> None:
         self.undo.append(copy.deepcopy(self.doc))
