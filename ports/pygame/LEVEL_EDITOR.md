@@ -26,7 +26,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - Enter places the armed palette item at the last cursor position. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
 - F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation; F7 overlays; F8 mini-map.
-- 1–8 switch palette groups; [ / ] cycle items within the active group and show a visible focus outline; the search field filters the active group. F10 or Alt+letter opens keyboard-navigable menus; use arrows and Enter.
+- 1–8 switch palette groups; [ / ] cycle items within the active group and show a visible focus outline; Ctrl+K focuses the palette search field, Enter selects the first filtered item and Esc leaves search; the search field filters the active group. F10 or Alt+letter opens keyboard-navigable menus; use arrows and Enter.
 - Shift-click adds/removes objects; drag empty canvas space to box-select. Drag platforms, hazards and the exit to size them; use the eight handles to resize and the platform rotation knob to rotate (5° snap, Shift for free rotation).
 - The palette includes Pan and Erase. Mouse wheel zooms around the cursor; Ctrl+wheel scrolls horizontally; Shift+wheel scrolls vertically. Clicking the mini-map navigates to that world position.
 - The properties inspector has inline boolean toggles, numeric +/- and drag-scrub controls, enum dropdowns and colour swatches. Click a field or use Ctrl+Tab to focus it; Tab moves between fields, arrows adjust values, Space toggles booleans and Enter opens a selector/editor.
