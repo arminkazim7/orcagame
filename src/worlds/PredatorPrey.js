@@ -122,10 +122,6 @@ export function createHuntRelationships(records, speciesRegistry) {
         new Set(puzzleTags).size !== puzzleTags.length) {
       throw new TypeError('puzzle_tags must be unique non-empty strings');
     }
-    if (data.prey_recovery === 'remain_absent' && !data.optional_encounter) {
-      // Permanent removal is deliberately not part of the initial schema.
-      throw new TypeError('remain_absent requires an explicitly optional encounter');
-    }
     return Object.freeze({
       id: data.id, predator_species: data.predator_species, prey_species: data.prey_species,
       enabled, min_predator_count: minCount, max_active_hunts: maxHunts,
