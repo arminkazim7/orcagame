@@ -1050,7 +1050,7 @@ def step_prey_recovery(*, prey, dt, origin, home=None):
         if state == "recovering" or (state == "returned" and prey.get("huntable") is False):
             raise ValueError("pending prey recovery requires an active recovery policy")
         return dict(prey)
-    if policy not in PREY_RECOVERY_POLICIES:
+    if not isinstance(policy, str) or policy not in PREY_RECOVERY_POLICIES:
         raise ValueError("invalid prey recovery policy")
     if state == "returned" and prey.get("huntable") is False:
         remaining = prey.get("recovery_remaining")
