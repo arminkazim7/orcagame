@@ -802,6 +802,7 @@ export class PuzzleSystem {
       ...school, lureSatisfied: false, callFollowMs: 0, callOwnerIndex: null, followingCall: false,
       recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y },
       members: school.members?.map(member => ({ ...member })) ?? null,
+      homeMembers: school.members?.map(member => ({ ...member })) ?? null,
       scatterState: 'schooling', scatterRemaining: 0, reformRemaining: 0,
       scatterDestinations: new Map()
     }));
@@ -3418,7 +3419,7 @@ export class PuzzleSystem {
       school.y = saved?.y ?? school.recovery.y;
       school.lureSatisfied = saved?.lureSatisfied ?? false;
       if (school.members) {
-        const savedMembers = saved?.members ?? school.members;
+        const savedMembers = saved?.members ?? school.homeMembers;
         for (const member of school.members) {
           const restored = savedMembers.find(item => item.id === member.id);
           member.x = restored?.x ?? school.x; member.y = restored?.y ?? school.y;
