@@ -342,6 +342,57 @@ export function stepPredatorPreySteering({
 }
 
 
+/**
+ * Compose one exclusively-owned predator/prey encounter tick.
+ * Selection/ownership and lifecycle commitment remain caller-owned; this helper
+ * advances bounded hunt intent and returns movement proposals without mutation.
+ */
+export function stepOwnedHunt({
+  predator, prey, relationship, ownership, speciesRegistry, bounds, dt,
+  hunt = {}, occluders = [], refuges = [],
+}) {
+  if (!predator || !prey || !relationship || !ownership ||
+      ownership.predatorId !== predator.id || ownership.relationshipId !== relationship.id ||
+      ownership.targetId !== prey.id || relationship.enabled !== true ||
+      relationship.predator_species !== predator.species_id ||
+      relationship.prey_species !== prey.species_id ||
+      predator.active !== true || prey.active !== true ||
+      prey.protected === true || prey.huntable === false ||
+      !(speciesRegistry instanceof Map)) {
+    throw new TypeError('owned hunt actors, relationship and ownership must match active eligible actors');
+  }
+  const predatorSpecies = speciesRegistry.get(predator.species_id);
+  const preySpecies = speciesRegistry.get(prey.species_id);
+  if (!predatorSpecies || !preySpecies ||
+      predatorSpecies.ecosystem_role !== 'predator' || preySpecies.ecosystem_role !== 'prey') {
+    throw new TypeError('owned hunt requires registered predator and prey species');
+  }
+  const distance = Math.hypot(prey.x - predator.x, prey.y - predator.y);
+  const blocked = occluders.some(rect => segmentIntersectsRect(predator, prey, validateRect(rect)));
+  const targetVisible = !blocked && distance <= predatorSpecies.perception_radius;
+  const nextHunt = stepHuntState({
+    ...hunt, dt, targetVisible, targetReachable: targetVisible, distance,
+    captureRadius: predatorSpecies.capture_radius,
+    cooldownSeconds: relationship.cooldown_seconds ?? predatorSpecies.cooldown_seconds,
+  });
+  const predatorMovement = nextHunt.state === 'pursuit'
+    ? stepPredatorPreySteering({
+      actor: predator, species: predatorSpecies, mode: 'pursuit', focus: prey,
+      bounds, dt, occluders, refuges
+    }) : null;
+  const preyVisible = !blocked && distance <= preySpecies.perception_radius;
+  const preyMovement = preyVisible
+    ? stepPredatorPreySteering({
+      actor: prey, species: preySpecies, mode: 'evade', focus: predator,
+      bounds, dt, occluders, refuges
+    }) : null;
+  return Object.freeze({
+    ownership: Object.freeze({ ...ownership }), targetVisible,
+    distance, hunt: nextHunt, predatorMovement, preyMovement,
+  });
+}
+
+
 /** Advance the deterministic hunt state machine; lifecycle effects remain caller-owned. */
 export function stepHuntState({
   state = 'idle', dt, targetVisible = false, targetReachable = false,
