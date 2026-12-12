@@ -1,6 +1,6 @@
 # F-06 Predator/Prey — Authored Behavior Contract
 
-Status: JavaScript and Python implement strict authored species/relationship validation, pure deterministic target selection, bounded target-retention hysteresis, exclusive deterministic hunt ownership, and a matching bounded pursuit/evasion steering primitive with world bounds, solid-rectangle blocking and refuge stopping, plus a pure timed hunt-state transition helper and idempotent caller-applied lifecycle outcome resolver for alert telegraphing, pursuit, capture readiness, cooldown, bounded recovery and explicit consume/scatter/drive-off outcomes. Reachable refuge navigation, live lifecycle application, school runtime integration/formation and save/resume remain outstanding; this contract remains authoritative. JavaScript and Python now also expose matching pure helpers for deterministic school-member destination assignment and bounded collision-aware movement toward those destinations.
+Status: JavaScript and Python implement strict authored species/relationship validation, pure deterministic target selection, bounded target-retention hysteresis, exclusive deterministic hunt ownership, and a matching bounded pursuit/evasion steering primitive with world bounds, solid-rectangle blocking and refuge stopping, plus a pure timed hunt-state transition helper and idempotent caller-applied lifecycle outcome resolver for alert telegraphing, pursuit, capture readiness, cooldown, bounded recovery and explicit consume/scatter/drive-off outcomes. Reachable refuge navigation and live predator-to-school threat wiring remain outstanding; this contract remains authoritative. JavaScript and Python expose matching pure helpers for deterministic school-member destination assignment and bounded collision-aware movement. The JavaScript puzzle runtime now supports optional authored school-member rosters, explicit scatter triggering, member movement, visual rendering, creature-plate occupancy, and validated save/restore of member positions and scatter/reform timers. The equivalent Pygame runtime integration remains outstanding.
 
 ## Goal and scope
 
@@ -62,6 +62,14 @@ Prey species declare `evades` and an optional `refuge_seeking` behavior. They do
 - Schooling prey may use a bounded cohesion/separation term to avoid overlap, but school behavior must not override escape priority. A school may scatter briefly, then reform at its authored home region once no threat remains.
 - A prey actor inside a valid refuge is protected from capture. Refuge volumes are explicit authored geometry/regions, not inferred from darkness or visual decoration. They must be reachable by the prey and must not trap it permanently.
 - If no safe route exists, prey attempts bounded evasive movement and eventually returns to a safe fallback point/state; it must not oscillate indefinitely against a wall.
+
+## Live school runtime integration
+
+The JavaScript `PuzzleSystem` accepts optional `members` and `scatterSafePoints` on an authored school definition. Both are bounded, uniquely identified, and constrained to the school's authored world bounds. Schools without these fields retain the legacy single-centroid behavior.
+
+An eligible encounter caller may invoke `scatterSchool(schoolId, threatPosition)`. The runtime deterministically assigns each member to a safe point, moves members with bounded fixed-step movement and solid-rectangle collision, holds the scattered state for the authored duration, and then reforms the group around the school centroid. A renewed trigger restarts the scatter hold. Member positions, lifecycle state, timers, and assigned destinations are included in puzzle snapshots and validated before restore. Member bodies are rendered individually and count toward creature-only pressure-plate occupancy.
+
+This is an explicit runtime entry point, not yet an automatic predator integration: the live hunt resolver does not currently call it. The Pygame puzzle runtime also remains to be ported. Existing schools without member rosters and the protected Level 2 glowfish route are unchanged.
 
 ## Capture and feeding outcome
 
