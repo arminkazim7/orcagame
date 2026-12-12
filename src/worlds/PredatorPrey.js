@@ -160,7 +160,7 @@ function segmentIntersectsRect(a, b, rect) {
  */
 export function selectPreyTarget({
   predator, creatures, speciesRegistry, relationships, occluders = [],
-  predatorCount = 1, activeHuntsByRelationship = {}, claimedPreyIds = []
+  predatorCount = 1, activeHuntsByRelationship = {}, claimedPreyIds = [], activePuzzleTags = []
 }) {
   if (!predator || !nonEmpty(predator.id) || !nonEmpty(predator.species_id) ||
       !finite(predator.x) || !finite(predator.y) || predator.active !== true) {
@@ -172,12 +172,17 @@ export function selectPreyTarget({
   if (!Number.isInteger(predatorCount) || predatorCount < 1) throw new TypeError('predatorCount must be a positive integer');
   const walls = occluders.map(validateRect);
   const claimed = new Set(claimedPreyIds);
+  if (!Array.isArray(activePuzzleTags) || activePuzzleTags.some(tag => !nonEmpty(tag))) {
+    throw new TypeError('activePuzzleTags must contain non-empty strings');
+  }
+  const activeTags = new Set(activePuzzleTags);
   const predatorSpec = speciesRegistry.get(predator.species_id);
   if (!predatorSpec || predatorSpec.ecosystem_role !== 'predator') return null;
   const candidates = [];
   for (const relationship of relationships) {
     if (!relationship.enabled || relationship.predator_species !== predator.species_id ||
-        predatorCount < relationship.min_predator_count) continue;
+        predatorCount < relationship.min_predator_count ||
+        relationship.puzzle_tags.some(tag => !activeTags.has(tag))) continue;
     const activeCount = activeHuntsByRelationship[relationship.id] ?? 0;
     if (!Number.isInteger(activeCount) || activeCount < 0) throw new TypeError('active hunt counts must be non-negative integers');
     if (relationship.max_active_hunts !== null && activeCount >= relationship.max_active_hunts) continue;
