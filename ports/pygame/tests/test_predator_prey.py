@@ -53,9 +53,6 @@ def test_hunt_ownership_is_exclusive_deterministic_and_preserves_valid_assignmen
         {"predator_id": "p2", "relationship_id": "r", "target_id": "a", "distance_squared": 1},
         {"predator_id": "p2", "relationship_id": "r", "target_id": "b", "distance_squared": 36},
     )
-    assert assign_hunt_ownership(candidates) == (
-        ("unused",) if False else assign_hunt_ownership(candidates)
-    )
     fresh = assign_hunt_ownership(candidates)
     assert [(item.predator_id, item.relationship_id, item.target_id) for item in fresh] == [
         ("p1", "r", "b"), ("p2", "r", "a"),
