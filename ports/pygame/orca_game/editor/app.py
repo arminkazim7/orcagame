@@ -523,6 +523,10 @@ class Editor:
         exit_box = self.doc["exit"]
         if exit_box["x"] <= x <= exit_box["x"] + exit_box["w"] and exit_box["y"] <= y <= exit_box["y"] + exit_box["h"]:
             return "exit", 0
+        if self.doc.get("boss"):
+            arena = next((p for p in reversed(self.doc["platforms"]) if not p.get("one_way")), None)
+            if arena and abs(x - (arena["x"] + 20)) < 30 and abs(y - (arena["y"] - 35)) < 30:
+                return "boss", 0
         for i in range(len(self.doc["decorations"]) - 1, -1, -1):
             item = self.doc["decorations"][i]
             extent = 24 * item.get("scale", 1)
@@ -623,6 +627,15 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        if self.doc.get("boss"):
+            arena = next((p for p in reversed(self.doc["platforms"]) if not p.get("one_way")), None)
+            if arena:
+                boss_pos = screen_rect(arena["x"] + 8, arena["y"] - 44, 28, 32)
+                pygame.draw.polygon(self.screen, (174, 126, 219),
+                                    [boss_pos.midtop, boss_pos.topright, boss_pos.bottomright,
+                                     boss_pos.midbottom, boss_pos.bottomleft, boss_pos.topleft])
+                self.screen.blit(self.small.render(self.doc["boss"]["id"][:12], True, (245, 239, 255)),
+                                 (boss_pos.right + 4, boss_pos.y + 8))
         if self.show_guides:
             for enemy in self.doc["enemies"]:
                 host = next((p for p in self.doc["platforms"] if p["id"] == enemy.get("platform")), None)
