@@ -3458,8 +3458,11 @@ export class PuzzleSystem {
     }
     const savedPredatorPrey = snapshot.predatorPrey;
     const runtime = this.predatorPreyRuntime;
-    if (runtime == null ? savedPredatorPrey != null : savedPredatorPrey != null) {
-      if (!savedPredatorPrey || !Array.isArray(savedPredatorPrey.roster) ||
+    if (runtime == null && savedPredatorPrey != null) {
+      throw new TypeError('Saved predator-prey runtime does not match the active level');
+    }
+    if (runtime != null && savedPredatorPrey != null) {
+      if (!Array.isArray(savedPredatorPrey.roster) ||
           savedPredatorPrey.roster.length !== runtime.roster.length ||
           !Array.isArray(savedPredatorPrey.assignments) ||
           savedPredatorPrey.assignments.length > runtime.roster.length ||
