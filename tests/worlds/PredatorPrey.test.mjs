@@ -14,7 +14,7 @@ const species = () => createSpeciesRegistry([
     turn_rate: 2.4, capture_radius: 24, cooldown_seconds: 3,
   },
   {
-    species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades', 'schooling'],
+    species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades', 'schooling', 'refuge_seeking'],
     perception_radius: 100, cruise_speed: 55, pursuit_speed: 0, escape_speed: 105,
     turn_rate: 2.8, capture_radius: 8, cooldown_seconds: 1,
   },
@@ -552,4 +552,29 @@ test('frame commit atomically applies movement, lifecycle and cooldown to a copi
   assert.equal(committed.assignments.length, 0);
   assert.equal(roster[0].x, 100);
   assert.equal(roster[1].x, 110);
+});
+
+
+test('refuge-seeking prey steers toward the nearest reachable refuge and evades when blocked', () => {
+  const registry = species();
+  const relationship = relationships(registry)[0];
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 160, 100);
+  const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
+  const safe = stepOwnedHunt({
+    predator, prey, relationship, ownership, speciesRegistry: registry,
+    bounds: [0, 0, 500, 300], dt: 0.1, hunt: { state: 'pursuit' },
+    refuges: [[240, 70, 40, 60]],
+  });
+  assert.equal(safe.preyMovement.state, 'refuge');
+  assert.ok(safe.preyMovement.x > prey.x);
+
+  const blocked = stepOwnedHunt({
+    predator, prey, relationship, ownership, speciesRegistry: registry,
+    bounds: [0, 0, 500, 300], dt: 0.1, hunt: { state: 'pursuit' },
+    refuges: [[240, 70, 40, 60]], occluders: [[190, 70, 20, 60]],
+  });
+  assert.equal(blocked.preyMovement.state, 'evade');
+  assert.ok(blocked.preyMovement.x < prey.x);
+  assert.equal(prey.x, 160);
 });
