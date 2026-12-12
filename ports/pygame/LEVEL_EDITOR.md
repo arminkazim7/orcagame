@@ -19,7 +19,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 ## Editor controls
 
 - Ctrl+S save; Ctrl+Shift+S save as; Ctrl+O open the in-app custom-level browser.
-- Ctrl+N new document; Ctrl+I import an authored campaign level (enter 1–21).
+- Ctrl+N new document (when dirty: S saves, D discards, Esc cancels); Ctrl+I imports an authored campaign level (enter 1–21).
 - Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste; Ctrl+D duplicate.
 - Ctrl+L opens level properties. Click a field in the right inspector or press P with an object selected to edit it using `field=value`. Level fields include objective, boss, background and theme hex colours.
 - Drag the lower-right selection handle to resize platforms, hazards and the exit rectangle.
@@ -28,10 +28,10 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - Drag on empty canvas space to marquee-select multiple objects; Shift-click adds/removes individual objects. Drag a selected object to move the selection.
 - Choose Platform, One-way platform, Slope, Spikes or Vent hazard and drag on the canvas to size it; a click without a drag creates a useful default size.
 - Selected platforms expose a bottom-right resize handle and a top rotation handle; resize/move respect grid snapping, while rotation follows the pointer.
-- Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. Tab cycles through placed objects in horizontal order.
+- Arrow keys nudge; Shift+Arrow moves ten grid steps; Alt+Arrow moves one pixel; Ctrl+Arrow resizes selected rectangles; R / Shift+R rotates selected platforms. Tab cycles through placed objects.
 - Enter places the armed palette item at the last cursor position. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
-- F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation.
+- F1 or ? opens help; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation; F7 toggles patrol/boss/jump guides; F8 toggles the mini-map.
 
 The editor includes original enemy/boss sprite previews with procedural fallbacks, a searchable palette, an interactive properties inspector, resize handles, multi-object alignment/distribution, a clickable mini-map, authored-level import, undo/redo, validation feedback, periodic recovery autosave and an autosave recovery prompt. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
 
