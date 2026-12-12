@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createSpeciesRegistry, createHuntRelationships, selectPreyTarget,
+  createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -157,4 +157,52 @@ test('role labels alone do not authorize a hunt', () => {
     id: 'implicit', predator_species: 'role-only-hunter', prey_species: 'role-only-prey',
     outcome: 'scatter', prey_recovery: 'return_to_school',
   }], predatorOnly), /hunts capability/);
+});
+
+
+test('bounded pursuit advances toward focus and clamps to world bounds', () => {
+  const registry = species();
+  const result = stepPredatorPreySteering({
+    actor: actor('hunter-1', 'reef-hunter', 100, 100, { heading: 0 }),
+    species: registry.get('reef-hunter'), mode: 'pursuit',
+    focus: { x: 200, y: 100 }, bounds: [0, 0, 110, 110], dt: 0.1,
+  });
+  assert.ok(result.x > 100 && result.x <= 110);
+  assert.equal(result.y, 100);
+  assert.equal(result.vy, 0);
+  assert.equal(result.state, 'pursuit');
+});
+
+test('evasion turns away from threat and refuge halts movement', () => {
+  const registry = species();
+  const fleeing = stepPredatorPreySteering({
+    actor: actor('minnow-1', 'silver-minnow', 100, 100, { heading: Math.PI }),
+    species: registry.get('silver-minnow'), mode: 'evade',
+    focus: { x: 200, y: 100 }, bounds: [0, 0, 500, 500], dt: 0.1,
+  });
+  assert.ok(fleeing.x < 100);
+  assert.equal(fleeing.state, 'evade');
+  const sheltered = stepPredatorPreySteering({
+    actor: actor('minnow-1', 'silver-minnow', 50, 50),
+    species: registry.get('silver-minnow'), mode: 'evade',
+    focus: { x: 100, y: 50 }, bounds: [0, 0, 500, 500], dt: 0.1,
+    refuges: [[40, 40, 20, 20]],
+  });
+  assert.deepEqual(sheltered, { x: 50, y: 50, vx: 0, vy: 0, heading: 0, state: 'in_refuge' });
+});
+
+test('solid geometry blocks a steering axis and invalid time steps fail closed', () => {
+  const registry = species();
+  const blocked = stepPredatorPreySteering({
+    actor: actor('hunter-1', 'reef-hunter', 100, 100, { heading: 0 }),
+    species: registry.get('reef-hunter'), mode: 'pursuit',
+    focus: { x: 200, y: 100 }, bounds: [0, 0, 500, 500], dt: 0.1,
+    occluders: [[105, 90, 10, 20]],
+  });
+  assert.equal(blocked.x, 100);
+  assert.equal(blocked.vx, 0);
+  assert.throws(() => stepPredatorPreySteering({
+    actor: actor('hunter-1', 'reef-hunter', 100, 100), species: registry.get('reef-hunter'),
+    mode: 'pursuit', focus: { x: 200, y: 100 }, bounds: [0, 0, 500, 500], dt: 1,
+  }), /invalid predator\/prey steering input/);
 });

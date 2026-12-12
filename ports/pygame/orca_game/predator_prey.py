@@ -277,3 +277,66 @@ def select_prey_target(
     if not candidates:
         return None
     return min(candidates, key=lambda item: (item.distance_squared, item.target_id, item.relationship_id))
+
+
+def _point_in_rect(point: Mapping, rect: tuple[float, float, float, float]) -> bool:
+    return rect[0] <= point["x"] <= rect[0] + rect[2] and rect[1] <= point["y"] <= rect[1] + rect[3]
+
+
+def step_predator_prey_steering(
+    actor: Mapping,
+    species: SpeciesSpec,
+    mode: str,
+    focus: Mapping,
+    bounds: tuple[float, float, float, float],
+    dt: float,
+    *,
+    occluders: Iterable[tuple[float, float, float, float]] = (),
+    refuges: Iterable[tuple[float, float, float, float]] = (),
+) -> dict:
+    """Advance one bounded pursuit/evasion movement step, without capture or target selection."""
+    if (not isinstance(actor, Mapping) or not _non_empty(actor.get("id")) or
+            any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
+                for key in ("x", "y")) or
+            any(type(actor.get(key, 0)) not in (int, float) or not math.isfinite(actor.get(key, 0))
+                for key in ("vx", "vy")) or
+            mode not in ("pursuit", "evade") or not isinstance(focus, Mapping) or
+            any(type(focus.get(key)) not in (int, float) or not math.isfinite(focus[key])
+                for key in ("x", "y")) or
+            not isinstance(bounds, (tuple, list)) or len(bounds) != 4 or
+            any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds) or
+            bounds[2] < bounds[0] or bounds[3] < bounds[1] or
+            type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25):
+        raise ValueError("invalid predator/prey steering input")
+    for value in (species.turn_rate, species.pursuit_speed, species.escape_speed):
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("invalid species steering values")
+    walls = tuple(tuple(rect) for rect in occluders)
+    safe_zones = tuple(tuple(rect) for rect in refuges)
+    for rect in walls + safe_zones:
+        if (len(rect) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect)
+                or rect[2] < 0 or rect[3] < 0):
+            raise ValueError("rectangles must contain finite x, y, width and height")
+    if mode == "evade" and any(_point_in_rect(actor, rect) for rect in safe_zones):
+        return {"x": actor["x"], "y": actor["y"], "vx": 0.0, "vy": 0.0,
+                "heading": actor.get("heading", 0.0), "state": "in_refuge"}
+    dx, dy = focus["x"] - actor["x"], focus["y"] - actor["y"]
+    if dx == 0 and dy == 0:
+        return {"x": actor["x"], "y": actor["y"], "vx": 0.0, "vy": 0.0,
+                "heading": actor.get("heading", 0.0), "state": mode}
+    desired = math.atan2(-dy if mode == "evade" else dy, -dx if mode == "evade" else dx)
+    current = actor.get("heading")
+    if type(current) not in (int, float) or not math.isfinite(current):
+        vx0, vy0 = actor.get("vx", 0.0), actor.get("vy", 0.0)
+        current = math.atan2(vy0, vx0) if math.hypot(vx0, vy0) > 0 else desired
+    delta = (desired - current + math.pi) % (2 * math.pi) - math.pi
+    heading = current + max(-species.turn_rate * dt, min(species.turn_rate * dt, delta))
+    speed = species.pursuit_speed if mode == "pursuit" else species.escape_speed
+    vx, vy = math.cos(heading) * speed, math.sin(heading) * speed
+    next_x, next_y = actor["x"] + vx * dt, actor["y"] + vy * dt
+    x_blocked = any(_segment_intersects_rect(actor, {"x": next_x, "y": actor["y"]}, rect) for rect in walls)
+    x = max(bounds[0], min(bounds[2], actor["x"] if x_blocked else next_x))
+    y_blocked = any(_segment_intersects_rect({"x": x, "y": actor["y"]}, {"x": x, "y": next_y}, rect) for rect in walls)
+    y = max(bounds[1], min(bounds[3], actor["y"] if y_blocked else next_y))
+    return {"x": x, "y": y, "vx": 0.0 if x == actor["x"] else vx, "vy": 0.0 if y == actor["y"] else vy,
+            "heading": heading, "state": mode}
