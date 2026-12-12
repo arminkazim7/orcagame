@@ -599,6 +599,7 @@ export class PuzzleSystem {
     this.objectPositions = new Map();
     this.schools = [];
     this.ecosystemFields = [];
+    this.ecosystemObjectVelocities = new Map();
     this.companions = [];
     this.nearbyCompanion = null;
     this.sequenceProgress = 0;
@@ -634,6 +635,7 @@ export class PuzzleSystem {
     this.pressurePulseMs = new Map();
     this.pressureWarnings = new Map();
     this.pressureObjectVelocities = new Map();
+    this.ecosystemObjectVelocities = new Map();
     this.waterObjectVelocities = new Map();
     this.waterSurfaceLevels = new Map();
     this.waterVolumes = [];
@@ -714,6 +716,16 @@ export class PuzzleSystem {
       )) || (!hasListener && (item.callRadius != null || item.cooldownMs != null));
     });
     if (invalidCallListener) throw new TypeError(`Invalid call listener definition: ${invalidCallListener.id}`);
+    const invalidFieldTarget = this.devices.find(item =>
+      item.fieldResponseTags != null && (
+        !item.pushable || !Array.isArray(item.fieldResponseTags) || !item.fieldResponseTags.length ||
+        item.fieldResponseTags.length > FIELD_RESPONSE_TAGS.length ||
+        new Set(item.fieldResponseTags).size !== item.fieldResponseTags.length ||
+        item.fieldResponseTags.some(tag => !FIELD_RESPONSE_TAGS.includes(tag)) ||
+        (item.fieldResponseTags.includes('field_immune') && item.fieldResponseTags.length > 1)
+      )
+    );
+    if (invalidFieldTarget) throw new TypeError(`Invalid ecosystem field response tags: ${invalidFieldTarget.id}`);
     const invalidLightBlocker = this.devices.find(item =>
       item.blocksLight != null && (typeof item.blocksLight !== 'boolean' || (item.blocksLight && !item.pushable))
     );
@@ -1382,6 +1394,7 @@ export class PuzzleSystem {
     this.#applyWaterVolumes(dt, actors);
     this.#applyPressureFields(dt, actors);
     this.#applyMagneticFields(dt, actors, collisionRects);
+    this.#applyEcosystemObjectFields(dt, collisionRects);
     this.#applyPressureObjectForces(dt);
     this.#applyWaterObjectForces(dt);
     this.#updateIceFloes(dt, actors, collisionRects);
@@ -2784,6 +2797,45 @@ export class PuzzleSystem {
         velocity.y = Math.max(-220, Math.min(220, velocity.y + field.vy * strength * step));
         this.pressureObjectVelocities.set(id, velocity);
       }
+    }
+  }
+
+  #applyEcosystemObjectFields(dt, collisionRects = []) {
+    const step = Math.max(0, Math.min(dt, 0.05));
+    if (step <= 0 || !this.ecosystemFields.length) return;
+    const targets = this.devices
+      .filter(item => item.pushable && Array.isArray(item.fieldResponseTags) && item.fieldResponseTags.length)
+      .filter(item => !this.#unmetRequirement(item))
+      .map(item => {
+        const position = this.objectPositions.get(item.id);
+        return position ? { id: item.id, x: position.x, y: position.y, tags: item.fieldResponseTags } : null;
+      }).filter(Boolean);
+    if (!targets.length) return;
+    const sourceStates = Object.fromEntries(this.ecosystemFields
+      .filter(field => field.source_id !== null)
+      .map(field => [field.source_id, this.states.get(field.source_id) === true]));
+    const solids = (collisionRects ?? []).filter(rect =>
+      rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
+    );
+    const accelerations = evaluateFields(this.ecosystemFields, targets, {
+      sourceStates, occluders: solids.map(rect => [rect.x, rect.y, rect.w, rect.h])
+    });
+    for (const target of targets) {
+      const item = this.deviceById.get(target.id), position = this.objectPositions.get(target.id);
+      if (!item || !position) continue;
+      const [ax, ay] = accelerations.get(target.id) ?? [0, 0];
+      const velocity = this.ecosystemObjectVelocities.get(target.id) ?? { x: 0, y: 0 };
+      velocity.x = (velocity.x + ax * step) * Math.exp(-2.2 * step);
+      velocity.y = (velocity.y + ay * step) * Math.exp(-2.2 * step);
+      const speed = Math.hypot(velocity.x, velocity.y);
+      if (speed > 180) { velocity.x *= 180 / speed; velocity.y *= 180 / speed; }
+      this.ecosystemObjectVelocities.set(target.id, velocity);
+      const bounds = item.bounds ?? {
+        minX: item.x - 280, maxX: item.x + 420,
+        minY: item.y - 100, maxY: item.y + 100
+      };
+      this.#moveMagneticObject(item, position, velocity.x * step, velocity.y * step, bounds, solids);
+      this.#syncObjectState(item);
     }
   }
 
