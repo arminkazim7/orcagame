@@ -1,12 +1,12 @@
 # F-06 Ecosystem Fields — Python/Pygame Design Contract
 
-Status: Python integration contract, pure headless evaluator and first Level 2 creature-school integration are implemented. Authored campaign field instances, generic movable-object field integration, standalone flee-light gameplay and predator/prey simulation remain outstanding.
+Status: Python headless field evaluator, Level 2 school integration, authored campaign fields, generic movable-object field integration, flee-light gameplay, and pure predator/prey species/relationship validation plus deterministic target selection are implemented. Predator pursuit/evasion, refuge navigation, capture/lifecycle and persistence remain outstanding.
 
 ## Purpose and relationship to the shared contract
 
 This document translates the shared [F-06 Ecosystem Fields contract](F06_ECOSYSTEM_FIELDS_SPEC.md) into a Python/Pygame implementation boundary. The shared contract remains authoritative for authored semantics and JavaScript/Python behavioral parity. This document records the Python data-model, update-order, integration and test decisions needed before implementation.
 
-The separate [F-06 Predator/Prey contract](F06_PREDATOR_PREY_SPEC.md) remains authoritative for hunting relationships, perception, pursuit, capture and prey recovery. Predator/prey decisions must not be folded into the field evaluator.
+The separate [F-06 Predator/Prey contract](F06_PREDATOR_PREY_SPEC.md) remains authoritative for hunting relationships, perception, pursuit, capture and prey recovery. Pure validation and target selection live in `orca_game/predator_prey.py`; pursuit/evasion decisions must not be folded into the field evaluator.
 
 The Python port already has purpose-built magnetic movement in `orca_game.movable_objects`, Echo `magneticFields` adapters in `orca_game.bonus_runtime`, current/flow behavior, and authored creature/puzzle slices. These are precedents, not proof of a reusable ecosystem field system. Do not silently replace their tuning or progression behavior.
 
