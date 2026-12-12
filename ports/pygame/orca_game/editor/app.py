@@ -91,6 +91,8 @@ class Editor:
         self.box_end: tuple[float, float] | None = None
         self.placement_start: tuple[float, float] | None = None
         self.placement_end: tuple[float, float] | None = None
+        self.resize_state: tuple[tuple[str, int], str, pygame.Rect, tuple[float, float]] | None = None
+        self.resize_snapshotted = False
         self.show_overlays = False
         self.show_minimap = False
         self.inspector_scroll = 0
@@ -518,6 +520,45 @@ class Editor:
         if self.selected is not None:
             self.selected_items = {self.selected}
 
+    def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
+        if not self.selected: return None
+        key, index = self.selected
+        bounds = self.object_bounds(key, index)
+        if not bounds or not (key == "exit" or key in {"platforms", "hazards"}): return None
+        left = SIDEBAR + (bounds.left-self.camera_x)*self.zoom
+        right = SIDEBAR + (bounds.right-self.camera_x)*self.zoom
+        top = 42 + (bounds.top-self.camera_y)*self.zoom
+        bottom = 42 + (bounds.bottom-self.camera_y)*self.zoom
+        points = {
+            "nw": (left, top), "n": ((left+right)/2, top), "ne": (right, top),
+            "e": (right, (top+bottom)/2), "se": (right, bottom),
+            "s": ((left+right)/2, bottom), "sw": (left, bottom), "w": (left, (top+bottom)/2),
+        }
+        return next((name for name, point in points.items()
+                     if abs(pos[0]-point[0]) <= 7 and abs(pos[1]-point[1]) <= 7), None)
+
+    def _apply_resize(self, world: tuple[float, float]) -> None:
+        if not self.resize_state: return
+        (key, index), handle, original, origin = self.resize_state
+        dx, dy = world[0]-origin[0], world[1]-origin[1]
+        if not (dx or dy): return
+        if not self.resize_snapshotted:
+            self.snapshot()
+            self.resize_snapshotted = True
+        left, top, width, height = original.x, original.y, original.width, original.height
+        if "w" in handle: left += dx; width -= dx
+        if "e" in handle: width += dx
+        if "n" in handle: top += dy; height -= dy
+        if "s" in handle: height += dy
+        if width < self.grid:
+            if "w" in handle: left -= self.grid-width
+            width = self.grid
+        if height < self.grid:
+            if "n" in handle: top -= self.grid-height
+            height = self.grid
+        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+        item.update({"x": left, "y": top, "w": width, "h": height})
+
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
         if key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
         elif key in ("start", "exit"): item = self.doc[key]
@@ -694,6 +735,16 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        if self.selected:
+            selected_bounds = self.object_bounds(*self.selected)
+            if selected_bounds and (self.selected[0] == "exit" or self.selected[0] in {"platforms", "hazards"}):
+                left = canvas.left + (selected_bounds.left-self.camera_x)*self.zoom
+                right = canvas.left + (selected_bounds.right-self.camera_x)*self.zoom
+                top = canvas.top + (selected_bounds.top-self.camera_y)*self.zoom
+                bottom = canvas.top + (selected_bounds.bottom-self.camera_y)*self.zoom
+                for hx, hy in ((left,top),((left+right)/2,top),(right,top),(right,(top+bottom)/2),
+                               (right,bottom),((left+right)/2,bottom),(left,bottom),(left,(top+bottom)/2)):
+                    pygame.draw.rect(self.screen, (250,250,250), pygame.Rect(hx-4,hy-4,8,8))
         if self.placement_start and self.placement_end:
             left = canvas.left + (min(self.placement_start[0], self.placement_end[0])-self.camera_x)*self.zoom
             top = canvas.top + (min(self.placement_start[1], self.placement_end[1])-self.camera_y)*self.zoom
@@ -995,6 +1046,13 @@ class Editor:
                         self.placement_end = world
                     elif self.tool == "select":
                         self.palette_search_focus = False
+                        handle = self.resize_handle_at(event.pos) if self.selected else None
+                        if handle and self.selected:
+                            bounds = self.object_bounds(*self.selected)
+                            self.resize_state = (self.selected, handle, bounds.copy(), world)
+                            self.resize_snapshotted = False
+                            self.drag_world = None
+                            return
                         target = self.hit_test(world)
                         mods = pygame.key.get_mods()
                         if mods & pygame.KMOD_SHIFT and target:
@@ -1019,12 +1077,17 @@ class Editor:
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
             self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.rel[1] / self.zoom))
+        elif event.type == pygame.MOUSEMOTION and self.resize_state:
+            self._apply_resize(self.world_pos(event.pos))
         elif event.type == pygame.MOUSEMOTION and self.box_start:
             self.box_end = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEMOTION and self.placement_start:
             self.placement_end = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button in (1, 2): self.drag_start = None
+            if event.button == 1 and self.resize_state:
+                self.resize_state = None
+                self.resize_snapshotted = False
             if event.button == 1 and self.placement_start:
                 self.placement_end = self.world_pos(event.pos)
                 self.place_rectangle(self.placement_start, self.placement_end)
