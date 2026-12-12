@@ -64,3 +64,9 @@
   - `ports/pygame/orca_game/editor/app.py`: focused palette search now has a high-contrast outline, visible caret and a focused empty-state prompt; inactive search retains a subdued outline.
   - `ports/pygame/LEVEL_EDITOR.md`: documents the visible focus treatment.
   - Verification: tests, compile check and desktop rendering have not been run for this change; no passing result is claimed.
+
+- Current draw-order panel keyboard-accessibility phase:
+  - `ports/pygame/orca_game/editor/app.py`: F9 opens the draw-order panel with the first row focused; Up/Down navigates with wraparound and scrolls focused rows into view; Enter selects the focused object; Esc closes the panel, including when there are no drawable rows. A high-contrast outline identifies the focused row, and clicking a row transfers keyboard focus to it.
+  - `ports/pygame/tests/test_custom_level.py`: covers focus wraparound, activation/selection and empty-list handling.
+  - `ports/pygame/LEVEL_EDITOR.md`: documents the keyboard workflow.
+  - Verification: tests, compile check and desktop interaction have not been run for this phase; no passing result is claimed.
