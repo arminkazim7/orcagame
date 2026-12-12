@@ -596,7 +596,7 @@ class Editor:
         item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
         if not isinstance(item, dict):
             return
-        field = next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
+        field = "id" if key == "boss" else next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
                       if name in item), None)
         if field:
             self.dialog = "property"
@@ -1317,6 +1317,8 @@ class Editor:
                 menu_rect = pygame.Rect(menu_x, 42, 190, len(self._menu_definitions()[self.menu_open])*25+8)
                 top_menu = event.pos[1] < 42 and any(x-5 <= event.pos[0] <= x+50 for x in (12,70,126,188,254,312))
                 if not top_menu and not menu_rect.collidepoint(event.pos): self.menu_open = None
+            if event.button == 3:
+                self.context_open = False
             if event.button == 3 and SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                 target = self.hit_test(self.world_pos(event.pos))
                 self.selected = target
