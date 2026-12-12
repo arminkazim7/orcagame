@@ -1892,12 +1892,12 @@ class Editor:
                 elif event.key in (pygame.K_UP, pygame.K_DOWN): self.menu_index = (self.menu_index + (-1 if event.key == pygame.K_UP else 1)) % len(items)
                 elif event.key == pygame.K_RETURN: self._activate_menu_item(items[self.menu_index][1])
                 return
-            if self.layer_panel_open and self.layer_focus_index is not None:
+            if self.layer_panel_open:
                 if event.key == pygame.K_ESCAPE:
                     self.layer_panel_open = False
                     self.layer_focus_index = None
                     return
-                if event.key in (pygame.K_UP, pygame.K_DOWN):
+                    if event.key in (pygame.K_UP, pygame.K_DOWN):
                     self._move_layer_focus(-1 if event.key == pygame.K_UP else 1)
                     return
                 if event.key == pygame.K_RETURN:
