@@ -88,6 +88,8 @@ class Editor:
         self.dirty = False
         self.dialog = ""
         self.dialog_text = ""
+        self.browser_entries: list[str] = []
+        self.browser_index = 0
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
         self.cursor_world = (80.0, 432.0)
         self.help_open = False
@@ -118,14 +120,20 @@ class Editor:
         self.message = f"Saved {self.path.name}"
 
     def open_dialog(self) -> None:
+        directory = Path(__file__).resolve().parents[2] / "custom_levels"
+        directory.mkdir(parents=True, exist_ok=True)
+        self.browser_entries = sorted(path.name for path in directory.glob("*.orcalevel.json"))
+        self.browser_index = 0
         self.dialog, self.dialog_text = "open", ""
 
     def finish_dialog(self) -> None:
+        mode = self.dialog
         value = self.dialog_text.strip()
+        if not value and mode == "open" and self.browser_entries:
+            value = self.browser_entries[self.browser_index]
         if not value:
             self.dialog = ""
             return
-        mode = self.dialog
         try:
             if mode == "property":
                 self._apply_property(value)
@@ -577,18 +585,35 @@ class Editor:
             self.screen.blit(self.font.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 22 + index * 39))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        rect = pygame.Rect(sw//2-230, sh//2-65, 460, 130)
+        height = 360 if self.dialog == "open" else 150
+        rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        self.screen.blit(self.font.render("File name (Enter confirms, Esc cancels)", True, (245,245,245)), (rect.x+18, rect.y+22))
-        pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.y+62, rect.width-36, 36))
-        self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.y+70))
+        heading = "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
+            "Import campaign level number (1–21)" if self.dialog == "import" else
+            "Edit property as field=value" if self.dialog == "property" else
+            "Edit level property as field=value" if self.dialog == "level" else
+            "Save as · enter filename"
+        )
+        self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
+        if self.dialog == "open":
+            for index, name in enumerate(self.browser_entries[:10]):
+                colour = (255, 220, 135) if index == self.browser_index else (210, 221, 229)
+                self.screen.blit(self.small.render(name[:48], True, colour), (rect.x+22, rect.y+52+index*22))
+            if not self.browser_entries:
+                self.screen.blit(self.small.render("No saved levels yet. Type a new filename below to open by name.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
+        pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.bottom-54, rect.width-36, 36))
+        self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.bottom-46))
 
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
             self.running = False
         elif self.dialog and event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE: self.dialog = ""
+            elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
+                if self.browser_entries:
+                    delta = -1 if event.key == pygame.K_UP else 1
+                    self.browser_index = (self.browser_index + delta) % len(self.browser_entries)
             elif event.key == pygame.K_RETURN: self.finish_dialog()
             elif event.key == pygame.K_BACKSPACE: self.dialog_text = self.dialog_text[:-1]
             elif event.unicode and event.unicode.isprintable(): self.dialog_text += event.unicode
