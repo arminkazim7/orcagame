@@ -683,6 +683,42 @@ class Editor:
             if key == "platforms":
                 pygame.draw.line(self.screen, (245, 248, 250), rect.midtop, (rect.centerx, rect.top-15), 2)
                 pygame.draw.circle(self.screen, (255, 220, 135), (rect.centerx, rect.top-15), 5)
+        if self.show_overlays:
+            for platform in self.doc["platforms"]:
+                left = screen_rect(platform["x"], platform["y"], platform["w"], platform["h"])
+                label = self.small.render(str(platform.get("id", "platform")), True, (255, 255, 255))
+                self.screen.blit(label, (left.x, max(canvas.top, left.y-16)))
+            for enemy in self.doc["enemies"]:
+                host = next((p for p in self.doc["platforms"] if p.get("id") == enemy.get("platform")), None)
+                if host:
+                    y = round(canvas.top + (host["y"]-self.camera_x*0)*self.zoom)
+                    x1 = round(canvas.left + (host["x"]-self.camera_x)*self.zoom)
+                    x2 = round(canvas.left + (host["x"]+host["w"]-self.camera_x)*self.zoom)
+                    pygame.draw.line(self.screen, (255, 220, 135), (x1, y+host["h"]*self.zoom+5), (x2, y+host["h"]*self.zoom+5), 1)
+            solids = [p for p in self.doc["platforms"] if not p.get("one_way")]
+            if self.doc.get("boss") and solids:
+                arena = solids[-1]
+                pygame.draw.rect(self.screen, (255, 100, 160),
+                    screen_rect(arena["x"], arena["y"], arena["w"], 210), 2)
+            guide = screen_rect(self.cursor_world[0]-480, self.cursor_world[1]-270, 960, 540)
+            pygame.draw.rect(self.screen, (180, 230, 255), guide, 1)
+        if self.show_minimap:
+            mini = self._minimap_rect(canvas)
+            pygame.draw.rect(self.screen, (12, 24, 38), mini)
+            pygame.draw.rect(self.screen, (185, 205, 218), mini, 1)
+            sx, sy = mini.width/max(1, self.doc["width"]), mini.height/max(1, self.doc["height"])
+            for platform in self.doc["platforms"]:
+                pygame.draw.rect(self.screen, (210, 145, 115), pygame.Rect(
+                    mini.x+round(platform["x"]*sx), mini.y+round(platform["y"]*sy),
+                    max(1, round(platform["w"]*sx)), max(1, round(platform["h"]*sy))))
+            view_width = canvas.width/self.zoom
+            viewport = pygame.Rect(mini.x+round(self.camera_x*sx), mini.y,
+                                   max(2, round(view_width*sx)), mini.height)
+            pygame.draw.rect(self.screen, (255, 255, 255), viewport, 1)
+
+    def _minimap_rect(self, canvas: pygame.Rect | None = None) -> pygame.Rect:
+        canvas = canvas or self._canvas_rect()
+        return pygame.Rect(canvas.right-190, canvas.bottom-92, 180, 82)
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
