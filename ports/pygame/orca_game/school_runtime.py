@@ -81,7 +81,12 @@ class SchoolMemberRuntime:
             if not isinstance(member_id, str) or not member_id or len(member_id) > 64:
                 raise ValueError("invalid school member ID")
             point = cls._point(member)
-            result.append({"id": member_id, **point, "vx": 0.0, "vy": 0.0})
+            vx = cls._number(member.get("vx", 0.0), -260, 260)
+            vy = cls._number(member.get("vy", 0.0), -260, 260)
+            arrived = member.get("arrived", False)
+            if type(arrived) is not bool:
+                raise ValueError("invalid school member arrival state")
+            result.append({"id": member_id, **point, "vx": vx, "vy": vy, "arrived": arrived})
         if len({member["id"] for member in result}) != len(result):
             raise ValueError("school member IDs must be unique")
         return sorted(result, key=lambda member: member["id"])
@@ -119,6 +124,9 @@ class SchoolMemberRuntime:
 
     def update(self, dt, *, obstacles=(), threat_present=False):
         """Advance one bounded step; returns the current school lifecycle state."""
+        if type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25:
+            raise ValueError("invalid school runtime timestep")
+        self.elapsed += dt
         transition = step_school_scatter_reform(
             state=self.state, dt=dt, threat_present=threat_present,
             scatter_remaining=self.scatter_remaining,
