@@ -1,6 +1,6 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Current branch: `feature/pygame-editor-file-browser-polish`; inspector-controls phase was merged in [PR #284](https://github.com/arminkazim7/orcagame/pull/284).
+- Current branch: `feature/pygame-editor-draw-order-accessibility`; previous file-browser/draw-order phase is on `main`.
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
 - Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
 - New work in this follow-up:
@@ -36,8 +36,13 @@
   - `tests/test_custom_level.py`: covers thumbnail rendering/cache, recovery deletion/cleanup, and object draw-order movement.
   - `LEVEL_EDITOR.md`: documents F9 draw-order panel and recovery management shortcuts.
 - Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance remains outstanding.
+- Draw-order keyboard/context follow-up on this branch:
+  - `editor/app.py`: PageUp/PageDown moves the selection one step through its category draw order; the context menu offers Duplicate, Delete, Bring to front, Send to back, Move forward, Move backward and Properties. Multi-selection keeps relative order and selection indices are recalculated after movement.
+  - `tests/test_custom_level.py`: adds headless coverage for stable multi-selection reordering in all four directions, the complete context-menu action list, and boundary moves remaining clean no-ops.
+  - `LEVEL_EDITOR.md`: documents the new shortcuts and context actions.
+  - Verification for this branch: not run in this execution environment; no passing test or compile result is claimed.
 - Still outstanding against the full brief:
-  - Richer context-menu actions and keyboard-only focus coverage across all widgets.
+  - Mouse drag-reordering across draw-order categories and complete keyboard-only focus coverage across all widgets.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
   - Complete keyboard-only coverage and focus rings across every widget; richer native colour/dropdown controls.
   - Recovery-history indexing and additional overlay refinements.
