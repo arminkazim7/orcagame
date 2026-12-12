@@ -405,8 +405,10 @@ class LevelTwoPuzzle:
                       not 0 <= actor["recovery_remaining"] <= PREY_RECOVERY_DELAY_SECONDS))):
                 raise ValueError("invalid predator-prey actor roster")
             if species_registry[actor["species_id"]].ecosystem_role == "prey":
-                actor.setdefault("origin_x", actor["x"])
-                actor.setdefault("origin_y", actor["y"])
+                if actor.get("origin_x") is None:
+                    actor["origin_x"] = actor["x"]
+                if actor.get("origin_y") is None:
+                    actor["origin_y"] = actor["y"]
             ids.add(actor["id"])
         if any(
             ((actor.get("origin_x") is None) != (actor.get("origin_y") is None)) or
