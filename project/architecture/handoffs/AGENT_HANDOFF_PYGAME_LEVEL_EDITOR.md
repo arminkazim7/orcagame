@@ -26,8 +26,13 @@
   - `tests/test_custom_level.py`: adds headless coverage for palette group filtering, alignment/distribution, drag rectangle placement, theme/objective property editing, box selection and resize handles. The follow-up adds per-document autosave identity/recovery selection and boss arena quick-fix tests.
   - `LEVEL_EDITOR.md`: documents the new controls and states the remaining gaps.
 - Verification status for this phase: no local test or compile run has been performed here. No Actions run/check is currently visible for PR #280, despite the Pygame workflow being active. Do not treat this branch as green until tests and compile run. Mouse/keyboard acceptance, SVG-failure behavior on supported desktops, and dirty-prompt/file-browser round trips still need hands-on testing.
+- Latest follow-up branch: `feature/pygame-editor-accessibility-ui` (draw-order controls).
+- New work in this follow-up:
+  - `ports/pygame/orca_game/editor/app.py`: PageUp/PageDown moves selected object(s) one draw-order step; right-click context menu adds Send to back, Move forward and Move backward alongside Duplicate/Delete/Bring to front/Properties. Multi-selection reorders as a stable block within each collection.
+  - `ports/pygame/tests/test_custom_level.py`: headless regression test exercises forward/backward and front/back movement for a multi-selection.
+  - `ports/pygame/LEVEL_EDITOR.md`: documents the new draw-order controls.
 - Still outstanding against the full brief:
-  - Drag-reorder draw order and richer context-menu actions.
+  - Richer context-menu actions and drag-reorder draw order.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
   - Complete native numeric/dropdown/colour properties widgets, focus rings and persistent UI scaling.
   - Thumbnail previews, recovery-copy cleanup/history management and additional overlay refinements.
