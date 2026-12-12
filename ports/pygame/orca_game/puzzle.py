@@ -12,7 +12,7 @@ from .school_runtime import SchoolMemberRuntime
 from .predator_prey import (
     create_species_registry, create_hunt_relationships, step_predator_prey_frame,
     commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
-    step_prey_lifecycle_recovery,
+    step_prey_lifecycle_recovery, step_prey_recovery_grace,
 )
 
 
@@ -460,7 +460,7 @@ class LevelTwoPuzzle:
         restored = []
         seen = set()
         dynamic_fields = {
-            "x", "y", "active", "lifecycle_state", "recovery_policy",
+            "x", "y", "active", "lifecycle_state", "recovery_policy", "huntable", "recovery_grace_remaining",
             "vx", "vy", "heading", "cooldown_remaining", "hunt_state",
         }
         for actor in snapshot["roster"]:
@@ -475,7 +475,6 @@ class LevelTwoPuzzle:
                     actor.get("species_id") != original["species_id"] or
                     actor.get("group_id") != original.get("group_id") or
                     actor.get("protected") != original.get("protected") or
-                    actor.get("huntable") != original.get("huntable") or
                     type(actor.get("active")) is not bool or
                     any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
                         for key in ("x", "y")) or
@@ -487,6 +486,13 @@ class LevelTwoPuzzle:
                     (actor.get("recovery_policy") is not None and
                      (runtime["species_registry"][actor["species_id"]].ecosystem_role != "prey" or
                       actor["recovery_policy"] not in {"return_to_school", "respawn_at_origin", "remain_absent"})) or
+                    (actor.get("huntable") is not None and type(actor.get("huntable")) is not bool) or
+                    (actor.get("recovery_grace_remaining") is not None and
+                     (runtime["species_registry"][actor["species_id"]].ecosystem_role != "prey" or
+                      lifecycle != "returned" or actor.get("huntable") is not False or
+                      type(actor["recovery_grace_remaining"]) not in (int, float) or
+                      not math.isfinite(actor["recovery_grace_remaining"]) or
+                      not 0 < actor["recovery_grace_remaining"] <= 1.5)) or
                     (actor.get("cooldown_remaining") is not None and
                      (runtime["species_registry"][actor["species_id"]].ecosystem_role != "predator" or
                       type(actor["cooldown_remaining"]) not in (int, float) or
@@ -622,6 +628,9 @@ class LevelTwoPuzzle:
         next_roster = [dict(actor) for actor in committed["roster"]]
         recovery_obstacles = tuple(rect for rect in walls if rect[2] > 0 and rect[3] > 0)[:32]
         for index, actor in enumerate(next_roster):
+            if actor.get("recovery_grace_remaining") is not None:
+                next_roster[index] = step_prey_recovery_grace(actor=actor, dt=min(0.25, dt))
+                continue
             if (actor.get("lifecycle_state") not in {"consumed", "scattered", "displaced", "recovering"} or
                     actor.get("recovery_policy") not in {"respawn_at_origin", "return_to_school"}):
                 continue
@@ -638,6 +647,8 @@ class LevelTwoPuzzle:
             next_roster[index] = {
                 **actor, "x": recovered["x"], "y": recovered["y"],
                 "active": recovered["active"], "lifecycle_state": recovered["lifecycle_state"],
+                **({"huntable": False, "recovery_grace_remaining": 1.5}
+                   if recovery["recovered"] and actor.get("huntable") is not False else {}),
             }
         runtime["roster"] = next_roster
         runtime["assignments"] = tuple({
