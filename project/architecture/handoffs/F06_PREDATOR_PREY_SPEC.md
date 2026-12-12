@@ -1,6 +1,6 @@
 # F-06 Predator/Prey — Authored Behavior Contract
 
-Status: JavaScript and Python implement strict authored species/relationship validation, pure deterministic target selection, bounded target-retention hysteresis, exclusive deterministic hunt ownership, and a matching bounded pursuit/evasion steering primitive with world bounds, solid-rectangle blocking and refuge stopping, plus a pure timed hunt-state transition helper and idempotent caller-applied lifecycle outcome resolver for alert telegraphing, pursuit, capture readiness, cooldown, bounded recovery and explicit consume/scatter/drive-off outcomes. Reachable refuge navigation, capture/lifecycle outcomes, school scatter/reform, save/resume and gameplay integration remain outstanding; this contract remains authoritative.
+Status: JavaScript and Python implement strict authored species/relationship validation, pure deterministic target selection, bounded target-retention hysteresis, exclusive deterministic hunt ownership, and a matching bounded pursuit/evasion steering primitive with world bounds, solid-rectangle blocking and refuge stopping, plus a pure timed hunt-state transition helper and idempotent caller-applied lifecycle outcome resolver for alert telegraphing, pursuit, capture readiness, cooldown, bounded recovery and explicit consume/scatter/drive-off outcomes. Reachable refuge navigation, live lifecycle application, school member movement/formation and save/resume remain outstanding; this contract remains authoritative.
 
 ## Goal and scope
 
@@ -128,7 +128,7 @@ Predator reward/feeding effects (such as a short satiation timer or return to pa
 2. [x] Implement pure deterministic target eligibility and selection in JavaScript and Pygame. Tests cover perception boundaries, solid occlusion, stable tie-breaking, puzzle gates, predator-count thresholds, hunt caps and protected/inactive/claimed prey. Full navigation/pathfinding and integrated pursuit-state transitions remain part of the next movement/state-machine slice.
 3. [partial] Add bounded deterministic pursuit/evasion steering, target-retention hysteresis, exclusive ownership and pure timed hunt-state transitions; tests cover steering bounds, target retention, ownership, alert telegraphing, capture readiness and bounded loss recovery. Still required: wire state/ownership/outcome application into live actors, reachable refuge navigation and explicit no-player-target integration.
 4. [partial] Add pure idempotent consume/scatter/drive-off lifecycle outcome records with stable event IDs and caller-owned application; still required: integrate atomic roster/lifecycle application and test full encounter roster accounting.
-5. Add school scatter/reform and recovery; verify protected puzzle-critical creatures remain available.
+5. [partial] Add the pure school scatter/reform intent timer with threat interruption and bounded recovery to schooling; still required: deterministic member destinations/movement, school roster recovery and protected-creature integration tests.
 6. Add save/resume validation for roster/lifecycle/hunt state and cross-runtime parity fixtures.
 7. Only then author optional predator/prey puzzle content and consider migrating any existing creature AI. Do not alter the Level 2 glowfish route or existing enemy combat state machines as an incidental side effect.
 

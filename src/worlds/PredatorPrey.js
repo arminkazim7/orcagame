@@ -445,3 +445,57 @@ export function resolveHuntOutcome({
     processedEventIds: Object.freeze([...processedEventIds, eventId]),
   });
 }
+
+
+/**
+ * Advance deterministic school scatter/reform intent timers.
+ * This reports formation intent only; callers own movement and roster mutation.
+ */
+export function stepSchoolScatterReform({
+  state = 'schooling', dt, threatPresent = false,
+  scatterRemaining = 0, reformRemaining = 0,
+  scatterSeconds = 1.5, reformSeconds = 1,
+}) {
+  const states = new Set(['schooling', 'scattered', 'reforming']);
+  const timers = [scatterRemaining, reformRemaining, scatterSeconds, reformSeconds];
+  if (!states.has(state) || !finite(dt) || dt <= 0 || dt > 0.25 ||
+      typeof threatPresent !== 'boolean' ||
+      !timers.every(value => finite(value) && value >= 0 && value <= 10)) {
+    throw new TypeError('invalid school scatter/reform input');
+  }
+
+  let nextState = state;
+  let nextScatter = scatterRemaining;
+  let nextReform = reformRemaining;
+  if (state === 'schooling') {
+    if (threatPresent) {
+      nextState = 'scattered';
+      nextScatter = scatterSeconds;
+      nextReform = 0;
+    } else {
+      nextScatter = 0;
+      nextReform = 0;
+    }
+  } else if (state === 'scattered') {
+    if (threatPresent) {
+      nextScatter = Math.max(scatterRemaining, scatterSeconds);
+      nextReform = 0;
+    } else {
+      nextScatter = Math.max(0, scatterRemaining - dt);
+      if (nextScatter === 0) {
+        nextState = 'reforming';
+        nextReform = reformSeconds;
+      }
+    }
+  } else if (threatPresent) {
+    nextState = 'scattered';
+    nextScatter = scatterSeconds;
+    nextReform = 0;
+  } else {
+    nextReform = Math.max(0, reformRemaining - dt);
+    if (nextReform === 0) nextState = 'schooling';
+  }
+
+  return Object.freeze({ state: nextState, scatterRemaining: nextScatter,
+    reformRemaining: nextReform });
+}

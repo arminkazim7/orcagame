@@ -405,3 +405,32 @@ def test_lifecycle_outcomes_reject_unauthorized_protected_and_malformed_captures
         resolve_hunt_outcome(**{**args, "ownership": {**ownership, "target_id": "other"}})
     with pytest.raises(ValueError, match="invalid authorized hunt outcome input"):
         resolve_hunt_outcome(**{**args, "processed_event_ids": ("same", "same")})
+
+
+def test_school_scatter_holds_then_reforms_and_renews_scatter_on_threat():
+    from orca_game.predator_prey import step_school_scatter_reform
+
+    scattered = step_school_scatter_reform(dt=0.1, threat_present=True)
+    assert scattered == {
+        "state": "scattered", "scatter_remaining": 1.5, "reform_remaining": 0.0,
+    }
+    held = step_school_scatter_reform(
+        state="scattered", dt=0.5, threat_present=False, scatter_remaining=0.4,
+    )
+    assert held == {
+        "state": "reforming", "scatter_remaining": 0.0, "reform_remaining": 1.0,
+    }
+    interrupted = step_school_scatter_reform(
+        state="reforming", dt=0.1, threat_present=True, reform_remaining=0.8,
+    )
+    assert interrupted == {
+        "state": "scattered", "scatter_remaining": 1.5, "reform_remaining": 0.0,
+    }
+    regrouped = step_school_scatter_reform(
+        state="reforming", dt=0.25, threat_present=False, reform_remaining=0.2,
+    )
+    assert regrouped == {
+        "state": "schooling", "scatter_remaining": 0.0, "reform_remaining": 0.0,
+    }
+    with pytest.raises(ValueError, match="invalid school scatter/reform input"):
+        step_school_scatter_reform(dt=1, threat_present=True)
