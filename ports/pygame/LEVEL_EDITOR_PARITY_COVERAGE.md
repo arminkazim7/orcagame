@@ -134,3 +134,18 @@ Test execution status for this PR must be taken from its actual GitHub Actions r
 
 
 The same implementation slice also adds a typed JSON `surface_profile` for the Arctic surface extension: waterline, uniquely identified openings, breach speed, air gravity, airtime, spyhop timing/offset and surface drag are now exported and reconstructed as `SurfaceProfile`. Validation checks opening IDs, dimensions, bounds on tuning values and the runtime's 16-opening limit. This profile is editable structured data rather than part of the inert source envelope.
+
+## 10. Typed puzzle-device graph foundation
+
+The custom-level document now accepts a `puzzle_devices` array of editable JSON
+records. Each record defines a stable ID, label, world position, initial boolean
+or integer state, required/optional status, interaction radius, and explicit
+state dependencies (`requires`). Validation checks duplicate IDs, malformed
+states, invalid radii, duplicate/self/missing dependency references, and bounded
+device/dependency counts. The data survives the existing JSON load/save path.
+
+This is the first typed representation for puzzle-device graphs, not yet a
+campaign importer or playable mechanic adapter: campaign import still preserves
+its source snapshot, and the custom runtime/editor does not yet instantiate,
+draw, edit, or execute these records. Dependency-cycle detection and
+mechanic-specific device behaviors remain follow-up work.
