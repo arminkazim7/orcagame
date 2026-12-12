@@ -25,6 +25,7 @@ class FieldSpec:
     falloff: str
     targets: frozenset[str]
     source_id: str | None = None
+    source_value: bool | int | float = True
     enabled: bool = True
     max_acceleration: float | None = None
     occlusion: str = "none"
@@ -54,6 +55,8 @@ class FieldSpec:
         object.__setattr__(self, "targets", frozenset(self.targets))
         if self.source_id is not None and (not isinstance(self.source_id, str) or not self.source_id.strip()):
             raise ValueError("source_id must be a non-empty string")
+        if not isinstance(self.source_value, bool) and (type(self.source_value) not in (int, float) or not math.isfinite(self.source_value)):
+            raise ValueError("source_value must be a boolean or finite number")
         if not isinstance(self.enabled, bool):
             raise ValueError("enabled must be a boolean")
         if self.max_acceleration is not None and (
@@ -73,7 +76,7 @@ class FieldSpec:
             raise ValueError("field definition must be a mapping")
         allowed = {
             "id", "type", "shape", "center", "radius", "strength", "falloff",
-            "targets", "source_id", "enabled", "max_acceleration", "occlusion",
+            "targets", "source_id", "source_value", "enabled", "max_acceleration", "occlusion",
         }
         unknown = set(data) - allowed
         if unknown:
@@ -97,7 +100,8 @@ class FieldSpec:
                 id=data["id"], type=data["type"], center=(float(center[0]), float(center[1])),
                 radius=data["radius"], strength=data["strength"],
                 falloff=data.get("falloff", "linear"), targets=frozenset(targets),
-                source_id=data.get("source_id"), enabled=data.get("enabled", True),
+                source_id=data.get("source_id"), source_value=data.get("source_value", True),
+                enabled=data.get("enabled", True),
                 max_acceleration=data.get("max_acceleration"),
                 occlusion=data.get("occlusion", "none"),
             )
@@ -147,11 +151,11 @@ def _segment_intersects_rect(a: tuple[float, float], b: tuple[float, float],
     return True
 
 
-def _eligible(field: FieldSpec, target: FieldTarget, sources: Mapping[str, bool],
+def _eligible(field: FieldSpec, target: FieldTarget, sources: Mapping[str, bool | int | float],
               occluders: tuple[tuple[float, float, float, float], ...]) -> bool:
     if not field.enabled or "field_immune" in target.tags or not (field.targets & target.tags):
         return False
-    if field.source_id is not None and not sources.get(field.source_id, False):
+    if field.source_id is not None and sources.get(field.source_id, False) != field.source_value:
         return False
     required = {
         "attract": "attractible", "repel": "repellible",
@@ -169,7 +173,7 @@ def _eligible(field: FieldSpec, target: FieldTarget, sources: Mapping[str, bool]
 
 
 def evaluate_fields(fields: Iterable[FieldSpec], targets: Iterable[FieldTarget], *,
-                    source_states: Mapping[str, bool] | None = None,
+                    source_states: Mapping[str, bool | int | float] | None = None,
                     occluders: Iterable[tuple[float, float, float, float]] = (),
                     max_total_acceleration: float = 900.0) -> dict[str, tuple[float, float]]:
     """Return capped acceleration by target ID, independent of input order.
@@ -182,10 +186,10 @@ def evaluate_fields(fields: Iterable[FieldSpec], targets: Iterable[FieldTarget],
     if source_states is None:
         source_states = {}
     if not isinstance(source_states, Mapping) or any(
-        not isinstance(key, str) or not key.strip() or not isinstance(value, bool)
+        not isinstance(key, str) or not key.strip() or (not isinstance(value, bool) and (type(value) not in (int, float) or not math.isfinite(value)))
         for key, value in source_states.items()
     ):
-        raise ValueError("source states must map non-empty IDs to booleans")
+        raise ValueError("source states must map non-empty IDs to booleans or finite numbers")
     fields = tuple(fields)
     targets = tuple(targets)
     if any(not isinstance(field, FieldSpec) for field in fields):
