@@ -20,7 +20,7 @@ def species():
         },
         {
             "species_id": "silver-minnow", "ecosystem_role": "prey",
-            "behavior_tags": ("evades", "schooling"), "perception_radius": 100,
+            "behavior_tags": ("evades", "schooling", "refuge_seeking"), "perception_radius": 100,
             "cruise_speed": 55, "pursuit_speed": 0, "escape_speed": 105,
             "turn_rate": 2.8, "capture_radius": 8, "cooldown_seconds": 1,
         },
@@ -712,3 +712,32 @@ def test_frame_commit_atomically_applies_movement_lifecycle_and_cooldown_to_copi
     assert committed["assignments"] == ()
     assert roster[0]["x"] == 100
     assert roster[1]["x"] == 110
+
+
+
+def test_refuge_seeking_prey_uses_nearest_reachable_refuge_and_evades_if_blocked():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 160, 100)
+    ownership = {
+        "predator_id": predator["id"], "relationship_id": relationship.id,
+        "target_id": prey["id"],
+    }
+    safe = step_owned_hunt(
+        predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 300), dt=0.1,
+        hunt={"state": "pursuit"}, refuges=((240, 70, 40, 60),),
+    )
+    assert safe["prey_movement"]["state"] == "refuge"
+    assert safe["prey_movement"]["x"] > prey["x"]
+
+    blocked = step_owned_hunt(
+        predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 300), dt=0.1,
+        hunt={"state": "pursuit"}, refuges=((240, 70, 40, 60),),
+        occluders=((190, 70, 20, 60),),
+    )
+    assert blocked["prey_movement"]["state"] == "evade"
+    assert blocked["prey_movement"]["x"] > prey["x"]
+    assert prey["x"] == 160

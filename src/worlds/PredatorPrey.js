@@ -304,7 +304,7 @@ export function stepPredatorPreySteering({
 }) {
   if (!actor || !nonEmpty(actor.id) || !finite(actor.x) || !finite(actor.y) ||
       !finite(actor.vx ?? 0) || !finite(actor.vy ?? 0) ||
-      !species || !['pursuit', 'evade'].includes(mode) ||
+      !species || !['pursuit', 'evade', 'refuge'].includes(mode) ||
       !focus || !finite(focus.x) || !finite(focus.y) ||
       !Array.isArray(bounds) || bounds.length !== 4 ||
       bounds.some(value => !finite(value)) || bounds[2] < bounds[0] || bounds[3] < bounds[1] ||
@@ -381,10 +381,19 @@ export function stepOwnedHunt({
       bounds, dt, occluders, refuges
     }) : null;
   const preyVisible = !blocked && distance <= preySpecies.perception_radius;
+  const safeZones = refuges.map(validateRect);
+  const refugeTarget = preyVisible && preySpecies.behavior_tags.has('refuge_seeking')
+    ? safeZones.map(rect => ({
+      x: rect[0] + rect[2] / 2, y: rect[1] + rect[3] / 2,
+    })).filter(target => !occluders.some(wall =>
+      segmentIntersectsRect(prey, target, validateRect(wall))))
+      .sort((a, b) => Math.hypot(a.x - prey.x, a.y - prey.y) -
+        Math.hypot(b.x - prey.x, b.y - prey.y) || a.x - b.x || a.y - b.y)[0]
+    : null;
   const preyMovement = preyVisible
     ? stepPredatorPreySteering({
-      actor: prey, species: preySpecies, mode: 'evade', focus: predator,
-      bounds, dt, occluders, refuges
+      actor: prey, species: preySpecies, mode: refugeTarget ? 'refuge' : 'evade',
+      focus: refugeTarget ?? predator, bounds, dt, occluders, refuges: safeZones
     }) : null;
   return Object.freeze({
     ownership: Object.freeze({ ...ownership }), targetVisible,
