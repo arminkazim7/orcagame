@@ -383,7 +383,8 @@ class LevelTwoPuzzle:
                      (actor["lifecycle_state"] not in {
                          "active", "fleeing", "in-refuge", "consumed", "scattered",
                          "displaced", "recovering", "returned",
-                     } or (actor["lifecycle_state"] == "consumed") != (actor["active"] is False))) or
+                     } or ((actor["lifecycle_state"] == "consumed" and actor["active"] is not False) or
+                      (actor["lifecycle_state"] not in ("consumed", "recovering") and actor["active"] is not True)))) or
                     (actor.get("recovery_policy") is not None and
                      (not isinstance(actor["recovery_policy"], str) or
                       actor["recovery_policy"] not in {"respawn_at_origin", "return_to_school", "remain_absent"})) or
@@ -546,7 +547,9 @@ class LevelTwoPuzzle:
                         "active", "fleeing", "in-refuge", "consumed", "scattered",
                         "displaced", "recovering", "returned",
                     }) or
-                    (lifecycle is not None and (lifecycle == "consumed") != (actor["active"] is False))):
+                    (lifecycle is not None and
+                     ((lifecycle == "consumed" and actor["active"] is not False) or
+                      (lifecycle not in ("consumed", "recovering") and actor["active"] is not True)))):
                 raise ValueError("predator-prey snapshot roster does not match the authored runtime")
             seen.add(actor_id)
             restored_actor = {
