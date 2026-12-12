@@ -254,6 +254,6 @@ export function stepPredatorPreySteering({
   const x = Math.max(bounds[0], Math.min(bounds[2], xBlocked ? actor.x : nextX));
   const yBlocked = walls.some(rect => segmentIntersectsRect({ x, y: actor.y }, { x, y: nextY }, rect));
   const y = Math.max(bounds[1], Math.min(bounds[3], yBlocked ? actor.y : nextY));
-  return Object.freeze({ x, y, vx: x === actor.x && y === actor.y ? 0 : vx,
-    vy: x === actor.x && y === actor.y ? 0 : vy, heading, state: mode });
+  return Object.freeze({ x, y, vx: x === actor.x ? 0 : vx,
+    vy: y === actor.y ? 0 : vy, heading, state: mode });
 }
