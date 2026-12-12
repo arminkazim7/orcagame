@@ -178,6 +178,9 @@ class Editor:
         if not self.pending_action: return
         action, payload = self.pending_action
         self.pending_action = None
+        if action in {"new", "open", "quit"}:
+            try: self.recovery_path.unlink(missing_ok=True)
+            except OSError: pass
         if action == "new":
             self.doc = new_document()
             self.path = None
@@ -285,7 +288,7 @@ class Editor:
                 self.selected_items.clear()
                 self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
             elif mode == "rename":
-                if Path(value).name != value: raise ValueError("Use a filename without folder paths.")
+                if Path(value).name != value or "/" in value or "\\" in value: raise ValueError("Use a filename without folder paths.")
                 name = value if value.endswith(".orcalevel.json") else value + ".orcalevel.json"
                 directory = Path(__file__).resolve().parents[2] / "custom_levels"
                 source = directory / self.browser_entries[self.browser_index]
@@ -330,6 +333,8 @@ class Editor:
                     self.path = path
                     self.selected = None
                     self.selected_items.clear()
+                    self.undo.clear()
+                    self.redo.clear()
                     self.dirty = False
                     self.message = f"Opened {path.name}"
         except (OSError, ValueError, TypeError, KeyError) as exc:
