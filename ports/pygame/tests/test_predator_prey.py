@@ -3,6 +3,8 @@ from dataclasses import replace
 
 import pytest
 
+from orca_game.ecosystem_fields import FieldSpec
+
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
@@ -848,3 +850,59 @@ def test_returned_prey_remains_unhuntable_for_bounded_recovery_grace():
         step_prey_recovery_grace(
             actor={**returned, "recovery_grace_remaining": 2.0}, dt=0.1,
         )
+
+
+def test_authored_ecosystem_fields_steer_eligible_hunt_movement():
+    registry = create_species_registry((
+        {
+            "species_id": "reef-hunter", "ecosystem_role": "predator",
+            "behavior_tags": ("hunts",), "perception_radius": 300,
+            "cruise_speed": 70, "pursuit_speed": 130, "escape_speed": 0,
+            "turn_rate": 2.4, "capture_radius": 24, "cooldown_seconds": 3,
+        },
+        {
+            "species_id": "silver-minnow", "ecosystem_role": "prey",
+            "behavior_tags": ("evades",), "perception_radius": 100,
+            "cruise_speed": 55, "pursuit_speed": 0, "escape_speed": 105,
+            "turn_rate": 2.8, "capture_radius": 8, "cooldown_seconds": 1,
+            "field_response_tags": ("attractible",),
+        },
+    ))
+    links = relationships(registry)
+    hunter = actor("hunter-1", "reef-hunter", 100, 100)
+    minnow = actor("minnow-1", "silver-minnow", 160, 100)
+    ownership = {
+        "predator_id": hunter["id"], "relationship_id": links[0].id,
+        "target_id": minnow["id"],
+    }
+    field = FieldSpec.from_mapping({
+        "id": "reef-lure", "type": "attract", "center": [160, 0],
+        "radius": 220, "strength": 180, "falloff": "linear",
+        "targets": ["attractible"],
+    })
+    without = step_owned_hunt(
+        predator=hunter, prey=minnow, relationship=links[0], ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+        hunt={"state": "pursuit"},
+    )
+    with_field = step_owned_hunt(
+        predator=hunter, prey=minnow, relationship=links[0], ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+        hunt={"state": "pursuit"}, ecosystem_fields=(field,),
+    )
+    assert without["prey_movement"]["y"] == pytest.approx(100)
+    assert with_field["prey_movement"]["y"] < without["prey_movement"]["y"]
+    assert with_field["prey_movement"]["state"] == "evade"
+
+
+def test_species_field_response_tags_are_opt_in_and_field_immunity_is_exclusive():
+    valid = {
+        "species_id": "minnow", "ecosystem_role": "prey", "behavior_tags": ("evades",),
+        "perception_radius": 100, "cruise_speed": 40, "pursuit_speed": 0,
+        "escape_speed": 80, "turn_rate": 2, "capture_radius": 8, "cooldown_seconds": 1,
+    }
+    assert not species()["silver-minnow"].field_response_tags
+    with pytest.raises(ValueError, match="unique compatible ecosystem field tags"):
+        create_species_registry(({**valid, "field_response_tags": ("field_immune", "attractible")},))
+    with pytest.raises(ValueError, match="unique compatible ecosystem field tags"):
+        create_species_registry(({**valid, "field_response_tags": ("unknown",)},))
