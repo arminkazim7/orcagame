@@ -109,6 +109,11 @@ class Editor:
         self.show_overlays = False
         self.show_minimap = False
         self.inspector_scroll = 0
+        self.inspector_rows: list[dict] = []
+        self.inspector_focus_index: int | None = None
+        self.inspector_popup: dict | None = None
+        self.inspector_popup_rect: pygame.Rect | None = None
+        self.inspector_drag: tuple[str, int, float] | None = None
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -1111,6 +1116,159 @@ class Editor:
         if key in self.doc and isinstance(self.doc[key], list):
             return self.doc[key][index] if index < len(self.doc[key]) else None
         return self.doc.get(key)
+
+    def _inspector_specs(self) -> list[tuple[str, str, object, str, tuple[str, ...]]]:
+        enum_values = {
+            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"),
+            "objective.target": ("badge", "powerup", "either"),
+            "boss": ("none", *sorted(BOSS_IDS)),
+            "id": tuple(sorted(BOSS_IDS)),
+            "type": tuple(sorted(ENEMY_TYPES)),
+            "power_up": ("sea-berry", "golden-krill", "bubble-shell", "double-shot"),
+            "theme.style": ("coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"),
+        }
+        specs: list[tuple[str, str, object, str, tuple[str, ...]]] = []
+        if self.selected:
+            key, _ = self.selected
+            item = self._property_item()
+            if not isinstance(item, dict): return specs
+            for field, value in item.items():
+                if field == "id" and key != "boss": continue
+                kind, options = "text", ()
+                if isinstance(value, bool): kind = "bool"
+                elif isinstance(value, (int, float)): kind = "number"
+                elif field == "type": kind, options = "enum", enum_values["type"]
+                elif field == "kind":
+                    options = (("spikes", "vent") if key == "hazards" else
+                               ("powerup", "life", "checkpoint", "badge") if key == "collectibles" else
+                               tuple(_decoration_kinds()))
+                    kind = "enum"
+                elif field == "power_up": kind, options = "enum", enum_values["power_up"]
+                elif field == "platform": kind, options = "enum", tuple(p["id"] for p in self.doc["platforms"])
+                elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
+                elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
+                specs.append((field, field.replace("_", " ").title(), value, kind, options))
+            return specs
+        objective = self.doc.get("objective", {"type": "reach_exit"})
+        specs.extend([
+            ("name", "Name", self.doc.get("name", ""), "text", ()),
+            ("author", "Author", self.doc.get("author", ""), "text", ()),
+            ("description", "Description", self.doc.get("description", ""), "text", ()),
+            ("width", "Width", self.doc.get("width", 4800), "number", ()),
+            ("height", "Height", self.doc.get("height", 840), "number", ()),
+            ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
+            ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
+        ])
+        if objective.get("type") == "collect_n":
+            specs.extend([
+                ("objective.count", "Objective count", objective.get("count", 1), "number", ()),
+                ("objective.target", "Objective target", objective.get("target", "either"), "enum", enum_values["objective.target"]),
+            ])
+        specs.append(("boss", "Boss", (self.doc.get("boss") or {}).get("id", "none"), "enum", enum_values["boss"]))
+        for group, fields in (("background", ("top", "bottom")), ("theme", ("terrain", "trim", "accent", "detail"))):
+            for field in fields:
+                name = f"{group}.{field}"
+                specs.append((name, name.replace(".", " ").title(), self.doc[group].get(field, ""), "color", ()))
+        specs.append(("theme.style", "Theme style", self.doc["theme"].get("style", "coral"), "enum", enum_values["theme.style"]))
+        return specs
+
+    def _set_inspector_value(self, field: str, value: object) -> None:
+        if self.selected:
+            item = self._property_item()
+            if isinstance(item, dict): item[field] = value
+            return
+        if field.startswith("background.") or field.startswith("theme."):
+            group, name = field.split(".", 1)
+            self.doc[group][name] = value
+        elif field == "objective":
+            previous = self.doc.get("objective", {})
+            self.doc["objective"] = {"type": value}
+            if value == "collect_n":
+                self.doc["objective"].update({"count": previous.get("count", 1), "target": previous.get("target", "either")})
+        elif field == "objective.count":
+            self.doc.setdefault("objective", {})["count"] = int(value)
+        elif field == "objective.target":
+            self.doc.setdefault("objective", {})["target"] = value
+        elif field == "boss":
+            self.doc["boss"] = None if value == "none" else {"id": value}
+        else:
+            self.doc[field] = value
+
+    def _inspector_step(self, field: str) -> float:
+        if field in {"width", "height", "x", "y", "w", "h"}: return 10.0
+        if field == "angle": return math.radians(5)
+        if field == "scale": return 0.1
+        return 1.0
+
+    def _apply_inspector_value(self, field: str, value: object) -> None:
+        self.snapshot()
+        self._set_inspector_value(field, value)
+        self.message = f"Updated {field}"
+
+    def _adjust_inspector_number(self, field: str, delta: float) -> None:
+        row = next((item for item in self.inspector_rows if item["field"] == field), None)
+        if row is None: return
+        value = float(row["value"]) + delta
+        if field in {"width", "height", "w", "h", "objective.count"}: value = max(10 if field != "objective.count" else 1, value)
+        if field == "scale": value = max(0.1, min(5.0, value))
+        if field == "angle": value = max(-math.pi, min(math.pi, value))
+        if field == "width": value = min(20000, value)
+        if field == "height": value = min(2000, value)
+        if field in {"x", "y"}: value = max(0, value)
+        cast_value = int(round(value)) if isinstance(row["value"], int) else value
+        self._apply_inspector_value(field, cast_value)
+
+    def _open_inspector_popup(self, field: str, options: tuple[str, ...], kind: str) -> None:
+        self.inspector_popup = {"field": field, "options": options, "kind": kind, "index": 0}
+        row = next((item for item in self.inspector_rows if item["field"] == field), None)
+        if row:
+            control = row["control"]
+            self.inspector_popup_rect = pygame.Rect(control.x, control.bottom+2, max(120, control.width), min(180, max(1, len(options))*23+8))
+        else:
+            self.inspector_popup_rect = None
+
+    def _choose_inspector_popup(self, index: int) -> None:
+        if not self.inspector_popup: return
+        options = self.inspector_popup["options"]
+        if 0 <= index < len(options):
+            self._apply_inspector_value(self.inspector_popup["field"], options[index])
+        self.inspector_popup = None
+        self.inspector_popup_rect = None
+
+    def _handle_inspector_click(self, pos: tuple[int, int]) -> bool:
+        if self.inspector_popup and self.inspector_popup_rect:
+            rect = self.inspector_popup_rect
+            if rect.collidepoint(pos):
+                if self.inspector_popup["kind"] == "color":
+                    col = max(1, rect.width//26)
+                    index = ((pos[1]-rect.y-4)//24)*col + (pos[0]-rect.x-4)//24
+                else:
+                    index = (pos[1]-rect.y-4)//23
+                self._choose_inspector_popup(index)
+                return True
+            self.inspector_popup = None
+            self.inspector_popup_rect = None
+        for index, row in enumerate(self.inspector_rows):
+            if row["rect"].collidepoint(pos):
+                self.inspector_focus_index = index
+                field, kind = row["field"], row["kind"]
+                if kind == "bool":
+                    self._apply_inspector_value(field, not bool(row["value"]))
+                elif kind == "enum":
+                    self._open_inspector_popup(field, row["options"], kind)
+                elif kind == "color":
+                    self._open_inspector_popup(field, ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8"), "color")
+                elif kind == "number":
+                    if row["minus"].collidepoint(pos): self._adjust_inspector_number(field, -self._inspector_step(field))
+                    elif row["plus"].collidepoint(pos): self._adjust_inspector_number(field, self._inspector_step(field))
+                    else:
+                        self.snapshot()
+                        self.inspector_drag = (field, pos[0], float(row["value"]))
+                else:
+                    self.dialog = "property" if self.selected else "level"
+                    self.dialog_text = f"{field}={row['value']}"
+                return True
+        return False
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
