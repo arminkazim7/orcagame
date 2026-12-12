@@ -222,6 +222,7 @@ def select_prey_target(
     predator_count: int = 1,
     active_hunts_by_relationship: Mapping[str, int] | None = None,
     claimed_prey_ids: Iterable[str] = (),
+    active_puzzle_tags: Iterable[str] = (),
 ) -> PreyTargetSelection | None:
     """Select nearest eligible prey; ties use stable prey ID then relationship ID.
 
@@ -241,13 +242,18 @@ def select_prey_target(
             raise ValueError("occluders must be finite [x, y, width, height] rectangles")
     active_counts = active_hunts_by_relationship or {}
     claimed = set(claimed_prey_ids)
+    active_tags = tuple(active_puzzle_tags)
+    if any(not _non_empty(tag) for tag in active_tags):
+        raise ValueError("active_puzzle_tags must contain non-empty strings")
+    active_tags = set(active_tags)
     predator_spec = species_registry.get(predator["species_id"])
     if predator_spec is None or predator_spec.ecosystem_role != "predator":
         return None
     candidates: list[PreyTargetSelection] = []
     for relationship in relationships:
         if (not relationship.enabled or relationship.predator_species != predator["species_id"] or
-                predator_count < relationship.min_predator_count):
+                predator_count < relationship.min_predator_count or
+                any(tag not in active_tags for tag in relationship.puzzle_tags)):
             continue
         active_count = active_counts.get(relationship.id, 0)
         if type(active_count) is not int or active_count < 0:
