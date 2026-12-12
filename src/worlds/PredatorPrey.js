@@ -904,7 +904,8 @@ export function stepPreyRecovery({ prey, dt, origin, home = null }) {
         prey.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS) {
       throw new TypeError('invalid returned prey grace timer');
     }
-    const remaining = Math.max(0, prey.recoveryRemaining - dt);
+    const rawRemaining = Math.max(0, prey.recoveryRemaining - dt);
+    const remaining = rawRemaining <= 1e-9 ? 0 : rawRemaining;
     return Object.freeze({ ...prey, recoveryRemaining: remaining,
       ...(remaining === 0 ? { huntable: true } : {}) });
   }
@@ -916,7 +917,8 @@ export function stepPreyRecovery({ prey, dt, origin, home = null }) {
       prey.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS) {
     throw new TypeError('invalid pending prey recovery state');
   }
-  const remaining = Math.max(0, prey.recoveryRemaining - dt);
+  const rawRemaining = Math.max(0, prey.recoveryRemaining - dt);
+  const remaining = rawRemaining <= 1e-9 ? 0 : rawRemaining;
   if (remaining > 0) {
     return Object.freeze({ ...prey, lifecycleState: 'recovering', recoveryRemaining: remaining });
   }
