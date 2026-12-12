@@ -537,3 +537,77 @@ def test_editor_boss_arena_quick_fix_creates_missing_solid_platform() -> None:
                  if not platform.get("one_way", False))
     assert arena["w"] > BOSS_DEFINITIONS["coral-warden"].width
     assert arena["x"] + arena["w"] <= editor.doc["width"]
+
+
+
+def test_editor_autosave_paths_are_unique_per_document(tmp_path, monkeypatch) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.recovery_session_id = "session-a"
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    first = editor._recovery_path_for(tmp_path / "reef-a.orcalevel.json")
+    second = editor._recovery_path_for(tmp_path / "reef-b.orcalevel.json")
+    untitled = editor._recovery_path_for(None)
+    assert first != second
+    assert first != untitled
+    assert first.name.endswith(".autosave.json")
+    editor.recovery_session_id = "session-b"
+    assert editor._recovery_path_for(None) != untitled
+
+
+def test_editor_recovery_copy_restores_its_source_document(tmp_path, monkeypatch) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    source = tmp_path / "reef.orcalevel.json"
+    source.write_text(json.dumps(sample_level()), encoding="utf-8")
+    editor.path = source
+    editor.recovery_session_id = "session-a"
+    editor.dirty = True
+    editor.message = ""
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    editor.recovery_path = editor._recovery_path_for(source)
+    editor._write_recovery_copy()
+
+    editor.recovery_candidates = editor._find_recovery_files()
+    editor.recovery_index = 0
+    editor.path = None
+    editor.dirty = False
+    assert editor.recover_selected() is True
+    assert editor.path == source
+    assert editor.doc == sample_level()
+    assert editor.dirty is True
+    assert editor.recovery_path.is_file()
+    assert "__editor_recovery__" not in editor.doc
+
+
+def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, monkeypatch) -> None:
+    from orca_game.editor import app as editor_module
+    from orca_game.editor.app import Editor
+
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    editor = Editor.__new__(Editor)
+    editor.recovery_session_id = "session-a"
+    editor.recovery_path = tmp_path / ".one.autosave.json"
+    editor.recovery_candidates = []
+    editor.recovery_index = 1
+    editor.doc = sample_level()
+    editor.path = None
+    editor.dirty = False
+    editor.message = ""
+
+    first = tmp_path / ".first.autosave.json"
+    second = tmp_path / ".second.autosave.json"
+    first_doc = sample_level()
+    first_doc["name"] = "First recovery"
+    second_doc = sample_level()
+    second_doc["name"] = "Second recovery"
+    editor_module.save_level(first, first_doc)
+    editor_module.save_level(second, second_doc)
+    editor.recovery_candidates = [first, second]
+    editor.recovery_index = 1
+
+    assert editor.recover_selected() is True
+    assert editor.doc["name"] == "Second recovery"
