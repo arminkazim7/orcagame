@@ -89,6 +89,8 @@ class Editor:
         self.drag_world: tuple[float, float] | None = None
         self.box_start: tuple[float, float] | None = None
         self.box_end: tuple[float, float] | None = None
+        self.placement_start: tuple[float, float] | None = None
+        self.placement_end: tuple[float, float] | None = None
         self.show_overlays = False
         self.show_minimap = False
         self.inspector_scroll = 0
@@ -558,6 +560,25 @@ class Editor:
             item["x" if axis == "x" else "y"] = first + step*i
         self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
 
+    def place_rectangle(self, start: tuple[float, float], end: tuple[float, float]) -> None:
+        left, right = sorted((start[0], end[0]))
+        top, bottom = sorted((start[1], end[1]))
+        width, height = max(self.grid, right-left), max(self.grid, bottom-top)
+        self.snapshot()
+        if self.tool in {"platform", "one_way", "slope"}:
+            self.doc["platforms"].append({"id": self._unique_id("platform"), "x": left, "y": top,
+                "w": width, "h": height, "one_way": self.tool != "platform",
+                "angle": 0.18 if self.tool == "slope" else 0.0})
+            self.selected = ("platforms", len(self.doc["platforms"])-1)
+        elif self.tool in {"spikes", "vent"}:
+            self.doc["hazards"].append({"id": self._unique_id("hazard"), "kind": self.tool,
+                "x": left, "y": top, "w": width, "h": height})
+            self.selected = ("hazards", len(self.doc["hazards"])-1)
+        elif self.tool == "exit":
+            self.doc["exit"] = {"x": left, "y": top, "w": width, "h": height}
+            self.selected = ("exit", 0)
+        self.selected_items = {self.selected} if self.selected else set()
+
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
         for key in ("collectibles", "enemies", "hazards", "platforms"):
@@ -673,6 +694,12 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        if self.placement_start and self.placement_end:
+            left = canvas.left + (min(self.placement_start[0], self.placement_end[0])-self.camera_x)*self.zoom
+            top = canvas.top + (min(self.placement_start[1], self.placement_end[1])-self.camera_y)*self.zoom
+            width = max(1, abs(self.placement_end[0]-self.placement_start[0])*self.zoom)
+            height = max(1, abs(self.placement_end[1]-self.placement_start[1])*self.zoom)
+            pygame.draw.rect(self.screen, (255, 255, 255), pygame.Rect(left, top, width, height), 2)
         if self.box_start and self.box_end:
             left = canvas.left + (min(self.box_start[0], self.box_end[0])-self.camera_x)*self.zoom
             top = canvas.top + (min(self.box_start[1], self.box_end[1])-self.camera_y)*self.zoom
@@ -963,6 +990,9 @@ class Editor:
                         self.selected = target
                         self.selected_items = {target} if target else set()
                         self.delete_selection()
+                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit"}:
+                        self.placement_start = world
+                        self.placement_end = world
                     elif self.tool == "select":
                         self.palette_search_focus = False
                         target = self.hit_test(world)
@@ -991,8 +1021,14 @@ class Editor:
             self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.rel[1] / self.zoom))
         elif event.type == pygame.MOUSEMOTION and self.box_start:
             self.box_end = self.world_pos(event.pos)
+        elif event.type == pygame.MOUSEMOTION and self.placement_start:
+            self.placement_end = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button in (1, 2): self.drag_start = None
+            if event.button == 1 and self.placement_start:
+                self.placement_end = self.world_pos(event.pos)
+                self.place_rectangle(self.placement_start, self.placement_end)
+                self.placement_start = self.placement_end = None
             if event.button == 1 and self.box_start:
                 self.box_end = self.world_pos(event.pos)
                 left, right = sorted((self.box_start[0], self.box_end[0]))
