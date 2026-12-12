@@ -24,6 +24,8 @@ class SchoolMemberRuntime:
         self, *, school_id, members, safe_points, bounds, anchor,
         speed=92.0, scatter_seconds=1.5, reform_seconds=1.0,
     ):
+        if not isinstance(school_id, str) or not school_id or len(school_id) > 64:
+            raise ValueError("invalid school ID")
         self.school_id = school_id
         self.bounds = self._bounds(bounds)
         self.anchor = self._point(anchor)
@@ -32,6 +34,10 @@ class SchoolMemberRuntime:
         self.reform_seconds = self._number(reform_seconds, 0, 10)
         self.members = self._members(members)
         self.safe_points = self._points(safe_points)
+        if any(not (self.bounds[0] <= point["x"] <= self.bounds[2]
+                    and self.bounds[1] <= point["y"] <= self.bounds[3])
+               for point in self.safe_points):
+            raise ValueError("school safe point is outside authored bounds")
         if len(self.safe_points) < len(self.members):
             raise ValueError("school requires at least one safe point per member")
         for member in self.members:
