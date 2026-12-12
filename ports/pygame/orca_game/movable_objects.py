@@ -193,7 +193,7 @@ class MovableObjectSet:
         self.ecosystem_velocities: dict[str, list[float]] = {}
 
     def apply_ecosystem_fields(self, dt: float, fields: Sequence[FieldSpec],
-                               source_states: Mapping[str, bool],
+                               source_states: Mapping[str, bool | int | float],
                                solids: Sequence[Solid] = (),
                                locked: frozenset[str] = frozenset()) -> None:
         """Apply shared field acceleration only to explicitly tagged movable objects."""
@@ -234,7 +234,7 @@ class MovableObjectSet:
     def step(self, dt: float, players: Iterable[object], controls: Mapping[str, object], *,
              field_active=lambda field: True, locked: frozenset[str] = frozenset(),
              solids: Sequence[Solid] = (), ecosystem_fields: Sequence[FieldSpec] = (),
-             source_states: Mapping[str, bool] | None = None) -> dict[str, int]:
+             source_states: Mapping[str, bool | int | float] | None = None) -> dict[str, int]:
         """Push, apply legacy magnets and tagged ecosystem fields, then report resting stops."""
         players = tuple(players)
         push_objects(self.positions, tuple(self.specs.values()), players, dt, locked)
