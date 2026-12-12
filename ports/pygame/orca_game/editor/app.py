@@ -94,6 +94,10 @@ class Editor:
         self.cursor_world = (80.0, 432.0)
         self.help_open = False
         self.validation_visible = True
+        self.autosave_elapsed = 0.0
+        self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
+        if self.recovery_path.exists() and path is None:
+            self.dialog = "recover"
         self.running = True
 
     def snapshot(self) -> None:
@@ -116,6 +120,7 @@ class Editor:
             self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             return
         save_level(self.path, self.doc)
+        self.recovery_path.unlink(missing_ok=True)
         self.dirty = False
         self.message = f"Saved {self.path.name}"
 
@@ -135,7 +140,12 @@ class Editor:
             self.dialog = ""
             return
         try:
-            if mode == "property":
+            if mode == "recover":
+                self.doc = load_level(self.recovery_path)
+                self.path = None
+                self.dirty = True
+                self.message = "Recovered autosave · use Ctrl+Shift+S to save a named copy"
+            elif mode == "property":
                 self._apply_property(value)
             elif mode == "level":
                 self._apply_level_property(value)
@@ -155,6 +165,7 @@ class Editor:
                 path = Path(__file__).resolve().parents[2] / "custom_levels" / name
                 if mode == "save":
                     save_level(path, self.doc)
+                    self.recovery_path.unlink(missing_ok=True)
                     self.path = path
                     self.dirty = False
                     self.message = f"Saved {path.name}"
@@ -723,13 +734,21 @@ class Editor:
 
     def run(self) -> None:
         while self.running:
+            dt = self.clock.tick(60) / 1000.0
+            self.autosave_elapsed += dt
+            if self.autosave_elapsed >= 60.0 and self.dirty:
+                try:
+                    save_level(self.recovery_path, self.doc)
+                    self.message = "Autosaved recovery copy"
+                except (OSError, ValueError) as error:
+                    self.message = f"Autosave failed: {error}"
+                self.autosave_elapsed = 0.0
             for event in pygame.event.get(): self.handle(event)
             if self.dirty:
                 pygame.display.set_caption("Orca Adventure — Level Editor *")
             else:
                 pygame.display.set_caption("Orca Adventure — Level Editor")
             self.draw()
-            self.clock.tick(60)
         pygame.quit()
 
 
