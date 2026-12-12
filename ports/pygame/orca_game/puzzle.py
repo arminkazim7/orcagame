@@ -12,6 +12,7 @@ from .school_runtime import SchoolMemberRuntime
 from .predator_prey import (
     create_species_registry, create_hunt_relationships, step_predator_prey_frame,
     commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
+    step_prey_lifecycle_recovery,
 )
 
 
@@ -371,6 +372,26 @@ class LevelTwoPuzzle:
         species_registry = create_species_registry(definition["species"])
         relationships = create_hunt_relationships(definition["relationships"], species_registry)
         roster = [dict(actor) for actor in definition["roster"]]
+        recovery_targets = definition.get("recovery_targets", {})
+        if not isinstance(recovery_targets, dict) or len(recovery_targets) > 256:
+            raise ValueError("invalid predator-prey recovery targets")
+        for actor_id, target in recovery_targets.items():
+            actor = next((item for item in roster if item.get("id") == actor_id), None)
+            if (actor is None or species_registry[actor["species_id"]].ecosystem_role != "prey" or
+                    not isinstance(target, dict) or
+                    any(type(target.get(key)) not in (int, float) or not math.isfinite(target[key])
+                        for key in ("x", "y")) or
+                    not bounds[0] <= target["x"] <= bounds[2] or
+                    not bounds[1] <= target["y"] <= bounds[3]):
+                raise ValueError("invalid predator-prey recovery target")
+        if any(relationship.prey_recovery == "return_to_school" and
+               any(actor["species_id"] == relationship.prey_species and actor["id"] not in recovery_targets
+                   for actor in roster) for relationship in relationships):
+            raise ValueError("return-to-school relationships require an authored target for every prey actor")
+        recovery_speed = definition.get("recovery_speed", 90.0)
+        if (type(recovery_speed) not in (int, float) or not math.isfinite(recovery_speed) or
+                not 1 <= recovery_speed <= 260):
+            raise ValueError("predator-prey recovery speed must be between 1 and 260")
         ids = set()
         for actor in roster:
             if (not isinstance(actor, dict) or not isinstance(actor.get("id"), str) or not actor["id"] or
@@ -394,6 +415,9 @@ class LevelTwoPuzzle:
             "species_registry": species_registry, "relationships": relationships,
             "roster": roster, "bounds": tuple(bounds), "refuges": rects("refuges"),
             "occluders": rects("occluders"), "puzzle_tags": tuple(puzzle_tags),
+            "origin_positions": {actor["id"]: {"x": actor["x"], "y": actor["y"]} for actor in roster},
+            "recovery_targets": {actor_id: dict(target) for actor_id, target in recovery_targets.items()},
+            "recovery_speed": recovery_speed,
             "assignments": (), "hunt_states": {}, "processed_event_ids": (),
             "tick_id": 0,
         }
@@ -560,8 +584,6 @@ class LevelTwoPuzzle:
         registry = runtime["species_registry"]
         predators = [actor for actor in runtime["roster"]
                      if actor["active"] and registry[actor["species_id"]].ecosystem_role == "predator"]
-        if not predators:
-            return
         creatures = [actor for actor in runtime["roster"]
                      if registry[actor["species_id"]].ecosystem_role == "prey"]
         active_tags = tuple(tag for tag in runtime["puzzle_tags"] if self.states.get(tag) is True)
@@ -597,7 +619,27 @@ class LevelTwoPuzzle:
                 )
                 if outcome["event_id"] not in self.school_runtime.processed_event_ids:
                     self.school_runtime.processed_event_ids.append(outcome["event_id"])
-        runtime["roster"] = [dict(actor) for actor in committed["roster"]]
+        next_roster = [dict(actor) for actor in committed["roster"]]
+        recovery_obstacles = tuple(walls[:32])
+        for index, actor in enumerate(next_roster):
+            if (actor.get("lifecycle_state") not in {"consumed", "scattered", "displaced", "recovering"} or
+                    actor.get("recovery_policy") not in {"respawn_at_origin", "return_to_school"}):
+                continue
+            target = (runtime["origin_positions"].get(actor["id"])
+                      if actor["recovery_policy"] == "respawn_at_origin"
+                      else runtime["recovery_targets"].get(actor["id"]))
+            if target is None:
+                continue
+            recovery = step_prey_lifecycle_recovery(
+                actor=actor, target=target, bounds=runtime["bounds"], dt=min(0.25, dt),
+                speed=runtime["recovery_speed"], obstacles=recovery_obstacles,
+            )
+            recovered = recovery["actor"]
+            next_roster[index] = {
+                **actor, "x": recovered["x"], "y": recovered["y"],
+                "active": recovered["active"], "lifecycle_state": recovered["lifecycle_state"],
+            }
+        runtime["roster"] = next_roster
         runtime["assignments"] = tuple({
             "predator_id": item.predator_id,
             "relationship_id": item.relationship_id,
