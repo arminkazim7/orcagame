@@ -181,3 +181,8 @@ JavaScript puzzle snapshots now include the optional live roster, assignments, h
 ### Pygame live hunt snapshot parity
 
 `LevelTwoPuzzle.snapshot_predator_prey()` and `restore_predator_prey(snapshot)` now mirror the JavaScript puzzle snapshot boundary for the opt-in live hunt runtime. The versioned payload contains the actor roster, exclusive assignments, hunt timers, processed capture-event IDs, and fixed-frame tick. Restore validates authored actor identities/species, world bounds, lifecycle/active consistency, relationship-compatible one-to-one assignments, predator-only hunt states, bounded unique event IDs, and a nonnegative tick before replacing any live runtime data. Invalid snapshots leave the running runtime unchanged. This API is intentionally scoped to the predator/prey subsystem; it does not claim to serialize all Level Two puzzle state or wire a complete Pygame save-file format.
+
+
+### Lifecycle eligibility and snapshot integrity hardening
+
+The frame selector, retained-assignment validator and direct owned-hunt step now reject prey whose lifecycle is scattered, displaced, recovering or consumed; only active, fleeing and returned prey can be acquired. Predators carrying a cooldown hunt state are not offered new targets. Both JavaScript and Pygame snapshot restore paths now bind actor static metadata (including species, school group, protection and huntability) to the authored roster, validate one-to-one relationship-compatible assignments against active puzzle gates and hunt capacity, and bound saved movement/timer state. Regression tests cover stale assignment rejection, cooldown acquisition gating, and tampered snapshot metadata/assignments/timers.
