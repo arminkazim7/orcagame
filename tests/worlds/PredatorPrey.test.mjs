@@ -290,7 +290,8 @@ test('capture outcomes are explicit, non-graphic and idempotent by stable event 
   const predator = actor('hunter-1', 'reef-hunter', 100, 100);
   const prey = actor('minnow-1', 'silver-minnow', 110, 100);
   const ownership = { predatorId: predator.id, relationshipId: 'reef-hunter-minnow', targetId: prey.id };
-  const relationship = { id: 'reef-hunter-minnow', enabled: true,
+  const relationship = { id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+    prey_species: 'silver-minnow', enabled: true,
     outcome: 'consume', prey_recovery: 'return_to_school' };
   const consumed = resolveHuntOutcome({ eventId: 'hunt-event-1', relationship, predator, prey,
     ownership, huntState: 'capture', predatorCooldownSeconds: 2 });
@@ -314,7 +315,8 @@ test('capture outcomes are explicit, non-graphic and idempotent by stable event 
 test('lifecycle outcome resolution fails closed for unauthorized, protected or malformed captures', () => {
   const predator = actor('hunter-1', 'reef-hunter', 100, 100);
   const prey = actor('minnow-1', 'silver-minnow', 110, 100);
-  const relationship = { id: 'reef-hunter-minnow', outcome: 'consume', prey_recovery: 'return_to_school' };
+  const relationship = { id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+    prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'return_to_school' };
   const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
   const args = { eventId: 'event-1', relationship, predator, prey, ownership, huntState: 'capture' };
   assert.throws(() => resolveHuntOutcome({ ...args, huntState: 'pursuit' }), /active authorized capture/);
@@ -323,6 +325,12 @@ test('lifecycle outcome resolution fails closed for unauthorized, protected or m
     /invalid authorized hunt outcome input/);
   assert.throws(() => resolveHuntOutcome({ ...args, processedEventIds: ['duplicate', 'duplicate'] }),
     /invalid authorized hunt outcome input/);
+
+  assert.throws(() => resolveHuntOutcome({ ...args,
+    relationship: { ...relationship, prey_species: 'reef-grazer' } }),
+  /invalid authorized hunt outcome input/);
+  assert.throws(() => resolveHuntOutcome({ ...args,
+    relationship: { ...relationship, enabled: 1 } }), /invalid authorized hunt outcome input/);
 });
 
 
