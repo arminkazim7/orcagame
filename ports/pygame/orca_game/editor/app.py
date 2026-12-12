@@ -121,28 +121,85 @@ class Editor:
         self.dialog, self.dialog_text = "open", ""
 
     def finish_dialog(self) -> None:
-        name = self.dialog_text.strip()
-        if not name:
+        value = self.dialog_text.strip()
+        if not value:
             self.dialog = ""
             return
-        if not name.endswith(".orcalevel.json"):
-            name += ".orcalevel.json"
-        path = Path(__file__).resolve().parents[2] / "custom_levels" / name
+        mode = self.dialog
         try:
-            if self.dialog == "save":
-                self.path = path
-                save_level(path, self.doc)
-                self.dirty = False
-                self.message = f"Saved {path.name}"
-            else:
-                self.doc = load_level(path)
-                self.path = path
+            if mode == "property":
+                self._apply_property(value)
+            elif mode == "level":
+                self._apply_level_property(value)
+            elif mode == "import":
+                number = int(value)
+                if number not in range(1, 22):
+                    raise ValueError("Choose an authored campaign level from 1 to 21.")
+                self.snapshot()
+                self.doc = from_campaign_level(create_campaign_level(number))
+                self.path = None
                 self.selected = None
-                self.dirty = False
-                self.message = f"Opened {path.name}"
-        except (OSError, ValueError) as exc:
+                self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
+            else:
+                name = value
+                if not name.endswith(".orcalevel.json"):
+                    name += ".orcalevel.json"
+                path = Path(__file__).resolve().parents[2] / "custom_levels" / name
+                if mode == "save":
+                    save_level(path, self.doc)
+                    self.path = path
+                    self.dirty = False
+                    self.message = f"Saved {path.name}"
+                elif mode == "open":
+                    self.doc = load_level(path)
+                    self.path = path
+                    self.selected = None
+                    self.dirty = False
+                    self.message = f"Opened {path.name}"
+        except (OSError, ValueError, TypeError, KeyError) as exc:
             self.message = str(exc)
         self.dialog = ""
+
+    def _apply_property(self, expression: str) -> None:
+        if not self.selected or "=" not in expression:
+            raise ValueError("Property format is field=value; select an object first.")
+        field, raw = (part.strip() for part in expression.split("=", 1))
+        key, index = self.selected
+        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
+        if not isinstance(item, dict) or field not in item:
+            raise ValueError(f"{field!r} is not editable on this selection.")
+        original = item[field]
+        if isinstance(original, bool):
+            if raw.lower() not in {"true", "false"}:
+                raise ValueError("Boolean properties accept true or false.")
+            value = raw.lower() == "true"
+        elif isinstance(original, float):
+            value = float(raw)
+        elif isinstance(original, int):
+            value = int(raw)
+        else:
+            value = raw
+        self.snapshot()
+        item[field] = value
+        self.message = f"Updated {field}"
+
+    def _apply_level_property(self, expression: str) -> None:
+        if "=" not in expression:
+            raise ValueError("Level property format is field=value.")
+        field, raw = (part.strip() for part in expression.split("=", 1))
+        if field in {"name", "author", "description", "realm"}:
+            value = raw
+        elif field in {"width", "height"}:
+            value = int(raw)
+        elif field == "objective":
+            if raw not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
+                raise ValueError("Unknown objective type.")
+            value = {"type": raw}
+        else:
+            raise ValueError("Editable level fields: name, author, description, realm, width, height, objective.")
+        self.snapshot()
+        self.doc[field] = value
+        self.message = f"Updated level {field}"
 
     def playtest(self, *, from_cursor: bool = False) -> None:
         """Run the real Game and Renderer in this window without touching campaign stores."""
@@ -482,12 +539,13 @@ class Editor:
                 obj = self.doc[key][index]
                 for n, (k, v) in enumerate(obj.items()):
                     self.screen.blit(self.small.render(f"{k}: {str(v)[:25]}", True, (210, 221, 229)), (x, 170+n*20))
-        issues = validate_level(self.doc)
-        y = max(300, sh - 300)
-        self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
-        for i, issue in enumerate(issues[:10]):
-            colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
-            self.screen.blit(self.small.render(str(issue)[:32], True, colour), (x, y+28+i*19))
+        if self.validation_visible:
+            issues = validate_level(self.doc)
+            y = max(300, sh - 300)
+            self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
+            for i, issue in enumerate(issues[:10]):
+                colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
+                self.screen.blit(self.small.render(str(issue)[:32], True, colour), (x, y+28+i*19))
 
     def _draw_help(self, sw: int, sh: int) -> None:
         lines = (
@@ -526,8 +584,20 @@ class Editor:
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
-            if mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
+            if mods & pygame.KMOD_CTRL and event.key == pygame.K_s and mods & pygame.KMOD_SHIFT:
+                self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_o: self.open_dialog()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
+                self.dialog, self.dialog_text = "import", "1"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
+                self.snapshot()
+                self.doc = new_document()
+                self.path = None
+                self.selected = None
+                self.message = "New level"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
+                self.dialog, self.dialog_text = "level", "name=Untitled Reef"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
                 self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
             elif (mods & pygame.KMOD_CTRL and event.key == pygame.K_y or
@@ -560,10 +630,10 @@ class Editor:
                 self.camera_x = max(0, self.doc["start"]["x"] - 200)
             elif event.key == pygame.K_END:
                 self.camera_x = max(0, self.doc["exit"]["x"] - 200)
-            elif event.key == pygame.K_g and mods & pygame.KMOD_SHIFT:
-                self.grid = {10: 20, 20: 40, 40: 80, 80: 10}[self.grid]
             elif event.key == pygame.K_p and self.selected:
                 self.open_property_dialog()
+            elif event.key == pygame.K_g and mods & pygame.KMOD_SHIFT:
+                self.grid = {10: 20, 20: 40, 40: 80, 80: 10}[self.grid]
             elif event.key == pygame.K_g: self.show_grid = not self.show_grid
             elif event.key in (pygame.K_EQUALS, pygame.K_PLUS): self.zoom = min(2.0, self.zoom * 1.15)
             elif event.key == pygame.K_MINUS: self.zoom = max(.25, self.zoom / 1.15)
