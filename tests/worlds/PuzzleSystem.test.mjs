@@ -3096,6 +3096,14 @@ test('authorized scatter capture outcomes bridge only to their explicitly assign
   assert.equal(creatureRoster.every(actor => actor.lifecycleState == null && actor.huntState == null), true,
     'the caller roster is not mutated');
   assert.equal(puzzles.schools[0].scatterState, 'scattered');
+  const rejected = new PuzzleSystem();
+  rejected.start(config);
+  assert.throws(() => rejected.applyHuntOutcomeToSchool({
+    ...args, eventId: 'capture-invalid-roster', creatureRoster: [creatureRoster[1]]
+  }), /hunt lifecycle actors must exist and be active in roster/);
+  assert.equal(rejected.schools[0].scatterState, 'schooling',
+    'invalid roster transitions cannot partially scatter the school');
+  assert.deepEqual(rejected.serialize().processedHuntEventIds, []);
   assert.ok(events.some(event => event.name === 'puzzle.schoolHuntOutcomeApplied'));
   assert.equal(puzzles.applyHuntOutcomeToSchool(args).duplicate, true);
   const saved = puzzles.serialize();
