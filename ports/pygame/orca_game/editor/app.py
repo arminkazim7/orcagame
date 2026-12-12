@@ -109,6 +109,8 @@ class Editor:
         self.show_overlays = False
         self.show_minimap = False
         self.inspector_scroll = 0
+        self.inspector_focus = False
+        self.inspector_focus_index = 0
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -918,7 +920,10 @@ class Editor:
             self.screen.blit(self.font.render(name, True, (235, 242, 247)), (x, 13))
         pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
-        pygame.draw.rect(self.screen, (10, 18, 29), (8, 48, SIDEBAR - 16, 25), border_radius=4)
+        search_rect = pygame.Rect(8, 48, SIDEBAR - 16, 25)
+        pygame.draw.rect(self.screen, (10, 18, 29), search_rect, border_radius=4)
+        if self.palette_search_focus:
+            pygame.draw.rect(self.screen, (255, 225, 145), search_rect, 2, border_radius=4)
         search_label = self.palette_search if self.palette_search_focus else (self.palette_search or "Search palette…")
         self.screen.blit(self.small.render(search_label[:24], True, (245, 248, 250)), (14, 54))
         group_names = ("Select", "Terrain", "Hazards", "Enemies", "Items", "Decor", "Markers", "Boss")
@@ -1113,6 +1118,57 @@ class Editor:
             return self.doc[key][index] if index < len(self.doc[key]) else None
         return self.doc.get(key)
 
+    def inspector_focus_items(self) -> tuple[str, ...]:
+        if len(self.selected_items) > 1:
+            return ("left", "right", "top", "bottom", "center-x", "center-y", "dist-x", "dist-y")
+        if self.selected:
+            item = self._property_item()
+            return tuple(field for field in item if field != "id" or self.selected[0] == "boss") if isinstance(item, dict) else ()
+        return (
+            "name", "author", "description", "width", "height", "realm", "objective", "boss",
+            "background.top", "background.bottom", "theme.terrain", "theme.trim",
+            "theme.accent", "theme.detail", "theme.style",
+        )
+
+    def cycle_inspector_focus(self, delta: int) -> None:
+        items = self.inspector_focus_items()
+        if items:
+            self.inspector_focus_index = (self.inspector_focus_index + delta) % len(items)
+
+    def activate_inspector_focus(self) -> None:
+        items = self.inspector_focus_items()
+        if not items:
+            self.message = "Nothing in the inspector can be focused."
+            return
+        self.inspector_focus_index %= len(items)
+        field = items[self.inspector_focus_index]
+        if len(self.selected_items) > 1:
+            if field.startswith("dist-"):
+                self.distribute_selection(field[-1])
+            else:
+                self.align_selection(field)
+            return
+        if self.selected:
+            item = self._property_item()
+            value = item.get(field, "") if isinstance(item, dict) else ""
+            self.dialog = "property"
+            self.dialog_text = f"{field}={value}"
+            return
+        value = self.doc.get(field, "")
+        if field.startswith("background."):
+            value = self.doc["background"].get(field.split(".", 1)[1], "")
+        elif field.startswith("theme."):
+            value = self.doc["theme"].get(field.split(".", 1)[1], "")
+        elif field == "boss":
+            value = (self.doc.get("boss") or {}).get("id", "none")
+        elif field == "objective":
+            objective = self.doc.get("objective", {"type": "reach_exit"})
+            value = objective.get("type", "reach_exit")
+            if value == "collect_n":
+                value += f":{objective.get('count', 1)}:{objective.get('target', 'either')}"
+        self.dialog = "level"
+        self.dialog_text = f"{field}={value}"
+
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
         self.boss_fix_rect = None
@@ -1160,6 +1216,21 @@ class Editor:
                 elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
                 self.screen.blit(self.small.render(f"{field}: {str(value)[:22]}", True, (210, 221, 229)), (x+5, y+2))
             self.screen.set_clip(old_clip)
+        if self.inspector_focus:
+            if len(self.selected_items) > 1:
+                row, col = divmod(self.inspector_focus_index % 8, 2)
+                focus_rect = pygame.Rect(x + col*108, 158 + row*30, 100, 24)
+            else:
+                fields = self.inspector_focus_items()
+                if fields:
+                    focus_y = 158 + (self.inspector_focus_index % len(fields))*21 - self.inspector_scroll
+                    focus_rect = pygame.Rect(x, focus_y, INSPECTOR-28, 19)
+                    if focus_y < 158 or focus_y > sh-330:
+                        focus_rect = None
+                else:
+                    focus_rect = None
+            if focus_rect:
+                pygame.draw.rect(self.screen, (255, 225, 145), focus_rect, 2, border_radius=3)
         if self.validation_visible:
             issues = validate_level(self.doc)
             y = max(450, sh - 270)
@@ -1296,6 +1367,7 @@ class Editor:
             "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
             "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
             "PageUp/PageDown move selection in draw order · Right-click offers front/back/step actions",
+            "F3 Focus palette search   F4 Focus inspector   Tab/↑/↓ cycle fields   Enter edit",
             "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
             "F1 or ? Close this help   Esc Clear selection / return from test",
         )
@@ -1393,6 +1465,25 @@ class Editor:
                     self.menu_open = menu_key
                     self.menu_index = 0
                     return
+            if event.key == pygame.K_F3:
+                self.palette_search_focus = True
+                self.inspector_focus = False
+                return
+            if event.key == pygame.K_F4:
+                self.inspector_focus = True
+                self.palette_search_focus = False
+                self.inspector_focus_index = min(self.inspector_focus_index, max(0, len(self.inspector_focus_items())-1))
+                return
+            if self.inspector_focus:
+                if event.key == pygame.K_ESCAPE:
+                    self.inspector_focus = False
+                elif event.key in (pygame.K_UP, pygame.K_TAB):
+                    self.cycle_inspector_focus(-1 if event.mod & pygame.KMOD_SHIFT else 1)
+                elif event.key == pygame.K_DOWN:
+                    self.cycle_inspector_focus(1)
+                elif event.key == pygame.K_RETURN:
+                    self.activate_inspector_focus()
+                return
             if self.palette_search_focus:
                 if event.key == pygame.K_ESCAPE: self.palette_search_focus = False
                 elif event.key == pygame.K_RETURN:
@@ -1555,6 +1646,8 @@ class Editor:
                             self.camera_x = max(0, bounds.centerx - 250)
                             self.camera_y = max(0, bounds.centery - 180)
                 elif self.selected and 158 <= event.pos[1] < 450:
+                    self.inspector_focus = True
+                    self.inspector_focus_index = max(0, (event.pos[1]-158+self.inspector_scroll)//21)
                     obj = self._property_item()
                     if isinstance(obj, dict):
                         row = (event.pos[1]-158+self.inspector_scroll)//21
@@ -1564,7 +1657,9 @@ class Editor:
                             self.dialog = "property"
                             self.dialog_text = f"{field}="
                 elif not self.selected and 158 <= event.pos[1] < 450:
+                    self.inspector_focus = True
                     row = (event.pos[1]-158+self.inspector_scroll)//21
+                    self.inspector_focus_index = max(0, row)
                     fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
                               "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
                     if 0 <= row < len(fields):
@@ -1581,6 +1676,7 @@ class Editor:
                         self.dialog_text = f"{field}={value}"
             elif event.button == 1:
                 if event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73:
+                    self.inspector_focus = False
                     self.palette_search_focus = True
                     self.palette_scroll = 0
                 elif event.pos[0] < SIDEBAR and event.pos[1] >= 100:
@@ -1590,6 +1686,7 @@ class Editor:
                     entries = self.filtered_palette()
                     if 0 <= idx < len(entries): self.tool = entries[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
+                    self.inspector_focus = False
                     self.palette_search_focus = False
                     if self.show_minimap:
                         mini = pygame.Rect(self.screen.get_width()-INSPECTOR-150, self.screen.get_height()-STATUS-55, 140, 45)
