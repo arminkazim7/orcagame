@@ -125,6 +125,7 @@ class Editor:
         self.save_then_continue = False
         self.browser_entries: list[str] = []
         self.browser_index = 0
+        self.browser_scroll = 0
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
         self.cursor_world = (80.0, 432.0)
         self.help_open = False
@@ -334,6 +335,7 @@ class Editor:
         directory.mkdir(parents=True, exist_ok=True)
         self.browser_entries = sorted(path.name for path in directory.glob("*.orcalevel.json"))
         self.browser_index = 0
+        self.browser_scroll = 0
         self.dialog, self.dialog_text = "open", ""
 
     def finish_dialog(self) -> None:
@@ -373,6 +375,15 @@ class Editor:
                 self.browser_entries[self.browser_index] = name
                 if self.path == source: self.path = destination
                 self.message = f"Renamed to {name}"
+            elif mode == "recovery_delete_confirm":
+                if value.lower().startswith("y") and self.recovery_candidates:
+                    target = self.recovery_candidates[self.recovery_index]
+                    target.unlink(missing_ok=True)
+                    self.recovery_candidates = self._find_recovery_files()
+                    self.recovery_index = max(0,min(self.recovery_index,len(self.recovery_candidates)-1))
+                    self.message = f"Deleted recovery copy {target.name}"
+                self.dialog = "recover" if self.recovery_candidates else ""
+                return
             elif mode == "delete_confirm":
                 if value.lower().startswith("y") and self.browser_entries:
                     directory = Path(__file__).resolve().parents[2] / "custom_levels"
@@ -1509,6 +1520,41 @@ class Editor:
         for index, line in enumerate(lines):
             self.screen.blit(self.small.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 18 + index * 34))
 
+    def _draw_level_thumbnail(self, filename: str, rect: pygame.Rect) -> None:
+        try:
+            directory = Path(__file__).resolve().parents[2] / "custom_levels"
+            doc = load_level(directory / filename)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            pygame.draw.rect(self.screen, (16, 25, 38), rect, border_radius=5)
+            self.screen.blit(self.small.render(f"Preview unavailable: {str(error)[:28]}", True, (255,170,150)), (rect.x+8,rect.y+8))
+            return
+        surface = pygame.Surface(rect.size)
+        top = pygame.Color(doc.get("background", {}).get("top", "#0b7189"))
+        bottom = pygame.Color(doc.get("background", {}).get("bottom", "#43c6ac"))
+        for y in range(rect.height):
+            t = y/max(1,rect.height-1)
+            colour = tuple(round(top[i]*(1-t)+bottom[i]*t) for i in range(3))
+            pygame.draw.line(surface, colour, (0,y), (rect.width,y))
+        margin = 8
+        scale = min((rect.width-2*margin)/max(1,doc["width"]), (rect.height-2*margin)/max(1,doc["height"]))
+        world_w, world_h = doc["width"]*scale, doc["height"]*scale
+        ox, oy = (rect.width-world_w)/2, (rect.height-world_h)/2
+        def box(x: float, y: float, w: float, h: float) -> pygame.Rect:
+            return pygame.Rect(round(ox+x*scale),round(oy+y*scale),max(1,round(w*scale)),max(1,round(h*scale)))
+        terrain = pygame.Color(doc.get("theme",{}).get("terrain","#a94f54"))
+        for platform in doc.get("platforms",[]): pygame.draw.rect(surface,terrain,box(platform["x"],platform["y"],platform["w"],platform["h"]))
+        for hazard in doc.get("hazards",[]): pygame.draw.rect(surface,(235,100,100),box(hazard["x"],hazard["y"],hazard["w"],hazard["h"]))
+        for enemy in doc.get("enemies",[]): pygame.draw.circle(surface,(235,145,120),box(enemy["x"],enemy["y"],24,24).center,max(2,round(5*scale)))
+        for item in doc.get("collectibles",[]): pygame.draw.circle(surface,(255,220,120),box(item["x"],item["y"],18,18).center,max(2,round(4*scale)))
+        exit_box = doc["exit"]
+        pygame.draw.rect(surface,(110,245,190),box(exit_box["x"],exit_box["y"],exit_box["w"],exit_box["h"]),1)
+        start = doc["start"]
+        pygame.draw.circle(surface,(130,210,255),box(start["x"],start["y"],12,12).center,max(2,round(4*scale)))
+        self.screen.blit(surface,rect)
+        pygame.draw.rect(self.screen,(128,191,205),rect,1,border_radius=5)
+        self.screen.blit(self.small.render(doc.get("name",filename)[:28],True,(245,248,250)),(rect.x,rect.bottom+5))
+        self.screen.blit(self.small.render(doc.get("description","")[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
+
     def _draw_dialog(self, sw: int, sh: int) -> None:
         height = 360 if self.dialog == "open" else 300 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
@@ -1519,6 +1565,7 @@ class Editor:
             "Unsaved changes · S Save · D Discard · C Cancel" if self.dialog == "unsaved" else
             "Rename selected level · Enter confirms" if self.dialog == "rename" else
             "Delete selected level? Type yes and press Enter" if self.dialog == "delete_confirm" else
+            "Delete this recovery copy? Type yes and press Enter" if self.dialog == "recovery_delete_confirm" else
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
@@ -1526,9 +1573,12 @@ class Editor:
         ))
         self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
         if self.dialog == "open":
-            for index, name in enumerate(self.browser_entries[:10]):
+            for visible_index, name in enumerate(self.browser_entries[self.browser_scroll:self.browser_scroll+10]):
+                index = self.browser_scroll+visible_index
                 colour = (255, 220, 135) if index == self.browser_index else (210, 221, 229)
-                self.screen.blit(self.small.render(name[:48], True, colour), (rect.x+22, rect.y+52+index*22))
+                self.screen.blit(self.small.render(name[:35], True, colour), (rect.x+22, rect.y+52+visible_index*22))
+            if self.browser_entries:
+                self._draw_level_thumbnail(self.browser_entries[self.browser_index], pygame.Rect(rect.x+270,rect.y+52,210,145))
             if not self.browser_entries:
                 self.screen.blit(self.small.render("No saved levels yet. Type a new filename below to open by name.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
         elif self.dialog == "recover":
@@ -1558,6 +1608,10 @@ class Editor:
                 self.dialog = "delete_confirm"
                 self.dialog_text = "no"
                 return
+            if self.dialog == "recover" and event.key == pygame.K_DELETE and self.recovery_candidates:
+                self.dialog = "recovery_delete_confirm"
+                self.dialog_text = "no"
+                return
             if event.key == pygame.K_ESCAPE:
                 self.dialog = ""
                 if self.save_then_continue: self.save_then_continue = False; self.pending_action = None
@@ -1566,6 +1620,8 @@ class Editor:
                 if self.browser_entries:
                     delta = -1 if event.key == pygame.K_UP else 1
                     self.browser_index = (self.browser_index + delta) % len(self.browser_entries)
+                    self.browser_scroll = max(0,min(self.browser_scroll,self.browser_index))
+                    if self.browser_index >= self.browser_scroll+10: self.browser_scroll = self.browser_index-9
             elif self.dialog == "recover" and event.key in (pygame.K_UP, pygame.K_DOWN):
                 if self.recovery_candidates:
                     delta = -1 if event.key == pygame.K_UP else 1
