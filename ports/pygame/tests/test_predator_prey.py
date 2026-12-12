@@ -1,0 +1,142 @@
+import pytest
+
+from orca_game.predator_prey import (
+    create_species_registry, create_hunt_relationships, select_prey_target,
+)
+
+
+def species():
+    return create_species_registry((
+        {
+            "species_id": "reef-hunter", "ecosystem_role": "predator",
+            "behavior_tags": ("hunts",), "perception_radius": 300,
+            "cruise_speed": 70, "pursuit_speed": 130, "escape_speed": 0,
+            "turn_rate": 2.4, "capture_radius": 24, "cooldown_seconds": 3,
+        },
+        {
+            "species_id": "silver-minnow", "ecosystem_role": "prey",
+            "behavior_tags": ("evades", "schooling"), "perception_radius": 100,
+            "cruise_speed": 55, "pursuit_speed": 0, "escape_speed": 105,
+            "turn_rate": 2.8, "capture_radius": 8, "cooldown_seconds": 1,
+        },
+        {
+            "species_id": "reef-grazer", "ecosystem_role": "neutral",
+            "behavior_tags": (), "perception_radius": 80,
+            "cruise_speed": 40, "pursuit_speed": 0, "escape_speed": 0,
+            "turn_rate": 1, "capture_radius": 0, "cooldown_seconds": 0,
+        },
+    ))
+
+
+def relationships(registry):
+    return create_hunt_relationships(({
+        "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+        "prey_species": "silver-minnow", "outcome": "scatter",
+        "prey_recovery": "return_to_school", "max_active_hunts": 1,
+    },), registry)
+
+
+def actor(actor_id, species_id, x, y, **extra):
+    return {
+        "id": actor_id, "species_id": species_id, "x": x, "y": y,
+        "active": True, "protected": False, **extra,
+    }
+
+
+def test_species_records_reject_duplicates_unknown_tags_and_unbounded_capture_radius():
+    valid = {
+        "species_id": "minnow", "ecosystem_role": "prey", "behavior_tags": ("evades",),
+        "perception_radius": 100, "cruise_speed": 40, "pursuit_speed": 0,
+        "escape_speed": 80, "turn_rate": 2, "capture_radius": 8, "cooldown_seconds": 1,
+    }
+    with pytest.raises(ValueError, match="duplicate species_id"):
+        create_species_registry((valid, valid))
+    with pytest.raises(ValueError, match="known behavior tags"):
+        create_species_registry(({**valid, "behavior_tags": ("hunts-anything",)},))
+    with pytest.raises(ValueError, match="configured maximum"):
+        create_species_registry(({**valid, "capture_radius": 129},))
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        create_species_registry(({**valid, "pursuit_speed": float("inf")},))
+
+
+def test_relationships_require_explicit_directed_permission_between_compatible_species():
+    registry = species()
+    with pytest.raises(ValueError, match="unknown species"):
+        create_hunt_relationships(({
+            "id": "unknown", "predator_species": "missing", "prey_species": "silver-minnow",
+            "outcome": "scatter", "prey_recovery": "return_to_school",
+        },), registry)
+    with pytest.raises(ValueError, match="self-predation"):
+        create_hunt_relationships(({
+            "id": "self", "predator_species": "reef-hunter", "prey_species": "reef-hunter",
+            "outcome": "scatter", "prey_recovery": "return_to_school",
+        },), registry)
+    with pytest.raises(ValueError, match="valid outcome"):
+        create_hunt_relationships(({
+            "id": "bad-outcome", "predator_species": "reef-hunter", "prey_species": "silver-minnow",
+            "outcome": "eat", "prey_recovery": "return_to_school",
+        },), registry)
+    duplicate = {
+        "id": "same", "predator_species": "reef-hunter", "prey_species": "silver-minnow",
+        "outcome": "scatter", "prey_recovery": "return_to_school",
+    }
+    with pytest.raises(ValueError, match="duplicate relationship id"):
+        create_hunt_relationships((duplicate, duplicate), registry)
+    assert relationships(registry)[0].enabled is True
+
+
+def test_selection_requires_explicit_relationship_and_uses_stable_nearest_tie_break():
+    registry = species()
+    links = relationships(registry)
+    hunter = actor("hunter-1", "reef-hunter", 100, 100)
+    near = actor("minnow-z", "silver-minnow", 160, 100)
+    tied = actor("minnow-a", "silver-minnow", 100, 160)
+    distant = actor("minnow-far", "silver-minnow", 350, 100)
+    result = select_prey_target(hunter, (near, distant, tied), registry, links)
+    assert (result.relationship_id, result.target_id, result.distance_squared) == (
+        "reef-hunter-minnow", "minnow-a", 3600,
+    )
+    assert select_prey_target(hunter, (near,), registry, ()) is None
+    assert select_prey_target(
+        hunter, (actor("grazer", "reef-grazer", 120, 100),), registry, links,
+    ) is None
+
+
+def test_selection_excludes_protected_inactive_unhuntable_claimed_and_occluded_prey():
+    registry = species()
+    links = relationships(registry)
+    hunter = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = (
+        actor("protected", "silver-minnow", 120, 100, protected=True),
+        actor("inactive", "silver-minnow", 130, 100, active=False),
+        actor("unhuntable", "silver-minnow", 140, 100, huntable=False),
+        actor("blocked", "silver-minnow", 180, 100),
+    )
+    assert select_prey_target(
+        hunter, prey, registry, links, occluders=((145, 80, 10, 40),),
+    ) is None
+    blocked = prey[-1]
+    assert select_prey_target(
+        hunter, (blocked,), registry, links, claimed_prey_ids=("blocked",),
+    ) is None
+    assert select_prey_target(
+        hunter, (blocked,), registry, links,
+        active_hunts_by_relationship={"reef-hunter-minnow": 1},
+    ) is None
+
+
+def test_group_threshold_and_solid_geometry_gate_target_selection():
+    registry = species()
+    links = create_hunt_relationships(({
+        "id": "group-hunt", "predator_species": "reef-hunter",
+        "prey_species": "silver-minnow", "min_predator_count": 2,
+        "outcome": "drive_off", "prey_recovery": "respawn_at_origin",
+    },), registry)
+    hunter = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 180, 100)
+    assert select_prey_target(hunter, (prey,), registry, links) is None
+    assert select_prey_target(hunter, (prey,), registry, links, predator_count=2).target_id == "minnow-1"
+    assert select_prey_target(
+        hunter, (prey,), registry, links, predator_count=2,
+        occluders=((130, 80, 10, 40),),
+    ) is None
