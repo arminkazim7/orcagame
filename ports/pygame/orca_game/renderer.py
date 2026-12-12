@@ -1537,10 +1537,12 @@ class Renderer:
             screen.blit(label, (round(field_sx - label.get_width() / 2), round(field_sy - radius - 22)))
         sx, sy = camera.world_to_screen(puzzle.school_x, puzzle.school_y)
         centre = (round(sx), round(sy))
-        # Draw authored school members at their independent runtime positions.
-        for member in puzzle.school_runtime.members:
-            fish_x, fish_y = camera.world_to_screen(member["x"], member["y"])
-            fish = pygame.Rect(round(fish_x) - 8, round(fish_y) - 4, 16, 8)
+        # A small luminous school follows the authored route or the diver's whistle.
+        pygame.draw.circle(screen, (24, 67, 82), centre, 25)
+        for index, offset in enumerate((-19, -7, 6, 18)):
+            fish_x = centre[0] + offset
+            fish_y = centre[1] + round(math.sin(game.elapsed_seconds * 3 + index) * 4)
+            fish = pygame.Rect(fish_x - 8, fish_y - 4, 16, 8)
             pygame.draw.ellipse(screen, (113, 231, 220), fish)
             pygame.draw.polygon(screen, (113, 231, 220), [
                 (fish.left + 2, fish.centery), (fish.left - 5, fish.top - 2),
