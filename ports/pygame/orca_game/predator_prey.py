@@ -446,6 +446,53 @@ def step_predator_prey_steering(
 
 
 
+def step_owned_hunt(
+    *, predator, prey, relationship, ownership, species_registry, bounds, dt,
+    hunt=None, occluders=(), refuges=(),
+):
+    """Compose one exclusive encounter tick; return proposals without mutating actors."""
+    if (not isinstance(predator, Mapping) or not isinstance(prey, Mapping) or
+            not isinstance(relationship, HuntRelationship) or not isinstance(ownership, Mapping) or
+            ownership.get("predator_id") != predator.get("id") or
+            ownership.get("relationship_id") != relationship.id or
+            ownership.get("target_id") != prey.get("id") or relationship.enabled is not True or
+            relationship.predator_species != predator.get("species_id") or
+            relationship.prey_species != prey.get("species_id") or
+            predator.get("active") is not True or prey.get("active") is not True or
+            prey.get("protected") is True or prey.get("huntable") is False):
+        raise ValueError("owned hunt actors, relationship and ownership must match active eligible actors")
+    predator_species = species_registry.get(predator["species_id"])
+    prey_species = species_registry.get(prey["species_id"])
+    if (predator_species is None or prey_species or
+            predator_species.ecosystem_role != "predator" or prey_species.ecosystem_role != "prey"):
+        raise ValueError("owned hunt requires registered predator and prey species")
+    distance = math.hypot(prey["x"] - predator["x"], prey["y"] - predator["y"])
+    walls = tuple(tuple(rect) for rect in occluders)
+    blocked = any(_segment_intersects_rect(predator, prey, rect) for rect in walls)
+    target_visible = not blocked and distance <= predator_species.perception_radius
+    state_input = dict(hunt or {})
+    next_hunt = step_hunt_state(
+        **state_input, dt=dt, target_visible=target_visible,
+        target_reachable=target_visible, distance=distance,
+        capture_radius=predator_species.capture_radius,
+        cooldown_seconds=relationship.cooldown_seconds or predator_species.cooldown_seconds,
+    )
+    predator_movement = step_predator_prey_steering(
+        predator, predator_species, "pursuit", prey, bounds, dt,
+        occluders=walls, refuges=refuges,
+    ) if next_hunt["state"] == "pursuit" else None
+    prey_visible = not blocked and distance <= prey_species.perception_radius
+    prey_movement = step_predator_prey_steering(
+        prey, prey_species, "evade", predator, bounds, dt,
+        occluders=walls, refuges=refuges,
+    ) if prey_visible else None
+    return {
+        "ownership": dict(ownership), "target_visible": target_visible,
+        "distance": distance, "hunt": next_hunt,
+        "predator_movement": predator_movement, "prey_movement": prey_movement,
+    }
+
+
 def step_hunt_state(
     *, state: str = "idle", dt: float, target_visible: bool = False,
     target_reachable: bool = False, distance: float = math.inf,
