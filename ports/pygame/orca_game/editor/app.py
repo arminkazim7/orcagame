@@ -1245,6 +1245,8 @@ class Editor:
                 elif field == "platform": kind, options = "enum", tuple(p["id"] for p in self.doc["platforms"])
                 elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
+                if key == "puzzle_devices" and field == "requires":
+                    value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
             return specs
         objective = self.doc.get("objective", {"type": "reach_exit"})
@@ -1272,8 +1274,21 @@ class Editor:
 
     def _set_inspector_value(self, field: str, value: object) -> None:
         if self.selected:
+            key, _ = self.selected
             item = self._property_item()
-            if isinstance(item, dict): item[field] = value
+            if isinstance(item, dict):
+                if key == "puzzle_devices" and field == "requires":
+                    try:
+                        parsed = json.loads(str(value))
+                    except (TypeError, json.JSONDecodeError):
+                        self.message = "Dependencies must be a valid JSON array"
+                        return
+                    if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                        self.message = "Dependencies must be a JSON array of objects"
+                        return
+                    item[field] = parsed
+                else:
+                    item[field] = value
             return
         if field.startswith("background.") or field.startswith("theme."):
             group, name = field.split(".", 1)
@@ -1299,9 +1314,21 @@ class Editor:
         return 1.0
 
     def _apply_inspector_value(self, field: str, value: object) -> None:
+        previous_message = self.message
+        if self.selected and self.selected[0] == "puzzle_devices" and field == "requires":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Dependencies must be a valid JSON array"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
+                self.message = "Dependencies must be a JSON array of objects"
+                return
+            value = parsed
         self.snapshot()
         self._set_inspector_value(field, value)
-        self.message = f"Updated {field}"
+        if self.message == previous_message:
+            self.message = f"Updated {field}"
 
     def _adjust_inspector_number(self, field: str, delta: float) -> None:
         row = next((item for item in self.inspector_rows if item["field"] == field), None)
