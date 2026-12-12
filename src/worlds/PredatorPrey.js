@@ -232,11 +232,10 @@ export function assignHuntOwnership({ candidates, existingAssignments = [] }) {
   };
   candidates.forEach(item => validate(item, 'hunt candidates', true));
   existingAssignments.forEach(item => validate(item, 'existing assignments', false));
-  const retained = new Set(existingAssignments.map(item =>
-    `${item.predatorId}\\u0000${item.relationshipId}\\u0000${item.targetId}`));
+  const assignmentKey = item => JSON.stringify([item.predatorId, item.relationshipId, item.targetId]);
+  const retained = new Set(existingAssignments.map(assignmentKey));
   const ordered = [...candidates].sort((a, b) =>
-    Number(retained.has(`${b.predatorId}\\u0000${b.relationshipId}\\u0000${b.targetId}`)) -
-      Number(retained.has(`${a.predatorId}\\u0000${a.relationshipId}\\u0000${a.targetId}`)) ||
+    Number(retained.has(assignmentKey(b))) - Number(retained.has(assignmentKey(a))) ||
     a.distanceSquared - b.distanceSquared ||
     compareIds(a.predatorId, b.predatorId) ||
     compareIds(a.targetId, b.targetId) ||
