@@ -56,6 +56,7 @@ def test_snapshot_restore_is_validated_and_atomic():
     school = make_school()
     school.scatter_school({"x": 0, "y": 0})
     school.update(0.1)
+    school.processed_event_ids = ["capture-1"]
     saved = school.snapshot()
     restored = make_school()
     assert restored.restore(saved)
@@ -66,6 +67,12 @@ def test_snapshot_restore_is_validated_and_atomic():
     before = restored.snapshot()
     with pytest.raises(ValueError):
         restored.restore(malformed)
+    assert restored.snapshot() == before
+
+    malformed_ledger = deepcopy(saved)
+    malformed_ledger["processed_event_ids"] = ["capture-1", "capture-1"]
+    with pytest.raises(ValueError):
+        restored.restore(malformed_ledger)
     assert restored.snapshot() == before
 
 
