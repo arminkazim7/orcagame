@@ -91,6 +91,7 @@ class Editor:
         self.box_end: tuple[float, float] | None = None
         self.show_overlays = False
         self.show_minimap = False
+        self.inspector_scroll = 0
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -718,7 +719,7 @@ class Editor:
             if isinstance(obj, dict):
                 for n, (field, value) in enumerate(obj.items()):
                     if field == "id": continue
-                    y = 158 + n*21
+                    y = 158 + n*21 - self.inspector_scroll
                     if y > sh - 330: break
                     pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
                     self.screen.blit(self.small.render(f"{field}: {str(value)[:24]}", True, (210, 221, 229)), (x+5, y+2))
@@ -727,7 +728,7 @@ class Editor:
             fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
                       "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
             for n, field in enumerate(fields):
-                y = 158+n*21
+                y = 158+n*21 - self.inspector_scroll
                 if y > sh-330: break
                 pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
                 value = self.doc.get(field, "")
@@ -884,6 +885,9 @@ class Editor:
             if mouse_x < SIDEBAR:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
+            elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
+                max_scroll = max(0, 15*21 - (self.screen.get_height()-STATUS-300))
+                self.inspector_scroll = max(0, min(max_scroll, self.inspector_scroll - event.y*30))
             elif pygame.key.get_mods() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
             elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
@@ -914,17 +918,17 @@ class Editor:
                         if bounds:
                             self.camera_x = max(0, bounds.centerx - 250)
                             self.camera_y = max(0, bounds.centery - 180)
-                elif self.selected and 158 <= event.pos[1] < 360:
+                elif self.selected and 158 <= event.pos[1] < 450:
                     obj = self._property_item()
                     if isinstance(obj, dict):
-                        row = (event.pos[1]-158)//21
+                        row = (event.pos[1]-158+self.inspector_scroll)//21
                         fields = [field for field in obj if field != "id"]
                         if 0 <= row < len(fields):
                             field = fields[row]
                             self.dialog = "property"
                             self.dialog_text = f"{field}="
-                elif not self.selected and 158 <= event.pos[1] < 320:
-                    row = (event.pos[1]-158)//21
+                elif not self.selected and 158 <= event.pos[1] < 450:
+                    row = (event.pos[1]-158+self.inspector_scroll)//21
                     fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
                               "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
                     if 0 <= row < len(fields):
@@ -988,7 +992,7 @@ class Editor:
         elif event.type == pygame.MOUSEMOTION and self.box_start:
             self.box_end = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEBUTTONUP:
-            if event.button == 2: self.drag_start = None
+            if event.button in (1, 2): self.drag_start = None
             if event.button == 1 and self.box_start:
                 self.box_end = self.world_pos(event.pos)
                 left, right = sorted((self.box_start[0], self.box_end[0]))
