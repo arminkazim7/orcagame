@@ -835,7 +835,10 @@ export class PuzzleSystem {
           typeof actor.species_id !== 'string' || !speciesRegistry.has(actor.species_id) ||
           typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
           actor.x < predatorPrey.bounds[0] || actor.x > predatorPrey.bounds[2] ||
-          actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3]) ||
+          actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3] ||
+          (actor.lifecycleState != null && (!['active', 'fleeing', 'in-refuge', 'consumed',
+            'scattered', 'displaced', 'recovering', 'returned'].includes(actor.lifecycleState) ||
+            (actor.lifecycleState === 'consumed') !== (actor.active === false)))) ||
           new Set(roster.map(actor => actor.id)).size !== roster.length) {
         throw new TypeError('Invalid predator-prey actor roster');
       }
