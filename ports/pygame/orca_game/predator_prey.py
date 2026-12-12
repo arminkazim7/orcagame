@@ -475,7 +475,7 @@ def step_owned_hunt(
         **state_input, dt=dt, target_visible=target_visible,
         target_reachable=target_visible, distance=distance,
         capture_radius=predator_species.capture_radius,
-        cooldown_seconds=relationship.cooldown_seconds,
+        cooldown_seconds=(relationship.cooldown_seconds if relationship.cooldown_seconds is not None else predator_species.cooldown_seconds),
     )
     predator_movement = step_predator_prey_steering(
         predator, predator_species, "pursuit", prey, bounds, dt,
@@ -491,6 +491,112 @@ def step_owned_hunt(
         "distance": distance, "hunt": next_hunt,
         "predator_movement": predator_movement, "prey_movement": prey_movement,
     }
+
+
+def step_predator_prey_frame(
+    *, predators, creatures, species_registry, relationships, bounds, dt,
+    existing_assignments=(), hunt_states=None, occluders=(), refuges=(),
+    active_puzzle_tags=(),
+):
+    """Acquire prey, arbitrate exclusive ownership and step each encounter once.
+
+    Returns immutable-style proposals only; the scene caller owns committing
+    movement and lifecycle outcomes in its fixed-step transaction.
+    """
+    if (not isinstance(predators, (list, tuple)) or
+            not isinstance(creatures, (list, tuple)) or
+            not isinstance(species_registry, Mapping) or
+            not isinstance(relationships, (list, tuple)) or
+            not isinstance(existing_assignments, (list, tuple)) or
+            not isinstance(active_puzzle_tags, (list, tuple, set, frozenset))):
+        raise ValueError("predators, creatures, registry, relationships and assignments have invalid shapes")
+    # Reuse the ownership validator before inspecting caller-provided assignments.
+    assign_hunt_ownership((), existing_assignments)
+    predator_by_id, creature_by_id = {}, {}
+    for predator in predators:
+        predator_id = predator.get("id") if isinstance(predator, Mapping) else None
+        if not _non_empty(predator_id) or predator_id in predator_by_id:
+            raise ValueError("predator IDs must be non-empty and unique")
+        predator_by_id[predator_id] = predator
+    for creature in creatures:
+        creature_id = creature.get("id") if isinstance(creature, Mapping) else None
+        if not _non_empty(creature_id) or creature_id in creature_by_id:
+            raise ValueError("creature IDs must be non-empty and unique")
+        creature_by_id[creature_id] = creature
+    relationship_by_id = {item.id: item for item in relationships}
+    predator_counts = {}
+    for predator in predators:
+        if predator.get("active") is True:
+            species_id = predator.get("species_id")
+            predator_counts[species_id] = predator_counts.get(species_id, 0) + 1
+    walls = tuple(tuple(rect) for rect in occluders)
+    valid_existing = []
+    for item in existing_assignments:
+        predator = predator_by_id.get(item["predator_id"])
+        prey = creature_by_id.get(item["target_id"])
+        relationship = relationship_by_id.get(item["relationship_id"])
+        predator_spec = species_registry.get(predator.get("species_id")) if predator else None
+        if (predator and prey and predator.get("active") is True and prey.get("active") is True and
+                prey.get("protected") is not True and prey.get("huntable") is not False and
+                relationship and relationship.enabled is True and
+                relationship.predator_species == predator.get("species_id") and
+                relationship.prey_species == prey.get("species_id") and
+                predator_spec and predator_spec.ecosystem_role == "predator" and
+                math.hypot(prey["x"] - predator["x"], prey["y"] - predator["y"]) <= predator_spec.perception_radius and
+                not any(_segment_intersects_rect(predator, prey, rect) for rect in walls)):
+            valid_existing.append(item)
+    candidates = []
+    for predator in predators:
+        if predator.get("active") is not True:
+            continue
+        current = next((item for item in valid_existing
+                        if item["predator_id"] == predator["id"]), None)
+        claimed = []
+        active_counts = {
+            relationship.id: sum(
+                1 for item in valid_existing
+                if item["relationship_id"] == relationship.id and
+                item["predator_id"] != predator["id"]
+            )
+            for relationship in relationships
+        }
+        for _ in range(len(creatures)):
+            selection = select_prey_target(
+                predator, creatures, species_registry, relationships,
+                occluders=walls,
+                predator_count=predator_counts.get(predator.get("species_id"), 1),
+                active_hunts_by_relationship=active_counts,
+                claimed_prey_ids=claimed, active_puzzle_tags=active_puzzle_tags,
+                current_target_id=current["target_id"] if current else None,
+            )
+            if selection is None:
+                break
+            candidates.append({
+                "predator_id": predator["id"],
+                "relationship_id": selection.relationship_id,
+                "target_id": selection.target_id,
+                "distance_squared": selection.distance_squared,
+            })
+            claimed.append(selection.target_id)
+    assignments = assign_hunt_ownership(candidates, valid_existing)
+    states = hunt_states or {}
+    encounters = []
+    for ownership in assignments:
+        predator = predator_by_id[ownership.predator_id]
+        prey = creature_by_id[ownership.target_id]
+        relationship = relationship_by_id[ownership.relationship_id]
+        encounters.append(step_owned_hunt(
+            predator=predator, prey=prey, relationship=relationship,
+            ownership={
+                "predator_id": ownership.predator_id,
+                "relationship_id": ownership.relationship_id,
+                "target_id": ownership.target_id,
+            },
+            species_registry=species_registry, bounds=bounds, dt=dt,
+            hunt=states.get(ownership.predator_id, {}),
+            occluders=walls, refuges=refuges,
+        ))
+    return {"assignments": assignments, "encounters": tuple(encounters)}
 
 
 def step_hunt_state(
