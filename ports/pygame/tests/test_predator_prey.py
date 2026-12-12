@@ -285,3 +285,43 @@ def test_solid_geometry_blocks_steering_axis_and_invalid_dt_fails_closed():
             registry["reef-hunter"], "pursuit", {"x": 200, "y": 100},
             (0, 0, 500, 500), 1,
         )
+
+
+
+def test_hunt_state_telegraphs_before_pursuit_and_signals_capture_once():
+    from orca_game.predator_prey import step_hunt_state
+
+    detected = step_hunt_state(dt=0.1, target_visible=True, target_reachable=True, capture_radius=24)
+    assert detected == {
+        "state": "alert", "telegraph": True, "capture_ready": False,
+        "telegraph_remaining": 0.6, "unreachable_for": 0.0, "cooldown_remaining": 0.0,
+    }
+    pursuing = step_hunt_state(
+        state="alert", dt=0.25, target_visible=True, target_reachable=True,
+        capture_radius=24, telegraph_remaining=0.2,
+    )
+    assert pursuing["state"] == "pursuit"
+    capture = step_hunt_state(
+        state="pursuit", dt=0.1, target_visible=True, target_reachable=True,
+        distance=12, capture_radius=24,
+    )
+    assert capture["state"] == "capture" and capture["capture_ready"] is True
+    assert step_hunt_state(state="capture", dt=0.1, capture_radius=24)["state"] == "cooldown"
+
+
+def test_hunt_state_recovers_after_bounded_target_loss_and_resets_grace_on_reacquisition():
+    from orca_game.predator_prey import step_hunt_state
+
+    waiting = step_hunt_state(
+        state="pursuit", dt=0.25, target_visible=False, target_reachable=False,
+        capture_radius=24, unreachable_for=1.25,
+    )
+    assert waiting["state"] == "recover"
+    regained = step_hunt_state(
+        state="pursuit", dt=0.1, target_visible=True, target_reachable=True,
+        distance=80, capture_radius=24, unreachable_for=1.2,
+    )
+    assert regained["unreachable_for"] == 0
+    assert regained["state"] == "pursuit"
+    with pytest.raises(ValueError, match="invalid hunt state input"):
+        step_hunt_state(dt=1, capture_radius=24)
