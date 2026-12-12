@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createSpeciesRegistry, createHuntRelationships, selectPreyTarget,
+  createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
