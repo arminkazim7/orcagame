@@ -13,6 +13,8 @@ export const PREY_RECOVERY_POLICIES = Object.freeze([
   'respawn_at_origin', 'return_to_school', 'remain_absent'
 ]);
 export const MAX_CAPTURE_RADIUS = 128;
+export const PREY_RECOVERY_DELAY_SECONDS = 2;
+export const PREY_RECOVERY_GRACE_SECONDS = 1.5;
 
 const ROLES = new Set(ECOSYSTEM_ROLES);
 const BEHAVIOR_TAGS = new Set(CREATURE_BEHAVIOR_TAGS);
@@ -869,4 +871,52 @@ export function applyHuntOutcomeToRoster({ roster, outcome, processedEventIds = 
   return Object.freeze({ applied: true, duplicate: false,
     roster: Object.freeze(nextRoster.map(actor => Object.freeze(actor))),
     processedEventIds: Object.freeze([...processedEventIds, outcome.eventId]) });
+}
+
+
+/**
+ * Advance one prey recovery timer without mutating the actor.
+ * A completed recovery returns the actor to its authored origin or school home,
+ * then grants a short hunt-immunity grace period to prevent immediate re-capture.
+ */
+export function stepPreyRecovery({ prey, dt, origin, home = null }) {
+  const validPoint = point => point && finite(point.x) && finite(point.y);
+  if (!prey || typeof prey !== 'object' || typeof prey.active !== 'boolean' ||
+      !finite(dt) || dt <= 0 || dt > 0.25 || !validPoint(origin) ||
+      (home != null && !validPoint(home))) {
+    throw new TypeError('invalid prey recovery input');
+  }
+  const policy = prey.recoveryPolicy;
+  if (prey.protected === true || policy == null || policy === 'remain_absent') {
+    return Object.freeze({ ...prey });
+  }
+  if (!RECOVERY.has(policy)) throw new TypeError('invalid prey recovery policy');
+  const state = prey.lifecycleState ?? 'active';
+  if (state === 'returned' && prey.huntable === false) {
+    if (!finite(prey.recoveryRemaining) || prey.recoveryRemaining < 0 ||
+        prey.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS) {
+      throw new TypeError('invalid returned prey grace timer');
+    }
+    const remaining = Math.max(0, prey.recoveryRemaining - dt);
+    return Object.freeze({ ...prey, recoveryRemaining: remaining,
+      ...(remaining === 0 ? { huntable: true } : {}) });
+  }
+  if (!['consumed', 'scattered', 'displaced', 'recovering'].includes(state)) {
+    return Object.freeze({ ...prey });
+  }
+  if ((state === 'consumed') !== (prey.active === false) ||
+      !finite(prey.recoveryRemaining) || prey.recoveryRemaining <= 0 ||
+      prey.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS) {
+    throw new TypeError('invalid pending prey recovery state');
+  }
+  const remaining = Math.max(0, prey.recoveryRemaining - dt);
+  if (remaining > 0) {
+    return Object.freeze({ ...prey, lifecycleState: 'recovering', recoveryRemaining: remaining });
+  }
+  const destination = policy === 'return_to_school' ? (home ?? origin) : origin;
+  return Object.freeze({
+    ...prey, x: destination.x, y: destination.y, vx: 0, vy: 0,
+    active: true, lifecycleState: 'returned', huntable: false,
+    recoveryRemaining: PREY_RECOVERY_GRACE_SECONDS,
+  });
 }
