@@ -196,6 +196,11 @@ class EnemySpriteSheets:
         self._load(enemy_type)
         return self.errors.get(enemy_type)
 
+    def preview(self, enemy_type: str, size: int = 40) -> pygame.Surface | None:
+        """Return the authored idle frame for editor palette previews."""
+        if not self._load(enemy_type): return None
+        return pygame.transform.smoothscale(self._frames[enemy_type][0][0], (size, size))
+
     def draw(
         self,
         target: pygame.Surface,
