@@ -1,12 +1,9 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Follow-up branch: `feature/pygame-editor-inspector-layout` (this increment); previous implementation was merged in [PR #275](https://github.com/arminkazim7/orcagame/pull/275).
+- Follow-up branch: `feature/pygame-level-editor-ux-phase` (current phase); predecessor follow-up branch: `feature/pygame-level-editor-followup`.
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
 - Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
 - New work in this follow-up:
-  - `ports/pygame/orca_game/editor/app.py`: clickable object and level properties inspector (including objective, boss, background and theme values), lower-right resize handles for rectangles, multi-object align/distribute commands, palette text search, and a clickable mini-map.
-  - `ports/pygame/orca_game/editor/icons.py`: lazy original enemy and boss idle-frame previews with procedural fallback when SVG loading fails.
-  - Tests cover selection alignment/distribution/resizing, palette search, typed inspector fields, level theme/objective editing and sprite-load fallback.
   - `ports/pygame/orca_game/app.py` and `main.py`: `py main.py --level path.orcalevel.json` starts the custom level through the normal Game/Renderer loop. Custom mode skips campaign `Presentation.observe`, campaign progression writes, resume writes/clears, and save import/export; F1–F21 campaign jumps are disabled during the custom run.
   - `ports/pygame/orca_game/editor/app.py`: F5/Shift+F5 play-test using the real `Game` and `Renderer` in the same window, returning to the editor without replacing the document/camera/selection/undo state; import authored levels 1–21; open-file list; basic keyboard property editing, copy/cut/paste/duplicate, nudge/cycle, validation panel toggle, help overlay and periodic recovery autosave.
   - `ports/pygame/orca_game/editor/icons.py`: procedural palette icon generation with no new binary assets or SVG dependency.
@@ -23,12 +20,17 @@
   - Added unit tests for custom objective and boss lifecycle plus save-default immutability. Added example files.
   - The tests, compile check and desktop interaction have **not yet been run in this execution environment**. The follow-up PR must be checked by GitHub Actions; no passing result is claimed here.
   - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
+- Current UX phase work (new branch after merged PR #275):
+  - `editor/app.py`: category palette groups with text filtering, delayed palette tooltips, Pan/Erase tools, cursor-anchored zoom and vertical camera scrolling, drag-box selection including start/exit/boss markers, drag-to-size platform/hazard/exit placement, eight resize handles and a 5-degree platform rotation handle (Shift disables snapping), multi-selection alignment/distribution buttons, editable object and level inspector fields, validation-click navigation, mini-map click-to-navigate, platform/enemy/jump/camera/boss overlays, right-click context menus, keyboard/mouse File/Edit/View/Level/Play/Help menus, dirty Save/Discard/Cancel prompts, file browser rename/delete, per-document autosave files with a multi-document recovery chooser, and a one-click boss arena platform repair.
+  - `enemy_sprites.py` and `boss_sprites.py`: expose idle-frame preview surfaces; the editor uses source enemy/guardian artwork when the SVG renderer is available and falls back to procedural glyphs otherwise.
+  - `tests/test_custom_level.py`: adds headless coverage for palette group filtering, alignment/distribution, drag rectangle placement, theme/objective property editing, box selection and resize handles. The follow-up adds per-document autosave identity/recovery selection and boss arena quick-fix tests.
+  - `LEVEL_EDITOR.md`: documents the new controls and states the remaining gaps.
+- Verification status for this phase: no local test or compile run has been performed here. No Actions run/check is currently visible for PR #280, despite the Pygame workflow being active. Do not treat this branch as green until tests and compile run. Mouse/keyboard acceptance, SVG-failure behavior on supported desktops, and dirty-prompt/file-browser round trips still need hands-on testing.
 - Still outstanding against the full brief:
-  - Full rectangle drag placement, resize/rotate handles, box selection, multi-selection alignment/distribution and context menus.
-  - Palette search/tabs and real enemy/boss sprite previews; full per-element icon semantics and tooltips.
-  - Complete numeric/dropdown/colour properties inspector, menu keyboard navigation, focus rings and UI scaling.
-  - Full in-app file-browser rename/delete, named per-document autosaves/recovery choices, dirty Save/Discard/Cancel prompts and thumbnail previews.
-  - Full overlay guides, validation-click navigation and one-click boss-arena fix.
+  - Drag-reorder draw order and richer context-menu actions.
+  - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
+  - Complete native numeric/dropdown/colour properties widgets, focus rings and persistent UI scaling.
+  - Thumbnail previews, recovery-copy cleanup/history management and additional overlay refinements.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
 - Run locally from `ports/pygame/`:

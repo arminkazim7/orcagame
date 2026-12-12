@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 import copy
+import hashlib
+import math
 import sys
+import time
+import uuid
 from pathlib import Path
 
 import pygame
 
+from ..bosses import BOSS_DEFINITIONS
 from ..custom_level import (
     BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, from_campaign_level, load_level, save_level, to_campaign_level, validate_level,
 )
@@ -27,7 +32,7 @@ def _decoration_kinds() -> list[str]:
 
 
 PALETTE = [
-    ("Select / Move", "select"), ("Platform", "platform"),
+    ("Select / Move", "select"), ("Pan", "pan"), ("Erase", "erase"), ("Platform", "platform"),
     ("One-way platform", "one_way"), ("Slope", "slope"),
     ("Spikes", "spikes"), ("Vent hazard", "vent"),
     *[(f"Enemy: {kind}", kind) for kind in sorted(ENEMY_TYPES)],
@@ -72,12 +77,21 @@ class Editor:
         self.path = Path(path) if path else None
         self.tool = "select"
         self.palette_scroll = 0
-        self.palette_query = ""
-        self.palette_search_active = False
         self.icon_cache: dict[str, pygame.Surface] = {}
+        self.enemy_preview_cache: dict[str, pygame.Surface | None] = {}
+        self.boss_preview_cache: dict[str, pygame.Surface | None] = {}
+        from ..enemy_sprites import EnemySpriteSheets
+        from ..boss_sprites import BossSpriteSheets
+        self.enemy_sprite_loader = EnemySpriteSheets()
+        self.boss_sprite_loader = BossSpriteSheets()
         self.clipboard: list[tuple[str, dict]] = []
         self.palette_group = 0
+        self.palette_search = ""
+        self.palette_search_focus = False
+        self.hovered_tool: str | None = None
+        self.hover_started = 0
         self.camera_x = 0.0
+        self.camera_y = 0.0
         self.zoom = 1.0
         self.grid = GRID
         self.snap = True
@@ -86,28 +100,99 @@ class Editor:
         self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
         self.drag_world: tuple[float, float] | None = None
-        self.drag_mode = "move"
-        self.box_start_world: tuple[float, float] | None = None
-        self.box_start_screen: tuple[int, int] | None = None
-        self.box_current_screen: tuple[int, int] | None = None
-        self.creation_start_world: tuple[float, float] | None = None
-        self.creation_current_world: tuple[float, float] | None = None
+        self.box_start: tuple[float, float] | None = None
+        self.box_end: tuple[float, float] | None = None
+        self.placement_start: tuple[float, float] | None = None
+        self.placement_end: tuple[float, float] | None = None
+        self.resize_state: tuple[tuple[str, int], str, pygame.Rect, tuple[float, float]] | None = None
+        self.resize_snapshotted = False
+        self.show_overlays = False
+        self.show_minimap = False
+        self.inspector_scroll = 0
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
         self.dialog = ""
         self.dialog_text = ""
+        self.pending_action: tuple[str, str | None] | None = None
+        self.save_then_continue = False
         self.browser_entries: list[str] = []
         self.browser_index = 0
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
         self.cursor_world = (80.0, 432.0)
         self.help_open = False
+        self.menu_open: str | None = None
+        self.menu_index = 0
+        self.context_open = False
+        self.context_pos = (0, 0)
+        self.context_index = 0
         self.validation_visible = True
+        self.boss_fix_rect: pygame.Rect | None = None
         self.autosave_elapsed = 0.0
-        self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
-        if self.recovery_path.exists() and path is None:
+        self.recovery_session_id = uuid.uuid4().hex[:12]
+        self.recovery_path = self._recovery_path_for(self.path)
+        self.recovery_candidates = self._find_recovery_files()
+        self.recovery_index = 0
+        if self.recovery_candidates:
             self.dialog = "recover"
         self.running = True
+
+    def _recovery_directory(self) -> Path:
+        return Path(__file__).resolve().parents[2] / "custom_levels"
+
+    def _recovery_path_for(self, document_path: Path | None) -> Path:
+        if document_path is None:
+            label = "untitled"
+            token = self.recovery_session_id
+        else:
+            label = "".join(char.lower() if char.isalnum() else "-" for char in document_path.stem)
+            label = "-".join(part for part in label.split("-") if part)[:32] or "level"
+            identity = str(document_path.resolve()).encode("utf-8")
+            token = hashlib.sha256(identity).hexdigest()[:12]
+        return self._recovery_directory() / f".{label}-{token}.autosave.json"
+
+    def _find_recovery_files(self) -> list[Path]:
+        directory = self._recovery_directory()
+        try:
+            return sorted(directory.glob("*.autosave.json"), key=lambda item: item.stat().st_mtime, reverse=True)
+        except OSError:
+            return []
+
+    def _write_recovery_copy(self) -> None:
+        recovery = copy.deepcopy(self.doc)
+        recovery["__editor_recovery__"] = {
+            "source": str(self.path.resolve()) if self.path is not None else "",
+            "saved_at": int(time.time()),
+        }
+        save_level(self.recovery_path, recovery)
+
+    def recover_selected(self) -> bool:
+        candidates = self._find_recovery_files()
+        if not candidates:
+            self.message = "No autosave recovery files were found."
+            return False
+        self.recovery_index = max(0, min(self.recovery_index, len(candidates) - 1))
+        candidate = candidates[self.recovery_index]
+        recovered = load_level(candidate)
+        metadata = recovered.pop("__editor_recovery__", {})
+        source = metadata.get("source", "") if isinstance(metadata, dict) else ""
+        source_path = Path(source) if source else None
+        self.path = (
+            source_path if source_path is not None and source_path.name.endswith(".orcalevel.json")
+            and source_path.exists() else None
+        )
+        self.doc = recovered
+        self.recovery_path = candidate
+        self.recovery_candidates = candidates
+        self.dirty = True
+        self.message = f"Recovered {candidate.name}; save to replace its source file or use Save As"
+        return True
+
+    def _reset_recovery_for_document(self, document_path: Path | None) -> None:
+        self.recovery_session_id = uuid.uuid4().hex[:12]
+        self.recovery_path = self._recovery_path_for(document_path)
+        self.recovery_candidates = self._find_recovery_files()
+        self.recovery_index = 0
 
     def snapshot(self) -> None:
         self.undo.append(copy.deepcopy(self.doc))
@@ -116,13 +201,111 @@ class Editor:
         self.redo.clear()
         self.dirty = True
 
-    def world_pos(self, pos: tuple[int, int], *, snap: bool = True) -> tuple[float, float]:
+    def palette_icon(self, tool: str) -> pygame.Surface:
+        if tool not in self.icon_cache:
+            preview = None
+            try:
+                if tool in ENEMY_TYPES: preview = self.enemy_sprite_loader.preview(tool, 40)
+                elif tool.startswith("boss:"): preview = self.boss_sprite_loader.preview(tool.split(":", 1)[1], 40)
+            except (OSError, pygame.error, RuntimeError):
+                preview = None
+            self.icon_cache[tool] = preview if preview is not None else make_icon(tool, 40)
+        return self.icon_cache[tool]
+
+    def filtered_palette(self) -> list[tuple[str, str]]:
+        groups = [
+            {"select", "pan", "erase"}, {"platform", "one_way", "slope"},
+            {"spikes", "vent"}, set(ENEMY_TYPES),
+            {"sea-berry", "golden-krill", "bubble-shell", "double-shot", "life", "checkpoint", "badge"},
+            set(), {"start", "exit"}, set(),
+        ]
+        group = groups[self.palette_group]
+        if self.palette_group == 5:
+            entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
+        elif self.palette_group == 7:
+            entries = [entry for entry in PALETTE if entry[1].startswith("boss:")]
+        else:
+            entries = [entry for entry in PALETTE if entry[1] in group]
+        query = self.palette_search.casefold().strip()
+        return [entry for entry in entries if not query or query in entry[0].casefold() or query in entry[1].casefold()]
+
+    def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
         x = (pos[0] - SIDEBAR) / self.zoom + self.camera_x
-        y = (pos[1] - 42) / self.zoom
-        if snap and self.snap:
+        y = (pos[1] - 42) / self.zoom + self.camera_y
+        mods = pygame.key.get_mods()
+        free_rotate = bool(self.resize_state and self.resize_state[1] == "rotate" and mods & pygame.KMOD_SHIFT)
+        if self.snap and not (mods & pygame.KMOD_ALT) and not free_rotate:
             x = round(x / self.grid) * self.grid
             y = round(y / self.grid) * self.grid
         return x, y
+
+    def _perform_pending_action(self) -> None:
+        if not self.pending_action: return
+        action, payload = self.pending_action
+        self.pending_action = None
+        if action in {"new", "open", "quit"}:
+            try: self.recovery_path.unlink(missing_ok=True)
+            except OSError: pass
+        if action == "new":
+            self.doc = new_document()
+            self.path = None
+            self._reset_recovery_for_document(None)
+            self.selected = None
+            self.selected_items.clear()
+            self.undo.clear()
+            self.redo.clear()
+            self.dirty = False
+            self.message = "New level"
+        elif action == "open" and payload:
+            try:
+                loaded = load_level(Path(payload))
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                self.message = f"Could not open level: {error}"
+            else:
+                self.doc = loaded
+                self.path = Path(payload)
+                self._reset_recovery_for_document(self.path)
+                self.selected = None
+                self.selected_items.clear()
+                self.undo.clear()
+                self.redo.clear()
+                self.dirty = False
+                self.message = f"Opened {self.path.name}"
+        elif action == "quit":
+            self.running = False
+        self.dialog = ""
+
+    def _request_action(self, action: str, payload: str | None = None) -> None:
+        if self.dirty:
+            self.pending_action = (action, payload)
+            self.dialog = "unsaved"
+            self.dialog_text = "S Save · D Discard · C Cancel"
+        else:
+            self.pending_action = (action, payload)
+            self._perform_pending_action()
+
+    def _resolve_unsaved(self, choice: str) -> None:
+        if choice == "c":
+            self.pending_action = None
+            self.dialog = ""
+            return
+        if choice == "d":
+            self._perform_pending_action()
+            return
+        if choice == "s":
+            if self.path is None:
+                self.save_then_continue = True
+                self.dialog = "save"
+                self.dialog_text = "my-level.orcalevel.json"
+            else:
+                try:
+                    save_level(self.path, self.doc)
+                    self.recovery_path.unlink(missing_ok=True)
+                except (OSError, ValueError) as error:
+                    self.message = f"Could not save before continuing: {error}"
+                    return
+                self.dirty = False
+                self._perform_pending_action()
 
     def save(self) -> None:
         if self.path is None:
@@ -132,6 +315,9 @@ class Editor:
         self.recovery_path.unlink(missing_ok=True)
         self.dirty = False
         self.message = f"Saved {self.path.name}"
+        if self.pending_action and self.save_then_continue:
+            self.save_then_continue = False
+            self._perform_pending_action()
 
     def open_dialog(self) -> None:
         directory = Path(__file__).resolve().parents[2] / "custom_levels"
@@ -150,10 +336,7 @@ class Editor:
             return
         try:
             if mode == "recover":
-                self.doc = load_level(self.recovery_path)
-                self.path = None
-                self.dirty = True
-                self.message = "Recovered autosave · use Ctrl+Shift+S to save a named copy"
+                self.recover_selected()
             elif mode == "property":
                 self._apply_property(value)
             elif mode == "level":
@@ -165,11 +348,34 @@ class Editor:
                 self.snapshot()
                 self.doc = from_campaign_level(create_campaign_level(number))
                 self.path = None
+                self._reset_recovery_for_document(None)
                 self.selected = None
                 self.selected_items.clear()
                 self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
+            elif mode == "rename":
+                if Path(value).name != value or "/" in value or "\\" in value: raise ValueError("Use a filename without folder paths.")
+                name = value if value.endswith(".orcalevel.json") else value + ".orcalevel.json"
+                directory = Path(__file__).resolve().parents[2] / "custom_levels"
+                source = directory / self.browser_entries[self.browser_index]
+                destination = directory / name
+                if destination.exists() and destination != source: raise ValueError("That filename already exists.")
+                source.rename(destination)
+                self.browser_entries[self.browser_index] = name
+                if self.path == source: self.path = destination
+                self.message = f"Renamed to {name}"
+            elif mode == "delete_confirm":
+                if value.lower().startswith("y") and self.browser_entries:
+                    directory = Path(__file__).resolve().parents[2] / "custom_levels"
+                    target = directory / self.browser_entries[self.browser_index]
+                    target.unlink(missing_ok=True)
+                    if self.path == target: self.path = None
+                    self.browser_entries.pop(self.browser_index)
+                    self.browser_index = max(0, min(self.browser_index, len(self.browser_entries)-1))
+                    self.message = f"Deleted {target.name}"
             else:
                 name = value
+                if Path(name).name != name or "/" in name or "\\" in name or name in {".", ".."}:
+                    raise ValueError("Use a filename without folder paths.")
                 if not name.endswith(".orcalevel.json"):
                     name += ".orcalevel.json"
                 path = Path(__file__).resolve().parents[2] / "custom_levels" / name
@@ -177,13 +383,25 @@ class Editor:
                     save_level(path, self.doc)
                     self.recovery_path.unlink(missing_ok=True)
                     self.path = path
+                    self._reset_recovery_for_document(path)
                     self.dirty = False
                     self.message = f"Saved {path.name}"
+                    if self.pending_action and self.save_then_continue:
+                        self.save_then_continue = False
+                        self._perform_pending_action()
                 elif mode == "open":
+                    if self.dirty:
+                        self.pending_action = ("open", str(path))
+                        self.dialog = "unsaved"
+                        self.dialog_text = "S Save · D Discard · C Cancel"
+                        return
                     self.doc = load_level(path)
                     self.path = path
+                    self._reset_recovery_for_document(path)
                     self.selected = None
                     self.selected_items.clear()
+                    self.undo.clear()
+                    self.redo.clear()
                     self.dirty = False
                     self.message = f"Opened {path.name}"
         except (OSError, ValueError, TypeError, KeyError) as exc:
@@ -218,41 +436,43 @@ class Editor:
             raise ValueError("Level property format is field=value.")
         field, raw = (part.strip() for part in expression.split("=", 1))
         if field in {"name", "author", "description", "realm"}:
+            value = raw
             self.snapshot()
-            self.doc[field] = raw
+            self.doc[field] = value
         elif field in {"width", "height"}:
+            value = int(raw)
             self.snapshot()
-            self.doc[field] = int(raw)
+            self.doc[field] = value
         elif field == "objective":
-            if raw not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
+            parts = raw.split(":")
+            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
                 raise ValueError("Unknown objective type.")
+            value = {"type": parts[0]}
+            if parts[0] == "collect_n":
+                if len(parts) != 3: raise ValueError("Use collect_n:COUNT:badge|powerup|either")
+                value.update({"count": int(parts[1]), "target": parts[2]})
             self.snapshot()
-            self.doc["objective"] = {"type": raw}
-        elif field in {"objective.count"}:
-            self.snapshot()
-            self.doc.setdefault("objective", {})["count"] = int(raw)
-        elif field in {"objective.target"}:
-            if raw not in {"badge", "powerup", "either"}:
-                raise ValueError("Objective target must be badge, powerup or either.")
-            self.snapshot()
-            self.doc.setdefault("objective", {})["target"] = raw
-        elif field.startswith("background.") or field.startswith("theme."):
-            group, name = field.split(".", 1)
-            if group == "background" and name not in {"top", "bottom"}:
-                raise ValueError("Background fields are top and bottom.")
-            if group == "theme" and name not in {"terrain", "trim", "accent", "detail", "style"}:
-                raise ValueError("Unknown theme field.")
-            if name != "style":
-                if len(raw) != 7 or not raw.startswith("#"):
-                    raise ValueError("Colours must use #RRGGBB.")
-                int(raw[1:], 16)
-            self.snapshot()
-            self.doc.setdefault(group, {})[name] = raw.lower() if name != "style" else raw
+            self.doc[field] = value
         elif field == "boss":
             self.snapshot()
             self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
+        elif field.startswith("background.") and field.split(".", 1)[1] in {"top", "bottom"}:
+            colour = raw.strip()
+            if not colour.startswith("#") or len(colour) not in {4, 7}: raise ValueError("Use a hex colour such as #0b7189.")
+            pygame.Color(colour)
+            self.snapshot()
+            self.doc["background"][field.split(".", 1)[1]] = colour
+        elif field.startswith("theme.") and field.split(".", 1)[1] in {"terrain", "trim", "accent", "detail", "style"}:
+            subfield = field.split(".", 1)[1]
+            if subfield == "style" and raw not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
+                raise ValueError("Unknown theme style.")
+            if subfield != "style":
+                if not raw.startswith("#") or len(raw) not in {4, 7}: raise ValueError("Use a hex colour such as #a94f54.")
+                pygame.Color(raw)
+            self.snapshot()
+            self.doc["theme"][subfield] = raw
         else:
-            raise ValueError("Editable level fields: metadata, dimensions, objective, boss, background and theme.")
+            raise ValueError("Editable fields: name, author, description, realm, width, height, objective, boss, background.top/bottom, theme.terrain/trim/accent/detail/style.")
         self.message = f"Updated level {field}"
 
     def playtest(self, *, from_cursor: bool = False) -> None:
@@ -327,6 +547,46 @@ class Editor:
             if game.level_complete else "Returned from play-test · editor state restored"
         )
 
+    def fix_boss_arena(self) -> bool:
+        """Widen the last solid platform, or create one, for the selected boss."""
+        boss = self.doc.get("boss")
+        if not isinstance(boss, dict):
+            self.message = "Choose a supported boss before fixing its arena."
+            return False
+        definition = BOSS_DEFINITIONS.get(boss.get("id"))
+        if definition is None:
+            self.message = "The selected boss has no supported arena definition."
+            return False
+        required_width = float(definition.width) + 40.0
+        if required_width > float(self.doc["width"]):
+            self.message = "The world is too narrow for this boss arena."
+            return False
+        platform = next((item for item in reversed(self.doc["platforms"])
+                         if not item.get("one_way", False)), None)
+        if platform is not None and float(platform.get("w", 0)) > float(definition.width):
+            self.message = "The boss arena platform is already wide enough."
+            return False
+        self.snapshot()
+        if platform is None:
+            platform = {
+                "id": self._unique_id("platform"),
+                "x": max(0.0, min(
+                    float(self.doc["width"]) - required_width,
+                    float(self.doc["exit"]["x"]) - required_width,
+                )),
+                "y": min(480.0, float(self.doc["height"]) - 80.0),
+                "w": required_width, "h": 80.0,
+                "one_way": False, "angle": 0.0,
+            }
+            self.doc["platforms"].append(platform)
+        else:
+            platform["w"] = required_width
+            platform["x"] = max(0.0, min(
+                float(platform["x"]), float(self.doc["width"]) - required_width
+            ))
+        self.message = f"Boss arena fixed: last solid platform is now {required_width:g} px wide"
+        return True
+
     def _selection_for_issue(self, object_id: str | None) -> tuple[str, int] | None:
         if not object_id:
             return None
@@ -338,6 +598,8 @@ class Editor:
             return "start", 0
         if object_id == "exit":
             return "exit", 0
+        if self.doc.get("boss") and object_id == self.doc["boss"].get("id"):
+            return "boss", 0
         return None
 
     def select_all(self) -> None:
@@ -352,11 +614,13 @@ class Editor:
         removable = [(key, index) for key, index in targets
                      if key in self.doc and isinstance(self.doc[key], list)
                      and 0 <= index < len(self.doc[key])]
-        if not removable:
+        remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
+        if not removable and not remove_boss:
             if self.selected:
-                self.message = "Start, exit and boss markers cannot be deleted; move or replace them"
+                self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
         self.snapshot()
+        if remove_boss: self.doc["boss"] = None
         removed_platforms = {self.doc[key][index].get("id") for key, index in removable if key == "platforms"}
         for key in {key for key, _ in removable}:
             for _, index in sorted((item for item in removable if item[0] == key), key=lambda item: item[1], reverse=True):
@@ -366,7 +630,7 @@ class Editor:
             for enemy in self.doc["enemies"]:
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable)} object(s)"
+        self.message = f"Deleted {len(removable) + int(remove_boss)} object(s)"
         self.selected = None
         self.selected_items.clear()
 
@@ -439,137 +703,25 @@ class Editor:
         self.selected = objects[current][:2]
         self.selected_items = {self.selected}
 
-    def _selection_objects(self) -> list[dict]:
-        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
-        result = []
-        for key, index in targets:
-            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                result.append(self.doc[key][index])
-        return result
-
-    def align_selection(self, mode: str) -> None:
-        objects = self._selection_objects()
-        if len(objects) < 2:
-            self.message = "Select at least two objects to align"
-            return
-        bounds = [(obj, float(obj.get("x", 0)), float(obj.get("y", 0)),
-                   float(obj.get("w", 32)), float(obj.get("h", 24))) for obj in objects]
-        left = min(x for _, x, _, _, _ in bounds)
-        right = max(x + w for _, x, _, w, _ in bounds)
-        top = min(y for _, _, y, _, _ in bounds)
-        bottom = max(y + h for _, _, y, _, h in bounds)
-        self.snapshot()
-        for obj, x, y, w, h in bounds:
-            if mode == "left": obj["x"] = left
-            elif mode == "right": obj["x"] = right - w
-            elif mode == "top": obj["y"] = top
-            elif mode == "bottom": obj["y"] = bottom - h
-            elif mode == "center-x": obj["x"] = (left + right - w) / 2
-            elif mode == "center-y": obj["y"] = (top + bottom - h) / 2
-        self.message = f"Aligned {len(objects)} objects ({mode})"
-
-    def distribute_selection(self, axis: str = "x") -> None:
-        objects = self._selection_objects()
-        if len(objects) < 3:
-            self.message = "Select at least three objects to distribute"
-            return
-        objects.sort(key=lambda obj: float(obj.get(axis, 0)))
-        first = float(objects[0].get(axis, 0))
-        last = float(objects[-1].get(axis, 0))
-        step = (last - first) / (len(objects) - 1)
-        self.snapshot()
-        for index, obj in enumerate(objects[1:-1], 1):
-            obj[axis] = first + step * index
-        self.message = f"Distributed {len(objects)} objects horizontally" if axis == "x" else f"Distributed {len(objects)} objects vertically"
-
-    def resize_selection(self, dx: float, dy: float) -> None:
-        if not self.selected:
-            return
-        key, index = self.selected
-        obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
-        if not isinstance(obj, dict) or not any(field in obj for field in ("w", "h")):
-            return
-        self.snapshot()
-        if "w" in obj: obj["w"] = max(10.0, float(obj["w"]) + dx)
-        if "h" in obj: obj["h"] = max(10.0, float(obj["h"]) + dy)
-        self.message = "Resized selection"
-
-    def select_in_world_rect(self, start: tuple[float, float], end: tuple[float, float]) -> None:
-        """Select every placeable object intersecting a world-space marquee."""
-        left, right = sorted((start[0], end[0]))
-        top, bottom = sorted((start[1], end[1]))
-        selected: set[tuple[str, int]] = set()
-        sizes = {
-            "platforms": lambda item: (item.get("w", 0), item.get("h", 0)),
-            "hazards": lambda item: (item.get("w", 0), item.get("h", 0)),
-            "enemies": lambda item: (32, 24),
-            "collectibles": lambda item: (24, 24),
-            "decorations": lambda item: (18, 24),
-        }
-        for key, size in sizes.items():
-            for index, item in enumerate(self.doc.get(key, [])):
-                width, height = size(item)
-                x, y = float(item.get("x", 0)), float(item.get("y", 0))
-                if x <= right and x + width >= left and y <= bottom and y + height >= top:
-                    selected.add((key, index))
-        self.selected_items = selected
-        self.selected = min(selected, key=lambda item: (item[0], item[1])) if selected else None
-        self.message = f"Selected {len(selected)} object(s)"
-
-    def rotate_selection_to(self, pointer: tuple[float, float]) -> None:
-        if not self.selected or self.selected[0] != "platforms":
-            return
-        key, index = self.selected
-        platform = self.doc[key][index]
-        center_x = float(platform["x"]) + float(platform["w"]) / 2
-        center_y = float(platform["y"]) + float(platform["h"]) / 2
-        import math
-        angle = math.atan2(pointer[1] - center_y, pointer[0] - center_x) + math.pi / 2
-        self.snapshot()
-        platform["angle"] = (angle + math.pi) % (2 * math.pi) - math.pi
-        self.message = "Rotated platform"
-
     def open_property_dialog(self) -> None:
         key, index = self.selected
         item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
         if not isinstance(item, dict):
             return
-        field = next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
+        field = "id" if key == "boss" else next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
                       if name in item), None)
         if field:
             self.dialog = "property"
             self.dialog_text = f"{field}="
 
-    def place_rectangle(self, tool: str, start: tuple[float, float], end: tuple[float, float]) -> None:
-        """Create a platform or hazard from a dragged world-space rectangle."""
-        x1, x2 = sorted((start[0], end[0]))
-        y1, y2 = sorted((start[1], end[1]))
-        width, height = x2 - x1, y2 - y1
-        if width < 10 and height < 10:
-            width, height = ((70, 60) if tool == "vent" else
-                             (70, 22) if tool == "spikes" else (180, 20))
-        else:
-            width, height = max(10, width), max(10, height)
-        self.snapshot()
-        if tool in ("platform", "one_way", "slope"):
-            self.doc["platforms"].append({
-                "id": self._unique_id("platform"), "x": x1, "y": y1,
-                "w": width, "h": height, "one_way": tool != "platform",
-                "angle": 0.18 if tool == "slope" else 0.0,
-            })
-            self.selected = ("platforms", len(self.doc["platforms"]) - 1)
-        elif tool in ("spikes", "vent"):
-            self.doc["hazards"].append({
-                "id": self._unique_id("hazard"), "kind": tool,
-                "x": x1, "y": y1, "w": width, "h": height,
-            })
-            self.selected = ("hazards", len(self.doc["hazards"]) - 1)
-        self.selected_items = {self.selected} if self.selected else set()
-        self.message = f"Created {tool} ({round(width)} × {round(height)})"
-
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
+        if tool in {"pan", "erase"}:
+            return
+        if tool in ENEMY_TYPES and not self.doc["platforms"]:
+            self.message = "Add a platform before placing an enemy"
+            return
         if tool == "select":
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
@@ -588,9 +740,6 @@ class Editor:
             self.selected = ("hazards", len(self.doc["hazards"]) - 1)
         elif tool in ENEMY_TYPES:
             platforms = self.doc["platforms"]
-            if not platforms:
-                self.message = "Add a platform before placing an enemy"
-                return
             host = min(platforms, key=lambda p: abs((p["x"] + p["w"]/2) - x))
             self.doc["enemies"].append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
@@ -617,6 +766,122 @@ class Editor:
         if self.selected is not None:
             self.selected_items = {self.selected}
 
+    def resize_handle_at(self, pos: tuple[int, int]) -> str | None:
+        if not self.selected: return None
+        key, index = self.selected
+        bounds = self.object_bounds(key, index)
+        if not bounds or not (key == "exit" or key in {"platforms", "hazards"}): return None
+        left = SIDEBAR + (bounds.left-self.camera_x)*self.zoom
+        right = SIDEBAR + (bounds.right-self.camera_x)*self.zoom
+        top = 42 + (bounds.top-self.camera_y)*self.zoom
+        bottom = 42 + (bounds.bottom-self.camera_y)*self.zoom
+        points = {
+            "nw": (left, top), "n": ((left+right)/2, top), "ne": (right, top),
+            "e": (right, (top+bottom)/2), "se": (right, bottom),
+            "s": ((left+right)/2, bottom), "sw": (left, bottom), "w": (left, (top+bottom)/2),
+        }
+        if key == "platforms":
+            points["rotate"] = ((left+right)/2, top-20)
+        return next((name for name, point in points.items()
+                     if abs(pos[0]-point[0]) <= 7 and abs(pos[1]-point[1]) <= 7), None)
+
+    def _apply_resize(self, world: tuple[float, float]) -> None:
+        if not self.resize_state: return
+        (key, index), handle, original, origin = self.resize_state
+        dx, dy = world[0]-origin[0], world[1]-origin[1]
+        if not (dx or dy): return
+        if not self.resize_snapshotted:
+            self.snapshot()
+            self.resize_snapshotted = True
+        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+        if handle == "rotate":
+            centre = (original.x+original.width/2, original.y+original.height/2)
+            start_angle = math.atan2(origin[1]-centre[1], origin[0]-centre[0])
+            current_angle = math.atan2(world[1]-centre[1], world[0]-centre[0])
+            angle = float(item.get("angle", 0.0)) + current_angle - start_angle
+            if not (pygame.key.get_mods() & pygame.KMOD_SHIFT):
+                angle = round(angle / math.radians(5)) * math.radians(5)
+            item["angle"] = angle
+            return
+        left, top, width, height = original.x, original.y, original.width, original.height
+        if "w" in handle: left += dx; width -= dx
+        if "e" in handle: width += dx
+        if "n" in handle: top += dy; height -= dy
+        if "s" in handle: height += dy
+        if width < self.grid:
+            if "w" in handle: left -= self.grid-width
+            width = self.grid
+        if height < self.grid:
+            if "n" in handle: top -= self.grid-height
+            height = self.grid
+        item.update({"x": left, "y": top, "w": width, "h": height})
+
+    def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
+        if key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
+        elif key in ("start", "exit"): item = self.doc[key]
+        elif key == "boss" and self.doc.get("boss"):
+            return pygame.Rect(max(0, self.doc["width"]-100), 400, 48, 48)
+        else: return None
+        width = item.get("w", 32 if key == "enemies" else 24)
+        height = item.get("h", 24)
+        if key == "decorations": width = height = 48 * item.get("scale", 1.0)
+        return pygame.Rect(item["x"], item["y"], max(1, width), max(1, height))
+
+    def align_selection(self, mode: str) -> None:
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        targets = [target for target in targets if target[0] != "boss"]
+        bounds = [(target, self.object_bounds(*target)) for target in targets]
+        bounds = [(target, rect) for target, rect in bounds if rect]
+        if len(bounds) < 2: self.message = "Select at least two objects to align"; return
+        self.snapshot()
+        lefts, rights = [r.left for _, r in bounds], [r.right for _, r in bounds]
+        tops, bottoms = [r.top for _, r in bounds], [r.bottom for _, r in bounds]
+        for (key, index), rect in bounds:
+            item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+            if mode == "left": item["x"] = min(lefts)
+            elif mode == "right": item["x"] = max(rights) - rect.width
+            elif mode == "top": item["y"] = min(tops)
+            elif mode == "bottom": item["y"] = max(bottoms) - rect.height
+            elif mode == "center-x": item["x"] = (min(lefts)+max(rights))/2 - rect.width/2
+            elif mode == "center-y": item["y"] = (min(tops)+max(bottoms))/2 - rect.height/2
+        self.message = f"Aligned selection: {mode}"
+
+    def distribute_selection(self, axis: str = "x") -> None:
+        targets = [target for target in (self.selected_items or ({self.selected} if self.selected else set()))
+                   if target[0] != "boss" and self.object_bounds(*target) is not None]
+        targets.sort(key=lambda target: self.object_bounds(*target).centerx if axis == "x" else self.object_bounds(*target).centery)
+        if len(targets) < 3: self.message = "Select at least three objects to distribute"; return
+        rects = [self.object_bounds(*target) for target in targets]
+        if any(rect is None for rect in rects): return
+        self.snapshot()
+        first = rects[0].centerx if axis == "x" else rects[0].centery
+        last = rects[-1].centerx if axis == "x" else rects[-1].centery
+        step = (last-first)/(len(rects)-1)
+        for i, (key, index) in enumerate(targets[1:-1], 1):
+            item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+            extent = rects[i].width if axis == "x" else rects[i].height
+            item["x" if axis == "x" else "y"] = first + step*i - extent/2
+        self.message = "Distributed selection horizontally" if axis == "x" else "Distributed selection vertically"
+
+    def place_rectangle(self, start: tuple[float, float], end: tuple[float, float]) -> None:
+        left, right = sorted((start[0], end[0]))
+        top, bottom = sorted((start[1], end[1]))
+        width, height = max(self.grid, right-left), max(self.grid, bottom-top)
+        self.snapshot()
+        if self.tool in {"platform", "one_way", "slope"}:
+            self.doc["platforms"].append({"id": self._unique_id("platform"), "x": left, "y": top,
+                "w": width, "h": height, "one_way": self.tool != "platform",
+                "angle": 0.18 if self.tool == "slope" else 0.0})
+            self.selected = ("platforms", len(self.doc["platforms"])-1)
+        elif self.tool in {"spikes", "vent"}:
+            self.doc["hazards"].append({"id": self._unique_id("hazard"), "kind": self.tool,
+                "x": left, "y": top, "w": width, "h": height})
+            self.selected = ("hazards", len(self.doc["hazards"])-1)
+        elif self.tool == "exit":
+            self.doc["exit"] = {"x": left, "y": top, "w": width, "h": height}
+            self.selected = ("exit", 0)
+        self.selected_items = {self.selected} if self.selected else set()
+
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
         for key in ("collectibles", "enemies", "hazards", "platforms"):
@@ -631,6 +896,8 @@ class Editor:
         exit_box = self.doc["exit"]
         if exit_box["x"] <= x <= exit_box["x"] + exit_box["w"] and exit_box["y"] <= y <= exit_box["y"] + exit_box["h"]:
             return "exit", 0
+        if self.doc.get("boss") and max(0, self.doc["width"]-100) <= x <= self.doc["width"]-52 and 400 <= y <= 448:
+            return "boss", 0
         for i in range(len(self.doc["decorations"]) - 1, -1, -1):
             item = self.doc["decorations"][i]
             extent = 24 * item.get("scale", 1)
@@ -638,43 +905,44 @@ class Editor:
                 return "decorations", i
         return None
 
-    def filtered_palette(self) -> list[tuple[str, str]]:
-        query = self.palette_query.casefold().strip()
-        if not query:
-            return PALETTE
-        return [(label, tool) for label, tool in PALETTE
-                if query in label.casefold() or query in tool.casefold()]
-
     def draw(self) -> None:
         self.screen.fill((15, 27, 43))
         sw, sh = self.screen.get_size()
         canvas = pygame.Rect(SIDEBAR, 42, sw - SIDEBAR - INSPECTOR, sh - STATUS - 42)
         pygame.draw.rect(self.screen, (19, 51, 70), canvas)
         pygame.draw.rect(self.screen, (35, 44, 58), (0, 0, sw, 42))
-        title = self.font.render("FILE   EDIT   VIEW   LEVEL   PLAY   HELP", True, (235, 242, 247))
-        self.screen.blit(title, (14, 13))
+        menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+        for name, x in menu_positions.items():
+            active = self.menu_open == name
+            if active: pygame.draw.rect(self.screen, (54, 105, 130), (x-5, 7, 54, 28), border_radius=4)
+            self.screen.blit(self.font.render(name, True, (235, 242, 247)), (x, 13))
         pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
-        search_rect = pygame.Rect(8, 48, SIDEBAR-16, 25)
-        pygame.draw.rect(self.screen, (12, 24, 37), search_rect, border_radius=4)
-        search_colour = (255, 220, 135) if self.palette_search_active else (160, 183, 197)
-        search_text = self.palette_query or "Search palette (/)"
-        self.screen.blit(self.small.render(search_text[:23], True, search_colour), (search_rect.x+6, search_rect.y+6))
-        self.screen.set_clip(pygame.Rect(0, 76, SIDEBAR, sh - STATUS - 76))
-        for i, (label, tool) in enumerate(self.filtered_palette()):
-            y = 80 + i * 27 - self.palette_scroll
+        pygame.draw.rect(self.screen, (10, 18, 29), (8, 48, SIDEBAR - 16, 25), border_radius=4)
+        search_label = self.palette_search if self.palette_search_focus else (self.palette_search or "Search palette…")
+        self.screen.blit(self.small.render(search_label[:24], True, (245, 248, 250)), (14, 54))
+        group_names = ("Select", "Terrain", "Hazards", "Enemies", "Items", "Decor", "Markers", "Boss")
+        self.screen.blit(self.small.render(f"{self.palette_group + 1}/8 {group_names[self.palette_group]} · 1–8 groups", True, (160, 205, 220)), (10, 78))
+        self.screen.set_clip(pygame.Rect(0, 100, SIDEBAR, sh - STATUS - 100))
+        palette_entries = self.filtered_palette()
+        for i, (label, tool) in enumerate(palette_entries):
+            y = 104 + i * 27 - self.palette_scroll
             if y < 46 or y > sh - STATUS - 24:
                 continue
             active = tool == self.tool
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
-            icon = self.icon_cache.get(tool)
-            if icon is None:
-                icon = make_icon(tool, 40)
-                self.icon_cache[tool] = icon
+            icon = self.palette_icon(tool)
             self.screen.blit(pygame.transform.smoothscale(icon, (22, 22)), (10, y + 1))
             self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
         self.screen.set_clip(None)
+        if self.hovered_tool and pygame.time.get_ticks()-self.hover_started >= 500:
+            label = next((name for name, tool in PALETTE if tool == self.hovered_tool), self.hovered_tool)
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            tip = self.small.render(f"{label} · {self.hovered_tool}", True, (245, 248, 250))
+            tip_rect = tip.get_rect(topleft=(min(sw-220, mouse_x+12), min(sh-40, mouse_y+12)))
+            pygame.draw.rect(self.screen, (12, 22, 36), tip_rect.inflate(12, 8), border_radius=4)
+            self.screen.blit(tip, tip_rect)
         self._draw_world(canvas)
         self._draw_inspector(sw, sh)
         issues = validate_level(self.doc)
@@ -687,6 +955,26 @@ class Editor:
             self._draw_dialog(sw, sh)
         if self.help_open:
             self._draw_help(sw, sh)
+        if self.context_open:
+            labels = ("Duplicate", "Delete", "Bring to front", "Properties…")
+            x, y = self.context_pos
+            rect = pygame.Rect(min(sw-170, x), min(sh-110, y), 160, 104)
+            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
+            for index, label in enumerate(labels):
+                row_y = rect.y+4+index*25
+                if index == self.context_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, row_y, rect.width-8, 23), border_radius=3)
+                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, row_y+5))
+        if self.menu_open:
+            items = self._menu_definitions()[self.menu_open]
+            menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+            rect = pygame.Rect(menu_positions[self.menu_open]-5, 42, 190, len(items)*25+8)
+            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
+            for index, (label, _) in enumerate(items):
+                y = rect.y+4+index*25
+                if index == self.menu_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, y, rect.width-8, 23), border_radius=3)
+                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
         pygame.display.flip()
 
     def _draw_world(self, canvas: pygame.Rect) -> None:
@@ -698,7 +986,7 @@ class Editor:
             pygame.draw.line(self.screen, colour, (canvas.left, canvas.top+y), (canvas.right, canvas.top+y))
         def screen_rect(x, y, w, h):
             return pygame.Rect(round(canvas.left + (x-self.camera_x)*self.zoom),
-                               round(canvas.top + y*self.zoom),
+                               round(canvas.top + (y-self.camera_y)*self.zoom),
                                max(1, round(w*self.zoom)), max(1, round(h*self.zoom)))
         if self.show_grid and self.zoom >= .35:
             step = max(10, self.grid)
@@ -706,40 +994,49 @@ class Editor:
             for x in range(first, int(self.camera_x + canvas.width/self.zoom) + step, step):
                 sx = round(canvas.left + (x-self.camera_x)*self.zoom)
                 pygame.draw.line(self.screen, (55, 94, 108), (sx, canvas.top), (sx, canvas.bottom), 1)
-            for y in range(0, int(self.doc["height"]), step):
-                sy = round(canvas.top + y*self.zoom)
+            first_y = int(self.camera_y // step) * step
+            for y in range(first_y, int(self.camera_y + canvas.height/self.zoom) + step, step):
+                sy = round(canvas.top + (y-self.camera_y)*self.zoom)
                 if canvas.top <= sy <= canvas.bottom:
                     pygame.draw.line(self.screen, (55, 94, 108), (canvas.left, sy), (canvas.right, sy), 1)
         for i, p in enumerate(self.doc["platforms"]):
             rect = screen_rect(p["x"], p["y"], p["w"], p["h"])
             colour = (185, 102, 91) if not p.get("one_way") else (237, 177, 108)
             angle = float(p.get("angle", 0.0))
-            if abs(angle) > 1e-5:
-                import math
-                center = pygame.Vector2(rect.center)
-                half_w, half_h = rect.width / 2, rect.height / 2
-                corners = [pygame.Vector2(-half_w, -half_h), pygame.Vector2(half_w, -half_h),
-                           pygame.Vector2(half_w, half_h), pygame.Vector2(-half_w, half_h)]
-                rotated = []
-                for corner in corners:
-                    corner.rotate_ip(-math.degrees(angle))
-                    rotated.append((round(center.x + corner.x), round(center.y + corner.y)))
-                pygame.draw.polygon(self.screen, colour, rotated)
-                if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
-                    pygame.draw.polygon(self.screen, (255, 255, 255), rotated, 2)
+            if abs(angle) > 0.001:
+                cx, cy = rect.center
+                half_w, half_h = rect.width/2, rect.height/2
+                corners = [(-half_w,-half_h),(half_w,-half_h),(half_w,half_h),(-half_w,half_h)]
+                points = [(round(cx+dx*math.cos(angle)-dy*math.sin(angle)),
+                           round(cy+dx*math.sin(angle)+dy*math.cos(angle))) for dx,dy in corners]
+                pygame.draw.polygon(self.screen, colour, points)
             else:
                 pygame.draw.rect(self.screen, colour, rect, border_radius=4)
-                if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
-                    pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(p["id"], True, (245, 240, 200)), (rect.x+4, rect.y-15))
+            if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
+                pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         for i, h in enumerate(self.doc["hazards"]):
             rect = screen_rect(h["x"], h["y"], h["w"], h["h"])
             pygame.draw.rect(self.screen, (240, 91, 93), rect)
             if self.selected == ("hazards", i) or ("hazards", i) in self.selected_items: pygame.draw.rect(self.screen, (255,255,255), rect, 2)
         for i, e in enumerate(self.doc["enemies"]):
             rect = screen_rect(e["x"], e["y"], 32, 24)
-            pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
-            self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
+            if e["type"] not in self.enemy_preview_cache:
+                try: self.enemy_preview_cache[e["type"]] = self.enemy_sprite_loader.preview(e["type"], 36)
+                except (OSError, pygame.error, RuntimeError): self.enemy_preview_cache[e["type"]] = None
+            sprite = self.enemy_preview_cache[e["type"]]
+            if sprite is not None:
+                self.screen.blit(sprite, sprite.get_rect(center=rect.center))
+            else:
+                pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
+                self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
             if ("enemies", i) in self.selected_items or self.selected == ("enemies", i): pygame.draw.ellipse(self.screen, (255,255,255), rect, 2)
+            if self.show_overlays:
+                host = next((platform for platform in self.doc["platforms"] if platform["id"] == e.get("platform")), None)
+                if host:
+                    y_line = rect.centery
+                    pygame.draw.line(self.screen, (255, 235, 155), (round(canvas.left+(host["x"]-self.camera_x)*self.zoom), y_line), (round(canvas.left+(host["x"]+host["w"]-self.camera_x)*self.zoom), y_line), 1)
         for i, c in enumerate(self.doc["collectibles"]):
             pos = screen_rect(c["x"], c["y"], 24, 24)
             pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
@@ -752,114 +1049,221 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
-        if self.drag_mode == "create_rect" and self.creation_start_world and self.creation_current_world:
-            x1, x2 = sorted((self.creation_start_world[0], self.creation_current_world[0]))
-            y1, y2 = sorted((self.creation_start_world[1], self.creation_current_world[1]))
-            preview = screen_rect(x1, y1, max(10, x2-x1), max(10, y2-y1))
-            pygame.draw.rect(self.screen, (255, 230, 150), preview, 2)
+        boss = self.doc.get("boss")
+        if boss:
+            boss_id = boss.get("id", "")
+            if boss_id not in self.boss_preview_cache:
+                try: self.boss_preview_cache[boss_id] = self.boss_sprite_loader.preview(boss_id, 64)
+                except (OSError, pygame.error, RuntimeError): self.boss_preview_cache[boss_id] = None
+            sprite = self.boss_preview_cache[boss_id]
+            boss_pos = screen_rect(max(0, self.doc["width"]-100), 400, 48, 48)
+            if sprite is not None: self.screen.blit(sprite, sprite.get_rect(center=boss_pos.center))
+            else: pygame.draw.circle(self.screen, (173, 125, 218), boss_pos.center, 20, 3)
         if self.selected:
-            key, index = self.selected
-            obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
-            if isinstance(obj, dict) and "w" in obj and "h" in obj:
-                bounds = screen_rect(obj["x"], obj["y"], obj["w"], obj["h"])
-                if key != "platforms" or abs(float(obj.get("angle", 0.0))) < 1e-5:
-                    pygame.draw.rect(self.screen, (255, 255, 255), bounds, 2)
-                pygame.draw.rect(self.screen, (255, 220, 135), (bounds.right-6, bounds.bottom-6, 12, 12))
-                if key == "platforms":
-                    rotate_handle = (bounds.centerx, bounds.top - 18)
-                    pygame.draw.line(self.screen, (255, 220, 135), (bounds.centerx, bounds.top), rotate_handle, 2)
-                    pygame.draw.circle(self.screen, (255, 220, 135), rotate_handle, 6)
-        if getattr(self, "box_start_screen", None) and getattr(self, "box_current_screen", None):
-            marquee = pygame.Rect(*self.box_start_screen, 1, 1)
-            marquee.width = self.box_current_screen[0] - self.box_start_screen[0]
-            marquee.height = self.box_current_screen[1] - self.box_start_screen[1]
-            marquee.normalize()
-            pygame.draw.rect(self.screen, (130, 220, 235), marquee, 1)
-        # Mini-map: full level extent and current viewport.
-        mini = pygame.Rect(canvas.right-154, canvas.top+12, 142, 52)
-        pygame.draw.rect(self.screen, (13, 27, 40), mini, border_radius=4)
-        scale = (mini.width-8) / max(1, self.doc["width"])
-        for platform in self.doc["platforms"]:
-            px = mini.x+4+round(platform["x"]*scale)
-            py = mini.y+4+round(platform["y"]/max(1,self.doc["height"])*(mini.height-8))
-            pygame.draw.rect(self.screen, (183, 126, 104), (px, py, max(1, round(platform["w"]*scale)), 3))
-        view_width = canvas.width / self.zoom
-        view = pygame.Rect(mini.x+4+round(self.camera_x*scale), mini.y+4,
-                           max(3, round(view_width*scale)), mini.height-8)
-        pygame.draw.rect(self.screen, (255, 230, 155), view, 1)
+            selected_bounds = self.object_bounds(*self.selected)
+            if selected_bounds and (self.selected[0] == "exit" or self.selected[0] in {"platforms", "hazards"}):
+                left = canvas.left + (selected_bounds.left-self.camera_x)*self.zoom
+                right = canvas.left + (selected_bounds.right-self.camera_x)*self.zoom
+                top = canvas.top + (selected_bounds.top-self.camera_y)*self.zoom
+                bottom = canvas.top + (selected_bounds.bottom-self.camera_y)*self.zoom
+                handle_points = [(left,top),((left+right)/2,top),(right,top),(right,(top+bottom)/2),
+                                 (right,bottom),((left+right)/2,bottom),(left,bottom),(left,(top+bottom)/2)]
+                for hx, hy in handle_points:
+                    pygame.draw.rect(self.screen, (250,250,250), pygame.Rect(hx-4,hy-4,8,8))
+                if self.selected[0] == "platforms":
+                    pygame.draw.circle(self.screen, (255, 215, 120), (round((left+right)/2), round(top-20)), 5)
+        if self.placement_start and self.placement_end:
+            left = canvas.left + (min(self.placement_start[0], self.placement_end[0])-self.camera_x)*self.zoom
+            top = canvas.top + (min(self.placement_start[1], self.placement_end[1])-self.camera_y)*self.zoom
+            width = max(1, abs(self.placement_end[0]-self.placement_start[0])*self.zoom)
+            height = max(1, abs(self.placement_end[1]-self.placement_start[1])*self.zoom)
+            pygame.draw.rect(self.screen, (255, 255, 255), pygame.Rect(left, top, width, height), 2)
+        if self.box_start and self.box_end:
+            left = canvas.left + (min(self.box_start[0], self.box_end[0])-self.camera_x)*self.zoom
+            top = canvas.top + (min(self.box_start[1], self.box_end[1])-self.camera_y)*self.zoom
+            width = abs(self.box_end[0]-self.box_start[0])*self.zoom
+            height = abs(self.box_end[1]-self.box_start[1])*self.zoom
+            pygame.draw.rect(self.screen, (150, 225, 255), pygame.Rect(left, top, width, height), 1)
+        if self.show_overlays:
+            self.screen.blit(self.small.render("Jump reach · camera viewport · patrol ranges · platform IDs", True, (240, 240, 210)), (canvas.left+8, canvas.top+8))
+            cursor_x = canvas.left + (self.cursor_world[0]-self.camera_x)*self.zoom
+            cursor_y = canvas.top + (self.cursor_world[1]-self.camera_y)*self.zoom
+            pygame.draw.circle(self.screen, (180, 225, 245), (round(cursor_x), round(cursor_y)), max(1, round(200*self.zoom)), 1)
+            pygame.draw.rect(self.screen, (180, 225, 245), (round(cursor_x-480*self.zoom), round(cursor_y-270*self.zoom), round(960*self.zoom), round(540*self.zoom)), 1)
+            if self.doc.get("boss"):
+                arena = next((p for p in reversed(self.doc["platforms"]) if not p.get("one_way")), None)
+                if arena:
+                    arena_rect = screen_rect(arena["x"], arena["y"], arena["w"], 210)
+                    pygame.draw.rect(self.screen, (255, 190, 130), arena_rect, 2)
+        if self.show_minimap:
+            mini = pygame.Rect(canvas.right-150, canvas.bottom-55, 140, 45)
+            pygame.draw.rect(self.screen, (8, 20, 32), mini)
+            scale = mini.width / max(1, self.doc["width"])
+            y_scale = mini.height / max(1, self.doc["height"])
+            for platform in self.doc["platforms"]:
+                pygame.draw.rect(self.screen, (210, 150, 120), (mini.x+platform["x"]*scale, mini.y+platform["y"]*y_scale, max(1,platform["w"]*scale), max(1,platform["h"]*y_scale)))
+            view = pygame.Rect(mini.x+self.camera_x*scale, mini.y+self.camera_y*y_scale, max(2,canvas.width/self.zoom*scale), max(2,canvas.height/self.zoom*y_scale))
+            pygame.draw.rect(self.screen, (240, 240, 240), view, 1)
+
+    def _property_item(self):
+        if not self.selected: return None
+        key, index = self.selected
+        if key in self.doc and isinstance(self.doc[key], list):
+            return self.doc[key][index] if index < len(self.doc[key]) else None
+        return self.doc.get(key)
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
+        self.boss_fix_rect = None
         self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
-        self.screen.blit(self.small.render(self.doc.get("name", "Untitled")[:30], True, (191, 213, 226)), (x, 84))
+        self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
         self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 104))
-        y = 132
-        self.inspector_rows = []
-        if self.selected:
+        if len(self.selected_items) > 1:
+            self.screen.blit(self.small.render(f"{len(self.selected_items)} objects selected", True, (255, 220, 135)), (x, 132))
+            actions = (("Align L", "left"), ("Align R", "right"), ("Align T", "top"),
+                       ("Align B", "bottom"), ("Center X", "center-x"), ("Center Y", "center-y"),
+                       ("Dist X", "dist-x"), ("Dist Y", "dist-y"))
+            for index, (label, action) in enumerate(actions):
+                row, col = divmod(index, 2)
+                rect = pygame.Rect(x + col*108, 158 + row*30, 100, 24)
+                pygame.draw.rect(self.screen, (49, 83, 105), rect, border_radius=4)
+                self.screen.blit(self.small.render(label, True, (245, 248, 250)), (rect.x+8, rect.y+5))
+        elif self.selected:
             key, index = self.selected
-            obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
-            self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, y))
-            y += 24
-            editable = ("x", "y", "w", "h", "angle", "scale", "kind", "type", "power_up", "platform", "one_way")
+            self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 132))
+            obj = self._property_item()
             if isinstance(obj, dict):
-                for field in editable:
-                    if field not in obj: continue
-                    rect = pygame.Rect(x, y, INSPECTOR-28, 22)
-                    pygame.draw.rect(self.screen, (38, 55, 73), rect, border_radius=3)
-                    value = str(obj[field])
-                    self.screen.blit(self.small.render(f"{field}: {value[:22]}", True, (220, 230, 238)), (x+5, y+4))
-                    self.inspector_rows.append((rect, field))
-                    y += 25
-            self.screen.blit(self.small.render("Click a field or press P to edit", True, (148, 183, 199)), (x, y+2))
-            y += 24
+                fields = [(field, value) for field, value in obj.items() if field != "id" or key == "boss"]
+                old_clip = self.screen.get_clip()
+                self.screen.set_clip(pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158)))
+                for n, (field, value) in enumerate(fields):
+                    y = 158 + n*21 - self.inspector_scroll
+                    if y < 158: continue
+                    if y > sh - 330: break
+                    pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
+                    self.screen.blit(self.small.render(f"{field}: {str(value)[:24]}", True, (210, 221, 229)), (x+5, y+2))
+                self.screen.set_clip(old_clip)
         else:
-            self.screen.blit(self.font.render("Level settings", True, (220, 230, 238)), (x, y))
-            y += 26
-            for field in ("name", "author", "description", "width", "height", "objective", "objective.count", "objective.target", "boss", "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style"):
-                rect = pygame.Rect(x, y, INSPECTOR-28, 22)
-                pygame.draw.rect(self.screen, (38, 55, 73), rect, border_radius=3)
-                if "." in field:
-                    group, name = field.split(".", 1)
-                    value = self.doc.get(group, {}).get(name, "")
-                else:
-                    value = self.doc.get(field, "")
-                self.screen.blit(self.small.render(f"{field}: {str(value)[:20]}", True, (220, 230, 238)), (x+5, y+4))
-                self.inspector_rows.append((rect, field))
-                y += 25
+            self.screen.blit(self.small.render("Level properties · Ctrl+L", True, (255, 220, 135)), (x, 132))
+            fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
+                      "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
+            old_clip = self.screen.get_clip()
+            self.screen.set_clip(pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158)))
+            for n, field in enumerate(fields):
+                y = 158+n*21 - self.inspector_scroll
+                if y < 158: continue
+                if y > sh-330: break
+                pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
+                value = self.doc.get(field, "")
+                if field.startswith("background."): value = self.doc["background"].get(field.split(".", 1)[1], "")
+                elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
+                self.screen.blit(self.small.render(f"{field}: {str(value)[:22]}", True, (210, 221, 229)), (x+5, y+2))
+            self.screen.set_clip(old_clip)
         if self.validation_visible:
             issues = validate_level(self.doc)
-            y = max(y+12, sh - min(250, len(issues)*19+42))
+            y = max(450, sh - 270)
             self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
+            if self.doc.get("boss") and any(
+                issue.severity == "error" and (
+                    "boss arena rule" in issue.message or "last non-one-way arena platform" in issue.message
+                ) for issue in issues
+            ):
+                self.boss_fix_rect = pygame.Rect(x+116, y-2, 112, 22)
+                pygame.draw.rect(self.screen, (62, 112, 101), self.boss_fix_rect, border_radius=4)
+                self.screen.blit(self.small.render("Fix boss arena", True, (250, 250, 245)),
+                                 (self.boss_fix_rect.x+6, self.boss_fix_rect.y+5))
             for i, issue in enumerate(issues[:8]):
-                colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
-                marker = "!" if issue.severity == "error" else "△"
-                self.screen.blit(self.small.render(f"{marker} {str(issue)[:29]}", True, colour), (x, y+24+i*19))
+                colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
+                self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
+
+    def _activate_context_item(self, index: int) -> None:
+        actions = ("duplicate", "delete", "front", "properties")
+        if index < 0 or index >= len(actions): return
+        action = actions[index]
+        self.context_open = False
+        if action == "duplicate": self.duplicate_selection()
+        elif action == "delete": self.delete_selection()
+        elif action == "properties": self.open_property_dialog()
+        elif action == "front" and self.selected:
+            key, item_index = self.selected
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= item_index < len(self.doc[key]):
+                self.snapshot()
+                item = self.doc[key].pop(item_index)
+                self.doc[key].append(item)
+                self.selected = (key, len(self.doc[key])-1)
+                self.selected_items = {self.selected}
+                self.message = "Moved object to front"
+
+    def _menu_definitions(self) -> dict[str, tuple[tuple[str, str], ...]]:
+        return {
+            "File": (("New", "new"), ("Open…", "open"), ("Save", "save"), ("Save As…", "save-as"), ("Import authored level…", "import"), ("Quit", "quit")),
+            "Edit": (("Undo", "undo"), ("Redo", "redo"), ("Copy", "copy"), ("Cut", "cut"), ("Paste", "paste"), ("Duplicate", "duplicate"), ("Delete", "delete"), ("Select all", "select-all")),
+            "View": (("Toggle grid", "grid"), ("Toggle snap", "snap"), ("Toggle overlays", "overlays"), ("Toggle mini-map", "minimap"), ("Validation panel", "validation")),
+            "Level": (("Level properties…", "properties"), ("Jump to start", "home"), ("Jump to exit", "end")),
+            "Play": (("Play-test", "play"), ("Play-test from cursor", "play-cursor")),
+            "Help": (("Keyboard shortcuts", "help"),),
+        }
+
+    def _activate_menu_item(self, action: str) -> None:
+        self.menu_open = None
+        if action == "new": self._request_action("new")
+        elif action == "open": self.open_dialog()
+        elif action == "save": self.save()
+        elif action == "save-as": self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+        elif action == "import": self.dialog, self.dialog_text = "import", "1"
+        elif action == "quit": self._request_action("quit")
+        elif action == "undo" and self.undo: self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
+        elif action == "redo" and self.redo: self.undo.append(copy.deepcopy(self.doc)); self.doc = self.redo.pop(); self.dirty = True
+        elif action == "copy": self.copy_selection()
+        elif action == "cut": self.copy_selection(); self.delete_selection()
+        elif action == "paste": self.paste_selection()
+        elif action == "duplicate": self.duplicate_selection()
+        elif action == "delete": self.delete_selection()
+        elif action == "select-all": self.select_all()
+        elif action == "grid": self.show_grid = not self.show_grid
+        elif action == "snap": self.snap = not self.snap
+        elif action == "overlays": self.show_overlays = not self.show_overlays
+        elif action == "minimap": self.show_minimap = not self.show_minimap
+        elif action == "validation": self.validation_visible = not self.validation_visible
+        elif action == "properties": self.dialog, self.dialog_text = "level", f"name={self.doc.get('name', '')}"
+        elif action == "home": self.camera_x = max(0, self.doc["start"]["x"]-200); self.camera_y = max(0, self.doc["start"]["y"]-150)
+        elif action == "end": self.camera_x = max(0, self.doc["exit"]["x"]-200); self.camera_y = max(0, self.doc["exit"]["y"]-150)
+        elif action == "play": self.playtest()
+        elif action == "play-cursor": self.playtest(from_cursor=True)
+        elif action == "help": self.help_open = True
 
     def _draw_help(self, sw: int, sh: int) -> None:
         lines = (
             "EDITOR SHORTCUTS",
             "Ctrl+N New   Ctrl+O Open   Ctrl+S Save   Ctrl+Shift+S Save As",
-            "Ctrl+I Import authored level   Ctrl+Z / Ctrl+Y Undo / Redo",
-            "Ctrl+C Copy   Ctrl+X Cut   Ctrl+V Paste   Ctrl+D Duplicate",
-            "Ctrl+A Select all   Delete Remove   Arrows Nudge   Tab Cycle",
-            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
-            "Home Start   End Exit   Enter Place   F5 Play-test",
-            "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
+            "Ctrl+I Import   Ctrl+Z/Y Undo/Redo   Ctrl+C/X/V Copy/Cut/Paste   Ctrl+D Duplicate",
+            "Ctrl+A Select all   Delete Remove   Arrows Nudge · Shift=10× · Alt=1px",
+            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom   Wheel zooms to cursor",
+            "Home Start   End Exit   Enter Place   Tab/Shift+Tab Cycle objects",
+            "1–8 Palette groups   [ ] Cycle groups   Search box filters palette",
+            "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
+            "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
+            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
+            "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
+            "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
             "F1 or ? Close this help   Esc Clear selection / return from test",
         )
-        panel = pygame.Rect(90, 110, min(900, sw - 180), min(430, sh - 150))
+        panel = pygame.Rect(60, 55, min(1120, sw - 120), min(590, sh - 90))
         pygame.draw.rect(self.screen, (18, 30, 47), panel, border_radius=10)
         pygame.draw.rect(self.screen, (128, 191, 205), panel, 2, border_radius=10)
         for index, line in enumerate(lines):
-            self.screen.blit(self.font.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 22 + index * 39))
+            self.screen.blit(self.small.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 18 + index * 34))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 150
+        height = 360 if self.dialog == "open" else 300 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
+        heading = "Recover autosave · ↑/↓ choose · Enter recover · Esc skip" if self.dialog == "recover" else (
             "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
+            "Unsaved changes · S Save · D Discard · C Cancel" if self.dialog == "unsaved" else
+            "Rename selected level · Enter confirms" if self.dialog == "rename" else
+            "Delete selected level? Type yes and press Enter" if self.dialog == "delete_confirm" else
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
@@ -872,37 +1276,81 @@ class Editor:
                 self.screen.blit(self.small.render(name[:48], True, colour), (rect.x+22, rect.y+52+index*22))
             if not self.browser_entries:
                 self.screen.blit(self.small.render("No saved levels yet. Type a new filename below to open by name.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
+        elif self.dialog == "recover":
+            for index, candidate in enumerate(self.recovery_candidates[:8]):
+                colour = (255, 220, 135) if index == self.recovery_index else (210, 221, 229)
+                self.screen.blit(self.small.render(candidate.name[:58], True, colour), (rect.x+22, rect.y+52+index*24))
+            if not self.recovery_candidates:
+                self.screen.blit(self.small.render("No recovery files were found.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
         pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.bottom-54, rect.width-36, 36))
         self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.bottom-46))
 
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
-            self.running = False
+            if self.dirty: self._request_action("quit")
+            else: self.running = False
         elif self.dialog and event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE: self.dialog = ""
+            if self.dialog == "unsaved":
+                if event.key == pygame.K_s: self._resolve_unsaved("s")
+                elif event.key == pygame.K_d: self._resolve_unsaved("d")
+                elif event.key in (pygame.K_c, pygame.K_ESCAPE): self._resolve_unsaved("c")
+                return
+            if self.dialog == "open" and event.key == pygame.K_F2 and self.browser_entries:
+                self.dialog = "rename"
+                self.dialog_text = self.browser_entries[self.browser_index]
+                return
+            if self.dialog == "open" and event.key == pygame.K_DELETE and self.browser_entries:
+                self.dialog = "delete_confirm"
+                self.dialog_text = "no"
+                return
+            if event.key == pygame.K_ESCAPE:
+                self.dialog = ""
+                if self.save_then_continue: self.save_then_continue = False; self.pending_action = None
             elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
-            elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
+            elif self.dialog == "open" and event.key in (pygame.K_UP, pygame.K_DOWN):
                 if self.browser_entries:
                     delta = -1 if event.key == pygame.K_UP else 1
                     self.browser_index = (self.browser_index + delta) % len(self.browser_entries)
+            elif self.dialog == "recover" and event.key in (pygame.K_UP, pygame.K_DOWN):
+                if self.recovery_candidates:
+                    delta = -1 if event.key == pygame.K_UP else 1
+                    self.recovery_index = (self.recovery_index + delta) % len(self.recovery_candidates)
             elif event.key == pygame.K_RETURN: self.finish_dialog()
             elif event.key == pygame.K_BACKSPACE: self.dialog_text = self.dialog_text[:-1]
             elif event.unicode and event.unicode.isprintable(): self.dialog_text += event.unicode
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
-            if self.palette_search_active:
-                if event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
-                    self.palette_search_active = False
-                elif event.key == pygame.K_BACKSPACE:
-                    self.palette_query = self.palette_query[:-1]
-                    self.palette_scroll = 0
-                elif event.unicode and event.unicode.isprintable():
-                    self.palette_query += event.unicode
-                    self.palette_scroll = 0
+            if self.context_open:
+                if event.key == pygame.K_ESCAPE: self.context_open = False
+                elif event.key in (pygame.K_UP, pygame.K_DOWN): self.context_index = (self.context_index + (-1 if event.key == pygame.K_UP else 1)) % 4
+                elif event.key == pygame.K_RETURN: self._activate_context_item(self.context_index)
                 return
-            if event.unicode == "/" and not (mods & (pygame.KMOD_CTRL | pygame.KMOD_ALT)):
-                self.palette_search_active = True
+            if self.menu_open:
+                items = self._menu_definitions()[self.menu_open]
+                if event.key == pygame.K_ESCAPE: self.menu_open = None
+                elif event.key in (pygame.K_UP, pygame.K_DOWN): self.menu_index = (self.menu_index + (-1 if event.key == pygame.K_UP else 1)) % len(items)
+                elif event.key == pygame.K_RETURN: self._activate_menu_item(items[self.menu_index][1])
+                return
+            if event.key == pygame.K_F10:
+                self.menu_open = "File" if self.menu_open is None else None
+                self.menu_index = 0
+                return
+            if mods & pygame.KMOD_ALT:
+                menu_key = {pygame.K_f: "File", pygame.K_e: "Edit", pygame.K_v: "View", pygame.K_l: "Level", pygame.K_p: "Play", pygame.K_h: "Help"}.get(event.key)
+                if menu_key:
+                    self.menu_open = menu_key
+                    self.menu_index = 0
+                    return
+            if self.palette_search_focus:
+                if event.key == pygame.K_ESCAPE: self.palette_search_focus = False
+                elif event.key == pygame.K_RETURN:
+                    entries = self.filtered_palette()
+                    if entries: self.tool = entries[0][1]
+                    self.palette_search_focus = False
+                elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.palette_search = ""
+                elif event.key == pygame.K_BACKSPACE: self.palette_search = self.palette_search[:-1]
+                elif event.unicode and event.unicode.isprintable(): self.palette_search += event.unicode
                 return
             if mods & pygame.KMOD_CTRL and event.key == pygame.K_s and mods & pygame.KMOD_SHIFT:
                 self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
@@ -911,12 +1359,7 @@ class Editor:
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
                 self.dialog, self.dialog_text = "import", "1"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
-                self.snapshot()
-                self.doc = new_document()
-                self.path = None
-                self.selected = None
-                self.selected_items.clear()
-                self.message = "New level"
+                self._request_action("new")
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
                 self.dialog, self.dialog_text = "level", "name=Untitled Reef"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
@@ -943,20 +1386,16 @@ class Editor:
                 self.nudge_selection(dx, dy)
             elif event.key == pygame.K_TAB:
                 self.cycle_selection(reverse=bool(mods & pygame.KMOD_SHIFT))
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_LEFT: self.align_selection("left")
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_RIGHT: self.align_selection("right")
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_UP: self.align_selection("top")
-            elif mods & pygame.KMOD_ALT and event.key == pygame.K_DOWN: self.align_selection("bottom")
-            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_h: self.distribute_selection("x")
-            elif mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_v: self.distribute_selection("y")
             elif event.key == pygame.K_RETURN:
                 self.place(self.cursor_world)
             elif event.key == pygame.K_s and not (mods & pygame.KMOD_CTRL):
                 self.snap = not self.snap
             elif event.key == pygame.K_HOME:
                 self.camera_x = max(0, self.doc["start"]["x"] - 200)
+                self.camera_y = max(0, self.doc["start"]["y"] - 150)
             elif event.key == pygame.K_END:
                 self.camera_x = max(0, self.doc["exit"]["x"] - 200)
+                self.camera_y = max(0, self.doc["exit"]["y"] - 150)
             elif event.key == pygame.K_p and self.selected:
                 self.open_property_dialog()
             elif event.key == pygame.K_g and mods & pygame.KMOD_SHIFT:
@@ -968,144 +1407,237 @@ class Editor:
             elif event.key == pygame.K_F1 or event.unicode == "?": self.help_open = not self.help_open
             elif event.key == pygame.K_F5: self.playtest(from_cursor=bool(mods & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
+            elif event.key == pygame.K_F7: self.show_overlays = not self.show_overlays
+            elif event.key == pygame.K_F8: self.show_minimap = not self.show_minimap
+            elif pygame.K_1 <= event.key <= pygame.K_8:
+                self.palette_group = event.key - pygame.K_1
+                self.palette_scroll = 0
+            elif event.key == pygame.K_LEFTBRACKET: self.palette_group = (self.palette_group - 1) % 8; self.palette_scroll = 0
+            elif event.key == pygame.K_RIGHTBRACKET: self.palette_group = (self.palette_group + 1) % 8; self.palette_scroll = 0
+            elif event.key == pygame.K_a and mods & pygame.KMOD_SHIFT: self.align_selection("left")
+            elif event.key == pygame.K_d and mods & pygame.KMOD_SHIFT: self.distribute_selection("x")
             elif event.key == pygame.K_ESCAPE:
                 self.selected = None
                 self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
             mouse_x, mouse_y = pygame.mouse.get_pos()
             if mouse_x < SIDEBAR:
-                max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 82))
+                max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
+            elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
+                item = self._property_item() if self.selected else None
+                field_count = len([field for field in item if field != "id" or self.selected[0] == "boss"]) if isinstance(item, dict) else 15
+                visible_height = max(0, self.screen.get_height()-330-158)
+                max_scroll = max(0, field_count*21-visible_height)
+                self.inspector_scroll = max(0, min(max_scroll, self.inspector_scroll - event.y*30))
             elif pygame.key.get_mods() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
+            elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
+                self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.y * 80))
             else:
+                anchor_x = self.camera_x + (mouse_x - SIDEBAR) / self.zoom
+                anchor_y = self.camera_y + (mouse_y - 42) / self.zoom
                 self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
+                self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
+                self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1:
-                if event.pos[0] >= self.screen.get_width()-INSPECTOR:
-                    for rect, field in getattr(self, "inspector_rows", []):
-                        if rect.collidepoint(event.pos):
-                            if self.selected:
-                                key, index = self.selected
-                                obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
-                                if isinstance(obj, dict) and field in obj:
-                                    self.dialog, self.dialog_text = "property", f"{field}="
-                            else:
-                                self.dialog, self.dialog_text = "level", f"{field}="
-                            break
-                elif event.pos[0] < SIDEBAR and 48 <= event.pos[1] < 73:
-                    self.palette_search_active = True
-                elif event.pos[0] < SIDEBAR and event.pos[1] >= 76:
-                    idx = (event.pos[1] - 80 + self.palette_scroll) // 27
+            if event.button == 1 and not (event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73):
+                self.palette_search_focus = False
+            if event.button == 1 and self.context_open:
+                x, y = self.context_pos
+                rect = pygame.Rect(min(self.screen.get_width()-170, x), min(self.screen.get_height()-110, y), 160, 104)
+                if rect.collidepoint(event.pos):
+                    self.context_index = max(0, min(3, (event.pos[1]-rect.y-4)//25))
+                    self._activate_context_item(self.context_index)
+                    return
+                self.context_open = False
+            if event.button == 1 and self.menu_open:
+                menu_x = {"File":12,"Edit":70,"View":126,"Level":188,"Play":254,"Help":312}[self.menu_open]-5
+                menu_rect = pygame.Rect(menu_x, 42, 190, len(self._menu_definitions()[self.menu_open])*25+8)
+                top_menu = event.pos[1] < 42 and any(x-5 <= event.pos[0] <= x+50 for x in (12,70,126,188,254,312))
+                if not top_menu and not menu_rect.collidepoint(event.pos): self.menu_open = None
+            if event.button == 3:
+                self.context_open = False
+            if event.button == 3 and SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
+                target = self.hit_test(self.world_pos(event.pos))
+                self.selected = target
+                self.selected_items = {target} if target else set()
+                if target:
+                    self.context_open = True
+                    self.context_pos = event.pos
+                    self.context_index = 0
+                return
+            if event.button == 1 and event.pos[1] < 42:
+                menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+                clicked = next((name for name, x in menu_positions.items() if x-5 <= event.pos[0] <= x+50), None)
+                if clicked:
+                    self.menu_open = None if self.menu_open == clicked else clicked
+                    self.menu_index = 0
+            elif event.button == 1 and self.menu_open and 42 <= event.pos[1] < 42+len(self._menu_definitions()[self.menu_open])*25+8 and {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}[self.menu_open]-5 <= event.pos[0] <= {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}[self.menu_open]+185:
+                index = (event.pos[1]-46)//25
+                items = self._menu_definitions()[self.menu_open]
+                if 0 <= index < len(items): self._activate_menu_item(items[index][1])
+            elif event.button == 1 and event.pos[0] >= self.screen.get_width()-INSPECTOR:
+                x = self.screen.get_width()-INSPECTOR+14
+                if self.boss_fix_rect and self.boss_fix_rect.collidepoint(event.pos):
+                    self.fix_boss_arena()
+                elif len(self.selected_items) > 1 and 158 <= event.pos[1] < 278:
+                    actions = ("left", "right", "top", "bottom", "center-x", "center-y", "dist-x", "dist-y")
+                    index = (event.pos[1]-158)//30*2 + (1 if event.pos[0] >= x+108 else 0)
+                    if 0 <= index < len(actions):
+                        action = actions[index]
+                        self.distribute_selection(action[-1] if action.startswith("dist-") else "x") if action.startswith("dist-") else self.align_selection(action)
+                elif self.validation_visible and event.pos[1] >= max(450, self.screen.get_height()-270):
+                    issue_index = (event.pos[1] - max(450, self.screen.get_height()-270) - 25) // 18
+                    issues = validate_level(self.doc)
+                    if 0 <= issue_index < min(8, len(issues)):
+                        issue = issues[issue_index]
+                        self.selected = self._selection_for_issue(issue.object_id)
+                        self.selected_items = {self.selected} if self.selected else set()
+                        bounds = self.object_bounds(*self.selected) if self.selected else None
+                        if bounds:
+                            self.camera_x = max(0, bounds.centerx - 250)
+                            self.camera_y = max(0, bounds.centery - 180)
+                elif self.selected and 158 <= event.pos[1] < 450:
+                    obj = self._property_item()
+                    if isinstance(obj, dict):
+                        row = (event.pos[1]-158+self.inspector_scroll)//21
+                        fields = [field for field in obj if field != "id" or self.selected[0] == "boss"]
+                        if 0 <= row < len(fields):
+                            field = fields[row]
+                            self.dialog = "property"
+                            self.dialog_text = f"{field}="
+                elif not self.selected and 158 <= event.pos[1] < 450:
+                    row = (event.pos[1]-158+self.inspector_scroll)//21
+                    fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
+                              "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
+                    if 0 <= row < len(fields):
+                        field = fields[row]
+                        value = self.doc.get(field, "")
+                        if field.startswith("background."): value = self.doc["background"].get(field.split(".", 1)[1], "")
+                        elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
+                        elif field == "boss": value = (self.doc.get("boss") or {}).get("id", "none")
+                        elif field == "objective":
+                            objective = self.doc.get("objective", {"type": "reach_exit"})
+                            value = objective.get("type", "reach_exit")
+                            if value == "collect_n": value += f":{objective.get('count', 1)}:{objective.get('target', 'either')}"
+                        self.dialog = "level"
+                        self.dialog_text = f"{field}={value}"
+            elif event.button == 1:
+                if event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73:
+                    self.palette_search_focus = True
+                    self.palette_scroll = 0
+                elif event.pos[0] < SIDEBAR and event.pos[1] >= 100:
+                    self.palette_search_focus = False
+                    self.hovered_tool = None
+                    idx = (event.pos[1] - 104 + self.palette_scroll) // 27
                     entries = self.filtered_palette()
                     if 0 <= idx < len(entries): self.tool = entries[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
-                    minimap = pygame.Rect(self.screen.get_width()-INSPECTOR-154, 54, 142, 52)
-                    if minimap.collidepoint(event.pos):
-                        scale = (minimap.width-8) / max(1, self.doc["width"])
-                        target_x = (event.pos[0]-minimap.x-4) / max(scale, 0.0001)
-                        self.camera_x = max(0, min(self.doc["width"], target_x-((self.screen.get_width()-SIDEBAR-INSPECTOR)/self.zoom)/2))
-                        return
+                    self.palette_search_focus = False
+                    if self.show_minimap:
+                        mini = pygame.Rect(self.screen.get_width()-INSPECTOR-150, self.screen.get_height()-STATUS-55, 140, 45)
+                        if mini.collidepoint(event.pos):
+                            self.camera_x = max(0, min(self.doc["width"], (event.pos[0]-mini.x)/mini.width*self.doc["width"]))
+                            self.camera_y = max(0, min(self.doc["height"], (event.pos[1]-mini.y)/mini.height*self.doc["height"]))
+                            return
                     world = self.world_pos(event.pos)
                     self.cursor_world = world
-                    if self.tool == "select":
-                        selection_world = self.world_pos(event.pos, snap=False)
-                        target = self.hit_test(selection_world)
-                        self.drag_mode = "move"
-                        if self.selected and self.selected[0] == "platforms":
-                            selected_platform = self.doc["platforms"][self.selected[1]]
-                            rotate_x = selected_platform["x"] + selected_platform["w"] / 2
-                            rotate_y = selected_platform["y"] - 18 / self.zoom
-                            if abs(selection_world[0] - rotate_x) <= 12 / self.zoom and abs(selection_world[1] - rotate_y) <= 12 / self.zoom:
-                                target = self.selected
-                        if target and target[0] in ("platforms", "hazards", "exit"):
-                            key, index = target
-                            obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
-                            handle_x = obj["x"] + obj.get("w", 0)
-                            handle_y = obj["y"] + obj.get("h", 0)
-                            if abs(selection_world[0]-handle_x) <= 16/self.zoom and abs(selection_world[1]-handle_y) <= 16/self.zoom:
-                                self.drag_mode = "resize"
-                        if target and target[0] == "platforms":
-                            platform = self.doc["platforms"][target[1]]
-                            rotate_x = platform["x"] + platform["w"] / 2
-                            rotate_y = platform["y"] - 18 / self.zoom
-                            if abs(selection_world[0] - rotate_x) <= 12 / self.zoom and abs(selection_world[1] - rotate_y) <= 12 / self.zoom:
-                                self.drag_mode = "rotate"
-                        mods = pygame.key.get_mods()
-                        if target:
-                            if mods & pygame.KMOD_SHIFT:
-                                if target in self.selected_items:
-                                    self.selected_items.remove(target)
-                                else:
-                                    self.selected_items.add(target)
-                                self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
-                            else:
-                                self.selected = target
-                                self.selected_items = {target}
-                            if self.selected:
-                                self.drag_world = selection_world
-                        else:
-                            self.selected = None
-                            self.selected_items.clear()
-                            self.drag_mode = "box"
-                            self.box_start_world = selection_world
-                            self.box_start_screen = event.pos
-                            self.box_current_screen = event.pos
+                    if self.tool == "pan":
+                        self.drag_start = event.pos
+                    elif self.tool == "erase":
+                        target = self.hit_test(world)
+                        self.selected = target
+                        self.selected_items = {target} if target else set()
+                        self.delete_selection()
+                    elif self.tool in {"platform", "one_way", "slope", "spikes", "vent", "exit"}:
+                        self.placement_start = world
+                        self.placement_end = world
+                    elif self.tool == "select":
+                        self.palette_search_focus = False
+                        handle = self.resize_handle_at(event.pos) if self.selected else None
+                        if handle and self.selected:
+                            bounds = self.object_bounds(*self.selected)
+                            self.resize_state = (self.selected, handle, bounds.copy(), world)
+                            self.resize_snapshotted = False
                             self.drag_world = None
-                    elif self.tool in ("platform", "one_way", "slope", "spikes", "vent"):
-                        self.drag_mode = "create_rect"
-                        self.creation_start_world = world
-                        self.creation_current_world = world
+                            return
+                        target = self.hit_test(world)
+                        mods = pygame.key.get_mods()
+                        if mods & pygame.KMOD_SHIFT and target:
+                            if target in self.selected_items:
+                                self.selected_items.remove(target)
+                            else:
+                                self.selected_items.add(target)
+                            self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
+                        else:
+                            self.selected = target
+                            self.selected_items = {target} if target else set()
+                        if self.selected:
+                            self.drag_world = world
+                            self.box_start = self.box_end = None
+                        else:
+                            self.box_start = world
+                            self.box_end = world
                     else:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
+        elif event.type == pygame.MOUSEMOTION and self.drag_start:
+            self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
+            self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.rel[1] / self.zoom))
+        elif event.type == pygame.MOUSEMOTION and self.resize_state:
+            self._apply_resize(self.world_pos(event.pos))
+        elif event.type == pygame.MOUSEMOTION and self.box_start:
+            self.box_end = self.world_pos(event.pos)
+        elif event.type == pygame.MOUSEMOTION and self.placement_start:
+            self.placement_end = self.world_pos(event.pos)
+        elif event.type == pygame.MOUSEMOTION and event.pos[0] < SIDEBAR:
+            idx = (event.pos[1] - 104 + self.palette_scroll) // 27
+            entries = self.filtered_palette()
+            self.hovered_tool = entries[idx][1] if 0 <= idx < len(entries) else None
+            self.hover_started = pygame.time.get_ticks()
         elif event.type == pygame.MOUSEMOTION:
-            if self.drag_start:
-                self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
-            if self.drag_mode == "box" and self.box_start_screen:
-                self.box_current_screen = event.pos
-            elif self.drag_mode == "create_rect" and self.creation_start_world:
-                self.creation_current_world = self.world_pos(event.pos)
+            self.hovered_tool = None
         elif event.type == pygame.MOUSEBUTTONUP:
-            if event.button == 2:
-                self.drag_start = None
-            if event.button == 1 and self.drag_mode == "create_rect" and self.creation_start_world:
-                end = self.world_pos(event.pos)
-                self.place_rectangle(self.tool, self.creation_start_world, end)
-                self.creation_start_world = None
-                self.creation_current_world = None
-                self.drag_mode = "move"
-            elif event.button == 1 and self.drag_mode == "box" and self.box_start_world:
-                end = self.world_pos(event.pos, snap=False)
-                self.select_in_world_rect(self.box_start_world, end)
-                self.box_start_world = None
-                self.box_start_screen = None
-                self.box_current_screen = None
-                self.drag_mode = "move"
-            elif event.button == 1 and self.drag_world and self.selected:
-                now = self.world_pos(event.pos, snap=False)
+            if event.button in (1, 2): self.drag_start = None
+            if event.button == 1 and self.resize_state:
+                self.resize_state = None
+                self.resize_snapshotted = False
+            if event.button == 1 and self.placement_start:
+                self.placement_end = self.world_pos(event.pos)
+                self.place_rectangle(self.placement_start, self.placement_end)
+                self.placement_start = self.placement_end = None
+            if event.button == 1 and self.box_start:
+                self.box_end = self.world_pos(event.pos)
+                left, right = sorted((self.box_start[0], self.box_end[0]))
+                top, bottom = sorted((self.box_start[1], self.box_end[1]))
+                box = pygame.Rect(left, top, right-left or 1, bottom-top or 1)
+                found = set()
+                for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+                    for index, _ in enumerate(self.doc.get(key, [])):
+                        bounds = self.object_bounds(key, index)
+                        if bounds and bounds.colliderect(box): found.add((key, index))
+                for key in ("start", "exit", "boss"):
+                    bounds = self.object_bounds(key, 0)
+                    if bounds and bounds.colliderect(box): found.add((key, 0))
+                self.selected_items = found
+                self.selected = next(iter(found)) if found else None
+                self.box_start = self.box_end = None
+            if event.button == 1 and self.drag_world and self.selected:
+                now = self.world_pos(event.pos)
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
                 targets = set(self.selected_items) or {self.selected}
-                if self.snap and self.drag_mode in ("move", "resize"):
-                    dx = round(dx / self.grid) * self.grid
-                    dy = round(dy / self.grid) * self.grid
                 if dx or dy:
-                    if self.drag_mode == "resize" and len(targets) == 1:
-                        self.resize_selection(dx, dy)
-                    elif self.drag_mode == "rotate" and len(targets) == 1:
-                        self.rotate_selection_to(now)
-                    else:
-                        self.snapshot()
-                        for key, index in targets:
-                            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                                self.doc[key][index]["x"] += dx
-                                self.doc[key][index]["y"] += dy
-                            elif key in ("start", "exit"):
-                                self.doc[key]["x"] += dx
-                                self.doc[key]["y"] += dy
+                    self.snapshot()
+                    for key, index in targets:
+                        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                            self.doc[key][index]["x"] += dx
+                            self.doc[key][index]["y"] += dy
+                        elif key in ("start", "exit"):
+                            self.doc[key]["x"] += dx
+                            self.doc[key]["y"] += dy
                 self.drag_world = None
-                self.drag_mode = "move"
 
     def run(self) -> None:
         while self.running:
@@ -1113,8 +1645,8 @@ class Editor:
             self.autosave_elapsed += dt
             if self.autosave_elapsed >= 60.0 and self.dirty:
                 try:
-                    save_level(self.recovery_path, self.doc)
-                    self.message = "Autosaved recovery copy"
+                    self._write_recovery_copy()
+                    self.message = f"Autosaved recovery for {self.doc.get('name', 'Untitled')}"
                 except (OSError, ValueError) as error:
                     self.message = f"Autosave failed: {error}"
                 self.autosave_elapsed = 0.0

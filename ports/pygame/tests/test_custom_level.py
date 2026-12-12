@@ -6,6 +6,9 @@ from pathlib import Path
 
 import pytest
 
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
 from orca_game.enemies import WalkerSystem
 from orca_game.game import Game
 from orca_game.world import create_campaign_level
@@ -266,176 +269,346 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
 
 
 
-def test_editor_align_distribute_and_resize_selection() -> None:
+def test_editor_palette_groups_and_search_filter_are_composable() -> None:
     from orca_game.editor.app import Editor
 
     editor = Editor.__new__(Editor)
+    editor.palette_group = 3
+    editor.palette_search = "lion"
+    entries = editor.filtered_palette()
+    assert entries == [("Enemy: lionfish", "lionfish")]
+    editor.palette_search = ""
+    assert len(editor.filtered_palette()) == 15
+    for group, prefix in ((5, "decoration:"), (7, "boss:")):
+        editor.palette_group = group
+        entries = editor.filtered_palette()
+        assert entries and all(tool.startswith(prefix) for _, tool in entries)
+
+
+def test_editor_multi_selection_aligns_and_distributes() -> None:
+    from orca_game.editor.app import Editor
+
+    pygame = pytest.importorskip("pygame")
+    pygame.init()
+    editor = Editor.__new__(Editor)
     editor.doc = sample_level()
     editor.selected = ("platforms", 0)
-    editor.doc["platforms"][0]["y"] = 500
-    editor.doc["platforms"][1]["y"] = 400
-    editor.doc["platforms"].append({"id": "middle-floor", "x": 2100, "y": 450, "w": 160, "h": 20})
-    editor.selected_items = {("platforms", 0), ("platforms", 1), ("platforms", 2)}
+    editor.selected_items = {("platforms", 0), ("hazards", 0), ("collectibles", 0)}
     editor.undo = []
     editor.redo = []
     editor.dirty = False
     editor.message = ""
-    editor.align_selection("top")
-    assert editor.doc["platforms"][0]["y"] == editor.doc["platforms"][1]["y"]
+    editor.align_selection("left")
+    xs = [editor.doc["platforms"][0]["x"], editor.doc["hazards"][0]["x"], editor.doc["collectibles"][0]["x"]]
+    assert xs == [0, 0, 0]
+    editor.doc["platforms"][0]["x"] = 0
+    editor.doc["hazards"][0]["x"] = 300
+    editor.doc["collectibles"][0]["x"] = 900
     editor.distribute_selection("x")
-    xs = [editor.doc["platforms"][i]["x"] for i in range(3)]
-    assert xs[1] == pytest.approx((xs[0] + xs[2]) / 2)
-
-    editor.selected_items = {("platforms", 0)}
-    old_width = editor.doc["platforms"][0]["w"]
-    editor.resize_selection(35, 10)
-    assert editor.doc["platforms"][0]["w"] == old_width + 35
-    assert editor.doc["platforms"][0]["h"] == 90
+    centres = [editor.object_bounds(*target).centerx for target in sorted(editor.selected_items, key=lambda target: editor.object_bounds(*target).centerx)]
+    assert centres[1] == pytest.approx((centres[0] + centres[2]) / 2, abs=1)
+    pygame.quit()
 
 
-def test_editor_palette_search_filters_names_and_tool_ids() -> None:
-    from orca_game.editor.app import Editor, PALETTE
-
-    editor = Editor.__new__(Editor)
-    editor.palette_query = "lionfish"
-    filtered = editor.filtered_palette()
-    assert filtered
-    assert all("lionfish" in label.casefold() or "lionfish" in tool.casefold()
-               for label, tool in filtered)
-    assert any(tool == "lionfish" for _, tool in filtered)
-    editor.palette_query = "power-up"
-    assert editor.filtered_palette() == []
-
-
-def test_editor_property_dialog_applies_typed_values() -> None:
+def test_editor_drag_rectangle_placement_creates_authored_dimensions() -> None:
     from orca_game.editor.app import Editor
 
     editor = Editor.__new__(Editor)
     editor.doc = sample_level()
-    editor.selected = ("platforms", 0)
+    editor.tool = "platform"
+    editor.grid = 20
+    editor.selected = None
+    editor.selected_items = set()
     editor.undo = []
     editor.redo = []
     editor.dirty = False
-    editor.message = ""
-    editor._apply_property("w=275")
-    editor._apply_property("one_way=true")
-    assert editor.doc["platforms"][0]["w"] == 275
-    assert editor.doc["platforms"][0]["one_way"] is True
+    editor.place_rectangle((100, 120), (360, 220))
+    placed = editor.doc["platforms"][-1]
+    assert (placed["x"], placed["y"], placed["w"], placed["h"]) == (100, 120, 260, 100)
+    assert placed["id"] not in {"start-floor", "exit-floor"}
 
 
-
-def test_editor_level_inspector_edits_theme_and_objective_fields() -> None:
+def test_editor_level_inspector_edits_theme_and_collect_objective() -> None:
     from orca_game.editor.app import Editor
 
+    pygame = pytest.importorskip("pygame")
+    pygame.init()
     editor = Editor.__new__(Editor)
     editor.doc = sample_level()
     editor.undo = []
     editor.redo = []
     editor.dirty = False
     editor.message = ""
-    editor._apply_level_property("theme.terrain=#123456")
-    editor._apply_level_property("background.top=#abcdef")
-    editor._apply_level_property("objective.count=3")
-    editor._apply_level_property("objective.target=badge")
-    assert editor.doc["theme"]["terrain"] == "#123456"
-    assert editor.doc["background"]["top"] == "#abcdef"
-    assert editor.doc["objective"]["count"] == 3
-    assert editor.doc["objective"]["target"] == "badge"
-
-
-def test_palette_sprite_failures_fall_back_to_procedural_icons(monkeypatch) -> None:
-    import orca_game.editor.icons as icons
-
-    class FailedSprites:
-        def ready(self, _identifier: str) -> bool:
-            return False
-
-    monkeypatch.setattr(icons, "_enemy_sheets", FailedSprites())
-    monkeypatch.setattr(icons, "_boss_sheets", FailedSprites())
-    for tool in ("walker", "coral-warden"):
-        icon = icons.make_icon(tool, 24)
-        assert icon.get_size() == (24, 24)
-        assert icon.get_bounding_rect().width > 0
+    editor._apply_level_property("theme.accent=#123456")
+    assert editor.doc["theme"]["accent"] == "#123456"
+    editor._apply_level_property("objective=collect_n:3:badge")
+    assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
+    pygame.quit()
 
 
 
-def test_editor_marquee_selects_all_intersecting_placeables() -> None:
+def test_editor_canvas_box_selection_and_resize_handles() -> None:
+    pygame = pytest.importorskip("pygame")
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     from orca_game.editor.app import Editor
 
-    editor = Editor.__new__(Editor)
+    pygame.init()
+    editor = Editor()
     editor.doc = sample_level()
     editor.selected = None
     editor.selected_items = set()
-    editor.message = ""
-    editor.select_in_world_rect((0, 0), (600, 500))
+    editor.tool = "select"
+    editor.camera_x = editor.camera_y = 0.0
+    editor.zoom = 1.0
+
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (190, 462)}))
+    editor.handle(pygame.event.Event(pygame.MOUSEMOTION, {"pos": (950, 582), "rel": (760, 120), "buttons": (1, 0, 0)}))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": (950, 582)}))
     assert ("platforms", 0) in editor.selected_items
-    assert ("enemies", 0) in editor.selected_items
-    assert ("collectibles", 0) in editor.selected_items
-    assert ("platforms", 1) not in editor.selected_items
-    assert editor.selected in editor.selected_items
 
-
-def test_editor_platform_rotation_is_finite_and_undoable() -> None:
-    import math
-    from orca_game.editor.app import Editor
-
-    editor = Editor.__new__(Editor)
-    editor.doc = sample_level()
     editor.selected = ("platforms", 0)
-    editor.selected_items = {editor.selected}
+    assert editor.resize_handle_at((190, 522)) == "nw"
+    editor.resize_state = (("platforms", 0), "se", pygame.Rect(0, 480, 760, 80), (760, 560))
+    editor.resize_snapshotted = False
+    editor._apply_resize((860, 660))
+    assert (editor.doc["platforms"][0]["w"], editor.doc["platforms"][0]["h"]) == (860, 180)
+    pygame.quit()
+
+
+
+def test_editor_dirty_prompt_supports_discard_and_cancel() -> None:
+    from orca_game.editor.app import Editor, new_document
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.path = None
+    editor.recovery_path = Path("/tmp/orca-editor-test-autosave.json")
+    editor.dirty = True
+    editor.pending_action = None
+    editor.dialog = ""
+    editor.dialog_text = ""
+    editor.selected_items = set()
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.running = True
+    editor._request_action("new")
+    assert editor.dialog == "unsaved"
+    editor._resolve_unsaved("c")
+    assert editor.doc["name"] == "Test Reef"
+    assert editor.dialog == ""
+    editor._request_action("new")
+    editor._resolve_unsaved("d")
+    assert editor.doc == new_document()
+    assert editor.dirty is False
+
+
+def test_editor_sprite_previews_fall_back_without_svg_assets(tmp_path) -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.boss_sprites import BossSpriteSheets
+    from orca_game.enemy_sprites import EnemySpriteSheets
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor.__new__(Editor)
+    editor.icon_cache = {}
+    editor.enemy_sprite_loader = EnemySpriteSheets(tmp_path / "missing-enemies")
+    editor.boss_sprite_loader = BossSpriteSheets(tmp_path / "missing-bosses")
+    assert editor.palette_icon("lionfish").get_size() == (40, 40)
+    assert editor.palette_icon("boss:coral-warden").get_size() == (40, 40)
+    pygame.quit()
+
+
+
+def test_editor_minimap_click_navigates_world_camera() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.show_minimap = True
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
+        "button": 1, "pos": (950, 659),
+    }))
+    assert editor.camera_x == pytest.approx(2400, abs=40)
+    assert editor.camera_y == pytest.approx(420, abs=20)
+    pygame.quit()
+
+
+def test_editor_right_click_context_menu_can_delete_selection() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
+        "button": 3, "pos": (290, 542),
+    }))
+    assert editor.context_open is True
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+        "key": pygame.K_DOWN, "mod": 0, "unicode": "",
+    }))
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+        "key": pygame.K_RETURN, "mod": 0, "unicode": "",
+    }))
+    assert editor.context_open is False
+    assert len(editor.doc["platforms"]) == 1
+    pygame.quit()
+
+
+
+def test_editor_dirty_prompt_saves_before_discarding_to_new(tmp_path) -> None:
+    from orca_game.editor.app import Editor, new_document
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.path = tmp_path / "draft.orcalevel.json"
+    editor.recovery_path = tmp_path / ".autosave.json"
+    editor.recovery_path.write_text("recovery", encoding="utf-8")
+    editor.dirty = True
+    editor.pending_action = None
+    editor.save_then_continue = False
+    editor.dialog = ""
+    editor.dialog_text = ""
+    editor.selected_items = set()
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.running = True
+    editor._request_action("new")
+    editor._resolve_unsaved("s")
+    assert editor.path is None
+    assert editor.doc == new_document()
+    assert editor.dirty is False
+    assert (tmp_path / "draft.orcalevel.json").is_file()
+    assert not editor.recovery_path.exists()
+
+
+
+def test_editor_boss_arena_quick_fix_widens_last_solid_platform() -> None:
+    from orca_game.bosses import BOSS_DEFINITIONS
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["boss"] = {"id": "hadal-sovereign"}
+    editor.selected = None
+    editor.selected_items = set()
     editor.undo = []
     editor.redo = []
     editor.dirty = False
     editor.message = ""
-    platform = editor.doc["platforms"][0]
-    center = (platform["x"] + platform["w"] / 2, platform["y"] + platform["h"] / 2)
-    editor.rotate_selection_to((center[0] + 100, center[1]))
-    angle = editor.doc["platforms"][0]["angle"]
-    assert math.isfinite(angle)
-    assert angle == pytest.approx(math.pi / 2)
+    definition = BOSS_DEFINITIONS["hadal-sovereign"]
+
+    assert editor.fix_boss_arena() is True
+    arena = editor.doc["platforms"][-1]
+    assert arena["w"] > definition.width
+    assert arena["x"] + arena["w"] <= editor.doc["width"]
     assert len(editor.undo) == 1
+    assert not [
+        issue for issue in validate_level(editor.doc)
+        if issue.severity == "error" and "boss arena" in issue.message
+    ]
 
 
-
-@pytest.mark.parametrize(
-    ("tool", "collection", "expected_size"),
-    [
-        ("platform", "platforms", (200, 80)),
-        ("one_way", "platforms", (200, 80)),
-        ("spikes", "hazards", (200, 80)),
-        ("vent", "hazards", (200, 80)),
-    ],
-)
-def test_editor_drag_rectangle_creates_sized_platforms_and_hazards(
-    tool: str, collection: str, expected_size: tuple[int, int]
-) -> None:
+def test_editor_boss_arena_quick_fix_creates_missing_solid_platform() -> None:
+    from orca_game.bosses import BOSS_DEFINITIONS
     from orca_game.editor.app import Editor
 
     editor = Editor.__new__(Editor)
     editor.doc = sample_level()
+    editor.doc["boss"] = {"id": "coral-warden"}
+    editor.doc["platforms"] = [
+        {"id": "one-way-only", "x": 0, "y": 400, "w": 300, "h": 20,
+         "one_way": True, "angle": 0.0}
+    ]
+    editor.selected = None
+    editor.selected_items = set()
     editor.undo = []
     editor.redo = []
     editor.dirty = False
-    editor.selected = None
-    editor.selected_items = set()
     editor.message = ""
-    editor.place_rectangle(tool, (900, 600), (1100, 680))
-    created = editor.doc[collection][-1]
-    assert (created["w"], created["h"]) == expected_size
-    assert editor.selected_items == {(collection, len(editor.doc[collection]) - 1)}
+
+    assert editor.fix_boss_arena() is True
+    arena = next(platform for platform in reversed(editor.doc["platforms"])
+                 if not platform.get("one_way", False))
+    assert arena["w"] > BOSS_DEFINITIONS["coral-warden"].width
+    assert arena["x"] + arena["w"] <= editor.doc["width"]
 
 
-def test_editor_rectangle_click_uses_a_useful_default_size() -> None:
+
+def test_editor_autosave_paths_are_unique_per_document(tmp_path, monkeypatch) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.recovery_session_id = "session-a"
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    first = editor._recovery_path_for(tmp_path / "reef-a.orcalevel.json")
+    second = editor._recovery_path_for(tmp_path / "reef-b.orcalevel.json")
+    untitled = editor._recovery_path_for(None)
+    assert first != second
+    assert first != untitled
+    assert first.name.endswith(".autosave.json")
+    editor.recovery_session_id = "session-b"
+    assert editor._recovery_path_for(None) != untitled
+
+
+def test_editor_recovery_copy_restores_its_source_document(tmp_path, monkeypatch) -> None:
     from orca_game.editor.app import Editor
 
     editor = Editor.__new__(Editor)
     editor.doc = sample_level()
-    editor.undo = []
-    editor.redo = []
-    editor.dirty = False
-    editor.selected = None
-    editor.selected_items = set()
+    source = tmp_path / "reef.orcalevel.json"
+    source.write_text(json.dumps(sample_level()), encoding="utf-8")
+    editor.path = source
+    editor.recovery_session_id = "session-a"
+    editor.dirty = True
     editor.message = ""
-    editor.place_rectangle("platform", (900, 600), (900, 600))
-    assert editor.doc["platforms"][-1]["w"] == 180
-    assert editor.doc["platforms"][-1]["h"] == 20
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    editor.recovery_path = editor._recovery_path_for(source)
+    editor._write_recovery_copy()
+
+    editor.recovery_candidates = editor._find_recovery_files()
+    editor.recovery_index = 0
+    editor.path = None
+    editor.dirty = False
+    assert editor.recover_selected() is True
+    assert editor.path == source
+    assert editor.doc == sample_level()
+    assert editor.dirty is True
+    assert editor.recovery_path.is_file()
+    assert "__editor_recovery__" not in editor.doc
+
+
+def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, monkeypatch) -> None:
+    from orca_game.editor import app as editor_module
+    from orca_game.editor.app import Editor
+
+    monkeypatch.setattr(Editor, "_recovery_directory", lambda self: tmp_path)
+    editor = Editor.__new__(Editor)
+    editor.recovery_session_id = "session-a"
+    editor.recovery_path = tmp_path / ".one.autosave.json"
+    editor.recovery_candidates = []
+    editor.recovery_index = 1
+    editor.doc = sample_level()
+    editor.path = None
+    editor.dirty = False
+    editor.message = ""
+
+    first = tmp_path / ".first.autosave.json"
+    second = tmp_path / ".second.autosave.json"
+    first_doc = sample_level()
+    first_doc["name"] = "First recovery"
+    second_doc = sample_level()
+    second_doc["name"] = "Second recovery"
+    editor_module.save_level(first, first_doc)
+    editor_module.save_level(second, second_doc)
+    monkeypatch.setattr(Editor, "_find_recovery_files", lambda self: [first, second])
+    editor.recovery_candidates = [first, second]
+    editor.recovery_index = 1
+
+    assert editor.recover_selected() is True
+    assert editor.doc["name"] == "Second recovery"
