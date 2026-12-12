@@ -18,6 +18,6 @@
 
 - Added matching pure `stepPreyRecovery` / `step_prey_recovery` transitions for `respawn_at_origin`, `return_to_school`, and `remain_absent`.
 - Recovery waits two seconds, restores to the authored origin or school/home point, then applies a 1.5-second hunt-immunity grace period. This prevents immediate recapture while retaining eventual eligibility.
-- JavaScript puzzle snapshots already include the timer and origin/home state; validation now checks recovery policy/timer consistency. Pygame mirrors the live behavior in LevelTwoPuzzle, but does not yet expose a matching level-puzzle save/restore API.
+- JavaScript puzzle snapshots and Pygame LevelTwoPuzzle's scoped predator-prey snapshot both include recovery timers and authored origin/home state; restore validates recovery policy/timer consistency. Neither API claims to serialize the complete campaign/level state.
 - Added mirrored helper and integration tests for recovery, cooldown expiry and anti-repeat behavior.
 - Local test execution remains unverified; check PR CI before merging.
