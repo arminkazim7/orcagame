@@ -1,4 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
+import { planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -2168,6 +2169,69 @@ export class PuzzleSystem {
     return Math.max(0, Math.min(1, transmission));
   }
 
+
+  /** Begin or renew an authored school scatter in response to an eligible threat. */
+  scatterSchool(schoolId, threat) {
+    const school = this.schools.find(item => item.id === schoolId);
+    if (!school?.members || !school.scatterSafePoints) return false;
+    const destinations = planSchoolScatterDestinations({
+      members: school.members, safePoints: school.scatterSafePoints, threat
+    });
+    const transition = stepSchoolScatterReform({
+      state: school.scatterState, dt: 0.01, threatPresent: true,
+      scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining,
+      scatterSeconds: school.scatterSeconds ?? 1.5, reformSeconds: school.reformSeconds ?? 1
+    });
+    school.scatterDestinations = new Map(destinations.map(item => [item.memberId, item]));
+    school.scatterState = transition.state;
+    school.scatterRemaining = transition.scatterRemaining;
+    school.reformRemaining = transition.reformRemaining;
+    this.events?.emit?.('puzzle.schoolScattered', {
+      puzzleId: this.config.id, schoolId, memberIds: destinations.map(item => item.memberId)
+    });
+    return true;
+  }
+
+  #updateSchoolMembers(school, dt, solids) {
+    if (!school.members?.length) return;
+    const stepTime = Math.max(0, Math.min(dt, 0.1));
+    const transition = stepSchoolScatterReform({
+      state: school.scatterState, dt: Math.max(0.001, stepTime || 0.001),
+      threatPresent: false, scatterRemaining: school.scatterRemaining,
+      reformRemaining: school.reformRemaining,
+      scatterSeconds: school.scatterSeconds ?? 1.5, reformSeconds: school.reformSeconds ?? 1
+    });
+    school.scatterState = transition.state;
+    school.scatterRemaining = transition.scatterRemaining;
+    school.reformRemaining = transition.reformRemaining;
+    const count = school.members.length;
+    let allArrived = true;
+    school.members.forEach((member, index) => {
+      let target;
+      if (school.scatterState === 'scattered') {
+        target = school.scatterDestinations.get(member.id) ?? member;
+      } else {
+        const angle = index * Math.PI * 2 / count;
+        const radius = 12 + Math.ceil(count / 8) * 5;
+        target = { x: school.x + Math.cos(angle) * radius, y: school.y + Math.sin(angle) * radius };
+      }
+      const result = stepSchoolMemberMovement({
+        member, target,
+        bounds: [school.bounds.minX, school.bounds.minY, school.bounds.maxX, school.bounds.maxY],
+        dt: Math.max(0.001, stepTime || 0.001), speed: school.memberSpeed ?? 90,
+        obstacles: [...(school.obstacles ?? []), ...solids].map(rect => [rect.x, rect.y, rect.w, rect.h])
+      });
+      member.x = result.x; member.y = result.y;
+      if (!result.arrived) allArrived = false;
+    });
+    if (school.scatterState === 'reforming' && allArrived) {
+      school.scatterState = 'schooling';
+      school.reformRemaining = 0;
+      school.scatterDestinations.clear();
+      this.events?.emit?.('puzzle.schoolReformed', { puzzleId: this.config.id, schoolId: school.id });
+    }
+  }
+
   #updateSchools(dt, actors = [], collisionRects = []) {
     const stepTime = Math.max(0, Math.min(dt, 0.1));
     const solids = (collisionRects ?? []).filter(rect =>
@@ -2195,6 +2259,7 @@ export class PuzzleSystem {
         })
       : new Map();
     for (const school of this.schools) {
+      this.#updateSchoolMembers(school, stepTime, solids);
       if (school.bounds && (school.x < school.bounds.minX || school.x > school.bounds.maxX ||
           school.y < school.bounds.minY || school.y > school.bounds.maxY)) {
         school.x = school.recovery.x; school.y = school.recovery.y;
@@ -3131,7 +3196,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true, ...(school.members ? { members: school.members.map(member => ({ ...member })), scatterState: school.scatterState, scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining, scatterDestinations: [...school.scatterDestinations.values()].map(item => ({ ...item })) } : {}) })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
   }
 
   validateSnapshot(snapshot) {
@@ -3306,6 +3371,17 @@ export class PuzzleSystem {
       school.x = saved?.x ?? school.recovery.x;
       school.y = saved?.y ?? school.recovery.y;
       school.lureSatisfied = saved?.lureSatisfied ?? false;
+      if (school.members) {
+        const savedMembers = saved?.members ?? school.members;
+        for (const member of school.members) {
+          const restored = savedMembers.find(item => item.id === member.id);
+          member.x = restored?.x ?? school.x; member.y = restored?.y ?? school.y;
+        }
+        school.scatterState = saved?.scatterState ?? 'schooling';
+        school.scatterRemaining = saved?.scatterRemaining ?? 0;
+        school.reformRemaining = saved?.reformRemaining ?? 0;
+        school.scatterDestinations = new Map((saved?.scatterDestinations ?? []).map(item => [item.memberId, { ...item }]));
+      }
       school.callFollowMs = 0;
       school.callOwnerIndex = null;
       school.followingCall = false;
@@ -3635,6 +3711,15 @@ export class PuzzleSystem {
       ctx.restore();
     }
     for (const school of this.schools) {
+      if (school.members?.length) {
+        ctx.save(); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
+        for (const member of school.members) {
+          ctx.beginPath(); ctx.ellipse(member.x, member.y, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(member.x - 5, member.y); ctx.lineTo(member.x - 11, member.y - 4); ctx.lineTo(member.x - 11, member.y + 4); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        continue;
+      }
       ctx.save(); ctx.translate(school.x, school.y); ctx.fillStyle = '#baf7ff'; ctx.shadowColor = '#71eaff'; ctx.shadowBlur = 12;
       for (let i = 0; i < 5; i++) {
         const offset = (i - 2) * 15;
