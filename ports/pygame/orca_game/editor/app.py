@@ -152,9 +152,12 @@ class Editor:
             set(), {"start", "exit"}, set(),
         ]
         group = groups[self.palette_group]
-        entries = [entry for entry in PALETTE if not group or entry[1] in group or
-                   (self.palette_group == 5 and entry[1].startswith("decoration:")) or
-                   (self.palette_group == 7 and entry[1].startswith("boss:"))]
+        if self.palette_group == 5:
+            entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
+        elif self.palette_group == 7:
+            entries = [entry for entry in PALETTE if entry[1].startswith("boss:")]
+        else:
+            entries = [entry for entry in PALETTE if entry[1] in group]
         query = self.palette_search.casefold().strip()
         return [entry for entry in entries if not query or query in entry[0].casefold() or query in entry[1].casefold()]
 
@@ -679,6 +682,8 @@ class Editor:
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
         if key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
         elif key in ("start", "exit"): item = self.doc[key]
+        elif key == "boss" and self.doc.get("boss"):
+            return pygame.Rect(max(0, self.doc["width"]-100), 400, 48, 48)
         else: return None
         width = item.get("w", 32 if key == "enemies" else 24)
         height = item.get("h", 24)
@@ -751,6 +756,8 @@ class Editor:
         exit_box = self.doc["exit"]
         if exit_box["x"] <= x <= exit_box["x"] + exit_box["w"] and exit_box["y"] <= y <= exit_box["y"] + exit_box["h"]:
             return "exit", 0
+        if self.doc.get("boss") and max(0, self.doc["width"]-100) <= x <= self.doc["width"]-52 and 400 <= y <= 448:
+            return "boss", 0
         for i in range(len(self.doc["decorations"]) - 1, -1, -1):
             item = self.doc["decorations"][i]
             extent = 24 * item.get("scale", 1)
@@ -950,8 +957,8 @@ class Editor:
             self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 132))
             obj = self._property_item()
             if isinstance(obj, dict):
-                for n, (field, value) in enumerate(obj.items()):
-                    if field == "id": continue
+                fields = [(field, value) for field, value in obj.items() if field != "id" or key == "boss"]
+                for n, (field, value) in enumerate(fields):
                     y = 158 + n*21 - self.inspector_scroll
                     if y < 158: continue
                     if y > sh - 330: break
@@ -1212,7 +1219,7 @@ class Editor:
                 if clicked:
                     self.menu_open = None if self.menu_open == clicked else clicked
                     self.menu_index = 0
-            elif event.button == 1 and self.menu_open and 42 <= event.pos[1] < 42+len(self._menu_definitions()[self.menu_open])*25+8:
+            elif event.button == 1 and self.menu_open and 42 <= event.pos[1] < 42+len(self._menu_definitions()[self.menu_open])*25+8 and menu_positions[self.menu_open]-5 <= event.pos[0] <= menu_positions[self.menu_open]+185:
                 index = (event.pos[1]-46)//25
                 items = self._menu_definitions()[self.menu_open]
                 if 0 <= index < len(items): self._activate_menu_item(items[index][1])
@@ -1239,7 +1246,7 @@ class Editor:
                     obj = self._property_item()
                     if isinstance(obj, dict):
                         row = (event.pos[1]-158+self.inspector_scroll)//21
-                        fields = [field for field in obj if field != "id"]
+                        fields = [field for field in obj if field != "id" or self.selected[0] == "boss"]
                         if 0 <= row < len(fields):
                             field = fields[row]
                             self.dialog = "property"
@@ -1314,11 +1321,6 @@ class Editor:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
-        elif event.type == pygame.MOUSEMOTION and event.pos[0] < SIDEBAR:
-            idx = (event.pos[1] - 104 + self.palette_scroll) // 27
-            entries = self.filtered_palette()
-            self.hovered_tool = entries[idx][1] if 0 <= idx < len(entries) else None
-            self.hover_started = pygame.time.get_ticks()
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
             self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.rel[1] / self.zoom))
@@ -1328,6 +1330,11 @@ class Editor:
             self.box_end = self.world_pos(event.pos)
         elif event.type == pygame.MOUSEMOTION and self.placement_start:
             self.placement_end = self.world_pos(event.pos)
+        elif event.type == pygame.MOUSEMOTION and event.pos[0] < SIDEBAR:
+            idx = (event.pos[1] - 104 + self.palette_scroll) // 27
+            entries = self.filtered_palette()
+            self.hovered_tool = entries[idx][1] if 0 <= idx < len(entries) else None
+            self.hover_started = pygame.time.get_ticks()
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button in (1, 2): self.drag_start = None
             if event.button == 1 and self.resize_state:
@@ -1347,7 +1354,7 @@ class Editor:
                     for index, _ in enumerate(self.doc.get(key, [])):
                         bounds = self.object_bounds(key, index)
                         if bounds and bounds.colliderect(box): found.add((key, index))
-                for key in ("start", "exit"):
+                for key in ("start", "exit", "boss"):
                     bounds = self.object_bounds(key, 0)
                     if bounds and bounds.colliderect(box): found.add((key, 0))
                 self.selected_items = found
