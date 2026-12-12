@@ -137,7 +137,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 issues.append(ValidationIssue("warning", f"platform {pid!r} extends outside the world", pid))
         if not any(px - 10 <= sx <= px + pw + 10 and abs(py - sy) <= 200 for px, py, pw, ph in solid_platforms):
             issues.append(ValidationIssue("error", "no solid platform supports the start position within 200 px", "start"))
-        if platforms and not any(abs((px + pw / 2) - (ex + ew / 2)) <= 300 for px, py, pw, ph in platforms):
+        if platforms and not any(px <= ex + ew + 300 and px + pw >= ex - 300 for px, py, pw, ph in platforms):
             issues.append(ValidationIssue("error", "no platform is within 300 px horizontally of the exit", "exit"))
         elif not platforms:
             issues.append(ValidationIssue("error", "at least one platform is required", "platforms"))
