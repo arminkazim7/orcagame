@@ -84,6 +84,13 @@ class Editor:
         self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
         self.drag_world: tuple[float, float] | None = None
+        self.drag_mode = ""
+        self.drag_object: tuple[str, int] | None = None
+        self.drag_original: dict | None = None
+        self.resize_handle = ""
+        self.placement_start: tuple[float, float] | None = None
+        self.placement_tool = ""
+        self.preview_rect: pygame.Rect | None = None
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -108,13 +115,72 @@ class Editor:
         self.redo.clear()
         self.dirty = True
 
-    def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
+    def world_pos(self, pos: tuple[int, int], *, snap: bool | None = None) -> tuple[float, float]:
         x = (pos[0] - SIDEBAR) / self.zoom + self.camera_x
         y = (pos[1] - 42) / self.zoom
-        if self.snap:
+        should_snap = self.snap if snap is None else snap
+        if should_snap:
             x = round(x / self.grid) * self.grid
             y = round(y / self.grid) * self.grid
         return x, y
+
+    @staticmethod
+    def resize_box(box: dict, handle: str, dx: float, dy: float,
+                   min_width: float = 10.0, min_height: float = 10.0) -> dict:
+        result = dict(box)
+        left, top = float(box["x"]), float(box["y"])
+        right, bottom = left + float(box["w"]), top + float(box["h"])
+        if "w" in handle:
+            left = min(right - min_width, left + dx)
+        if "e" in handle:
+            right = max(left + min_width, right + dx)
+        if "n" in handle:
+            top = min(bottom - min_height, top + dy)
+        if "s" in handle:
+            bottom = max(top + min_height, bottom + dy)
+        result.update(x=left, y=top, w=right-left, h=bottom-top)
+        return result
+
+    def _canvas_rect(self) -> pygame.Rect:
+        sw, sh = self.screen.get_size()
+        return pygame.Rect(SIDEBAR, 42, sw - SIDEBAR - INSPECTOR, sh - STATUS - 42)
+
+    def _screen_rect(self, box: dict, canvas: pygame.Rect | None = None) -> pygame.Rect:
+        canvas = canvas or self._canvas_rect()
+        return pygame.Rect(round(canvas.left + (float(box["x"])-self.camera_x)*self.zoom),
+                           round(canvas.top + float(box["y"])*self.zoom),
+                           max(1, round(float(box["w"])*self.zoom)),
+                           max(1, round(float(box["h"])*self.zoom)))
+
+    def _selected_box(self):
+        if not self.selected or len(self.selected_items) > 1:
+            return None
+        key, index = self.selected
+        if key in ("platforms", "hazards"):
+            item = self.doc[key][index]
+        elif key == "exit":
+            item = self.doc["exit"]
+        else:
+            return None
+        if all(field in item for field in ("x", "y", "w", "h")):
+            return key, index, item
+        return None
+
+    def _handle_at(self, pos: tuple[int, int]) -> str | None:
+        selected = self._selected_box()
+        if not selected:
+            return None
+        key, _, box = selected
+        rect = self._screen_rect(box)
+        handles = {"nw": rect.topleft, "n": rect.midtop, "ne": rect.topright,
+                   "e": rect.midright, "se": rect.bottomright, "s": rect.midbottom,
+                   "sw": rect.bottomleft, "w": rect.midleft}
+        for name, point in handles.items():
+            if abs(pos[0]-point[0]) <= 7 and abs(pos[1]-point[1]) <= 7:
+                return name
+        if key == "platforms" and abs(pos[0]-rect.centerx) <= 7 and rect.top-22 <= pos[1] <= rect.top-8:
+            return "rotate"
+        return None
 
     def save(self) -> None:
         if self.path is None:
