@@ -1290,8 +1290,10 @@ class Editor:
     def _move_inspector_focus(self, delta: int) -> None:
         specs = self._inspector_specs()
         if not specs: self.inspector_focus_index = None; return
-        current = self.inspector_focus_index if self.inspector_focus_index is not None else 0
-        self.inspector_focus_index = (current+delta) % len(specs)
+        if self.inspector_focus_index is None:
+            self.inspector_focus_index = 0
+        else:
+            self.inspector_focus_index = (self.inspector_focus_index+delta) % len(specs)
         visible_height = max(0, self.screen.get_height()-330-158)
         top = self.inspector_focus_index*24
         if top < self.inspector_scroll: self.inspector_scroll = top
