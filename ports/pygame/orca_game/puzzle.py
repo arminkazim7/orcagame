@@ -398,6 +398,161 @@ class LevelTwoPuzzle:
             "tick_id": 0,
         }
 
+    def snapshot_predator_prey(self):
+        """Return a detached, versioned save payload for the optional hunt runtime."""
+        runtime = self.predator_prey_runtime
+        if runtime is None:
+            return None
+        return {
+            "version": 1,
+            "roster": [dict(actor) for actor in runtime["roster"]],
+            "assignments": [dict(item) for item in runtime["assignments"]],
+            "hunt_states": {actor_id: dict(state)
+                            for actor_id, state in runtime["hunt_states"].items()},
+            "processed_event_ids": list(runtime["processed_event_ids"]),
+            "tick_id": runtime["tick_id"],
+        }
+
+    def restore_predator_prey(self, snapshot):
+        """Validate the complete hunt save payload before replacing any live runtime state."""
+        runtime = self.predator_prey_runtime
+        if runtime is None:
+            if snapshot is None:
+                return True
+            raise ValueError("predator-prey snapshot supplied to a level without the runtime")
+        if (not isinstance(snapshot, dict) or snapshot.get("version") != 1 or
+                not isinstance(snapshot.get("roster"), (list, tuple)) or
+                len(snapshot["roster"]) != len(runtime["roster"]) or
+                not isinstance(snapshot.get("assignments"), (list, tuple)) or
+                not isinstance(snapshot.get("hunt_states"), dict) or
+                not isinstance(snapshot.get("processed_event_ids"), (list, tuple)) or
+                len(snapshot["processed_event_ids"]) > 512 or
+                any(not isinstance(item, str) or not item or len(item) > 128
+                    for item in snapshot["processed_event_ids"]) or
+                len(set(snapshot["processed_event_ids"])) != len(snapshot["processed_event_ids"]) or
+                type(snapshot.get("tick_id")) is not int or snapshot["tick_id"] < 0):
+            raise ValueError("invalid predator-prey snapshot")
+        originals = {actor["id"]: actor for actor in runtime["roster"]}
+        restored = []
+        seen = set()
+        dynamic_fields = {
+            "x", "y", "active", "lifecycle_state", "recovery_policy",
+            "vx", "vy", "heading", "cooldown_remaining", "hunt_state",
+        }
+        for actor in snapshot["roster"]:
+            if not isinstance(actor, dict):
+                raise ValueError("invalid predator-prey snapshot roster")
+            actor_id = actor.get("id")
+            original = originals.get(actor_id)
+            lifecycle = actor.get("lifecycle_state")
+            if (original is None or actor_id in seen or
+                    set(actor) - dynamic_fields != set(original) - dynamic_fields or
+                    any(actor.get(key) != original.get(key) for key in set(original) - dynamic_fields) or
+                    actor.get("species_id") != original["species_id"] or
+                    actor.get("group_id") != original.get("group_id") or
+                    actor.get("protected") != original.get("protected") or
+                    actor.get("huntable") != original.get("huntable") or
+                    type(actor.get("active")) is not bool or
+                    any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
+                        for key in ("x", "y")) or
+                    any(key in actor and (type(actor[key]) not in (int, float) or
+                        not math.isfinite(actor[key]) or abs(actor[key]) > 400)
+                        for key in ("vx", "vy")) or
+                    ("heading" in actor and (type(actor["heading"]) not in (int, float) or
+                        not math.isfinite(actor["heading"])) ) or
+                    (actor.get("recovery_policy") is not None and
+                     (runtime["species_registry"][actor["species_id"]].ecosystem_role != "prey" or
+                      actor["recovery_policy"] not in {"return_to_school", "respawn_at_origin", "remain_absent"})) or
+                    (actor.get("cooldown_remaining") is not None and
+                     (runtime["species_registry"][actor["species_id"]].ecosystem_role != "predator" or
+                      type(actor["cooldown_remaining"]) not in (int, float) or
+                      not math.isfinite(actor["cooldown_remaining"]) or
+                      not 0 <= actor["cooldown_remaining"] <= 60)) or
+                    (actor.get("hunt_state") is not None and
+                     (runtime["species_registry"][actor["species_id"]].ecosystem_role != "predator" or
+                      actor["hunt_state"] != "cooldown")) or
+                    not runtime["bounds"][0] <= actor["x"] <= runtime["bounds"][2] or
+                    not runtime["bounds"][1] <= actor["y"] <= runtime["bounds"][3] or
+                    (lifecycle is not None and lifecycle not in {
+                        "active", "fleeing", "in-refuge", "consumed", "scattered",
+                        "displaced", "recovering", "returned",
+                    }) or
+                    (lifecycle == "consumed") != (actor["active"] is False)):
+                raise ValueError("predator-prey snapshot roster does not match the authored runtime")
+            seen.add(actor_id)
+            restored_actor = {
+                key: value for key, value in original.items() if key not in dynamic_fields
+            }
+            restored_actor.update({key: actor[key] for key in dynamic_fields if key in actor})
+            restored.append(restored_actor)
+        if seen != set(originals):
+            raise ValueError("predator-prey snapshot roster is incomplete")
+        restored_by_id = {actor["id"]: actor for actor in restored}
+        relationship_by_id = {item.id: item for item in runtime["relationships"]}
+        registry = runtime["species_registry"]
+        assignments = []
+        assigned_predators, assigned_prey = set(), set()
+        active_tags = {tag for tag in runtime["puzzle_tags"] if self.states.get(tag) is True}
+        for item in snapshot["assignments"]:
+            if not isinstance(item, dict):
+                raise ValueError("invalid predator-prey snapshot assignment")
+            predator_id = item.get("predator_id")
+            target_id = item.get("target_id")
+            relationship = relationship_by_id.get(item.get("relationship_id"))
+            predator = restored_by_id.get(predator_id)
+            prey = restored_by_id.get(target_id)
+            if (predator is None or prey is None or relationship is None or
+                    predator_id in assigned_predators or target_id in assigned_prey or
+                    predator["active"] is not True or prey["active"] is not True or
+                    predator.get("hunt_state") == "cooldown" or
+                    predator.get("cooldown_remaining", 0) > 0 or
+                    prey.get("protected") is True or prey.get("huntable") is False or
+                    prey.get("lifecycle_state") not in {None, "active", "fleeing", "returned"} or
+                    registry[predator["species_id"]].ecosystem_role != "predator" or
+                    registry[prey["species_id"]].ecosystem_role != "prey" or
+                    relationship.enabled is not True or
+                    any(tag not in active_tags for tag in relationship.puzzle_tags) or
+                    relationship.predator_species != predator["species_id"] or
+                    relationship.prey_species != prey["species_id"] or
+                    sum(1 for actor in restored if actor["active"] and
+                        actor["species_id"] == predator["species_id"]) < relationship.min_predator_count):
+                raise ValueError("predator-prey snapshot assignment is inconsistent")
+            assigned_predators.add(predator_id)
+            assigned_prey.add(target_id)
+            assignments.append({
+                "predator_id": predator_id,
+                "relationship_id": relationship.id,
+                "target_id": target_id,
+            })
+            if relationship.max_active_hunts is not None and sum(
+                1 for assignment in assignments if assignment["relationship_id"] == relationship.id
+            ) > relationship.max_active_hunts:
+                raise ValueError("predator-prey snapshot exceeds relationship hunt capacity")
+        allowed_states = {"idle", "alert", "pursuit", "capture", "cooldown", "recover"}
+        hunt_states = {}
+        for actor_id, state in snapshot["hunt_states"].items():
+            actor = restored_by_id.get(actor_id)
+            if (actor is None or
+                    registry[actor["species_id"]].ecosystem_role != "predator" or
+                    not isinstance(state, dict) or state.get("state") not in allowed_states or
+                    set(state) - {"state", "telegraph", "capture_ready", "telegraph_remaining",
+                        "unreachable_for", "cooldown_remaining"} or
+                    any(key in state and type(state[key]) is not bool
+                        for key in ("telegraph", "capture_ready")) or
+                    any(key in state and (
+                        type(state[key]) not in (int, float) or not math.isfinite(state[key]) or
+                        not 0 <= state[key] <= (10 if key == "telegraph_remaining" else 60)
+                    ) for key in ("telegraph_remaining", "unreachable_for", "cooldown_remaining"))):
+                raise ValueError("predator-prey snapshot hunt state is inconsistent")
+            hunt_states[actor_id] = dict(state)
+        # All validation completes before this transaction replaces live state.
+        runtime["roster"] = restored
+        runtime["assignments"] = tuple(assignments)
+        runtime["hunt_states"] = hunt_states
+        runtime["processed_event_ids"] = tuple(snapshot["processed_event_ids"])
+        runtime["tick_id"] = snapshot["tick_id"]
+        return True
+
     def _step_predator_prey(self, dt, collision_rects=()):
         runtime = self.predator_prey_runtime
         if runtime is None or dt <= 0:

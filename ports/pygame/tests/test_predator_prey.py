@@ -741,3 +741,38 @@ def test_refuge_seeking_prey_uses_nearest_reachable_refuge_and_evades_if_blocked
     assert blocked["prey_movement"]["state"] == "evade"
     assert blocked["prey_movement"]["x"] > prey["x"]
     assert prey["x"] == 160
+
+
+def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    scattered = actor("minnow-1", "silver-minnow", 120, 100, lifecycle_state="scattered")
+    assert select_prey_target(predator, [scattered], registry, [relationship]) is None
+
+    stale = step_predator_prey_frame(
+        predators=[predator], creatures=[scattered], species_registry=registry,
+        relationships=[relationship], bounds=(0, 0, 500, 300), dt=0.1,
+        existing_assignments=({
+            "predator_id": predator["id"], "relationship_id": relationship.id,
+            "target_id": scattered["id"],
+        },),
+    )
+    assert stale["assignments"] == ()
+
+    cooling = step_predator_prey_frame(
+        predators=[predator], creatures=[actor("minnow-2", "silver-minnow", 120, 100)],
+        species_registry=registry, relationships=[relationship],
+        bounds=(0, 0, 500, 300), dt=0.1,
+        hunt_states={predator["id"]: {"state": "cooldown", "cooldown_remaining": 2}},
+    )
+    assert cooling["assignments"] == ()
+    with pytest.raises(ValueError, match="eligible actors"):
+        step_owned_hunt(
+            predator=predator, prey=scattered, relationship=relationship,
+            ownership={
+                "predator_id": predator["id"], "relationship_id": relationship.id,
+                "target_id": scattered["id"],
+            },
+            species_registry=registry, bounds=(0, 0, 500, 300), dt=0.1,
+        )

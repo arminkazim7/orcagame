@@ -3157,3 +3157,44 @@ test('authorized scatter capture outcomes bridge only to their explicitly assign
   const protectedPrey = { ...prey, protected: true };
   assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, eventId: 'capture-3', prey: protectedPrey }), null);
 });
+
+
+test('PuzzleSystem rejects tampered predator metadata, assignments and hunt timers on restore', () => {
+  const config = {
+    id: 'snapshot-hunt-validation',
+    devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{ id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'remain_absent' }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 100, y: 100, active: true },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 110, y: 100, active: true }
+      ],
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  const h = harness(config);
+  h.puzzles.update(0.1, []);
+  const snapshot = h.puzzles.serialize();
+  const clone = () => JSON.parse(JSON.stringify(snapshot));
+
+  const tamperedMetadata = clone();
+  tamperedMetadata.predatorPrey.roster[1].protected = true;
+  assert.throws(() => h.puzzles.validateSnapshot(tamperedMetadata), /roster/);
+
+  const invalidAssignment = clone();
+  invalidAssignment.predatorPrey.assignments[0].targetId = 'hunter-1';
+  assert.throws(() => h.puzzles.validateSnapshot(invalidAssignment), /assignment/);
+
+  const invalidTimer = clone();
+  invalidTimer.predatorPrey.huntStates['hunter-1'].cooldownRemaining = 61;
+  assert.throws(() => h.puzzles.validateSnapshot(invalidTimer), /hunt state/);
+});
