@@ -606,8 +606,9 @@ def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, mon
     second_doc["name"] = "Second recovery"
     editor_module.save_level(first, first_doc)
     editor_module.save_level(second, second_doc)
+    monkeypatch.setattr(Editor, "_find_recovery_files", lambda self: [first, second])
     editor.recovery_candidates = [first, second]
-    editor.recovery_index = 0
+    editor.recovery_index = 1
 
     assert editor.recover_selected() is True
     assert editor.doc["name"] == "Second recovery"
