@@ -6,6 +6,9 @@ from pathlib import Path
 
 import pytest
 
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
 from orca_game.enemies import WalkerSystem
 from orca_game.game import Game
 from orca_game.world import create_campaign_level
@@ -409,4 +412,43 @@ def test_editor_sprite_previews_fall_back_without_svg_assets(tmp_path) -> None:
     editor.boss_sprite_loader = BossSpriteSheets(tmp_path / "missing-bosses")
     assert editor.palette_icon("lionfish").get_size() == (40, 40)
     assert editor.palette_icon("boss:coral-warden").get_size() == (40, 40)
+    pygame.quit()
+
+
+
+def test_editor_minimap_click_navigates_world_camera() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.show_minimap = True
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
+        "button": 1, "pos": (950, 659),
+    }))
+    assert editor.camera_x == pytest.approx(2400, abs=40)
+    assert editor.camera_y == pytest.approx(420, abs=20)
+    pygame.quit()
+
+
+def test_editor_right_click_context_menu_can_delete_selection() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
+        "button": 3, "pos": (290, 542),
+    }))
+    assert editor.context_open is True
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+        "key": pygame.K_DOWN, "mod": 0, "unicode": "",
+    }))
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+        "key": pygame.K_RETURN, "mod": 0, "unicode": "",
+    }))
+    assert editor.context_open is False
+    assert len(editor.doc["platforms"]) == 1
     pygame.quit()
