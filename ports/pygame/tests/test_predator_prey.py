@@ -906,3 +906,48 @@ def test_species_field_response_tags_are_opt_in_and_field_immunity_is_exclusive(
         create_species_registry(({**valid, "field_response_tags": ("field_immune", "attractible")},))
     with pytest.raises(ValueError, match="unique compatible ecosystem field tags"):
         create_species_registry(({**valid, "field_response_tags": ("unknown",)},))
+
+
+
+def test_level_two_predator_prey_runtime_receives_authored_ecosystem_fields():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    definition = {
+        "species": (
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ("hunts",), "perception_radius": 300,
+                "cruise_speed": 70, "pursuit_speed": 130, "escape_speed": 0,
+                "turn_rate": 2.4, "capture_radius": 24, "cooldown_seconds": 3,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ("evades",), "perception_radius": 100,
+                "cruise_speed": 55, "pursuit_speed": 0, "escape_speed": 105,
+                "turn_rate": 2.8, "capture_radius": 8, "cooldown_seconds": 1,
+                "field_response_tags": ("attractible",),
+            },
+        ),
+        "relationships": ({
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "enabled": True,
+            "outcome": "drive_off", "prey_recovery": "remain_absent",
+        },),
+        "roster": (
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 100, "y": 100, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 160, "y": 100, "active": True},
+        ),
+        "bounds": (0, 0, 4500, 720),
+    }
+    field = {
+        "id": "reef-lure", "type": "attract", "center": [160, 0],
+        "radius": 220, "strength": 180, "falloff": "linear",
+        "targets": ["attractible"],
+    }
+    puzzle = LevelTwoPuzzle(ecosystem_fields=(field,), predator_prey=definition)
+
+    puzzle._step_predator_prey(0.1)
+
+    prey = next(actor for actor in puzzle.predator_prey_runtime["roster"]
+                if actor["id"] == "minnow-1")
+    assert prey["y"] < 100
