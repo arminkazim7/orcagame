@@ -707,7 +707,7 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
             any(not isinstance(actor, Mapping) or not valid_id(actor.get("id")) or
                 type(actor.get("active")) is not bool or
                 (actor.get("lifecycle_state") is not None and
-                 actor.get("lifecycleState") not in ROSTER_LIFECYCLE_STATES)
+                 actor.get("lifecycle_state") not in ROSTER_LIFECYCLE_STATES)
                 for actor in roster) or
             len({actor["id"] for actor in roster}) != len(roster) or
             len(processed) > 4096 or any(not _non_empty(event_id) for event_id in processed) or
