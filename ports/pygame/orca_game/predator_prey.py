@@ -980,6 +980,34 @@ ROSTER_LIFECYCLE_STATES = frozenset({
 })
 
 
+def step_prey_lifecycle_recovery(*, actor, target, bounds, dt, speed=90.0, obstacles=()):
+    """Advance a prey actor through its authored post-hunt recovery policy."""
+    recoverable = {"consumed", "scattered", "displaced", "recovering"}
+    if (not isinstance(actor, Mapping) or not _non_empty(actor.get("id")) or
+            type(actor.get("active")) is not bool or
+            any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
+                for key in ("x", "y")) or
+            actor.get("lifecycle_state") not in recoverable or
+            actor.get("recovery_policy") not in PREY_RECOVERY_POLICIES):
+        raise ValueError("invalid prey lifecycle recovery actor")
+    if actor["recovery_policy"] == "remain_absent":
+        return {"actor": dict(actor), "recovered": False, "absent": True}
+    if not isinstance(target, Mapping):
+        raise ValueError("prey recovery requires an authored target")
+    movement = step_school_member_movement(
+        member=actor, target=target, bounds=bounds, dt=dt, speed=speed,
+        obstacles=obstacles,
+    )
+    next_actor = {
+        **actor, "x": movement["x"], "y": movement["y"],
+        "vx": movement["vx"], "vy": movement["vy"],
+        "active": movement["arrived"],
+        "lifecycle_state": "returned" if movement["arrived"] else "recovering",
+    }
+    return {"actor": next_actor, "movement": movement,
+            "recovered": movement["arrived"], "absent": False}
+
+
 def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
     """Atomically apply one resolved event; return copied state without mutating inputs."""
     processed = tuple(processed_event_ids)
