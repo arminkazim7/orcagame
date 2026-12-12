@@ -831,6 +831,37 @@ const ROSTER_LIFECYCLE_STATES = new Set([
  * Atomically apply one resolved hunt event to a stable-ID creature roster.
  * Returns a new roster; inputs are never mutated. Duplicate event IDs are no-ops.
  */
+/**
+ * Advance a prey actor through its authored post-hunt recovery policy.
+ * A recovery target is supplied by the owning puzzle, never inferred from live coordinates.
+ */
+export function stepPreyLifecycleRecovery({ actor, target, bounds, dt, speed = 90, obstacles = [] }) {
+  const recoverable = new Set(['consumed', 'scattered', 'displaced', 'recovering']);
+  if (!actor || typeof actor !== 'object' || typeof actor.id !== 'string' ||
+      typeof actor.active !== 'boolean' || !finite(actor.x) || !finite(actor.y) ||
+      !recoverable.has(actor.lifecycleState) ||
+      !LIFECYCLE_RECOVERY.has(actor.recoveryPolicy)) {
+    throw new TypeError('invalid prey lifecycle recovery actor');
+  }
+  if (actor.recoveryPolicy === 'remain_absent') {
+    return Object.freeze({ actor: Object.freeze({ ...actor }), recovered: false, absent: true });
+  }
+  if (!target || !finite(target.x) || !finite(target.y)) {
+    throw new TypeError('prey recovery requires an authored target');
+  }
+  const movement = stepSchoolMemberMovement({
+    member: actor, target, bounds, dt, speed, obstacles
+  });
+  const nextActor = {
+    ...actor, x: movement.x, y: movement.y, vx: movement.vx, vy: movement.vy,
+    active: movement.arrived, lifecycleState: movement.arrived ? 'returned' : 'recovering'
+  };
+  return Object.freeze({
+    actor: Object.freeze(nextActor), movement: Object.freeze(movement),
+    recovered: movement.arrived, absent: false
+  });
+}
+
 export function applyHuntOutcomeToRoster({ roster, outcome, processedEventIds = [] }) {
   const validId = id => typeof id === 'string' && /^[a-z0-9][a-z0-9._:-]{0,63}$/.test(id);
   if (!Array.isArray(roster) || roster.length > 256 ||

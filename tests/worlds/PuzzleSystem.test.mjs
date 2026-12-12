@@ -3198,3 +3198,70 @@ test('PuzzleSystem rejects tampered predator metadata, assignments and hunt time
   invalidTimer.predatorPrey.huntStates['hunter-1'].cooldownRemaining = 61;
   assert.throws(() => h.puzzles.validateSnapshot(invalidTimer), /hunt state/);
 });
+
+
+test('PuzzleSystem advances consumed prey toward its authored school anchor and reactivates on arrival', () => {
+  const config = {
+    id: 'prey-recovery-test', devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{
+        id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'return_to_school'
+      }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 20, y: 20, active: false },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 180, y: 100, active: false,
+          lifecycleState: 'consumed', recoveryPolicy: 'return_to_school' }
+      ],
+      recoveryTargets: { 'minnow-1': { x: 100, y: 100 } },
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  const h = harness(config);
+  h.puzzles.update(0.1, []);
+  let state = h.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  assert.equal(state.lifecycleState, 'recovering');
+  assert.equal(state.active, false);
+  assert.ok(state.x < 180);
+  for (let index = 0; index < 12 && !state.active; index += 1) {
+    h.puzzles.update(0.1, []);
+    state = h.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  }
+  assert.equal(state.active, true);
+  assert.equal(state.lifecycleState, 'returned');
+  assert.equal(state.x, 100);
+});
+
+test('PuzzleSystem rejects return-to-school prey without an authored recovery anchor', () => {
+  const config = {
+    id: 'prey-recovery-anchor-required', devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{
+        id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'return_to_school'
+      }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 20, y: 20, active: true },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 100, y: 100, active: true }
+      ],
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  assert.throws(() => harness(config), /Invalid predator-prey recovery targets/);
+});

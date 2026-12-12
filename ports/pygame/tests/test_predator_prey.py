@@ -6,7 +6,7 @@ import pytest
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
-    step_predator_prey_frame, commit_predator_prey_frame,
+    step_predator_prey_frame, commit_predator_prey_frame, step_prey_lifecycle_recovery,
 )
 
 
@@ -775,4 +775,42 @@ def test_scattered_prey_and_cooling_predators_are_excluded_from_new_hunts():
                 "target_id": scattered["id"],
             },
             species_registry=registry, bounds=(0, 0, 500, 300), dt=0.1,
+        )
+
+
+
+def test_prey_lifecycle_recovery_returns_to_authored_anchor_and_keeps_remain_absent_inactive():
+    base = actor(
+        "minnow-1", "silver-minnow", 180, 100,
+        active=False, lifecycle_state="consumed", recovery_policy="respawn_at_origin",
+    )
+    first = step_prey_lifecycle_recovery(
+        actor=base, target={"x": 100, "y": 100}, bounds=(0, 0, 500, 300),
+        dt=0.25, speed=80,
+    )
+    assert first["actor"]["lifecycle_state"] == "recovering"
+    assert first["actor"]["active"] is False
+    assert first["actor"]["x"] < base["x"]
+    current = first["actor"]
+    for _ in range(20):
+        if current["active"]:
+            break
+        current = step_prey_lifecycle_recovery(
+            actor=current, target={"x": 100, "y": 100}, bounds=(0, 0, 500, 300),
+            dt=0.25, speed=80,
+        )["actor"]
+    assert current["active"] is True
+    assert current["lifecycle_state"] == "returned"
+    assert current["x"] == 100
+
+    absent = step_prey_lifecycle_recovery(
+        actor={**base, "recovery_policy": "remain_absent"},
+        target=None, bounds=(0, 0, 500, 300), dt=0.1,
+    )
+    assert absent["absent"] is True
+    assert absent["actor"]["active"] is False
+    assert absent["actor"]["lifecycle_state"] == "consumed"
+    with pytest.raises(ValueError, match="authored target"):
+        step_prey_lifecycle_recovery(
+            actor=base, target=None, bounds=(0, 0, 500, 300), dt=0.1,
         )

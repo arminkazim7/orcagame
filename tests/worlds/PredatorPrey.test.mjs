@@ -4,7 +4,7 @@ import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
   assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
   planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster, stepOwnedHunt,
-  stepPredatorPreyFrame, commitPredatorPreyFrame,
+  stepPredatorPreyFrame, commitPredatorPreyFrame, stepPreyLifecycleRecovery,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -607,4 +607,39 @@ test('scattered prey cannot be re-acquired and predators in cooldown cannot star
     ownership: { predatorId: predator.id, relationshipId: relationship.id, targetId: scattered.id },
     speciesRegistry: registry, bounds: [0, 0, 500, 300], dt: 0.1,
   }), /eligible actors/);
+});
+
+
+test('prey lifecycle recovery returns to authored anchors and keeps remain-absent prey inactive', () => {
+  const base = actor('minnow-1', 'silver-minnow', 180, 100, {
+    active: false, lifecycleState: 'consumed', recoveryPolicy: 'respawn_at_origin',
+  });
+  const first = stepPreyLifecycleRecovery({
+    actor: base, target: { x: 100, y: 100 }, bounds: [0, 0, 500, 300],
+    dt: 0.25, speed: 80,
+  });
+  assert.equal(first.actor.lifecycleState, 'recovering');
+  assert.equal(first.actor.active, false);
+  assert.ok(first.actor.x < base.x);
+  let current = first.actor;
+  for (let i = 0; i < 20 && !current.active; i++) {
+    current = stepPreyLifecycleRecovery({
+      actor: current, target: { x: 100, y: 100 }, bounds: [0, 0, 500, 300],
+      dt: 0.25, speed: 80,
+    }).actor;
+  }
+  assert.equal(current.active, true);
+  assert.equal(current.lifecycleState, 'returned');
+  assert.equal(current.x, 100);
+
+  const absent = stepPreyLifecycleRecovery({
+    actor: { ...base, recoveryPolicy: 'remain_absent' },
+    target: null, bounds: [0, 0, 500, 300], dt: 0.1,
+  });
+  assert.equal(absent.absent, true);
+  assert.equal(absent.actor.active, false);
+  assert.equal(absent.actor.lifecycleState, 'consumed');
+  assert.throws(() => stepPreyLifecycleRecovery({
+    actor: base, target: null, bounds: [0, 0, 500, 300], dt: 0.1,
+  }), /authored target/);
 });
