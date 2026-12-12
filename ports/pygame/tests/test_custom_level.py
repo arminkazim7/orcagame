@@ -650,3 +650,50 @@ def test_editor_draw_order_moves_single_and_multi_selection_as_a_block() -> None
     assert [item["id"] for item in editor.doc["platforms"]] == [
         "platform-0", "platform-2", "platform-1", "platform-3"
     ]
+
+
+
+def test_editor_inspector_has_keyboard_focus_and_edits_object_fields() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {editor.selected}
+    editor.inspector_focus_index = 0
+    editor.dialog = ""
+    editor.dialog_text = ""
+    fields = editor.inspector_focus_items()
+    assert fields == ("x", "y", "w", "h", "one_way", "angle")
+
+    editor.cycle_inspector_focus(2)
+    assert editor.inspector_focus_index == 2
+    editor.activate_inspector_focus()
+    assert editor.dialog == "property"
+    assert editor.dialog_text == f"w={editor.doc['platforms'][0]['w']}"
+
+
+def test_editor_inspector_keyboard_focus_cycles_level_fields_and_multi_actions() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.inspector_focus_index = 0
+    editor.dialog = ""
+    editor.dialog_text = ""
+    fields = editor.inspector_focus_items()
+    assert fields[0] == "name"
+    editor.cycle_inspector_focus(-1)
+    assert editor.inspector_focus_index == len(fields) - 1
+    editor.inspector_focus_index = fields.index("objective")
+    editor.activate_inspector_focus()
+    assert editor.dialog == "level"
+    assert editor.dialog_text.startswith("objective=")
+
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {("platforms", 0), ("hazards", 0)}
+    assert editor.inspector_focus_items() == (
+        "left", "right", "top", "bottom", "center-x", "center-y", "dist-x", "dist-y"
+    )
