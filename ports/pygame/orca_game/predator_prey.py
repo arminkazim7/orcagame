@@ -403,7 +403,7 @@ def step_predator_prey_steering(
                 for key in ("x", "y")) or
             any(type(actor.get(key, 0)) not in (int, float) or not math.isfinite(actor.get(key, 0))
                 for key in ("vx", "vy")) or
-            mode not in ("pursuit", "evade") or not isinstance(focus, Mapping) or
+            mode not in ("pursuit", "evade", "refuge") or not isinstance(focus, Mapping) or
             any(type(focus.get(key)) not in (int, float) or not math.isfinite(focus[key])
                 for key in ("x", "y")) or
             not isinstance(bounds, (tuple, list)) or len(bounds) != 4 or
@@ -482,9 +482,23 @@ def step_owned_hunt(
         occluders=walls, refuges=refuges,
     ) if next_hunt["state"] == "pursuit" else None
     prey_visible = not blocked and distance <= prey_species.perception_radius
+    safe_zones = tuple(tuple(rect) for rect in refuges)
+    refuge_targets = []
+    if prey_visible and "refuge_seeking" in prey_species.behavior_tags:
+        for rect in safe_zones:
+            target = {"x": rect[0] + rect[2] / 2, "y": rect[1] + rect[3] / 2}
+            if not any(_segment_intersects_rect(prey, target, wall) for wall in walls):
+                refuge_targets.append(target)
+    refuge_target = min(
+        refuge_targets,
+        key=lambda target: (math.hypot(target["x"] - prey["x"], target["y"] - prey["y"]),
+                            target["x"], target["y"]),
+        default=None,
+    )
     prey_movement = step_predator_prey_steering(
-        prey, prey_species, "evade", predator, bounds, dt,
-        occluders=walls, refuges=refuges,
+        prey, prey_species, "refuge" if refuge_target else "evade",
+        refuge_target or predator, bounds, dt,
+        occluders=walls, refuges=safe_zones,
     ) if prey_visible else None
     return {
         "ownership": dict(ownership), "target_visible": target_visible,
