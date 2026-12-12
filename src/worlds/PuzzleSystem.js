@@ -3543,7 +3543,7 @@ export class PuzzleSystem {
           actor.home_x !== original.home_x || actor.home_y !== original.home_y ||
           (actor.lifecycleState != null && !['active', 'fleeing', 'in-refuge', 'consumed',
             'scattered', 'recovering', 'returned', 'displaced'].includes(actor.lifecycleState)) ||
-          (actor.lifecycleState === 'consumed') !== (actor.active === false) ||
+          (actor.lifecycleState != null && (actor.lifecycleState === 'consumed') !== (actor.active === false)) ||
           (actor.recoveryPolicy != null && !['respawn_at_origin', 'return_to_school', 'remain_absent'].includes(actor.recoveryPolicy)) ||
           (actor.recoveryRemaining != null && (!Number.isFinite(actor.recoveryRemaining) ||
             actor.recoveryRemaining < 0 || actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS)) ||
