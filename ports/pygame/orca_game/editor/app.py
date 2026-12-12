@@ -1628,11 +1628,14 @@ class Editor:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
             elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
-                item = self._property_item() if self.selected else None
-                field_count = len([field for field in item if field != "id" or self.selected[0] == "boss"]) if isinstance(item, dict) else 15
-                visible_height = max(0, self.screen.get_height()-330-158)
-                max_scroll = max(0, field_count*21-visible_height)
-                self.inspector_scroll = max(0, min(max_scroll, self.inspector_scroll - event.y*30))
+                if self.inspector_popup and self.inspector_popup_rect and self.inspector_popup_rect.collidepoint((mouse_x,mouse_y)) and self.inspector_popup["kind"] == "enum":
+                    visible = max(1, (self.inspector_popup_rect.height-8)//23)
+                    maximum = max(0, len(self.inspector_popup["options"])-visible)
+                    self.inspector_popup["scroll"] = max(0, min(maximum, self.inspector_popup.get("scroll",0)-event.y))
+                else:
+                    visible_height = max(0, self.screen.get_height()-330-158)
+                    maximum = max(0, len(self._inspector_specs())*24-visible_height)
+                    self.inspector_scroll = max(0, min(maximum, self.inspector_scroll-event.y*30))
             elif pygame.key.get_mods() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
             elif pygame.key.get_mods() & pygame.KMOD_SHIFT:
@@ -1766,6 +1769,24 @@ class Editor:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
+        elif event.type == pygame.MOUSEMOTION and self.inspector_drag:
+            field, start_x, original = self.inspector_drag
+            delta = round((event.pos[0]-start_x)/5)
+            if delta:
+                value = original + delta*self._inspector_step(field)
+                if field in {"width","height","w","h","objective.count"}: value = max(1 if field == "objective.count" else 10, value)
+                if field == "scale": value = max(0.1, min(5.0, value))
+                if field == "angle": value = max(-math.pi, min(math.pi, value))
+                if field == "width": value = min(20000, value)
+                if field == "height": value = min(2000, value)
+                if field in {"x","y"}: value = max(0, value)
+                row = next((item for item in self.inspector_rows if item["field"] == field), None)
+                if row and isinstance(row["value"], int): value = int(round(value))
+                if not self.inspector_drag_snapshotted:
+                    self.snapshot()
+                    self.inspector_drag_snapshotted = True
+                self._set_inspector_value(field, value)
+                self.dirty = True
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
             self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.rel[1] / self.zoom))
@@ -1784,6 +1805,9 @@ class Editor:
             self.hovered_tool = None
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button in (1, 2): self.drag_start = None
+            if event.button == 1 and self.inspector_drag:
+                self.inspector_drag = None
+                self.inspector_drag_snapshotted = False
             if event.button == 1 and self.resize_state:
                 self.resize_state = None
                 self.resize_snapshotted = False
