@@ -48,7 +48,9 @@ The implementation is complete in both runtimes. Remaining verification:
 - Confirm snapshots preserve an active immunity timer and its remaining duration.
 - Manually playtest representative encounters.
 
-These end-to-end checks have not yet been confirmed for the merge of [PR #260](https://github.com/arminkazim7/orcagame/pull/260). General attractor/repeller fields, including flee-light, remain future design work in both runtimes.
+These end-to-end checks have not yet been confirmed for the merge of [PR #260](https://github.com/arminkazim7/orcagame/pull/260).
+
+Shared ecosystem fields are implemented in both runtimes: circular attraction, repulsion, lure and flee-light influences; tagged creature/object responses; configurable falloff and acceleration limits; and source-controlled activation. Flee-light also supports switch activation and solid-geometry occlusion. Remaining work is broader predator/prey integration and migration of the Level 6 magnetic-core puzzle from its legacy magnetic-field path to the shared field system, with parity and gameplay verification in both runtimes.
 
 ### Runtime, presentation and accessibility
 - Desktop runtime and input behaviour; play representative campaign, guardian, co-op and bonus encounters.
