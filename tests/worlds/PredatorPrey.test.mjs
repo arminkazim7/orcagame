@@ -49,6 +49,15 @@ test('hunt ownership is exclusive, deterministic and preserves valid existing as
     { predatorId: 'p1', relationshipId: 'r', targetId: 'a' },
     { predatorId: 'p2', relationshipId: 'r', targetId: 'b' },
   ]);
+  const constrained = [
+    { predatorId: 'p1', relationshipId: 'r', targetId: 'a', distanceSquared: 1 },
+    { predatorId: 'p1', relationshipId: 'r', targetId: 'b', distanceSquared: 2 },
+    { predatorId: 'p2', relationshipId: 'r', targetId: 'a', distanceSquared: 1 },
+  ];
+  assert.deepEqual(assignHuntOwnership({ candidates: constrained }), [
+    { predatorId: 'p1', relationshipId: 'r', targetId: 'b' },
+    { predatorId: 'p2', relationshipId: 'r', targetId: 'a' },
+  ]);
   assert.throws(() => assignHuntOwnership({
     candidates: [{ predatorId: 'p', relationshipId: 'r', targetId: 'a', distanceSquared: -1 }],
   }), /finite non-negative distanceSquared/);
