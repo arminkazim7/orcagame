@@ -238,6 +238,11 @@ def select_prey_target(
         raise ValueError("predator must be an active actor with a stable ID and finite position")
     if type(predator_count) is not int or predator_count < 1:
         raise ValueError("predator_count must be a positive integer")
+    if current_target_id is not None and not _non_empty(current_target_id):
+        raise ValueError("current_target_id must be a non-empty string or None")
+    if (type(target_release_multiplier) not in (int, float) or
+            not math.isfinite(target_release_multiplier) or not 1 <= target_release_multiplier <= 2):
+        raise ValueError("target_release_multiplier must be finite and between 1 and 2")
     walls = tuple(tuple(rect) for rect in occluders)
     for rect in walls:
         if len(rect) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or rect[2] < 0 or rect[3] < 0:
