@@ -52,6 +52,7 @@ class SchoolMemberRuntime:
         self.reform_remaining = 0.0
         self.destinations = {}
         self.elapsed = 0.0
+        self.processed_event_ids = []
 
     @staticmethod
     def _number(value, minimum, maximum):
@@ -178,6 +179,7 @@ class SchoolMemberRuntime:
             "reform_remaining": self.reform_remaining,
             "destinations": deepcopy(self.destinations),
             "elapsed": self.elapsed,
+            "processed_event_ids": list(self.processed_event_ids),
         }
 
     def restore(self, snapshot):
@@ -193,6 +195,11 @@ class SchoolMemberRuntime:
         scatter = self._number(snapshot.get("scatter_remaining"), 0, 10)
         reform = self._number(snapshot.get("reform_remaining"), 0, 10)
         elapsed = self._number(snapshot.get("elapsed"), 0, 1e9)
+        processed_event_ids = snapshot.get("processed_event_ids", [])
+        if (not isinstance(processed_event_ids, (list, tuple)) or len(processed_event_ids) > 512 or
+                any(not isinstance(item, str) or not item or len(item) > 128 for item in processed_event_ids) or
+                len(set(processed_event_ids)) != len(processed_event_ids)):
+            raise ValueError("invalid saved hunt event ledger")
         destinations = snapshot.get("destinations")
         if not isinstance(destinations, Mapping) or len(destinations) > 32:
             raise ValueError("invalid saved school destinations")
@@ -217,4 +224,5 @@ class SchoolMemberRuntime:
         self.members = members
         self.state, self.scatter_remaining, self.reform_remaining = state, scatter, reform
         self.destinations, self.elapsed = checked, elapsed
+        self.processed_event_ids = list(processed_event_ids)
         return True
