@@ -27,7 +27,7 @@
   - `LEVEL_EDITOR.md`: documents the new controls and states the remaining gaps.
 - Verification status for this phase: no local test or compile run has been performed here. No Actions run/check is currently visible for PR #280, despite the Pygame workflow being active. Do not treat this branch as green until tests and compile run. Mouse/keyboard acceptance, SVG-failure behavior on supported desktops, and dirty-prompt/file-browser round trips still need hands-on testing.
 - Still outstanding against the full brief:
-  - Full rectangle drag placement, resize/rotate handles, box selection, multi-selection alignment/distribution and context menus.
+  - Drag-reorder draw order and richer context-menu actions.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
   - Complete native numeric/dropdown/colour properties widgets, focus rings and persistent UI scaling.
   - Per-document autosaves/recovery choices, thumbnail previews, and richer file-browser previews.
