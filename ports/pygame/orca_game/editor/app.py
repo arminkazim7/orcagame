@@ -1897,7 +1897,7 @@ class Editor:
                     self.layer_panel_open = False
                     self.layer_focus_index = None
                     return
-                    if event.key in (pygame.K_UP, pygame.K_DOWN):
+                if event.key in (pygame.K_UP, pygame.K_DOWN):
                     self._move_layer_focus(-1 if event.key == pygame.K_UP else 1)
                     return
                 if event.key == pygame.K_RETURN:
