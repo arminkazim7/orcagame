@@ -3549,7 +3549,7 @@ export class PuzzleSystem {
             actor.recoveryRemaining < 0 || actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS)) ||
           (actor.lifecycleState === 'recovering' &&
             (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
-             actor.recoveryPolicy == null)) ||
+             actor.recoveryPolicy == null || actor.recoveryPolicy === 'remain_absent')) ||
           (actor.lifecycleState === 'returned' && actor.huntable === false &&
             (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
              actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS)) ||
