@@ -119,6 +119,9 @@ class Editor:
         self.help_open = False
         self.menu_open: str | None = None
         self.menu_index = 0
+        self.context_open = False
+        self.context_pos = (0, 0)
+        self.context_index = 0
         self.validation_visible = True
         self.autosave_elapsed = 0.0
         self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
@@ -836,6 +839,16 @@ class Editor:
             self._draw_dialog(sw, sh)
         if self.help_open:
             self._draw_help(sw, sh)
+        if self.context_open:
+            labels = ("Duplicate", "Delete", "Bring to front", "Properties…")
+            x, y = self.context_pos
+            rect = pygame.Rect(min(sw-170, x), min(sh-110, y), 160, 104)
+            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
+            for index, label in enumerate(labels):
+                row_y = rect.y+4+index*25
+                if index == self.context_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, row_y, rect.width-8, 23), border_radius=3)
+                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, row_y+5))
         if self.menu_open:
             items = self._menu_definitions()[self.menu_open]
             menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
@@ -1037,6 +1050,24 @@ class Editor:
                 colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
                 self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
 
+    def _activate_context_item(self, index: int) -> None:
+        actions = ("duplicate", "delete", "front", "properties")
+        if index < 0 or index >= len(actions): return
+        action = actions[index]
+        self.context_open = False
+        if action == "duplicate": self.duplicate_selection()
+        elif action == "delete": self.delete_selection()
+        elif action == "properties": self.open_property_dialog()
+        elif action == "front" and self.selected:
+            key, item_index = self.selected
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= item_index < len(self.doc[key]):
+                self.snapshot()
+                item = self.doc[key].pop(item_index)
+                self.doc[key].append(item)
+                self.selected = (key, len(self.doc[key])-1)
+                self.selected_items = {self.selected}
+                self.message = "Moved object to front"
+
     def _menu_definitions(self) -> dict[str, tuple[tuple[str, str], ...]]:
         return {
             "File": (("New", "new"), ("Open…", "open"), ("Save", "save"), ("Save As…", "save-as"), ("Import authored level…", "import"), ("Quit", "quit")),
@@ -1154,6 +1185,11 @@ class Editor:
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
+            if self.context_open:
+                if event.key == pygame.K_ESCAPE: self.context_open = False
+                elif event.key in (pygame.K_UP, pygame.K_DOWN): self.context_index = (self.context_index + (-1 if event.key == pygame.K_UP else 1)) % 4
+                elif event.key == pygame.K_RETURN: self._activate_context_item(self.context_index)
+                return
             if self.menu_open:
                 items = self._menu_definitions()[self.menu_open]
                 if event.key == pygame.K_ESCAPE: self.menu_open = None
@@ -1268,6 +1304,28 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1 and self.context_open:
+                x, y = self.context_pos
+                rect = pygame.Rect(min(self.screen.get_width()-170, x), min(self.screen.get_height()-110, y), 160, 104)
+                if rect.collidepoint(event.pos):
+                    self.context_index = max(0, min(3, (event.pos[1]-rect.y-4)//25))
+                    self._activate_context_item(self.context_index)
+                    return
+                self.context_open = False
+            if event.button == 1 and self.menu_open:
+                menu_x = {"File":12,"Edit":70,"View":126,"Level":188,"Play":254,"Help":312}[self.menu_open]-5
+                menu_rect = pygame.Rect(menu_x, 42, 190, len(self._menu_definitions()[self.menu_open])*25+8)
+                top_menu = event.pos[1] < 42 and any(x-5 <= event.pos[0] <= x+50 for x in (12,70,126,188,254,312))
+                if not top_menu and not menu_rect.collidepoint(event.pos): self.menu_open = None
+            if event.button == 3 and SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
+                target = self.hit_test(self.world_pos(event.pos))
+                self.selected = target
+                self.selected_items = {target} if target else set()
+                if target:
+                    self.context_open = True
+                    self.context_pos = event.pos
+                    self.context_index = 0
+                return
             if event.button == 1 and event.pos[1] < 42:
                 menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
                 clicked = next((name for name, x in menu_positions.items() if x-5 <= event.pos[0] <= x+50), None)
