@@ -561,6 +561,8 @@ def step_predator_prey_frame(
                 all(type(predator.get(key)) in (int, float) and math.isfinite(predator[key]) for key in ("x", "y")) and
                 all(type(prey.get(key)) in (int, float) and math.isfinite(prey[key]) for key in ("x", "y")) and
                 prey.get("protected") is not True and prey.get("huntable") is not False and
+                (prey.get("lifecycle_state") is None or
+                 prey.get("lifecycle_state") in {"active", "fleeing", "returned"}) and
                 relationship and relationship.enabled is True and
                 relationship.predator_species == predator.get("species_id") and
                 relationship.prey_species == prey.get("species_id") and
