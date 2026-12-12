@@ -77,6 +77,9 @@ class Editor:
         self.icon_cache: dict[str, pygame.Surface] = {}
         self.clipboard: list[tuple[str, dict]] = []
         self.palette_group = 0
+        self.show_guides = False
+        self.show_minimap = True
+        self.pending_new = False
         self.camera_x = 0.0
         self.zoom = 1.0
         self.grid = GRID
@@ -105,7 +108,7 @@ class Editor:
         self.validation_visible = True
         self.autosave_elapsed = 0.0
         self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
-        if self.recovery_path.exists() and path is None:
+        if self.recovery_path.exists():
             self.dialog = "recover"
         self.running = True
 
@@ -124,14 +127,34 @@ class Editor:
             y = round(y / self.grid) * self.grid
         return x, y
 
+    def _new_document(self) -> None:
+        self.doc = new_document()
+        self.path = None
+        self.selected = None
+        self.selected_items.clear()
+        self.undo.clear()
+        self.redo.clear()
+        self.dirty = False
+        self._remove_recovery_file()
+        self.message = "New level"
+
+    def _remove_recovery_file(self) -> None:
+        try:
+            self.recovery_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
     def save(self) -> None:
         if self.path is None:
             self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             return
         save_level(self.path, self.doc)
-        self.recovery_path.unlink(missing_ok=True)
+        self._remove_recovery_file()
         self.dirty = False
         self.message = f"Saved {self.path.name}"
+        if self.pending_new:
+            self.pending_new = False
+            self._new_document()
 
     def open_dialog(self) -> None:
         directory = Path(__file__).resolve().parents[2] / "custom_levels"
@@ -175,10 +198,13 @@ class Editor:
                 path = Path(__file__).resolve().parents[2] / "custom_levels" / name
                 if mode == "save":
                     save_level(path, self.doc)
-                    self.recovery_path.unlink(missing_ok=True)
+                    self._remove_recovery_file()
                     self.path = path
                     self.dirty = False
                     self.message = f"Saved {path.name}"
+                    if self.pending_new:
+                        self.pending_new = False
+                        self._new_document()
                 elif mode == "open":
                     self.doc = load_level(path)
                     self.path = path
@@ -188,6 +214,7 @@ class Editor:
                     self.message = f"Opened {path.name}"
         except (OSError, ValueError, TypeError, KeyError) as exc:
             self.message = str(exc)
+            self.pending_new = False
         self.dialog = ""
 
     def _apply_property(self, expression: str) -> None:
@@ -515,6 +542,36 @@ class Editor:
         self.selected_items = selected
         self.selected = min(selected, key=lambda item: (item[0], item[1])) if selected else None
         self.message = f"Selected {len(selected)} object(s)"
+
+    def rotate_selection(self, degrees: float) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        platforms = [self.doc["platforms"][index] for key, index in targets
+                     if key == "platforms" and 0 <= index < len(self.doc["platforms"])]
+        if not platforms:
+            self.message = "Select a platform to rotate"
+            return
+        self.snapshot()
+        for platform in platforms:
+            platform["angle"] = float(platform.get("angle", 0.0)) + degrees * math.pi / 180.0
+        self.message = f"Rotated {len(platforms)} platform(s)"
+
+    def resize_selection_by(self, dx: float, dy: float) -> None:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        objects = []
+        for key, index in targets:
+            if key == "exit":
+                objects.append(self.doc["exit"])
+            elif key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                obj = self.doc[key][index]
+                if "w" in obj or "h" in obj:
+                    objects.append(obj)
+        if not objects:
+            self.message = "Select a platform, hazard or exit to resize"
+            return
+        self.snapshot()
+        for obj in objects:
+            if "w" in obj: obj["w"] = max(10.0, float(obj["w"]) + dx)
+            if "h" in obj: obj["h"] = max(10.0, float(obj["h"]) + dy)
 
     def rotate_selection_to(self, pointer: tuple[float, float]) -> None:
         if not self.selected or self.selected[0] != "platforms":
