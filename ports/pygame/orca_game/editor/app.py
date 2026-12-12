@@ -827,46 +827,95 @@ class Editor:
             if event.button == 1:
                 if event.pos[0] < SIDEBAR and event.pos[1] >= 50:
                     idx = (event.pos[1] - 52 + self.palette_scroll) // 27
-                    if 0 <= idx < len(PALETTE): self.tool = PALETTE[idx][1]
-                elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
-                    world = self.world_pos(event.pos)
+                    if 0 <= idx < len(PALETTE):
+                        self.tool = PALETTE[idx][1]
+                elif self._canvas_rect().collidepoint(event.pos):
+                    mods = pygame.key.get_mods()
+                    world = self.world_pos(event.pos, snap=self.snap and not (mods & pygame.KMOD_ALT))
                     self.cursor_world = world
                     if self.tool == "select":
-                        target = self.hit_test(world)
-                        mods = pygame.key.get_mods()
-                        if mods & pygame.KMOD_SHIFT and target:
-                            if target in self.selected_items:
-                                self.selected_items.remove(target)
-                            else:
-                                self.selected_items.add(target)
-                            self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
+                        handle = self._handle_at(event.pos)
+                        if handle:
+                            selected = self._selected_box()
+                            if selected:
+                                self.drag_mode = "rotate" if handle == "rotate" else "resize"
+                                self.resize_handle = handle
+                                self.drag_object = (selected[0], selected[1])
+                                self.drag_original = copy.deepcopy(selected[2])
+                                self.drag_world = self.world_pos(event.pos, snap=False)
                         else:
-                            self.selected = target
-                            self.selected_items = {target} if target else set()
-                        if self.selected: self.drag_world = world
-                    else:
-                        self.place(world)
-            elif event.button == 2:
+                            target = self.hit_test(world)
+                            if mods & pygame.KMOD_SHIFT and target:
+                                if target in self.selected_items:
+                                    self.selected_items.remove(target)
+                                else:
+                                    self.selected_items.add(target)
+                                self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
+                            else:
+                                self.selected = target
+                                self.selected_items = {target} if target else set()
+                            if self.selected:
+                                self.drag_world = self.world_pos(event.pos, snap=False)
+                                self.drag_mode = "move"
+                                self.drag_object = self.selected
+                    elif self.tool in ("platform", "one_way", "slope", "spikes", "vent", "exit"):
+                        self.placement_start = world
+                        self.placement_tool = self.tool
+                        self.drag_mode = "place"
+            elif event.button in (2, 3):
                 self.drag_start = event.pos
-        elif event.type == pygame.MOUSEMOTION and self.drag_start:
-            self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
-        elif event.type == pygame.MOUSEBUTTONUP:
-            if event.button == 2: self.drag_start = None
-            if event.button == 1 and self.drag_world and self.selected:
-                now = self.world_pos(event.pos)
+        elif event.type == pygame.MOUSEMOTION:
+            if self.drag_start:
+                self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
+            elif self.drag_mode == "place" and self.placement_start:
+                current = self.world_pos(event.pos)
+                x, y = min(self.placement_start[0], current[0]), min(self.placement_start[1], current[1])
+                w, h = max(1, abs(current[0]-self.placement_start[0])), max(1, abs(current[1]-self.placement_start[1]))
+                self.preview_rect = self._screen_rect({"x": x, "y": y, "w": w, "h": h})
+            elif self.drag_mode in ("move", "resize", "rotate") and self.drag_world and self.drag_object:
+                now = self.world_pos(event.pos, snap=not (pygame.key.get_mods() & pygame.KMOD_ALT))
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
-                targets = set(self.selected_items) or {self.selected}
-                if dx or dy:
+                if self.drag_mode == "move":
+                    targets = set(self.selected_items) or {self.drag_object}
+                    if dx or dy:
+                        self.snapshot()
+                        for key, index in targets:
+                            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                                self.doc[key][index]["x"] += dx
+                                self.doc[key][index]["y"] += dy
+                            elif key in ("start", "exit"):
+                                self.doc[key]["x"] += dx
+                                self.doc[key]["y"] += dy
+                        self.drag_world = now
+                elif self.drag_mode == "resize" and self.drag_original and (dx or dy):
                     self.snapshot()
-                    for key, index in targets:
-                        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                            self.doc[key][index]["x"] += dx
-                            self.doc[key][index]["y"] += dy
-                        elif key in ("start", "exit"):
-                            self.doc[key]["x"] += dx
-                            self.doc[key]["y"] += dy
+                    key, index = self.drag_object
+                    updated = self.resize_box(self.drag_original, self.resize_handle, dx, dy)
+                    target = self.doc[key][index] if key != "exit" else self.doc[key]
+                    target.update(updated)
+                    self.drag_original = copy.deepcopy(target)
+                    self.drag_world = now
+                elif self.drag_mode == "rotate" and self.drag_original and dx:
+                    key, index = self.drag_object
+                    angle = float(self.doc[key][index].get("angle", 0.0)) + dx / 100.0
+                    if not (pygame.key.get_mods() & pygame.KMOD_SHIFT):
+                        increment = 5 * 3.141592653589793 / 180
+                        angle = round(angle / increment) * increment
+                    self.snapshot()
+                    self.doc[key][index]["angle"] = angle
+                    self.drag_world = now
+        elif event.type == pygame.MOUSEBUTTONUP:
+            if event.button in (2, 3):
+                self.drag_start = None
+            if event.button == 1:
+                if self.drag_mode == "place" and self.placement_start:
+                    self._finish_rectangle_placement(self.placement_start, self.world_pos(event.pos), self.placement_tool)
+                self.drag_mode = ""
+                self.drag_object = None
+                self.drag_original = None
                 self.drag_world = None
-
+                self.placement_start = None
+                self.preview_rect = None
     def run(self) -> None:
         while self.running:
             dt = self.clock.tick(60) / 1000.0
