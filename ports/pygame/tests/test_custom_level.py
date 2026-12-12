@@ -208,3 +208,29 @@ def test_every_editor_palette_item_has_a_procedural_icon() -> None:
         assert icon.get_size() == (40, 40)
         assert icon.get_bounding_rect().width > 0
     pygame.quit()
+
+
+
+def test_enemy_showcase_spawns_exactly_the_fifteen_authored_types() -> None:
+    path = Path(__file__).resolve().parents[1] / "examples" / "enemy_showcase.orcalevel.json"
+    document = loads_level(path.read_text(encoding="utf-8"))
+    level = to_campaign_level(document)
+    walkers = WalkerSystem(level)
+    expected = [entry["type"] for entry in document["enemies"]]
+    assert [enemy.type for enemy in walkers.enemies] == expected
+    assert [(enemy.x, enemy.y) for enemy in walkers.enemies] == [
+        (entry["x"], entry["y"]) for entry in document["enemies"]
+    ]
+
+
+def test_authored_campaign_spawn_points_keep_implicit_enemy_type() -> None:
+    for number in range(1, 22):
+        level = create_campaign_level(number)
+        assert all(point.enemy_type is None for point in level.enemy_spawn_points)
+        first = WalkerSystem(level)
+        second = WalkerSystem(level)
+        snapshot = lambda system: [
+            (enemy.type, enemy.x, enemy.y, enemy.patrol_min, enemy.patrol_max)
+            for enemy in system.enemies
+        ]
+        assert snapshot(first) == snapshot(second)
