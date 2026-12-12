@@ -1,4 +1,6 @@
 from orca_game.models import Player
+import pytest
+
 from orca_game.puzzle import LevelOnePuzzle
 
 
@@ -245,6 +247,13 @@ def test_level_two_authorized_scatter_capture_bridges_only_to_protected_school_i
     assert updated["predator-1"]["hunt_state"] == "cooldown"
     assert all("lifecycle_state" not in actor and "hunt_state" not in actor for actor in creature_roster)
     assert puzzle.school_runtime.state == "scattered"
+    rejected = LevelTwoPuzzle()
+    with pytest.raises(ValueError, match="hunt lifecycle actors must exist and be active in roster"):
+        rejected.apply_hunt_outcome_to_school(
+            **{**args, "event_id": "capture-invalid-roster", "creature_roster": [creature_roster[1]]}
+        )
+    assert rejected.school_runtime.state == "schooling"
+    assert rejected.school_runtime.processed_event_ids == []
     duplicate = puzzle.apply_hunt_outcome_to_school(**args)
     assert duplicate["duplicate"] is True
     saved_school = puzzle.school_runtime.snapshot()
