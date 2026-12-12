@@ -25,9 +25,9 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - Arrow keys nudge the selection; Shift+Arrow nudges by ten grid steps; Alt+Arrow nudges by one pixel. Tab cycles through placed objects in horizontal order.
 - Enter places the armed palette item at the last cursor position. Drag with platform, hazard or exit tools to size a rectangle; click places a sensible default. Select a platform/hazard/exit and drag one of its eight handles to resize; drag the platform's upper handle to rotate in 5° increments (hold Shift for free rotation). Alt-drag moves/resizes without grid snapping. G toggles the grid; Shift+G cycles 10/20/40/80 px; S toggles snapping.
 - Home/End jump the camera to the start/exit; +/- zoom; 0 resets zoom.
-- F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation.
+- F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation; F7 toggles IDs/patrol/boss/jump-reach overlays; F8 toggles the clickable mini-map.
 
-The editor includes procedural palette icons, a in-app file list and filename entry, authored-level import, object placement/movement, basic keyboard property editing, undo/redo, validation feedback, periodic recovery autosave and an autosave recovery prompt. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
+The editor includes procedural palette icons, an in-app file list and filename entry, authored-level import, rectangle placement and resize/rotate handles, multi-selection, cursor-anchored zoom, overlays and a clickable mini-map, basic keyboard property editing, undo/redo, validation feedback, periodic recovery autosave and an autosave recovery prompt. Files are stored under `custom_levels/`; only autosave artifacts are git-ignored.
 
 ## File format v1
 
@@ -55,4 +55,4 @@ The pure-Python conversion and IO functions live in `orca_game.custom_level`: `l
 
 ## Current limitations
 
-This is an incremental editor implementation, not yet the full UX in `LEVEL_EDITOR_AGENT_BRIEF.md`. The canvas is horizontally scrollable and supports grid/zoom, but full rectangle drag placement, resize/rotate handles, box selection, multi-selection alignment/distribution, context menus, palette tabs/search, real enemy/boss sprite previews, a full numeric/dropdown/colour properties panel, file rename/delete, per-level autosave recovery history, UI scaling and the complete keyboard menu-navigation model remain outstanding. Play-test uses the real runtime but has not yet been manually acceptance-tested on desktop platforms. Special authored mechanics such as currents, pressure domes, bespoke puzzle devices and ice floes remain outside v1.
+This is an incremental editor implementation, not yet the full UX in `LEVEL_EDITOR_AGENT_BRIEF.md`. The canvas still lacks box selection, multi-selection alignment/distribution, context menus, palette tabs/search, real enemy/boss sprite previews, a full numeric/dropdown/colour properties panel, file rename/delete, per-level autosave recovery history, UI scaling and the complete keyboard menu-navigation model. Play-test uses the real runtime but has not yet been manually acceptance-tested on desktop platforms. Special authored mechanics such as currents, pressure domes, bespoke puzzle devices and ice floes remain outside v1.
