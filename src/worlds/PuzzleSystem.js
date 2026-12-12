@@ -1,5 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
-import { planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome } from './PredatorPrey.js';
+import { planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -2205,7 +2205,7 @@ export class PuzzleSystem {
    * The caller remains responsible for applying/persisting the returned lifecycle event.
    */
   applyHuntOutcomeToSchool({ schoolId, eventId, relationship, predator, prey, ownership,
-    huntState, processedEventIds = [], predatorCooldownSeconds = 0 }) {
+    huntState, processedEventIds = [], predatorCooldownSeconds = 0, creatureRoster = null }) {
     const school = this.schools.find(item => item.id === schoolId);
     if (!school?.members || !school.scatterSafePoints ||
         relationship?.outcome !== 'scatter' || prey?.group_id !== schoolId ||
@@ -2220,12 +2220,17 @@ export class PuzzleSystem {
     });
     if (!outcome.applied) return outcome;
     if (ledger.size >= 512) throw new RangeError('Hunt event ledger capacity reached');
+    const rosterTransition = creatureRoster == null ? null : applyHuntOutcomeToRoster({
+      roster: creatureRoster, outcome, processedEventIds: [...ledger]
+    });
+    if (rosterTransition && !rosterTransition.applied) return rosterTransition;
     if (!this.scatterSchool(schoolId, { x: predator.x, y: predator.y })) return null;
     this.processedHuntEventIds.add(eventId);
     this.events?.emit?.('puzzle.schoolHuntOutcomeApplied', {
       puzzleId: this.config.id, schoolId, eventId, predatorId: predator.id, preyId: prey.id
     });
-    return Object.freeze({ ...outcome, processedEventIds: Object.freeze([...this.processedHuntEventIds]) });
+    return Object.freeze({ ...outcome, ...(rosterTransition ? { rosterTransition } : {}),
+      processedEventIds: Object.freeze([...this.processedHuntEventIds]) });
   }
 
   /** Begin or renew an authored school scatter in response to an eligible threat. */

@@ -3081,11 +3081,29 @@ test('authorized scatter capture outcomes bridge only to their explicitly assign
     active: true, protected: false, huntable: true
   };
   const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
-  const args = { schoolId: 'school', eventId: 'capture-1', relationship, predator, prey, ownership, huntState: 'capture' };
+  const creatureRoster = [
+    { id: 'predator-1', active: true, species_id: 'reef-shark' },
+    { id: 'school-actor', active: true, species_id: 'silver-fish' },
+  ];
+  const args = { schoolId: 'school', eventId: 'capture-1', relationship, predator, prey, ownership,
+    huntState: 'capture', creatureRoster };
 
   const result = puzzles.applyHuntOutcomeToSchool(args);
   assert.equal(result.applied, true);
+  assert.equal(result.rosterTransition.applied, true);
+  assert.equal(result.rosterTransition.roster.find(actor => actor.id === 'school-actor').lifecycleState, 'scattered');
+  assert.equal(result.rosterTransition.roster.find(actor => actor.id === 'predator-1').huntState, 'cooldown');
+  assert.equal(creatureRoster.every(actor => actor.lifecycleState == null && actor.huntState == null), true,
+    'the caller roster is not mutated');
   assert.equal(puzzles.schools[0].scatterState, 'scattered');
+  const rejected = new PuzzleSystem();
+  rejected.start(config);
+  assert.throws(() => rejected.applyHuntOutcomeToSchool({
+    ...args, eventId: 'capture-invalid-roster', creatureRoster: [creatureRoster[1]]
+  }), /hunt lifecycle actors must exist and be active in roster/);
+  assert.equal(rejected.schools[0].scatterState, 'schooling',
+    'invalid roster transitions cannot partially scatter the school');
+  assert.deepEqual(rejected.serialize().processedHuntEventIds, []);
   assert.ok(events.some(event => event.name === 'puzzle.schoolHuntOutcomeApplied'));
   assert.equal(puzzles.applyHuntOutcomeToSchool(args).duplicate, true);
   const saved = puzzles.serialize();
