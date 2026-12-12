@@ -63,6 +63,14 @@ def test_hunt_ownership_is_exclusive_deterministic_and_preserves_valid_assignmen
     assert [(item.predator_id, item.target_id) for item in retained] == [
         ("p1", "a"), ("p2", "b"),
     ]
+    constrained = (
+        {"predator_id": "p1", "relationship_id": "r", "target_id": "a", "distance_squared": 1},
+        {"predator_id": "p1", "relationship_id": "r", "target_id": "b", "distance_squared": 2},
+        {"predator_id": "p2", "relationship_id": "r", "target_id": "a", "distance_squared": 1},
+    )
+    assert [(item.predator_id, item.target_id) for item in assign_hunt_ownership(constrained)] == [
+        ("p1", "b"), ("p2", "a"),
+    ]
     with pytest.raises(ValueError, match="finite non-negative distance_squared"):
         assign_hunt_ownership(({
             "predator_id": "p", "relationship_id": "r", "target_id": "a",
