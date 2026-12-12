@@ -308,3 +308,54 @@ export function stepPredatorPreySteering({
   return Object.freeze({ x, y, vx: x === actor.x ? 0 : vx,
     vy: y === actor.y ? 0 : vy, heading, state: mode });
 }
+
+
+/** Advance the deterministic hunt state machine; lifecycle effects remain caller-owned. */
+export function stepHuntState({
+  state = 'idle', dt, targetVisible = false, targetReachable = false,
+  distance = Infinity, captureRadius, telegraphRemaining = 0,
+  unreachableFor = 0, cooldownRemaining = 0,
+  telegraphSeconds = 0.6, unreachableGraceSeconds = 1.5, cooldownSeconds = 3,
+}) {
+  const states = new Set(['idle', 'alert', 'pursuit', 'capture', 'cooldown', 'recover']);
+  if (!states.has(state) || !finite(dt) || dt <= 0 || dt > 0.25 ||
+      typeof targetVisible !== 'boolean' || typeof targetReachable !== 'boolean' ||
+      (!finite(distance) && distance !== Infinity) || !finite(captureRadius) || captureRadius < 0 ||
+      ![telegraphRemaining, unreachableFor, cooldownRemaining, telegraphSeconds,
+        unreachableGraceSeconds, cooldownSeconds].every(value => finite(value) && value >= 0)) {
+    throw new TypeError('invalid hunt state input');
+  }
+  let next = state, telegraph = state === 'alert', captureReady = false;
+  let nextTelegraph = telegraphRemaining, nextUnreachable = unreachableFor;
+  let nextCooldown = cooldownRemaining;
+  if (state === 'idle') {
+    if (targetVisible && targetReachable) {
+      next = 'alert'; nextTelegraph = telegraphSeconds; nextUnreachable = 0;
+    }
+  } else if (state === 'alert') {
+    if (!targetVisible || !targetReachable) {
+      next = 'idle'; nextTelegraph = 0;
+    } else {
+      nextTelegraph = Math.max(0, telegraphRemaining - dt);
+      if (nextTelegraph === 0) next = 'pursuit';
+    }
+  } else if (state === 'pursuit') {
+    if (targetVisible && targetReachable) {
+      nextUnreachable = 0;
+      if (distance <= captureRadius) { next = 'capture'; captureReady = true; }
+    } else {
+      nextUnreachable = unreachableFor + dt;
+      if (nextUnreachable >= unreachableGraceSeconds) next = 'recover';
+    }
+  } else if (state === 'capture') {
+    next = 'cooldown'; nextCooldown = cooldownSeconds;
+  } else if (state === 'cooldown') {
+    nextCooldown = Math.max(0, cooldownRemaining - dt);
+    if (nextCooldown === 0) next = 'idle';
+  } else if (state === 'recover') {
+    next = 'idle'; nextUnreachable = 0;
+  }
+  return Object.freeze({ state: next, telegraph: next === 'alert', captureReady,
+    telegraphRemaining: nextTelegraph, unreachableFor: nextUnreachable,
+    cooldownRemaining: nextCooldown });
+}
