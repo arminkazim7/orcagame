@@ -13,6 +13,8 @@ from dataclasses import dataclass
 import math
 from typing import Iterable, Mapping, Sequence
 
+from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields
+
 MAX_MAGNETIC_STEP = 16.0
 MAX_STEP_SECONDS = 0.05
 PUSH_SPEED_X = 180.0
@@ -29,6 +31,7 @@ class ObjectSpec:
     bounds: tuple[float, float, float, float]  # min_x, max_x, min_y, max_y
     stops: tuple[tuple[float, float], ...] = ()
     snap_radius: float = 34.0
+    field_response_tags: frozenset[str] = frozenset()
 
     @property
     def start(self) -> tuple[float, float]:
@@ -187,6 +190,40 @@ class MovableObjectSet:
         self.specs = {spec.id: spec for spec in specs}
         self.fields = tuple(fields)
         self.positions: Positions = initial_positions(specs)
+        self.ecosystem_velocities: dict[str, list[float]] = {}
+
+    def apply_ecosystem_fields(self, dt: float, fields: Sequence[FieldSpec],
+                               source_states: Mapping[str, bool],
+                               solids: Sequence[Solid] = (),
+                               locked: frozenset[str] = frozenset()) -> None:
+        """Apply shared field acceleration only to explicitly tagged movable objects."""
+        step = max(0.0, min(float(dt), MAX_STEP_SECONDS))
+        if step <= 0 or not fields:
+            return
+        targets = tuple(
+            FieldTarget(object_id, self.positions[object_id]["x"], self.positions[object_id]["y"],
+                        spec.field_response_tags)
+            for object_id, spec in self.specs.items()
+            if object_id not in locked and spec.field_response_tags
+        )
+        if not targets:
+            return
+        occluders = tuple((x, y, width, height) for x, y, width, height, _one_way in solids)
+        accelerations = evaluate_fields(fields, targets, source_states=source_states, occluders=occluders)
+        for target in targets:
+            object_id = target.id
+            spec, pos = self.specs[object_id], self.positions[object_id]
+            velocity = self.ecosystem_velocities.setdefault(object_id, [0.0, 0.0])
+            ax, ay = accelerations.get(object_id, (0.0, 0.0))
+            drag = math.exp(-2.2 * step)
+            velocity[0] = (velocity[0] + ax * step) * drag
+            velocity[1] = (velocity[1] + ay * step) * drag
+            speed = math.hypot(*velocity)
+            if speed > 180.0:
+                velocity[0] *= 180.0 / speed
+                velocity[1] *= 180.0 / speed
+            _move_axis(spec, pos, "x", velocity[0] * step, solids)
+            _move_axis(spec, pos, "y", velocity[1] * step, solids)
 
     def x(self, object_id: str) -> float:
         return self.positions[object_id]["x"]
@@ -196,8 +233,9 @@ class MovableObjectSet:
 
     def step(self, dt: float, players: Iterable[object], controls: Mapping[str, object], *,
              field_active=lambda field: True, locked: frozenset[str] = frozenset(),
-             solids: Sequence[Solid] = ()) -> dict[str, int]:
-        """Push, magnetise, clamp and report each object's resting stop index (-1 between stops)."""
+             solids: Sequence[Solid] = (), ecosystem_fields: Sequence[FieldSpec] = (),
+             source_states: Mapping[str, bool] | None = None) -> dict[str, int]:
+        """Push, apply legacy magnets and tagged ecosystem fields, then report resting stops."""
         players = tuple(players)
         push_objects(self.positions, tuple(self.specs.values()), players, dt, locked)
         active = [
@@ -205,6 +243,7 @@ class MovableObjectSet:
             for field in self.fields if field_active(field)
         ]
         apply_magnetic_fields(self.positions, self.specs, active, dt, solids, locked)
+        self.apply_ecosystem_fields(dt, ecosystem_fields, source_states or {}, solids, locked)
         result: dict[str, int] = {}
         for object_id, spec in self.specs.items():
             clamp_to_bounds(spec, self.positions[object_id])
