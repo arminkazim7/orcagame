@@ -211,7 +211,7 @@ def test_evasion_holds_in_refuge_and_steering_respects_walls_and_bounds():
     assert refuge["state"] == "in_refuge"
     assert refuge["vx"] == 0
     blocked = step_predator_prey_steering(
-        fish, registry["silver-minnow"], "pursuit", {"x": 300, "y": 100},
+        fish, registry["silver-minnow"], "evade", {"x": 300, "y": 100},
         (0, 0, 500, 500), 1 / 60, occluders=((100.5, 90, 10, 20),),
     )
     assert blocked["x"] == fish["x"]
