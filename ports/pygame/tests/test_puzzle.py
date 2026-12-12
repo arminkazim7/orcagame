@@ -191,3 +191,37 @@ def test_level_two_shell_shows_crosscurrent_prerequisite_hint_before_it_can_move
 
     assert puzzle.shell_position == 0
     assert "crosscurrent anemone" in message.lower()
+
+
+def test_level_two_glowfish_school_uses_individual_runtime_members():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    assert len(puzzle.school_runtime.members) == 5
+    before = {member["id"]: (member["x"], member["y"]) for member in puzzle.school_runtime.members}
+
+    destinations = puzzle.scatter_school({"x": 400, "y": 320})
+    assert set(destinations) == set(before)
+    assert puzzle.school_runtime.state == "scattered"
+
+    puzzle.update(0.1)
+    after = {member["id"]: (member["x"], member["y"]) for member in puzzle.school_runtime.members}
+    assert any(after[key] != before[key] for key in before)
+    assert len(after) == 5
+
+
+def test_level_two_school_member_occupancy_is_creature_only():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    # A member, rather than the school centroid or a player, is the plate sensor.
+    puzzle.school_runtime.members[0]["x"] = 3650
+    puzzle.school_runtime.members[0]["y"] = 420
+    puzzle.school_x, puzzle.school_y = 3000, 300
+    puzzle.school_runtime.state = "scattered"
+    puzzle.school_runtime.destinations = {
+        member["id"]: {"id": "garden-east", "x": 3650, "y": 420}
+        for member in puzzle.school_runtime.members
+    }
+    puzzle.update(0.1)
+    assert puzzle.school_plate_seconds > 0
