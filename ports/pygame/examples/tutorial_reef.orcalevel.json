@@ -1,0 +1,121 @@
+{
+  "format": "orca-level",
+  "version": 1,
+  "name": "Tutorial Reef",
+  "author": "Orca Adventure",
+  "description": "A compact starter level demonstrating platforms, an enemy, a power-up and an exit.",
+  "realm": "coral-coast",
+  "width": 4800,
+  "height": 840,
+  "start": {
+    "x": 80,
+    "y": 432
+  },
+  "exit": {
+    "x": 4690,
+    "y": 390,
+    "w": 70,
+    "h": 90
+  },
+  "background": {
+    "top": "#0b7189",
+    "bottom": "#43c6ac"
+  },
+  "theme": {
+    "terrain": "#a94f54",
+    "trim": "#ffb36b",
+    "accent": "#ff6f91",
+    "detail": "#ffe0a8",
+    "style": "coral"
+  },
+  "objective": {
+    "type": "reach_exit"
+  },
+  "boss": null,
+  "platforms": [
+    {
+      "id": "reef-start",
+      "x": 0,
+      "y": 480,
+      "w": 760,
+      "h": 80,
+      "one_way": false,
+      "angle": 0
+    },
+    {
+      "id": "reef-step",
+      "x": 980,
+      "y": 410,
+      "w": 220,
+      "h": 18,
+      "one_way": true,
+      "angle": 0
+    },
+    {
+      "id": "reef-mid",
+      "x": 1450,
+      "y": 480,
+      "w": 900,
+      "h": 80,
+      "one_way": false,
+      "angle": 0
+    },
+    {
+      "id": "reef-exit",
+      "x": 4300,
+      "y": 480,
+      "w": 500,
+      "h": 80,
+      "one_way": false,
+      "angle": 0
+    }
+  ],
+  "hazards": [
+    {
+      "id": "urchins",
+      "kind": "spikes",
+      "x": 600,
+      "y": 458,
+      "w": 70,
+      "h": 22
+    }
+  ],
+  "decorations": [
+    {
+      "kind": "coral",
+      "x": 300,
+      "y": 470,
+      "scale": 1.2
+    },
+    {
+      "kind": "shell",
+      "x": 1800,
+      "y": 460,
+      "scale": 1
+    }
+  ],
+  "enemies": [
+    {
+      "id": "lionfish-1",
+      "type": "lionfish",
+      "x": 350,
+      "y": 360,
+      "platform": "reef-start"
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "berry-1",
+      "kind": "powerup",
+      "power_up": "sea-berry",
+      "x": 1060,
+      "y": 350
+    },
+    {
+      "id": "checkpoint-1",
+      "kind": "checkpoint",
+      "x": 1650,
+      "y": 465
+    }
+  ]
+}
