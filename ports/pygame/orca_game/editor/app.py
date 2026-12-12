@@ -253,6 +253,7 @@ class Editor:
             game.player.vx = game.player.vy = 0.0
             game.camera.follow(game.player, game.partner)
 
+        editor_window_size = self.screen.get_size()
         logical = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
         renderer = Renderer()
         clock = pygame.time.Clock()
@@ -283,7 +284,7 @@ class Editor:
                 self.screen.blit(scaled, (0, 0))
                 pygame.display.flip()
         game.stop()
-        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
+        self.screen = pygame.display.set_mode(editor_window_size, pygame.RESIZABLE)
         self.clock = pygame.time.Clock()
         self.message = (
             "Play-test complete · campaign progress was not changed"
