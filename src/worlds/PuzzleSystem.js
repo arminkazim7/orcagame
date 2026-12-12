@@ -3342,6 +3342,13 @@ export class PuzzleSystem {
             saved.reformRemaining > (school.reformSeconds ?? 1) ||
             !Array.isArray(saved.scatterDestinations) || saved.scatterDestinations.length > school.members.length ||
             (saved.scatterState !== 'schooling' && saved.scatterDestinations.length !== school.members.length) ||
+            (saved.scatterState === 'schooling' &&
+              (saved.scatterRemaining !== 0 || saved.reformRemaining !== 0 || saved.scatterDestinations.length !== 0)) ||
+            (saved.scatterState === 'scattered' &&
+              (saved.scatterRemaining <= 0 || saved.reformRemaining !== 0)) ||
+            (saved.scatterState === 'reforming' &&
+              (saved.scatterRemaining !== 0 || saved.reformRemaining <= 0)) ||
+            new Set(saved.scatterDestinations.map(item => item?.memberId)).size !== saved.scatterDestinations.length ||
             saved.scatterDestinations.some(item => !item ||
               !school.members.some(member => member.id === item.memberId) ||
               !school.scatterSafePoints.some(point => point.id === item.destinationId) ||
