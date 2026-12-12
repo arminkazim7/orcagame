@@ -7,6 +7,7 @@
   - Dirty-document Save/Discard/Cancel flow for New/Open/Import/Quit; the file list supports rename/delete; autosave recovery is per-level (`<slug>.autosave.json`) and offers a choice on launch. Opening a file while dirty keeps the file browser available if the user cancels the discard prompt.
   - Keyboard-only palette search and placement: slash opens search, arrow keys navigate tools, Enter arms a tool, arrows move the placement cursor, and Enter places.
   - Tests cover dirty prompts, preserving the editor after cancelling Open, per-level autosave cleanup, file rename/delete and keyboard placement.
+  - The latest editor core also provides marquee selection, drag-to-size platforms and hazards, and platform rotation handles; these features were retained while integrating the file workflow.
   - `ports/pygame/orca_game/editor/app.py`: clickable object and level properties inspector (including objective, boss, background and theme values), lower-right resize handles for rectangles, multi-object align/distribute commands, palette text search, and a clickable mini-map.
   - `ports/pygame/orca_game/editor/icons.py`: lazy original enemy and boss idle-frame previews with procedural fallback when SVG loading fails.
   - Tests cover selection alignment/distribution/resizing, palette search, typed inspector fields, level theme/objective editing and sprite-load fallback.
@@ -27,10 +28,10 @@
   - The tests and compile check have **not yet been run in this execution environment**. Network access from the execution container was unavailable; rely on PR checks for CI verification. Desktop interaction remains unverified.
   - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
 - Still outstanding against the full brief:
-  - Full rectangle drag placement, resize/rotate handles, box selection, multi-selection alignment/distribution and context menus.
-  - Palette search/tabs and real enemy/boss sprite previews; full per-element icon semantics and tooltips.
-  - Complete numeric/dropdown/colour properties inspector, menu keyboard navigation, focus rings and UI scaling.
-  - Full in-app file-browser rename/delete, named per-document autosaves/recovery choices, dirty Save/Discard/Cancel prompts and thumbnail previews.
+  - Context menus, palette tabs, complete per-element icon semantics and tooltips.
+  - Full numeric drag-scrub controls, dropdowns and colour-picker widgets; current inspector uses typed field values.
+  - Complete keyboard menu navigation outside palette/placement, focus rings for every control, UI scaling and spoken accessibility output.
+  - File-browser thumbnail previews and richer recovery management (multiple recovery versions per document).
   - Full overlay guides, validation-click navigation and one-click boss-arena fix.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
