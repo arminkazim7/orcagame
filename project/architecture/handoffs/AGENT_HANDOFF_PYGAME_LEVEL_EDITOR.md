@@ -1,9 +1,12 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Follow-up branch: `feature/pygame-level-editor-followup`.
+- Follow-up branch: `feature/pygame-editor-canvas-tools`.
+- Previous continuation: [PR #275](https://github.com/arminkazim7/orcagame/pull/275), merged to `main`.
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
 - Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
 - New work in this follow-up:
+  - `ports/pygame/orca_game/editor/app.py`: drag-to-size platforms, hazards and exit zones; eight resize handles for rectangles; a platform rotation handle (5° snap, Shift for free rotation); Alt bypasses grid snap while transforming; zoom anchors at the cursor; F7 overlay toggle for IDs/patrol extents/boss arena/jump reach; F8 clickable mini-map; drag-empty-space box selection.
+  - `ports/pygame/tests/test_custom_level.py`: geometry tests for resize minimum dimensions/anchored edges, click-place default sizes, and box-selection intersection.
   - `ports/pygame/orca_game/app.py` and `main.py`: `py main.py --level path.orcalevel.json` starts the custom level through the normal Game/Renderer loop. Custom mode skips campaign `Presentation.observe`, campaign progression writes, resume writes/clears, and save import/export; F1–F21 campaign jumps are disabled during the custom run.
   - `ports/pygame/orca_game/editor/app.py`: F5/Shift+F5 play-test using the real `Game` and `Renderer` in the same window, returning to the editor without replacing the document/camera/selection/undo state; import authored levels 1–21; open-file list; basic keyboard property editing, copy/cut/paste/duplicate, nudge/cycle, validation panel toggle, help overlay and periodic recovery autosave.
   - `ports/pygame/orca_game/editor/icons.py`: procedural palette icon generation with no new binary assets or SVG dependency.
@@ -17,7 +20,7 @@
   - Custom play bypasses campaign progress observation and persistence in the desktop app. The custom runtime can still collect in-memory items and populate transient game state; it is not connected to the atlas or campaign stores.
   - No JavaScript port, root/shared implementation, authored campaign level function, Echo/Convergence definition, enemy AI or boss definition was changed.
 - Verification:
-  - Added unit tests for custom objective and boss lifecycle plus save-default immutability. Added example files.
+  - Added unit tests for custom objective and boss lifecycle plus save-default immutability, examples, palette icon creation, multi-selection commands, rectangle resize constraints, click-place defaults and box selection.
   - The tests, compile check and desktop interaction have **not yet been run in this execution environment**. The follow-up PR must be checked by GitHub Actions; no passing result is claimed here.
   - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
 - Still outstanding against the full brief:
@@ -25,7 +28,7 @@
   - Palette search/tabs and real enemy/boss sprite previews; full per-element icon semantics and tooltips.
   - Complete numeric/dropdown/colour properties inspector, menu keyboard navigation, focus rings and UI scaling.
   - Full in-app file-browser rename/delete, named per-document autosaves/recovery choices, dirty Save/Discard/Cancel prompts and thumbnail previews.
-  - Mini-map, all overlay guides, validation-click navigation and one-click boss-arena fix.
+  - Validation-click navigation and one-click boss-arena fix; current F7 overlays and F8 mini-map are useful first-pass guides only.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
 - Run locally from `ports/pygame/`:
