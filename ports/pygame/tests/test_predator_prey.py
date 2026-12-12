@@ -6,7 +6,7 @@ import pytest
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
-    step_predator_prey_frame,
+    step_predator_prey_frame, commit_predator_prey_frame,
 )
 
 
@@ -674,3 +674,41 @@ def test_owned_hunt_uses_predator_species_cooldown_when_relationship_omits_overr
     )
     assert result["hunt"]["state"] == "cooldown"
     assert result["hunt"]["cooldown_remaining"] == 3
+
+
+
+def test_frame_commit_atomically_applies_movement_lifecycle_and_cooldown_to_copied_roster():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 110, 100)
+    roster = [predator, prey]
+    frame = {
+        "assignments": assign_hunt_ownership(({
+            "predator_id": predator["id"], "relationship_id": relationship.id,
+            "target_id": prey["id"], "distance_squared": 100,
+        },)),
+        "encounters": [{
+            "ownership": {
+                "predator_id": predator["id"], "relationship_id": relationship.id,
+                "target_id": prey["id"],
+            },
+            "hunt": {"state": "capture", "capture_ready": True},
+            "predator_movement": {"x": 104, "y": 100, "vx": 40, "vy": 0, "heading": 0},
+            "prey_movement": {"x": 112, "y": 100, "vx": 20, "vy": 0, "heading": 0},
+        }],
+    }
+    committed = commit_predator_prey_frame(
+        frame=frame, roster=roster, relationships=(relationship,),
+        species_registry=registry, event_prefix="puzzle-test", tick_id=7,
+    )
+    assert committed["roster"][0]["x"] == 104
+    assert committed["roster"][0]["hunt_state"] == "cooldown"
+    assert committed["roster"][0]["cooldown_remaining"] == 3
+    assert committed["roster"][1]["lifecycle_state"] == "scattered"
+    assert committed["roster"][1]["active"] is True
+    assert len(committed["outcomes"]) == 1
+    assert committed["processed_event_ids"] == ("puzzle-test:7:hunter-1:minnow-1",)
+    assert committed["assignments"] == ()
+    assert roster[0]["x"] == 100
+    assert roster[1]["x"] == 110
