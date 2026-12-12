@@ -578,3 +578,33 @@ test('refuge-seeking prey steers toward the nearest reachable refuge and evades 
   assert.ok(blocked.preyMovement.x > prey.x);
   assert.equal(prey.x, 160);
 });
+
+
+test('scattered prey cannot be re-acquired and predators in cooldown cannot start another hunt', () => {
+  const registry = species();
+  const relationship = relationships(registry)[0];
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const scattered = actor('minnow-1', 'silver-minnow', 120, 100, { lifecycleState: 'scattered' });
+  assert.equal(selectPreyTarget({
+    predator, creatures: [scattered], speciesRegistry: registry,
+    relationships: [relationship],
+  }), null);
+  const stale = stepPredatorPreyFrame({
+    predators: [predator], creatures: [scattered], speciesRegistry: registry,
+    relationships: [relationship], bounds: [0, 0, 500, 300], dt: 0.1,
+    existingAssignments: [{ predatorId: predator.id, relationshipId: relationship.id, targetId: scattered.id }],
+  });
+  assert.equal(stale.assignments.length, 0);
+  const freshPrey = actor('minnow-2', 'silver-minnow', 120, 100);
+  const cooling = stepPredatorPreyFrame({
+    predators: [predator], creatures: [freshPrey], speciesRegistry: registry,
+    relationships: [relationship], bounds: [0, 0, 500, 300], dt: 0.1,
+    huntStates: { [predator.id]: { state: 'cooldown', cooldownRemaining: 2 } },
+  });
+  assert.equal(cooling.assignments.length, 0);
+  assert.throws(() => stepOwnedHunt({
+    predator, prey: scattered, relationship,
+    ownership: { predatorId: predator.id, relationshipId: relationship.id, targetId: scattered.id },
+    speciesRegistry: registry, bounds: [0, 0, 500, 300], dt: 0.1,
+  }), /eligible actors/);
+});
