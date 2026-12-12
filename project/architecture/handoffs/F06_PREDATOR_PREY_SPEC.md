@@ -1,6 +1,6 @@
 # F-06 Predator/Prey — Authored Behavior Contract
 
-Status: design contract only. This document defines intended predator/prey behavior and acceptance; it does not claim that predator/prey simulation is implemented in either runtime.
+Status: JavaScript and Python now implement strict authored species/relationship validation and pure deterministic target selection. Pursuit, evasion, refuge navigation, capture/lifecycle outcomes, school scatter/reform, save/resume and gameplay integration remain outstanding; this contract remains authoritative.
 
 ## Goal and scope
 
