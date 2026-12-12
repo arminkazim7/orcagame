@@ -836,6 +836,27 @@ const ROSTER_LIFECYCLE_STATES = new Set([
  * Advance a prey actor through its authored post-hunt recovery policy.
  * A recovery target is supplied by the owning puzzle, never inferred from live coordinates.
  */
+export function stepPreyRecoveryGrace({ actor, dt, duration = 1.5 }) {
+  if (!actor || typeof actor !== 'object' || !finite(dt) || dt < 0 || dt > 0.25 ||
+      !finite(duration) || duration <= 0 || duration > 5) {
+    throw new TypeError('invalid prey recovery grace input');
+  }
+  if (actor.lifecycleState !== 'returned' || actor.huntable !== false) {
+    return Object.freeze({ ...actor });
+  }
+  if (!finite(actor.recoveryGraceRemaining) ||
+      actor.recoveryGraceRemaining <= 0 || actor.recoveryGraceRemaining > duration) {
+    throw new TypeError('invalid returned prey grace timer');
+  }
+  const remaining = Math.max(0, actor.recoveryGraceRemaining - dt);
+  if (remaining <= 1e-9) {
+    const nextActor = { ...actor, huntable: true };
+    delete nextActor.recoveryGraceRemaining;
+    return Object.freeze(nextActor);
+  }
+  return Object.freeze({ ...actor, recoveryGraceRemaining: remaining });
+}
+
 export function stepPreyLifecycleRecovery({ actor, target, bounds, dt, speed = 90, obstacles = [] }) {
   const recoverable = new Set(['consumed', 'scattered', 'displaced', 'recovering']);
   if (!actor || typeof actor !== 'object' || typeof actor.id !== 'string' ||
