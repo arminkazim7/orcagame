@@ -2195,8 +2195,10 @@ export class PuzzleSystem {
   #updateSchoolMembers(school, dt, solids) {
     if (!school.members?.length) return;
     const stepTime = Math.max(0, Math.min(dt, 0.1));
+    if (stepTime <= 0) return;
+    const wasReforming = school.scatterState === 'reforming';
     const transition = stepSchoolScatterReform({
-      state: school.scatterState, dt: Math.max(0.001, stepTime || 0.001),
+      state: school.scatterState, dt: stepTime,
       threatPresent: false, scatterRemaining: school.scatterRemaining,
       reformRemaining: school.reformRemaining,
       scatterSeconds: school.scatterSeconds ?? 1.5, reformSeconds: school.reformSeconds ?? 1
@@ -2224,7 +2226,8 @@ export class PuzzleSystem {
       member.x = result.x; member.y = result.y;
       if (!result.arrived) allArrived = false;
     });
-    if (school.scatterState === 'reforming' && allArrived) {
+    if ((wasReforming && school.scatterState === 'schooling') ||
+        (school.scatterState === 'reforming' && allArrived)) {
       school.scatterState = 'schooling';
       school.reformRemaining = 0;
       school.scatterDestinations.clear();
@@ -3293,8 +3296,25 @@ export class PuzzleSystem {
           !Number.isFinite(saved.x) || !Number.isFinite(saved.y) || typeof saved.lureSatisfied !== 'boolean') ||
         this.schools.some(school => {
           const saved = schoolData.find(item => item.id === school.id);
-          return saved && school.bounds && (saved.x < school.bounds.minX || saved.x > school.bounds.maxX ||
-            saved.y < school.bounds.minY || saved.y > school.bounds.maxY);
+          if (!saved) return false;
+          if (school.bounds && (saved.x < school.bounds.minX || saved.x > school.bounds.maxX ||
+              saved.y < school.bounds.minY || saved.y > school.bounds.maxY)) return true;
+          if (!school.members || saved.members == null) return false;
+          return !Array.isArray(saved.members) || saved.members.length !== school.members.length ||
+            saved.members.some(member => !member || !school.members.some(original => original.id === member.id) ||
+              !Number.isFinite(member.x) || !Number.isFinite(member.y) ||
+              member.x < school.bounds.minX || member.x > school.bounds.maxX ||
+              member.y < school.bounds.minY || member.y > school.bounds.maxY) ||
+            !['schooling', 'scattered', 'reforming'].includes(saved.scatterState) ||
+            !Number.isFinite(saved.scatterRemaining) || saved.scatterRemaining < 0 ||
+            saved.scatterRemaining > (school.scatterSeconds ?? 1.5) ||
+            !Number.isFinite(saved.reformRemaining) || saved.reformRemaining < 0 ||
+            saved.reformRemaining > (school.reformSeconds ?? 1) ||
+            !Array.isArray(saved.scatterDestinations) || saved.scatterDestinations.length > school.members.length ||
+            saved.scatterDestinations.some(item => !item ||
+              !school.members.some(member => member.id === item.memberId) ||
+              !school.scatterSafePoints.some(point => point.id === item.destinationId) ||
+              !Number.isFinite(item.x) || !Number.isFinite(item.y));
         })) throw new TypeError('Saved glowfish school states do not match the active level');
     const companionData = snapshot.companions ?? {};
     if (typeof companionData !== 'object' || Array.isArray(companionData) || Object.keys(companionData).some(id => !this.companions.some(companion => companion.id === id)) || this.companions.some(companion => {
