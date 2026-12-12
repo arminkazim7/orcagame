@@ -1,5 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
-import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, stepPreyRecovery, PREY_RECOVERY_DELAY_SECONDS, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
+import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, stepPreyRecovery, PREY_RECOVERY_DELAY_SECONDS, PREY_RECOVERY_GRACE_SECONDS, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -861,7 +861,8 @@ export class PuzzleSystem {
           (actor.lifecycleState === 'recovering' &&
             (!actor.recoveryPolicy || !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
           (actor.lifecycleState === 'returned' && actor.huntable === false &&
-            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0));
+            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
+             actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS));
       })) throw new TypeError('Invalid predator-prey recovery state');
       for (const actor of roster) {
         if (speciesRegistry.get(actor.species_id).ecosystem_role === 'prey') {
@@ -3546,7 +3547,8 @@ export class PuzzleSystem {
             (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
              actor.recoveryPolicy == null)) ||
           (actor.lifecycleState === 'returned' && actor.huntable === false &&
-            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0));
+            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
+             actor.recoveryRemaining > PREY_RECOVERY_GRACE_SECONDS));
       }) ||
       new Set(savedPredatorPrey.roster.map(actor => actor.id)).size !== savedPredatorPrey.roster.length ||
       savedPredatorPrey.assignments.some(item => !item ||
