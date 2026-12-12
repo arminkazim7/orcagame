@@ -621,11 +621,11 @@ export function resolveHuntOutcome({
  * The caller persists the returned roster, hunt states, ownership and event ledger together.
  */
 export function commitPredatorPreyFrame({
-  frame, roster, relationships, huntStates = {}, processedEventIds = [],
+  frame, roster, relationships, speciesRegistry, huntStates = {}, processedEventIds = [],
   eventPrefix, tickId,
 }) {
   if (!frame || !Array.isArray(frame.assignments) || !Array.isArray(frame.encounters) ||
-      !Array.isArray(roster) || !Array.isArray(relationships) ||
+      !Array.isArray(roster) || !Array.isArray(relationships) || !(speciesRegistry instanceof Map) ||
       !eventPrefix || typeof eventPrefix !== 'string' ||
       !(typeof tickId === 'string' || (Number.isSafeInteger(tickId) && tickId >= 0))) {
     throw new TypeError('invalid predator-prey frame commit input');
@@ -654,8 +654,9 @@ export function commitPredatorPreyFrame({
     const relationship = relationshipById.get(ownership.relationshipId);
     if (!relationship) throw new TypeError('frame encounter relationship is not authored');
     const eventId = `${eventPrefix}:${tickId}:${predator.id}:${prey.id}`;
-    const cooldown = relationship.cooldown_seconds ??
-      (relationship.cooldownSeconds ?? 0);
+    const predatorSpecies = speciesRegistry.get(predator.species_id);
+    if (!predatorSpecies) throw new TypeError('capture predator species is not registered');
+    const cooldown = relationship.cooldown_seconds ?? predatorSpecies.cooldown_seconds;
     const outcome = resolveHuntOutcome({
       eventId, relationship, predator, prey, ownership, huntState: 'capture',
       processedEventIds: ledger, predatorCooldownSeconds: cooldown,
