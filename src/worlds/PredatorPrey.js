@@ -232,25 +232,57 @@ export function assignHuntOwnership({ candidates, existingAssignments = [] }) {
   };
   candidates.forEach(item => validate(item, 'hunt candidates', true));
   existingAssignments.forEach(item => validate(item, 'existing assignments', false));
-  const assignmentKey = item => JSON.stringify([item.predatorId, item.relationshipId, item.targetId]);
-  const retained = new Set(existingAssignments.map(assignmentKey));
-  const ordered = [...candidates].sort((a, b) =>
-    Number(retained.has(assignmentKey(b))) - Number(retained.has(assignmentKey(a))) ||
+  const candidateOrder = (a, b) =>
     a.distanceSquared - b.distanceSquared ||
-    compareIds(a.predatorId, b.predatorId) ||
     compareIds(a.targetId, b.targetId) ||
-    compareIds(a.relationshipId, b.relationshipId));
-  const assignedPredators = new Set(), assignedPrey = new Set(), result = [];
-  for (const candidate of ordered) {
-    if (assignedPredators.has(candidate.predatorId) || assignedPrey.has(candidate.targetId)) continue;
-    assignedPredators.add(candidate.predatorId);
-    assignedPrey.add(candidate.targetId);
-    result.push(Object.freeze({
-      predatorId: candidate.predatorId,
-      relationshipId: candidate.relationshipId,
-      targetId: candidate.targetId,
-    }));
+    compareIds(a.relationshipId, b.relationshipId);
+  const assignmentKey = item => JSON.stringify([item.predatorId, item.relationshipId, item.targetId]);
+  const byPredator = new Map();
+  for (const candidate of candidates) {
+    if (!byPredator.has(candidate.predatorId)) byPredator.set(candidate.predatorId, []);
+    byPredator.get(candidate.predatorId).push(candidate);
   }
+  for (const options of byPredator.values()) options.sort(candidateOrder);
+
+  // Still-valid assignments are locked before fresh arbitration.
+  const retainedCandidates = candidates.filter(candidate =>
+    existingAssignments.some(item => assignmentKey(item) === assignmentKey(candidate)))
+    .sort((a, b) => compareIds(a.predatorId, b.predatorId) ||
+      compareIds(a.targetId, b.targetId) || compareIds(a.relationshipId, b.relationshipId));
+  const lockedPredators = new Set(), lockedPrey = new Set(), chosen = new Map();
+  for (const candidate of retainedCandidates) {
+    if (lockedPredators.has(candidate.predatorId) || lockedPrey.has(candidate.targetId)) continue;
+    lockedPredators.add(candidate.predatorId);
+    lockedPrey.add(candidate.targetId);
+    chosen.set(candidate.predatorId, candidate);
+  }
+
+  // Augmenting paths maximize the number of assigned predators without
+  // displacing retained ownership; distance/IDs make every path deterministic.
+  const ownerByPrey = new Map([...chosen.values()].map(item => [item.targetId, item.predatorId]));
+  const visit = (predatorId, seenPrey) => {
+    for (const candidate of byPredator.get(predatorId) ?? []) {
+      const preyId = candidate.targetId;
+      if (lockedPrey.has(preyId) || seenPrey.has(preyId)) continue;
+      seenPrey.add(preyId);
+      const previousOwner = ownerByPrey.get(preyId);
+      if (previousOwner === undefined ||
+          (!lockedPredators.has(previousOwner) && visit(previousOwner, seenPrey))) {
+        ownerByPrey.set(preyId, predatorId);
+        chosen.set(predatorId, candidate);
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const predatorId of [...byPredator.keys()].sort(compareIds)) {
+    if (!lockedPredators.has(predatorId)) visit(predatorId, new Set());
+  }
+  const result = [...chosen.values()].map(candidate => Object.freeze({
+    predatorId: candidate.predatorId,
+    relationshipId: candidate.relationshipId,
+    targetId: candidate.targetId,
+  }));
   return Object.freeze(result.sort((a, b) =>
     compareIds(a.predatorId, b.predatorId) || compareIds(a.targetId, b.targetId)));
 }
