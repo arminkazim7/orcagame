@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
-  assignHuntOwnership,
+  assignHuntOwnership, stepHuntState,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -248,4 +248,30 @@ test('solid geometry blocks a steering axis and invalid time steps fail closed',
     actor: actor('hunter-1', 'reef-hunter', 100, 100), species: registry.get('reef-hunter'),
     mode: 'pursuit', focus: { x: 200, y: 100 }, bounds: [0, 0, 500, 500], dt: 1,
   }), /invalid predator\/prey steering input/);
+});
+
+
+test('hunt state transitions telegraph before pursuit and emits capture readiness once', () => {
+  const detected = stepHuntState({ dt: 0.1, targetVisible: true, targetReachable: true, captureRadius: 24 });
+  assert.deepEqual(detected, { state: 'alert', telegraph: true, captureReady: false,
+    telegraphRemaining: 0.6, unreachableFor: 0, cooldownRemaining: 0 });
+  const pursuing = stepHuntState({ state: 'alert', dt: 0.25, targetVisible: true,
+    targetReachable: true, captureRadius: 24, telegraphRemaining: 0.2 });
+  assert.equal(pursuing.state, 'pursuit');
+  const capture = stepHuntState({ state: 'pursuit', dt: 0.1, targetVisible: true,
+    targetReachable: true, distance: 12, captureRadius: 24 });
+  assert.equal(capture.state, 'capture');
+  assert.equal(capture.captureReady, true);
+  assert.equal(stepHuntState({ state: 'capture', dt: 0.1, captureRadius: 24 }).state, 'cooldown');
+});
+
+test('lost or unreachable prey gets a bounded grace period before recovery', () => {
+  const waiting = stepHuntState({ state: 'pursuit', dt: 0.25, targetVisible: false,
+    targetReachable: false, captureRadius: 24, unreachableFor: 1.25 });
+  assert.equal(waiting.state, 'recover');
+  const regained = stepHuntState({ state: 'pursuit', dt: 0.1, targetVisible: true,
+    targetReachable: true, distance: 80, captureRadius: 24, unreachableFor: 1.2 });
+  assert.equal(regained.unreachableFor, 0);
+  assert.equal(regained.state, 'pursuit');
+  assert.throws(() => stepHuntState({ dt: 1, captureRadius: 24 }), /invalid hunt state input/);
 });
