@@ -1,0 +1,363 @@
+"""Versioned JSON custom-level format, conversion, validation, and atomic IO.
+
+This module deliberately has no pygame imports so files can be checked in tools and
+unit tests without opening a display.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping
+
+from .models import Platform
+from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
+
+FORMAT = "orca-level"
+VERSION = 1
+MIN_WIDTH, MAX_WIDTH = 1600, 20_000
+MIN_HEIGHT, MAX_HEIGHT = 540, 2_000
+ENEMY_TYPES = frozenset({
+    "walker", "flyer", "shooter", "razorfin", "electricRay", "undertowEel",
+    "bubbleMine", "frostWisp", "angelfish", "clownfish", "piranha",
+    "swordfish", "lionfish", "lanternfish", "barracuda",
+})
+BOSS_IDS = frozenset({
+    "coral-warden", "ruin-colossus", "abyss-emperor", "kelp-guardian",
+    "ice-leviathan", "hadal-sovereign", "frost-jotunn",
+})
+POWER_UPS = frozenset({"sea-berry", "golden-krill", "bubble-shell", "double-shot"})
+COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge"})
+HAZARD_KINDS = frozenset({"spikes", "vent"})
+OBJECTIVE_TYPES = frozenset({
+    "reach_exit", "collect_all_badges", "collect_n", "defeat_boss",
+    "defeat_all_enemies",
+})
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+@dataclass(frozen=True, slots=True)
+class ValidationIssue:
+    severity: str
+    message: str
+    object_id: str | None = None
+
+    def __str__(self) -> str:
+        return f'{"Error" if self.severity == "error" else "Warning"}: {self.message}'
+
+
+class LevelFileError(ValueError):
+    """Readable custom-level file error, suitable for showing in the editor."""
+
+
+def _number(value: Any, label: str, *, minimum: float | None = None) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise LevelFileError(f"{label} must be a number")
+    result = float(value)
+    if not math.isfinite(result):
+        raise LevelFileError(f"{label} must be finite")
+    if minimum is not None and result < minimum:
+        raise LevelFileError(f"{label} must be at least {minimum:g}")
+    return result
+
+
+def _mapping(value: Any, label: str) -> Mapping[str, Any]:
+    if not isinstance(value, Mapping):
+        raise LevelFileError(f"{label} must be an object")
+    return value
+
+
+def _sequence(value: Any, label: str) -> list[Any]:
+    if not isinstance(value, list):
+        raise LevelFileError(f"{label} must be an array")
+    return value
+
+
+def _hex(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not HEX.fullmatch(value):
+        raise LevelFileError(f"{label} must be a six-digit hex colour")
+    return value.lower()
+
+
+def _required_text(data: Mapping[str, Any], key: str, label: str | None = None) -> str:
+    value = data.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise LevelFileError(f"{label or key} must be a non-empty string")
+    return value.strip()
+
+
+def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Return structural errors and gameplay warnings without raising."""
+    issues: list[ValidationIssue] = []
+    try:
+        _mapping(data, "Level")
+        if data.get("format") != FORMAT:
+            issues.append(ValidationIssue("error", f'format must be "{FORMAT}"'))
+        if data.get("version") != VERSION:
+            issues.append(ValidationIssue("error", f"unsupported level version: {data.get('version')!r}"))
+        width = _number(data.get("width"), "width")
+        height = _number(data.get("height"), "height")
+        if not MIN_WIDTH <= width <= MAX_WIDTH:
+            issues.append(ValidationIssue("error", f"width must be between {MIN_WIDTH} and {MAX_WIDTH}"))
+        if not MIN_HEIGHT <= height <= MAX_HEIGHT:
+            issues.append(ValidationIssue("error", f"height must be between {MIN_HEIGHT} and {MAX_HEIGHT}"))
+        start = _mapping(data.get("start"), "start")
+        sx, sy = _number(start.get("x"), "start.x"), _number(start.get("y"), "start.y")
+        exit_data = _mapping(data.get("exit"), "exit")
+        ex, ey = _number(exit_data.get("x"), "exit.x"), _number(exit_data.get("y"), "exit.y")
+        ew, eh = _number(exit_data.get("w"), "exit.w"), _number(exit_data.get("h"), "exit.h")
+        if ew <= 0 or eh <= 0:
+            issues.append(ValidationIssue("error", "exit width and height must be positive", "exit"))
+        if not (0 <= sx <= width and 0 <= sy <= height):
+            issues.append(ValidationIssue("error", "start is outside the world bounds", "start"))
+        if not (0 <= ex <= width and 0 <= ey <= height and ex + ew <= width and ey + eh <= height):
+            issues.append(ValidationIssue("error", "exit is outside the world bounds", "exit"))
+
+        platforms = _sequence(data.get("platforms", []), "platforms")
+        platform_ids: set[str] = set()
+        solid_platforms = []
+        for i, raw in enumerate(platforms):
+            p = _mapping(raw, f"platforms[{i}]")
+            pid = _required_text(p, "id", f"platforms[{i}].id")
+            if pid in platform_ids:
+                issues.append(ValidationIssue("error", f"duplicate platform id {pid!r}", pid))
+            platform_ids.add(pid)
+            px, py = _number(p.get("x"), f"{pid}.x"), _number(p.get("y"), f"{pid}.y")
+            pw, ph = _number(p.get("w"), f"{pid}.w"), _number(p.get("h"), f"{pid}.h")
+            _number(p.get("angle", 0), f"{pid}.angle")
+            if pw <= 0 or ph <= 0:
+                issues.append(ValidationIssue("error", f"platform {pid!r} width and height must be positive", pid))
+            if not p.get("one_way", False):
+                solid_platforms.append((px, py, pw, ph))
+            if px < 0 or py < 0 or px + pw > width or py + ph > height:
+                issues.append(ValidationIssue("warning", f"platform {pid!r} extends outside the world", pid))
+        if not any(px - 10 <= sx <= px + pw + 10 and abs(py - sy) <= 200 for px, py, pw, ph in solid_platforms):
+            issues.append(ValidationIssue("error", "no solid platform supports the start position within 200 px", "start"))
+        if platforms and not any(px <= ex + ew + 300 and px + pw >= ex - 300 for px, py, pw, ph in platforms):
+            issues.append(ValidationIssue("error", "no platform is within 300 px horizontally of the exit", "exit"))
+        elif not platforms:
+            issues.append(ValidationIssue("error", "at least one platform is required", "platforms"))
+
+        enemies = _sequence(data.get("enemies", []), "enemies")
+        for i, raw in enumerate(enemies):
+            enemy = _mapping(raw, f"enemies[{i}]")
+            eid = str(enemy.get("id", f"enemy-{i + 1}"))
+            if enemy.get("platform") not in platform_ids:
+                issues.append(ValidationIssue("error", f"enemy {eid!r} references missing platform {enemy.get('platform')!r}", eid))
+            if enemy.get("type") not in ENEMY_TYPES:
+                issues.append(ValidationIssue("warning", f"unknown enemy type {enemy.get('type')!r}; it will use a placeholder", eid))
+            _number(enemy.get("x"), f"{eid}.x")
+            _number(enemy.get("y"), f"{eid}.y")
+        if len(enemies) > 60:
+            issues.append(ValidationIssue("warning", f"{len(enemies)} enemies may be performance-heavy"))
+
+        for i, raw in enumerate(_sequence(data.get("hazards", []), "hazards")):
+            h = _mapping(raw, f"hazards[{i}]")
+            hid = str(h.get("id", f"hazard-{i + 1}"))
+            if h.get("kind") not in HAZARD_KINDS:
+                issues.append(ValidationIssue("warning", f"unknown hazard kind {h.get('kind')!r}", hid))
+            for key in ("x", "y", "w", "h"):
+                _number(h.get(key), f"{hid}.{key}")
+        collectibles = _sequence(data.get("collectibles", []), "collectibles")
+        for i, raw in enumerate(collectibles):
+            c = _mapping(raw, f"collectibles[{i}]")
+            cid = str(c.get("id", f"collectible-{i + 1}"))
+            if c.get("kind") not in COLLECTIBLE_KINDS:
+                issues.append(ValidationIssue("warning", f"unknown collectible kind {c.get('kind')!r}", cid))
+            if c.get("kind") == "powerup" and c.get("power_up") not in POWER_UPS:
+                issues.append(ValidationIssue("warning", f"unknown power-up {c.get('power_up')!r}", cid))
+            _number(c.get("x"), f"{cid}.x")
+            _number(c.get("y"), f"{cid}.y")
+        for i, raw in enumerate(_sequence(data.get("decorations", []), "decorations")):
+            d = _mapping(raw, f"decorations[{i}]")
+            _required_text(d, "kind", f"decorations[{i}].kind")
+            _number(d.get("x"), f"decorations[{i}].x")
+            _number(d.get("y"), f"decorations[{i}].y")
+            _number(d.get("scale", 1), f"decorations[{i}].scale", minimum=0.01)
+
+        objective = _mapping(data.get("objective", {"type": "reach_exit"}), "objective")
+        objective_type = objective.get("type", "reach_exit")
+        if objective_type not in OBJECTIVE_TYPES:
+            issues.append(ValidationIssue("error", f"unknown objective type {objective_type!r}"))
+        badge_count = sum(
+            isinstance(item, Mapping) and item.get("kind") == "badge"
+            for item in collectibles
+        )
+        powerup_count = sum(
+            isinstance(item, Mapping) and item.get("kind") == "powerup"
+            for item in collectibles
+        )
+        if objective_type == "collect_all_badges" and badge_count == 0:
+            issues.append(ValidationIssue("error", "collect_all_badges requires at least one badge", "collectibles"))
+        if objective_type == "collect_n":
+            count = objective.get("count", 1)
+            if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+                issues.append(ValidationIssue("error", "collect_n count must be a positive integer"))
+            else:
+                target_kind = objective.get("target", "powerup")
+                available = (
+                    badge_count + powerup_count if target_kind == "either"
+                    else badge_count if target_kind == "badge"
+                    else powerup_count if target_kind == "powerup"
+                    else 0
+                )
+                if target_kind not in {"badge", "powerup", "either"}:
+                    issues.append(ValidationIssue("error", "collect_n target must be badge, powerup or either"))
+                elif available < count:
+                    issues.append(ValidationIssue("error", f"collect_n requires {count} {target_kind} item(s), but only {available} are placed", "collectibles"))
+        boss = data.get("boss")
+        if boss is not None:
+            boss_data = _mapping(boss, "boss")
+            if boss_data.get("id") not in BOSS_IDS:
+                issues.append(ValidationIssue("warning", f"unknown boss id {boss_data.get('id')!r}", "boss"))
+            last_solid = next((p for p in reversed(platforms) if not p.get("one_way", False)), None)
+            if last_solid is None:
+                issues.append(ValidationIssue("error", "a boss requires a last non-one-way arena platform", "boss"))
+            elif _number(last_solid.get("w"), "boss arena width") <= 96:
+                issues.append(ValidationIssue("error", "boss arena rule: the last non-one-way platform must be wider than the boss definition (minimum known width: 96 px)", str(last_solid.get("id", "boss-arena"))))
+        elif objective_type == "defeat_boss":
+            issues.append(ValidationIssue("error", "objective defeat_boss requires a boss", "boss"))
+
+        background = _mapping(data.get("background"), "background")
+        _hex(background.get("top"), "background.top")
+        _hex(background.get("bottom"), "background.bottom")
+        theme = _mapping(data.get("theme"), "theme")
+        for key in ("terrain", "trim", "accent", "detail"):
+            _hex(theme.get(key), f"theme.{key}")
+        if theme.get("style") not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
+            issues.append(ValidationIssue("warning", f"unknown theme style {theme.get('style')!r}"))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc)))
+    return issues
+
+
+def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
+    """Convert v1 JSON data into the engine's immutable CampaignLevel model."""
+    errors = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    if errors:
+        raise LevelFileError("; ".join(errors))
+    platforms = tuple(Platform(
+        float(p["x"]), float(p["y"]), float(p["w"]), float(p["h"]),
+        bool(p.get("one_way", False)), str(p["id"]), float(p.get("angle", 0.0)),
+    ) for p in data.get("platforms", []))
+    platform_index = {p.id: i for i, p in enumerate(platforms)}
+    enemies = tuple(EnemySpawnPoint(
+        float(e["x"]), float(e["y"]), platform_index[str(e["platform"])],
+        str(e.get("type", "walker")),
+    ) for e in data.get("enemies", []) if e.get("type", "walker") in ENEMY_TYPES)
+    hazards = tuple(Hazard(
+        str(h["id"]), str(h["kind"]), float(h["x"]), float(h["y"]),
+        float(h["w"]), float(h["h"]),
+    ) for h in data.get("hazards", []) if h.get("kind") in HAZARD_KINDS)
+    decorations = tuple(Decoration(
+        str(d["kind"]), float(d["x"]), float(d["y"]), float(d.get("scale", 1.0)),
+    ) for d in data.get("decorations", []))
+    collectibles = tuple(Collectible(
+        str(c["id"]), str(c["kind"]), float(c["x"]), float(c["y"]), c.get("power_up"),
+    ) for c in data.get("collectibles", []) if c.get("kind") in COLLECTIBLE_KINDS)
+    background, theme = data["background"], data["theme"]
+    return CampaignLevel(
+        number=0, id=str(data.get("id", "custom-level")), name=str(data.get("name", "Custom Level")),
+        world_id=str(data.get("realm", "custom")), world_name=str(data.get("realm", "Custom")),
+        width=int(data["width"]), height=int(data["height"]),
+        start=(float(data["start"]["x"]), float(data["start"]["y"])),
+        exit_bounds=(float(data["exit"]["x"]), float(data["exit"]["y"]),
+                     float(data["exit"]["w"]), float(data["exit"]["h"])),
+        background=(str(background["top"]), str(background["bottom"])),
+        theme=tuple((key, str(theme[key])) for key in ("terrain", "trim", "accent", "detail", "style")),
+        platforms=platforms, hazards=hazards, decorations=decorations,
+        enemy_spawn_points=enemies, collectibles=collectibles,
+        boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
+    )
+
+
+def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
+    """Export the supported simple fields of an authored level as editable v1 data."""
+    platforms = [{
+        "id": p.id or f"platform-{i + 1}", "x": p.x, "y": p.y,
+        "w": p.width, "h": p.height, "one_way": p.one_way, "angle": p.angle,
+    } for i, p in enumerate(level.platforms)]
+    platform_ids = [p["id"] for p in platforms]
+    enemies = []
+    for i, spawn in enumerate(level.enemy_spawn_points):
+        index = spawn.platform_index
+        if 0 <= index < len(platform_ids):
+            enemies.append({
+                "id": f"enemy-{i + 1}", "type": getattr(spawn, "enemy_type", None) or "walker",
+                "x": spawn.x, "y": spawn.y, "platform": platform_ids[index],
+            })
+    theme = dict(level.theme)
+    return {
+        "format": FORMAT, "version": VERSION, "name": level.name, "author": "",
+        "description": "", "realm": level.world_id, "width": level.width, "height": level.height,
+        "start": {"x": level.start[0], "y": level.start[1]},
+        "exit": {"x": level.exit_bounds[0], "y": level.exit_bounds[1],
+                 "w": level.exit_bounds[2], "h": level.exit_bounds[3]},
+        "background": {"top": level.background[0], "bottom": level.background[1]},
+        "theme": {**{k: theme[k] for k in ("terrain", "trim", "accent", "detail")},
+                  "style": theme.get("style", "coral")},
+        "objective": {"type": "reach_exit"},
+        "boss": {"id": level.boss_id} if level.boss_id else None,
+        "platforms": platforms,
+        "hazards": [{"id": h.id, "kind": h.kind, "x": h.x, "y": h.y,
+                     "w": h.width, "h": h.height} for h in level.hazards],
+        "decorations": [{"kind": d.kind, "x": d.x, "y": d.y, "scale": d.scale}
+                        for d in level.decorations],
+        "enemies": enemies,
+        "collectibles": [{"id": c.id, "kind": c.kind, "x": c.x, "y": c.y,
+                          **({"power_up": c.power_up} if c.power_up else {})}
+                         for c in level.collectibles],
+    }
+
+
+def loads_level(text: str) -> dict[str, Any]:
+    """Parse JSON and return the full mapping, retaining unrecognised keys."""
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise LevelFileError(f"Invalid level JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise LevelFileError("Level JSON root must be an object")
+    return data
+
+
+def load_level(path: str | Path) -> dict[str, Any]:
+    try:
+        return loads_level(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise LevelFileError(f"Could not read level file: {exc}") from exc
+
+
+def dumps_level(data: Mapping[str, Any]) -> str:
+    """Serialise the document, preserving unknown keys already in its mapping."""
+    return json.dumps(dict(data), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+
+
+def save_level(path: str | Path, data: Mapping[str, Any]) -> None:
+    """Atomically save a level and retain the previous version as one .bak file."""
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    payload = dumps_level(data)
+    if destination.exists():
+        backup = destination.with_suffix(destination.suffix + ".bak")
+        temp_backup = backup.with_suffix(backup.suffix + ".tmp")
+        temp_backup.write_bytes(destination.read_bytes())
+        os.replace(temp_backup, backup)
+    fd, temp_name = tempfile.mkstemp(prefix=destination.name + ".", suffix=".tmp",
+                                     dir=str(destination.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp_name, destination)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except OSError:
+            pass
+        raise

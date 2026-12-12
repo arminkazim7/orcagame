@@ -16,7 +16,7 @@ web = ["pygbag"]
 accessibility = ["accessible-output3>=0.1.1", "pyttsx3>=2.90"]
 
 [tool.setuptools]
-packages = ["orca_game", "orca_game.bonus"]
+packages = ["orca_game", "orca_game.bonus", "orca_game.editor"]
 package-dir = {"" = "."}
 
 [tool.pytest.ini_options]
