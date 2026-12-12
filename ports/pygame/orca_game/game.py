@@ -55,7 +55,7 @@ class Game:
         self, level_number: int = 1, difficulty: str = "easy", *,
         bonus_stage: int | None = None, coop: bool = False,
         tide_trial: dict | None = None, custom_level: CampaignLevel | None = None,
-        custom_objective: dict | None = None,
+        custom_objective: dict | None = None, custom_puzzle_devices: tuple[dict, ...] = (),
     ) -> None:
         self.is_tide_trial = tide_trial is not None
         self.tide_trial = dict(tide_trial) if tide_trial is not None else None
@@ -115,6 +115,7 @@ class Game:
             CustomLevelPuzzle(
                 self.custom_objective, self.world.collectibles,
                 enemy_count=len(self.world.enemy_spawn_points),
+                devices=custom_puzzle_devices or self.world.puzzle_devices,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
