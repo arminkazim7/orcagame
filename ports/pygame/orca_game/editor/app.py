@@ -11,6 +11,7 @@ from ..custom_level import (
     BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, load_level, save_level, to_campaign_level, validate_level,
 )
 from ..world import create_campaign_level
+from .icons import make_icon
 
 WIDTH, HEIGHT = 1280, 720
 SIDEBAR, INSPECTOR, STATUS = 190, 250, 28
@@ -71,6 +72,9 @@ class Editor:
         self.path = Path(path) if path else None
         self.tool = "select"
         self.palette_scroll = 0
+        self.icon_cache: dict[str, pygame.Surface] = {}
+        self.clipboard: list[tuple[str, dict]] = []
+        self.palette_group = 0
         self.camera_x = 0.0
         self.zoom = 1.0
         self.grid = GRID
@@ -223,6 +227,107 @@ class Editor:
             return "exit", 0
         return None
 
+    def select_all(self) -> None:
+        candidates = [(key, index) for key in ("platforms", "hazards", "enemies", "collectibles", "decorations")
+                      for index in range(len(self.doc.get(key, [])))]
+        if candidates:
+            self.selected = candidates[0]
+            self.message = f"{len(candidates)} objects available; Tab cycles selection"
+
+    def delete_selection(self) -> None:
+        if not self.selected:
+            return
+        key, index = self.selected
+        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+            self.snapshot()
+            removed = self.doc[key].pop(index)
+            if key == "platforms":
+                platform_id = removed.get("id")
+                for enemy in self.doc["enemies"]:
+                    if enemy.get("platform") == platform_id:
+                        enemy["platform"] = self.doc["platforms"][0]["id"] if self.doc["platforms"] else ""
+                self.message = "Platform removed; attached enemies were reassigned where possible"
+            self.selected = None
+        elif key in ("start", "exit", "boss"):
+            self.message = "Start, exit and boss markers cannot be deleted; move or replace them"
+
+    def copy_selection(self) -> None:
+        self.clipboard = []
+        if self.selected:
+            key, index = self.selected
+            if key in self.doc and isinstance(self.doc[key], list):
+                self.clipboard = [(key, copy.deepcopy(self.doc[key][index]))]
+                self.message = "Copied selection"
+
+    def paste_selection(self) -> None:
+        if not self.clipboard:
+            return
+        self.snapshot()
+        for key, original in self.clipboard:
+            item = copy.deepcopy(original)
+            item["x"] = float(item.get("x", 0)) + self.grid
+            item["y"] = float(item.get("y", 0)) + self.grid
+            if "id" in item:
+                item["id"] = self._unique_id(key[:-1] if key.endswith("s") else key)
+            if key == "enemies" and self.doc["platforms"]:
+                item["platform"] = min(
+                    self.doc["platforms"],
+                    key=lambda platform: abs(platform["x"] - item["x"]),
+                )["id"]
+            self.doc[key].append(item)
+            self.selected = (key, len(self.doc[key]) - 1)
+        self.message = "Pasted selection"
+
+    def duplicate_selection(self) -> None:
+        self.copy_selection()
+        self.paste_selection()
+
+    def _unique_id(self, prefix: str) -> str:
+        used = {str(item.get("id")) for key in ("platforms", "hazards", "enemies", "collectibles")
+                for item in self.doc.get(key, [])}
+        index = 1
+        while f"{prefix}-{index}" in used:
+            index += 1
+        return f"{prefix}-{index}"
+
+    def nudge_selection(self, dx: float, dy: float) -> None:
+        if not self.selected:
+            return
+        key, index = self.selected
+        if key in self.doc and isinstance(self.doc[key], list):
+            item = self.doc[key][index]
+            self.snapshot()
+            item["x"] = float(item.get("x", 0)) + dx
+            item["y"] = float(item.get("y", 0)) + dy
+        elif key in ("start", "exit"):
+            self.snapshot()
+            self.doc[key]["x"] += dx
+            self.doc[key]["y"] += dy
+
+    def cycle_selection(self, *, reverse: bool = False) -> None:
+        objects = []
+        for key in ("platforms", "hazards", "enemies", "collectibles", "decorations"):
+            objects.extend((key, index, item.get("x", 0)) for index, item in enumerate(self.doc.get(key, [])))
+        objects.sort(key=lambda item: item[2])
+        if not objects:
+            self.selected = None
+            return
+        current = next((i for i, item in enumerate(objects)
+                        if self.selected == (item[0], item[1])), -1)
+        current = (current + (-1 if reverse else 1)) % len(objects)
+        self.selected = objects[current][:2]
+
+    def open_property_dialog(self) -> None:
+        key, index = self.selected
+        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
+        if not isinstance(item, dict):
+            return
+        field = next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
+                      if name in item), None)
+        if field:
+            self.dialog = "property"
+            self.dialog_text = f"{field}={item[field]}"
+
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
         tool = self.tool
@@ -298,8 +403,12 @@ class Editor:
             active = tool == self.tool
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
-            pygame.draw.circle(self.screen, (237, 187, 120) if active else (114, 163, 177), (20, y+12), 7)
-            self.screen.blit(self.small.render(label, True, (245, 248, 250)), (32, y + 5))
+            icon = self.icon_cache.get(tool)
+            if icon is None:
+                icon = make_icon(tool, 40)
+                self.icon_cache[tool] = icon
+            self.screen.blit(pygame.transform.smoothscale(icon, (22, 22)), (10, y + 1))
+            self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
         self.screen.set_clip(None)
         self._draw_world(canvas)
         self._draw_inspector(sw, sh)
@@ -311,6 +420,8 @@ class Editor:
         self.screen.blit(self.small.render(status[:180], True, (215, 225, 233)), (10, sh - STATUS + 7))
         if self.dialog:
             self._draw_dialog(sw, sh)
+        if self.help_open:
+            self._draw_help(sw, sh)
         pygame.display.flip()
 
     def _draw_world(self, canvas: pygame.Rect) -> None:
@@ -378,6 +489,24 @@ class Editor:
             colour = (255, 130, 130) if issue.severity == "error" else (255, 210, 125)
             self.screen.blit(self.small.render(str(issue)[:32], True, colour), (x, y+28+i*19))
 
+    def _draw_help(self, sw: int, sh: int) -> None:
+        lines = (
+            "EDITOR SHORTCUTS",
+            "Ctrl+N New   Ctrl+O Open   Ctrl+S Save   Ctrl+Shift+S Save As",
+            "Ctrl+I Import authored level   Ctrl+Z / Ctrl+Y Undo / Redo",
+            "Ctrl+C Copy   Ctrl+X Cut   Ctrl+V Paste   Ctrl+D Duplicate",
+            "Ctrl+A Select all   Delete Remove   Arrows Nudge   Tab Cycle",
+            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
+            "Home Start   End Exit   Enter Place   F5 Play-test",
+            "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
+            "F1 or ? Close this help   Esc Clear selection / return from test",
+        )
+        panel = pygame.Rect(90, 110, min(900, sw - 180), min(430, sh - 150))
+        pygame.draw.rect(self.screen, (18, 30, 47), panel, border_radius=10)
+        pygame.draw.rect(self.screen, (128, 191, 205), panel, 2, border_radius=10)
+        for index, line in enumerate(lines):
+            self.screen.blit(self.font.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 22 + index * 39))
+
     def _draw_dialog(self, sw: int, sh: int) -> None:
         rect = pygame.Rect(sw//2-230, sh//2-65, 460, 130)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
@@ -404,10 +533,37 @@ class Editor:
             elif (mods & pygame.KMOD_CTRL and event.key == pygame.K_y or
                   mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_z) and self.redo:
                 self.undo.append(copy.deepcopy(self.doc)); self.doc = self.redo.pop(); self.dirty = True
-            elif event.key == pygame.K_DELETE and self.selected:
-                key, index = self.selected
-                if key in self.doc and isinstance(self.doc[key], list):
-                    self.snapshot(); self.doc[key].pop(index); self.selected = None
+            elif event.key == pygame.K_DELETE or event.key == pygame.K_BACKSPACE:
+                self.delete_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_a:
+                self.select_all()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_c:
+                self.copy_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_x:
+                self.copy_selection(); self.delete_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_v:
+                self.paste_selection()
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
+                self.duplicate_selection()
+            elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
+                dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
+                dy = -step if event.key == pygame.K_UP else step if event.key == pygame.K_DOWN else 0
+                self.nudge_selection(dx, dy)
+            elif event.key == pygame.K_TAB:
+                self.cycle_selection(reverse=bool(mods & pygame.KMOD_SHIFT))
+            elif event.key == pygame.K_RETURN:
+                self.place(self.cursor_world)
+            elif event.key == pygame.K_s and not (mods & pygame.KMOD_CTRL):
+                self.snap = not self.snap
+            elif event.key == pygame.K_HOME:
+                self.camera_x = max(0, self.doc["start"]["x"] - 200)
+            elif event.key == pygame.K_END:
+                self.camera_x = max(0, self.doc["exit"]["x"] - 200)
+            elif event.key == pygame.K_g and mods & pygame.KMOD_SHIFT:
+                self.grid = {10: 20, 20: 40, 40: 80, 80: 10}[self.grid]
+            elif event.key == pygame.K_p and self.selected:
+                self.open_property_dialog()
             elif event.key == pygame.K_g: self.show_grid = not self.show_grid
             elif event.key in (pygame.K_EQUALS, pygame.K_PLUS): self.zoom = min(2.0, self.zoom * 1.15)
             elif event.key == pygame.K_MINUS: self.zoom = max(.25, self.zoom / 1.15)
