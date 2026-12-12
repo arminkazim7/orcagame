@@ -1305,6 +1305,8 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1 and not (event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73):
+                self.palette_search_focus = False
             if event.button == 1 and self.context_open:
                 x, y = self.context_pos
                 rect = pygame.Rect(min(self.screen.get_width()-170, x), min(self.screen.get_height()-110, y), 160, 104)
