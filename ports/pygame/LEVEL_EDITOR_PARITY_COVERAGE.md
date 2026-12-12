@@ -95,3 +95,19 @@ Current implementation inspected on `main`:
 ## 7. Verification status
 
 This document was prepared from source inspection of the Pygame files listed above. No Python test suite, type check, compile check, interactive desktop run or gameplay parity test was executed as part of this inventory change. The table is an initial high-level inventory; detailed field-by-field extraction remains an explicit next step.
+
+
+## 8. Runtime bridge and existing test coverage
+
+A follow-up inspection of `custom_puzzle.py`, `game.py` and `tests/test_custom_level.py` confirms the gap is present at runtime, not only in the file format:
+
+- `Game` selects the authored puzzle implementation by campaign level number (1–21). A custom level is assigned internal level number `0` and receives `CustomLevelPuzzle` instead.
+- `CustomLevelPuzzle` currently implements only the five v1 objectives. Its device list is empty, and its interaction, sonar, environment, current, companion, anchor, shade and floe hooks are no-ops or inert defaults.
+- `Game` creates the level-18 pressure-depth system only when `level_number == 18`. Surface simulation is only created when `CampaignLevel.surface_profile` is present; the v1 custom conversion does not populate that field.
+- Consequently, importing the geometry of a pressure, breath/surface, floe, light or device-puzzle stage into a custom level cannot reproduce the authored mechanic simply by launching the custom runtime.
+
+Existing tests in `tests/test_custom_level.py` include `test_authored_campaign_level_simple_fields_can_be_imported`, which exercises base-field conversion for the authored levels, plus tests for custom enemy placement, v1 objectives and campaign-save isolation. Those tests do not compare or reconstruct the per-level puzzle/environment definitions. The current test coverage therefore validates the v1 subset, not the new full-parity acceptance criterion.
+
+### Runtime design implication
+
+The next implementation must replace the custom puzzle's inert defaults with a data-driven mechanic runtime contract. It must not route custom levels through campaign level-number branches. A custom document should explicitly carry its puzzle graph and mechanic configuration, and the runtime should construct the corresponding generic systems from that data. Campaign stages should continue using their existing authored puzzle classes unchanged.
