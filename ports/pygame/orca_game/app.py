@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 import pygame
 
 from .audio import AudioManager
 from .config import TARGET_FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .display_scale import map_event, present
 from .game import Game
+from .custom_level import LevelFileError, load_level, to_campaign_level, validate_level
 from .presentation import Presentation
 from .renderer import Renderer
 from .save_data import (
@@ -45,7 +47,7 @@ ECHO_KEYS = {
 MENU_MODES = frozenset(("title", "atlas", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
 
 
-async def main() -> None:
+async def main(level_path: str | None = None) -> None:
     pygame.init()
     try:
         if not pygame.mixer.get_init():
@@ -57,9 +59,26 @@ async def main() -> None:
     # Everything draws to a fixed logical canvas that is letterboxed into the window.
     screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
     clock = pygame.time.Clock()
+    custom_mode = level_path is not None
     game: Game | None = None
+    if custom_mode:
+        try:
+            custom_document = load_level(level_path)
+            errors = [issue.message for issue in validate_level(custom_document) if issue.severity == "error"]
+            if errors:
+                raise LevelFileError("; ".join(errors))
+            game = Game(
+                custom_level=to_campaign_level(custom_document),
+                custom_objective=custom_document.get("objective", {"type": "reach_exit"}),
+            )
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            pygame.quit()
+            raise SystemExit(f"Could not start custom level: {error}") from error
     renderer = Renderer()
     presentation = Presentation()
+    if custom_mode:
+        presentation.mode = "playing"
+        presentation.save_notice = "Custom level · campaign progress is disabled"
     audio = AudioManager(
         music_enabled=presentation.options["music_enabled"],
         sound_enabled=presentation.options["sound_enabled"],
@@ -67,7 +86,7 @@ async def main() -> None:
     audio_game: Game | None = None
     save_store = SaveDataStore()
     resume_store = ResumeDataStore()
-    resume_snapshot = resume_store.load()
+    resume_snapshot = None if custom_mode else resume_store.load()
     if resume_store.last_error:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
     presentation.resume_available = resume_snapshot is not None
@@ -236,12 +255,12 @@ async def main() -> None:
                 continue
 
             if event.type == pygame.KEYDOWN and presentation.mode == "playing" and game is not None:
-                if event.key in LEVEL_KEYS:
+                if not custom_mode and event.key in LEVEL_KEYS:
                     presentation.request_campaign_level(LEVEL_KEYS[event.key])
                     resume_snapshot = None
                     presentation.resume_available = False
                     continue
-                if event.key in ECHO_KEYS and event.mod & pygame.KMOD_CTRL:
+                if not custom_mode and event.key in ECHO_KEYS and event.mod & pygame.KMOD_CTRL:
                     game = presentation.begin(bonus=ECHO_KEYS[event.key])
                     resume_snapshot = None
                     presentation.resume_available = False
@@ -288,9 +307,10 @@ async def main() -> None:
                 game.accessibility = {**presentation.options, "palette": presentation.palette}
                 game.profile_name = presentation.profile_name
                 game.profile_title = presentation.profile_title
-            save_store.save_if_changed(presentation.export_progress())
-            if save_store.last_error:
-                presentation.save_notice = "Save warning: " + save_store.last_error
+            if not custom_mode:
+                save_store.save_if_changed(presentation.export_progress())
+                if save_store.last_error:
+                    presentation.save_notice = "Save warning: " + save_store.last_error
 
         if game is not audio_game:
             if game is None:
@@ -308,18 +328,23 @@ async def main() -> None:
         if game is not None and presentation.mode in ("playing", "victory"):
             audio.update(dt, game)
         if game is not None and presentation.mode == "playing":
-            presentation.observe(game)
-            resume_save_elapsed += dt
-            if game.level_complete:
-                resume_store.clear()
-                resume_snapshot = None
-                presentation.resume_available = False
-            elif resume_save_elapsed >= 1.0 and not getattr(game, "is_tide_trial", False):
-                resume_store.save_if_changed(snapshot_game(game))
-                resume_save_elapsed = 0.0
-            save_store.save_if_changed(presentation.export_progress())
-            if save_store.last_error:
-                presentation.save_notice = "Save warning: " + save_store.last_error
+            if custom_mode:
+                if game.level_complete:
+                    presentation.mode = "victory"
+                    presentation.save_notice = "Custom level complete · no campaign progress was changed"
+            else:
+                presentation.observe(game)
+                resume_save_elapsed += dt
+                if game.level_complete:
+                    resume_store.clear()
+                    resume_snapshot = None
+                    presentation.resume_available = False
+                elif resume_save_elapsed >= 1.0 and not getattr(game, "is_tide_trial", False):
+                    resume_store.save_if_changed(snapshot_game(game))
+                    resume_save_elapsed = 0.0
+                save_store.save_if_changed(presentation.export_progress())
+                if save_store.last_error:
+                    presentation.save_notice = "Save warning: " + save_store.last_error
         if game is not None and presentation.mode not in MENU_MODES:
             renderer.draw(screen, game)
         else:
@@ -344,13 +369,21 @@ async def main() -> None:
         pygame.display.flip()
         await asyncio.sleep(0)
 
-    if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False):
-        resume_store.save_if_changed(snapshot_game(game))
-    save_store.save_if_changed(presentation.export_progress())
+    if not custom_mode:
+        if game is not None and not game.level_complete and not getattr(game, "is_tide_trial", False):
+            resume_store.save_if_changed(snapshot_game(game))
+        save_store.save_if_changed(presentation.export_progress())
     narrator.close()
     audio.dispose()
     pygame.quit()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    arguments = sys.argv[1:]
+    level_path = None
+    if "--level" in arguments:
+        index = arguments.index("--level")
+        if index + 1 >= len(arguments):
+            raise SystemExit("Usage: py main.py --level path/to/level.orcalevel.json")
+        level_path = arguments[index + 1]
+    asyncio.run(main(level_path=level_path))
