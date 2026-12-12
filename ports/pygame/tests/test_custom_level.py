@@ -263,3 +263,76 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     assert len(editor.doc["platforms"]) == 4
     editor.delete_selection()
     assert len(editor.doc["platforms"]) == 2
+
+
+
+def test_editor_palette_groups_and_search_filter_are_composable() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.palette_group = 3
+    editor.palette_search = "lion"
+    entries = editor.filtered_palette()
+    assert entries == [("Enemy: lionfish", "lionfish")]
+    editor.palette_search = ""
+    assert len(editor.filtered_palette()) == len(__import__("orca_game.editor.app", fromlist=["PALETTE"]).PALETTE) - 2 - 3 - 2 - 7 - 7 - 2 - 7
+
+
+def test_editor_multi_selection_aligns_and_distributes() -> None:
+    from orca_game.editor.app import Editor
+
+    pygame = pytest.importorskip("pygame")
+    pygame.init()
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {("platforms", 0), ("hazards", 0), ("collectibles", 0)}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.align_selection("left")
+    xs = [editor.doc["platforms"][0]["x"], editor.doc["hazards"][0]["x"], editor.doc["collectibles"][0]["x"]]
+    assert xs == [0, 0, 0]
+    editor.doc["platforms"][0]["x"] = 0
+    editor.doc["hazards"][0]["x"] = 300
+    editor.doc["collectibles"][0]["x"] = 900
+    editor.distribute_selection("x")
+    assert editor.doc["hazards"][0]["x"] == 450
+    pygame.quit()
+
+
+def test_editor_drag_rectangle_placement_creates_authored_dimensions() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.tool = "platform"
+    editor.grid = 20
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.place_rectangle((100, 120), (360, 220))
+    placed = editor.doc["platforms"][-1]
+    assert (placed["x"], placed["y"], placed["w"], placed["h"]) == (100, 120, 260, 100)
+    assert placed["id"] not in {"start-floor", "exit-floor"}
+
+
+def test_editor_level_inspector_edits_theme_and_collect_objective() -> None:
+    from orca_game.editor.app import Editor
+
+    pygame = pytest.importorskip("pygame")
+    pygame.init()
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_level_property("theme.accent=#123456")
+    assert editor.doc["theme"]["accent"] == "#123456"
+    editor._apply_level_property("objective=collect_n:3:badge")
+    assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
+    pygame.quit()
