@@ -218,9 +218,15 @@ async def main(level_path: str | None = None) -> None:
 
             if event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL:
                 if event.key == pygame.K_e:
-                    export_save()
+                    if custom_mode:
+                        presentation.save_notice = "Custom runs cannot be exported as campaign resume saves."
+                    else:
+                        export_save()
                     continue
                 if event.key == pygame.K_i:
+                    if custom_mode:
+                        presentation.save_notice = "Save import is disabled during a custom run."
+                        continue
                     if is_browser():
                         try:
                             browser_import_pending = True
