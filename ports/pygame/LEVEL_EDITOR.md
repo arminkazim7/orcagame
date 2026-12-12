@@ -34,7 +34,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - PageUp/PageDown moves the selected object(s) one step forward/backward in draw order. Right-click also offers Bring to front, Send to back, Move forward and Move backward.
 - Ctrl+Plus/Minus changes the persistent UI scale; Ctrl+0 resets it.
 - F9 opens the Draw order panel; drag rows to reorder objects within a category. Ctrl+Up/Down moves the selected object within its draw-order category.
-- Right-click an object for Duplicate, Delete, Bring to front and Properties. F7 overlays show platform IDs, enemy patrol ranges, jump reach, camera viewport and the boss arena when present.
+- Right-click an object for Duplicate, Delete, Bring to front, Send to back, Move forward, Move backward and Properties. F7 overlays show platform IDs, enemy patrol ranges, jump reach, camera viewport and the boss arena when present.
 - In the file browser, F2 renames the selected level and Delete starts its delete confirmation; the selected level has a cached thumbnail preview. New/Open/Quit prompt to Save, Discard or Cancel when the document is dirty.
 - Recovery copies are kept per document. If multiple autosaves exist at startup, use Up/Down to choose one and Enter to recover it; Esc skips recovery without deleting the copies. Delete opens a confirmation to remove the selected recovery copy; C confirms cleanup of recovery files older than 30 days.
 - When validation reports a boss arena width error, click **Fix boss arena** beside the Validation heading to widen the last solid platform or create a missing arena platform.
