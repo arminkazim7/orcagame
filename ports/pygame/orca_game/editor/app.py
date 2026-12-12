@@ -967,7 +967,8 @@ class Editor:
             "/ Search palette  Up/Down choose tool  Enter arm tool or place at cursor",
             "Drag empty canvas to marquee-select; drag platform/hazard tool to size",
             "Drag selected object to move; lower-right handle resize; platform top handle rotate",
-            "Alt+Arrow Align  Ctrl+Shift+H/V Distribute  G Grid  Shift+G Size  S Snap",
+            "Ctrl+Alt+Arrow Align  Ctrl+Shift+H/V Distribute  Alt+Arrow 1px Nudge",
+            "G Grid  Shift+G Size  S Snap  +/-/0 Zoom",
             "Browser: Up/Down select  R Rename  Delete Remove  Dirty prompt: S/D/C",
             "Home/End Start/Exit  +/-/0 Zoom  F5 Test  Shift+F5 Cursor  F6 Validate  F1 Help",
         )
