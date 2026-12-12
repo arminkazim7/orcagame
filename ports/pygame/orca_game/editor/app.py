@@ -1176,23 +1176,72 @@ class Editor:
                 colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
                 self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
 
+    def reorder_selection(self, direction: str) -> bool:
+        """Reorder selected objects within their own draw-order collections."""
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        grouped: dict[str, set[int]] = {}
+        for key, index in targets:
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                grouped.setdefault(key, set()).add(index)
+        if not grouped or direction not in {"front", "back", "forward", "backward"}:
+            return False
+        self.snapshot()
+        reordered: set[tuple[str, int]] = set()
+        for key, indices in grouped.items():
+            items = self.doc[key]
+            if direction in {"front", "back"}:
+                moving = [items[index] for index in sorted(indices)]
+                remaining = [item for index, item in enumerate(items) if index not in indices]
+                if direction == "front":
+                    items[:] = remaining + moving
+                    new_indices = range(len(remaining), len(items))
+                else:
+                    items[:] = moving + remaining
+                    new_indices = range(len(moving))
+            else:
+                selected_indices = set(indices)
+                if direction == "forward":
+                    for index in range(len(items)-2, -1, -1):
+                        if index in selected_indices and index+1 not in selected_indices:
+                            items[index], items[index+1] = items[index+1], items[index]
+                            selected_indices.remove(index)
+                            selected_indices.add(index+1)
+                else:
+                    for index in range(1, len(items)):
+                        if index in selected_indices and index-1 not in selected_indices:
+                            items[index], items[index-1] = items[index-1], items[index]
+                            selected_indices.remove(index)
+                            selected_indices.add(index-1)
+                new_indices = selected_indices
+            reordered.update((key, index) for index in new_indices)
+        self.selected_items = reordered
+        self.selected = min(reordered) if reordered else None
+        self.message = {
+            "front": "Moved selection to front",
+            "back": "Moved selection to back",
+            "forward": "Moved selection forward",
+            "backward": "Moved selection backward",
+        }[direction]
+        return True
+
+    def _context_actions(self) -> tuple[tuple[str, str], ...]:
+        return (
+            ("Duplicate", "duplicate"), ("Delete", "delete"),
+            ("Bring to front", "front"), ("Send to back", "back"),
+            ("Move forward", "forward"), ("Move backward", "backward"),
+            ("Properties…", "properties"),
+        )
+
     def _activate_context_item(self, index: int) -> None:
-        actions = ("duplicate", "delete", "front", "properties")
+        actions = tuple(action for _, action in self._context_actions())
         if index < 0 or index >= len(actions): return
         action = actions[index]
         self.context_open = False
         if action == "duplicate": self.duplicate_selection()
         elif action == "delete": self.delete_selection()
         elif action == "properties": self.open_property_dialog()
-        elif action == "front" and self.selected:
-            key, item_index = self.selected
-            if key in self.doc and isinstance(self.doc[key], list) and 0 <= item_index < len(self.doc[key]):
-                self.snapshot()
-                item = self.doc[key].pop(item_index)
-                self.doc[key].append(item)
-                self.selected = (key, len(self.doc[key])-1)
-                self.selected_items = {self.selected}
-                self.message = "Moved object to front"
+        elif action in {"front", "back", "forward", "backward"}:
+            self.reorder_selection(action)
 
     def _menu_definitions(self) -> dict[str, tuple[tuple[str, str], ...]]:
         return {
@@ -1323,7 +1372,7 @@ class Editor:
             mods = pygame.key.get_mods()
             if self.context_open:
                 if event.key == pygame.K_ESCAPE: self.context_open = False
-                elif event.key in (pygame.K_UP, pygame.K_DOWN): self.context_index = (self.context_index + (-1 if event.key == pygame.K_UP else 1)) % 4
+                elif event.key in (pygame.K_UP, pygame.K_DOWN): self.context_index = (self.context_index + (-1 if event.key == pygame.K_UP else 1)) % len(self._context_actions())
                 elif event.key == pygame.K_RETURN: self._activate_context_item(self.context_index)
                 return
             if self.menu_open:
@@ -1384,6 +1433,10 @@ class Editor:
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
                 dy = -step if event.key == pygame.K_UP else step if event.key == pygame.K_DOWN else 0
                 self.nudge_selection(dx, dy)
+            elif event.key == pygame.K_PAGEUP:
+                self.reorder_selection("forward")
+            elif event.key == pygame.K_PAGEDOWN:
+                self.reorder_selection("backward")
             elif event.key == pygame.K_TAB:
                 self.cycle_selection(reverse=bool(mods & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_RETURN:
@@ -1445,9 +1498,10 @@ class Editor:
                 self.palette_search_focus = False
             if event.button == 1 and self.context_open:
                 x, y = self.context_pos
-                rect = pygame.Rect(min(self.screen.get_width()-170, x), min(self.screen.get_height()-110, y), 160, 104)
+                context_height = len(self._context_actions()) * 25 + 8
+                rect = pygame.Rect(min(self.screen.get_width()-170, x), min(self.screen.get_height()-context_height-6, y), 160, context_height)
                 if rect.collidepoint(event.pos):
-                    self.context_index = max(0, min(3, (event.pos[1]-rect.y-4)//25))
+                    self.context_index = max(0, min(len(self._context_actions())-1, (event.pos[1]-rect.y-4)//25))
                     self._activate_context_item(self.context_index)
                     return
                 self.context_open = False
