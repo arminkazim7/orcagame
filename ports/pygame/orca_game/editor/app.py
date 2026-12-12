@@ -965,16 +965,21 @@ class Editor:
             obj = self._property_item()
             if isinstance(obj, dict):
                 fields = [(field, value) for field, value in obj.items() if field != "id" or key == "boss"]
+                old_clip = self.screen.get_clip()
+                self.screen.set_clip(pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158)))
                 for n, (field, value) in enumerate(fields):
                     y = 158 + n*21 - self.inspector_scroll
                     if y < 158: continue
                     if y > sh - 330: break
                     pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
                     self.screen.blit(self.small.render(f"{field}: {str(value)[:24]}", True, (210, 221, 229)), (x+5, y+2))
+                self.screen.set_clip(old_clip)
         else:
             self.screen.blit(self.small.render("Level properties · Ctrl+L", True, (255, 220, 135)), (x, 132))
             fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
                       "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
+            old_clip = self.screen.get_clip()
+            self.screen.set_clip(pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158)))
             for n, field in enumerate(fields):
                 y = 158+n*21 - self.inspector_scroll
                 if y < 158: continue
@@ -984,6 +989,7 @@ class Editor:
                 if field.startswith("background."): value = self.doc["background"].get(field.split(".", 1)[1], "")
                 elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
                 self.screen.blit(self.small.render(f"{field}: {str(value)[:22]}", True, (210, 221, 229)), (x+5, y+2))
+            self.screen.set_clip(old_clip)
         if self.validation_visible:
             issues = validate_level(self.doc)
             y = max(450, sh - 270)
