@@ -850,8 +850,9 @@ export class PuzzleSystem {
           (actor.home_x != null && (!Number.isFinite(actor.home_x) || !Number.isFinite(actor.home_y) ||
             actor.home_x < predatorPrey.bounds[0] || actor.home_x > predatorPrey.bounds[2] ||
             actor.home_y < predatorPrey.bounds[1] || actor.home_y > predatorPrey.bounds[3])) ||
-          (actor.recoveryRemaining != null && (!Number.isFinite(actor.recoveryRemaining) ||
-            actor.recoveryRemaining < 0 || actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS))) ||
+          (actor.recoveryRemaining != null && (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
+            !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining < 0 ||
+            actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS))) ||
           new Set(roster.map(actor => actor.id)).size !== roster.length) {
         throw new TypeError('Invalid predator-prey actor roster');
       }
@@ -3570,9 +3571,9 @@ export class PuzzleSystem {
             ('heading' in actor && !Number.isFinite(actor.heading)) ||
             (actor.recoveryPolicy != null && (role !== 'prey' ||
               !['return_to_school', 'respawn_at_origin', 'remain_absent'].includes(actor.recoveryPolicy))) ||
-            (actor.recoveryRemaining != null && (role !== 'prey' ||
-              !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining < 0 ||
-              actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS)) ||
+            (actor.recoveryRemaining != null && (role !== 'prey' || !actor.recoveryPolicy ||
+              actor.recoveryPolicy === 'remain_absent' || !Number.isFinite(actor.recoveryRemaining) ||
+              actor.recoveryRemaining < 0 || actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS)) ||
             ('huntable' in actor && typeof actor.huntable !== 'boolean') ||
             ('huntable' in original && !('huntable' in actor)) ||
             (actor.lifecycleState === 'returned' && !('huntable' in actor)) ||
