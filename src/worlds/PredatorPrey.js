@@ -570,3 +570,57 @@ export function stepSchoolMemberMovement({ member, target, bounds, dt, speed, ob
     arrived: Math.hypot(target.x - x, target.y - y) <= 0.5
   };
 }
+
+
+const ROSTER_LIFECYCLE_STATES = new Set([
+  'active', 'fleeing', 'in-refuge', 'consumed', 'scattered', 'displaced',
+  'recovering', 'returned'
+]);
+
+/**
+ * Atomically apply one resolved hunt event to a stable-ID creature roster.
+ * Returns a new roster; inputs are never mutated. Duplicate event IDs are no-ops.
+ */
+export function applyHuntOutcomeToRoster({ roster, outcome, processedEventIds = [] }) {
+  const validId = id => typeof id === 'string' && /^[a-z0-9][a-z0-9._:-]{0,63}$/.test(id);
+  if (!Array.isArray(roster) || roster.length > 256 ||
+      roster.some(actor => !actor || typeof actor !== 'object' || !validId(actor.id) ||
+        typeof actor.active !== 'boolean' ||
+        (actor.lifecycleState != null && !ROSTER_LIFECYCLE_STATES.has(actor.lifecycleState))) ||
+      new Set(roster.map(actor => actor.id)).size !== roster.length ||
+      !Array.isArray(processedEventIds) || processedEventIds.length > 4096 ||
+      processedEventIds.some(id => !nonEmpty(id)) ||
+      new Set(processedEventIds).size !== processedEventIds.length ||
+      !outcome || typeof outcome !== 'object' || !nonEmpty(outcome.eventId)) {
+    throw new TypeError('invalid creature roster lifecycle input');
+  }
+  if (processedEventIds.includes(outcome.eventId)) {
+    return Object.freeze({ applied: false, duplicate: true,
+      roster: Object.freeze(roster.map(actor => Object.freeze({ ...actor }))),
+      processedEventIds: Object.freeze([...processedEventIds]) });
+  }
+  const prey = outcome.preyTransition, predator = outcome.predatorTransition;
+  if (outcome.applied !== true || outcome.duplicate !== false ||
+      !prey || !predator || !validId(prey.id) || !validId(predator.id) ||
+      prey.id === predator.id || !ROSTER_LIFECYCLE_STATES.has(prey.lifecycleState) ||
+      typeof prey.active !== 'boolean' || !LIFECYCLE_RECOVERY.has(prey.recoveryPolicy) ||
+      (prey.lifecycleState === 'consumed') !== (prey.active === false) ||
+      predator.state !== 'cooldown' || !finite(predator.cooldownSeconds) ||
+      predator.cooldownSeconds < 0 || predator.cooldownSeconds > 60) {
+    throw new TypeError('invalid resolved hunt lifecycle event');
+  }
+  const preyIndex = roster.findIndex(actor => actor.id === prey.id);
+  const predatorIndex = roster.findIndex(actor => actor.id === predator.id);
+  if (preyIndex < 0 || predatorIndex < 0 ||
+      roster[preyIndex].active !== true || roster[predatorIndex].active !== true) {
+    throw new TypeError('hunt lifecycle actors must exist and be active in roster');
+  }
+  const nextRoster = roster.map(actor => ({ ...actor }));
+  nextRoster[preyIndex] = { ...nextRoster[preyIndex], active: prey.active,
+    lifecycleState: prey.lifecycleState, recoveryPolicy: prey.recoveryPolicy };
+  nextRoster[predatorIndex] = { ...nextRoster[predatorIndex], huntState: 'cooldown',
+    cooldownRemaining: predator.cooldownSeconds };
+  return Object.freeze({ applied: true, duplicate: false,
+    roster: Object.freeze(nextRoster.map(actor => Object.freeze(actor))),
+    processedEventIds: Object.freeze([...processedEventIds, outcome.eventId]) });
+}
