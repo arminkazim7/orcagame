@@ -359,6 +359,81 @@ def test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated()
 
 
 
+def test_predator_prey_runtime_snapshot_round_trips_and_rejects_invalid_data_atomically():
+    predator_prey = {
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ("hunts",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 20, "cooldown_seconds": 2,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ("evades",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 0, "cooldown_seconds": 0,
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": "consume",
+            "prey_recovery": "remain_absent",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 100, "y": 100, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 110, "y": 100, "active": True},
+        ],
+        "bounds": (0, 0, 500, 300),
+    }
+    puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
+    puzzle.update(0.1)
+    saved = puzzle.snapshot_predator_prey()
+    assert saved["version"] == 1
+    assert saved["tick_id"] == 1
+    assert len(saved["assignments"]) == 1
+    assert "hunter-1" in saved["hunt_states"]
+
+    puzzle.predator_prey_runtime["roster"][0]["x"] = 200
+    puzzle.predator_prey_runtime["assignments"] = ()
+    puzzle.predator_prey_runtime["tick_id"] = 99
+    assert puzzle.restore_predator_prey(saved)
+    restored = puzzle.snapshot_predator_prey()
+    assert restored == saved
+
+    invalid = puzzle.snapshot_predator_prey()
+    invalid["roster"][0]["x"] = 999
+    before = puzzle.snapshot_predator_prey()
+    import pytest
+    with pytest.raises(ValueError, match="roster does not match"):
+        puzzle.restore_predator_prey(invalid)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_metadata = puzzle.snapshot_predator_prey()
+    invalid_metadata["roster"][1]["protected"] = True
+    with pytest.raises(ValueError, match="roster does not match"):
+        puzzle.restore_predator_prey(invalid_metadata)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_assignment = puzzle.snapshot_predator_prey()
+    invalid_assignment["assignments"][0]["target_id"] = "hunter-1"
+    with pytest.raises(ValueError, match="assignment is inconsistent"):
+        puzzle.restore_predator_prey(invalid_assignment)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_timer = puzzle.snapshot_predator_prey()
+    invalid_timer["hunt_states"]["hunter-1"]["cooldown_remaining"] = 61
+    with pytest.raises(ValueError, match="hunt state is inconsistent"):
+        puzzle.restore_predator_prey(invalid_timer)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_ledger = puzzle.snapshot_predator_prey()
+    invalid_ledger["processed_event_ids"] = ["duplicate", "duplicate"]
+    with pytest.raises(ValueError, match="invalid predator-prey snapshot"):
+        puzzle.restore_predator_prey(invalid_ledger)
+    assert puzzle.snapshot_predator_prey() == before
+
+
 def test_level_two_recovers_consumed_prey_and_expires_predator_cooldown_without_immediate_recapture():
     predator_prey = {
         "species": [
