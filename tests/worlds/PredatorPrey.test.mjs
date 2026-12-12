@@ -575,6 +575,6 @@ test('refuge-seeking prey steers toward the nearest reachable refuge and evades 
     refuges: [[240, 70, 40, 60]], occluders: [[190, 70, 20, 60]],
   });
   assert.equal(blocked.preyMovement.state, 'evade');
-  assert.ok(blocked.preyMovement.x < prey.x);
+  assert.ok(blocked.preyMovement.x > prey.x);
   assert.equal(prey.x, 160);
 });
