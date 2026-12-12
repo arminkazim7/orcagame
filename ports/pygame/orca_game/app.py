@@ -15,7 +15,7 @@ from .custom_level import LevelFileError, load_level, to_campaign_level, validat
 from .presentation import Presentation
 from .renderer import Renderer
 from .save_data import (
-    PORTABLE_SAVE_MAX_BYTES, SaveDataStore, create_portable_save, parse_portable_save,
+    PORTABLE_SAVE_MAX_BYTES, SaveDataStore, create_portable_save, default_save, parse_portable_save,
 )
 from .save_transfer import (
     add_browser_upload_listener, download_browser_text, is_browser,
@@ -97,7 +97,14 @@ async def main(level_path: str | None = None) -> None:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
     presentation.resume_available = resume_snapshot is not None
     resume_save_elapsed = 0.0
-    presentation.restore_progress(save_store.load())
+    presentation.restore_progress(default_save() if custom_mode else save_store.load())
+    if custom_mode:
+        game.profile_name = presentation.profile_name
+        game.profile_title = presentation.profile_title
+        game.profile_palette = presentation.profile_palette
+        game.trail_style = presentation.trail_style
+        game.victory_effect = presentation.victory_effect
+        game.accessibility = {**presentation.options, "palette": presentation.palette}
     narrator = Narrator(presentation.options["screen_reader"])
     last_announcement = ""
     narrator_failure_reported = bool(presentation.options["screen_reader"] and not narrator.available)
@@ -293,7 +300,15 @@ async def main(level_path: str | None = None) -> None:
                     game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
                     continue
 
-            replacement = presentation.handle_event(event, game)
+            if custom_mode:
+                if presentation.mode == "victory" and event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
+                    presentation.mode = "quit"
+                    if game is not None:
+                        game.stop()
+                    continue
+                replacement = None
+            else:
+                replacement = presentation.handle_event(event, game)
             if replacement is not None:
                 game = replacement
                 resume_snapshot = None
