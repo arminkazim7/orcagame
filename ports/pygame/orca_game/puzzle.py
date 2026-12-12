@@ -403,7 +403,7 @@ class LevelTwoPuzzle:
                      (actor["lifecycle_state"] not in {
                          "active", "fleeing", "in-refuge", "consumed", "scattered",
                          "displaced", "recovering", "returned",
-                     } or (actor["lifecycle_state"] == "consumed") != (actor["active"] is False))):
+                     } or (actor["lifecycle_state"] in {"consumed", "recovering"}) != (actor["active"] is False))):
                 raise ValueError("invalid predator-prey actor roster")
             ids.add(actor["id"])
         puzzle_tags = definition.get("puzzle_tags", ())
