@@ -19,7 +19,7 @@
 
 - No JavaScript port, root/shared implementation, authored campaign level function, Echo/Convergence definition, enemy AI or boss definition was changed.
 - A source scan of `game.py` checked explicit `level_number ==`, `world.number ==`, and `world.number in (...)` branches in construction and simulation methods. Custom sentinel `0` does not match the authored branches for levels 1–21, level 18 pressure depth, level 19 shade systems, level 14 floes, or authored puzzle updates; it falls through to the generic puzzle update. This was a targeted source audit, not a proof of every indirect level-number dependency in the full codebase.
-- Custom app mode is not connected to the atlas or campaign stores. It can still mutate transient in-memory game state. Save isolation currently has a unit test for unchanged default save data; a full instrumented app-store test remains outstanding.
+- Custom app mode does not load or write the campaign save store (avoiding legacy-save migration writes), skips campaign resume loading/writes, and is not connected to the atlas. It can still mutate transient in-memory game state. Save isolation currently has a unit test for unchanged default save data; a full instrumented app-store test remains outstanding.
 
 ## Verification
 
