@@ -27,7 +27,7 @@
   - `LEVEL_EDITOR.md`: documents the new controls and states the remaining gaps.
 - Verification status for the previous UX phase: no local test or compile run was performed in this execution environment. PR #280 was merged; desktop keyboard/mouse acceptance and dirty-prompt/file-browser round trips still need hands-on testing.
 - Current inspector-controls phase:
-  - `editor/app.py`: inline inspector widgets for booleans, numeric +/- and drag scrubbing, enum dropdowns, colour swatches, keyboard focus and Tab/arrow/Space/Enter navigation; UI scale is adjustable and persisted in `custom_levels/.editor-settings.json`.
+  - `editor/app.py`: inline inspector widgets for booleans, numeric +/- and drag scrubbing, enum dropdowns, colour swatches, keyboard focus and Tab/arrow/Space/Enter navigation; UI scale is adjustable and persisted in `custom_levels/.editor-settings.json`. The file browser displays cached level thumbnails and supports deleting selected recovery copies after confirmation.
   - `tests/test_custom_level.py`: tests native inspector typing, numeric scrubbing, enum popup keyboard selection and UI-scale persistence.
   - `LEVEL_EDITOR.md`: documents inspector controls and UI-scale shortcuts.
 - Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance and keyboard-only checks remain outstanding.
@@ -35,7 +35,7 @@
   - Drag-reorder draw order and richer context-menu actions.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
   - Complete keyboard-only coverage and focus rings across every widget; richer native colour/dropdown controls.
-  - Thumbnail previews, recovery-copy cleanup/history management and additional overlay refinements.
+  - Recovery-copy cleanup/history management and additional overlay refinements.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
 - Run locally from `ports/pygame/`:
