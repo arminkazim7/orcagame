@@ -115,6 +115,8 @@ class Editor:
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
         self.cursor_world = (80.0, 432.0)
         self.help_open = False
+        self.menu_open: str | None = None
+        self.menu_index = 0
         self.validation_visible = True
         self.autosave_elapsed = 0.0
         self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
@@ -760,8 +762,21 @@ class Editor:
         canvas = pygame.Rect(SIDEBAR, 42, sw - SIDEBAR - INSPECTOR, sh - STATUS - 42)
         pygame.draw.rect(self.screen, (19, 51, 70), canvas)
         pygame.draw.rect(self.screen, (35, 44, 58), (0, 0, sw, 42))
-        title = self.font.render("FILE   EDIT   VIEW   LEVEL   PLAY   HELP", True, (235, 242, 247))
-        self.screen.blit(title, (14, 13))
+        menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+        for name, x in menu_positions.items():
+            active = self.menu_open == name
+            if active: pygame.draw.rect(self.screen, (54, 105, 130), (x-5, 7, 54, 28), border_radius=4)
+            self.screen.blit(self.font.render(name, True, (235, 242, 247)), (x, 13))
+        if self.menu_open:
+            items = self._menu_definitions()[self.menu_open]
+            x = menu_positions[self.menu_open]-5
+            rect = pygame.Rect(x, 42, 190, len(items)*25+8)
+            pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
+            for index, (label, _) in enumerate(items):
+                y = rect.y+4+index*25
+                if index == self.menu_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, y, rect.width-8, 23), border_radius=3)
+                self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
         pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (10, 18, 29), (8, 48, SIDEBAR - 16, 25), border_radius=4)
@@ -951,6 +966,44 @@ class Editor:
                 colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
                 self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
 
+    def _menu_definitions(self) -> dict[str, tuple[tuple[str, str], ...]]:
+        return {
+            "File": (("New", "new"), ("Open…", "open"), ("Save", "save"), ("Save As…", "save-as"), ("Import authored level…", "import"), ("Quit", "quit")),
+            "Edit": (("Undo", "undo"), ("Redo", "redo"), ("Copy", "copy"), ("Cut", "cut"), ("Paste", "paste"), ("Duplicate", "duplicate"), ("Delete", "delete"), ("Select all", "select-all")),
+            "View": (("Toggle grid", "grid"), ("Toggle snap", "snap"), ("Toggle overlays", "overlays"), ("Toggle mini-map", "minimap"), ("Validation panel", "validation")),
+            "Level": (("Level properties…", "properties"), ("Jump to start", "home"), ("Jump to exit", "end")),
+            "Play": (("Play-test", "play"), ("Play-test from cursor", "play-cursor")),
+            "Help": (("Keyboard shortcuts", "help"),),
+        }
+
+    def _activate_menu_item(self, action: str) -> None:
+        self.menu_open = None
+        if action == "new": self._request_action("new")
+        elif action == "open": self.open_dialog()
+        elif action == "save": self.save()
+        elif action == "save-as": self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+        elif action == "import": self.dialog, self.dialog_text = "import", "1"
+        elif action == "quit": self._request_action("quit")
+        elif action == "undo" and self.undo: self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
+        elif action == "redo" and self.redo: self.undo.append(copy.deepcopy(self.doc)); self.doc = self.redo.pop(); self.dirty = True
+        elif action == "copy": self.copy_selection()
+        elif action == "cut": self.copy_selection(); self.delete_selection()
+        elif action == "paste": self.paste_selection()
+        elif action == "duplicate": self.duplicate_selection()
+        elif action == "delete": self.delete_selection()
+        elif action == "select-all": self.select_all()
+        elif action == "grid": self.show_grid = not self.show_grid
+        elif action == "snap": self.snap = not self.snap
+        elif action == "overlays": self.show_overlays = not self.show_overlays
+        elif action == "minimap": self.show_minimap = not self.show_minimap
+        elif action == "validation": self.validation_visible = not self.validation_visible
+        elif action == "properties": self.dialog, self.dialog_text = "level", f"name={self.doc.get('name', '')}"
+        elif action == "home": self.camera_x = max(0, self.doc["start"]["x"]-200); self.camera_y = max(0, self.doc["start"]["y"]-150)
+        elif action == "end": self.camera_x = max(0, self.doc["exit"]["x"]-200); self.camera_y = max(0, self.doc["exit"]["y"]-150)
+        elif action == "play": self.playtest()
+        elif action == "play-cursor": self.playtest(from_cursor=True)
+        elif action == "help": self.help_open = True
+
     def _draw_help(self, sw: int, sh: int) -> None:
         lines = (
             "EDITOR SHORTCUTS",
@@ -1026,6 +1079,22 @@ class Editor:
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
+            if self.menu_open:
+                items = self._menu_definitions()[self.menu_open]
+                if event.key == pygame.K_ESCAPE: self.menu_open = None
+                elif event.key in (pygame.K_UP, pygame.K_DOWN): self.menu_index = (self.menu_index + (-1 if event.key == pygame.K_UP else 1)) % len(items)
+                elif event.key == pygame.K_RETURN: self._activate_menu_item(items[self.menu_index][1])
+                return
+            if event.key == pygame.K_F10:
+                self.menu_open = "File" if self.menu_open is None else None
+                self.menu_index = 0
+                return
+            if mods & pygame.KMOD_ALT:
+                menu_key = {pygame.K_f: "File", pygame.K_e: "Edit", pygame.K_v: "View", pygame.K_l: "Level", pygame.K_p: "Play", pygame.K_h: "Help"}.get(event.key)
+                if menu_key:
+                    self.menu_open = menu_key
+                    self.menu_index = 0
+                    return
             if self.palette_search_focus:
                 if event.key == pygame.K_ESCAPE: self.palette_search_focus = False
                 elif event.key == pygame.K_RETURN:
@@ -1121,7 +1190,17 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1 and event.pos[0] >= self.screen.get_width()-INSPECTOR:
+            if event.button == 1 and event.pos[1] < 42:
+                menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+                clicked = next((name for name, x in menu_positions.items() if x-5 <= event.pos[0] <= x+50), None)
+                if clicked:
+                    self.menu_open = None if self.menu_open == clicked else clicked
+                    self.menu_index = 0
+            elif event.button == 1 and self.menu_open and 42 <= event.pos[1] < 42+len(self._menu_definitions()[self.menu_open])*25+8:
+                index = (event.pos[1]-46)//25
+                items = self._menu_definitions()[self.menu_open]
+                if 0 <= index < len(items): self._activate_menu_item(items[index][1])
+            elif event.button == 1 and event.pos[0] >= self.screen.get_width()-INSPECTOR:
                 x = self.screen.get_width()-INSPECTOR+14
                 if len(self.selected_items) > 1 and 158 <= event.pos[1] < 278:
                     actions = ("left", "right", "top", "bottom", "center-x", "center-y", "dist-x", "dist-y")
