@@ -873,7 +873,18 @@ class Editor:
         for i, p in enumerate(self.doc["platforms"]):
             rect = screen_rect(p["x"], p["y"], p["w"], p["h"])
             colour = (185, 102, 91) if not p.get("one_way") else (237, 177, 108)
-            pygame.draw.rect(self.screen, colour, rect, border_radius=4)
+            angle = float(p.get("angle", 0.0))
+            if abs(angle) > 0.001:
+                cx, cy = rect.center
+                half_w, half_h = rect.width/2, rect.height/2
+                corners = [(-half_w,-half_h),(half_w,-half_h),(half_w,half_h),(-half_w,half_h)]
+                points = [(round(cx+dx*math.cos(angle)-dy*math.sin(angle)),
+                           round(cy+dx*math.sin(angle)+dy*math.cos(angle))) for dx,dy in corners]
+                pygame.draw.polygon(self.screen, colour, points)
+            else:
+                pygame.draw.rect(self.screen, colour, rect, border_radius=4)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(p["id"], True, (245, 240, 200)), (rect.x+4, rect.y-15))
             if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         for i, h in enumerate(self.doc["hazards"]):
@@ -892,6 +903,11 @@ class Editor:
                 pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
                 self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
             if ("enemies", i) in self.selected_items or self.selected == ("enemies", i): pygame.draw.ellipse(self.screen, (255,255,255), rect, 2)
+            if self.show_overlays:
+                host = next((platform for platform in self.doc["platforms"] if platform["id"] == e.get("platform")), None)
+                if host:
+                    y_line = rect.centery
+                    pygame.draw.line(self.screen, (255, 235, 155), (round(canvas.left+(host["x"]-self.camera_x)*self.zoom), y_line), (round(canvas.left+(host["x"]+host["w"]-self.camera_x)*self.zoom), y_line), 1)
         for i, c in enumerate(self.doc["collectibles"]):
             pos = screen_rect(c["x"], c["y"], 24, 24)
             pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
@@ -940,7 +956,16 @@ class Editor:
             height = abs(self.box_end[1]-self.box_start[1])*self.zoom
             pygame.draw.rect(self.screen, (150, 225, 255), pygame.Rect(left, top, width, height), 1)
         if self.show_overlays:
-            self.screen.blit(self.small.render("Platform IDs · " + ", ".join(p["id"] for p in self.doc["platforms"][:5]), True, (240, 240, 210)), (canvas.left+8, canvas.top+8))
+            self.screen.blit(self.small.render("Jump reach · camera viewport · patrol ranges · platform IDs", True, (240, 240, 210)), (canvas.left+8, canvas.top+8))
+            cursor_x = canvas.left + (self.cursor_world[0]-self.camera_x)*self.zoom
+            cursor_y = canvas.top + (self.cursor_world[1]-self.camera_y)*self.zoom
+            pygame.draw.circle(self.screen, (180, 225, 245), (round(cursor_x), round(cursor_y)), max(1, round(200*self.zoom)), 1)
+            pygame.draw.rect(self.screen, (180, 225, 245), (round(cursor_x-480*self.zoom), round(cursor_y-270*self.zoom), round(960*self.zoom), round(540*self.zoom)), 1)
+            if self.doc.get("boss"):
+                arena = next((p for p in reversed(self.doc["platforms"]) if not p.get("one_way")), None)
+                if arena:
+                    arena_rect = screen_rect(arena["x"], arena["y"], arena["w"], 210)
+                    pygame.draw.rect(self.screen, (255, 190, 130), arena_rect, 2)
         if self.show_minimap:
             mini = pygame.Rect(canvas.right-150, canvas.bottom-55, 140, 45)
             pygame.draw.rect(self.screen, (8, 20, 32), mini)
@@ -1309,6 +1334,12 @@ class Editor:
                     entries = self.filtered_palette()
                     if 0 <= idx < len(entries): self.tool = entries[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
+                    if self.show_minimap:
+                        mini = pygame.Rect(self.screen.get_width()-INSPECTOR-150, self.screen.get_height()-STATUS-55, 140, 45)
+                        if mini.collidepoint(event.pos):
+                            self.camera_x = max(0, min(self.doc["width"], (event.pos[0]-mini.x)/mini.width*self.doc["width"]))
+                            self.camera_y = max(0, min(self.doc["height"], (event.pos[1]-mini.y)/mini.height*self.doc["height"]))
+                            return
                     world = self.world_pos(event.pos)
                     self.cursor_world = world
                     if self.tool == "pan":
