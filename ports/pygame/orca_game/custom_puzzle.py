@@ -36,11 +36,11 @@ class CustomLevelPuzzle:
         self.last_hint = ""
         self.last_interaction_id = None
         self.devices = tuple(CustomPuzzleDevice(
-            id=str(device["id"]), label=str(device.get("label", device["id"])),
+            id=device.id, label=str(device.get("label", device["id"])),
             x=float(device["x"]), y=float(device["y"]),
             initial_state=device.get("initial_state", False),
             required=bool(device.get("required", True)),
-            interaction_radius=float(device.get("interaction_radius", 112)),
+            interaction_radius=device.interaction_radius,
             requires=tuple(dict(item) for item in device.requires),
             hidden=bool(device.get("hidden", False)),
             shootable=bool(device.get("shootable", False)),
@@ -105,8 +105,8 @@ class CustomLevelPuzzle:
     def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
         candidates = [
             device for device in self.devices
-            if (float(device["x"]) - float(actor.x)) ** 2
-            + (float(device["y"]) - float(actor.y)) ** 2
+            if (device.x - float(actor.x)) ** 2
+            + (device.y - float(actor.y)) ** 2
             <= float(device.get("interaction_radius", 112)) ** 2
         ]
         self._nearest_device = min(
@@ -116,7 +116,7 @@ class CustomLevelPuzzle:
             default=None,
         )
         self.last_hint = (
-            f"Interact: {self._nearest_device.get('label', self._nearest_device['id'])}"
+            f"Interact: {self._nearest_device.label}"
             if self._nearest_device else ""
         )
 
@@ -128,7 +128,7 @@ class CustomLevelPuzzle:
         if device is None:
             return "There is no puzzle device within reach."
         unmet = [
-            dependency for dependency in device.get("requires", [])
+            dependency for dependency in device.requires
             if self.states.get(dependency["id"]) != dependency.get("state", True)
         ]
         if unmet:
@@ -137,7 +137,7 @@ class CustomLevelPuzzle:
         current = self.states.get(device_id, False)
         self.states[device_id] = not current if isinstance(current, bool) else int(current) + 1
         self.last_interaction_id = device_id
-        self.last_hint = f"{device.get('label', device_id)} activated"
+        self.last_hint = f"{device.label} activated"
         return self.last_hint
     def interact_from_shade(self, *args: Any, **kwargs: Any) -> str: return self.interact(*args, **kwargs)
     def update_shade_occupancy(self, *args: Any, **kwargs: Any) -> None: return None
