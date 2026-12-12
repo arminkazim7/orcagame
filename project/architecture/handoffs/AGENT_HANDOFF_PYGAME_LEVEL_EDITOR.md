@@ -36,6 +36,11 @@
   - `tests/test_custom_level.py`: covers thumbnail rendering/cache, recovery deletion/cleanup, and object draw-order movement.
   - `LEVEL_EDITOR.md`: documents F9 draw-order panel and recovery management shortcuts.
 - Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance remains outstanding.
+- Current file-browser/draw-order phase:
+  - `editor/app.py`: cached level thumbnails in the Open browser, per-recovery deletion with confirmation, age-based cleanup of recovery copies older than 30 days, a draggable Draw order panel, and Ctrl+Up/Down reordering within a category.
+  - `tests/test_custom_level.py`: covers thumbnail rendering/cache, recovery deletion/cleanup, and object draw-order movement.
+  - `LEVEL_EDITOR.md`: documents F9 draw-order panel and recovery management shortcuts.
+- Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance remains outstanding.
 - Still outstanding against the full brief:
   - Richer context-menu actions and keyboard-only focus coverage across all widgets.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
