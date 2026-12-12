@@ -783,7 +783,9 @@ class Game:
 
 
     def _start_boss_if_ready(self) -> None:
-        if self.boss_arena is None or self.boss_started or not self.puzzle.completed:
+        if self.boss_arena is None or self.boss_started:
+            return
+        if not self.puzzle.completed and not (self.is_custom and self.custom_objective.get("type") == "defeat_boss"):
             return
         arena_x, _, _, _ = self.boss_arena
         if self.player.x + self.player.width < arena_x:
