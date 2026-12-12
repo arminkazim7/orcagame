@@ -9,6 +9,7 @@ from .models import Player
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
 from .ecosystem_fields import FieldSpec, FieldTarget, evaluate_fields, RESPONSE_TAGS
 from .school_runtime import SchoolMemberRuntime
+from .predator_prey import resolve_hunt_outcome
 
 
 def _segment_intersects_rect(start, end, rect):
@@ -467,6 +468,26 @@ class LevelTwoPuzzle:
             self.states["garden-harmony-cache"] = True
             self.harmony_cache_revealed = True
             self.last_hint = "The solo harmony release opens the hidden cache."
+
+    def apply_hunt_outcome_to_school(
+        self, *, event_id, relationship, predator, prey, ownership,
+        hunt_state, processed_event_ids=(), predator_cooldown_seconds=0.0,
+    ):
+        """Bridge an authorized scatter capture to this exact school; lifecycle remains caller-owned."""
+        if (relationship.get("outcome") != "scatter" or
+                prey.get("group_id") != self.school_runtime.school_id or
+                prey.get("protected") is True):
+            return None
+        outcome = resolve_hunt_outcome(
+            event_id=event_id, relationship=relationship, predator=predator, prey=prey,
+            ownership=ownership, hunt_state=hunt_state,
+            processed_event_ids=processed_event_ids,
+            predator_cooldown_seconds=predator_cooldown_seconds,
+        )
+        if not outcome.get("applied"):
+            return outcome
+        self.scatter_school({"x": predator["x"], "y": predator["y"]})
+        return outcome
 
     def scatter_school(self, threat_position, *, obstacles=()):
         """Expose the authored predator-threat hook without changing puzzle state."""
