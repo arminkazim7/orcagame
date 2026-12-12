@@ -862,3 +862,17 @@ def test_editor_keyboard_cycles_palette_items_and_wraps_with_focus() -> None:
     assert editor.tool == "platform"
     assert editor._cycle_palette_tool(-1) is True
     assert editor.tool == "slope"
+
+
+def test_editor_keyboard_palette_navigation_handles_empty_filter() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.palette_group = 1
+    editor.palette_search = "no matching palette item"
+    editor.tool = "platform"
+    editor.palette_focus_tool = "platform"
+
+    assert editor._cycle_palette_tool(1) is False
+    assert editor.palette_focus_tool is None
+    assert editor.tool == "platform"
