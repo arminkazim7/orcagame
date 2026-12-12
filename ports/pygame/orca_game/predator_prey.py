@@ -545,16 +545,27 @@ def step_predator_prey_frame(
                 math.hypot(prey["x"] - predator["x"], prey["y"] - predator["y"]) <= predator_spec.perception_radius and
                 not any(_segment_intersects_rect(predator, prey, rect) for rect in walls)):
             valid_existing.append(item)
+    capacity_assignments = []
+    retained_counts = {}
+    for item in sorted(valid_existing, key=lambda value: (
+        value["relationship_id"], value["predator_id"],
+    )):
+        relationship = relationship_by_id[item["relationship_id"]]
+        count = retained_counts.get(item["relationship_id"], 0)
+        if relationship.max_active_hunts is not None and count >= relationship.max_active_hunts:
+            continue
+        capacity_assignments.append(item)
+        retained_counts[item["relationship_id"]] = count + 1
     candidates = []
     for predator in predators:
         if predator.get("active") is not True:
             continue
-        current = next((item for item in valid_existing
+        current = next((item for item in capacity_assignments
                         if item["predator_id"] == predator["id"]), None)
         claimed = []
         active_counts = {
             relationship.id: sum(
-                1 for item in valid_existing
+                1 for item in capacity_assignments
                 if item["relationship_id"] == relationship.id and
                 item["predator_id"] != predator["id"]
             )
@@ -578,7 +589,16 @@ def step_predator_prey_frame(
                 "distance_squared": selection.distance_squared,
             })
             claimed.append(selection.target_id)
-    assignments = assign_hunt_ownership(candidates, valid_existing)
+    proposed_assignments = assign_hunt_ownership(candidates, capacity_assignments)
+    active_counts = {}
+    assignments = []
+    for ownership in proposed_assignments:
+        count = active_counts.get(ownership.relationship_id, 0)
+        relationship = relationship_by_id[ownership.relationship_id]
+        if relationship.max_active_hunts is not None and count >= relationship.max_active_hunts:
+            continue
+        assignments.append(ownership)
+        active_counts[ownership.relationship_id] = count + 1
     states = hunt_states or {}
     encounters = []
     for ownership in assignments:
