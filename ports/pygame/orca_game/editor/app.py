@@ -1499,6 +1499,7 @@ class Editor:
             "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
             "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
             "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
+            "Ctrl+Plus/Minus changes UI scale (saved); Ctrl+0 resets it",
             "F1 or ? Close this help   Esc Clear selection / return from test",
         )
         panel = pygame.Rect(60, 55, min(1120, sw - 120), min(590, sh - 90))
@@ -1641,6 +1642,9 @@ class Editor:
                 return
             if mods & pygame.KMOD_CTRL and event.key == pygame.K_s and mods & pygame.KMOD_SHIFT:
                 self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+            elif mods & pygame.KMOD_CTRL and event.key in (pygame.K_EQUALS, pygame.K_PLUS): self.set_ui_scale(self.ui_scale+0.1)
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_MINUS: self.set_ui_scale(self.ui_scale-0.1)
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_0: self.set_ui_scale(1.0)
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_o: self.open_dialog()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
