@@ -155,17 +155,25 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         if len(enemies) > 60:
             issues.append(ValidationIssue("warning", f"{len(enemies)} enemies may be performance-heavy"))
 
+        hazard_ids: set[str] = set()
         for i, raw in enumerate(_sequence(data.get("hazards", []), "hazards")):
             h = _mapping(raw, f"hazards[{i}]")
-            hid = str(h.get("id", f"hazard-{i + 1}"))
+            hid = _required_text(h, "id", f"hazards[{i}].id")
+            if hid in hazard_ids:
+                issues.append(ValidationIssue("error", f"duplicate hazard id {hid!r}", hid))
+            hazard_ids.add(hid)
             if h.get("kind") not in HAZARD_KINDS:
                 issues.append(ValidationIssue("warning", f"unknown hazard kind {h.get('kind')!r}", hid))
             for key in ("x", "y", "w", "h"):
                 _number(h.get(key), f"{hid}.{key}")
         collectibles = _sequence(data.get("collectibles", []), "collectibles")
+        collectible_ids: set[str] = set()
         for i, raw in enumerate(collectibles):
             c = _mapping(raw, f"collectibles[{i}]")
-            cid = str(c.get("id", f"collectible-{i + 1}"))
+            cid = _required_text(c, "id", f"collectibles[{i}].id")
+            if cid in collectible_ids:
+                issues.append(ValidationIssue("error", f"duplicate collectible id {cid!r}", cid))
+            collectible_ids.add(cid)
             if c.get("kind") not in COLLECTIBLE_KINDS:
                 issues.append(ValidationIssue("warning", f"unknown collectible kind {c.get('kind')!r}", cid))
             if c.get("kind") == "powerup" and c.get("power_up") not in POWER_UPS:
