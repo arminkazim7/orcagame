@@ -2341,7 +2341,7 @@ export class PuzzleSystem {
       runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator')) {
       const current = huntStates[predator.id];
       if (current?.state === 'cooldown') {
-        const remaining = Math.max(0, (current.cooldownRemaining ?? predator.cooldownRemaining ?? 0));
+        const remaining = Math.max(0, (current.cooldownRemaining ?? predator.cooldownRemaining ?? 0) - stepTime);
         if (remaining > 0) huntStates[predator.id] = { state: 'cooldown', cooldownRemaining: remaining };
         else delete huntStates[predator.id];
       }
