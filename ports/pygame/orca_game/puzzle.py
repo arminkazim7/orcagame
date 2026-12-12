@@ -415,6 +415,7 @@ class LevelTwoPuzzle:
             ((actor.get("origin_x") is None) != (actor.get("origin_y") is None)) or
             (species_registry[actor["species_id"]].ecosystem_role != "prey" and
              (actor.get("recovery_policy") is not None or actor.get("recovery_remaining") is not None)) or
+            (actor.get("protected") is True and actor.get("recovery_policy") is not None) or
             (actor.get("lifecycle_state") == "recovering" and
              (not actor.get("recovery_policy") or actor.get("recovery_policy") == "remain_absent" or
               type(actor.get("recovery_remaining")) not in (int, float) or
