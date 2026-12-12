@@ -324,6 +324,7 @@ class Editor:
             self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             return
         save_level(self.path, self.doc)
+        self.browser_thumbnail_cache.pop(self.path.name, None)
         self.recovery_path.unlink(missing_ok=True)
         self.dirty = False
         self.message = f"Saved {self.path.name}"
@@ -405,6 +406,7 @@ class Editor:
                 path = Path(__file__).resolve().parents[2] / "custom_levels" / name
                 if mode == "save":
                     save_level(path, self.doc)
+                    self.browser_thumbnail_cache.pop(path.name, None)
                     self.recovery_path.unlink(missing_ok=True)
                     self.path = path
                     self._reset_recovery_for_document(path)
