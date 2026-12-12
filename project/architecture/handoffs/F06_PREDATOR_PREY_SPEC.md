@@ -141,3 +141,7 @@ Predator reward/feeding effects (such as a short satiation timer or return to pa
 7. Only then author optional predator/prey puzzle content and consider migrating any existing creature AI. Do not alter the Level 2 glowfish route or existing enemy combat state machines as an incidental side effect.
 
 Acceptance requires matching JS/Pygame species/relationship schemas, deterministic pursuit and evasion, explicit refuge and lifecycle handling, safe save/resume, solo completion of all mandatory objectives, co-op equivalence, and regression coverage. A chase animation or proximity-based despawn alone does not satisfy F-06 predator/prey behavior.
+
+
+### Persisted hunt-outcome idempotency
+Both school outcome bridges now maintain a bounded, runtime-owned ledger of processed capture event IDs. JavaScript puzzle snapshots serialize and validate the ledger; Pygame school-runtime snapshots do the same, preserving compatibility with older snapshots that omit it. A duplicate capture is therefore rejected after save/restore without requiring the caller to reconstruct and pass an external ledger. The ledger is capped at 512 unique IDs; when full, a new outcome is rejected before school state changes. This persists event deduplication alongside school scatter state, but it does not yet persist or apply the predator/prey actor roster transitions (consume, return-to-school recovery, or drive-off). Live predator perception and exclusive hunt ownership dispatch are still not connected to the school runtime.
