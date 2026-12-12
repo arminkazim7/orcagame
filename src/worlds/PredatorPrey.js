@@ -391,3 +391,57 @@ export function stepHuntState({
     telegraphRemaining: nextTelegraph, unreachableFor: nextUnreachable,
     cooldownRemaining: nextCooldown });
 }
+
+
+const LIFECYCLE_OUTCOMES = new Set(['consume', 'scatter', 'drive_off']);
+const LIFECYCLE_RECOVERY = new Set(['respawn_at_origin', 'return_to_school', 'remain_absent']);
+
+/**
+ * Resolve one authorized capture into an idempotent, caller-applied lifecycle event.
+ * This pure helper never mutates actors, rosters, puzzles or persistence.
+ */
+export function resolveHuntOutcome({
+  eventId, relationship, predator, prey, ownership, huntState,
+  processedEventIds = [], predatorCooldownSeconds = 0,
+}) {
+  if (!nonEmpty(eventId) || !Array.isArray(processedEventIds) ||
+      processedEventIds.some(id => !nonEmpty(id)) ||
+      new Set(processedEventIds).size !== processedEventIds.length ||
+      !finite(predatorCooldownSeconds) || predatorCooldownSeconds < 0 ||
+      !relationship || !LIFECYCLE_OUTCOMES.has(relationship.outcome) ||
+      !LIFECYCLE_RECOVERY.has(relationship.prey_recovery) ||
+      !nonEmpty(relationship.id) || relationship.enabled === false ||
+      !predator || !nonEmpty(predator.id) || !prey || !nonEmpty(prey.id) ||
+      !ownership || ownership.predatorId !== predator.id ||
+      ownership.relationshipId !== relationship.id || ownership.targetId !== prey.id) {
+    throw new TypeError('invalid authorized hunt outcome input');
+  }
+  if (processedEventIds.includes(eventId)) {
+    return Object.freeze({ applied: false, duplicate: true, eventId,
+      processedEventIds: Object.freeze([...processedEventIds]) });
+  }
+  if (huntState !== 'capture' || predator.active !== true || prey.active !== true ||
+      prey.protected === true || prey.huntable === false || predator.id === prey.id) {
+    throw new TypeError('hunt outcome requires an active authorized capture');
+  }
+  const lifecycleState = relationship.outcome === 'consume' ? 'consumed' :
+    relationship.outcome === 'scatter' ? 'scattered' : 'displaced';
+  return Object.freeze({
+    applied: true,
+    duplicate: false,
+    eventId,
+    outcome: relationship.outcome,
+    preyTransition: Object.freeze({
+      id: prey.id,
+      active: relationship.outcome !== 'consume',
+      lifecycleState,
+      recoveryPolicy: relationship.prey_recovery,
+    }),
+    predatorTransition: Object.freeze({
+      id: predator.id,
+      state: 'cooldown',
+      cooldownSeconds: predatorCooldownSeconds,
+    }),
+    processedEventIds: Object.freeze([...processedEventIds, eventId]),
+  });
+}
