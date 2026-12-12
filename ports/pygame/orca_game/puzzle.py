@@ -501,7 +501,7 @@ class LevelTwoPuzzle:
                         "active", "fleeing", "in-refuge", "consumed", "scattered",
                         "displaced", "recovering", "returned",
                     }) or
-                    (lifecycle == "consumed") != (actor["active"] is False)):
+                    (lifecycle in {"consumed", "recovering"}) != (actor["active"] is False)):
                 raise ValueError("predator-prey snapshot roster does not match the authored runtime")
             seen.add(actor_id)
             restored_actor = {
