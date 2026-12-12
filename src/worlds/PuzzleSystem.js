@@ -2333,15 +2333,12 @@ export class PuzzleSystem {
         [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0)
         .map(rect => [rect.x, rect.y, rect.w, rect.h])
     ];
-    const sourceStates = Object.fromEntries(this.ecosystemFields
-      .filter(field => field.source_id !== null)
-      .map(field => {
-        const source = this.deviceById.get(field.source_id);
-        const active = source?.type === 'polarity'
-          ? this.states.get(field.source_id) === (field.type === 'attract' ? 1 : 2)
-          : this.states.get(field.source_id) === true;
-        return [field.source_id, active];
-      }));
+    const sourceIds = new Set(this.ecosystemFields.flatMap(field => [
+      field.source_id, field.when?.deviceId
+    ]).filter(id => id !== null && id !== undefined));
+    const sourceStates = Object.fromEntries([...sourceIds]
+      .filter(id => this.states.has(id))
+      .map(id => [id, this.states.get(id)]));
     const frame = stepPredatorPreyFrame({
       predators, creatures, speciesRegistry: runtime.speciesRegistry,
       relationships: runtime.relationships, bounds: runtime.bounds, dt: stepTime,
@@ -3087,22 +3084,12 @@ export class PuzzleSystem {
         return position ? { id: item.id, x: position.x, y: position.y, tags: item.fieldResponseTags } : null;
       }).filter(Boolean);
     if (!targets.length) return;
-    const sourceStates = Object.fromEntries(this.ecosystemFields
-      .filter(field => field.source_id !== null)
-      .map(field => {
-        const source = this.deviceById.get(field.source_id);
-        let active = source?.type === 'polarity'
-          ? this.states.get(field.source_id) === (field.type === 'attract' ? 1 : 2)
-          : this.states.get(field.source_id) === true;
-        // Level 6 transfers control from the western attractor to the eastern
-        // repeller when the core latches into the western cradle.
-        if (field.id === 'colossus-west-attractor') {
-          active = active && this.states.get('colossus-core-cradle-west') !== true;
-        } else if (field.id === 'colossus-east-repeller') {
-          active = active && this.states.get('colossus-core-cradle-west') === true;
-        }
-        return [field.source_id, active];
-      }));
+    const sourceIds = new Set(this.ecosystemFields.flatMap(field => [
+      field.source_id, field.when?.deviceId
+    ]).filter(id => id !== null && id !== undefined));
+    const sourceStates = Object.fromEntries([...sourceIds]
+      .filter(id => this.states.has(id))
+      .map(id => [id, this.states.get(id)]));
     const solids = (collisionRects ?? []).filter(rect =>
       rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
     );
