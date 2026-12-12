@@ -406,3 +406,57 @@ def step_predator_prey_steering(
     y = max(bounds[1], min(bounds[3], actor["y"] if y_blocked else next_y))
     return {"x": x, "y": y, "vx": 0.0 if x == actor["x"] else vx, "vy": 0.0 if y == actor["y"] else vy,
             "heading": heading, "state": mode}
+
+
+
+def step_hunt_state(
+    *, state: str = "idle", dt: float, target_visible: bool = False,
+    target_reachable: bool = False, distance: float = math.inf,
+    capture_radius: float, telegraph_remaining: float = 0.0,
+    unreachable_for: float = 0.0, cooldown_remaining: float = 0.0,
+    telegraph_seconds: float = 0.6, unreachable_grace_seconds: float = 1.5,
+    cooldown_seconds: float = 3.0,
+) -> dict:
+    """Advance hunt intent/timing without mutating prey lifecycle or applying capture."""
+    states = {"idle", "alert", "pursuit", "capture", "cooldown", "recover"}
+    timers = (telegraph_remaining, unreachable_for, cooldown_remaining,
+              telegraph_seconds, unreachable_grace_seconds, cooldown_seconds)
+    if (state not in states or type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25 or
+            type(target_visible) is not bool or type(target_reachable) is not bool or
+            (type(distance) not in (int, float) or math.isnan(distance) or distance < 0) or
+            type(capture_radius) not in (int, float) or not math.isfinite(capture_radius) or capture_radius < 0 or
+            any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in timers)):
+        raise ValueError("invalid hunt state input")
+    next_state = state
+    capture_ready = False
+    next_telegraph, next_unreachable, next_cooldown = telegraph_remaining, unreachable_for, cooldown_remaining
+    if state == "idle":
+        if target_visible and target_reachable:
+            next_state, next_telegraph, next_unreachable = "alert", telegraph_seconds, 0.0
+    elif state == "alert":
+        if not target_visible or not target_reachable:
+            next_state, next_telegraph = "idle", 0.0
+        else:
+            next_telegraph = max(0.0, telegraph_remaining - dt)
+            if next_telegraph == 0:
+                next_state = "pursuit"
+    elif state == "pursuit":
+        if target_visible and target_reachable:
+            next_unreachable = 0.0
+            if distance <= capture_radius:
+                next_state, capture_ready = "capture", True
+        else:
+            next_unreachable = unreachable_for + dt
+            if next_unreachable >= unreachable_grace_seconds:
+                next_state = "recover"
+    elif state == "capture":
+        next_state, next_cooldown = "cooldown", cooldown_seconds
+    elif state == "cooldown":
+        next_cooldown = max(0.0, cooldown_remaining - dt)
+        if next_cooldown == 0:
+            next_state = "idle"
+    elif state == "recover":
+        next_state, next_unreachable = "idle", 0.0
+    return {"state": next_state, "telegraph": next_state == "alert",
+            "capture_ready": capture_ready, "telegraph_remaining": next_telegraph,
+            "unreachable_for": next_unreachable, "cooldown_remaining": next_cooldown}
