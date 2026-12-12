@@ -127,6 +127,28 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert imported.platforms == authored.platforms
     assert imported.hazards == authored.hazards
     assert imported.collectibles == authored.collectibles
+    mechanics = document["campaign_mechanics"]
+    assert mechanics["campaign_level"] == number
+    assert mechanics["editable"] is False
+    assert mechanics["source_kind"] == "inert-python-source-snapshot"
+    assert len(mechanics["source_modules"]) == 8
+    restored = loads_level(dumps_level(document))
+    assert restored["campaign_mechanics"] == mechanics
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
+
+
+def test_campaign_mechanics_snapshot_checksum_detects_tampering() -> None:
+    document = from_campaign_level(create_campaign_level(1))
+    source = document["campaign_mechanics"]["source_modules"][0]
+    source["source"] += "\n# altered after import\n"
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "checksum mismatch" in issue.message
+        for issue in issues
+    )
 
 
 
