@@ -131,3 +131,6 @@ This is deliberately an intermediate safety measure, not a complete mechanic dat
 The campaign import parameterized test now checks all 21 levels for a mechanic envelope, all eight expected source modules, checksum-valid structure, and equality after JSON dump/load. A separate test corrupts a preserved source string and asserts that validation detects the checksum mismatch.
 
 Test execution status for this PR must be taken from its actual GitHub Actions run; source edits alone are not evidence that the tests pass.
+
+
+The same implementation slice also adds a typed JSON `surface_profile` for the Arctic surface extension: waterline, uniquely identified openings, breach speed, air gravity, airtime, spyhop timing/offset and surface drag are now exported and reconstructed as `SurfaceProfile`. Validation checks opening IDs, dimensions, bounds on tuning values and the runtime's 16-opening limit. This profile is editable structured data rather than part of the inert source envelope.
