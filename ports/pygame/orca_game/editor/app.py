@@ -80,6 +80,8 @@ class Editor:
         self.grid = GRID
         self.snap = True
         self.show_grid = True
+        self.show_overlays = False
+        self.show_minimap = False
         self.selected: tuple[str, int] | None = None
         self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
@@ -488,7 +490,12 @@ class Editor:
         x, y = min(start[0], end[0]), min(start[1], end[1])
         width, height = abs(end[0]-start[0]), abs(end[1]-start[1])
         if width < self.grid or height < self.grid:
-            width, height = (max(width, 180.0), max(height, 20.0)) if tool in ("platform", "one_way", "slope") else (max(width, 70.0), max(height, 24.0))
+            if tool in ("platform", "one_way", "slope"):
+                width, height = max(width, 180.0), max(height, 20.0)
+            elif tool == "exit":
+                width, height = max(width, 70.0), max(height, 90.0)
+            else:
+                width, height = max(width, 70.0), max(height, 60.0 if tool == "vent" else 24.0)
         self.snapshot()
         if tool in ("platform", "one_way", "slope"):
             self.doc["platforms"].append({"id": self._unique_id("platform"), "x": x, "y": y,
@@ -707,6 +714,7 @@ class Editor:
             "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
             "Home Start   End Exit   Enter Place   F5 Play-test",
             "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
+            "F7 Overlays   F8 Mini-map   Drag rectangle tools to size objects",
             "F1 or ? Close this help   Esc Clear selection / return from test",
         )
         panel = pygame.Rect(90, 110, min(900, sw - 180), min(430, sh - 150))
@@ -811,6 +819,8 @@ class Editor:
             elif event.key == pygame.K_F1 or event.unicode == "?": self.help_open = not self.help_open
             elif event.key == pygame.K_F5: self.playtest(from_cursor=bool(mods & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
+            elif event.key == pygame.K_F7: self.show_overlays = not self.show_overlays
+            elif event.key == pygame.K_F8: self.show_minimap = not self.show_minimap
             elif event.key == pygame.K_ESCAPE:
                 self.selected = None
                 self.selected_items.clear()
@@ -822,7 +832,13 @@ class Editor:
             elif pygame.key.get_mods() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
             else:
-                self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
+                canvas = self._canvas_rect()
+                if canvas.collidepoint((mouse_x, mouse_y)):
+                    anchor_world = (mouse_x - canvas.left) / self.zoom + self.camera_x
+                    self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
+                    self.camera_x = max(0.0, anchor_world - (mouse_x - canvas.left) / self.zoom)
+                else:
+                    self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 if event.pos[0] < SIDEBAR and event.pos[1] >= 50:
