@@ -943,6 +943,7 @@ def test_level_two_predator_prey_runtime_receives_authored_ecosystem_fields():
         "id": "reef-flee-lamp", "type": "flee_light", "center": [160, 0],
         "radius": 220, "strength": 180, "falloff": "linear",
         "targets": ["flee_light"], "source_id": "garden-flee-lamp",
+        "when": {"deviceId": "garden-ecosystem-plate", "value": True},
     }
     puzzle = LevelTwoPuzzle(ecosystem_fields=(field,), predator_prey=definition)
 
@@ -952,6 +953,12 @@ def test_level_two_predator_prey_runtime_receives_authored_ecosystem_fields():
     assert prey["y"] == pytest.approx(100)
 
     puzzle.states["garden-flee-lamp"] = True
+    puzzle._step_predator_prey(0.1)
+    prey = next(actor for actor in puzzle.predator_prey_runtime["roster"]
+                if actor["id"] == "minnow-1")
+    assert prey["y"] == pytest.approx(100)
+
+    puzzle.states["garden-ecosystem-plate"] = True
     puzzle._step_predator_prey(0.1)
     prey = next(actor for actor in puzzle.predator_prey_runtime["roster"]
                 if actor["id"] == "minnow-1")
