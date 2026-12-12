@@ -975,26 +975,27 @@ class Editor:
                     world = self.world_pos(event.pos)
                     self.cursor_world = world
                     if self.tool == "select":
-                        target = self.hit_test(world)
+                        selection_world = self.world_pos(event.pos, snap=False)
+                        target = self.hit_test(selection_world)
                         self.drag_mode = "move"
                         if self.selected and self.selected[0] == "platforms":
                             selected_platform = self.doc["platforms"][self.selected[1]]
                             rotate_x = selected_platform["x"] + selected_platform["w"] / 2
                             rotate_y = selected_platform["y"] - 18 / self.zoom
-                            if abs(world[0] - rotate_x) <= 12 / self.zoom and abs(world[1] - rotate_y) <= 12 / self.zoom:
+                            if abs(selection_world[0] - rotate_x) <= 12 / self.zoom and abs(selection_world[1] - rotate_y) <= 12 / self.zoom:
                                 target = self.selected
                         if target and target[0] in ("platforms", "hazards", "exit"):
                             key, index = target
                             obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
                             handle_x = obj["x"] + obj.get("w", 0)
                             handle_y = obj["y"] + obj.get("h", 0)
-                            if abs(world[0]-handle_x) <= 16/self.zoom and abs(world[1]-handle_y) <= 16/self.zoom:
+                            if abs(selection_world[0]-handle_x) <= 16/self.zoom and abs(selection_world[1]-handle_y) <= 16/self.zoom:
                                 self.drag_mode = "resize"
                         if target and target[0] == "platforms":
                             platform = self.doc["platforms"][target[1]]
                             rotate_x = platform["x"] + platform["w"] / 2
                             rotate_y = platform["y"] - 18 / self.zoom
-                            if abs(world[0] - rotate_x) <= 12 / self.zoom and abs(world[1] - rotate_y) <= 12 / self.zoom:
+                            if abs(selection_world[0] - rotate_x) <= 12 / self.zoom and abs(selection_world[1] - rotate_y) <= 12 / self.zoom:
                                 self.drag_mode = "rotate"
                         mods = pygame.key.get_mods()
                         if target:
@@ -1008,12 +1009,12 @@ class Editor:
                                 self.selected = target
                                 self.selected_items = {target}
                             if self.selected:
-                                self.drag_world = world
+                                self.drag_world = selection_world
                         else:
                             self.selected = None
                             self.selected_items.clear()
                             self.drag_mode = "box"
-                            self.box_start_world = world
+                            self.box_start_world = selection_world
                             self.box_start_screen = event.pos
                             self.box_current_screen = event.pos
                             self.drag_world = None
@@ -1040,6 +1041,9 @@ class Editor:
                 now = self.world_pos(event.pos, snap=False)
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
                 targets = set(self.selected_items) or {self.selected}
+                if self.snap and self.drag_mode in ("move", "resize"):
+                    dx = round(dx / self.grid) * self.grid
+                    dy = round(dy / self.grid) * self.grid
                 if dx or dy:
                     if self.drag_mode == "resize" and len(targets) == 1:
                         self.resize_selection(dx, dy)
