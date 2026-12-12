@@ -18,6 +18,7 @@ from typing import Any, Mapping
 from .models import Platform
 from .bosses import BOSS_DEFINITIONS
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
+from .surface import SurfaceProfile
 
 FORMAT = "orca-level"
 VERSION = 1
@@ -357,6 +358,50 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             _hex(theme.get(key), f"theme.{key}")
         if theme.get("style") not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
             issues.append(ValidationIssue("warning", f"unknown theme style {theme.get('style')!r}"))
+        surface_data = data.get("surface_profile")
+        if surface_data is not None:
+            surface = _mapping(surface_data, "surface_profile")
+            _number(surface.get("waterline_y"), "surface_profile.waterline_y", minimum=0.01)
+            holes = _sequence(surface.get("holes"), "surface_profile.holes")
+            if len(holes) > 16:
+                issues.append(ValidationIssue(
+                    "error", "surface_profile supports at most 16 openings", "surface_profile"
+                ))
+            hole_ids: set[str] = set()
+            for index, raw_hole in enumerate(holes):
+                hole = _mapping(raw_hole, f"surface_profile.holes[{index}]")
+                hole_id = _required_text(
+                    hole, "id", f"surface_profile.holes[{index}].id"
+                )
+                if hole_id in hole_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"duplicate surface opening id {hole_id!r}", hole_id
+                    ))
+                hole_ids.add(hole_id)
+                for key in ("x", "y", "w", "h"):
+                    _number(hole.get(key), f"{hole_id}.{key}")
+                if _number(hole.get("w"), f"{hole_id}.w") <= 0 or _number(
+                    hole.get("h"), f"{hole_id}.h"
+                ) <= 0:
+                    issues.append(ValidationIssue(
+                        "error", f"surface opening {hole_id!r} must have positive dimensions",
+                        hole_id,
+                    ))
+            for key, default in (
+                ("breach_min_speed", 155.0), ("air_gravity", 620.0),
+                ("max_airtime", 1.15), ("spyhop_hold_seconds", 0.18),
+                ("spyhop_offset", 10.0), ("surface_drag", 0.985),
+            ):
+                value = _number(surface.get(key, default), f"surface_profile.{key}")
+                if key != "spyhop_offset" and value <= 0:
+                    issues.append(ValidationIssue(
+                        "error", f"surface_profile.{key} must be positive", "surface_profile"
+                    ))
+                if key == "surface_drag" and value > 1:
+                    issues.append(ValidationIssue(
+                        "error", "surface_profile.surface_drag must be at most 1",
+                        "surface_profile",
+                    ))
         issues.extend(_validate_campaign_mechanics(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
@@ -388,6 +433,23 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         str(c["id"]), str(c["kind"]), float(c["x"]), float(c["y"]), c.get("power_up"),
     ) for c in data.get("collectibles", []) if c.get("kind") in COLLECTIBLE_KINDS)
     background, theme = data["background"], data["theme"]
+    surface_data = data.get("surface_profile")
+    surface_profile = None
+    if surface_data is not None:
+        surface_profile = SurfaceProfile(
+            waterline_y=float(surface_data["waterline_y"]),
+            holes=tuple(
+                (str(hole["id"]), float(hole["x"]), float(hole["y"]),
+                 float(hole["w"]), float(hole["h"]))
+                for hole in surface_data["holes"]
+            ),
+            breach_min_speed=float(surface_data.get("breach_min_speed", 155.0)),
+            air_gravity=float(surface_data.get("air_gravity", 620.0)),
+            max_airtime=float(surface_data.get("max_airtime", 1.15)),
+            spyhop_hold_seconds=float(surface_data.get("spyhop_hold_seconds", 0.18)),
+            spyhop_offset=float(surface_data.get("spyhop_offset", 10.0)),
+            surface_drag=float(surface_data.get("surface_drag", 0.985)),
+        )
     return CampaignLevel(
         number=0, id=str(data.get("id", "custom-level")), name=str(data.get("name", "Custom Level")),
         world_id=str(data.get("realm", "custom")), world_name=str(data.get("realm", "Custom")),
@@ -400,6 +462,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=enemies, collectibles=collectibles,
         boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
+        surface_profile=surface_profile,
     )
 
 
@@ -444,6 +507,21 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                           **({"power_up": c.power_up} if c.power_up else {})}
                          for c in level.collectibles],
     }
+    if level.surface_profile is not None:
+        profile = level.surface_profile
+        document["surface_profile"] = {
+            "waterline_y": profile.waterline_y,
+            "holes": [
+                {"id": hole_id, "x": x, "y": y, "w": width, "h": height}
+                for hole_id, x, y, width, height in profile.holes
+            ],
+            "breach_min_speed": profile.breach_min_speed,
+            "air_gravity": profile.air_gravity,
+            "max_airtime": profile.max_airtime,
+            "spyhop_hold_seconds": profile.spyhop_hold_seconds,
+            "spyhop_offset": profile.spyhop_offset,
+            "surface_drag": profile.surface_drag,
+        }
     if 1 <= level.number <= 21:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
     return document
