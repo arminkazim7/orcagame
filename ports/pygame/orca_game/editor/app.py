@@ -126,6 +126,7 @@ class Editor:
         self.browser_entries: list[str] = []
         self.browser_index = 0
         self.browser_scroll = 0
+        self.browser_thumbnail_cache: dict[str, tuple[pygame.Surface, str, str]] = {}
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
         self.cursor_world = (80.0, 432.0)
         self.help_open = False
@@ -372,6 +373,7 @@ class Editor:
                 destination = directory / name
                 if destination.exists() and destination != source: raise ValueError("That filename already exists.")
                 source.rename(destination)
+                self.browser_thumbnail_cache.pop(source.name, None)
                 self.browser_entries[self.browser_index] = name
                 if self.path == source: self.path = destination
                 self.message = f"Renamed to {name}"
@@ -389,6 +391,7 @@ class Editor:
                     directory = Path(__file__).resolve().parents[2] / "custom_levels"
                     target = directory / self.browser_entries[self.browser_index]
                     target.unlink(missing_ok=True)
+                    self.browser_thumbnail_cache.pop(target.name, None)
                     if self.path == target: self.path = None
                     self.browser_entries.pop(self.browser_index)
                     self.browser_index = max(0, min(self.browser_index, len(self.browser_entries)-1))
@@ -1521,6 +1524,14 @@ class Editor:
             self.screen.blit(self.small.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 18 + index * 34))
 
     def _draw_level_thumbnail(self, filename: str, rect: pygame.Rect) -> None:
+        cached = self.browser_thumbnail_cache.get(filename)
+        if cached:
+            surface, name, description = cached
+            self.screen.blit(surface, rect)
+            pygame.draw.rect(self.screen,(128,191,205),rect,1,border_radius=5)
+            self.screen.blit(self.small.render(name[:28],True,(245,248,250)),(rect.x,rect.bottom+5))
+            self.screen.blit(self.small.render(description[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
+            return
         try:
             directory = Path(__file__).resolve().parents[2] / "custom_levels"
             doc = load_level(directory / filename)
@@ -1550,6 +1561,7 @@ class Editor:
         pygame.draw.rect(surface,(110,245,190),box(exit_box["x"],exit_box["y"],exit_box["w"],exit_box["h"]),1)
         start = doc["start"]
         pygame.draw.circle(surface,(130,210,255),box(start["x"],start["y"],12,12).center,max(2,round(4*scale)))
+        self.browser_thumbnail_cache[filename] = (surface.copy(), doc.get("name",filename), doc.get("description",""))
         self.screen.blit(surface,rect)
         pygame.draw.rect(self.screen,(128,191,205),rect,1,border_radius=5)
         self.screen.blit(self.small.render(doc.get("name",filename)[:28],True,(245,248,250)),(rect.x,rect.bottom+5))
