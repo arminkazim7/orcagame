@@ -632,9 +632,8 @@ class LevelTwoPuzzle:
             role = registry[actor["species_id"]].ecosystem_role
             if role == "predator":
                 next_actor = dict(actor)
-                next_actor["cooldown_remaining"] = max(
-                    0.0, actor.get("cooldown_remaining", 0.0) - step_time,
-                )
+                raw_remaining = max(0.0, actor.get("cooldown_remaining", 0.0) - step_time)
+                next_actor["cooldown_remaining"] = 0.0 if raw_remaining <= 1e-9 else raw_remaining
                 working_roster.append(next_actor)
                 continue
             if role != "prey":
@@ -659,11 +658,12 @@ class LevelTwoPuzzle:
                          if registry[actor["species_id"]].ecosystem_role == "predator"):
             current = hunt_states.get(predator["id"])
             if current and current.get("state") == "cooldown":
-                remaining = max(
+                raw_remaining = max(
                     0.0, (current["cooldown_remaining"] - step_time)
                     if current.get("cooldown_remaining") is not None
                     else predator.get("cooldown_remaining", 0.0),
                 )
+                remaining = 0.0 if raw_remaining <= 1e-9 else raw_remaining
                 if remaining > 0:
                     hunt_states[predator["id"]] = {
                         "state": "cooldown", "cooldown_remaining": remaining,
