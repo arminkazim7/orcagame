@@ -73,6 +73,11 @@ class Editor:
         self.tool = "select"
         self.palette_scroll = 0
         self.icon_cache: dict[str, pygame.Surface] = {}
+        self.enemy_preview_cache: dict[str, pygame.Surface | None] = {}
+        from ..enemy_sprites import EnemySpriteSheets
+        from ..boss_sprites import BossSpriteSheets
+        self.enemy_sprite_loader = EnemySpriteSheets()
+        self.boss_sprite_loader = BossSpriteSheets()
         self.clipboard: list[tuple[str, dict]] = []
         self.palette_group = 0
         self.palette_search = ""
@@ -119,6 +124,17 @@ class Editor:
             self.undo.pop(0)
         self.redo.clear()
         self.dirty = True
+
+    def palette_icon(self, tool: str) -> pygame.Surface:
+        if tool not in self.icon_cache:
+            preview = None
+            try:
+                if tool in ENEMY_TYPES: preview = self.enemy_sprite_loader.preview(tool, 40)
+                elif tool.startswith("boss:"): preview = self.boss_sprite_loader.preview(tool.split(":", 1)[1], 40)
+            except (OSError, pygame.error, RuntimeError):
+                preview = None
+            self.icon_cache[tool] = preview if preview is not None else make_icon(tool, 40)
+        return self.icon_cache[tool]
 
     def filtered_palette(self) -> list[tuple[str, str]]:
         groups = [
@@ -665,10 +681,7 @@ class Editor:
             active = tool == self.tool
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
-            icon = self.icon_cache.get(tool)
-            if icon is None:
-                icon = make_icon(tool, 40)
-                self.icon_cache[tool] = icon
+            icon = self.palette_icon(tool)
             self.screen.blit(pygame.transform.smoothscale(icon, (22, 22)), (10, y + 1))
             self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
         self.screen.set_clip(None)
@@ -720,8 +733,15 @@ class Editor:
             if self.selected == ("hazards", i) or ("hazards", i) in self.selected_items: pygame.draw.rect(self.screen, (255,255,255), rect, 2)
         for i, e in enumerate(self.doc["enemies"]):
             rect = screen_rect(e["x"], e["y"], 32, 24)
-            pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
-            self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
+            if e["type"] not in self.enemy_preview_cache:
+                try: self.enemy_preview_cache[e["type"]] = self.enemy_sprite_loader.preview(e["type"], 36)
+                except (OSError, pygame.error, RuntimeError): self.enemy_preview_cache[e["type"]] = None
+            sprite = self.enemy_preview_cache[e["type"]]
+            if sprite is not None:
+                self.screen.blit(sprite, sprite.get_rect(center=rect.center))
+            else:
+                pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
+                self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
             if ("enemies", i) in self.selected_items or self.selected == ("enemies", i): pygame.draw.ellipse(self.screen, (255,255,255), rect, 2)
         for i, c in enumerate(self.doc["collectibles"]):
             pos = screen_rect(c["x"], c["y"], 24, 24)
