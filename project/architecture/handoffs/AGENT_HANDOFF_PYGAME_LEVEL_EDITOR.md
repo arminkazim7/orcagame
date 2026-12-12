@@ -38,7 +38,7 @@
 - Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance remains outstanding.
 - Draw-order keyboard/context follow-up on this branch:
   - `editor/app.py`: PageUp/PageDown moves the selection one step through its category draw order; the context menu offers Duplicate, Delete, Bring to front, Send to back, Move forward, Move backward and Properties. Multi-selection keeps relative order and selection indices are recalculated after movement.
-  - `tests/test_custom_level.py`: adds headless coverage for stable multi-selection reordering in all four directions and the complete context-menu action list.
+  - `tests/test_custom_level.py`: adds headless coverage for stable multi-selection reordering in all four directions, the complete context-menu action list, and boundary moves remaining clean no-ops.
   - `LEVEL_EDITOR.md`: documents the new shortcuts and context actions.
   - Verification for this branch: not run in this execution environment; no passing test or compile result is claimed.
 - Still outstanding against the full brief:
