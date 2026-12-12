@@ -4,7 +4,7 @@ import pytest
 
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
-    step_predator_prey_steering, assign_hunt_ownership,
+    step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
 )
 
 
@@ -582,3 +582,44 @@ def test_roster_lifecycle_state_is_validated_using_the_persisted_field_name():
             roster=[{**roster[0], "lifecycle_state": "teleporting"}, roster[1]],
             outcome={"event_id": "event-1"},
         )
+
+
+
+def test_owned_hunt_tick_composes_visibility_intent_and_movement_without_mutation():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 300, 100)
+    ownership = {
+        "predator_id": predator["id"], "relationship_id": relationship.id,
+        "target_id": prey["id"],
+    }
+    first = step_owned_hunt(
+        predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+    )
+    assert first["target_visible"] is True
+    assert first["hunt"]["state"] == "alert"
+    assert first["predator_movement"] is None
+    second = step_owned_hunt(
+        predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+        hunt={"state": "alert", "telegraph_remaining": 0.05},
+    )
+    assert second["hunt"]["state"] == "pursuit"
+    assert second["predator_movement"] is not None
+    assert predator == actor("hunter-1", "reef-hunter", 100, 100)
+    assert prey == actor("minnow-1", "silver-minnow", 300, 100)
+    with pytest.raises(ValueError, match="ownership must match"):
+        step_owned_hunt(
+            predator=predator, prey=prey, relationship=relationship,
+            ownership={**ownership, "target_id": "other"}, species_registry=registry,
+            bounds=(0, 0, 500, 500), dt=0.1,
+        )
+    occluded = step_owned_hunt(
+        predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+        occluders=((180, 0, 20, 200),),
+    )
+    assert occluded["target_visible"] is False
+    assert occluded["hunt"]["state"] == "idle"
