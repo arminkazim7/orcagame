@@ -834,7 +834,7 @@ export class PuzzleSystem {
         actor && typeof actor === 'object' && !Array.isArray(actor) ? { ...actor } : actor);
       if (roster.some(actor => !actor || typeof actor.id !== 'string' || !actor.id ||
           typeof actor.species_id !== 'string' || !speciesRegistry.has(actor.species_id) ||
-          typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+          typeof actor.active !== 'boolean' || (actor.huntable != null && typeof actor.huntable !== 'boolean') || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
           actor.x < predatorPrey.bounds[0] || actor.x > predatorPrey.bounds[2] ||
           actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3] ||
           (actor.lifecycleState != null && (!['active', 'fleeing', 'in-refuge', 'consumed',
@@ -3575,6 +3575,8 @@ export class PuzzleSystem {
               !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining < 0 ||
               actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS)) ||
             ('huntable' in actor && typeof actor.huntable !== 'boolean') ||
+            ('huntable' in original && !('huntable' in actor)) ||
+            (actor.lifecycleState === 'returned' && !('huntable' in actor)) ||
             (actor.lifecycleState === 'recovering' &&
               (!actor.recoveryPolicy || actor.recoveryPolicy === 'remain_absent' ||
                !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
