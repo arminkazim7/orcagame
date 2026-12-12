@@ -116,6 +116,11 @@ class BossSpriteSheets:
         self._load(boss_id)
         return self.errors.get(boss_id)
 
+    def preview(self, boss_id: str, size: int = 40) -> pygame.Surface | None:
+        """Return the authored idle frame for the editor palette."""
+        if not self._load(boss_id): return None
+        return pygame.transform.smoothscale(self._frames[boss_id][0][0], (size, size))
+
     def draw(self, target: pygame.Surface, boss: Boss, camera_x: float, camera_y: float) -> bool:
         if not self._load(boss.id):
             return False
