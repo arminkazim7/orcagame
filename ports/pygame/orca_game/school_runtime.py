@@ -1,0 +1,206 @@
+"""Bounded live school-member runtime for the Pygame puzzle port.
+
+The runtime owns a finite authored roster, deterministic scatter destinations,
+collision-aware member movement, timed reformation and validated snapshots.
+It is intentionally independent of rendering and predator decision-making.
+"""
+from __future__ import annotations
+
+import math
+from copy import deepcopy
+from collections.abc import Mapping
+
+from .predator_prey import (
+    plan_school_scatter_destinations,
+    step_school_member_movement,
+    step_school_scatter_reform,
+)
+
+
+class SchoolMemberRuntime:
+    """Runtime state for one authored school with at most 32 stable members."""
+
+    def __init__(
+        self, *, school_id, members, safe_points, bounds, anchor,
+        speed=92.0, scatter_seconds=1.5, reform_seconds=1.0,
+    ):
+        self.school_id = school_id
+        self.bounds = self._bounds(bounds)
+        self.anchor = self._point(anchor)
+        self.speed = self._number(speed, 0, 260)
+        self.scatter_seconds = self._number(scatter_seconds, 0, 10)
+        self.reform_seconds = self._number(reform_seconds, 0, 10)
+        self.members = self._members(members)
+        self.safe_points = self._points(safe_points)
+        if len(self.safe_points) < len(self.members):
+            raise ValueError("school requires at least one safe point per member")
+        for member in self.members:
+            if not (self.bounds[0] <= member["x"] <= self.bounds[2]
+                    and self.bounds[1] <= member["y"] <= self.bounds[3]):
+                raise ValueError("school member is outside authored bounds")
+        if not (self.bounds[0] <= self.anchor["x"] <= self.bounds[2]
+                and self.bounds[1] <= self.anchor["y"] <= self.bounds[3]):
+            raise ValueError("school anchor is outside authored bounds")
+        self.state = "schooling"
+        self.scatter_remaining = 0.0
+        self.reform_remaining = 0.0
+        self.destinations = {}
+        self.elapsed = 0.0
+
+    @staticmethod
+    def _number(value, minimum, maximum):
+        if type(value) not in (int, float) or not math.isfinite(value) or not minimum <= value <= maximum:
+            raise ValueError("invalid school runtime number")
+        return float(value)
+
+    @classmethod
+    def _point(cls, point):
+        if not isinstance(point, Mapping):
+            raise ValueError("invalid school point")
+        return {"x": cls._number(point.get("x"), -1e7, 1e7),
+                "y": cls._number(point.get("y"), -1e7, 1e7)}
+
+    @classmethod
+    def _bounds(cls, bounds):
+        if not isinstance(bounds, (tuple, list)) or len(bounds) != 4:
+            raise ValueError("invalid school bounds")
+        values = tuple(cls._number(value, -1e7, 1e7) for value in bounds)
+        if values[0] > values[2] or values[1] > values[3]:
+            raise ValueError("invalid school bounds")
+        return values
+
+    @classmethod
+    def _members(cls, members):
+        if not isinstance(members, (tuple, list)) or not 1 <= len(members) <= 32:
+            raise ValueError("school roster must contain 1 to 32 members")
+        result = []
+        for member in members:
+            if not isinstance(member, Mapping):
+                raise ValueError("invalid school member")
+            member_id = member.get("id")
+            if not isinstance(member_id, str) or not member_id or len(member_id) > 64:
+                raise ValueError("invalid school member ID")
+            point = cls._point(member)
+            result.append({"id": member_id, **point, "vx": 0.0, "vy": 0.0})
+        if len({member["id"] for member in result}) != len(result):
+            raise ValueError("school member IDs must be unique")
+        return sorted(result, key=lambda member: member["id"])
+
+    @classmethod
+    def _points(cls, points):
+        if not isinstance(points, (tuple, list)) or not 1 <= len(points) <= 64:
+            raise ValueError("invalid school safe points")
+        result = []
+        for point in points:
+            if not isinstance(point, Mapping):
+                raise ValueError("invalid school safe point")
+            point_id = point.get("id")
+            if not isinstance(point_id, str) or not point_id or len(point_id) > 64:
+                raise ValueError("invalid school safe point ID")
+            result.append({"id": point_id, **cls._point(point)})
+        if len({point["id"] for point in result}) != len(result):
+            raise ValueError("school safe point IDs must be unique")
+        return sorted(result, key=lambda point: point["id"])
+
+    def scatter_school(self, threat, *, obstacles=()):
+        """Assign members to deterministic safe points and renew the scatter hold."""
+        planned = plan_school_scatter_destinations(
+            members=self.members, safe_points=self.safe_points, threat=threat,
+        )
+        self.destinations = {
+            item["member_id"]: {"id": item["destination_id"], "x": item["x"], "y": item["y"]}
+            for item in planned
+        }
+        self.state = "scattered"
+        self.scatter_remaining = self.scatter_seconds
+        self.reform_remaining = 0.0
+        self.elapsed = 0.0
+        return deepcopy(self.destinations)
+
+    def update(self, dt, *, obstacles=(), threat_present=False):
+        """Advance one bounded step; returns the current school lifecycle state."""
+        transition = step_school_scatter_reform(
+            state=self.state, dt=dt, threat_present=threat_present,
+            scatter_remaining=self.scatter_remaining,
+            reform_remaining=self.reform_remaining,
+            scatter_seconds=self.scatter_seconds,
+            reform_seconds=self.reform_seconds,
+        )
+        self.state = transition["state"]
+        self.scatter_remaining = transition["scatter_remaining"]
+        self.reform_remaining = transition["reform_remaining"]
+        if self.state == "scattered":
+            for member in self.members:
+                target = self.destinations.get(member["id"])
+                if target is None:
+                    continue
+                moved = step_school_member_movement(
+                    member=member, target=target, bounds=self.bounds, dt=dt,
+                    speed=self.speed, obstacles=obstacles,
+                )
+                member.update(moved)
+        elif self.state == "reforming":
+            count = len(self.members)
+            for index, member in enumerate(self.members):
+                angle = (2 * math.pi * index / count) - math.pi / 2
+                target = {"x": self.anchor["x"] + math.cos(angle) * 18,
+                          "y": self.anchor["y"] + math.sin(angle) * 18}
+                moved = step_school_member_movement(
+                    member=member, target=target, bounds=self.bounds, dt=dt,
+                    speed=self.speed, obstacles=obstacles,
+                )
+                member.update(moved)
+        else:
+            for member in self.members:
+                member["vx"] = member["vy"] = 0.0
+        return self.state
+
+    def snapshot(self):
+        return {
+            "school_id": self.school_id,
+            "members": deepcopy(self.members),
+            "state": self.state,
+            "scatter_remaining": self.scatter_remaining,
+            "reform_remaining": self.reform_remaining,
+            "destinations": deepcopy(self.destinations),
+            "elapsed": self.elapsed,
+        }
+
+    def restore(self, snapshot):
+        """Validate all persisted fields before applying any state."""
+        if not isinstance(snapshot, Mapping) or snapshot.get("school_id") != self.school_id:
+            raise ValueError("invalid school runtime snapshot")
+        members = self._members(snapshot.get("members"))
+        if [item["id"] for item in members] != [item["id"] for item in self.members]:
+            raise ValueError("saved school roster does not match authored roster")
+        state = snapshot.get("state")
+        if state not in ("schooling", "scattered", "reforming"):
+            raise ValueError("invalid saved school state")
+        scatter = self._number(snapshot.get("scatter_remaining"), 0, 10)
+        reform = self._number(snapshot.get("reform_remaining"), 0, 10)
+        elapsed = self._number(snapshot.get("elapsed"), 0, 1e9)
+        destinations = snapshot.get("destinations")
+        if not isinstance(destinations, Mapping) or len(destinations) > 32:
+            raise ValueError("invalid saved school destinations")
+        checked = {}
+        for member_id, target in destinations.items():
+            if member_id not in {item["id"] for item in members} or not isinstance(target, Mapping):
+                raise ValueError("invalid saved school destination")
+            point = self._point(target)
+            point_id = target.get("id")
+            if not isinstance(point_id, str) or point_id not in {item["id"] for item in self.safe_points}:
+                raise ValueError("invalid saved school destination")
+            if not (self.bounds[0] <= point["x"] <= self.bounds[2]
+                    and self.bounds[1] <= point["y"] <= self.bounds[3]):
+                raise ValueError("saved school destination is outside bounds")
+            checked[member_id] = {"id": point_id, **point}
+        if state == "scattered" and len(checked) != len(members):
+            raise ValueError("scattered school snapshot requires every destination")
+        for member in members:
+            if not (self.bounds[0] <= member["x"] <= self.bounds[2]
+                    and self.bounds[1] <= member["y"] <= self.bounds[3]):
+                raise ValueError("saved school member is outside bounds")
+        self.members = members
+        self.state, self.scatter_remaining, self.reform_remaining = state, scatter, reform
+        self.destinations, self.elapsed = checked, elapsed
+        return True
