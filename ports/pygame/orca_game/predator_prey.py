@@ -523,8 +523,12 @@ def resolve_hunt_outcome(
             not isinstance(relationship, Mapping) or relationship.get("outcome") not in outcomes or
             relationship.get("prey_recovery") not in recovery or
             not _non_empty(relationship.get("id")) or relationship.get("enabled", True) is not True or
+            not _non_empty(relationship.get("predator_species")) or
+            not _non_empty(relationship.get("prey_species")) or
             not isinstance(predator, Mapping) or not _non_empty(predator.get("id")) or
             not isinstance(prey, Mapping) or not _non_empty(prey.get("id")) or
+            relationship.get("predator_species") != predator.get("species_id") or
+            relationship.get("prey_species") != prey.get("species_id") or
             not isinstance(ownership, Mapping) or
             ownership.get("predator_id") != predator.get("id") or
             ownership.get("relationship_id") != relationship.get("id") or

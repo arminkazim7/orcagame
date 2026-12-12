@@ -338,10 +338,11 @@ def test_hunt_state_recovers_after_bounded_target_loss_and_resets_grace_on_reacq
 def test_capture_outcomes_are_explicit_non_graphic_and_idempotent_by_event_id():
     from orca_game.predator_prey import resolve_hunt_outcome
 
-    predator = {"id": "hunter-1", "active": True}
-    prey = {"id": "minnow-1", "active": True}
+    predator = {"id": "hunter-1", "species_id": "reef-hunter", "active": True}
+    prey = {"id": "minnow-1", "species_id": "silver-minnow", "active": True}
     relationship = {
-        "id": "reef-hunter-minnow", "enabled": True,
+        "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+        "prey_species": "silver-minnow", "enabled": True,
         "outcome": "consume", "prey_recovery": "return_to_school",
     }
     ownership = {
@@ -385,10 +386,11 @@ def test_capture_outcomes_are_explicit_non_graphic_and_idempotent_by_event_id():
 def test_lifecycle_outcomes_reject_unauthorized_protected_and_malformed_captures():
     from orca_game.predator_prey import resolve_hunt_outcome
 
-    predator = {"id": "hunter-1", "active": True}
-    prey = {"id": "minnow-1", "active": True}
+    predator = {"id": "hunter-1", "species_id": "reef-hunter", "active": True}
+    prey = {"id": "minnow-1", "species_id": "silver-minnow", "active": True}
     relationship = {
-        "id": "reef-hunter-minnow", "outcome": "consume",
+        "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+        "prey_species": "silver-minnow", "outcome": "consume",
         "prey_recovery": "return_to_school",
     }
     ownership = {
@@ -405,6 +407,14 @@ def test_lifecycle_outcomes_reject_unauthorized_protected_and_malformed_captures
         resolve_hunt_outcome(**{**args, "ownership": {**ownership, "target_id": "other"}})
     with pytest.raises(ValueError, match="invalid authorized hunt outcome input"):
         resolve_hunt_outcome(**{**args, "processed_event_ids": ("same", "same")})
+    with pytest.raises(ValueError, match="invalid authorized hunt outcome input"):
+        resolve_hunt_outcome(**{**args, "relationship": {
+            **relationship, "prey_species": "reef-grazer",
+        }})
+    with pytest.raises(ValueError, match="invalid authorized hunt outcome input"):
+        resolve_hunt_outcome(**{**args, "relationship": {
+            **relationship, "enabled": 1,
+        }})
 
 
 def test_school_scatter_holds_then_reforms_and_renews_scatter_on_threat():
