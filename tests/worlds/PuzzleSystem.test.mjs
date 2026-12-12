@@ -174,7 +174,8 @@ test('kelp growth survives save restore, accepts legacy snapshots, and rejects i
   puzzles.states.set('fan', true);
   puzzles.update(0.2, []);
   const snapshot = puzzles.serialize();
-  const restored = new PuzzleSystem();
+  const restoredEvents = [];
+  const restored = new PuzzleSystem({ emit: (name, payload) => restoredEvents.push({ name, payload }) });
   restored.start(config);
   assert.equal(restored.restore(snapshot), true);
   assert.equal(restored.kelpFields[0].growth, snapshot.kelpGrowth.vine);
@@ -243,7 +244,8 @@ test('latched linked pressure plates record sequential object visits and survive
   assert.equal(puzzles.states.get('east-cradle'), true);
 
   const snapshot = puzzles.serialize();
-  const restored = new PuzzleSystem();
+  const restoredEvents = [];
+  const restored = new PuzzleSystem({ emit: (name, payload) => restoredEvents.push({ name, payload }) });
   restored.start(config);
   assert.equal(restored.restore(snapshot), true);
   restored.objectPositions.set('core', { x: 100, y: 100 });
@@ -2958,4 +2960,99 @@ test('Anemone Gardens shell plate gates its authored optional glowfish attractor
   assert.ok(influenced.puzzles.schools[0].y > baseline.puzzles.schools[0].y);
   assert.equal(influenced.puzzles.isComplete(), false,
     'the optional field does not satisfy mandatory campaign objectives');
+});
+
+
+test('authored school members scatter through the live runtime and restore their lifecycle snapshot', () => {
+  const config = {
+    id: 'school-scatter-runtime-test', devices: [],
+    schools: [{
+      id: 'school', x: 200, y: 200, speed: 40,
+      bounds: { minX: 0, maxX: 500, minY: 0, maxY: 500 },
+      members: [
+        { id: 'member-a', x: 100, y: 100 },
+        { id: 'member-b', x: 120, y: 100 },
+      ],
+      scatterSafePoints: [
+        { id: 'safe-a', x: 400, y: 400 },
+        { id: 'safe-b', x: 400, y: 100 },
+      ],
+      scatterSeconds: 1.5, reformSeconds: 0.5, memberSpeed: 100,
+    }]
+  };
+  const runtimeEvents = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => runtimeEvents.push({ name, payload }) });
+  puzzles.start(config);
+  const school = puzzles.schools[0];
+  const before = school.members.map(member => ({ ...member }));
+  assert.equal(puzzles.scatterSchool('school', { x: 110, y: 100 }), true);
+  assert.equal(school.scatterState, 'scattered');
+  for (let frame = 0; frame < 10; frame += 1) puzzles.update(0.1, []);
+  assert.ok(school.members.some((member, index) =>
+    Math.hypot(member.x - before[index].x, member.y - before[index].y) > 20));
+  assert.equal(school.scatterState, 'scattered');
+
+  const snapshot = puzzles.serialize();
+  assert.equal(puzzles.validateSnapshot(snapshot), true);
+  const restored = new PuzzleSystem();
+  restored.start(config);
+  restored.restore(snapshot);
+  assert.deepEqual(restored.schools[0].members, school.members);
+  assert.equal(restored.schools[0].scatterState, 'scattered');
+  assert.equal(restored.schools[0].scatterDestinations.size, 2);
+
+  const resumedSchool = restored.schools[0];
+  assert.equal(restored.scatterSchool('school', { x: 410, y: 410 }), true);
+  assert.equal(resumedSchool.scatterRemaining, 1.5,
+    'a renewed threat interrupts recovery and restarts the scatter hold');
+  for (let frame = 0; frame < 20; frame += 1) restored.update(0.1, []);
+  assert.equal(resumedSchool.scatterState, 'schooling');
+  assert.ok(restoredEvents.some(event => event.name === 'puzzle.schoolReformed'));
+  assert.ok(runtimeEvents.some(event => event.name === 'puzzle.schoolScattered'));
+});
+
+test('school member scatter configuration and saved roster reject invalid identities and positions', () => {
+  const base = {
+    id: 'school-scatter-validation-test', devices: [],
+    schools: [{
+      id: 'school', x: 100, y: 100, speed: 40,
+      bounds: { minX: 0, maxX: 200, minY: 0, maxY: 200 },
+      members: [{ id: 'member-a', x: 90, y: 90 }],
+      scatterSafePoints: [{ id: 'safe-a', x: 180, y: 180 }],
+    }]
+  };
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, schools: [{ ...base.schools[0], scatterSafePoints: [] }]
+  }), /Invalid glowfish school definition/);
+  assert.throws(() => new PuzzleSystem().start({
+    ...base, schools: [{ ...base.schools[0], members: [{ id: 'member-a', x: 250, y: 90 }] }]
+  }), /Invalid glowfish school definition/);
+
+  const puzzles = new PuzzleSystem();
+  puzzles.start(base);
+  const snapshot = puzzles.serialize();
+  snapshot.schools[0].members[0].x = 250;
+  assert.throws(() => puzzles.validateSnapshot(snapshot),
+    /Saved glowfish school states do not match the active level/);
+});
+
+
+test('scattered school members can occupy a creature-only pressure plate independently of the school centroid', () => {
+  const config = {
+    id: 'school-member-plate-test',
+    devices: [{
+      id: 'member-plate', type: 'plate', x: 300, y: 300, w: 80, h: 80,
+      acceptCreatures: true, acceptPlayer: false, holdMs: 0, latch: true,
+    }],
+    schools: [{
+      id: 'school', x: 80, y: 80, speed: 40,
+      bounds: { minX: 0, maxX: 500, minY: 0, maxY: 500 },
+      members: [{ id: 'member-a', x: 300, y: 300 }],
+      scatterSafePoints: [{ id: 'safe-a', x: 400, y: 400 }],
+    }],
+  };
+  const puzzles = new PuzzleSystem();
+  puzzles.start(config);
+  puzzles.update(1 / 60, []);
+  assert.equal(puzzles.states.get('member-plate'), true);
 });
