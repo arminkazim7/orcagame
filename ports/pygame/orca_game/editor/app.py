@@ -977,6 +977,12 @@ class Editor:
                     if self.tool == "select":
                         target = self.hit_test(world)
                         self.drag_mode = "move"
+                        if self.selected and self.selected[0] == "platforms":
+                            selected_platform = self.doc["platforms"][self.selected[1]]
+                            rotate_x = selected_platform["x"] + selected_platform["w"] / 2
+                            rotate_y = selected_platform["y"] - 18 / self.zoom
+                            if abs(world[0] - rotate_x) <= 12 / self.zoom and abs(world[1] - rotate_y) <= 12 / self.zoom:
+                                target = self.selected
                         if target and target[0] in ("platforms", "hazards", "exit"):
                             key, index = target
                             obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
