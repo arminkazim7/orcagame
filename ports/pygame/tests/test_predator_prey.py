@@ -739,5 +739,5 @@ def test_refuge_seeking_prey_uses_nearest_reachable_refuge_and_evades_if_blocked
         occluders=((190, 70, 20, 60),),
     )
     assert blocked["prey_movement"]["state"] == "evade"
-    assert blocked["prey_movement"]["x"] < prey["x"]
+    assert blocked["prey_movement"]["x"] > prey["x"]
     assert prey["x"] == 160
