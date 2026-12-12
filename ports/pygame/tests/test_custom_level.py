@@ -732,3 +732,26 @@ def test_editor_context_menu_exposes_all_draw_order_actions() -> None:
         ("Move forward", "forward"), ("Move backward", "backward"),
         ("Properties…", "properties"),
     )
+
+
+
+def test_editor_draw_order_boundary_move_is_a_noop() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["platforms"] = [
+        {"id": "platform-0", "x": 0, "y": 400, "w": 80, "h": 20, "one_way": False, "angle": 0.0},
+        {"id": "platform-1", "x": 100, "y": 400, "w": 80, "h": 20, "one_way": False, "angle": 0.0},
+    ]
+    editor.selected = ("platforms", 1)
+    editor.selected_items = {editor.selected}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    assert editor.reorder_selection("forward") is False
+    assert [item["id"] for item in editor.doc["platforms"]] == ["platform-0", "platform-1"]
+    assert editor.undo == []
+    assert editor.dirty is False
