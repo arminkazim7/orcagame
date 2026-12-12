@@ -1046,3 +1046,29 @@ def test_custom_puzzle_device_dependency_blocks_interaction_until_ready() -> Non
     puzzle.states["first"] = False
     puzzle.nearest(actor)
     assert puzzle.interact(actor) == "This device is still locked by another puzzle mechanism."
+
+
+def test_editor_places_and_inspects_puzzle_device_records() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = []
+    editor.tool = "puzzle_device"
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+
+    editor.place((700.0, 360.0))
+    assert editor.selected == ("puzzle_devices", 0)
+    device = editor.doc["puzzle_devices"][0]
+    assert device["x"] == 700.0 and device["y"] == 360.0
+    assert device["required"] is True
+
+    editor._apply_inspector_value("label", "Open reef gate")
+    editor._apply_inspector_value("requires", '[{"id":"switch-1","state":true}]')
+    assert device["label"] == "Open reef gate"
+    assert device["requires"] == [{"id": "switch-1", "state": True}]
