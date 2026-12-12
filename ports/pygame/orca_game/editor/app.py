@@ -754,8 +754,10 @@ class Editor:
         pygame.quit()
 
 
-def main() -> None:
-    Editor(sys.argv[1] if len(sys.argv) > 1 else None).run()
+def main(path: str | None = None) -> None:
+    if path is None and len(sys.argv) > 1:
+        path = sys.argv[1]
+    Editor(path).run()
 
 
 if __name__ == "__main__":
