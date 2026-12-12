@@ -996,3 +996,50 @@ def test_typed_puzzle_device_graph_rejects_invalid_records(mutate, message: str)
     mutate(document["puzzle_devices"])
     assert any(issue.severity == "error" and message in issue.message
                for issue in validate_level(document))
+
+
+def test_custom_puzzle_devices_are_editable_and_execute_dependencies() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    document = sample_level()
+    document["puzzle_devices"] = [
+        {"id": "reef-switch", "label": "Reef switch", "x": 300, "y": 360,
+         "initial_state": False, "interaction_radius": 120},
+        {"id": "gate", "label": "Gate", "x": 350, "y": 360,
+         "initial_state": False, "requires": [{"id": "reef-switch", "state": True}]},
+    ]
+    level = to_campaign_level(document)
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    puzzle = game.puzzle
+    actor = SimpleNamespace(x=300.0, y=360.0)
+
+    assert [device.id for device in puzzle.devices] == ["reef-switch", "gate"]
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Reef switch activated"
+    assert puzzle.states["reef-switch"] is True
+
+    actor.x = 350.0
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Gate activated"
+    assert puzzle.states["gate"] is True
+
+
+def test_custom_puzzle_device_dependency_blocks_interaction_until_ready() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"},
+        devices=[
+            {"id": "first", "label": "First", "x": 100, "y": 100},
+            {"id": "second", "label": "Second", "x": 110, "y": 100,
+             "requires": [{"id": "first", "state": True}]},
+        ],
+    )
+    actor = SimpleNamespace(x=110.0, y=100.0)
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "First activated"
+    puzzle.states["first"] = False
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "This device is still locked by another puzzle mechanism."
