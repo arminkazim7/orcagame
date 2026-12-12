@@ -607,3 +607,80 @@ def step_school_scatter_reform(
             next_state = "schooling"
     return {"state": next_state, "scatter_remaining": next_scatter,
             "reform_remaining": next_reform}
+
+
+
+def plan_school_scatter_destinations(*, members, safe_points, threat):
+    """Assign authored safe points deterministically; this helper does not mutate members."""
+    valid_id = lambda value: (
+        isinstance(value, str) and len(value) <= 64 and
+        bool(__import__("re").fullmatch(r"[a-z0-9][a-z0-9._:-]{0,63}", value))
+    )
+    valid_point = lambda point: (
+        isinstance(point, Mapping) and valid_id(point.get("id")) and
+        type(point.get("x")) in (int, float) and math.isfinite(point["x"]) and
+        type(point.get("y")) in (int, float) and math.isfinite(point["y"])
+    )
+    if (not isinstance(members, (list, tuple)) or len(members) > 32 or
+            not isinstance(safe_points, (list, tuple)) or len(safe_points) > 64 or
+            len(safe_points) < len(members) or not valid_point(threat) or
+            any(not valid_point(member) for member in members) or
+            any(not valid_point(point) for point in safe_points) or
+            len({member["id"] for member in members}) != len(members) or
+            len({point["id"] for point in safe_points}) != len(safe_points)):
+        raise ValueError("invalid school scatter destination input")
+    ordered_members = sorted(members, key=lambda member: member["id"])
+    ordered_points = sorted(
+        safe_points,
+        key=lambda point: (
+            -(point["x"] - threat["x"]) ** 2 - (point["y"] - threat["y"]) ** 2,
+            point["id"],
+        ),
+    )
+    return [
+        {"member_id": member["id"], "destination_id": ordered_points[index]["id"],
+         "x": ordered_points[index]["x"], "y": ordered_points[index]["y"]}
+        for index, member in enumerate(ordered_members)
+    ]
+
+
+def step_school_member_movement(*, member, target, bounds, dt, speed, obstacles=()):
+    """Move one member toward a planned point with bounded, axis-resolved collision."""
+    valid_actor = (
+        isinstance(member, Mapping) and _non_empty(member.get("id")) and
+        type(member.get("x")) in (int, float) and math.isfinite(member["x"]) and
+        type(member.get("y")) in (int, float) and math.isfinite(member["y"])
+    )
+    valid_target = (
+        isinstance(target, Mapping) and
+        type(target.get("x")) in (int, float) and math.isfinite(target["x"]) and
+        type(target.get("y")) in (int, float) and math.isfinite(target["y"])
+    )
+    if (not valid_actor or not valid_target or not isinstance(bounds, (list, tuple)) or
+            len(bounds) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds) or
+            bounds[0] > bounds[2] or bounds[1] > bounds[3] or
+            not bounds[0] <= member["x"] <= bounds[2] or
+            not bounds[1] <= member["y"] <= bounds[3] or
+            type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25 or
+            type(speed) not in (int, float) or not math.isfinite(speed) or not 0 <= speed <= 260 or
+            not isinstance(obstacles, (list, tuple)) or len(obstacles) > 32 or
+            any(not isinstance(rect, (list, tuple)) or len(rect) != 4 or
+                any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or
+                rect[2] <= 0 or rect[3] <= 0 for rect in obstacles)):
+        raise ValueError("invalid school member movement input")
+    dx, dy = target["x"] - member["x"], target["y"] - member["y"]
+    distance = math.hypot(dx, dy)
+    travel = min(distance, speed * dt)
+    if distance == 0 or travel == 0:
+        return {"x": member["x"], "y": member["y"], "vx": 0.0, "vy": 0.0,
+                "arrived": distance <= 0.5}
+    desired_x = member["x"] + dx / distance * travel
+    desired_y = member["y"] + dy / distance * travel
+    x_blocked = any(_segment_intersects_rect(
+        member, {"x": desired_x, "y": member["y"]}, rect) for rect in obstacles)
+    x = max(bounds[0], min(bounds[2], member["x"] if x_blocked else desired_x))
+    y_blocked = any(_segment_intersects_rect(
+        {"x": x, "y": member["y"]}, {"x": x, "y": desired_y}, rect) for rect in obstacles)
+    y = max(bounds[1], min(bounds[3], member["y"] if y_blocked else desired_y))
+    return {"x": x, "y": y, "vx": (x - member["x"]) / dt, "vy": (y - member["y"]) / dt,
+            "arrived": math.hypot(target["x"] - x, target["y"] - y) <= 0.5}
