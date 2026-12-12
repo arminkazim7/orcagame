@@ -469,13 +469,18 @@ def test_level_two_recovers_consumed_prey_and_expires_predator_cooldown_without_
     assert captured["lifecycle_state"] == "consumed"
     assert captured["active"] is False
     assert captured["recovery_remaining"] == 2
+    puzzle.update(0.1)
+    recovering = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
+    assert recovering["lifecycle_state"] == "recovering"
+    assert recovering["active"] is False
+    assert recovering["recovery_remaining"] == pytest.approx(1.9)
     saved = puzzle.snapshot_predator_prey()
     restored_puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
     assert restored_puzzle.restore_predator_prey(saved)
     puzzle = restored_puzzle
     runtime = puzzle.predator_prey_runtime
 
-    for _ in range(20):
+    for _ in range(19):
         puzzle.update(0.1)
     prey = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
     assert prey["lifecycle_state"] == "returned"
