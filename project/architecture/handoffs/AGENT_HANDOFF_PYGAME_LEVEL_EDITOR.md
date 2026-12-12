@@ -29,8 +29,9 @@
 - Latest follow-up branch: `feature/pygame-editor-accessibility-ui` (draw-order controls).
 - New work in this follow-up:
   - `ports/pygame/orca_game/editor/app.py`: PageUp/PageDown moves selected object(s) one draw-order step; right-click context menu adds Send to back, Move forward and Move backward alongside Duplicate/Delete/Bring to front/Properties. Multi-selection reorders as a stable block within each collection.
-  - `ports/pygame/tests/test_custom_level.py`: headless regression test exercises forward/backward and front/back movement for a multi-selection.
-  - `ports/pygame/LEVEL_EDITOR.md`: documents the new draw-order controls.
+  - Adds F3 palette-search focus and F4 inspector focus, with a visible inspector-row focus ring, Tab/Up/Down navigation, and Enter to edit the focused field or activate a multi-selection alignment action.
+  - `ports/pygame/tests/test_custom_level.py`: headless regression tests exercise forward/backward and front/back movement for a multi-selection plus keyboard inspector focus/activation.
+  - `ports/pygame/LEVEL_EDITOR.md`: documents draw-order controls and keyboard focus navigation.
 - Still outstanding against the full brief:
   - Richer context-menu actions and drag-reorder draw order.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
