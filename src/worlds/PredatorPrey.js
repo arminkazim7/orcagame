@@ -625,7 +625,13 @@ export function commitPredatorPreyFrame({
   eventPrefix, tickId,
 }) {
   if (!frame || !Array.isArray(frame.assignments) || !Array.isArray(frame.encounters) ||
-      !Array.isArray(roster) || !Array.isArray(relationships) || !(speciesRegistry instanceof Map) ||
+      !Array.isArray(roster) || roster.length > 256 ||
+      roster.some(actor => !actor || typeof actor.id !== 'string' || !actor.id || typeof actor.active !== 'boolean') ||
+      new Set(roster.map(actor => actor.id)).size !== roster.length ||
+      !Array.isArray(relationships) || new Set(relationships.map(item => item?.id)).size !== relationships.length ||
+      !(speciesRegistry instanceof Map) || !Array.isArray(processedEventIds) ||
+      processedEventIds.length > 512 || processedEventIds.some(id => typeof id !== 'string' || !id) ||
+      new Set(processedEventIds).size !== processedEventIds.length ||
       !eventPrefix || typeof eventPrefix !== 'string' ||
       !(typeof tickId === 'string' || (Number.isSafeInteger(tickId) && tickId >= 0))) {
     throw new TypeError('invalid predator-prey frame commit input');
