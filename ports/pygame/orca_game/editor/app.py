@@ -87,6 +87,7 @@ class Editor:
         self.boss_sprite_loader = BossSpriteSheets()
         self.clipboard: list[tuple[str, dict]] = []
         self.palette_group = 0
+        self.palette_focus_tool: str | None = None
         self.palette_search = ""
         self.palette_search_focus = False
         self.hovered_tool: str | None = None
@@ -261,6 +262,28 @@ class Editor:
             entries = [entry for entry in PALETTE if entry[1] in group]
         query = self.palette_search.casefold().strip()
         return [entry for entry in entries if not query or query in entry[0].casefold() or query in entry[1].casefold()]
+
+
+    def _cycle_palette_tool(self, direction: int) -> bool:
+        """Select the previous/next item in the active palette group."""
+        entries = self.filtered_palette()
+        if not entries:
+            self.palette_focus_tool = None
+            return False
+        tools = [tool for _, tool in entries]
+        current = self.tool if self.tool in tools else self.palette_focus_tool
+        index = tools.index(current) if current in tools else (-1 if direction > 0 else 0)
+        index = (index + (1 if direction > 0 else -1)) % len(tools)
+        self.tool = tools[index]
+        self.palette_focus_tool = self.tool
+        row_height = 27
+        visible_rows = max(1, (self.screen.get_height() - STATUS - 110) // row_height)
+        row_top = index * row_height
+        if row_top < self.palette_scroll:
+            self.palette_scroll = row_top
+        elif row_top >= self.palette_scroll + visible_rows * row_height:
+            self.palette_scroll = row_top - (visible_rows - 1) * row_height
+        return True
 
     def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
         x = (pos[0] - SIDEBAR) / self.zoom + self.camera_x
@@ -983,6 +1006,8 @@ class Editor:
             active = tool == self.tool
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
+            if tool == self.palette_focus_tool:
+                pygame.draw.rect(self.screen, (255, 220, 135), rect, 2, border_radius=4)
             icon = self.palette_icon(tool)
             self.screen.blit(pygame.transform.smoothscale(icon, (round(22*self.ui_scale), round(22*self.ui_scale))), (10, y + 1))
             self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
@@ -1633,7 +1658,7 @@ class Editor:
             "Ctrl+A Select all   Delete Remove   Arrows Nudge · Shift=10× · Alt=1px",
             "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom   Wheel zooms to cursor",
             "Home Start   End Exit   Enter Place   Tab/Shift+Tab Cycle objects",
-            "1–8 Palette groups   [ ] Cycle groups   Search box filters palette",
+            "1–8 Palette groups   [ ] Cycle items   Ctrl+K Search palette",
             "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
             "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order",
@@ -1840,7 +1865,9 @@ class Editor:
                 if event.key == pygame.K_ESCAPE: self.palette_search_focus = False
                 elif event.key == pygame.K_RETURN:
                     entries = self.filtered_palette()
-                    if entries: self.tool = entries[0][1]
+                    if entries:
+                        self.tool = entries[0][1]
+                        self.palette_focus_tool = self.tool
                     self.palette_search_focus = False
                 elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.palette_search = ""
                 elif event.key == pygame.K_BACKSPACE: self.palette_search = self.palette_search[:-1]
@@ -1859,6 +1886,9 @@ class Editor:
                 self._request_action("new")
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
                 self.dialog, self.dialog_text = "level", "name=Untitled Reef"
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_k:
+                self.palette_search_focus = True
+                self.inspector_focus_index = None
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
                 self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
             elif (mods & pygame.KMOD_CTRL and event.key == pygame.K_y or
@@ -1918,8 +1948,13 @@ class Editor:
             elif pygame.K_1 <= event.key <= pygame.K_8:
                 self.palette_group = event.key - pygame.K_1
                 self.palette_scroll = 0
-            elif event.key == pygame.K_LEFTBRACKET: self.palette_group = (self.palette_group - 1) % 8; self.palette_scroll = 0
-            elif event.key == pygame.K_RIGHTBRACKET: self.palette_group = (self.palette_group + 1) % 8; self.palette_scroll = 0
+                entries = self.filtered_palette()
+                self.palette_focus_tool = entries[0][1] if entries else None
+                if self.palette_focus_tool: self.tool = self.palette_focus_tool
+            elif event.key == pygame.K_LEFTBRACKET:
+                self._cycle_palette_tool(-1)
+            elif event.key == pygame.K_RIGHTBRACKET:
+                self._cycle_palette_tool(1)
             elif event.key == pygame.K_a and mods & pygame.KMOD_SHIFT: self.align_selection("left")
             elif event.key == pygame.K_d and mods & pygame.KMOD_SHIFT: self.distribute_selection("x")
             elif event.key == pygame.K_ESCAPE:
@@ -2036,7 +2071,9 @@ class Editor:
                     self.hovered_tool = None
                     idx = (event.pos[1] - 104 + self.palette_scroll) // 27
                     entries = self.filtered_palette()
-                    if 0 <= idx < len(entries): self.tool = entries[idx][1]
+                    if 0 <= idx < len(entries):
+                        self.tool = entries[idx][1]
+                        self.palette_focus_tool = self.tool
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     self.palette_search_focus = False
                     if self.show_minimap:

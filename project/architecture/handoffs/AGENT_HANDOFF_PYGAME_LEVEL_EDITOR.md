@@ -1,6 +1,6 @@
 # Pygame Level Editor — Implementation Handoff
 
-- Current branch: `feature/pygame-editor-draw-order-accessibility`; previous file-browser/draw-order phase is on `main`.
+- Current branch: `feature/pygame-editor-keyboard-accessibility`; previous file-browser/draw-order and context-menu phases are on `main`.
 - Predecessor: [PR #274](https://github.com/arminkazim7/orcagame/pull/274), merged to `main`.
 - Scope: continuation of the Pygame-only editor feature in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Runtime/editor changes remain inside `ports/pygame/`; this handoff is the only required repository-level document.
 - New work in this follow-up:
@@ -41,6 +41,11 @@
   - `tests/test_custom_level.py`: adds headless coverage for stable multi-selection reordering in all four directions, the complete context-menu action list, and boundary moves remaining clean no-ops.
   - `LEVEL_EDITOR.md`: documents the new shortcuts and context actions.
   - Verification for this branch: not run in this execution environment; no passing test or compile result is claimed.
+- Current keyboard-accessibility follow-up on this branch:
+  - `editor/app.py`: number keys 1–8 select a palette group and its first tool; [ / ] cycle the active group's filtered palette items, keep the focused item visible, and draw a high-contrast focus outline around it. Enter places the armed tool at the keyboard cursor position.
+  - `tests/test_custom_level.py`: adds a headless palette navigation/wraparound regression test.
+  - `LEVEL_EDITOR.md` and the F1 help overlay document the revised keyboard navigation.
+  - Verification for this follow-up: not run in this execution environment; no passing test or compile result is claimed.
 - Still outstanding against the full brief:
   - Mouse drag-reordering across draw-order categories and complete keyboard-only focus coverage across all widgets.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.

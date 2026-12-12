@@ -839,3 +839,40 @@ def test_editor_draw_order_boundary_move_is_a_noop() -> None:
     assert [item["id"] for item in editor.doc["platforms"]] == ["platform-0", "platform-1"]
     assert editor.undo == []
     assert editor.dirty is False
+
+
+def test_editor_keyboard_cycles_palette_items_and_wraps_with_focus() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.screen = pygame.Surface((1280, 720))
+    editor.palette_group = 1
+    editor.palette_search = ""
+    editor.palette_scroll = 0
+    editor.tool = "platform"
+    editor.palette_focus_tool = None
+
+    assert editor._cycle_palette_tool(1) is True
+    assert editor.tool == "one_way"
+    assert editor.palette_focus_tool == "one_way"
+    assert editor._cycle_palette_tool(1) is True
+    assert editor.tool == "slope"
+    assert editor._cycle_palette_tool(1) is True
+    assert editor.tool == "platform"
+    assert editor._cycle_palette_tool(-1) is True
+    assert editor.tool == "slope"
+
+
+def test_editor_keyboard_palette_navigation_handles_empty_filter() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.palette_group = 1
+    editor.palette_search = "no matching palette item"
+    editor.tool = "platform"
+    editor.palette_focus_tool = "platform"
+
+    assert editor._cycle_palette_tool(1) is False
+    assert editor.palette_focus_tool is None
+    assert editor.tool == "platform"
