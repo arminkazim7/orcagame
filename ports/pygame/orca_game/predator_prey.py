@@ -514,6 +514,8 @@ def resolve_hunt_outcome(
 
     This pure helper never mutates actors, rosters, puzzles or persistence.
     """
+    if not isinstance(processed_event_ids, (list, tuple)):
+        raise ValueError("invalid creature roster lifecycle input")
     processed = tuple(processed_event_ids)
     outcomes = {"consume", "scatter", "drive_off"}
     recovery = {"respawn_at_origin", "return_to_school", "remain_absent"}
@@ -704,7 +706,7 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
     if (not isinstance(roster, (list, tuple)) or len(roster) > 256 or
             any(not isinstance(actor, Mapping) or not valid_id(actor.get("id")) or
                 type(actor.get("active")) is not bool or
-                (actor.get("lifecycleState") is not None and
+                (actor.get("lifecycle_state") is not None and
                  actor.get("lifecycleState") not in ROSTER_LIFECYCLE_STATES)
                 for actor in roster) or
             len({actor["id"] for actor in roster}) != len(roster) or
