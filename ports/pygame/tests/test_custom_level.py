@@ -263,3 +263,57 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     assert len(editor.doc["platforms"]) == 4
     editor.delete_selection()
     assert len(editor.doc["platforms"]) == 2
+
+
+
+def test_editor_align_distribute_and_resize_selection() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {("platforms", 0), ("platforms", 1)}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor.align_selection("top")
+    assert editor.doc["platforms"][0]["y"] == editor.doc["platforms"][1]["y"]
+    editor.distribute_selection("x")
+    assert editor.doc["platforms"][0]["x"] < editor.doc["platforms"][1]["x"]
+
+    editor.selected_items = {("platforms", 0)}
+    old_width = editor.doc["platforms"][0]["w"]
+    editor.resize_selection(35, 10)
+    assert editor.doc["platforms"][0]["w"] == old_width + 35
+    assert editor.doc["platforms"][0]["h"] == 90
+
+
+def test_editor_palette_search_filters_names_and_tool_ids() -> None:
+    from orca_game.editor.app import Editor, PALETTE
+
+    editor = Editor.__new__(Editor)
+    editor.palette_query = "lionfish"
+    filtered = editor.filtered_palette()
+    assert filtered
+    assert all("lionfish" in label.casefold() or "lionfish" in tool.casefold()
+               for label, tool in filtered)
+    assert any(tool == "lionfish" for _, tool in filtered)
+    editor.palette_query = "power-up"
+    assert editor.filtered_palette() == []
+
+
+def test_editor_property_dialog_applies_typed_values() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_property("w=275")
+    editor._apply_property("one_way=true")
+    assert editor.doc["platforms"][0]["w"] == 275
+    assert editor.doc["platforms"][0]["one_way"] is True
