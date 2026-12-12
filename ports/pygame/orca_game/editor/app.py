@@ -37,7 +37,7 @@ PALETTE = [
     ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
     ("Player start", "start"), ("Exit zone", "exit"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
-    *[(f"Decoration: {kind}", kind) for kind in _decoration_kinds()],
+    *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
 ]
 
 
@@ -155,7 +155,7 @@ class Editor:
             self.doc["hazards"].append({"id": f"hazard-{len(self.doc['hazards'])+1}",
                 "kind": tool, "x": x, "y": y, "w": 70, "h": 24 if tool == "spikes" else 60})
             self.selected = ("hazards", len(self.doc["hazards"]) - 1)
-        elif tool in ("walker", "flyer", "shooter", "lionfish", "piranha"):
+        elif tool in ENEMY_TYPES:
             platforms = self.doc["platforms"]
             host = min(platforms, key=lambda p: abs((p["x"] + p["w"]/2) - x))
             self.doc["enemies"].append({"id": f"enemy-{len(self.doc['enemies'])+1}",
@@ -176,8 +176,9 @@ class Editor:
             self.doc["collectibles"].append({"id": f"item-{len(self.doc['collectibles'])+1}",
                 "kind": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc["collectibles"]) - 1)
-        else:
-            self.doc["decorations"].append({"kind": tool, "x": x, "y": y, "scale": 1.0})
+        elif tool.startswith("decoration:"):
+            kind = tool.split(":", 1)[1]
+            self.doc["decorations"].append({"kind": kind, "x": x, "y": y, "scale": 1.0})
             self.selected = ("decorations", len(self.doc["decorations"]) - 1)
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
