@@ -207,7 +207,6 @@ def test_every_editor_palette_item_has_a_procedural_icon() -> None:
         icon = make_icon(tool)
         assert icon.get_size() == (40, 40)
         assert icon.get_bounding_rect().width > 0
-    pygame.quit()
 
 
 
