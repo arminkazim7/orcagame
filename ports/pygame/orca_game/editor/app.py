@@ -136,7 +136,7 @@ class Editor:
         value = self.dialog_text.strip()
         if not value and mode == "open" and self.browser_entries:
             value = self.browser_entries[self.browser_index]
-        if not value:
+        if not value and mode != "recover":
             self.dialog = ""
             return
         try:
@@ -600,12 +600,13 @@ class Editor:
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        heading = "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
+        heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
+            "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
             "Save as · enter filename"
-        )
+        ))
         self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
         if self.dialog == "open":
             for index, name in enumerate(self.browser_entries[:10]):
