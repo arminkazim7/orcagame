@@ -114,6 +114,7 @@ class Editor:
         self.inspector_popup: dict | None = None
         self.inspector_popup_rect: pygame.Rect | None = None
         self.inspector_drag: tuple[str, int, float] | None = None
+        self.inspector_drag_snapshotted = False
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -1219,7 +1220,9 @@ class Editor:
         self._apply_inspector_value(field, cast_value)
 
     def _open_inspector_popup(self, field: str, options: tuple[str, ...], kind: str) -> None:
-        self.inspector_popup = {"field": field, "options": options, "kind": kind, "index": 0}
+        value = next((row["value"] for row in self.inspector_rows if row["field"] == field), None)
+        self.inspector_popup = {"field": field, "options": options, "kind": kind,
+                                "index": options.index(str(value)) if str(value) in options else 0, "scroll": 0}
         row = next((item for item in self.inspector_rows if item["field"] == field), None)
         if row:
             control = row["control"]
@@ -1243,7 +1246,7 @@ class Editor:
                     col = max(1, rect.width//26)
                     index = ((pos[1]-rect.y-4)//24)*col + (pos[0]-rect.x-4)//24
                 else:
-                    index = (pos[1]-rect.y-4)//23
+                    index = self.inspector_popup.get("scroll", 0) + (pos[1]-rect.y-4)//23
                 self._choose_inspector_popup(index)
                 return True
             self.inspector_popup = None
@@ -1262,8 +1265,8 @@ class Editor:
                     if row["minus"].collidepoint(pos): self._adjust_inspector_number(field, -self._inspector_step(field))
                     elif row["plus"].collidepoint(pos): self._adjust_inspector_number(field, self._inspector_step(field))
                     else:
-                        self.snapshot()
                         self.inspector_drag = (field, pos[0], float(row["value"]))
+                        self.inspector_drag_snapshotted = False
                 else:
                     self.dialog = "property" if self.selected else "level"
                     self.dialog_text = f"{field}={row['value']}"
@@ -1273,6 +1276,7 @@ class Editor:
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
         self.boss_fix_rect = None
+        self.inspector_rows = []
         self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
         self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
         self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 104))
@@ -1286,36 +1290,58 @@ class Editor:
                 rect = pygame.Rect(x + col*108, 158 + row*30, 100, 24)
                 pygame.draw.rect(self.screen, (49, 83, 105), rect, border_radius=4)
                 self.screen.blit(self.small.render(label, True, (245, 248, 250)), (rect.x+8, rect.y+5))
-        elif self.selected:
-            key, index = self.selected
-            self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 132))
-            obj = self._property_item()
-            if isinstance(obj, dict):
-                fields = [(field, value) for field, value in obj.items() if field != "id" or key == "boss"]
-                old_clip = self.screen.get_clip()
-                self.screen.set_clip(pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158)))
-                for n, (field, value) in enumerate(fields):
-                    y = 158 + n*21 - self.inspector_scroll
-                    if y < 158: continue
-                    if y > sh - 330: break
-                    pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
-                    self.screen.blit(self.small.render(f"{field}: {str(value)[:24]}", True, (210, 221, 229)), (x+5, y+2))
-                self.screen.set_clip(old_clip)
         else:
-            self.screen.blit(self.small.render("Level properties · Ctrl+L", True, (255, 220, 135)), (x, 132))
-            fields = ("name", "author", "description", "width", "height", "realm", "objective", "boss",
-                      "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
+            if self.selected:
+                key, index = self.selected
+                self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 132))
+            else:
+                self.screen.blit(self.small.render("Level properties · Ctrl+L", True, (255, 220, 135)), (x, 132))
+            specs = self._inspector_specs()
+            row_height = 24
+            clip_rect = pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158))
             old_clip = self.screen.get_clip()
-            self.screen.set_clip(pygame.Rect(x, 158, INSPECTOR-28, max(0, sh-330-158)))
-            for n, field in enumerate(fields):
-                y = 158+n*21 - self.inspector_scroll
-                if y < 158: continue
-                if y > sh-330: break
-                pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
-                value = self.doc.get(field, "")
-                if field.startswith("background."): value = self.doc["background"].get(field.split(".", 1)[1], "")
-                elif field.startswith("theme."): value = self.doc["theme"].get(field.split(".", 1)[1], "")
-                self.screen.blit(self.small.render(f"{field}: {str(value)[:22]}", True, (210, 221, 229)), (x+5, y+2))
+            self.screen.set_clip(clip_rect)
+            for n, (field, label, value, kind, options) in enumerate(specs):
+                y = 158+n*row_height-self.inspector_scroll
+                if y < 158-row_height or y > sh-330: continue
+                rect = pygame.Rect(x, y, INSPECTOR-28, 22)
+                control = pygame.Rect(x+94, y+2, INSPECTOR-28-98, 18)
+                selected = self.inspector_focus_index == n
+                pygame.draw.rect(self.screen, (44, 66, 84) if selected else (38, 55, 73), rect, border_radius=3)
+                self.screen.blit(self.small.render(label[:13], True, (210, 221, 229)), (x+5, y+4))
+                minus = pygame.Rect(control.x, control.y, 18, 18)
+                plus = pygame.Rect(control.right-18, control.y, 18, 18)
+                if kind == "number":
+                    pygame.draw.rect(self.screen, (62, 91, 112), minus, border_radius=3)
+                    pygame.draw.rect(self.screen, (62, 91, 112), plus, border_radius=3)
+                    self.screen.blit(self.small.render("−", True, (245,245,245)), (minus.x+5, minus.y+2))
+                    self.screen.blit(self.small.render("+", True, (245,245,245)), (plus.x+5, plus.y+2))
+                    text = f"{value:.2f}" if isinstance(value, float) else str(value)
+                    self.screen.blit(self.small.render(text[:8], True, (250, 230, 170)), (minus.right+5, control.y+2))
+                elif kind == "bool":
+                    box = pygame.Rect(control.x+3, control.y+2, 14, 14)
+                    pygame.draw.rect(self.screen, (225, 230, 232), box, 1, border_radius=2)
+                    if value: pygame.draw.line(self.screen, (130, 225, 175), box.topleft, box.bottomright, 2)
+                    self.screen.blit(self.small.render("On" if value else "Off", True, (235,240,245)), (box.right+7, control.y+2))
+                elif kind == "enum":
+                    pygame.draw.rect(self.screen, (54, 82, 103), control, border_radius=3)
+                    self.screen.blit(self.small.render(str(value)[:12], True, (245, 235, 190)), (control.x+5, control.y+2))
+                    self.screen.blit(self.small.render("▾", True, (220,230,240)), (control.right-14, control.y+1))
+                elif kind == "color":
+                    colour_rect = pygame.Rect(control.x+3, control.y+2, 24, 14)
+                    try: pygame.draw.rect(self.screen, pygame.Color(str(value)), colour_rect)
+                    except ValueError: pygame.draw.rect(self.screen, (120,120,120), colour_rect)
+                    pygame.draw.rect(self.screen, (220,230,235), colour_rect, 1)
+                    self.screen.blit(self.small.render(str(value)[:9], True, (235,240,245)), (colour_rect.right+5, control.y+2))
+                else:
+                    pygame.draw.rect(self.screen, (54, 82, 103), control, border_radius=3)
+                    self.screen.blit(self.small.render(str(value)[:13], True, (245, 235, 190)), (control.x+5, control.y+2))
+                self.inspector_rows.append({"rect": rect, "control": control, "minus": minus,
+                                            "plus": plus, "field": field, "label": label,
+                                            "kind": kind, "options": options, "value": value,
+                                            "index": n})
+                if selected:
+                    pygame.draw.rect(self.screen, (255, 220, 135), rect, 1, border_radius=3)
             self.screen.set_clip(old_clip)
         if self.validation_visible:
             issues = validate_level(self.doc)
@@ -1333,6 +1359,25 @@ class Editor:
             for i, issue in enumerate(issues[:8]):
                 colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
                 self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
+        if self.inspector_popup and self.inspector_popup_rect:
+            rect = self.inspector_popup_rect
+            pygame.draw.rect(self.screen, (17, 29, 43), rect, border_radius=4)
+            pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=4)
+            if self.inspector_popup["kind"] == "color":
+                for i, colour in enumerate(self.inspector_popup["options"]):
+                    col, row = i%4, i//4
+                    swatch = pygame.Rect(rect.x+6+col*28, rect.y+6+row*24, 22, 18)
+                    pygame.draw.rect(self.screen, pygame.Color(colour), swatch)
+                    if i == self.inspector_popup["index"]: pygame.draw.rect(self.screen, (255,255,255), swatch, 2)
+            else:
+                options = self.inspector_popup["options"]
+                visible = max(1, (rect.height-8)//23)
+                scroll = self.inspector_popup.get("scroll", 0)
+                for i, option in enumerate(options[scroll:scroll+visible]):
+                    row_y = rect.y+4+i*23
+                    if scroll+i == self.inspector_popup["index"]:
+                        pygame.draw.rect(self.screen, (54,105,130), (rect.x+3,row_y,rect.width-6,22), border_radius=3)
+                    self.screen.blit(self.small.render(str(option)[:20], True, (242,247,250)), (rect.x+8,row_y+4))
 
     def _activate_context_item(self, index: int) -> None:
         actions = ("duplicate", "delete", "front", "properties")
