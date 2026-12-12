@@ -409,6 +409,24 @@ def test_predator_prey_runtime_snapshot_round_trips_and_rejects_invalid_data_ato
         puzzle.restore_predator_prey(invalid)
     assert puzzle.snapshot_predator_prey() == before
 
+    invalid_metadata = puzzle.snapshot_predator_prey()
+    invalid_metadata["roster"][1]["protected"] = True
+    with pytest.raises(ValueError, match="roster does not match"):
+        puzzle.restore_predator_prey(invalid_metadata)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_assignment = puzzle.snapshot_predator_prey()
+    invalid_assignment["assignments"][0]["target_id"] = "hunter-1"
+    with pytest.raises(ValueError, match="assignment is inconsistent"):
+        puzzle.restore_predator_prey(invalid_assignment)
+    assert puzzle.snapshot_predator_prey() == before
+
+    invalid_timer = puzzle.snapshot_predator_prey()
+    invalid_timer["hunt_states"]["hunter-1"]["cooldown_remaining"] = 61
+    with pytest.raises(ValueError, match="hunt state is inconsistent"):
+        puzzle.restore_predator_prey(invalid_timer)
+    assert puzzle.snapshot_predator_prey() == before
+
     invalid_ledger = puzzle.snapshot_predator_prey()
     invalid_ledger["processed_event_ids"] = ["duplicate", "duplicate"]
     with pytest.raises(ValueError, match="invalid predator-prey snapshot"):
