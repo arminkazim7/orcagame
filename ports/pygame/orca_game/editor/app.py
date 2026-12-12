@@ -1865,7 +1865,9 @@ class Editor:
                 if event.key == pygame.K_ESCAPE: self.palette_search_focus = False
                 elif event.key == pygame.K_RETURN:
                     entries = self.filtered_palette()
-                    if entries: self.tool = entries[0][1]
+                    if entries:
+                        self.tool = entries[0][1]
+                        self.palette_focus_tool = self.tool
                     self.palette_search_focus = False
                 elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.palette_search = ""
                 elif event.key == pygame.K_BACKSPACE: self.palette_search = self.palette_search[:-1]
@@ -2066,7 +2068,9 @@ class Editor:
                     self.hovered_tool = None
                     idx = (event.pos[1] - 104 + self.palette_scroll) // 27
                     entries = self.filtered_palette()
-                    if 0 <= idx < len(entries): self.tool = entries[idx][1]
+                    if 0 <= idx < len(entries):
+                        self.tool = entries[idx][1]
+                        self.palette_focus_tool = self.tool
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     self.palette_search_focus = False
                     if self.show_minimap:
