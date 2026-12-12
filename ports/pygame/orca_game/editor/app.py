@@ -81,6 +81,7 @@ class Editor:
         self.snap = True
         self.show_grid = True
         self.selected: tuple[str, int] | None = None
+        self.selected_items: set[tuple[str, int]] = set()
         self.drag_start: tuple[int, int] | None = None
         self.drag_world: tuple[float, float] | None = None
         self.undo: list[dict] = []
@@ -307,53 +308,61 @@ class Editor:
     def select_all(self) -> None:
         candidates = [(key, index) for key in ("platforms", "hazards", "enemies", "collectibles", "decorations")
                       for index in range(len(self.doc.get(key, [])))]
-        if candidates:
-            self.selected = candidates[0]
-            self.message = f"{len(candidates)} objects available; Tab cycles selection"
+        self.selected_items = set(candidates)
+        self.selected = candidates[0] if candidates else None
+        self.message = f"Selected {len(candidates)} objects"
 
     def delete_selection(self) -> None:
-        if not self.selected:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        removable = [(key, index) for key, index in targets
+                     if key in self.doc and isinstance(self.doc[key], list)
+                     and 0 <= index < len(self.doc[key])]
+        if not removable:
+            if self.selected:
+                self.message = "Start, exit and boss markers cannot be deleted; move or replace them"
             return
-        key, index = self.selected
-        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-            self.snapshot()
-            removed = self.doc[key].pop(index)
-            if key == "platforms":
-                platform_id = removed.get("id")
-                for enemy in self.doc["enemies"]:
-                    if enemy.get("platform") == platform_id:
-                        enemy["platform"] = self.doc["platforms"][0]["id"] if self.doc["platforms"] else ""
-                self.message = "Platform removed; attached enemies were reassigned where possible"
-            self.selected = None
-        elif key in ("start", "exit", "boss"):
-            self.message = "Start, exit and boss markers cannot be deleted; move or replace them"
+        self.snapshot()
+        removed_platforms = {self.doc[key][index].get("id") for key, index in removable if key == "platforms"}
+        for key in {key for key, _ in removable}:
+            for _, index in sorted((item for item in removable if item[0] == key), key=lambda item: item[1], reverse=True):
+                self.doc[key].pop(index)
+        if removed_platforms:
+            fallback = self.doc["platforms"][0]["id"] if self.doc["platforms"] else ""
+            for enemy in self.doc["enemies"]:
+                if enemy.get("platform") in removed_platforms:
+                    enemy["platform"] = fallback
+        self.message = f"Deleted {len(removable)} object(s)"
+        self.selected = None
+        self.selected_items.clear()
 
     def copy_selection(self) -> None:
         self.clipboard = []
-        if self.selected:
-            key, index = self.selected
-            if key in self.doc and isinstance(self.doc[key], list):
-                self.clipboard = [(key, copy.deepcopy(self.doc[key][index]))]
-                self.message = "Copied selection"
+        targets = sorted(self.selected_items or ({self.selected} if self.selected else set()))
+        for key, index in targets:
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                self.clipboard.append((key, copy.deepcopy(self.doc[key][index])))
+        if self.clipboard:
+            self.message = f"Copied {len(self.clipboard)} object(s)"
 
     def paste_selection(self) -> None:
         if not self.clipboard:
             return
         self.snapshot()
+        self.selected_items.clear()
         for key, original in self.clipboard:
             item = copy.deepcopy(original)
             item["x"] = float(item.get("x", 0)) + self.grid
             item["y"] = float(item.get("y", 0)) + self.grid
             if "id" in item:
-                item["id"] = self._unique_id(key[:-1] if key.endswith("s") else key)
+                prefix = {"platforms": "platform", "hazards": "hazard",
+                          "enemies": "enemy", "collectibles": "collectible"}.get(key, "item")
+                item["id"] = self._unique_id(prefix)
             if key == "enemies" and self.doc["platforms"]:
-                item["platform"] = min(
-                    self.doc["platforms"],
-                    key=lambda platform: abs(platform["x"] - item["x"]),
-                )["id"]
+                item["platform"] = min(self.doc["platforms"], key=lambda p: abs(p["x"] - item["x"]))["id"]
             self.doc[key].append(item)
             self.selected = (key, len(self.doc[key]) - 1)
-        self.message = "Pasted selection"
+            self.selected_items.add(self.selected)
+        self.message = f"Pasted {len(self.selected_items)} object(s)"
 
     def duplicate_selection(self) -> None:
         self.copy_selection()
@@ -368,18 +377,18 @@ class Editor:
         return f"{prefix}-{index}"
 
     def nudge_selection(self, dx: float, dy: float) -> None:
-        if not self.selected:
+        targets = set(self.selected_items) or ({self.selected} if self.selected else set())
+        if not targets:
             return
-        key, index = self.selected
-        if key in self.doc and isinstance(self.doc[key], list):
-            item = self.doc[key][index]
-            self.snapshot()
-            item["x"] = float(item.get("x", 0)) + dx
-            item["y"] = float(item.get("y", 0)) + dy
-        elif key in ("start", "exit"):
-            self.snapshot()
-            self.doc[key]["x"] += dx
-            self.doc[key]["y"] += dy
+        self.snapshot()
+        for key, index in targets:
+            if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                item = self.doc[key][index]
+                item["x"] = float(item.get("x", 0)) + dx
+                item["y"] = float(item.get("y", 0)) + dy
+            elif key in ("start", "exit"):
+                self.doc[key]["x"] += dx
+                self.doc[key]["y"] += dy
 
     def cycle_selection(self, *, reverse: bool = False) -> None:
         objects = []
@@ -393,6 +402,7 @@ class Editor:
                         if self.selected == (item[0], item[1])), -1)
         current = (current + (-1 if reverse else 1)) % len(objects)
         self.selected = objects[current][:2]
+        self.selected_items = {self.selected}
 
     def open_property_dialog(self) -> None:
         key, index = self.selected
@@ -709,7 +719,16 @@ class Editor:
                     world = self.world_pos(event.pos)
                     self.cursor_world = world
                     if self.tool == "select":
-                        self.selected = self.hit_test(world)
+                        target = self.hit_test(world)
+                        if mods & pygame.KMOD_SHIFT and target:
+                            if target in self.selected_items:
+                                self.selected_items.remove(target)
+                            else:
+                                self.selected_items.add(target)
+                            self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
+                        else:
+                            self.selected = target
+                            self.selected_items = {target} if target else set()
                         if self.selected: self.drag_world = world
                     else:
                         self.place(world)
