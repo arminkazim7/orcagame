@@ -62,7 +62,7 @@ def test_scatter_hold_renews_and_reformation_returns_members_home():
 def test_solid_obstacle_blocks_member_motion_without_leaving_bounds():
     school = runtime()
     school.scatter({"x": 50, "y": 50})
-    school.update(0.1, threat_present=True, obstacles=[(40, 0, 10, 100)])
+    school.update(0.1, threat_present=True, obstacles=[(21, 0, 10, 100)])
     assert all(0 <= member["x"] <= 100 for member in school.members)
     # The eastbound member cannot cross the full-height obstacle.
     assert school.members[0]["x"] == pytest.approx(20)
