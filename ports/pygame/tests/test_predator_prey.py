@@ -1,10 +1,12 @@
 import math
+from dataclasses import replace
 
 import pytest
 
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
+    step_predator_prey_frame,
 )
 
 
@@ -623,3 +625,52 @@ def test_owned_hunt_tick_composes_visibility_intent_and_movement_without_mutatio
     )
     assert occluded["target_visible"] is False
     assert occluded["hunt"]["state"] == "idle"
+
+
+
+def test_predator_prey_frame_dispatch_acquires_targets_and_enforces_exclusive_ownership_and_caps():
+    registry = species()
+    relationship = replace(relationships(registry)[0], max_active_hunts=2)
+    predators = [
+        actor("hunter-a", "reef-hunter", 100, 100),
+        actor("hunter-b", "reef-hunter", 120, 100),
+    ]
+    prey = [
+        actor("minnow-a", "silver-minnow", 140, 100),
+        actor("minnow-b", "silver-minnow", 280, 100),
+    ]
+    frame = step_predator_prey_frame(
+        predators=predators, creatures=prey, species_registry=registry,
+        relationships=(relationship,), bounds=(0, 0, 500, 500), dt=0.1,
+    )
+    assert len(frame["assignments"]) == 2
+    assert len({item.target_id for item in frame["assignments"]}) == 2
+    assert [item["hunt"]["state"] for item in frame["encounters"]] == ["alert", "alert"]
+    assert [item["x"] for item in predators] == [100, 120]
+    assert [item["x"] for item in prey] == [140, 280]
+
+    capped = step_predator_prey_frame(
+        predators=predators, creatures=prey, species_registry=registry,
+        relationships=(replace(relationship, max_active_hunts=1),),
+        bounds=(0, 0, 500, 500), dt=0.1,
+    )
+    assert len(capped["assignments"]) == 1
+    assert len(capped["encounters"]) == 1
+
+
+def test_owned_hunt_uses_predator_species_cooldown_when_relationship_omits_override():
+    registry = species()
+    relationship = relationships(registry)[0]
+    predator = actor("hunter-1", "reef-hunter", 100, 100)
+    prey = actor("minnow-1", "silver-minnow", 300, 100)
+    ownership = {
+        "predator_id": predator["id"], "relationship_id": relationship.id,
+        "target_id": prey["id"],
+    }
+    result = step_owned_hunt(
+        predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+        species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+        hunt={"state": "capture"},
+    )
+    assert result["hunt"]["state"] == "cooldown"
+    assert result["hunt"]["cooldown_remaining"] == 3

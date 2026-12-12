@@ -4,6 +4,7 @@ import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
   assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
   planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster, stepOwnedHunt,
+  stepPredatorPreyFrame,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -488,4 +489,35 @@ test('owned hunt tick composes visibility, bounded intent and movement without m
   });
   assert.equal(occluded.targetVisible, false);
   assert.equal(occluded.hunt.state, 'idle');
+});
+
+
+test('predator-prey frame dispatch acquires targets and enforces exclusive ownership and relationship caps', () => {
+  const registry = species();
+  const relationship = { ...relationships(registry)[0], max_active_hunts: 2 };
+  const predators = [
+    actor('hunter-a', 'reef-hunter', 100, 100),
+    actor('hunter-b', 'reef-hunter', 120, 100),
+  ];
+  const prey = [
+    actor('minnow-a', 'silver-minnow', 140, 100),
+    actor('minnow-b', 'silver-minnow', 280, 100),
+  ];
+  const frame = stepPredatorPreyFrame({
+    predators, creatures: prey, speciesRegistry: registry,
+    relationships: [relationship], bounds: [0, 0, 500, 500], dt: 0.1,
+  });
+  assert.equal(frame.assignments.length, 2);
+  assert.equal(new Set(frame.assignments.map(item => item.targetId)).size, 2);
+  assert.deepEqual(frame.encounters.map(item => item.hunt.state), ['alert', 'alert']);
+  assert.deepEqual(predators.map(item => item.x), [100, 120]);
+  assert.deepEqual(prey.map(item => item.x), [140, 280]);
+
+  const capped = stepPredatorPreyFrame({
+    predators, creatures: prey, speciesRegistry: registry,
+    relationships: [{ ...relationship, max_active_hunts: 1 }],
+    bounds: [0, 0, 500, 500], dt: 0.1,
+  });
+  assert.equal(capped.assignments.length, 1);
+  assert.equal(capped.encounters.length, 1);
 });
