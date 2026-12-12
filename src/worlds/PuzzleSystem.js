@@ -855,7 +855,7 @@ export class PuzzleSystem {
           actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3] ||
           (actor.lifecycleState != null && (!['active', 'fleeing', 'in-refuge', 'consumed',
             'scattered', 'displaced', 'recovering', 'returned'].includes(actor.lifecycleState) ||
-            (actor.lifecycleState === 'consumed') !== (actor.active === false)))) ||
+            (['consumed', 'recovering'].includes(actor.lifecycleState)) !== (actor.active === false)))) ||
           new Set(roster.map(actor => actor.id)).size !== roster.length) {
         throw new TypeError('Invalid predator-prey actor roster');
       }
