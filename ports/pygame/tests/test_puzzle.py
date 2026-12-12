@@ -236,10 +236,12 @@ def test_level_two_authorized_scatter_capture_bridges_only_to_protected_school_i
     outcome = puzzle.apply_hunt_outcome_to_school(**args)
     assert outcome["applied"] is True
     assert puzzle.school_runtime.state == "scattered"
-    duplicate = puzzle.apply_hunt_outcome_to_school(
-        **args, processed_event_ids=("capture-1",)
-    )
+    duplicate = puzzle.apply_hunt_outcome_to_school(**args)
     assert duplicate["duplicate"] is True
+    saved_school = puzzle.school_runtime.snapshot()
+    restored = LevelTwoPuzzle()
+    assert restored.school_runtime.restore(saved_school)
+    assert restored.apply_hunt_outcome_to_school(**args)["duplicate"] is True
 
     unrelated = {**prey, "group_id": "another-school"}
     assert puzzle.apply_hunt_outcome_to_school(

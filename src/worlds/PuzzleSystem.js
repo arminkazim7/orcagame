@@ -599,6 +599,7 @@ export class PuzzleSystem {
     this.states = new Map();
     this.objectPositions = new Map();
     this.schools = [];
+    this.processedHuntEventIds = new Set();
     this.ecosystemFields = [];
     this.ecosystemObjectVelocities = new Map();
     this.companions = [];
@@ -655,6 +656,7 @@ export class PuzzleSystem {
 
   start(config = null) {
     this.config = config;
+    this.processedHuntEventIds.clear();
     this.elapsedMs = 0;
     this.shootableTimers = new Map();
     this.growths = [];
@@ -2208,16 +2210,22 @@ export class PuzzleSystem {
     if (!school?.members || !school.scatterSafePoints ||
         relationship?.outcome !== 'scatter' || prey?.group_id !== schoolId ||
         prey?.protected === true) return null;
+    if (!Array.isArray(processedEventIds) || processedEventIds.some(id => typeof id !== 'string' || !id)) {
+      throw new TypeError('Invalid caller hunt event ledger');
+    }
+    const ledger = new Set([...this.processedHuntEventIds, ...processedEventIds]);
     const outcome = resolveHuntOutcome({
       eventId, relationship, predator, prey, ownership, huntState,
-      processedEventIds, predatorCooldownSeconds
+      processedEventIds: [...ledger], predatorCooldownSeconds
     });
     if (!outcome.applied) return outcome;
+    if (ledger.size >= 512) throw new RangeError('Hunt event ledger capacity reached');
     if (!this.scatterSchool(schoolId, { x: predator.x, y: predator.y })) return null;
+    this.processedHuntEventIds.add(eventId);
     this.events?.emit?.('puzzle.schoolHuntOutcomeApplied', {
       puzzleId: this.config.id, schoolId, eventId, predatorId: predator.id, preyId: prey.id
     });
-    return outcome;
+    return Object.freeze({ ...outcome, processedEventIds: Object.freeze([...this.processedHuntEventIds]) });
   }
 
   /** Begin or renew an authored school scatter in response to an eligible threat. */
@@ -3251,7 +3259,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true, ...(school.members ? { members: school.members.map(member => ({ ...member })), scatterState: school.scatterState, scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining, scatterDestinations: [...school.scatterDestinations.values()].map(item => ({ ...item })) } : {}) })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true, ...(school.members ? { members: school.members.map(member => ({ ...member })), scatterState: school.scatterState, scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining, scatterDestinations: [...school.scatterDestinations.values()].map(item => ({ ...item })) } : {}) })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed, processedHuntEventIds: [...this.processedHuntEventIds] };
   }
 
   validateSnapshot(snapshot) {
@@ -3341,6 +3349,12 @@ export class PuzzleSystem {
       snapshot.states[plate.id] === true && (holdTimes[plate.id] ?? 0) < (plate.holdMs ?? 0)
     )) {
       throw new TypeError('Saved pressure plate activation is inconsistent with its dwell timer');
+    }
+    const processedHuntEventIds = snapshot.processedHuntEventIds ?? [];
+    if (!Array.isArray(processedHuntEventIds) || processedHuntEventIds.length > 512 ||
+        processedHuntEventIds.some(id => typeof id !== 'string' || !id || id.length > 128) ||
+        new Set(processedHuntEventIds).size !== processedHuntEventIds.length) {
+      throw new TypeError('Saved hunt event ledger is invalid');
     }
     const schoolData = snapshot.schools ?? [];
     if (!Array.isArray(schoolData) || schoolData.length > this.schools.length ||
@@ -3448,6 +3462,7 @@ export class PuzzleSystem {
     this.plateHoldTimes = new Map(this.devices.filter(item => item.type === 'plate').map(plate => [plate.id, snapshot.plateHoldTimes?.[plate.id] ?? 0]));
     this.platePlayerOccupancy.clear();
     this.plateOccupancy.clear();
+    this.processedHuntEventIds = new Set(snapshot.processedHuntEventIds ?? []);
     for (const group of this.cooperativeGroups) this.states.set(group.outputDeviceId, false);
     for (const school of this.schools) {
       const saved = snapshot.schools?.find(item => item.id === school.id);
