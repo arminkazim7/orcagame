@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pygame
 
+from ..bosses import BOSS_DEFINITIONS
 from ..custom_level import (
     BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, from_campaign_level, load_level, save_level, to_campaign_level, validate_level,
 )
@@ -123,6 +124,7 @@ class Editor:
         self.context_pos = (0, 0)
         self.context_index = 0
         self.validation_visible = True
+        self.boss_fix_rect: pygame.Rect | None = None
         self.autosave_elapsed = 0.0
         self.recovery_path = Path(__file__).resolve().parents[2] / "custom_levels" / ".editor.autosave.json"
         if self.recovery_path.exists() and path is None:
@@ -479,6 +481,43 @@ class Editor:
             "Play-test complete · campaign progress was not changed"
             if game.level_complete else "Returned from play-test · editor state restored"
         )
+
+    def fix_boss_arena(self) -> bool:
+        """Widen the last solid platform, or create one, for the selected boss."""
+        boss = self.doc.get("boss")
+        if not isinstance(boss, dict):
+            self.message = "Choose a supported boss before fixing its arena."
+            return False
+        definition = BOSS_DEFINITIONS.get(boss.get("id"))
+        if definition is None:
+            self.message = "The selected boss has no supported arena definition."
+            return False
+        required_width = float(definition.width) + 40.0
+        if required_width > float(self.doc["width"]):
+            self.message = "The world is too narrow for this boss arena."
+            return False
+        platform = next((item for item in reversed(self.doc["platforms"])
+                         if not item.get("one_way", False)), None)
+        if platform is not None and float(platform.get("w", 0)) > float(definition.width):
+            self.message = "The boss arena platform is already wide enough."
+            return False
+        self.snapshot()
+        if platform is None:
+            platform = {
+                "id": self._unique_id("platform"),
+                "x": max(0.0, float(self.doc["width"]) - required_width),
+                "y": min(480.0, float(self.doc["height"]) - 80.0),
+                "w": required_width, "h": 80.0,
+                "one_way": False, "angle": 0.0,
+            }
+            self.doc["platforms"].append(platform)
+        else:
+            platform["w"] = required_width
+            platform["x"] = max(0.0, min(
+                float(platform["x"]), float(self.doc["width"]) - required_width
+            ))
+        self.message = f"Boss arena fixed: last solid platform is now {required_width:g} px wide"
+        return True
 
     def _selection_for_issue(self, object_id: str | None) -> tuple[str, int] | None:
         if not object_id:
@@ -1007,6 +1046,7 @@ class Editor:
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
+        self.boss_fix_rect = None
         self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
         self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
         self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 104))
@@ -1055,6 +1095,15 @@ class Editor:
             issues = validate_level(self.doc)
             y = max(450, sh - 270)
             self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
+            if self.doc.get("boss") and any(
+                issue.severity == "error" and (
+                    "boss arena rule" in issue.message or "last non-one-way arena platform" in issue.message
+                ) for issue in issues
+            ):
+                self.boss_fix_rect = pygame.Rect(x+116, y-2, 112, 22)
+                pygame.draw.rect(self.screen, (62, 112, 101), self.boss_fix_rect, border_radius=4)
+                self.screen.blit(self.small.render("Fix boss arena", True, (250, 250, 245)),
+                                 (self.boss_fix_rect.x+6, self.boss_fix_rect.y+5))
             for i, issue in enumerate(issues[:8]):
                 colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
                 self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
@@ -1352,7 +1401,9 @@ class Editor:
                 if 0 <= index < len(items): self._activate_menu_item(items[index][1])
             elif event.button == 1 and event.pos[0] >= self.screen.get_width()-INSPECTOR:
                 x = self.screen.get_width()-INSPECTOR+14
-                if len(self.selected_items) > 1 and 158 <= event.pos[1] < 278:
+                if self.boss_fix_rect and self.boss_fix_rect.collidepoint(event.pos):
+                    self.fix_boss_arena()
+                elif len(self.selected_items) > 1 and 158 <= event.pos[1] < 278:
                     actions = ("left", "right", "top", "bottom", "center-x", "center-y", "dist-x", "dist-y")
                     index = (event.pos[1]-158)//30*2 + (1 if event.pos[0] >= x+108 else 0)
                     if 0 <= index < len(actions):
