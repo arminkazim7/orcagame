@@ -453,7 +453,7 @@ class Editor:
         item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
         if not isinstance(item, dict):
             return
-        field = next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
+        field = next((name for name in ("id", "x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
                       if name in item), None)
         if field:
             self.dialog = "property"
@@ -684,6 +684,7 @@ class Editor:
         self.screen.blit(self.font.render("Properties / Validation", True, (240, 244, 247)), (x, 56))
         self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 88))
         self.screen.blit(self.small.render(f"World: {self.doc['width']} × {self.doc['height']}", True, (191, 213, 226)), (x, 110))
+        self.screen.blit(self.small.render(f"Objective: {self.doc.get('objective', {}).get('type', 'reach_exit')}", True, (191, 213, 226)), (x, 130))
         if self.selected:
             key, index = self.selected
             self.screen.blit(self.small.render(f"Selected: {key} {index+1}", True, (255, 220, 135)), (x, 145))
@@ -691,6 +692,11 @@ class Editor:
                 obj = self.doc[key][index]
                 for n, (k, v) in enumerate(obj.items()):
                     self.screen.blit(self.small.render(f"{k}: {str(v)[:25]}", True, (210, 221, 229)), (x, 170+n*20))
+            elif key == "boss" and self.doc.get("boss"):
+                self.screen.blit(self.small.render(f"Boss: {self.doc['boss']['id']}", True, (210, 221, 229)), (x, 170))
+            elif key in ("start", "exit"):
+                obj = self.doc[key]
+                self.screen.blit(self.small.render(f"x: {obj.get('x')}  y: {obj.get('y')}", True, (210, 221, 229)), (x, 170))
         if self.validation_visible:
             issues = validate_level(self.doc)
             y = max(300, sh - 300)
