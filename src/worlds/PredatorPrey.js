@@ -13,6 +13,7 @@ export const PREY_RECOVERY_POLICIES = Object.freeze([
   'respawn_at_origin', 'return_to_school', 'remain_absent'
 ]);
 export const MAX_CAPTURE_RADIUS = 128;
+import { evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
 
 const ROLES = new Set(ECOSYSTEM_ROLES);
 const BEHAVIOR_TAGS = new Set(CREATURE_BEHAVIOR_TAGS);
@@ -21,7 +22,7 @@ const RECOVERY = new Set(PREY_RECOVERY_POLICIES);
 const SPECIES_KEYS = new Set([
   'species_id', 'ecosystem_role', 'behavior_tags', 'perception_radius',
   'preferred_distance', 'cruise_speed', 'pursuit_speed', 'escape_speed',
-  'turn_rate', 'capture_radius', 'cooldown_seconds', 'group_id'
+  'turn_rate', 'capture_radius', 'cooldown_seconds', 'group_id', 'field_response_tags'
 ]);
 const RELATIONSHIP_KEYS = new Set([
   'id', 'predator_species', 'prey_species', 'enabled', 'min_predator_count',
@@ -61,6 +62,12 @@ export function createSpeciesRegistry(records) {
     if (preferredDistance !== null && (!finite(preferredDistance) || preferredDistance < 0)) {
       throw new TypeError('preferred_distance must be finite and non-negative');
     }
+    const fieldTags = data.field_response_tags ?? [];
+    if (!Array.isArray(fieldTags) || fieldTags.some(tag => !FIELD_RESPONSE_TAGS.includes(tag)) ||
+        new Set(fieldTags).size !== fieldTags.length ||
+        (fieldTags.includes('field_immune') && fieldTags.length > 1)) {
+      throw new TypeError('field_response_tags must contain unique compatible ecosystem field tags');
+    }
     const groupId = data.group_id ?? null;
     if (groupId !== null && !nonEmpty(groupId)) throw new TypeError('group_id must be a non-empty string');
     if (registry.has(data.species_id)) throw new TypeError(`duplicate species_id: ${data.species_id}`);
@@ -70,7 +77,8 @@ export function createSpeciesRegistry(records) {
       preferred_distance: preferredDistance, cruise_speed: data.cruise_speed,
       pursuit_speed: data.pursuit_speed, escape_speed: data.escape_speed,
       turn_rate: data.turn_rate, capture_radius: data.capture_radius,
-      cooldown_seconds: data.cooldown_seconds, group_id: groupId
+      cooldown_seconds: data.cooldown_seconds, group_id: groupId,
+      field_response_tags: Object.freeze([...fieldTags].sort(compareIds))
     }));
   }
   return registry;
@@ -343,6 +351,24 @@ export function stepPredatorPreySteering({
 }
 
 
+function applyEcosystemFieldMovement(movement, actor, species, fields, sourceStates, dt, bounds, occluders) {
+  if (!movement || !fields.length || !species.field_response_tags.length || movement.state === 'in_refuge') return movement;
+  const [ax, ay] = evaluateFields(fields, [{
+    id: actor.id, x: actor.x, y: actor.y, tags: species.field_response_tags
+  }], { sourceStates, occluders }).get(actor.id) ?? [0, 0];
+  let vx = movement.vx + ax * dt, vy = movement.vy + ay * dt;
+  const maxSpeed = movement.state === 'pursuit' ? species.pursuit_speed : species.escape_speed;
+  const speed = Math.hypot(vx, vy);
+  if (speed > maxSpeed && speed > 0) { vx *= maxSpeed / speed; vy *= maxSpeed / speed; }
+  const walls = occluders.map(validateRect);
+  const nextX = actor.x + vx * dt, nextY = actor.y + vy * dt;
+  const xBlocked = walls.some(rect => segmentIntersectsRect(actor, { x: nextX, y: actor.y }, rect));
+  const x = Math.max(bounds[0], Math.min(bounds[2], xBlocked ? actor.x : nextX));
+  const yBlocked = walls.some(rect => segmentIntersectsRect({ x, y: actor.y }, { x, y: nextY }, rect));
+  const y = Math.max(bounds[1], Math.min(bounds[3], yBlocked ? actor.y : nextY));
+  return Object.freeze({ ...movement, x, y, vx: x === actor.x ? 0 : vx, vy: y === actor.y ? 0 : vy });
+}
+
 /**
  * Compose one exclusively-owned predator/prey encounter tick.
  * Selection/ownership and lifecycle commitment remain caller-owned; this helper
@@ -350,7 +376,7 @@ export function stepPredatorPreySteering({
  */
 export function stepOwnedHunt({
   predator, prey, relationship, ownership, speciesRegistry, bounds, dt,
-  hunt = {}, occluders = [], refuges = [],
+  hunt = {}, occluders = [], refuges = [], ecosystemFields = [], sourceStates = {},
 }) {
   if (!predator || !prey || !relationship || !ownership ||
       ownership.predatorId !== predator.id || ownership.relationshipId !== relationship.id ||
@@ -378,10 +404,10 @@ export function stepOwnedHunt({
     cooldownSeconds: relationship.cooldown_seconds ?? predatorSpecies.cooldown_seconds,
   });
   const predatorMovement = nextHunt.state === 'pursuit'
-    ? stepPredatorPreySteering({
+    ? applyEcosystemFieldMovement(stepPredatorPreySteering({
       actor: predator, species: predatorSpecies, mode: 'pursuit', focus: prey,
       bounds, dt, occluders, refuges
-    }) : null;
+    }), predator, predatorSpecies, ecosystemFields, sourceStates, dt, bounds, occluders) : null;
   const preyVisible = !blocked && distance <= preySpecies.perception_radius;
   const safeZones = refuges.map(validateRect);
   const refugeTarget = preyVisible && preySpecies.behavior_tags.has('refuge_seeking')
@@ -393,10 +419,10 @@ export function stepOwnedHunt({
         Math.hypot(b.x - prey.x, b.y - prey.y) || a.x - b.x || a.y - b.y)[0]
     : null;
   const preyMovement = preyVisible
-    ? stepPredatorPreySteering({
+    ? applyEcosystemFieldMovement(stepPredatorPreySteering({
       actor: prey, species: preySpecies, mode: refugeTarget ? 'refuge' : 'evade',
       focus: refugeTarget ?? predator, bounds, dt, occluders, refuges: safeZones
-    }) : null;
+    }), prey, preySpecies, ecosystemFields, sourceStates, dt, bounds, occluders) : null;
   return Object.freeze({
     ownership: Object.freeze({ ...ownership }), targetVisible,
     distance, hunt: nextHunt, predatorMovement, preyMovement,
@@ -412,6 +438,7 @@ export function stepPredatorPreyFrame({
   predators, creatures, speciesRegistry, relationships, bounds, dt,
   existingAssignments = [], huntStates = {}, occluders = [], refuges = [],
   activePuzzleTags = [], targetReleaseMultiplier = 1.25,
+  ecosystemFields = [], sourceStates = {},
 }) {
   if (!Array.isArray(predators) || !Array.isArray(creatures) ||
       !(speciesRegistry instanceof Map) || !Array.isArray(relationships) ||
@@ -511,7 +538,7 @@ export function stepPredatorPreyFrame({
     const hunt = huntStates[ownership.predatorId] ?? {};
     return stepOwnedHunt({
       predator, prey, relationship, ownership, speciesRegistry, bounds, dt,
-      hunt, occluders, refuges,
+      hunt, occluders, refuges, ecosystemFields, sourceStates,
     });
   });
   return Object.freeze({
