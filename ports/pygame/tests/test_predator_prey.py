@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from orca_game.predator_prey import (
@@ -205,7 +207,7 @@ def test_bounded_pursuit_advances_toward_focus_and_clamps_to_world_bounds():
 def test_evasion_turns_away_and_refuge_halts_movement():
     registry = species()
     fleeing = step_predator_prey_steering(
-        actor("minnow-1", "silver-minnow", 100, 100, heading=0),
+        actor("minnow-1", "silver-minnow", 100, 100, heading=math.pi),
         registry["silver-minnow"], "evade", {"x": 200, "y": 100},
         (0, 0, 500, 500), 0.1,
     )
