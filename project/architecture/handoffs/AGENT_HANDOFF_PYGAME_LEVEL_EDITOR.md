@@ -20,7 +20,7 @@
   - Added unit tests for custom objective and boss lifecycle plus save-default immutability. Added example files.
   - The tests, compile check and desktop interaction have **not yet been run in this execution environment**. The follow-up PR must be checked by GitHub Actions; no passing result is claimed here.
   - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
-- Current UX phase work (new branch after merged PR #275):
+- Current UX phase work (merged in PR #280 after PR #275):
   - `editor/app.py`: category palette groups with text filtering, delayed palette tooltips, Pan/Erase tools, cursor-anchored zoom and vertical camera scrolling, drag-box selection including start/exit/boss markers, drag-to-size platform/hazard/exit placement, eight resize handles and a 5-degree platform rotation handle (Shift disables snapping), multi-selection alignment/distribution buttons, editable object and level inspector fields, validation-click navigation, mini-map click-to-navigate, platform/enemy/jump/camera/boss overlays, right-click context menus, keyboard/mouse File/Edit/View/Level/Play/Help menus, dirty Save/Discard/Cancel prompts, file browser rename/delete, per-document autosave files with a multi-document recovery chooser, and a one-click boss arena platform repair.
   - `enemy_sprites.py` and `boss_sprites.py`: expose idle-frame preview surfaces; the editor uses source enemy/guardian artwork when the SVG renderer is available and falls back to procedural glyphs otherwise.
   - `tests/test_custom_level.py`: adds headless coverage for palette group filtering, alignment/distribution, drag rectangle placement, theme/objective property editing, box selection and resize handles. The follow-up adds per-document autosave identity/recovery selection and boss arena quick-fix tests.
@@ -30,12 +30,7 @@
   - `editor/app.py`: inline inspector widgets for booleans, numeric +/- and drag scrubbing, enum dropdowns, colour swatches, keyboard focus and Tab/arrow/Space/Enter navigation; UI scale is adjustable and persisted in `custom_levels/.editor-settings.json`. The file browser displays cached level thumbnails and supports deleting selected recovery copies after confirmation.
   - `tests/test_custom_level.py`: tests native inspector typing, numeric scrubbing, enum popup keyboard selection and UI-scale persistence.
   - `LEVEL_EDITOR.md`: documents inspector controls and UI-scale shortcuts.
-- Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance and keyboard-only checks remain outstanding.
-- Current file-browser/draw-order phase:
-  - `editor/app.py`: cached level thumbnails in the Open browser, per-recovery deletion with confirmation, age-based cleanup of recovery copies older than 30 days, a draggable Draw order panel, and Ctrl+Up/Down reordering within a category.
-  - `tests/test_custom_level.py`: covers thumbnail rendering/cache, recovery deletion/cleanup, and object draw-order movement.
-  - `LEVEL_EDITOR.md`: documents F9 draw-order panel and recovery management shortcuts.
-- Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance remains outstanding.
+- Verification status for inspector-controls phase: no local test or compile run was performed here. PR #284 was merged; manual cross-platform acceptance and keyboard-only checks remain outstanding.
 - Current file-browser/draw-order phase:
   - `editor/app.py`: cached level thumbnails in the Open browser, per-recovery deletion with confirmation, age-based cleanup of recovery copies older than 30 days, a draggable Draw order panel, and Ctrl+Up/Down reordering within a category.
   - `tests/test_custom_level.py`: covers thumbnail rendering/cache, recovery deletion/cleanup, and object draw-order movement.
@@ -45,7 +40,7 @@
   - Richer context-menu actions and keyboard-only focus coverage across all widgets.
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
   - Complete keyboard-only coverage and focus rings across every widget; richer native colour/dropdown controls.
-  - Recovery-copy cleanup/history management and additional overlay refinements.
+  - Recovery-history indexing and additional overlay refinements.
   - Full campaign save isolation test with instrumented stores, comprehensive golden spawn snapshots for all 21 levels, complete level-number branch audit, and manual play-test round-trip.
 - Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op-specific placement, multi-level packs and web-build sharing.
 - Run locally from `ports/pygame/`:
