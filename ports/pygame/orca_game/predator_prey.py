@@ -496,3 +496,66 @@ def step_hunt_state(
     return {"state": next_state, "telegraph": next_state == "alert",
             "capture_ready": capture_ready, "telegraph_remaining": next_telegraph,
             "unreachable_for": next_unreachable, "cooldown_remaining": next_cooldown}
+
+
+def resolve_hunt_outcome(
+    *,
+    event_id: str,
+    relationship: Mapping,
+    predator: Mapping,
+    prey: Mapping,
+    ownership: Mapping,
+    hunt_state: str,
+    processed_event_ids: Iterable[str] = (),
+    predator_cooldown_seconds: float = 0.0,
+) -> dict:
+    """Resolve one authorized capture into an idempotent caller-applied lifecycle event.
+
+    This pure helper never mutates actors, rosters, puzzles or persistence.
+    """
+    processed = tuple(processed_event_ids)
+    outcomes = {"consume", "scatter", "drive_off"}
+    recovery = {"respawn_at_origin", "return_to_school", "remain_absent"}
+    if (not _non_empty(event_id) or any(not _non_empty(item) for item in processed) or
+            len(set(processed)) != len(processed) or
+            type(predator_cooldown_seconds) not in (int, float) or
+            not math.isfinite(predator_cooldown_seconds) or predator_cooldown_seconds < 0 or
+            not isinstance(relationship, Mapping) or relationship.get("outcome") not in outcomes or
+            relationship.get("prey_recovery") not in recovery or
+            not _non_empty(relationship.get("id")) or relationship.get("enabled", True) is not True or
+            not isinstance(predator, Mapping) or not _non_empty(predator.get("id")) or
+            not isinstance(prey, Mapping) or not _non_empty(prey.get("id")) or
+            not isinstance(ownership, Mapping) or
+            ownership.get("predator_id") != predator.get("id") or
+            ownership.get("relationship_id") != relationship.get("id") or
+            ownership.get("target_id") != prey.get("id")):
+        raise ValueError("invalid authorized hunt outcome input")
+    if event_id in processed:
+        return {
+            "applied": False, "duplicate": True, "event_id": event_id,
+            "processed_event_ids": processed,
+        }
+    if (hunt_state != "capture" or predator.get("active") is not True or
+            prey.get("active") is not True or prey.get("protected") is True or
+            prey.get("huntable") is False or predator.get("id") == prey.get("id")):
+        raise ValueError("hunt outcome requires an active authorized capture")
+    outcome = relationship["outcome"]
+    lifecycle_state = {"consume": "consumed", "scatter": "scattered", "drive_off": "displaced"}[outcome]
+    return {
+        "applied": True,
+        "duplicate": False,
+        "event_id": event_id,
+        "outcome": outcome,
+        "prey_transition": {
+            "id": prey["id"],
+            "active": outcome != "consume",
+            "lifecycle_state": lifecycle_state,
+            "recovery_policy": relationship["prey_recovery"],
+        },
+        "predator_transition": {
+            "id": predator["id"],
+            "state": "cooldown",
+            "cooldown_seconds": predator_cooldown_seconds,
+        },
+        "processed_event_ids": processed + (event_id,),
+    }
