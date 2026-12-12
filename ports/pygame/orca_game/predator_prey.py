@@ -321,26 +321,62 @@ def assign_hunt_ownership(
         validate(candidate, "hunt candidates", True)
     for assignment in existing_list:
         validate(assignment, "existing assignments", False)
-    retained = {
-        (item["predator_id"], item["relationship_id"], item["target_id"])
-        for item in existing_list
-    }
-    ordered = sorted(candidate_list, key=lambda item: (
-        (item["predator_id"], item["relationship_id"], item["target_id"]) not in retained,
-        item["distance_squared"], item["predator_id"], item["target_id"], item["relationship_id"],
-    ))
-    assigned_predators: set[str] = set()
-    assigned_prey: set[str] = set()
-    result: list[HuntOwnership] = []
-    for candidate in ordered:
-        predator_id, target_id = candidate["predator_id"], candidate["target_id"]
-        if predator_id in assigned_predators or target_id in assigned_prey:
-            continue
-        assigned_predators.add(predator_id)
-        assigned_prey.add(target_id)
-        result.append(HuntOwnership(
-            predator_id, candidate["relationship_id"], target_id,
+    def assignment_key(item: Mapping) -> tuple[str, str, str]:
+        return item["predator_id"], item["relationship_id"], item["target_id"]
+
+    by_predator: dict[str, list[Mapping]] = {}
+    for candidate in candidate_list:
+        by_predator.setdefault(candidate["predator_id"], []).append(candidate)
+    for options in by_predator.values():
+        options.sort(key=lambda item: (
+            item["distance_squared"], item["target_id"], item["relationship_id"],
         ))
+
+    # Still-valid assignments are locked before fresh arbitration.
+    retained_keys = {assignment_key(item) for item in existing_list}
+    retained_candidates = sorted(
+        (item for item in candidate_list if assignment_key(item) in retained_keys),
+        key=lambda item: (
+            item["predator_id"], item["target_id"], item["relationship_id"],
+        ),
+    )
+    locked_predators: set[str] = set()
+    locked_prey: set[str] = set()
+    chosen: dict[str, Mapping] = {}
+    for candidate in retained_candidates:
+        predator_id, target_id = candidate["predator_id"], candidate["target_id"]
+        if predator_id in locked_predators or target_id in locked_prey:
+            continue
+        locked_predators.add(predator_id)
+        locked_prey.add(target_id)
+        chosen[predator_id] = candidate
+
+    # Augmenting paths maximize assigned predators without displacing retained
+    # ownership; distance and stable IDs make every path deterministic.
+    owner_by_prey = {item["target_id"]: item["predator_id"] for item in chosen.values()}
+
+    def visit(predator_id: str, seen_prey: set[str]) -> bool:
+        for candidate in by_predator.get(predator_id, ()):
+            prey_id = candidate["target_id"]
+            if prey_id in locked_prey or prey_id in seen_prey:
+                continue
+            seen_prey.add(prey_id)
+            previous_owner = owner_by_prey.get(prey_id)
+            if previous_owner is None or (
+                previous_owner not in locked_predators and visit(previous_owner, seen_prey)
+            ):
+                owner_by_prey[prey_id] = predator_id
+                chosen[predator_id] = candidate
+                return True
+        return False
+
+    for predator_id in sorted(by_predator):
+        if predator_id not in locked_predators:
+            visit(predator_id, set())
+
+    result = tuple(HuntOwnership(
+        item["predator_id"], item["relationship_id"], item["target_id"],
+    ) for item in chosen.values())
     return tuple(sorted(result, key=lambda item: (item.predator_id, item.target_id)))
 
 
