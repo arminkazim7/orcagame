@@ -854,6 +854,15 @@ export class PuzzleSystem {
           new Set(roster.map(actor => actor.id)).size !== roster.length) {
         throw new TypeError('Invalid predator-prey actor roster');
       }
+      if (roster.some(actor => {
+        const isPrey = speciesRegistry.get(actor.species_id).ecosystem_role === 'prey';
+        return ((actor.origin_x == null) !== (actor.origin_y == null)) ||
+          (!isPrey && (actor.recoveryPolicy != null || actor.recoveryRemaining != null)) ||
+          (actor.lifecycleState === 'recovering' &&
+            (!actor.recoveryPolicy || !Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0)) ||
+          (actor.lifecycleState === 'returned' && actor.huntable === false &&
+            (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0));
+      })) throw new TypeError('Invalid predator-prey recovery state');
       for (const actor of roster) {
         if (speciesRegistry.get(actor.species_id).ecosystem_role === 'prey') {
           actor.origin_x ??= actor.x;
@@ -2341,7 +2350,7 @@ export class PuzzleSystem {
       runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator')) {
       const current = huntStates[predator.id];
       if (current?.state === 'cooldown') {
-        const remaining = Math.max(0, (current.cooldownRemaining ?? predator.cooldownRemaining ?? 0) - stepTime);
+        const remaining = Math.max(0, current.cooldownRemaining != null ? current.cooldownRemaining - stepTime : (predator.cooldownRemaining ?? 0));
         if (remaining > 0) huntStates[predator.id] = { state: 'cooldown', cooldownRemaining: remaining };
         else delete huntStates[predator.id];
       }
@@ -2350,6 +2359,7 @@ export class PuzzleSystem {
       actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator');
     if (!predators.length) {
       runtime.roster = workingRoster;
+      runtime.huntStates = huntStates;
       runtime.tickId += 1;
       return;
     }
