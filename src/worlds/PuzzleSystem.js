@@ -839,7 +839,8 @@ export class PuzzleSystem {
           actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3] ||
           (actor.lifecycleState != null && (!['active', 'fleeing', 'in-refuge', 'consumed',
             'scattered', 'displaced', 'recovering', 'returned'].includes(actor.lifecycleState) ||
-            (actor.lifecycleState === 'consumed') !== (actor.active === false))) ||
+            ((actor.lifecycleState === 'consumed' && actor.active !== false) ||
+             (actor.lifecycleState !== 'consumed' && actor.lifecycleState !== 'recovering' && actor.active !== true)))) ||
           (actor.recoveryPolicy != null && !['respawn_at_origin', 'return_to_school', 'remain_absent'].includes(actor.recoveryPolicy)) ||
           (actor.origin_x != null && (!Number.isFinite(actor.origin_x) ||
             actor.origin_x < predatorPrey.bounds[0] || actor.origin_x > predatorPrey.bounds[2])) ||
