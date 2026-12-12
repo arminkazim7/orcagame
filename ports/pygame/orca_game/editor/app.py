@@ -691,7 +691,7 @@ class Editor:
             for enemy in self.doc["enemies"]:
                 host = next((p for p in self.doc["platforms"] if p.get("id") == enemy.get("platform")), None)
                 if host:
-                    y = round(canvas.top + (host["y"]-self.camera_x*0)*self.zoom)
+                    y = round(canvas.top + host["y"]*self.zoom)
                     x1 = round(canvas.left + (host["x"]-self.camera_x)*self.zoom)
                     x2 = round(canvas.left + (host["x"]+host["w"]-self.camera_x)*self.zoom)
                     pygame.draw.line(self.screen, (255, 220, 135), (x1, y+host["h"]*self.zoom+5), (x2, y+host["h"]*self.zoom+5), 1)
@@ -713,7 +713,7 @@ class Editor:
                     max(1, round(platform["w"]*sx)), max(1, round(platform["h"]*sy))))
             view_width = canvas.width/self.zoom
             viewport = pygame.Rect(mini.x+round(self.camera_x*sx), mini.y,
-                                   max(2, round(view_width*sx)), mini.height)
+                                   min(mini.width, max(2, round(view_width*sx))), mini.height)
             pygame.draw.rect(self.screen, (255, 255, 255), viewport, 1)
 
     def _minimap_rect(self, canvas: pygame.Rect | None = None) -> pygame.Rect:
@@ -881,6 +881,11 @@ class Editor:
                     idx = (event.pos[1] - 52 + self.palette_scroll) // 27
                     if 0 <= idx < len(PALETTE):
                         self.tool = PALETTE[idx][1]
+                elif self.show_minimap and self._minimap_rect().collidepoint(event.pos):
+                    mini = self._minimap_rect()
+                    world_x = (event.pos[0] - mini.x) / mini.width * self.doc["width"]
+                    visible_width = self._canvas_rect().width / self.zoom
+                    self.camera_x = max(0.0, min(self.doc["width"] - visible_width, world_x - visible_width / 2))
                 elif self._canvas_rect().collidepoint(event.pos):
                     mods = pygame.key.get_mods()
                     world = self.world_pos(event.pos, snap=self.snap and not (mods & pygame.KMOD_ALT))
