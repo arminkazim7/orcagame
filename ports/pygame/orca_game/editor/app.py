@@ -8,7 +8,7 @@ from pathlib import Path
 import pygame
 
 from ..custom_level import (
-    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, load_level, save_level, to_campaign_level, validate_level,
+    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, from_campaign_level, load_level, save_level, to_campaign_level, validate_level,
 )
 from ..world import create_campaign_level
 from .icons import make_icon
