@@ -184,7 +184,7 @@ test('evasion holds in an authored refuge and movement respects solid geometry a
   assert.equal(refuge.state, 'in_refuge');
   assert.equal(refuge.vx, 0);
   const blocked = stepPredatorPreySteering({
-    actor: fish, species: registry.get('silver-minnow'), mode: 'pursuit',
+    actor: fish, species: registry.get('silver-minnow'), mode: 'evade',
     focus: { x: 300, y: 100 }, bounds: [0, 0, 500, 500], dt: 1 / 60,
     occluders: [[100.5, 90, 10, 20]],
   });
