@@ -1295,6 +1295,7 @@ class Editor:
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
             "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
             "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
+            "PageUp/PageDown move selection in draw order · Right-click offers front/back/step actions",
             "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
             "F1 or ? Close this help   Esc Clear selection / return from test",
         )
