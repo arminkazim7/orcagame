@@ -174,7 +174,8 @@ test('kelp growth survives save restore, accepts legacy snapshots, and rejects i
   puzzles.states.set('fan', true);
   puzzles.update(0.2, []);
   const snapshot = puzzles.serialize();
-  const restored = new PuzzleSystem();
+  const restoredEvents = [];
+  const restored = new PuzzleSystem({ emit: (name, payload) => restoredEvents.push({ name, payload }) });
   restored.start(config);
   assert.equal(restored.restore(snapshot), true);
   assert.equal(restored.kelpFields[0].growth, snapshot.kelpGrowth.vine);
@@ -2978,7 +2979,8 @@ test('authored school members scatter through the live runtime and restore their
       scatterSeconds: 1.5, reformSeconds: 0.5, memberSpeed: 100,
     }]
   };
-  const puzzles = new PuzzleSystem();
+  const runtimeEvents = [];
+  const puzzles = new PuzzleSystem({ emit: (name, payload) => runtimeEvents.push({ name, payload }) });
   puzzles.start(config);
   const school = puzzles.schools[0];
   const before = school.members.map(member => ({ ...member }));
@@ -3004,8 +3006,8 @@ test('authored school members scatter through the live runtime and restore their
     'a renewed threat interrupts recovery and restarts the scatter hold');
   for (let frame = 0; frame < 20; frame += 1) restored.update(0.1, []);
   assert.equal(resumedSchool.scatterState, 'schooling');
-  assert.ok(restored.events?.length === undefined ||
-    restored.events.some(event => event.name === 'puzzle.schoolReformed'));
+  assert.ok(restoredEvents.some(event => event.name === 'puzzle.schoolReformed'));
+  assert.ok(runtimeEvents.some(event => event.name === 'puzzle.schoolScattered'));
 });
 
 test('school member scatter configuration and saved roster reject invalid identities and positions', () => {
