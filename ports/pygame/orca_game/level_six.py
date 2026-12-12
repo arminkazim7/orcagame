@@ -18,15 +18,15 @@ CORE_SPEC = ObjectSpec(
 CORE_FIELDS = (
     FieldSpec.from_mapping({
         "id": "colossus-west-attractor", "type": "attract",
-        "center": [1800, 350], "radius": 650, "strength": 200,
+        "center": [1800, 350], "radius": 650, "strength": 900,
         "falloff": "linear", "targets": ["attractible"],
-        "source_id": "colossus-attractor", "max_acceleration": 200,
+        "source_id": "colossus-attractor", "max_acceleration": 900,
     }),
     FieldSpec.from_mapping({
         "id": "colossus-east-repeller", "type": "repel",
-        "center": [1450, 350], "radius": 1200, "strength": 230,
+        "center": [1450, 350], "radius": 1200, "strength": 900,
         "falloff": "linear", "targets": ["repellible"],
-        "source_id": "colossus-repeller", "max_acceleration": 230,
+        "source_id": "colossus-repeller", "max_acceleration": 900,
     }),
 )
 CORE_WEST_CRADLE = (1800.0, 350.0, 50.0, 50.0)
