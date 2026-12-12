@@ -27,6 +27,8 @@ Shared authored record:
 | `falloff` | `linear`, `smoothstep`, or `constant` |
 | `targets` | Explicit allowlist of actor/object response tags; empty means no targets |
 | `source_id` | Optional stable ID of a switch, lamp, call, or other source controller |
+| `source_value` | Expected boolean or numeric controller value; defaults to `true` for on/off sources |
+| `when` | Optional second `{deviceId, value}` condition for staged puzzles and latches |
 | `enabled` | Optional boolean, default true |
 | `max_acceleration` | Optional finite non-negative per-field cap |
 | `occlusion` | `none` or `solid_geometry`; default none |
