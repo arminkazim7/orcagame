@@ -186,3 +186,8 @@ JavaScript puzzle snapshots now include the optional live roster, assignments, h
 ### Lifecycle eligibility and snapshot integrity hardening
 
 The frame selector, retained-assignment validator and direct owned-hunt step now reject prey whose lifecycle is scattered, displaced, recovering or consumed; only active, fleeing and returned prey can be acquired. Predators carrying a cooldown hunt state are not offered new targets. Both JavaScript and Pygame snapshot restore paths now bind actor static metadata (including species, school group, protection and huntability) to the authored roster, validate one-to-one relationship-compatible assignments against active puzzle gates and hunt capacity, and bound saved movement/timer state. Regression tests cover stale assignment rejection, cooldown acquisition gating, and tampered snapshot metadata/assignments/timers.
+
+
+### Authored prey lifecycle recovery primitive
+
+`stepPreyLifecycleRecovery(...)` / `step_prey_lifecycle_recovery(...)` now advance consumed, scattered, displaced, or already-recovering prey toward an explicit puzzle-authored recovery target using the shared bounded school-member movement primitive, world bounds, and axis-resolved solid collision. Recovering prey remains inactive until it reaches the target, at which point it becomes active with lifecycle `returned`. The `remain_absent` policy is an explicit no-op and never requires a target. The helper is pure and does not infer a spawn point from mutable actor coordinates. The owning puzzle runtime must provide the original spawn position for `respawn_at_origin` or the authored school anchor for `return_to_school`; wiring those authored targets into both live puzzle loops and their snapshot state is the next integration increment.
