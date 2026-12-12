@@ -87,6 +87,9 @@ class Editor:
         self.drag_start: tuple[int, int] | None = None
         self.drag_world: tuple[float, float] | None = None
         self.drag_mode = "move"
+        self.box_start_world: tuple[float, float] | None = None
+        self.box_start_screen: tuple[int, int] | None = None
+        self.box_current_screen: tuple[int, int] | None = None
         self.undo: list[dict] = []
         self.redo: list[dict] = []
         self.dirty = False
@@ -111,10 +114,10 @@ class Editor:
         self.redo.clear()
         self.dirty = True
 
-    def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
+    def world_pos(self, pos: tuple[int, int], *, snap: bool = True) -> tuple[float, float]:
         x = (pos[0] - SIDEBAR) / self.zoom + self.camera_x
         y = (pos[1] - 42) / self.zoom
-        if self.snap:
+        if snap and self.snap:
             x = round(x / self.grid) * self.grid
             y = round(y / self.grid) * self.grid
         return x, y
@@ -489,6 +492,41 @@ class Editor:
         if "h" in obj: obj["h"] = max(10.0, float(obj["h"]) + dy)
         self.message = "Resized selection"
 
+    def select_in_world_rect(self, start: tuple[float, float], end: tuple[float, float]) -> None:
+        """Select every placeable object intersecting a world-space marquee."""
+        left, right = sorted((start[0], end[0]))
+        top, bottom = sorted((start[1], end[1]))
+        selected: set[tuple[str, int]] = set()
+        sizes = {
+            "platforms": lambda item: (item.get("w", 0), item.get("h", 0)),
+            "hazards": lambda item: (item.get("w", 0), item.get("h", 0)),
+            "enemies": lambda item: (32, 24),
+            "collectibles": lambda item: (24, 24),
+            "decorations": lambda item: (18, 24),
+        }
+        for key, size in sizes.items():
+            for index, item in enumerate(self.doc.get(key, [])):
+                width, height = size(item)
+                x, y = float(item.get("x", 0)), float(item.get("y", 0))
+                if x <= right and x + width >= left and y <= bottom and y + height >= top:
+                    selected.add((key, index))
+        self.selected_items = selected
+        self.selected = min(selected, key=lambda item: (item[0], item[1])) if selected else None
+        self.message = f"Selected {len(selected)} object(s)"
+
+    def rotate_selection_to(self, pointer: tuple[float, float]) -> None:
+        if not self.selected or self.selected[0] != "platforms":
+            return
+        key, index = self.selected
+        platform = self.doc[key][index]
+        center_x = float(platform["x"]) + float(platform["w"]) / 2
+        center_y = float(platform["y"]) + float(platform["h"]) / 2
+        import math
+        angle = math.atan2(pointer[1] - center_y, pointer[0] - center_x) + math.pi / 2
+        self.snapshot()
+        platform["angle"] = (angle + math.pi) % (2 * math.pi) - math.pi
+        self.message = "Rotated platform"
+
     def open_property_dialog(self) -> None:
         key, index = self.selected
         item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key, {})
@@ -646,9 +684,24 @@ class Editor:
         for i, p in enumerate(self.doc["platforms"]):
             rect = screen_rect(p["x"], p["y"], p["w"], p["h"])
             colour = (185, 102, 91) if not p.get("one_way") else (237, 177, 108)
-            pygame.draw.rect(self.screen, colour, rect, border_radius=4)
-            if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
-                pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
+            angle = float(p.get("angle", 0.0))
+            if abs(angle) > 1e-5:
+                import math
+                center = pygame.Vector2(rect.center)
+                half_w, half_h = rect.width / 2, rect.height / 2
+                corners = [pygame.Vector2(-half_w, -half_h), pygame.Vector2(half_w, -half_h),
+                           pygame.Vector2(half_w, half_h), pygame.Vector2(-half_w, half_h)]
+                rotated = []
+                for corner in corners:
+                    corner.rotate_ip(-math.degrees(angle))
+                    rotated.append((round(center.x + corner.x), round(center.y + corner.y)))
+                pygame.draw.polygon(self.screen, colour, rotated)
+                if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
+                    pygame.draw.polygon(self.screen, (255, 255, 255), rotated, 2)
+            else:
+                pygame.draw.rect(self.screen, colour, rect, border_radius=4)
+                if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
+                    pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         for i, h in enumerate(self.doc["hazards"]):
             rect = screen_rect(h["x"], h["y"], h["w"], h["h"])
             pygame.draw.rect(self.screen, (240, 91, 93), rect)
@@ -675,8 +728,19 @@ class Editor:
             obj = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc.get(key)
             if isinstance(obj, dict) and "w" in obj and "h" in obj:
                 bounds = screen_rect(obj["x"], obj["y"], obj["w"], obj["h"])
-                pygame.draw.rect(self.screen, (255, 255, 255), bounds, 2)
+                if key != "platforms" or abs(float(obj.get("angle", 0.0))) < 1e-5:
+                    pygame.draw.rect(self.screen, (255, 255, 255), bounds, 2)
                 pygame.draw.rect(self.screen, (255, 220, 135), (bounds.right-6, bounds.bottom-6, 12, 12))
+                if key == "platforms":
+                    rotate_handle = (bounds.centerx, bounds.top - 18)
+                    pygame.draw.line(self.screen, (255, 220, 135), (bounds.centerx, bounds.top), rotate_handle, 2)
+                    pygame.draw.circle(self.screen, (255, 220, 135), rotate_handle, 6)
+        if getattr(self, "box_start_screen", None) and getattr(self, "box_current_screen", None):
+            marquee = pygame.Rect(*self.box_start_screen, 1, 1)
+            marquee.width = self.box_current_screen[0] - self.box_start_screen[0]
+            marquee.height = self.box_current_screen[1] - self.box_start_screen[1]
+            marquee.normalize()
+            pygame.draw.rect(self.screen, (130, 220, 235), marquee, 1)
         # Mini-map: full level extent and current viewport.
         mini = pygame.Rect(canvas.right-154, canvas.top+12, 142, 52)
         pygame.draw.rect(self.screen, (13, 27, 40), mini, border_radius=4)
@@ -920,32 +984,61 @@ class Editor:
                             handle_y = obj["y"] + obj.get("h", 0)
                             if abs(world[0]-handle_x) <= 16/self.zoom and abs(world[1]-handle_y) <= 16/self.zoom:
                                 self.drag_mode = "resize"
+                        if target and target[0] == "platforms":
+                            platform = self.doc["platforms"][target[1]]
+                            rotate_x = platform["x"] + platform["w"] / 2
+                            rotate_y = platform["y"] - 18 / self.zoom
+                            if abs(world[0] - rotate_x) <= 12 / self.zoom and abs(world[1] - rotate_y) <= 12 / self.zoom:
+                                self.drag_mode = "rotate"
                         mods = pygame.key.get_mods()
-                        if mods & pygame.KMOD_SHIFT and target:
-                            if target in self.selected_items:
-                                self.selected_items.remove(target)
+                        if target:
+                            if mods & pygame.KMOD_SHIFT:
+                                if target in self.selected_items:
+                                    self.selected_items.remove(target)
+                                else:
+                                    self.selected_items.add(target)
+                                self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
                             else:
-                                self.selected_items.add(target)
-                            self.selected = target if target in self.selected_items else (next(iter(self.selected_items)) if self.selected_items else None)
+                                self.selected = target
+                                self.selected_items = {target}
+                            if self.selected:
+                                self.drag_world = world
                         else:
-                            self.selected = target
-                            self.selected_items = {target} if target else set()
-                        if self.selected: self.drag_world = world
+                            self.selected = None
+                            self.selected_items.clear()
+                            self.drag_mode = "box"
+                            self.box_start_world = world
+                            self.box_start_screen = event.pos
+                            self.box_current_screen = event.pos
+                            self.drag_world = None
                     else:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
-        elif event.type == pygame.MOUSEMOTION and self.drag_start:
-            self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
+        elif event.type == pygame.MOUSEMOTION:
+            if self.drag_start:
+                self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
+            if self.drag_mode == "box" and self.box_start_screen:
+                self.box_current_screen = event.pos
         elif event.type == pygame.MOUSEBUTTONUP:
-            if event.button == 2: self.drag_start = None
-            if event.button == 1 and self.drag_world and self.selected:
-                now = self.world_pos(event.pos)
+            if event.button == 2:
+                self.drag_start = None
+            if event.button == 1 and self.drag_mode == "box" and self.box_start_world:
+                end = self.world_pos(event.pos, snap=False)
+                self.select_in_world_rect(self.box_start_world, end)
+                self.box_start_world = None
+                self.box_start_screen = None
+                self.box_current_screen = None
+                self.drag_mode = "move"
+            elif event.button == 1 and self.drag_world and self.selected:
+                now = self.world_pos(event.pos, snap=False)
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
                 targets = set(self.selected_items) or {self.selected}
                 if dx or dy:
                     if self.drag_mode == "resize" and len(targets) == 1:
                         self.resize_selection(dx, dy)
+                    elif self.drag_mode == "rotate" and len(targets) == 1:
+                        self.rotate_selection_to(now)
                     else:
                         self.snapshot()
                         for key, index in targets:
