@@ -428,7 +428,15 @@ class LevelTwoPuzzle:
         registry = runtime["species_registry"]
         working_roster = []
         for actor in runtime["roster"]:
-            if registry[actor["species_id"]].ecosystem_role != "prey":
+            role = registry[actor["species_id"]].ecosystem_role
+            if role == "predator":
+                next_actor = dict(actor)
+                next_actor["cooldown_remaining"] = max(
+                    0.0, actor.get("cooldown_remaining", 0.0) - step_time,
+                )
+                working_roster.append(next_actor)
+                continue
+            if role != "prey":
                 working_roster.append(dict(actor))
                 continue
             if actor.get("home_x") is not None:
@@ -443,6 +451,21 @@ class LevelTwoPuzzle:
                         "y": actor.get("origin_y", actor["y"])},
                 home=home,
             ))
+        hunt_states = dict(runtime["hunt_states"])
+        for predator in (actor for actor in working_roster
+                         if registry[actor["species_id"]].ecosystem_role == "predator"):
+            current = hunt_states.get(predator["id"])
+            if current and current.get("state") == "cooldown":
+                remaining = max(
+                    0.0, current.get("cooldown_remaining",
+                                    predator.get("cooldown_remaining", 0.0)) - step_time,
+                )
+                if remaining > 0:
+                    hunt_states[predator["id"]] = {
+                        "state": "cooldown", "cooldown_remaining": remaining,
+                    }
+                else:
+                    hunt_states.pop(predator["id"], None)
         predators = [actor for actor in working_roster
                      if actor["active"] and registry[actor["species_id"]].ecosystem_role == "predator"]
         if not predators:
@@ -458,12 +481,12 @@ class LevelTwoPuzzle:
             predators=predators, creatures=creatures, species_registry=registry,
             relationships=runtime["relationships"], bounds=runtime["bounds"],
             dt=step_time, existing_assignments=runtime["assignments"],
-            hunt_states=runtime["hunt_states"], occluders=walls,
+            hunt_states=hunt_states, occluders=walls,
             refuges=runtime["refuges"], active_puzzle_tags=active_tags,
         )
         committed = commit_predator_prey_frame(
             frame=frame, roster=working_roster, relationships=runtime["relationships"],
-            species_registry=registry, hunt_states=runtime["hunt_states"],
+            species_registry=registry, hunt_states=hunt_states,
             processed_event_ids=runtime["processed_event_ids"],
             event_prefix="level-two", tick_id=runtime["tick_id"],
         )
