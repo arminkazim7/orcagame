@@ -463,7 +463,7 @@ def step_owned_hunt(
         raise ValueError("owned hunt actors, relationship and ownership must match active eligible actors")
     predator_species = species_registry.get(predator["species_id"])
     prey_species = species_registry.get(prey["species_id"])
-    if (predator_species is None or prey_species or
+    if (predator_species is None or not prey_species or
             predator_species.ecosystem_role != "predator" or prey_species.ecosystem_role != "prey"):
         raise ValueError("owned hunt requires registered predator and prey species")
     distance = math.hypot(prey["x"] - predator["x"], prey["y"] - predator["y"])
