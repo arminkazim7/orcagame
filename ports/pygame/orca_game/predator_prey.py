@@ -461,7 +461,7 @@ def step_predator_prey_steering(
 
 def _apply_ecosystem_field_movement(movement, actor, species, fields, source_states, dt, bounds, occluders):
     if (movement is None or not fields or not species.field_response_tags or
-            movement.get("state") == "in_refuge"):
+            movement.get("state") in {"in_refuge", "refuge"}):
         return movement
     acceleration = evaluate_fields(
         fields, (FieldTarget(actor["id"], actor["x"], actor["y"], species.field_response_tags),),
