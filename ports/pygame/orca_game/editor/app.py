@@ -95,6 +95,7 @@ class Editor:
         self.dirty = False
         self.dialog = ""
         self.dialog_text = ""
+        self.pending_new = False
         self.browser_entries: list[str] = []
         self.browser_index = 0
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
@@ -128,12 +129,29 @@ class Editor:
             y = round(y / self.grid) * self.grid
         return x, y
 
+    def _new_document(self) -> None:
+        self.doc = new_document()
+        self.path = None
+        self.selected = None
+        self.selected_items.clear()
+        self.undo.clear()
+        self.redo.clear()
+        self.dirty = False
+        self._remove_recovery_file()
+        self.message = "New level"
+
+    def _remove_recovery_file(self) -> None:
+        try:
+            self.recovery_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
     def save(self) -> None:
         if self.path is None:
             self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
             return
         save_level(self.path, self.doc)
-        self.recovery_path.unlink(missing_ok=True)
+        self._remove_recovery_file()
         self.dirty = False
         self.message = f"Saved {self.path.name}"
 
@@ -179,10 +197,13 @@ class Editor:
                 path = Path(__file__).resolve().parents[2] / "custom_levels" / name
                 if mode == "save":
                     save_level(path, self.doc)
-                    self.recovery_path.unlink(missing_ok=True)
+                    self._remove_recovery_file()
                     self.path = path
                     self.dirty = False
                     self.message = f"Saved {path.name}"
+                    if self.pending_new:
+                        self.pending_new = False
+                        self._new_document()
                 elif mode == "open":
                     self.doc = load_level(path)
                     self.path = path
@@ -730,13 +751,14 @@ class Editor:
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
+        heading = "Unsaved changes · S Save / D Discard / Esc Cancel" if self.dialog == "new-confirm" else (
+            "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
             "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
             "Save as · enter filename"
-        ))
+        )))
         self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
         if self.dialog == "open":
             for index, name in enumerate(self.browser_entries[:10]):
@@ -751,6 +773,16 @@ class Editor:
         if event.type == pygame.QUIT:
             self.running = False
         elif self.dialog and event.type == pygame.KEYDOWN:
+            if self.dialog == "new-confirm":
+                if event.key == pygame.K_s:
+                    self.pending_new = True
+                    self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+                elif event.key == pygame.K_d:
+                    self._new_document()
+                    self.dialog = ""
+                elif event.key in (pygame.K_ESCAPE, pygame.K_c):
+                    self.dialog = ""
+                return
             if event.key == pygame.K_ESCAPE: self.dialog = ""
             elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
             elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
@@ -781,12 +813,11 @@ class Editor:
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
                 self.dialog, self.dialog_text = "import", "1"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
-                self.snapshot()
-                self.doc = new_document()
-                self.path = None
-                self.selected = None
-                self.selected_items.clear()
-                self.message = "New level"
+                if self.dirty:
+                    self.dialog = "new-confirm"
+                    self.dialog_text = ""
+                else:
+                    self._new_document()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
                 self.dialog, self.dialog_text = "level", "name=Untitled Reef"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
