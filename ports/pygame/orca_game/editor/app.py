@@ -62,7 +62,7 @@ def new_document() -> dict:
                        "one_way": False, "angle": 0.0},
                       {"id": "platform-2", "x": 4500, "y": 480, "w": 300, "h": 80,
                        "one_way": False, "angle": 0.0}],
-        "hazards": [], "decorations": [], "enemies": [], "collectibles": [],
+        "hazards": [], "decorations": [], "enemies": [], "collectibles": [], "puzzle_devices": [],
     }
 
 
