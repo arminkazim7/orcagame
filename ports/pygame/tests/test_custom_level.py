@@ -275,7 +275,7 @@ def test_editor_palette_groups_and_search_filter_are_composable() -> None:
     entries = editor.filtered_palette()
     assert entries == [("Enemy: lionfish", "lionfish")]
     editor.palette_search = ""
-    assert len(editor.filtered_palette()) == len(__import__("orca_game.editor.app", fromlist=["PALETTE"]).PALETTE) - 2 - 3 - 2 - 7 - 7 - 2 - 7
+    assert len(editor.filtered_palette()) == 15
 
 
 def test_editor_multi_selection_aligns_and_distributes() -> None:
