@@ -29,7 +29,9 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - 1–8 switch palette groups; the search field filters the active group. F10 or Alt+letter opens keyboard-navigable menus; use arrows and Enter.
 - Shift-click adds/removes objects; drag empty canvas space to box-select. Drag platforms, hazards and the exit to size them; use the eight handles to resize and the platform rotation knob to rotate (5° snap, Shift for free rotation).
 - The palette includes Pan and Erase. Mouse wheel zooms around the cursor; Ctrl+wheel scrolls horizontally; Shift+wheel scrolls vertically. Clicking the mini-map navigates to that world position.
-- The properties inspector edits selected-object and level fields. Multi-selection exposes align/distribute buttons; Shift+A aligns left and Shift+D distributes horizontally.
+- The properties inspector has inline boolean toggles, numeric +/- and drag-scrub controls, enum dropdowns and colour swatches. Click a field or use Ctrl+Tab to focus it; Tab moves between fields, arrows adjust values, Space toggles booleans and Enter opens a selector/editor.
+- Multi-selection exposes align/distribute buttons; Shift+A aligns left and Shift+D distributes horizontally.
+- Ctrl+Plus/Minus changes the persistent UI scale; Ctrl+0 resets it.
 - Right-click an object for Duplicate, Delete, Bring to front and Properties. F7 overlays show platform IDs, enemy patrol ranges, jump reach, camera viewport and the boss arena when present.
 - In the file browser, F2 renames the selected level and Delete starts its delete confirmation. New/Open/Quit prompt to Save, Discard or Cancel when the document is dirty.
 - Recovery copies are kept per document. If multiple autosaves exist at startup, use Up/Down to choose one and Enter to recover it; Esc skips recovery without deleting the copies.
