@@ -767,18 +767,18 @@ class Editor:
             active = self.menu_open == name
             if active: pygame.draw.rect(self.screen, (54, 105, 130), (x-5, 7, 54, 28), border_radius=4)
             self.screen.blit(self.font.render(name, True, (235, 242, 247)), (x, 13))
+        pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
+        pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
         if self.menu_open:
             items = self._menu_definitions()[self.menu_open]
-            x = menu_positions[self.menu_open]-5
-            rect = pygame.Rect(x, 42, 190, len(items)*25+8)
+            menu_positions = {"File": 12, "Edit": 70, "View": 126, "Level": 188, "Play": 254, "Help": 312}
+            rect = pygame.Rect(menu_positions[self.menu_open]-5, 42, 190, len(items)*25+8)
             pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
             pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
             for index, (label, _) in enumerate(items):
                 y = rect.y+4+index*25
                 if index == self.menu_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, y, rect.width-8, 23), border_radius=3)
                 self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, y+5))
-        pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
-        pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (10, 18, 29), (8, 48, SIDEBAR - 16, 25), border_radius=4)
         search_label = self.palette_search if self.palette_search_focus else (self.palette_search or "Search palette…")
         self.screen.blit(self.small.render(search_label[:24], True, (245, 248, 250)), (14, 54))
@@ -943,6 +943,7 @@ class Editor:
                 for n, (field, value) in enumerate(obj.items()):
                     if field == "id": continue
                     y = 158 + n*21 - self.inspector_scroll
+                    if y < 158: continue
                     if y > sh - 330: break
                     pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
                     self.screen.blit(self.small.render(f"{field}: {str(value)[:24]}", True, (210, 221, 229)), (x+5, y+2))
@@ -952,6 +953,7 @@ class Editor:
                       "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style")
             for n, field in enumerate(fields):
                 y = 158+n*21 - self.inspector_scroll
+                if y < 158: continue
                 if y > sh-330: break
                 pygame.draw.rect(self.screen, (38, 55, 73), (x, y, INSPECTOR-28, 19), border_radius=3)
                 value = self.doc.get(field, "")
