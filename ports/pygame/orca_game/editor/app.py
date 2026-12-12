@@ -859,7 +859,7 @@ class Editor:
                 pygame.draw.polygon(self.screen, (174, 126, 219),
                                     [boss_pos.midtop, boss_pos.topright, boss_pos.bottomright,
                                      boss_pos.midbottom, boss_pos.bottomleft, boss_pos.topleft])
-                self.screen.blit(self.small.render(self.doc["boss"]["id"][:12], True, (245, 239, 255)),
+                self.screen.blit(self.small.render(str(self.doc["boss"].get("id", "unknown"))[:12], True, (245, 239, 255)),
                                  (boss_pos.right + 4, boss_pos.y + 8))
         if self.show_guides:
             for enemy in self.doc["enemies"]:
