@@ -464,7 +464,9 @@ def step_owned_hunt(
             relationship.predator_species != predator.get("species_id") or
             relationship.prey_species != prey.get("species_id") or
             predator.get("active") is not True or prey.get("active") is not True or
-            prey.get("protected") is True or prey.get("huntable") is False):
+            prey.get("protected") is True or prey.get("huntable") is False or
+            (prey.get("lifecycle_state") is not None and
+             prey.get("lifecycle_state") not in {"active", "fleeing", "returned"})):
         raise ValueError("owned hunt actors, relationship and ownership must match active eligible actors")
     predator_species = species_registry.get(predator["species_id"])
     prey_species = species_registry.get(prey["species_id"])
@@ -1032,7 +1034,6 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
     })
     return {"applied": True, "duplicate": False, "roster": next_roster,
             "processed_event_ids": processed + (outcome["event_id"],)}
-
 
 
 def step_prey_recovery(*, prey, dt, origin, home=None):
