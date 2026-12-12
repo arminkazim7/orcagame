@@ -5,6 +5,7 @@ unit tests without opening a display.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -90,6 +91,115 @@ def _required_text(data: Mapping[str, Any], key: str, label: str | None = None) 
         raise LevelFileError(f"{label or key} must be a non-empty string")
     return value.strip()
 
+
+
+_CAMPAIGN_LEVEL_MODULES = (
+    "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+    "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty_one",
+)
+_SHARED_MECHANIC_MODULES = (
+    "environment.py", "light_beams.py", "movable_objects.py",
+    "ecosystem_fields.py", "school_runtime.py", "predator_prey.py", "surface.py",
+)
+
+
+def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
+    """Capture authored mechanic source as inert, checksummed text.
+
+    The editor must never execute these strings. They are a lossless preservation
+    envelope until the mechanic definitions have typed, editable JSON adapters.
+    """
+    if not 1 <= level_number <= len(_CAMPAIGN_LEVEL_MODULES):
+        return {}
+    level_module = (
+        "puzzle.py" if level_number <= 4
+        else f"level_{_CAMPAIGN_LEVEL_MODULES[level_number - 1]}.py"
+    )
+    module_names = tuple(dict.fromkeys((level_module, *_SHARED_MECHANIC_MODULES)))
+    package_dir = Path(__file__).resolve().parent
+    modules = []
+    for module_name in module_names:
+        source_path = package_dir / module_name
+        if not source_path.is_file():
+            raise LevelFileError(
+                f"Cannot preserve campaign mechanics: source module {module_name!r} is missing"
+            )
+        source = source_path.read_text(encoding="utf-8")
+        modules.append({
+            "path": module_name,
+            "sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+            "source": source,
+        })
+    return {
+        "schema_version": 1,
+        "source_kind": "inert-python-source-snapshot",
+        "campaign_level": level_number,
+        "editable": False,
+        "notice": (
+            "Preserved authored mechanic source. This payload is not executed by the "
+            "custom-level runtime and is not yet exposed as editable mechanic objects."
+        ),
+        "source_modules": modules,
+    }
+
+
+def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate the integrity envelope without importing or executing its source."""
+    raw = data.get("campaign_mechanics")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        mechanics = _mapping(raw, "campaign_mechanics")
+        if mechanics.get("schema_version") != 1:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics.schema_version must be 1", "campaign_mechanics"
+            ))
+        level_number = mechanics.get("campaign_level")
+        if type(level_number) is not int or not 1 <= level_number <= 21:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics.campaign_level must be between 1 and 21",
+                "campaign_mechanics",
+            ))
+        modules = _sequence(mechanics.get("source_modules"), "campaign_mechanics.source_modules")
+        seen: set[str] = set()
+        for index, raw_module in enumerate(modules):
+            module = _mapping(raw_module, f"campaign_mechanics.source_modules[{index}]")
+            module_path = _required_text(
+                module, "path", f"campaign_mechanics.source_modules[{index}].path"
+            )
+            if module_path in seen:
+                issues.append(ValidationIssue(
+                    "error", f"duplicate preserved source module {module_path!r}", module_path
+                ))
+            seen.add(module_path)
+            if Path(module_path).name != module_path or not module_path.endswith(".py"):
+                issues.append(ValidationIssue(
+                    "error", f"unsafe preserved source module path {module_path!r}", module_path
+                ))
+            source = module.get("source")
+            digest = module.get("sha256")
+            if not isinstance(source, str) or not isinstance(digest, str):
+                issues.append(ValidationIssue(
+                    "error", f"preserved source module {module_path!r} needs source and sha256",
+                    module_path,
+                ))
+                continue
+            actual = hashlib.sha256(source.encode("utf-8")).hexdigest()
+            if actual != digest:
+                issues.append(ValidationIssue(
+                    "error", f"preserved source checksum mismatch for {module_path!r}",
+                    module_path,
+                ))
+        if not modules:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics must preserve at least one source module",
+                "campaign_mechanics",
+            ))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "campaign_mechanics"))
+    return issues
 
 def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Return structural errors and gameplay warnings without raising."""
@@ -247,6 +357,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             _hex(theme.get(key), f"theme.{key}")
         if theme.get("style") not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
             issues.append(ValidationIssue("warning", f"unknown theme style {theme.get('style')!r}"))
+        issues.extend(_validate_campaign_mechanics(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -293,7 +404,11 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
 
 
 def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
-    """Export the supported simple fields of an authored level as editable v1 data."""
+    """Export base fields and preserve authored mechanics as inert source snapshots.
+
+    The source snapshot prevents campaign mechanics from silently disappearing
+    during import/edit/save while typed editor/runtime adapters are being built.
+    """
     platforms = [{
         "id": p.id or f"platform-{i + 1}", "x": p.x, "y": p.y,
         "w": p.width, "h": p.height, "one_way": p.one_way, "angle": p.angle,
@@ -308,7 +423,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                 "x": spawn.x, "y": spawn.y, "platform": platform_ids[index],
             })
     theme = dict(level.theme)
-    return {
+    document = {
         "format": FORMAT, "version": VERSION, "name": level.name, "author": "",
         "description": "", "realm": level.world_id, "width": level.width, "height": level.height,
         "start": {"x": level.start[0], "y": level.start[1]},
@@ -329,6 +444,9 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                           **({"power_up": c.power_up} if c.power_up else {})}
                          for c in level.collectibles],
     }
+    if 1 <= level.number <= 21:
+        document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
+    return document
 
 
 def loads_level(text: str) -> dict[str, Any]:
