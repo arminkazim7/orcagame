@@ -11,6 +11,8 @@ import math
 import re
 from typing import Iterable, Mapping
 
+from .ecosystem_fields import FieldTarget, evaluate_fields, RESPONSE_TAGS
+
 ECOSYSTEM_ROLES = frozenset({"predator", "prey", "neutral", "scavenger"})
 CREATURE_BEHAVIOR_TAGS = frozenset({
     "hunts", "evades", "schooling", "refuge_seeking", "field_immune",
@@ -24,7 +26,7 @@ MAX_CAPTURE_RADIUS = 128.0
 _SPECIES_KEYS = frozenset({
     "species_id", "ecosystem_role", "behavior_tags", "perception_radius",
     "preferred_distance", "cruise_speed", "pursuit_speed", "escape_speed",
-    "turn_rate", "capture_radius", "cooldown_seconds", "group_id",
+    "turn_rate", "capture_radius", "cooldown_seconds", "group_id", "field_response_tags",
 })
 _RELATIONSHIP_KEYS = frozenset({
     "id", "predator_species", "prey_species", "enabled", "min_predator_count",
@@ -56,6 +58,7 @@ class SpeciesSpec:
     capture_radius: float
     cooldown_seconds: float
     group_id: str | None
+    field_response_tags: frozenset[str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +116,12 @@ def create_species_registry(records: Iterable[Mapping]) -> dict[str, SpeciesSpec
         preferred = data.get("preferred_distance")
         if preferred is not None:
             preferred = _finite_non_negative(preferred, "preferred_distance")
+        field_tags = data.get("field_response_tags", ())
+        if (not isinstance(field_tags, (list, tuple, set, frozenset)) or
+                any(tag not in RESPONSE_TAGS for tag in field_tags) or
+                len(set(field_tags)) != len(field_tags) or
+                ("field_immune" in field_tags and len(field_tags) > 1)):
+            raise ValueError("field_response_tags must contain unique compatible ecosystem field tags")
         group_id = data.get("group_id")
         if group_id is not None and not _non_empty(group_id):
             raise ValueError("group_id must be a non-empty string")
@@ -125,6 +134,7 @@ def create_species_registry(records: Iterable[Mapping]) -> dict[str, SpeciesSpec
             pursuit_speed=values["pursuit_speed"], escape_speed=values["escape_speed"],
             turn_rate=values["turn_rate"], capture_radius=values["capture_radius"],
             cooldown_seconds=values["cooldown_seconds"], group_id=group_id,
+            field_response_tags=frozenset(field_tags),
         )
     return registry
 
@@ -449,9 +459,34 @@ def step_predator_prey_steering(
 
 
 
+def _apply_ecosystem_field_movement(movement, actor, species, fields, source_states, dt, bounds, occluders):
+    if (movement is None or not fields or not species.field_response_tags or
+            movement.get("state") == "in_refuge"):
+        return movement
+    acceleration = evaluate_fields(
+        fields, (FieldTarget(actor["id"], actor["x"], actor["y"], species.field_response_tags),),
+        source_states=source_states, occluders=occluders,
+    ).get(actor["id"], (0.0, 0.0))
+    vx = movement["vx"] + acceleration[0] * dt
+    vy = movement["vy"] + acceleration[1] * dt
+    max_speed = species.pursuit_speed if movement["state"] == "pursuit" else species.escape_speed
+    speed = math.hypot(vx, vy)
+    if speed > max_speed and speed > 0:
+        vx *= max_speed / speed
+        vy *= max_speed / speed
+    walls = tuple(tuple(rect) for rect in occluders)
+    next_x, next_y = actor["x"] + vx * dt, actor["y"] + vy * dt
+    x_blocked = any(_segment_intersects_rect(actor, {"x": next_x, "y": actor["y"]}, rect) for rect in walls)
+    x = max(bounds[0], min(bounds[2], actor["x"] if x_blocked else next_x))
+    y_blocked = any(_segment_intersects_rect({"x": x, "y": actor["y"]}, {"x": x, "y": next_y}, rect) for rect in walls)
+    y = max(bounds[1], min(bounds[3], actor["y"] if y_blocked else next_y))
+    return {**movement, "x": x, "y": y, "vx": 0.0 if x == actor["x"] else vx,
+            "vy": 0.0 if y == actor["y"] else vy}
+
+
 def step_owned_hunt(
     *, predator, prey, relationship, ownership, species_registry, bounds, dt,
-    hunt=None, occluders=(), refuges=(),
+    hunt=None, occluders=(), refuges=(), ecosystem_fields=(), source_states=None,
 ):
     """Compose one exclusive encounter tick; return proposals without mutating actors."""
     if (not isinstance(predator, Mapping) or not isinstance(prey, Mapping) or
@@ -482,10 +517,14 @@ def step_owned_hunt(
         capture_radius=predator_species.capture_radius,
         cooldown_seconds=(relationship.cooldown_seconds if relationship.cooldown_seconds is not None else predator_species.cooldown_seconds),
     )
-    predator_movement = step_predator_prey_steering(
-        predator, predator_species, "pursuit", prey, bounds, dt,
-        occluders=walls, refuges=refuges,
-    ) if next_hunt["state"] == "pursuit" else None
+    predator_movement = _apply_ecosystem_field_movement(
+        step_predator_prey_steering(
+            predator, predator_species, "pursuit", prey, bounds, dt,
+            occluders=walls, refuges=refuges,
+            ecosystem_fields=ecosystem_fields, source_states=source_states,
+        ) if next_hunt["state"] == "pursuit" else None,
+        predator, predator_species, ecosystem_fields, source_states or {}, dt, bounds, walls,
+    )
     prey_visible = not blocked and distance <= prey_species.perception_radius
     safe_zones = tuple(tuple(rect) for rect in refuges)
     refuge_targets = []
@@ -500,11 +539,14 @@ def step_owned_hunt(
                             target["x"], target["y"]),
         default=None,
     )
-    prey_movement = step_predator_prey_steering(
-        prey, prey_species, "refuge" if refuge_target else "evade",
-        refuge_target or predator, bounds, dt,
-        occluders=walls, refuges=safe_zones,
-    ) if prey_visible else None
+    prey_movement = _apply_ecosystem_field_movement(
+        step_predator_prey_steering(
+            prey, prey_species, "refuge" if refuge_target else "evade",
+            refuge_target or predator, bounds, dt,
+            occluders=walls, refuges=safe_zones,
+        ) if prey_visible else None,
+        prey, prey_species, ecosystem_fields, source_states or {}, dt, bounds, walls,
+    )
     return {
         "ownership": dict(ownership), "target_visible": target_visible,
         "distance": distance, "hunt": next_hunt,
@@ -516,6 +558,7 @@ def step_predator_prey_frame(
     *, predators, creatures, species_registry, relationships, bounds, dt,
     existing_assignments=(), hunt_states=None, occluders=(), refuges=(),
     active_puzzle_tags=(), target_release_multiplier=1.25,
+    ecosystem_fields=(), source_states=None,
 ):
     """Acquire prey, arbitrate exclusive ownership and step each encounter once.
 
