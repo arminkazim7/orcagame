@@ -84,6 +84,8 @@ class Editor:
         self.palette_group = 0
         self.palette_search = ""
         self.palette_search_focus = False
+        self.hovered_tool: str | None = None
+        self.hover_started = 0
         self.camera_x = 0.0
         self.camera_y = 0.0
         self.zoom = 1.0
@@ -797,6 +799,13 @@ class Editor:
             self.screen.blit(pygame.transform.smoothscale(icon, (22, 22)), (10, y + 1))
             self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
         self.screen.set_clip(None)
+        if self.hovered_tool and pygame.time.get_ticks()-self.hover_started >= 500:
+            label = next((name for name, tool in PALETTE if tool == self.hovered_tool), self.hovered_tool)
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            tip = self.small.render(f"{label} · {self.hovered_tool}", True, (245, 248, 250))
+            tip_rect = tip.get_rect(topleft=(min(sw-220, mouse_x+12), min(sh-40, mouse_y+12)))
+            pygame.draw.rect(self.screen, (12, 22, 36), tip_rect.inflate(12, 8), border_radius=4)
+            self.screen.blit(tip, tip_rect)
         self._draw_world(canvas)
         self._draw_inspector(sw, sh)
         issues = validate_level(self.doc)
@@ -908,9 +917,10 @@ class Editor:
             mini = pygame.Rect(canvas.right-150, canvas.bottom-55, 140, 45)
             pygame.draw.rect(self.screen, (8, 20, 32), mini)
             scale = mini.width / max(1, self.doc["width"])
+            y_scale = mini.height / max(1, self.doc["height"])
             for platform in self.doc["platforms"]:
-                pygame.draw.rect(self.screen, (210, 150, 120), (mini.x+platform["x"]*scale, mini.y+platform["y"]*scale/8, max(1,platform["w"]*scale), 3))
-            view = pygame.Rect(mini.x+self.camera_x*scale, mini.y, max(2,canvas.width/self.zoom*scale), mini.height)
+                pygame.draw.rect(self.screen, (210, 150, 120), (mini.x+platform["x"]*scale, mini.y+platform["y"]*y_scale, max(1,platform["w"]*scale), max(1,platform["h"]*y_scale)))
+            view = pygame.Rect(mini.x+self.camera_x*scale, mini.y+self.camera_y*y_scale, max(2,canvas.width/self.zoom*scale), max(2,canvas.height/self.zoom*y_scale))
             pygame.draw.rect(self.screen, (240, 240, 240), view, 1)
 
     def _property_item(self):
@@ -1010,19 +1020,23 @@ class Editor:
         lines = (
             "EDITOR SHORTCUTS",
             "Ctrl+N New   Ctrl+O Open   Ctrl+S Save   Ctrl+Shift+S Save As",
-            "Ctrl+I Import authored level   Ctrl+Z / Ctrl+Y Undo / Redo",
-            "Ctrl+C Copy   Ctrl+X Cut   Ctrl+V Paste   Ctrl+D Duplicate",
-            "Ctrl+A Select all   Delete Remove   Arrows Nudge   Tab Cycle",
-            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
-            "Home Start   End Exit   Enter Place   F5 Play-test",
-            "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
+            "Ctrl+I Import   Ctrl+Z/Y Undo/Redo   Ctrl+C/X/V Copy/Cut/Paste   Ctrl+D Duplicate",
+            "Ctrl+A Select all   Delete Remove   Arrows Nudge · Shift=10× · Alt=1px",
+            "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom   Wheel zooms to cursor",
+            "Home Start   End Exit   Enter Place   Tab/Shift+Tab Cycle objects",
+            "1–8 Palette groups   [ ] Cycle groups   Search box filters palette",
+            "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
+            "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
+            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
+            "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
+            "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
             "F1 or ? Close this help   Esc Clear selection / return from test",
         )
-        panel = pygame.Rect(90, 110, min(900, sw - 180), min(430, sh - 150))
+        panel = pygame.Rect(60, 55, min(1120, sw - 120), min(590, sh - 90))
         pygame.draw.rect(self.screen, (18, 30, 47), panel, border_radius=10)
         pygame.draw.rect(self.screen, (128, 191, 205), panel, 2, border_radius=10)
         for index, line in enumerate(lines):
-            self.screen.blit(self.font.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 22 + index * 39))
+            self.screen.blit(self.small.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 18 + index * 34))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
         height = 360 if self.dialog == "open" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
@@ -1253,6 +1267,7 @@ class Editor:
                     self.palette_scroll = 0
                 elif event.pos[0] < SIDEBAR and event.pos[1] >= 100:
                     self.palette_search_focus = False
+                    self.hovered_tool = None
                     idx = (event.pos[1] - 104 + self.palette_scroll) // 27
                     entries = self.filtered_palette()
                     if 0 <= idx < len(entries): self.tool = entries[idx][1]
@@ -1299,6 +1314,11 @@ class Editor:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
+        elif event.type == pygame.MOUSEMOTION and event.pos[0] < SIDEBAR:
+            idx = (event.pos[1] - 104 + self.palette_scroll) // 27
+            entries = self.filtered_palette()
+            self.hovered_tool = entries[idx][1] if 0 <= idx < len(entries) else None
+            self.hover_started = pygame.time.get_ticks()
         elif event.type == pygame.MOUSEMOTION and self.drag_start:
             self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
             self.camera_y = max(0, min(self.doc["height"], self.camera_y - event.rel[1] / self.zoom))
