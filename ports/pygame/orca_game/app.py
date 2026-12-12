@@ -98,6 +98,13 @@ async def main(level_path: str | None = None) -> None:
     presentation.resume_available = resume_snapshot is not None
     resume_save_elapsed = 0.0
     presentation.restore_progress(save_store.load())
+    if custom_mode:
+        game.profile_name = presentation.profile_name
+        game.profile_title = presentation.profile_title
+        game.profile_palette = presentation.profile_palette
+        game.trail_style = presentation.trail_style
+        game.victory_effect = presentation.victory_effect
+        game.accessibility = {**presentation.options, "palette": presentation.palette}
     narrator = Narrator(presentation.options["screen_reader"])
     last_announcement = ""
     narrator_failure_reported = bool(presentation.options["screen_reader"] and not narrator.available)
