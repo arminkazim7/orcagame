@@ -10,4 +10,10 @@ if __name__ == "__main__" and "--editor" in sys.argv:
 else:
     from orca_game.app import main
     if __name__ == "__main__":
-        asyncio.run(main())
+        level_path = None
+        if "--level" in sys.argv:
+            index = sys.argv.index("--level")
+            if index + 1 >= len(sys.argv):
+                raise SystemExit("Usage: py main.py --level path/to/level.orcalevel.json")
+            level_path = sys.argv[index + 1]
+        asyncio.run(main(level_path=level_path))
