@@ -919,7 +919,7 @@ class Editor:
                                 self.resize_handle = handle
                                 self.drag_object = (selected[0], selected[1])
                                 self.drag_original = copy.deepcopy(selected[2])
-                                self.drag_world = self.world_pos(event.pos, snap=False)
+                                self.drag_world = self.world_pos(event.pos, snap=self.snap and not (mods & pygame.KMOD_ALT))
                         else:
                             target = self.hit_test(world)
                             if mods & pygame.KMOD_SHIFT and target:
