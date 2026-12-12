@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createSpeciesRegistry, createHuntRelationships, selectPreyTarget, stepPredatorPreySteering,
   assignHuntOwnership, stepHuntState, resolveHuntOutcome, stepSchoolScatterReform,
-  planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster,
+  planSchoolScatterDestinations, stepSchoolMemberMovement, applyHuntOutcomeToRoster, stepOwnedHunt,
 } from '../../src/worlds/PredatorPrey.js';
 
 const species = () => createSpeciesRegistry([
@@ -452,4 +452,40 @@ test('roster lifecycle state validation rejects unknown persisted states', () =>
   assert.throws(() => applyHuntOutcomeToRoster({
     roster: invalidRoster, outcome: { eventId: 'event-1' },
   }), /invalid creature roster lifecycle input/);
+});
+
+
+test('owned hunt tick composes visibility, bounded intent and movement without mutating actors', () => {
+  const registry = species();
+  const relationship = relationships(registry)[0];
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 300, 100);
+  const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: prey.id };
+  const first = stepOwnedHunt({
+    predator, prey, relationship, ownership, speciesRegistry: registry,
+    bounds: [0, 0, 500, 500], dt: 0.1,
+  });
+  assert.equal(first.targetVisible, true);
+  assert.equal(first.hunt.state, 'alert');
+  assert.equal(first.predatorMovement, null);
+  const second = stepOwnedHunt({
+    predator, prey, relationship, ownership, speciesRegistry: registry,
+    bounds: [0, 0, 500, 500], dt: 0.1,
+    hunt: { state: 'alert', telegraphRemaining: 0.05 },
+  });
+  assert.equal(second.hunt.state, 'pursuit');
+  assert.ok(second.predatorMovement);
+  assert.deepEqual(predator, actor('hunter-1', 'reef-hunter', 100, 100));
+  assert.deepEqual(prey, actor('minnow-1', 'silver-minnow', 300, 100));
+  assert.throws(() => stepOwnedHunt({
+    predator, prey, relationship,
+    ownership: { ...ownership, targetId: 'other' }, speciesRegistry: registry,
+    bounds: [0, 0, 500, 500], dt: 0.1,
+  }), /ownership must match/);
+  const occluded = stepOwnedHunt({
+    predator, prey, relationship, ownership, speciesRegistry: registry,
+    bounds: [0, 0, 500, 500], dt: 0.1, occluders: [{ x: 180, y: 0, w: 20, h: 200 }],
+  });
+  assert.equal(occluded.targetVisible, false);
+  assert.equal(occluded.hunt.state, 'idle');
 });
