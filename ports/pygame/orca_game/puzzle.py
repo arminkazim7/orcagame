@@ -399,6 +399,7 @@ class LevelTwoPuzzle:
                       type(actor["home_y"]) not in (int, float) or not math.isfinite(actor["home_y"]) or
                       not bounds[0] <= actor["home_x"] <= bounds[2] or
                       not bounds[1] <= actor["home_y"] <= bounds[3])) or
+                    ("huntable" in actor and type(actor["huntable"]) is not bool) or
                     (actor.get("recovery_remaining") is not None and
                      (type(actor["recovery_remaining"]) not in (int, float) or
                       not math.isfinite(actor["recovery_remaining"]) or
@@ -506,6 +507,7 @@ class LevelTwoPuzzle:
                     ("heading" in actor and (type(actor["heading"]) not in (int, float) or
                         not math.isfinite(actor["heading"])) ) or
                     ("huntable" in actor and type(actor["huntable"]) is not bool) or
+                    ("huntable" in original and "huntable" not in actor) or
                     (actor.get("recovery_policy") is not None and
                      (runtime["species_registry"][actor["species_id"]].ecosystem_role != "prey" or
                       not isinstance(actor["recovery_policy"], str) or
