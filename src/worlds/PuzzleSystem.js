@@ -1,5 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
-import { planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform } from './PredatorPrey.js';
+import { planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -2196,6 +2196,29 @@ export class PuzzleSystem {
     return Math.max(0, Math.min(1, transmission));
   }
 
+
+  /**
+   * Bridge an already-authorized capture outcome into its authored school runtime.
+   * Only explicit scatter relationships targeting this exact school can trigger it.
+   * The caller remains responsible for applying/persisting the returned lifecycle event.
+   */
+  applyHuntOutcomeToSchool({ schoolId, eventId, relationship, predator, prey, ownership,
+    huntState, processedEventIds = [], predatorCooldownSeconds = 0 }) {
+    const school = this.schools.find(item => item.id === schoolId);
+    if (!school?.members || !school.scatterSafePoints ||
+        relationship?.outcome !== 'scatter' || prey?.group_id !== schoolId ||
+        prey?.protected === true) return null;
+    const outcome = resolveHuntOutcome({
+      eventId, relationship, predator, prey, ownership, huntState,
+      processedEventIds, predatorCooldownSeconds
+    });
+    if (!outcome.applied) return outcome;
+    if (!this.scatterSchool(schoolId, { x: predator.x, y: predator.y })) return null;
+    this.events?.emit?.('puzzle.schoolHuntOutcomeApplied', {
+      puzzleId: this.config.id, schoolId, eventId, predatorId: predator.id, preyId: prey.id
+    });
+    return outcome;
+  }
 
   /** Begin or renew an authored school scatter in response to an eligible threat. */
   scatterSchool(schoolId, threat) {
