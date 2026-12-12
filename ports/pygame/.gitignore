@@ -7,3 +7,5 @@ build/
 dist/
 custom_levels/*.autosave.json*
 custom_levels/.editor.autosave.json*
+
+custom_levels/.editor-settings.json
