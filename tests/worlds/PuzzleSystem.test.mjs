@@ -3157,3 +3157,53 @@ test('authorized scatter capture outcomes bridge only to their explicitly assign
   const protectedPrey = { ...prey, protected: true };
   assert.equal(puzzles.applyHuntOutcomeToSchool({ ...args, eventId: 'capture-3', prey: protectedPrey }), null);
 });
+
+
+test('PuzzleSystem restores consumed prey by policy and releases hunt immunity after cooldown', () => {
+  const config = {
+    id: 'prey-recovery-runtime-test',
+    devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 },
+      ],
+      relationships: [{
+        id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'respawn_at_origin',
+      }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 100, y: 100, active: true },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 110, y: 100, active: true },
+      ],
+      bounds: [0, 0, 500, 300],
+    },
+  };
+  const h = harness(config);
+  for (let index = 0; index < 8; index += 1) h.puzzles.update(0.1, []);
+  const saved = h.puzzles.serialize();
+  const captured = saved.predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  assert.equal(captured.lifecycleState, 'consumed');
+  assert.equal(captured.active, false);
+  assert.equal(captured.recoveryRemaining, 2);
+
+  const restored = harness(config);
+  assert.equal(restored.puzzles.restore(saved), true);
+  for (let index = 0; index < 20; index += 1) restored.puzzles.update(0.1, []);
+  let prey = restored.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  assert.equal(prey.lifecycleState, 'returned');
+  assert.equal(prey.active, true);
+  assert.equal(prey.huntable, false);
+  assert.equal(prey.x, 110);
+  assert.equal(restored.puzzles.serialize().predatorPrey.assignments.length, 0);
+
+  for (let index = 0; index < 15; index += 1) restored.puzzles.update(0.1, []);
+  prey = restored.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  assert.equal(prey.huntable, true);
+  assert.equal(restored.puzzles.serialize().predatorPrey.assignments.length, 1,
+    'prey becomes eligible only after its recovery grace and predator cooldown expire');
+});
