@@ -2,6 +2,7 @@ import pytest
 
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
+    step_predator_prey_steering,
 )
 
 
@@ -186,3 +187,52 @@ def test_role_labels_alone_do_not_authorize_a_hunt():
             "prey_species": "role-only-prey", "outcome": "scatter",
             "prey_recovery": "return_to_school",
         },), registry)
+
+
+def test_bounded_pursuit_advances_toward_focus_and_clamps_to_world_bounds():
+    registry = species()
+    result = step_predator_prey_steering(
+        actor("hunter-1", "reef-hunter", 100, 100, heading=0),
+        registry["reef-hunter"], "pursuit", {"x": 200, "y": 100},
+        (0, 0, 110, 110), 0.1,
+    )
+    assert 100 < result["x"] <= 110
+    assert result["y"] == 100
+    assert result["vy"] == 0
+    assert result["state"] == "pursuit"
+
+
+def test_evasion_turns_away_and_refuge_halts_movement():
+    registry = species()
+    fleeing = step_predator_prey_steering(
+        actor("minnow-1", "silver-minnow", 100, 100, heading=0),
+        registry["silver-minnow"], "evade", {"x": 200, "y": 100},
+        (0, 0, 500, 500), 0.1,
+    )
+    assert fleeing["x"] < 100
+    assert fleeing["state"] == "evade"
+    sheltered = step_predator_prey_steering(
+        actor("minnow-1", "silver-minnow", 50, 50),
+        registry["silver-minnow"], "evade", {"x": 100, "y": 50},
+        (0, 0, 500, 500), 0.1, refuges=((40, 40, 20, 20),),
+    )
+    assert sheltered == {
+        "x": 50, "y": 50, "vx": 0.0, "vy": 0.0, "heading": 0.0, "state": "in_refuge",
+    }
+
+
+def test_solid_geometry_blocks_steering_axis_and_invalid_dt_fails_closed():
+    registry = species()
+    blocked = step_predator_prey_steering(
+        actor("hunter-1", "reef-hunter", 100, 100, heading=0),
+        registry["reef-hunter"], "pursuit", {"x": 200, "y": 100},
+        (0, 0, 500, 500), 0.1, occluders=((105, 90, 10, 20),),
+    )
+    assert blocked["x"] == 100
+    assert blocked["vx"] == 0
+    with pytest.raises(ValueError, match="invalid predator/prey steering input"):
+        step_predator_prey_steering(
+            actor("hunter-1", "reef-hunter", 100, 100),
+            registry["reef-hunter"], "pursuit", {"x": 200, "y": 100},
+            (0, 0, 500, 500), 1,
+        )
