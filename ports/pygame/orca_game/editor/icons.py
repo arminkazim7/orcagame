@@ -5,6 +5,8 @@ import pygame
 
 
 def make_icon(tool: str, size: int = 40) -> pygame.Surface:
+    if not pygame.font.get_init():
+        pygame.font.init()
     surface = pygame.Surface((size, size), pygame.SRCALPHA)
     if tool in {"platform", "one_way", "slope"}:
         colour = (192, 112, 91) if tool == "platform" else (242, 184, 112)
@@ -55,7 +57,7 @@ def make_icon(tool: str, size: int = 40) -> pygame.Surface:
         pygame.draw.line(surface, colour, (20, 7), (20, 33), 2)
     elif tool in {"checkpoint", "life", "badge", "sea-berry", "golden-krill", "bubble-shell", "double-shot"}:
         pygame.draw.circle(surface, colour, center, 13)
-        glyph = {"checkpoint": "C", "life": "+", "badge": "★",
+        glyph = {"checkpoint": "C", "life": "+", "badge": "*",
                  "sea-berry": "S", "golden-krill": "K",
                  "bubble-shell": "B", "double-shot": "2"}.get(tool, "?")
         font = pygame.font.Font(None, max(14, size // 2))
