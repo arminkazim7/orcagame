@@ -442,14 +442,24 @@ export function stepPredatorPreyFrame({
       Math.hypot(prey.x - predator.x, prey.y - predator.y) <= predatorSpec.perception_radius &&
       !walls.some(rect => segmentIntersectsRect(predator, prey, rect));
   });
+  const capacityAssignments = [];
+  const retainedCounts = new Map();
+  for (const item of [...validExisting].sort((x, y) =>
+    compareIds(x.relationshipId, y.relationshipId) || compareIds(x.predatorId, y.predatorId))) {
+    const relationship = relationshipById.get(item.relationshipId);
+    const count = retainedCounts.get(item.relationshipId) ?? 0;
+    if (relationship.max_active_hunts !== null && count >= relationship.max_active_hunts) continue;
+    capacityAssignments.push(item);
+    retainedCounts.set(item.relationshipId, count + 1);
+  }
   const candidates = [];
   for (const predator of predators) {
     if (predator.active !== true) continue;
-    const current = validExisting.find(item => item.predatorId === predator.id);
+    const current = capacityAssignments.find(item => item.predatorId === predator.id);
     const claimed = [];
     const activeCounts = Object.fromEntries(relationships.map(relationship => [
       relationship.id,
-      validExisting.filter(item => item.relationshipId === relationship.id &&
+      capacityAssignments.filter(item => item.relationshipId === relationship.id &&
         item.predatorId !== predator.id).length
     ]));
     for (let attempt = 0; attempt < creatures.length; attempt += 1) {
@@ -467,7 +477,15 @@ export function stepPredatorPreyFrame({
       claimed.push(selection.targetId);
     }
   }
-  const assignments = assignHuntOwnership({ candidates, existingAssignments: validExisting });
+  const proposedAssignments = assignHuntOwnership({ candidates, existingAssignments: capacityAssignments });
+  const activeCounts = new Map();
+  const assignments = proposedAssignments.filter(ownership => {
+    const relationship = relationshipById.get(ownership.relationshipId);
+    const count = activeCounts.get(ownership.relationshipId) ?? 0;
+    if (relationship.max_active_hunts !== null && count >= relationship.max_active_hunts) return false;
+    activeCounts.set(ownership.relationshipId, count + 1);
+    return true;
+  });
   const encounters = assignments.map(ownership => {
     const predator = predatorById.get(ownership.predatorId);
     const prey = creatureById.get(ownership.targetId);
