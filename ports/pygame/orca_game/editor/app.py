@@ -1252,11 +1252,11 @@ class Editor:
             self.screen.blit(self.small.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 18 + index * 34))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
+        height = 360 if self.dialog == "open" else 300 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
+        heading = "Recover autosave · ↑/↓ choose · Enter recover · Esc skip" if self.dialog == "recover" else (
             "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
             "Unsaved changes · S Save · D Discard · C Cancel" if self.dialog == "unsaved" else
             "Rename selected level · Enter confirms" if self.dialog == "rename" else
@@ -1273,6 +1273,12 @@ class Editor:
                 self.screen.blit(self.small.render(name[:48], True, colour), (rect.x+22, rect.y+52+index*22))
             if not self.browser_entries:
                 self.screen.blit(self.small.render("No saved levels yet. Type a new filename below to open by name.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
+        elif self.dialog == "recover":
+            for index, candidate in enumerate(self.recovery_candidates[:8]):
+                colour = (255, 220, 135) if index == self.recovery_index else (210, 221, 229)
+                self.screen.blit(self.small.render(candidate.name[:58], True, colour), (rect.x+22, rect.y+52+index*24))
+            if not self.recovery_candidates:
+                self.screen.blit(self.small.render("No recovery files were found.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
         pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.bottom-54, rect.width-36, 36))
         self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.bottom-46))
 
@@ -1302,6 +1308,10 @@ class Editor:
                 if self.browser_entries:
                     delta = -1 if event.key == pygame.K_UP else 1
                     self.browser_index = (self.browser_index + delta) % len(self.browser_entries)
+            elif self.dialog == "recover" and event.key in (pygame.K_UP, pygame.K_DOWN):
+                if self.recovery_candidates:
+                    delta = -1 if event.key == pygame.K_UP else 1
+                    self.recovery_index = (self.recovery_index + delta) % len(self.recovery_candidates)
             elif event.key == pygame.K_RETURN: self.finish_dialog()
             elif event.key == pygame.K_BACKSPACE: self.dialog_text = self.dialog_text[:-1]
             elif event.unicode and event.unicode.isprintable(): self.dialog_text += event.unicode
