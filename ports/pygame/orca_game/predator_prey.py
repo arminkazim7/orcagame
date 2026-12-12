@@ -521,7 +521,6 @@ def step_owned_hunt(
         step_predator_prey_steering(
             predator, predator_species, "pursuit", prey, bounds, dt,
             occluders=walls, refuges=refuges,
-            ecosystem_fields=ecosystem_fields, source_states=source_states,
         ) if next_hunt["state"] == "pursuit" else None,
         predator, predator_species, ecosystem_fields, source_states or {}, dt, bounds, walls,
     )
