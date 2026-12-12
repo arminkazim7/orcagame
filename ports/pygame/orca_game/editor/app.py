@@ -956,12 +956,13 @@ class Editor:
         if self.help_open:
             self._draw_help(sw, sh)
         if self.context_open:
-            labels = ("Duplicate", "Delete", "Bring to front", "Properties…")
+            actions = self._context_actions()
             x, y = self.context_pos
-            rect = pygame.Rect(min(sw-170, x), min(sh-110, y), 160, 104)
+            context_height = len(actions) * 25 + 8
+            rect = pygame.Rect(min(sw-170, x), min(sh-context_height-6, y), 160, context_height)
             pygame.draw.rect(self.screen, (20, 33, 50), rect, border_radius=5)
             pygame.draw.rect(self.screen, (128, 191, 205), rect, 1, border_radius=5)
-            for index, label in enumerate(labels):
+            for index, (label, _) in enumerate(actions):
                 row_y = rect.y+4+index*25
                 if index == self.context_index: pygame.draw.rect(self.screen, (54, 105, 130), (rect.x+4, row_y, rect.width-8, 23), border_radius=3)
                 self.screen.blit(self.small.render(label, True, (242, 247, 250)), (rect.x+10, row_y+5))
