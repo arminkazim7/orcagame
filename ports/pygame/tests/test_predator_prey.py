@@ -168,6 +168,29 @@ def test_perception_boundary_puzzle_tags_and_relationship_hunt_caps_fail_closed(
 
 
 
+def test_target_selection_retains_current_target_through_bounded_release_margin():
+    registry = species()
+    links = relationships(registry)
+    hunter = actor("hunter-1", "reef-hunter", 100, 100)
+    current = actor("current", "silver-minnow", 410, 100)
+    nearer = actor("nearer", "silver-minnow", 150, 100)
+    args = {
+        "current_target_id": "current",
+    }
+    assert select_prey_target(
+        hunter, (nearer, current), registry, links, **args,
+    ).target_id == "current"
+    outside = actor("current", "silver-minnow", 476, 100)
+    assert select_prey_target(
+        hunter, (nearer, outside), registry, links, **args,
+    ).target_id == "nearer"
+    with pytest.raises(ValueError, match="between 1 and 2"):
+        select_prey_target(
+            hunter, (nearer, current), registry, links,
+            current_target_id="current", target_release_multiplier=0.9,
+        )
+
+
 def test_role_labels_alone_do_not_authorize_a_hunt():
     registry = create_species_registry((
         {
