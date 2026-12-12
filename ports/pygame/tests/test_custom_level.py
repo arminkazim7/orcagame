@@ -298,7 +298,8 @@ def test_editor_multi_selection_aligns_and_distributes() -> None:
     editor.doc["hazards"][0]["x"] = 300
     editor.doc["collectibles"][0]["x"] = 900
     editor.distribute_selection("x")
-    assert editor.doc["hazards"][0]["x"] == 450
+    centres = [editor.object_bounds(*target).centerx for target in sorted(editor.selected_items, key=lambda target: editor.object_bounds(*target).centerx)]
+    assert centres[1] == pytest.approx((centres[0] + centres[2]) / 2, abs=1)
     pygame.quit()
 
 
