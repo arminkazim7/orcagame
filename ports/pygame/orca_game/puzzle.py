@@ -382,7 +382,7 @@ class LevelTwoPuzzle:
             ids.add(actor["id"])
         puzzle_tags = definition.get("puzzle_tags", ())
         if (not isinstance(puzzle_tags, (list, tuple)) or
-                any(not isinstance(item, str) or item not in LEVEL_TWO_DEVICE_IDS for item in puzzle_tags) or
+                any(not isinstance(item, str) or item not in {device.id for device in LEVEL_TWO_DEVICES} for item in puzzle_tags) or
                 len(set(puzzle_tags)) != len(puzzle_tags)):
             raise ValueError("predator-prey puzzle tags must reference unique level-two devices")
         return {
