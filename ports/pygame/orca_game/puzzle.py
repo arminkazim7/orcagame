@@ -620,7 +620,7 @@ class LevelTwoPuzzle:
                 if outcome["event_id"] not in self.school_runtime.processed_event_ids:
                     self.school_runtime.processed_event_ids.append(outcome["event_id"])
         next_roster = [dict(actor) for actor in committed["roster"]]
-        recovery_obstacles = tuple(walls[:32])
+        recovery_obstacles = tuple(rect for rect in walls if rect[2] > 0 and rect[3] > 0)[:32]
         for index, actor in enumerate(next_roster):
             if (actor.get("lifecycle_state") not in {"consumed", "scattered", "displaced", "recovering"} or
                     actor.get("recovery_policy") not in {"respawn_at_origin", "return_to_school"}):
