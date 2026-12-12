@@ -1332,6 +1332,8 @@ class Editor:
         if not (0 <= source_index < len(items) and 0 <= destination_index < len(items)) or source_index == destination_index: return
         self.snapshot()
         item = items.pop(source_index)
+        if source_index < destination_index: destination_index -= 1
+        destination_index = max(0,min(destination_index,len(items)))
         items.insert(destination_index, item)
         self.selected = (key, destination_index)
         self.selected_items = {self.selected}
@@ -1783,7 +1785,9 @@ class Editor:
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
                 self.duplicate_selection()
             elif mods & pygame.KMOD_CTRL and event.key in (pygame.K_UP, pygame.K_DOWN) and self.selected:
-                self.reorder_draw_order(self.selected[0], self.selected[1], self.selected[1] + (-1 if event.key == pygame.K_UP else 1))
+                delta = -1 if event.key == pygame.K_UP else 1
+                destination = self.selected[1] + delta if delta < 0 else self.selected[1] + 2
+                self.reorder_draw_order(self.selected[0], self.selected[1], destination)
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
