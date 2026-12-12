@@ -410,8 +410,12 @@ export function resolveHuntOutcome({
       !finite(predatorCooldownSeconds) || predatorCooldownSeconds < 0 ||
       !relationship || !LIFECYCLE_OUTCOMES.has(relationship.outcome) ||
       !LIFECYCLE_RECOVERY.has(relationship.prey_recovery) ||
-      !nonEmpty(relationship.id) || relationship.enabled === false ||
+      !nonEmpty(relationship.id) || !nonEmpty(relationship.predator_species) ||
+      !nonEmpty(relationship.prey_species) ||
+      (relationship.enabled !== undefined && relationship.enabled !== true) ||
       !predator || !nonEmpty(predator.id) || !prey || !nonEmpty(prey.id) ||
+      predator.species_id !== relationship.predator_species ||
+      prey.species_id !== relationship.prey_species ||
       !ownership || ownership.predatorId !== predator.id ||
       ownership.relationshipId !== relationship.id || ownership.targetId !== prey.id) {
     throw new TypeError('invalid authorized hunt outcome input');
