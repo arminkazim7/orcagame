@@ -3190,6 +3190,16 @@ test('PuzzleSystem restores consumed prey by policy and releases hunt immunity a
   assert.equal(captured.lifecycleState, 'consumed');
   assert.equal(captured.active, false);
   assert.equal(captured.recoveryRemaining, 2);
+  const invalidRecovery = {
+    ...saved,
+    predatorPrey: {
+      ...saved.predatorPrey,
+      roster: saved.predatorPrey.roster.map(actor => actor.id === 'minnow-1'
+        ? { ...actor, recoveryRemaining: 2.1 } : actor),
+    },
+  };
+  assert.throws(() => h.puzzles.validateSnapshot(invalidRecovery),
+    /Saved predator-prey runtime does not match the active level/);
 
   const restored = harness(config);
   assert.equal(restored.puzzles.restore(saved), true);
