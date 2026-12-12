@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import math
 import sys
 from pathlib import Path
 
@@ -74,6 +75,7 @@ class Editor:
         self.palette_scroll = 0
         self.icon_cache: dict[str, pygame.Surface] = {}
         self.enemy_preview_cache: dict[str, pygame.Surface | None] = {}
+        self.boss_preview_cache: dict[str, pygame.Surface | None] = {}
         from ..enemy_sprites import EnemySpriteSheets
         from ..boss_sprites import BossSpriteSheets
         self.enemy_sprite_loader = EnemySpriteSheets()
@@ -550,6 +552,8 @@ class Editor:
             "e": (right, (top+bottom)/2), "se": (right, bottom),
             "s": ((left+right)/2, bottom), "sw": (left, bottom), "w": (left, (top+bottom)/2),
         }
+        if key == "platforms" and self.doc["platforms"][index].get("angle", 0):
+            points["rotate"] = ((left+right)/2, top-20)
         return next((name for name, point in points.items()
                      if abs(pos[0]-point[0]) <= 7 and abs(pos[1]-point[1]) <= 7), None)
 
@@ -561,6 +565,13 @@ class Editor:
         if not self.resize_snapshotted:
             self.snapshot()
             self.resize_snapshotted = True
+        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
+        if handle == "rotate":
+            angle = math.atan2(world[1]-(original.y+original.height/2), world[0]-(original.x+original.width/2))
+            if not (pygame.key.get_mods() & pygame.KMOD_SHIFT):
+                angle = round(angle / math.radians(5)) * math.radians(5)
+            item["angle"] = angle
+            return
         left, top, width, height = original.x, original.y, original.width, original.height
         if "w" in handle: left += dx; width -= dx
         if "e" in handle: width += dx
@@ -572,7 +583,6 @@ class Editor:
         if height < self.grid:
             if "n" in handle: top -= self.grid-height
             height = self.grid
-        item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
         item.update({"x": left, "y": top, "w": width, "h": height})
 
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
@@ -755,6 +765,16 @@ class Editor:
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
         pygame.draw.rect(self.screen, (114, 221, 193), screen_rect(ex["x"], ex["y"], ex["w"], ex["h"]), 2)
+        boss = self.doc.get("boss")
+        if boss:
+            boss_id = boss.get("id", "")
+            if boss_id not in self.boss_preview_cache:
+                try: self.boss_preview_cache[boss_id] = self.boss_sprite_loader.preview(boss_id, 64)
+                except (OSError, pygame.error, RuntimeError): self.boss_preview_cache[boss_id] = None
+            sprite = self.boss_preview_cache[boss_id]
+            boss_pos = screen_rect(max(0, self.doc["width"]-100), 400, 48, 48)
+            if sprite is not None: self.screen.blit(sprite, sprite.get_rect(center=boss_pos.center))
+            else: pygame.draw.circle(self.screen, (173, 125, 218), boss_pos.center, 20, 3)
         if self.selected:
             selected_bounds = self.object_bounds(*self.selected)
             if selected_bounds and (self.selected[0] == "exit" or self.selected[0] in {"platforms", "hazards"}):
@@ -762,9 +782,12 @@ class Editor:
                 right = canvas.left + (selected_bounds.right-self.camera_x)*self.zoom
                 top = canvas.top + (selected_bounds.top-self.camera_y)*self.zoom
                 bottom = canvas.top + (selected_bounds.bottom-self.camera_y)*self.zoom
-                for hx, hy in ((left,top),((left+right)/2,top),(right,top),(right,(top+bottom)/2),
-                               (right,bottom),((left+right)/2,bottom),(left,bottom),(left,(top+bottom)/2)):
+                handle_points = [(left,top),((left+right)/2,top),(right,top),(right,(top+bottom)/2),
+                                 (right,bottom),((left+right)/2,bottom),(left,bottom),(left,(top+bottom)/2)]
+                for hx, hy in handle_points:
                     pygame.draw.rect(self.screen, (250,250,250), pygame.Rect(hx-4,hy-4,8,8))
+                if self.selected[0] == "platforms":
+                    pygame.draw.circle(self.screen, (255, 215, 120), (round((left+right)/2), round(top-20)), 5)
         if self.placement_start and self.placement_end:
             left = canvas.left + (min(self.placement_start[0], self.placement_end[0])-self.camera_x)*self.zoom
             top = canvas.top + (min(self.placement_start[1], self.placement_end[1])-self.camera_y)*self.zoom
