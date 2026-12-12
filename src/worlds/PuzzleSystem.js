@@ -2333,11 +2333,18 @@ export class PuzzleSystem {
         [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0)
         .map(rect => [rect.x, rect.y, rect.w, rect.h])
     ];
+    const sourceIds = new Set(this.ecosystemFields.flatMap(field => [
+      field.source_id, field.when?.deviceId
+    ]).filter(id => id !== null && id !== undefined));
+    const sourceStates = Object.fromEntries([...sourceIds]
+      .filter(id => this.states.has(id))
+      .map(id => [id, this.states.get(id)]));
     const frame = stepPredatorPreyFrame({
       predators, creatures, speciesRegistry: runtime.speciesRegistry,
       relationships: runtime.relationships, bounds: runtime.bounds, dt: stepTime,
       existingAssignments: runtime.assignments, huntStates: runtime.huntStates,
-      occluders, refuges: runtime.refuges, activePuzzleTags
+      occluders, refuges: runtime.refuges, activePuzzleTags,
+      ecosystemFields: this.ecosystemFields, sourceStates
     });
     const committed = commitPredatorPreyFrame({
       frame, roster: runtime.roster, relationships: runtime.relationships,
@@ -3077,9 +3084,12 @@ export class PuzzleSystem {
         return position ? { id: item.id, x: position.x, y: position.y, tags: item.fieldResponseTags } : null;
       }).filter(Boolean);
     if (!targets.length) return;
-    const sourceStates = Object.fromEntries([...new Set(this.ecosystemFields.flatMap(field =>
-      [field.source_id, field.when?.deviceId].filter(Boolean)
-    ))].filter(id => this.states.has(id)).map(id => [id, this.states.get(id)]));
+    const sourceIds = new Set(this.ecosystemFields.flatMap(field => [
+      field.source_id, field.when?.deviceId
+    ]).filter(id => id !== null && id !== undefined));
+    const sourceStates = Object.fromEntries([...sourceIds]
+      .filter(id => this.states.has(id))
+      .map(id => [id, this.states.get(id)]));
     const solids = (collisionRects ?? []).filter(rect =>
       rect && [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0
     );
