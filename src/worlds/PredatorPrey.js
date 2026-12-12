@@ -503,3 +503,70 @@ export function stepSchoolScatterReform({
   return Object.freeze({ state: nextState, scatterRemaining: nextScatter,
     reformRemaining: nextReform });
 }
+
+
+/**
+ * Assign authored safe destinations to school members deterministically.
+ * Members are ordered by stable ID; safe points are ordered farthest from the
+ * threat first, then by stable point ID. This is a pure planning primitive.
+ */
+export function planSchoolScatterDestinations({ members, safePoints, threat }) {
+  const validPoint = point => point && typeof point === 'object' &&
+    nonEmpty(point.id) && finite(point.x) && finite(point.y);
+  const validId = id => typeof id === 'string' && /^[a-z0-9][a-z0-9._:-]{0,63}$/.test(id);
+  if (!Array.isArray(members) || members.length > 32 ||
+      !Array.isArray(safePoints) || safePoints.length > 64 ||
+      safePoints.length < members.length || !threat || !finite(threat.x) || !finite(threat.y) ||
+      members.some(member => !validPoint(member) || !validId(member.id)) ||
+      safePoints.some(point => !validPoint(point) || !validId(point.id)) ||
+      new Set(members.map(member => member.id)).size !== members.length ||
+      new Set(safePoints.map(point => point.id)).size !== safePoints.length) {
+    throw new TypeError('invalid school scatter destination input');
+  }
+  const orderedMembers = [...members].sort((a, b) => compareIds(a.id, b.id));
+  const orderedPoints = [...safePoints].sort((a, b) => {
+    const adx = a.x - threat.x, ady = a.y - threat.y;
+    const bdx = b.x - threat.x, bdy = b.y - threat.y;
+    return (bdx * bdx + bdy * bdy) - (adx * adx + ady * ady) ||
+      compareIds(a.id, b.id);
+  });
+  return orderedMembers.map((member, index) => Object.freeze({
+    memberId: member.id, destinationId: orderedPoints[index].id,
+    x: orderedPoints[index].x, y: orderedPoints[index].y
+  }));
+}
+
+/** Move one school member toward its assigned point with bounded, axis-resolved collision. */
+export function stepSchoolMemberMovement({ member, target, bounds, dt, speed, obstacles = [] }) {
+  const validActor = item => item && typeof item === 'object' &&
+    nonEmpty(item.id) && finite(item.x) && finite(item.y);
+  if (!validActor(member) || !target || !finite(target.x) || !finite(target.y) ||
+      !Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(finite) ||
+      bounds[0] > bounds[2] || bounds[1] > bounds[3] ||
+      member.x < bounds[0] || member.x > bounds[2] ||
+      member.y < bounds[1] || member.y > bounds[3] ||
+      !finite(dt) || dt <= 0 || dt > 0.25 || !finite(speed) || speed < 0 || speed > 260 ||
+      !Array.isArray(obstacles) || obstacles.length > 32 ||
+      obstacles.some(rect => !Array.isArray(rect) || rect.length !== 4 ||
+        !rect.every(finite) || rect[2] <= 0 || rect[3] <= 0)) {
+    throw new TypeError('invalid school member movement input');
+  }
+  const dx = target.x - member.x, dy = target.y - member.y;
+  const distanceToTarget = Math.hypot(dx, dy);
+  const travel = Math.min(distanceToTarget, speed * dt);
+  if (distanceToTarget === 0 || travel === 0) {
+    return { x: member.x, y: member.y, vx: 0, vy: 0, arrived: distanceToTarget <= 0.5 };
+  }
+  const desiredX = member.x + dx / distanceToTarget * travel;
+  const desiredY = member.y + dy / distanceToTarget * travel;
+  const xBlocked = obstacles.some(rect => segmentIntersectsRect(
+    member, { x: desiredX, y: member.y }, rect));
+  const x = Math.max(bounds[0], Math.min(bounds[2], xBlocked ? member.x : desiredX));
+  const yBlocked = obstacles.some(rect => segmentIntersectsRect(
+    { x, y: member.y }, { x, y: desiredY }, rect));
+  const y = Math.max(bounds[1], Math.min(bounds[3], yBlocked ? member.y : desiredY));
+  return {
+    x, y, vx: (x - member.x) / dt, vy: (y - member.y) / dt,
+    arrived: Math.hypot(target.x - x, target.y - y) <= 0.5
+  };
+}
