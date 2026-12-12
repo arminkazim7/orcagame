@@ -1,0 +1,279 @@
+"""Pure, deterministic authored predator/prey validation and target selection.
+
+This module does not move creatures, capture prey, mutate lifecycle state, or
+own puzzle progression. Hunting is possible only through an explicit directed
+relationship between registered species.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from typing import Iterable, Mapping
+
+ECOSYSTEM_ROLES = frozenset({"predator", "prey", "neutral", "scavenger"})
+CREATURE_BEHAVIOR_TAGS = frozenset({
+    "hunts", "evades", "schooling", "refuge_seeking", "field_immune",
+})
+HUNT_OUTCOMES = frozenset({"consume", "scatter", "drive_off"})
+PREY_RECOVERY_POLICIES = frozenset({
+    "respawn_at_origin", "return_to_school", "remain_absent",
+})
+MAX_CAPTURE_RADIUS = 128.0
+
+_SPECIES_KEYS = frozenset({
+    "species_id", "ecosystem_role", "behavior_tags", "perception_radius",
+    "preferred_distance", "cruise_speed", "pursuit_speed", "escape_speed",
+    "turn_rate", "capture_radius", "cooldown_seconds", "group_id",
+})
+_RELATIONSHIP_KEYS = frozenset({
+    "id", "predator_species", "prey_species", "enabled", "min_predator_count",
+    "max_active_hunts", "outcome", "prey_recovery", "cooldown_seconds", "puzzle_tags",
+})
+
+
+def _non_empty(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _finite_non_negative(value: object, label: str) -> float:
+    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"{label} must be finite and non-negative")
+    return float(value)
+
+
+@dataclass(frozen=True, slots=True)
+class SpeciesSpec:
+    species_id: str
+    ecosystem_role: str
+    behavior_tags: frozenset[str]
+    perception_radius: float
+    preferred_distance: float | None
+    cruise_speed: float
+    pursuit_speed: float
+    escape_speed: float
+    turn_rate: float
+    capture_radius: float
+    cooldown_seconds: float
+    group_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class HuntRelationship:
+    id: str
+    predator_species: str
+    prey_species: str
+    enabled: bool
+    min_predator_count: int
+    max_active_hunts: int | None
+    outcome: str
+    prey_recovery: str
+    cooldown_seconds: float | None
+    puzzle_tags: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PreyTargetSelection:
+    relationship_id: str
+    target_id: str
+    distance_squared: float
+
+
+def create_species_registry(records: Iterable[Mapping]) -> dict[str, SpeciesSpec]:
+    """Validate species records and return a registry keyed by stable species ID."""
+    registry: dict[str, SpeciesSpec] = {}
+    for data in records:
+        if not isinstance(data, Mapping):
+            raise ValueError("species record must be a mapping")
+        unknown = set(data) - _SPECIES_KEYS
+        if unknown:
+            raise ValueError(f"unknown species properties: {', '.join(sorted(unknown))}")
+        species_id = data.get("species_id")
+        role = data.get("ecosystem_role")
+        if not _non_empty(species_id):
+            raise ValueError("species_id must be a non-empty string")
+        if role not in ECOSYSTEM_ROLES:
+            raise ValueError("unsupported ecosystem_role")
+        tags = data.get("behavior_tags")
+        if not isinstance(tags, (list, tuple, set, frozenset)) or any(
+            not _non_empty(tag) or tag not in CREATURE_BEHAVIOR_TAGS for tag in tags
+        ):
+            raise ValueError("behavior_tags must contain known behavior tags")
+        if len(set(tags)) != len(tags):
+            raise ValueError("behavior_tags must be unique")
+        values = {
+            key: _finite_non_negative(data.get(key), key)
+            for key in (
+                "perception_radius", "cruise_speed", "pursuit_speed",
+                "escape_speed", "turn_rate", "capture_radius", "cooldown_seconds",
+            )
+        }
+        if values["capture_radius"] > MAX_CAPTURE_RADIUS:
+            raise ValueError("capture_radius exceeds the configured maximum")
+        preferred = data.get("preferred_distance")
+        if preferred is not None:
+            preferred = _finite_non_negative(preferred, "preferred_distance")
+        group_id = data.get("group_id")
+        if group_id is not None and not _non_empty(group_id):
+            raise ValueError("group_id must be a non-empty string")
+        if species_id in registry:
+            raise ValueError(f"duplicate species_id: {species_id}")
+        registry[species_id] = SpeciesSpec(
+            species_id=species_id, ecosystem_role=role,
+            behavior_tags=frozenset(tags), perception_radius=values["perception_radius"],
+            preferred_distance=preferred, cruise_speed=values["cruise_speed"],
+            pursuit_speed=values["pursuit_speed"], escape_speed=values["escape_speed"],
+            turn_rate=values["turn_rate"], capture_radius=values["capture_radius"],
+            cooldown_seconds=values["cooldown_seconds"], group_id=group_id,
+        )
+    return registry
+
+
+def create_hunt_relationships(
+    records: Iterable[Mapping], species_registry: Mapping[str, SpeciesSpec],
+) -> tuple[HuntRelationship, ...]:
+    """Validate explicit, directed predator-to-prey permissions."""
+    relationships: list[HuntRelationship] = []
+    ids: set[str] = set()
+    for data in records:
+        if not isinstance(data, Mapping):
+            raise ValueError("hunt relationship must be a mapping")
+        unknown = set(data) - _RELATIONSHIP_KEYS
+        if unknown:
+            raise ValueError(f"unknown relationship properties: {', '.join(sorted(unknown))}")
+        relationship_id = data.get("id")
+        predator_id = data.get("predator_species")
+        prey_id = data.get("prey_species")
+        if not all(_non_empty(value) for value in (relationship_id, predator_id, prey_id)):
+            raise ValueError("relationship id and species IDs must be non-empty strings")
+        if relationship_id in ids:
+            raise ValueError(f"duplicate relationship id: {relationship_id}")
+        ids.add(relationship_id)
+        if predator_id == prey_id:
+            raise ValueError("self-predation is forbidden")
+        predator = species_registry.get(predator_id)
+        prey = species_registry.get(prey_id)
+        if predator is None or prey is None:
+            raise ValueError("relationship references an unknown species")
+        if predator.ecosystem_role != "predator" or "hunts" not in predator.behavior_tags:
+            raise ValueError("predator species must have predator role and hunts capability")
+        if prey.ecosystem_role != "prey" or "evades" not in prey.behavior_tags:
+            raise ValueError("prey species must have prey role and evades capability")
+        enabled = data.get("enabled", True)
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled must be a boolean")
+        min_count = data.get("min_predator_count", 1)
+        if type(min_count) is not int or min_count < 1:
+            raise ValueError("min_predator_count must be a positive integer")
+        max_hunts = data.get("max_active_hunts")
+        if max_hunts is not None and (type(max_hunts) is not int or max_hunts < 1):
+            raise ValueError("max_active_hunts must be a positive integer")
+        outcome = data.get("outcome")
+        recovery = data.get("prey_recovery")
+        if outcome not in HUNT_OUTCOMES:
+            raise ValueError("relationship requires a valid outcome")
+        if recovery not in PREY_RECOVERY_POLICIES:
+            raise ValueError("relationship requires a valid prey_recovery policy")
+        cooldown = data.get("cooldown_seconds")
+        if cooldown is not None:
+            cooldown = _finite_non_negative(cooldown, "relationship cooldown_seconds")
+        puzzle_tags = data.get("puzzle_tags", ())
+        if not isinstance(puzzle_tags, (list, tuple)) or any(not _non_empty(tag) for tag in puzzle_tags):
+            raise ValueError("puzzle_tags must be non-empty strings")
+        if len(set(puzzle_tags)) != len(puzzle_tags):
+            raise ValueError("puzzle_tags must be unique")
+        relationships.append(HuntRelationship(
+            id=relationship_id, predator_species=predator_id, prey_species=prey_id,
+            enabled=enabled, min_predator_count=min_count, max_active_hunts=max_hunts,
+            outcome=outcome, prey_recovery=recovery, cooldown_seconds=cooldown,
+            puzzle_tags=tuple(sorted(puzzle_tags)),
+        ))
+    return tuple(relationships)
+
+
+def _segment_intersects_rect(a: Mapping, b: Mapping, rect: tuple[float, float, float, float]) -> bool:
+    x, y, width, height = rect
+    dx, dy = b["x"] - a["x"], b["y"] - a["y"]
+    t0, t1 = 0.0, 1.0
+    for p, q in (
+        (-dx, a["x"] - x), (dx, x + width - a["x"]),
+        (-dy, a["y"] - y), (dy, y + height - a["y"]),
+    ):
+        if p == 0:
+            if q < 0:
+                return False
+            continue
+        t = q / p
+        if p < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return False
+    return True
+
+
+def select_prey_target(
+    predator: Mapping,
+    creatures: Iterable[Mapping],
+    species_registry: Mapping[str, SpeciesSpec],
+    relationships: Iterable[HuntRelationship],
+    *,
+    occluders: Iterable[tuple[float, float, float, float]] = (),
+    predator_count: int = 1,
+    active_hunts_by_relationship: Mapping[str, int] | None = None,
+    claimed_prey_ids: Iterable[str] = (),
+    active_puzzle_tags: Iterable[str] = (),
+) -> PreyTargetSelection | None:
+    """Select nearest eligible prey; ties use stable prey ID then relationship ID.
+
+    Straight-line reachability is conservative: solid occluders block both
+    perception and pursuit. This layer never changes actor or puzzle state.
+    """
+    if (not isinstance(predator, Mapping) or not _non_empty(predator.get("id")) or
+            not _non_empty(predator.get("species_id")) or
+            any(type(predator.get(key)) not in (int, float) or not math.isfinite(predator[key])
+                for key in ("x", "y")) or predator.get("active") is not True):
+        raise ValueError("predator must be an active actor with a stable ID and finite position")
+    if type(predator_count) is not int or predator_count < 1:
+        raise ValueError("predator_count must be a positive integer")
+    walls = tuple(tuple(rect) for rect in occluders)
+    for rect in walls:
+        if len(rect) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or rect[2] < 0 or rect[3] < 0:
+            raise ValueError("occluders must be finite [x, y, width, height] rectangles")
+    active_counts = active_hunts_by_relationship or {}
+    claimed = set(claimed_prey_ids)
+    active_tags = tuple(active_puzzle_tags)
+    if any(not _non_empty(tag) for tag in active_tags):
+        raise ValueError("active_puzzle_tags must contain non-empty strings")
+    active_tags = set(active_tags)
+    predator_spec = species_registry.get(predator["species_id"])
+    if predator_spec is None or predator_spec.ecosystem_role != "predator":
+        return None
+    candidates: list[PreyTargetSelection] = []
+    for relationship in relationships:
+        if (not relationship.enabled or relationship.predator_species != predator["species_id"] or
+                predator_count < relationship.min_predator_count or
+                any(tag not in active_tags for tag in relationship.puzzle_tags)):
+            continue
+        active_count = active_counts.get(relationship.id, 0)
+        if type(active_count) is not int or active_count < 0:
+            raise ValueError("active hunt counts must be non-negative integers")
+        if relationship.max_active_hunts is not None and active_count >= relationship.max_active_hunts:
+            continue
+        for prey in creatures:
+            if (not isinstance(prey, Mapping) or prey.get("species_id") != relationship.prey_species or
+                    prey.get("id") == predator["id"] or not _non_empty(prey.get("id")) or
+                    any(type(prey.get(key)) not in (int, float) or not math.isfinite(prey[key]) for key in ("x", "y")) or
+                    prey.get("active") is not True or prey.get("protected") is True or
+                    prey.get("huntable") is False or prey.get("id") in claimed):
+                continue
+            dx, dy = prey["x"] - predator["x"], prey["y"] - predator["y"]
+            distance_squared = dx * dx + dy * dy
+            if distance_squared > predator_spec.perception_radius ** 2:
+                continue
+            if any(_segment_intersects_rect(predator, prey, rect) for rect in walls):
+                continue
+            candidates.append(PreyTargetSelection(relationship.id, prey["id"], distance_squared))
+    if not candidates:
+        return None
+    return min(candidates, key=lambda item: (item.distance_squared, item.target_id, item.relationship_id))
