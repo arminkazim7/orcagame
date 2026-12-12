@@ -271,7 +271,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         theme=tuple((key, str(theme[key])) for key in ("terrain", "trim", "accent", "detail", "style")),
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=enemies, collectibles=collectibles,
-        boss_id=(str(data["boss"]["id"]) if data.get("boss") else None),
+        boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
     )
 
 
