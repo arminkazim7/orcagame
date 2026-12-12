@@ -279,6 +279,10 @@ def test_editor_palette_groups_and_search_filter_are_composable() -> None:
     assert entries == [("Enemy: lionfish", "lionfish")]
     editor.palette_search = ""
     assert len(editor.filtered_palette()) == 15
+    for group, prefix in ((5, "decoration:"), (7, "boss:")):
+        editor.palette_group = group
+        entries = editor.filtered_palette()
+        assert entries and all(tool.startswith(prefix) for _, tool in entries)
 
 
 def test_editor_multi_selection_aligns_and_distributes() -> None:
@@ -453,3 +457,31 @@ def test_editor_right_click_context_menu_can_delete_selection() -> None:
     assert editor.context_open is False
     assert len(editor.doc["platforms"]) == 1
     pygame.quit()
+
+
+
+def test_editor_dirty_prompt_saves_before_discarding_to_new(tmp_path) -> None:
+    from orca_game.editor.app import Editor, new_document
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.path = tmp_path / "draft.orcalevel.json"
+    editor.recovery_path = tmp_path / ".autosave.json"
+    editor.recovery_path.write_text("recovery", encoding="utf-8")
+    editor.dirty = True
+    editor.pending_action = None
+    editor.save_then_continue = False
+    editor.dialog = ""
+    editor.dialog_text = ""
+    editor.selected_items = set()
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.running = True
+    editor._request_action("new")
+    editor._resolve_unsaved("s")
+    assert editor.path is None
+    assert editor.doc == new_document()
+    assert editor.dirty is False
+    assert (tmp_path / "draft.orcalevel.json").is_file()
+    assert not editor.recovery_path.exists()
