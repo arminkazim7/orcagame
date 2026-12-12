@@ -516,6 +516,7 @@ class LevelTwoPuzzle:
                       actor["recovery_policy"] not in {"return_to_school", "respawn_at_origin", "remain_absent"})) or
                     (actor.get("recovery_remaining") is not None and
                      (runtime["species_registry"][actor["species_id"]].ecosystem_role != "prey" or
+                      not actor.get("recovery_policy") or actor["recovery_policy"] == "remain_absent" or
                       type(actor["recovery_remaining"]) not in (int, float) or
                       not math.isfinite(actor["recovery_remaining"]) or
                       not 0 <= actor["recovery_remaining"] <= PREY_RECOVERY_DELAY_SECONDS)) or
