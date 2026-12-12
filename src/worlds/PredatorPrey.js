@@ -400,7 +400,7 @@ export function stepOwnedHunt({
 export function stepPredatorPreyFrame({
   predators, creatures, speciesRegistry, relationships, bounds, dt,
   existingAssignments = [], huntStates = {}, occluders = [], refuges = [],
-  activePuzzleTags = [],
+  activePuzzleTags = [], targetReleaseMultiplier = 1.25,
 }) {
   if (!Array.isArray(predators) || !Array.isArray(creatures) ||
       !(speciesRegistry instanceof Map) || !Array.isArray(relationships) ||
@@ -429,6 +429,7 @@ export function stepPredatorPreyFrame({
       (predatorCounts.get(predator.species_id) ?? 0) + 1);
   }
   const walls = occluders.map(validateRect);
+  const activeTags = new Set(activePuzzleTags);
   const validExisting = existingAssignments.filter(item => {
     const predator = predatorById.get(item.predatorId);
     const prey = creatureById.get(item.targetId);
@@ -438,8 +439,11 @@ export function stepPredatorPreyFrame({
       prey.huntable !== false && relationship?.enabled === true &&
       relationship.predator_species === predator.species_id &&
       relationship.prey_species === prey.species_id &&
+      relationship.min_predator_count <= (predatorCounts.get(predator.species_id) ?? 0) &&
+      relationship.puzzle_tags.every(tag => activeTags.has(tag)) &&
       predatorSpec?.ecosystem_role === 'predator' &&
-      Math.hypot(prey.x - predator.x, prey.y - predator.y) <= predatorSpec.perception_radius &&
+      Math.hypot(prey.x - predator.x, prey.y - predator.y) <=
+        predatorSpec.perception_radius * targetReleaseMultiplier &&
       !walls.some(rect => segmentIntersectsRect(predator, prey, rect));
   });
   const capacityAssignments = [];
@@ -467,7 +471,7 @@ export function stepPredatorPreyFrame({
         predator, creatures, speciesRegistry, relationships, occluders,
         predatorCount: predatorCounts.get(predator.species_id) ?? 1,
         activeHuntsByRelationship: activeCounts, claimedPreyIds: claimed,
-        activePuzzleTags, currentTargetId: current?.targetId ?? null,
+        activePuzzleTags, currentTargetId: current?.targetId ?? null, targetReleaseMultiplier,
       });
       if (!selection) break;
       candidates.push({
