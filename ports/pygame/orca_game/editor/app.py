@@ -213,17 +213,41 @@ class Editor:
             raise ValueError("Level property format is field=value.")
         field, raw = (part.strip() for part in expression.split("=", 1))
         if field in {"name", "author", "description", "realm"}:
-            value = raw
+            self.snapshot()
+            self.doc[field] = raw
         elif field in {"width", "height"}:
-            value = int(raw)
+            self.snapshot()
+            self.doc[field] = int(raw)
         elif field == "objective":
             if raw not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"}:
                 raise ValueError("Unknown objective type.")
-            value = {"type": raw}
+            self.snapshot()
+            self.doc["objective"] = {"type": raw}
+        elif field in {"objective.count"}:
+            self.snapshot()
+            self.doc.setdefault("objective", {})["count"] = int(raw)
+        elif field in {"objective.target"}:
+            if raw not in {"badge", "powerup", "either"}:
+                raise ValueError("Objective target must be badge, powerup or either.")
+            self.snapshot()
+            self.doc.setdefault("objective", {})["target"] = raw
+        elif field.startswith("background.") or field.startswith("theme."):
+            group, name = field.split(".", 1)
+            if group == "background" and name not in {"top", "bottom"}:
+                raise ValueError("Background fields are top and bottom.")
+            if group == "theme" and name not in {"terrain", "trim", "accent", "detail", "style"}:
+                raise ValueError("Unknown theme field.")
+            if name != "style":
+                if len(raw) != 7 or not raw.startswith("#"):
+                    raise ValueError("Colours must use #RRGGBB.")
+                int(raw[1:], 16)
+            self.snapshot()
+            self.doc.setdefault(group, {})[name] = raw.lower() if name != "style" else raw
+        elif field == "boss":
+            self.snapshot()
+            self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
         else:
-            raise ValueError("Editable level fields: name, author, description, realm, width, height, objective.")
-        self.snapshot()
-        self.doc[field] = value
+            raise ValueError("Editable level fields: metadata, dimensions, objective, boss, background and theme.")
         self.message = f"Updated level {field}"
 
     def playtest(self, *, from_cursor: bool = False) -> None:
@@ -693,10 +717,14 @@ class Editor:
         else:
             self.screen.blit(self.font.render("Level settings", True, (220, 230, 238)), (x, y))
             y += 26
-            for field in ("name", "author", "width", "height", "objective"):
+            for field in ("name", "author", "description", "width", "height", "objective", "objective.count", "objective.target", "boss", "background.top", "background.bottom", "theme.terrain", "theme.trim", "theme.accent", "theme.detail", "theme.style"):
                 rect = pygame.Rect(x, y, INSPECTOR-28, 22)
                 pygame.draw.rect(self.screen, (38, 55, 73), rect, border_radius=3)
-                value = self.doc.get(field, "")
+                if "." in field:
+                    group, name = field.split(".", 1)
+                    value = self.doc.get(group, {}).get(name, "")
+                else:
+                    value = self.doc.get(field, "")
                 self.screen.blit(self.small.render(f"{field}: {str(value)[:20]}", True, (220, 230, 238)), (x+5, y+4))
                 self.inspector_rows.append((rect, field))
                 y += 25
