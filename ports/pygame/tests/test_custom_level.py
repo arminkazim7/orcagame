@@ -682,3 +682,87 @@ def test_editor_ui_scale_is_persisted_and_clamped(tmp_path) -> None:
     assert json.loads(editor.settings_path.read_text(encoding="utf-8"))["ui_scale"] == 1.25
     assert editor._load_ui_scale() == 1.25
     pygame.quit()
+
+
+
+def test_file_browser_thumbnail_renders_and_caches_preview(tmp_path) -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+    from orca_game.custom_level import save_level
+
+    pygame.init()
+    editor = Editor()
+    directory = Path(__file__).resolve().parents[1] / "custom_levels"
+    directory.mkdir(parents=True, exist_ok=True)
+    filename = "test-thumbnail-preview.orcalevel.json"
+    path = directory / filename
+    try:
+        save_level(path, sample_level())
+        editor._draw_level_thumbnail(filename, pygame.Rect(10, 10, 200, 120))
+        assert filename in editor.browser_thumbnail_cache
+        assert editor.browser_thumbnail_cache[filename][0].get_size() == (200, 120)
+    finally:
+        path.unlink(missing_ok=True)
+        editor.browser_thumbnail_cache.pop(filename, None)
+        pygame.quit()
+
+
+def test_recovery_browser_can_delete_selected_copy(tmp_path) -> None:
+    from orca_game.editor.app import Editor
+
+    candidate = tmp_path / "draft.autosave.json"
+    candidate.write_text("recovery", encoding="utf-8")
+    editor = Editor.__new__(Editor)
+    editor.recovery_candidates = [candidate]
+    editor.recovery_index = 0
+    editor.dialog = "recovery_delete_confirm"
+    editor.dialog_text = "yes"
+    editor.message = ""
+    editor._find_recovery_files = lambda: []
+    editor.finish_dialog()
+    assert not candidate.exists()
+    assert editor.recovery_candidates == []
+    assert editor.dialog == ""
+
+
+def test_recovery_cleanup_removes_only_copies_older_than_threshold(tmp_path) -> None:
+    from orca_game.editor.app import Editor
+
+    old = tmp_path / "old.autosave.json"
+    recent = tmp_path / "recent.autosave.json"
+    old.write_text("old", encoding="utf-8")
+    recent.write_text("recent", encoding="utf-8")
+    os.utime(old, (1, 1))
+    editor = Editor.__new__(Editor)
+    editor.recovery_candidates = [old, recent]
+    editor.recovery_index = 0
+    editor.message = ""
+    editor._find_recovery_files = lambda: [path for path in (old, recent) if path.exists()]
+    removed = editor.cleanup_recovery_files(30)
+    assert removed == [old]
+    assert not old.exists()
+    assert recent.exists()
+    assert editor.recovery_candidates == [recent]
+
+
+def test_editor_draw_order_drag_reorders_objects_within_category() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["platforms"].append({
+        "id": "platform-extra", "x": 900, "y": 400, "w": 120, "h": 20,
+        "one_way": False, "angle": 0,
+    })
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {editor.selected}
+    editor.message = ""
+    editor.reorder_draw_order("platforms", 0, 2)
+    assert [item["id"] for item in editor.doc["platforms"]] == [
+        "exit-floor", "start-floor", "platform-extra"
+    ]
+    assert editor.selected == ("platforms", 1)
+    assert editor.dirty is True

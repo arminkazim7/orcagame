@@ -135,6 +135,12 @@ class Editor:
         self.context_open = False
         self.context_pos = (0, 0)
         self.context_index = 0
+        self.layer_panel_open = False
+        self.layer_rows: list[tuple[pygame.Rect, str, int]] = []
+        self.layer_drag: tuple[str, int] | None = None
+        self.layer_drop_index: int | None = None
+        self.layer_drop_target: tuple[str, int] | None = None
+        self.layer_scroll = 0
         self.validation_visible = True
         self.boss_fix_rect: pygame.Rect | None = None
         self.autosave_elapsed = 0.0
@@ -174,6 +180,21 @@ class Editor:
             "saved_at": int(time.time()),
         }
         save_level(self.recovery_path, recovery)
+
+    def cleanup_recovery_files(self, max_age_days: int = 30) -> list[Path]:
+        cutoff = time.time() - max_age_days*86400
+        removed: list[Path] = []
+        for candidate in self._find_recovery_files():
+            try:
+                if candidate.stat().st_mtime < cutoff:
+                    candidate.unlink(missing_ok=True)
+                    removed.append(candidate)
+            except OSError:
+                continue
+        self.recovery_candidates = self._find_recovery_files()
+        self.recovery_index = max(0,min(self.recovery_index,len(self.recovery_candidates)-1))
+        self.message = f"Cleaned {len(removed)} recovery copy/copies older than {max_age_days} days"
+        return removed
 
     def recover_selected(self) -> bool:
         candidates = self._find_recovery_files()
@@ -378,6 +399,10 @@ class Editor:
                 self.browser_entries[self.browser_index] = name
                 if self.path == source: self.path = destination
                 self.message = f"Renamed to {name}"
+            elif mode == "recovery_cleanup_confirm":
+                if value.lower().startswith("y"): self.cleanup_recovery_files(30)
+                self.dialog = "recover" if self.recovery_candidates else ""
+                return
             elif mode == "recovery_delete_confirm":
                 if value.lower().startswith("y") and self.recovery_candidates:
                     target = self.recovery_candidates[self.recovery_index]
@@ -971,6 +996,7 @@ class Editor:
             self.screen.blit(tip, tip_rect)
         self._draw_world(canvas)
         self._draw_inspector(sw, sh)
+        self._draw_layer_panel(sw, sh)
         issues = validate_level(self.doc)
         errors = sum(i.severity == "error" for i in issues)
         warnings = sum(i.severity == "warning" for i in issues)
@@ -1319,6 +1345,42 @@ class Editor:
         if top < self.inspector_scroll: self.inspector_scroll = top
         elif top+24 > self.inspector_scroll+visible_height: self.inspector_scroll = max(0,top+24-visible_height)
 
+    def reorder_draw_order(self, key: str, source_index: int, destination_index: int) -> None:
+        if key not in self.doc or not isinstance(self.doc[key], list): return
+        items = self.doc[key]
+        if not (0 <= source_index < len(items) and 0 <= destination_index < len(items)) or source_index == destination_index: return
+        self.snapshot()
+        item = items.pop(source_index)
+        if source_index < destination_index: destination_index -= 1
+        destination_index = max(0,min(destination_index,len(items)))
+        items.insert(destination_index, item)
+        self.selected = (key, destination_index)
+        self.selected_items = {self.selected}
+        self.message = f"Reordered {key[:-1]} draw order"
+
+    def _draw_layer_panel(self, sw: int, sh: int) -> None:
+        self.layer_rows = []
+        if not self.layer_panel_open: return
+        rect = pygame.Rect(sw-INSPECTOR-210, 100, 200, min(300, sh-STATUS-120))
+        pygame.draw.rect(self.screen, (18,30,47), rect, border_radius=6)
+        pygame.draw.rect(self.screen, (128,191,205), rect, 1, border_radius=6)
+        self.screen.blit(self.small.render("Draw order · drag rows",True,(245,248,250)),(rect.x+8,rect.y+8))
+        items = [(key,index,obj) for key in ("platforms","hazards","decorations","enemies","collectibles")
+                 for index,obj in enumerate(self.doc.get(key,[]))]
+        visible = max(1,(rect.height-40)//24)
+        self.layer_scroll = max(0,min(self.layer_scroll,max(0,len(items)-visible)))
+        for row_index,(key,index,obj) in enumerate(items[self.layer_scroll:self.layer_scroll+visible]):
+            y = rect.y+32+row_index*24
+            row = pygame.Rect(rect.x+6,y,rect.width-12,22)
+            if self.selected == (key,index): pygame.draw.rect(self.screen,(54,105,130),row,border_radius=3)
+            elif self.layer_drag == (key,index): pygame.draw.rect(self.screen,(79,115,93),row,border_radius=3)
+            label = str(obj.get("id",obj.get("kind",obj.get("type",key[:-1]))))
+            self.screen.blit(self.small.render(f"{key[:-1]} · {label}"[:25],True,(225,233,238)),(row.x+5,row.y+4))
+            self.layer_rows.append((row,key,index))
+            if self.layer_drop_index == row_index and self.layer_drag:
+                pygame.draw.line(self.screen,(255,220,135),(row.x,row.y),(row.right,row.y),2)
+        if not items: self.screen.blit(self.small.render("No drawable objects",True,(190,205,215)),(rect.x+8,rect.y+40))
+
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
         self.boss_fix_rect = None
@@ -1512,7 +1574,7 @@ class Editor:
             "1–8 Palette groups   [ ] Cycle groups   Search box filters palette",
             "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
-            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
+            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order",
             "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
             "Ctrl+Tab focuses inspector · Tab cycles fields · Arrows adjust · Space toggles · Enter selects",
             "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
@@ -1542,8 +1604,11 @@ class Editor:
             self.screen.blit(self.small.render(f"Preview unavailable: {str(error)[:28]}", True, (255,170,150)), (rect.x+8,rect.y+8))
             return
         surface = pygame.Surface(rect.size)
-        top = pygame.Color(doc.get("background", {}).get("top", "#0b7189"))
-        bottom = pygame.Color(doc.get("background", {}).get("bottom", "#43c6ac"))
+        try:
+            top = pygame.Color(doc.get("background", {}).get("top", "#0b7189"))
+            bottom = pygame.Color(doc.get("background", {}).get("bottom", "#43c6ac"))
+        except ValueError:
+            top, bottom = pygame.Color("#0b7189"), pygame.Color("#43c6ac")
         for y in range(rect.height):
             t = y/max(1,rect.height-1)
             colour = tuple(round(top[i]*(1-t)+bottom[i]*t) for i in range(3))
@@ -1554,7 +1619,8 @@ class Editor:
         ox, oy = (rect.width-world_w)/2, (rect.height-world_h)/2
         def box(x: float, y: float, w: float, h: float) -> pygame.Rect:
             return pygame.Rect(round(ox+x*scale),round(oy+y*scale),max(1,round(w*scale)),max(1,round(h*scale)))
-        terrain = pygame.Color(doc.get("theme",{}).get("terrain","#a94f54"))
+        try: terrain = pygame.Color(doc.get("theme",{}).get("terrain","#a94f54"))
+        except ValueError: terrain = pygame.Color("#a94f54")
         for platform in doc.get("platforms",[]): pygame.draw.rect(surface,terrain,box(platform["x"],platform["y"],platform["w"],platform["h"]))
         for hazard in doc.get("hazards",[]): pygame.draw.rect(surface,(235,100,100),box(hazard["x"],hazard["y"],hazard["w"],hazard["h"]))
         for enemy in doc.get("enemies",[]): pygame.draw.circle(surface,(235,145,120),box(enemy["x"],enemy["y"],24,24).center,max(2,round(5*scale)))
@@ -1570,7 +1636,7 @@ class Editor:
         self.screen.blit(self.small.render(doc.get("description","")[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 300 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
+        height = 360 if self.dialog == "open" else 340 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
@@ -1580,6 +1646,7 @@ class Editor:
             "Rename selected level · Enter confirms" if self.dialog == "rename" else
             "Delete selected level? Type yes and press Enter" if self.dialog == "delete_confirm" else
             "Delete this recovery copy? Type yes and press Enter" if self.dialog == "recovery_delete_confirm" else
+            "Remove recovery copies older than 30 days? Type yes" if self.dialog == "recovery_cleanup_confirm" else
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
@@ -1601,6 +1668,7 @@ class Editor:
                 self.screen.blit(self.small.render(candidate.name[:58], True, colour), (rect.x+22, rect.y+52+index*24))
             if not self.recovery_candidates:
                 self.screen.blit(self.small.render("No recovery files were found.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
+            self.screen.blit(self.small.render("Delete removes one · C cleans copies older than 30 days",True,(190,205,215)),(rect.x+22,rect.y+265))
         pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.bottom-54, rect.width-36, 36))
         self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.bottom-46))
 
@@ -1624,6 +1692,10 @@ class Editor:
                 return
             if self.dialog == "recover" and event.key == pygame.K_DELETE and self.recovery_candidates:
                 self.dialog = "recovery_delete_confirm"
+                self.dialog_text = "no"
+                return
+            if self.dialog == "recover" and event.key == pygame.K_c:
+                self.dialog = "recovery_cleanup_confirm"
                 self.dialog_text = "no"
                 return
             if event.key == pygame.K_ESCAPE:
@@ -1741,6 +1813,10 @@ class Editor:
                 self.paste_selection()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
                 self.duplicate_selection()
+            elif mods & pygame.KMOD_CTRL and event.key in (pygame.K_UP, pygame.K_DOWN) and self.selected:
+                delta = -1 if event.key == pygame.K_UP else 1
+                destination = self.selected[1] + delta if delta < 0 else self.selected[1] + 2
+                self.reorder_draw_order(self.selected[0], self.selected[1], destination)
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
@@ -1771,6 +1847,7 @@ class Editor:
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
             elif event.key == pygame.K_F7: self.show_overlays = not self.show_overlays
             elif event.key == pygame.K_F8: self.show_minimap = not self.show_minimap
+            elif event.key == pygame.K_F9: self.layer_panel_open = not self.layer_panel_open
             elif pygame.K_1 <= event.key <= pygame.K_8:
                 self.palette_group = event.key - pygame.K_1
                 self.palette_scroll = 0
@@ -1786,6 +1863,10 @@ class Editor:
             if mouse_x < SIDEBAR:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
+            elif self.layer_panel_open and pygame.Rect(self.screen.get_width()-INSPECTOR-210,100,200,min(300,self.screen.get_height()-STATUS-120)).collidepoint((mouse_x,mouse_y)):
+                count = sum(len(self.doc.get(key,[])) for key in ("platforms","hazards","decorations","enemies","collectibles"))
+                visible = max(1,(min(300,self.screen.get_height()-STATUS-120)-40)//24)
+                self.layer_scroll = max(0,min(max(0,count-visible),self.layer_scroll-event.y))
             elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
                 if self.inspector_popup and self.inspector_popup_rect and self.inspector_popup_rect.collidepoint((mouse_x,mouse_y)) and self.inspector_popup["kind"] == "enum":
                     visible = max(1, (self.inspector_popup_rect.height-8)//23)
@@ -1806,6 +1887,13 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1 and self.layer_panel_open:
+                for row_index, (row_rect,key,index) in enumerate(self.layer_rows):
+                    if row_rect.collidepoint(event.pos):
+                        self.layer_drag = (key,index)
+                        self.layer_drop_index = row_index
+                        self.layer_drop_target = (key,index)
+                        return
             if event.button == 1 and self.inspector_popup and self.inspector_popup_rect and not self.inspector_popup_rect.collidepoint(event.pos):
                 self.inspector_popup = None
                 self.inspector_popup_rect = None
@@ -1931,6 +2019,14 @@ class Editor:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
+        elif event.type == pygame.MOUSEMOTION and self.layer_drag:
+            self.layer_drop_index = None
+            self.layer_drop_target = None
+            for row_index, (row_rect,key,index) in enumerate(self.layer_rows):
+                if row_rect.collidepoint(event.pos):
+                    self.layer_drop_index = row_index
+                    self.layer_drop_target = (key,index)
+                    break
         elif event.type == pygame.MOUSEMOTION and self.inspector_drag:
             field, start_x, original = self.inspector_drag
             delta = round((event.pos[0]-start_x)/5)
@@ -1967,6 +2063,13 @@ class Editor:
             self.hovered_tool = None
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button in (1, 2): self.drag_start = None
+            if event.button == 1 and self.layer_drag:
+                source_key, source_index = self.layer_drag
+                if self.layer_drop_target and self.layer_drop_target[0] == source_key:
+                    self.reorder_draw_order(source_key,source_index,self.layer_drop_target[1])
+                self.layer_drag = None
+                self.layer_drop_index = None
+                self.layer_drop_target = None
             if event.button == 1 and self.inspector_drag:
                 self.inspector_drag = None
                 self.inspector_drag_snapshotted = False
