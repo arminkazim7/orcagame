@@ -263,3 +263,15 @@ def test_editor_keyboard_selection_nudge_copy_paste_and_delete() -> None:
     assert len(editor.doc["platforms"]) == 4
     editor.delete_selection()
     assert len(editor.doc["platforms"]) == 2
+
+
+
+def test_custom_game_uses_reserved_level_zero_without_campaign_systems() -> None:
+    game = Game(custom_level=to_campaign_level(sample_level()), custom_objective={"type": "reach_exit"})
+    assert game.is_custom is True
+    assert game.world.number == 0
+    assert game.pressure_depth is None
+    assert game.surface_system is None
+    assert game.breath_system is None
+    assert game.shades == []
+    assert game.status_message == "Reach the exit"
