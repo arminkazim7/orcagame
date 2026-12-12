@@ -420,7 +420,11 @@ class LevelTwoPuzzle:
              (not actor.get("recovery_policy") or actor.get("recovery_policy") == "remain_absent" or
               type(actor.get("recovery_remaining")) not in (int, float) or
               actor["recovery_remaining"] <= 0 or
-              actor["recovery_remaining"] > PREY_RECOVERY_GRACE_SECONDS))
+              actor["recovery_remaining"] > PREY_RECOVERY_GRACE_SECONDS)) or
+            (actor.get("lifecycle_state") in {"consumed", "scattered", "displaced"} and
+             actor.get("recovery_policy") not in (None, "remain_absent") and
+             (type(actor.get("recovery_remaining")) not in (int, float) or
+              actor["recovery_remaining"] <= 0))
             for actor in roster
         ):
             raise ValueError("invalid predator-prey recovery state")
