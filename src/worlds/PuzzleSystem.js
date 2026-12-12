@@ -2337,7 +2337,8 @@ export class PuzzleSystem {
     const workingRoster = runtime.roster.map(actor => {
       const role = runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role;
       if (role === 'predator') {
-        return { ...actor, cooldownRemaining: Math.max(0, (actor.cooldownRemaining ?? 0) - stepTime) };
+        const rawRemaining = Math.max(0, (actor.cooldownRemaining ?? 0) - stepTime);
+        return { ...actor, cooldownRemaining: rawRemaining <= 1e-9 ? 0 : rawRemaining };
       }
       if (role !== 'prey') return { ...actor };
       const school = actor.group_id ? this.schools.find(item => item.id === actor.group_id) : null;
@@ -2359,7 +2360,8 @@ export class PuzzleSystem {
       runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator')) {
       const current = huntStates[predator.id];
       if (current?.state === 'cooldown') {
-        const remaining = Math.max(0, current.cooldownRemaining != null ? current.cooldownRemaining - stepTime : (predator.cooldownRemaining ?? 0));
+        const rawRemaining = Math.max(0, current.cooldownRemaining != null ? current.cooldownRemaining - stepTime : (predator.cooldownRemaining ?? 0));
+        const remaining = rawRemaining <= 1e-9 ? 0 : rawRemaining;
         if (remaining > 0) huntStates[predator.id] = { state: 'cooldown', cooldownRemaining: remaining };
         else delete huntStates[predator.id];
       }
