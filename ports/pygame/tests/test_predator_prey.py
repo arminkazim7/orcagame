@@ -2,6 +2,7 @@ import pytest
 
 from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
+    step_predator_prey_steering,
 )
 
 
