@@ -379,6 +379,7 @@ def test_editor_dirty_prompt_supports_discard_and_cancel() -> None:
     editor = Editor.__new__(Editor)
     editor.doc = sample_level()
     editor.path = None
+    editor.recovery_path = Path("/tmp/orca-editor-test-autosave.json")
     editor.dirty = True
     editor.pending_action = None
     editor.dialog = ""
