@@ -385,7 +385,8 @@ class LevelTwoPuzzle:
                          "displaced", "recovering", "returned",
                      } or (actor["lifecycle_state"] == "consumed") != (actor["active"] is False))) or
                     (actor.get("recovery_policy") is not None and
-                     actor["recovery_policy"] not in {"respawn_at_origin", "return_to_school", "remain_absent"}) or
+                     (not isinstance(actor["recovery_policy"], str) or
+                      actor["recovery_policy"] not in {"respawn_at_origin", "return_to_school", "remain_absent"})) or
                     (actor.get("origin_x") is not None and
                      (type(actor["origin_x"]) not in (int, float) or not math.isfinite(actor["origin_x"]) or
                       not bounds[0] <= actor["origin_x"] <= bounds[2])) or
@@ -462,7 +463,9 @@ class LevelTwoPuzzle:
                 continue
             if actor.get("home_x") is not None:
                 home = {"x": actor["home_x"], "y": actor["home_y"]}
-            elif actor.get("group_id") == self.school_runtime.school_id:
+            elif (actor.get("group_id") == self.school_runtime.school_id and
+                  runtime["bounds"][0] <= self.school_runtime.anchor["x"] <= runtime["bounds"][2] and
+                  runtime["bounds"][1] <= self.school_runtime.anchor["y"] <= runtime["bounds"][3]):
                 home = self.school_runtime.anchor
             else:
                 home = None
