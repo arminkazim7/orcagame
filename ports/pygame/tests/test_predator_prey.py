@@ -567,3 +567,18 @@ def test_roster_lifecycle_application_rejects_partial_unknown_and_unsafe_transit
     with pytest.raises(ValueError, match="invalid creature roster lifecycle input"):
         apply_hunt_outcome_to_roster(roster=roster + [roster[0]], outcome=valid)
     assert [item["active"] for item in roster] == [True, True]
+
+
+
+def test_roster_lifecycle_state_is_validated_using_the_persisted_field_name():
+    from orca_game.predator_prey import apply_hunt_outcome_to_roster
+
+    roster = [
+        {"id": "hunter-1", "active": True, "lifecycle_state": "active"},
+        {"id": "minnow-1", "active": True, "lifecycle_state": "active"},
+    ]
+    with pytest.raises(ValueError, match="invalid creature roster lifecycle input"):
+        apply_hunt_outcome_to_roster(
+            roster=[{**roster[0], "lifecycle_state": "teleporting"}, roster[1]],
+            outcome={"event_id": "event-1"},
+        )
