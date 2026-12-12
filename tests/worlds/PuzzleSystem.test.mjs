@@ -56,6 +56,11 @@ test('PuzzleSystem runs and atomically commits an authored predator-prey frame',
   assert.equal(state.processedEventIds?.length ?? h.puzzles.serialize().processedHuntEventIds.length, 1);
   assert.equal(state.assignments.length, 0);
   assert.equal(h.events.filter(event => event.name === 'puzzle.predatorPreyOutcome').length, 1);
+  const restored = harness(config);
+  assert.equal(restored.puzzles.restore(h.puzzles.serialize()), true);
+  assert.equal(restored.puzzles.serialize().predatorPrey.roster
+    .find(actor => actor.id === 'minnow-1').lifecycleState, 'consumed');
+  assert.equal(restored.puzzles.serialize().processedHuntEventIds.length, 1);
 });
 
 test('Level 2 authors a switch-gated flee-light field for the glowfish school', () => {
