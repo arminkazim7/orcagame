@@ -676,3 +676,55 @@ test('returned prey remains unhuntable for a bounded recovery grace period', () 
     actor: { ...returned, recoveryGraceRemaining: 2 }, dt: 0.1,
   }), /grace timer/);
 });
+
+
+test('authored ecosystem fields steer eligible predator-prey movement in addition to hunt steering', () => {
+  const registry = createSpeciesRegistry([
+    {
+      species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+      perception_radius: 300, cruise_speed: 70, pursuit_speed: 130, escape_speed: 0,
+      turn_rate: 2.4, capture_radius: 24, cooldown_seconds: 3,
+    },
+    {
+      species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+      perception_radius: 100, cruise_speed: 55, pursuit_speed: 0, escape_speed: 105,
+      turn_rate: 2.8, capture_radius: 8, cooldown_seconds: 1,
+      field_response_tags: ['attractible'],
+    },
+  ]);
+  const links = relationships(registry);
+  const hunter = actor('hunter-1', 'reef-hunter', 100, 100);
+  const minnow = actor('minnow-1', 'silver-minnow', 160, 100);
+  const ownership = { predatorId: hunter.id, relationshipId: links[0].id, targetId: minnow.id };
+  const field = {
+    id: 'reef-lure', type: 'attract', center: [160, 0], radius: 220,
+    strength: 180, falloff: 'linear', targets: ['attractible'],
+  };
+  const withoutField = stepOwnedHunt({
+    predator: hunter, prey: minnow, relationship: links[0], ownership,
+    speciesRegistry: registry, bounds: [0, 0, 500, 500], dt: 0.1,
+    hunt: { state: 'pursuit' },
+  });
+  const withField = stepOwnedHunt({
+    predator: hunter, prey: minnow, relationship: links[0], ownership,
+    speciesRegistry: registry, bounds: [0, 0, 500, 500], dt: 0.1,
+    hunt: { state: 'pursuit' }, ecosystemFields: [field],
+  });
+  assert.equal(withoutField.preyMovement.y, 100);
+  assert.ok(withField.preyMovement.y < withoutField.preyMovement.y,
+    'the eligible prey receives the field vector while retaining bounded evasion');
+  assert.equal(withField.preyMovement.state, 'evade');
+});
+
+test('field response tags are opt-in and field immunity is exclusive', () => {
+  const valid = {
+    species_id: 'minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+    perception_radius: 100, cruise_speed: 40, pursuit_speed: 0, escape_speed: 80,
+    turn_rate: 2, capture_radius: 8, cooldown_seconds: 1,
+  };
+  assert.deepEqual(species().get('silver-minnow').field_response_tags, []);
+  assert.throws(() => createSpeciesRegistry([{ ...valid, field_response_tags: ['field_immune', 'attractible'] }]),
+    /unique compatible ecosystem field tags/);
+  assert.throws(() => createSpeciesRegistry([{ ...valid, field_response_tags: ['unknown'] }]),
+    /unique compatible ecosystem field tags/);
+});
