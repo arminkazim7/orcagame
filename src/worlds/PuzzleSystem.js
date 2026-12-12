@@ -1,5 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
-import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
+import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster, stepPreyLifecycleRecovery } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -831,6 +831,23 @@ export class PuzzleSystem {
       const speciesRegistry = createSpeciesRegistry(predatorPrey.species);
       const relationships = createHuntRelationships(predatorPrey.relationships, speciesRegistry);
       const roster = predatorPrey.roster.map(actor => ({ ...actor }));
+      const recoveryTargets = predatorPrey.recoveryTargets ?? {};
+      if (!recoveryTargets || typeof recoveryTargets !== 'object' || Array.isArray(recoveryTargets) ||
+          Object.keys(recoveryTargets).length > 256 ||
+          Object.entries(recoveryTargets).some(([id, target]) => {
+            const actor = roster.find(item => item.id === id);
+            return !actor || speciesRegistry.get(actor.species_id)?.ecosystem_role !== 'prey' ||
+              !target || !Number.isFinite(target.x) || !Number.isFinite(target.y) ||
+              target.x < predatorPrey.bounds[0] || target.x > predatorPrey.bounds[2] ||
+              target.y < predatorPrey.bounds[1] || target.y > predatorPrey.bounds[3];
+          }) ||
+          relationships.some(relationship => relationship.prey_recovery === 'return_to_school' &&
+            roster.some(actor => actor.species_id === relationship.prey_species &&
+              !Object.hasOwn(recoveryTargets, actor.id))) ||
+          !Number.isFinite(predatorPrey.recoverySpeed ?? 90) ||
+          (predatorPrey.recoverySpeed ?? 90) < 1 || (predatorPrey.recoverySpeed ?? 90) > 260) {
+        throw new TypeError('Invalid predator-prey recovery targets');
+      }
       if (roster.some(actor => !actor || typeof actor.id !== 'string' || !actor.id ||
           typeof actor.species_id !== 'string' || !speciesRegistry.has(actor.species_id) ||
           typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
@@ -847,6 +864,9 @@ export class PuzzleSystem {
         refuges: (predatorPrey.refuges ?? []).map(rect => [...rect]),
         occluders: (predatorPrey.occluders ?? []).map(rect => [...rect]),
         puzzleTags: [...(predatorPrey.puzzleTags ?? [])],
+        originPositions: new Map(roster.map(actor => [actor.id, { x: actor.x, y: actor.y }])),
+        recoveryTargets: Object.fromEntries(Object.entries(recoveryTargets).map(([id, target]) => [id, { ...target }])),
+        recoverySpeed: predatorPrey.recoverySpeed ?? 90,
         assignments: [], huntStates: {}, tickId: 0, eventPrefix: config.id
       };
     }
@@ -2304,7 +2324,6 @@ export class PuzzleSystem {
     const stepTime = Math.min(0.25, dt);
     const predators = runtime.roster.filter(actor =>
       actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator');
-    if (!predators.length) return;
     const creatures = runtime.roster.filter(actor =>
       runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'prey');
     const activePuzzleTags = runtime.puzzleTags.filter(id => this.states.get(id) === true);
@@ -2343,7 +2362,25 @@ export class PuzzleSystem {
         predatorId: predator?.id, preyId
       });
     }
-    runtime.roster = committed.roster.map(actor => ({ ...actor }));
+    const nextRoster = committed.roster.map(actor => ({ ...actor }));
+    const recoveryObstacles = occluders.slice(0, 32);
+    for (let index = 0; index < nextRoster.length; index += 1) {
+      const actor = nextRoster[index];
+      if (!['consumed', 'scattered', 'displaced', 'recovering'].includes(actor.lifecycleState) ||
+          !['respawn_at_origin', 'return_to_school'].includes(actor.recoveryPolicy)) continue;
+      const target = actor.recoveryPolicy === 'respawn_at_origin'
+        ? runtime.originPositions.get(actor.id) : runtime.recoveryTargets[actor.id];
+      if (!target) continue;
+      const recovery = stepPreyLifecycleRecovery({
+        actor, target, bounds: runtime.bounds, dt: stepTime,
+        speed: runtime.recoverySpeed, obstacles: recoveryObstacles
+      });
+      nextRoster[index] = {
+        ...actor, x: recovery.actor.x, y: recovery.actor.y,
+        active: recovery.actor.active, lifecycleState: recovery.actor.lifecycleState
+      };
+    }
+    runtime.roster = nextRoster;
     runtime.assignments = committed.assignments.map(item => ({ ...item }));
     runtime.huntStates = { ...committed.huntStates };
     runtime.tickId += 1;
