@@ -7,6 +7,8 @@ import pytest
 from orca_game.enemies import WalkerSystem
 from orca_game.game import Game
 from orca_game.world import create_campaign_level
+from orca_game.custom_puzzle import CustomLevelPuzzle
+from orca_game.save_data import default_save
 from orca_game.custom_level import (
     LevelFileError,
     dumps_level,
@@ -120,3 +122,59 @@ def test_authored_campaign_level_simple_fields_can_be_imported(number: int) -> N
     assert imported.platforms == authored.platforms
     assert imported.hazards == authored.hazards
     assert imported.collectibles == authored.collectibles
+
+
+
+def test_custom_puzzle_objectives_cover_badges_enemies_and_boss() -> None:
+    data = sample_level()
+    data["collectibles"].append({"id": "badge-1", "kind": "badge", "x": 540, "y": 350})
+    level = to_campaign_level(data)
+    badge_puzzle = CustomLevelPuzzle({"type": "collect_all_badges"}, level.collectibles)
+    badge = next(item for item in level.collectibles if item.kind == "badge")
+    badge_puzzle.collect(badge)
+    assert badge_puzzle.completed is True
+    assert badge_puzzle.progress == (1, 1)
+
+    enemy_puzzle = CustomLevelPuzzle({"type": "defeat_all_enemies"}, enemy_count=1)
+    assert enemy_puzzle.completed is False
+    enemy_puzzle.set_enemies_remaining(0)
+    assert enemy_puzzle.completed is True
+
+    boss_puzzle = CustomLevelPuzzle({"type": "defeat_boss"})
+    assert boss_puzzle.completed is False
+    boss_puzzle.boss_defeated()
+    assert boss_puzzle.completed is True
+
+
+def test_custom_boss_uses_arena_and_waits_for_boss_defeat() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "coral-warden"}
+    data["objective"] = {"type": "defeat_boss"}
+    game = Game(custom_level=to_campaign_level(data), custom_objective=data["objective"])
+    assert game.boss_arena == (4500.0, 480.0, 300.0, 210.0)
+    game.player.x = game.boss_arena[0]
+    game._start_boss_if_ready()
+    assert game.boss_started is True
+    assert game.bosses.boss is not None
+    assert game.puzzle.completed is False
+    game.puzzle.boss_defeated()
+    assert game.puzzle.completed is True
+
+
+def test_custom_completion_does_not_mutate_campaign_save_defaults() -> None:
+    before = default_save()
+    data = sample_level()
+    game = Game(custom_level=to_campaign_level(data), custom_objective={"type": "reach_exit"})
+    game.player.x, game.player.y = data["exit"]["x"], data["exit"]["y"]
+    game._check_exit()
+    assert game.level_complete is True
+    assert game.badges == set()
+    assert game.journal_events == []
+    assert default_save() == before
+
+
+def test_boss_arena_validation_uses_selected_boss_width() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "hadal-sovereign"}
+    issues = validate_level(data)
+    assert any("Hadal Sovereign" in issue.message and issue.severity == "error" for issue in issues)
