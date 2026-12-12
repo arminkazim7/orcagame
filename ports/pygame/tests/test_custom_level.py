@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 
 import pytest
@@ -196,10 +195,8 @@ def test_bundled_custom_level_examples_are_structurally_valid() -> None:
 
 
 def test_every_editor_palette_item_has_a_procedural_icon() -> None:
-    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     import pygame
-    pygame.init()
+    pygame.font.init()
     from orca_game.editor.app import PALETTE
     from orca_game.editor.icons import make_icon
 
