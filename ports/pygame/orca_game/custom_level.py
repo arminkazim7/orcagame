@@ -516,6 +516,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         enemy_spawn_points=enemies, collectibles=collectibles,
         boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
         surface_profile=surface_profile,
+        puzzle_devices=tuple(dict(device) for device in data.get("puzzle_devices", [])),
     )
 
 
