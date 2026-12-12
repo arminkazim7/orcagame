@@ -135,6 +135,11 @@ class Editor:
         self.context_open = False
         self.context_pos = (0, 0)
         self.context_index = 0
+        self.layer_panel_open = False
+        self.layer_rows: list[tuple[pygame.Rect, str, int]] = []
+        self.layer_drag: tuple[str, int] | None = None
+        self.layer_drop_index: int | None = None
+        self.layer_scroll = 0
         self.validation_visible = True
         self.boss_fix_rect: pygame.Rect | None = None
         self.autosave_elapsed = 0.0
@@ -971,6 +976,7 @@ class Editor:
             self.screen.blit(tip, tip_rect)
         self._draw_world(canvas)
         self._draw_inspector(sw, sh)
+        self._draw_layer_panel(sw, sh)
         issues = validate_level(self.doc)
         errors = sum(i.severity == "error" for i in issues)
         warnings = sum(i.severity == "warning" for i in issues)
@@ -1318,6 +1324,40 @@ class Editor:
         top = self.inspector_focus_index*24
         if top < self.inspector_scroll: self.inspector_scroll = top
         elif top+24 > self.inspector_scroll+visible_height: self.inspector_scroll = max(0,top+24-visible_height)
+
+    def reorder_draw_order(self, key: str, source_index: int, destination_index: int) -> None:
+        if key not in self.doc or not isinstance(self.doc[key], list): return
+        items = self.doc[key]
+        if not (0 <= source_index < len(items) and 0 <= destination_index < len(items)) or source_index == destination_index: return
+        self.snapshot()
+        item = items.pop(source_index)
+        items.insert(destination_index, item)
+        self.selected = (key, destination_index)
+        self.selected_items = {self.selected}
+        self.message = f"Reordered {key[:-1]} draw order"
+
+    def _draw_layer_panel(self, sw: int, sh: int) -> None:
+        self.layer_rows = []
+        if not self.layer_panel_open: return
+        rect = pygame.Rect(sw-INSPECTOR-210, 100, 200, min(300, sh-STATUS-120))
+        pygame.draw.rect(self.screen, (18,30,47), rect, border_radius=6)
+        pygame.draw.rect(self.screen, (128,191,205), rect, 1, border_radius=6)
+        self.screen.blit(self.small.render("Draw order · drag rows",True,(245,248,250)),(rect.x+8,rect.y+8))
+        items = [(key,index,obj) for key in ("platforms","hazards","decorations","enemies","collectibles")
+                 for index,obj in enumerate(self.doc.get(key,[]))]
+        visible = max(1,(rect.height-40)//24)
+        self.layer_scroll = max(0,min(self.layer_scroll,max(0,len(items)-visible)))
+        for row_index,(key,index,obj) in enumerate(items[self.layer_scroll:self.layer_scroll+visible]):
+            y = rect.y+32+row_index*24
+            row = pygame.Rect(rect.x+6,y,rect.width-12,22)
+            if self.selected == (key,index): pygame.draw.rect(self.screen,(54,105,130),row,border_radius=3)
+            elif self.layer_drag == (key,index): pygame.draw.rect(self.screen,(79,115,93),row,border_radius=3)
+            label = str(obj.get("id",obj.get("kind",obj.get("type",key[:-1]))))
+            self.screen.blit(self.small.render(f"{key[:-1]} · {label}"[:25],True,(225,233,238)),(row.x+5,row.y+4))
+            self.layer_rows.append((row,key,index))
+            if self.layer_drop_index == row_index and self.layer_drag:
+                pygame.draw.line(self.screen,(255,220,135),(row.x,row.y),(row.right,row.y),2)
+        if not items: self.screen.blit(self.small.render("No drawable objects",True,(190,205,215)),(rect.x+8,rect.y+40))
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
