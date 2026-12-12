@@ -141,3 +141,19 @@ test('perception boundary, authored puzzle tags and relationship hunt caps are f
     ...args, activePuzzleTags: ['nursery-open'], activeHuntsByRelationship: { 'gated-hunt': 1 },
   }), null, 'the relationship cap prevents another target assignment');
 });
+
+test('role labels alone do not authorize a hunt', () => {
+  const predatorOnly = createSpeciesRegistry([{
+    species_id: 'role-only-hunter', ecosystem_role: 'predator', behavior_tags: [],
+    perception_radius: 100, cruise_speed: 50, pursuit_speed: 80, escape_speed: 0,
+    turn_rate: 2, capture_radius: 12, cooldown_seconds: 1,
+  }, {
+    species_id: 'role-only-prey', ecosystem_role: 'prey', behavior_tags: [],
+    perception_radius: 100, cruise_speed: 50, pursuit_speed: 0, escape_speed: 80,
+    turn_rate: 2, capture_radius: 8, cooldown_seconds: 1,
+  }]);
+  assert.throws(() => createHuntRelationships([{
+    id: 'implicit', predator_species: 'role-only-hunter', prey_species: 'role-only-prey',
+    outcome: 'scatter', prey_recovery: 'return_to_school',
+  }], predatorOnly), /hunts capability/);
+});
