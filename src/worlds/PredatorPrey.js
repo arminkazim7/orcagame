@@ -359,6 +359,7 @@ export function stepOwnedHunt({
       relationship.prey_species !== prey.species_id ||
       predator.active !== true || prey.active !== true ||
       prey.protected === true || prey.huntable === false ||
+      (prey.lifecycleState != null && !['active', 'fleeing', 'returned'].includes(prey.lifecycleState)) ||
       !(speciesRegistry instanceof Map)) {
     throw new TypeError('owned hunt actors, relationship and ownership must match active eligible actors');
   }
