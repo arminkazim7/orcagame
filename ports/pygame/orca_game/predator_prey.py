@@ -769,7 +769,7 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
     expected_lifecycle = {"consume": "consumed", "scatter": "scattered", "drive_off": "displaced"}
     event_outcome = outcome.get("outcome")
     if (outcome.get("applied") is not True or outcome.get("duplicate") is not False or
-            event_outcome not in expected_lifecycle or
+            (not isinstance(event_outcome, str) or event_outcome not in expected_lifecycle) or
             not isinstance(prey, Mapping) or not isinstance(predator, Mapping) or
             not valid_id(prey.get("id")) or not valid_id(predator.get("id")) or
             prey["id"] == predator["id"] or

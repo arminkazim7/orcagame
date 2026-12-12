@@ -653,7 +653,7 @@ export function applyHuntOutcomeToRoster({ roster, outcome, processedEventIds = 
   const prey = outcome.preyTransition, predator = outcome.predatorTransition;
   const expectedLifecycle = { consume: 'consumed', scatter: 'scattered', drive_off: 'displaced' };
   if (outcome.applied !== true || outcome.duplicate !== false ||
-      !Object.hasOwn(expectedLifecycle, outcome.outcome) ||
+      !LIFECYCLE_OUTCOMES.has(outcome.outcome) ||
       !prey || !predator || !validId(prey.id) || !validId(predator.id) ||
       prey.id === predator.id || prey.lifecycleState !== expectedLifecycle[outcome.outcome] ||
       typeof prey.active !== 'boolean' || prey.active !== (outcome.outcome !== 'consume') ||
