@@ -943,7 +943,7 @@ class Editor:
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
             icon = self.palette_icon(tool)
-            self.screen.blit(pygame.transform.smoothscale(icon, (22, 22)), (10, y + 1))
+            self.screen.blit(pygame.transform.smoothscale(icon, (round(22*self.ui_scale), round(22*self.ui_scale))), (10, y + 1))
             self.screen.blit(self.small.render(label, True, (245, 248, 250)), (38, y + 5))
         self.screen.set_clip(None)
         if self.hovered_tool and pygame.time.get_ticks()-self.hover_started >= 500:
@@ -1430,12 +1430,12 @@ class Editor:
     def _load_ui_scale(self) -> float:
         try:
             value = float(json.loads(self.settings_path.read_text(encoding="utf-8")).get("ui_scale", 1.0))
-            return max(0.8, min(1.4, value))
+            return max(0.75, min(1.25, value))
         except (OSError, ValueError, TypeError, AttributeError):
             return 1.0
 
     def set_ui_scale(self, value: float) -> None:
-        self.ui_scale = max(0.8, min(1.4, round(value, 2)))
+        self.ui_scale = max(0.75, min(1.25, round(value, 2)))
         self.font = pygame.font.Font(None, round(22*self.ui_scale))
         self.small = pygame.font.Font(None, round(17*self.ui_scale))
         self.icon_cache.clear()
