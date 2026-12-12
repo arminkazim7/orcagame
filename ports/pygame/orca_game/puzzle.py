@@ -435,6 +435,10 @@ class LevelTwoPuzzle:
         originals = {actor["id"]: actor for actor in runtime["roster"]}
         restored = []
         seen = set()
+        dynamic_fields = {
+            "x", "y", "active", "lifecycle_state", "recovery_policy",
+            "vx", "vy", "heading", "cooldown_remaining", "hunt_state",
+        }
         for actor in snapshot["roster"]:
             if not isinstance(actor, dict):
                 raise ValueError("invalid predator-prey snapshot roster")
@@ -442,6 +446,8 @@ class LevelTwoPuzzle:
             original = originals.get(actor_id)
             lifecycle = actor.get("lifecycle_state")
             if (original is None or actor_id in seen or
+                    set(actor) - dynamic_fields != set(original) - dynamic_fields or
+                    any(actor.get(key) != original.get(key) for key in set(original) - dynamic_fields) or
                     actor.get("species_id") != original["species_id"] or
                     actor.get("group_id") != original.get("group_id") or
                     actor.get("protected") != original.get("protected") or
@@ -474,7 +480,10 @@ class LevelTwoPuzzle:
                     (lifecycle == "consumed") != (actor["active"] is False)):
                 raise ValueError("predator-prey snapshot roster does not match the authored runtime")
             seen.add(actor_id)
-            restored.append(dict(actor))
+            restored.append({
+                **original,
+                **{key: actor[key] for key in dynamic_fields if key in actor},
+            })
         if seen != set(originals):
             raise ValueError("predator-prey snapshot roster is incomplete")
         restored_by_id = {actor["id"]: actor for actor in restored}
