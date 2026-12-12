@@ -432,3 +432,79 @@ def test_predator_prey_runtime_snapshot_round_trips_and_rejects_invalid_data_ato
     with pytest.raises(ValueError, match="invalid predator-prey snapshot"):
         puzzle.restore_predator_prey(invalid_ledger)
     assert puzzle.snapshot_predator_prey() == before
+
+
+
+def test_pygame_predator_prey_recovery_uses_authored_school_anchor_and_reactivates_on_arrival():
+    predator_prey = {
+        "species": [
+            {
+                "species_id": "reef-hunter", "ecosystem_role": "predator",
+                "behavior_tags": ("hunts",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 20, "cooldown_seconds": 2,
+            },
+            {
+                "species_id": "silver-minnow", "ecosystem_role": "prey",
+                "behavior_tags": ("evades",), "perception_radius": 100,
+                "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+                "turn_rate": 0, "capture_radius": 0, "cooldown_seconds": 0,
+            },
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": "consume",
+            "prey_recovery": "return_to_school",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 20, "y": 20, "active": False},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 180, "y": 100,
+             "active": False, "lifecycle_state": "consumed", "recovery_policy": "return_to_school"},
+        ],
+        "recovery_targets": {"minnow-1": {"x": 100, "y": 100}},
+        "bounds": (0, 0, 500, 300),
+    }
+    puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
+    puzzle.update(0.1)
+    state = next(actor for actor in puzzle.predator_prey_runtime["roster"]
+                 if actor["id"] == "minnow-1")
+    assert state["lifecycle_state"] == "recovering"
+    assert state["active"] is False
+    assert state["x"] < 180
+    for _ in range(12):
+        if state["active"]:
+            break
+        puzzle.update(0.1)
+        state = next(actor for actor in puzzle.predator_prey_runtime["roster"]
+                     if actor["id"] == "minnow-1")
+    assert state["active"] is True
+    assert state["lifecycle_state"] == "returned"
+    assert state["x"] == 100
+
+
+def test_pygame_return_to_school_relationship_requires_authored_recovery_anchor():
+    from orca_game.puzzle import LevelTwoPuzzle
+    import pytest
+
+    predator_prey = {
+        "species": [
+            {"species_id": "reef-hunter", "ecosystem_role": "predator", "behavior_tags": ("hunts",),
+             "perception_radius": 100, "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+             "turn_rate": 0, "capture_radius": 20, "cooldown_seconds": 2},
+            {"species_id": "silver-minnow", "ecosystem_role": "prey", "behavior_tags": ("evades",),
+             "perception_radius": 100, "cruise_speed": 0, "pursuit_speed": 0, "escape_speed": 0,
+             "turn_rate": 0, "capture_radius": 0, "cooldown_seconds": 0},
+        ],
+        "relationships": [{
+            "id": "reef-hunter-minnow", "predator_species": "reef-hunter",
+            "prey_species": "silver-minnow", "outcome": "consume",
+            "prey_recovery": "return_to_school",
+        }],
+        "roster": [
+            {"id": "hunter-1", "species_id": "reef-hunter", "x": 20, "y": 20, "active": True},
+            {"id": "minnow-1", "species_id": "silver-minnow", "x": 100, "y": 100, "active": True},
+        ],
+        "bounds": (0, 0, 500, 300),
+    }
+    with pytest.raises(ValueError, match="require an authored target"):
+        LevelTwoPuzzle(predator_prey=predator_prey)
