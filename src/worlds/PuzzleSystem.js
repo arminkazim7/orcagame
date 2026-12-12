@@ -2363,7 +2363,7 @@ export class PuzzleSystem {
       });
     }
     const nextRoster = committed.roster.map(actor => ({ ...actor }));
-    const recoveryObstacles = occluders.slice(0, 32);
+    const recoveryObstacles = occluders.filter(rect => rect[2] > 0 && rect[3] > 0).slice(0, 32);
     for (let index = 0; index < nextRoster.length; index += 1) {
       const actor = nextRoster[index];
       if (!['consumed', 'scattered', 'displaced', 'recovering'].includes(actor.lifecycleState) ||
