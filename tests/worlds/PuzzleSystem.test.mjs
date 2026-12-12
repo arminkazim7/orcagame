@@ -23,6 +23,41 @@ function harness(config) {
   return { puzzles, events, controls, player, actor, lightBeams, tick };
 }
 
+test('PuzzleSystem runs and atomically commits an authored predator-prey frame', () => {
+  const config = {
+    id: 'live-hunt-test',
+    devices: [],
+    predatorPrey: {
+      species: [
+        { species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 20, cooldown_seconds: 2 },
+        { species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+          perception_radius: 100, cruise_speed: 0, pursuit_speed: 0, escape_speed: 0,
+          turn_rate: 0, capture_radius: 0, cooldown_seconds: 0 }
+      ],
+      relationships: [{
+        id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+        prey_species: 'silver-minnow', outcome: 'consume', prey_recovery: 'remain_absent'
+      }],
+      roster: [
+        { id: 'hunter-1', species_id: 'reef-hunter', x: 100, y: 100, active: true },
+        { id: 'minnow-1', species_id: 'silver-minnow', x: 110, y: 100, active: true }
+      ],
+      bounds: [0, 0, 500, 300]
+    }
+  };
+  const h = harness(config);
+  for (let index = 0; index < 8; index += 1) h.puzzles.update(0.1, []);
+  const state = h.puzzles.serialize().predatorPrey;
+  assert.equal(state.roster.find(actor => actor.id === 'minnow-1').active, false);
+  assert.equal(state.roster.find(actor => actor.id === 'minnow-1').lifecycleState, 'consumed');
+  assert.equal(state.roster.find(actor => actor.id === 'hunter-1').huntState, 'cooldown');
+  assert.equal(state.processedEventIds?.length ?? h.puzzles.serialize().processedHuntEventIds.length, 1);
+  assert.equal(state.assignments.length, 0);
+  assert.equal(h.events.filter(event => event.name === 'puzzle.predatorPreyOutcome').length, 1);
+});
+
 test('Level 2 authors a switch-gated flee-light field for the glowfish school', () => {
   const h = harness(PUZZLE_LEVELS[2]);
   const lamp = PUZZLE_LEVELS[2].devices.find(device => device.id === 'garden-flee-lamp');
