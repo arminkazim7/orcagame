@@ -3529,7 +3529,7 @@ export class PuzzleSystem {
               'active', 'fleeing', 'in-refuge', 'consumed', 'scattered',
               'recovering', 'returned', 'displaced'
             ].includes(actor.lifecycleState)) ||
-            ((actor.lifecycleState === 'consumed') !== (actor.active === false)) ||
+            ((['consumed', 'recovering'].includes(actor.lifecycleState)) !== (actor.active === false)) ||
             ['vx', 'vy'].some(key => key in actor &&
               (!Number.isFinite(actor[key]) || Math.abs(actor[key]) > 400)) ||
             ('heading' in actor && !Number.isFinite(actor.heading)) ||
