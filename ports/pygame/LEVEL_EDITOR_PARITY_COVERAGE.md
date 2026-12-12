@@ -1,0 +1,97 @@
+# Pygame Level Editor — Campaign Parity Coverage Audit
+
+Status: initial source inventory, 2026-12-12  
+Scope: `ports/pygame/` only  
+Target: complete gameplay-data recreation for campaign levels 1–21, as required by §15 of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+
+This document is the first implementation artifact for the full-parity requirement. It records the source/runtime systems found in the Pygame port, maps each campaign stage to its principal authored mechanic module, and identifies the immediate schema/editor gaps. It is not a claim that the editor can currently recreate these stages.
+
+## 1. Audit method and boundaries
+
+The inventory is based on the Pygame campaign layout factory in `orca_game/world.py`, the level-specific puzzle modules imported by `orca_game/game.py`, and the shared runtime modules those puzzle definitions use. Level 1's layout is the final/default branch of `create_campaign_level(1)`; levels 2–21 have named layout factories in `world.py`.
+
+The level-specific puzzle source map is explicit in `game.py`:
+
+- Levels 1–4: `puzzle.py`
+- Levels 5–21: `level_five.py` through `level_twenty_one.py`
+- Shared mechanics also live in `environment.py`, `light_beams.py`, `movable_objects.py`, `ecosystem_fields.py`, `school_runtime.py`, `predator_prey.py`, and `surface.py`.
+
+The table below is a source-level feature inventory, not yet a field-by-field extraction of every literal. The next audit pass must enumerate every constructor argument, tuple/dictionary field, transition, dependency and runtime hook in these modules before the schema is considered complete.
+
+## 2. Campaign coverage matrix
+
+| Level | Authored layout source | Puzzle / mechanic source | Mechanic families identified in source |
+|---:|---|---|---|
+| 1 | `world.py` — default branch of `create_campaign_level(1)` | `puzzle.py` — `LevelOnePuzzle` | Ordered coral devices and prerequisites; shootable timed seedshot bud; required-device completion; state-gated directional currents and swim-surface multipliers; Coral Warden weakness window. |
+| 2 | `world.py` — `_create_coral_level_two` | `puzzle.py` — `LevelTwoPuzzle` | Ordered anemone sequence; pressure plate; movable pearl-shell weight with discrete stops; directional current; attract/flee ecosystem fields with source links, target tags and solid-geometry occlusion; school route and optional ecosystem/predator-prey behaviours. |
+| 3 | `world.py` — `_create_coral_level_three` | `puzzle.py` — `LevelThreePuzzle` | Four-heart dependency chain; hidden device revealed by sonar; required-state completion; restored current field; timed boss vulnerability window. |
+| 4 | `world.py` — `_create_sunken_ruins_level_four` | `puzzle.py` — `LevelFourPuzzle` | Multi-stage light reflection; mirror normals/orientations; prisms and receivers; bounce limits; magnetic relic, magnetic field and cradle; optional shield and harmful beam; required receiver/device states. |
+| 5 | `world.py` — `_create_sunken_ruins_level_five` | `level_five.py` — `LevelFivePuzzle` | Required relic/weight puzzle; movable objects; magnetic field; object cradles and stop positions; light/device progression (full constants and transitions require detailed extraction). |
+| 6 | `world.py` — `_create_sunken_ruins_level_six` | `level_six.py` — `LevelSixPuzzle` | Multi-field movable core; discrete core fields/stops; west/east cradles; required state sequence; magnetic/field-driven object movement. |
+| 7 | `world.py` — `_create_deep_trench_level_seven` | `level_seven.py` — `LevelSevenPuzzle` | Required trench puzzle states; authored echo surfaces/material interactions; sonar/light or sound study interactions (exact data fields to extract). |
+| 8 | `world.py` — `_create_deep_trench_level_eight` | `level_eight.py` — `LevelEightPuzzle` | Echo surfaces; vent currents; required echo/device progression; timed or state-dependent current effects. |
+| 9 | `world.py` — `_create_deep_trench_level_nine` | `level_nine.py` — `LevelNinePuzzle` | Rift echo surfaces; crystal object and relay plate; movable/relay interactions; required puzzle states. |
+| 10 | `world.py` — `_create_kelp_forest_level_ten` | `level_ten.py` — `LevelTenPuzzle` | Ordered seedling/root-switch sequence; kelp ecosystem fields; root anchors; root currents; field source/target configuration. |
+| 11 | `world.py` — `_create_kelp_forest_level_eleven` | `level_eleven.py` — `LevelElevenPuzzle` | Ordered spore-bell sequence; garden anchors and current; living-school entity group/members; glowfish route and route devices. |
+| 12 | `world.py` — `_create_kelp_forest_level_twelve` | `level_twelve.py` — `LevelTwelvePuzzle` | Ordered spore-pillar sequence; cathedral anchors/currents; companion task and its target/state requirements. |
+| 13 | `world.py` — `_create_arctic_ice_shelf_level_thirteen` | `level_thirteen.py` — `LevelThirteenPuzzle` | Breath holes/safe pockets; ice mirrors and light-reflection puzzle; required mirror/device states; Arctic surface/breath interactions. |
+| 14 | `world.py` — `_create_arctic_ice_shelf_level_fourteen` | `level_fourteen.py` — `LevelFourteenPuzzle` | Moving ice floes; floe routes/stops; ice currents; water basins; buoyancy stiffness, water drag, angular drag, maximum speed and mooring radius. |
+| 15 | `world.py` — `_create_arctic_ice_shelf_level_fifteen` | `level_fifteen.py` — `LevelFifteenPuzzle` | Ordered low/vault/crown beacon sequence; required beacon states; Arctic progression and boss/puzzle gating. |
+| 16 | `world.py` — `_create_hadal_depths_level_sixteen` | `level_sixteen.py` — `LevelSixteenPuzzle` | Explicit device definitions; pressure fields; ordered device prerequisites; deep-pressure environment interactions. |
+| 17 | `world.py` — `_create_hadal_depths_level_seventeen` | `level_seventeen.py` — `LevelSeventeenPuzzle` | Explicit Hadal device definitions; required state sequence; level-specific interaction and reveal rules (full transitions require detailed extraction). |
+| 18 | `world.py` — `_create_hadal_depths_level_eighteen` | `level_eighteen.py` — `LevelEighteenPuzzle`; `PressureDepthSystem` | Pressure-zone bounds; pressure domes; emitter and relay; directional pressure fields; max exposure, exposure/recovery rates, warning threshold, grace period, damage interval and pulse timings. |
+| 19 | `world.py` — `_create_nordic_realms_level_nineteen` | `level_nineteen.py` — `LevelNineteenPuzzle`; `NornsShadeSystem` | Ordered runes and fjord gate; hidden/revealed devices; echo surfaces with material profiles; current and player gravity field; light source/mirror/receiver network; bounded recorded shade actor with allowed interactions and timing/sample limits. |
+| 20 | `world.py` — `_create_nordic_realms_level_twenty` | `level_twenty.py` — `LevelTwentyPuzzle` | West/east movable weights and stop positions; root current fields; player gravity field; level-specific state/dependency rules. |
+| 21 | `world.py` — `_create_nordic_realms_level_twenty_one` | `level_twenty_one.py` — `LevelTwentyOnePuzzle` | Ordered fjord runes; root valve/anchor/cradle; player and root gravity fields; root current and anchor speed; hidden aurora receiver; sanctum wheel/prism; boss station; boss weakness window and cooldown; solo/duet state rules. |
+
+## 3. Shared runtime mechanic catalogue
+
+The following modules are part of the authored-level data contract and must be represented by the editor's schema/inspectors. They are not merely renderer effects.
+
+| Runtime module | Data / behaviour that the editor must expose |
+|---|---|
+| `puzzle.py` | Device IDs, positions, labels, required flags/values, prerequisite references, hidden/shootable flags, ordered sequences, interaction radius, sonar range, timers, boss weakness windows, current rectangles/vectors/surface multipliers, light mirror normals and receiver requirements. |
+| `level_five.py`–`level_twenty_one.py` | Each stage's complete device graph, object specs, fields, anchors, routes, echo surfaces, state counters, hidden conditions, cooldowns and puzzle-specific transition rules. Do not flatten these to a generic list of decorative devices. |
+| `environment.py` | Breath zone bounds and pockets; air capacity/drain/refill/warning/grace/damage values; directional pressure field geometry/vector/strength; pressure dome bounds; glow-source and light-propagation configuration. |
+| `light_beams.py` | Light source origin/direction/range; mirror positions/radii/orientation normals; prism/receiver/blocker definitions; maximum bounces/segments; occlusion and resulting beam path. |
+| `movable_objects.py` | Object IDs, dimensions, allowed movement bounds, authored stops, snap radius, magnetic field IDs/radii/targets and initial/current discrete state. |
+| `ecosystem_fields.py` | Field IDs/types/shapes/centres/radii/strength/falloff/target tags/source IDs/occlusion/max acceleration. |
+| `school_runtime.py`, `predator_prey.py` | Entity group/member definitions, species/relationships, routes, response tags, attraction/flee/hunt settings and deterministic runtime state that is part of authored gameplay. |
+| `surface.py` | Surface profile, waterline/openings, ice cover/breach configuration and surface-action settings; distinguish authored profile data from runtime-derived state. |
+| `game.py`, `bosses.py` | Level-number-selected puzzle system, boss identity/station/arena, prerequisites, vulnerability windows/cooldowns/weakness labels and trigger conditions. |
+
+## 4. Current editor and file-format coverage
+
+Current implementation inspected on `main`:
+
+- `custom_level.py` uses JSON format version 1. Its explicit collections are platforms, hazards, decorations, enemies and collectibles, plus start/exit, background/theme, objective and one boss ID.
+- `CampaignLevel` carries only the base geometry/entity collections and optional `surface_profile`. The level-specific puzzle/environment/network definitions are not fields on that model.
+- `from_campaign_level()` exports only those base collections and sets the objective to `reach_exit`. It does not serialize the level-specific puzzle modules or their referenced mechanic data.
+- `to_campaign_level()` constructs only the base `CampaignLevel` fields. Unknown top-level JSON keys survive generic `loads_level()`/`dumps_level()` document IO, but that does not make imported campaign mechanics round-trip: the authored-level importer currently creates a new base document rather than retaining the original mechanic source payload.
+- The current editor palette in `editor/app.py` includes select/pan/erase, platform/one-way/slope, spikes/vent, enemy types, collectibles, start/exit, bosses and decorations. There are no dedicated palette tools for puzzle devices, switches, mirrors, receivers, fields, pressure zones, breath pockets, movable objects, floes, routes or boss stations.
+- The current inspector and validation paths therefore cannot edit or validate the full mechanic graph. The visible level geometry is not evidence of gameplay parity.
+
+**Immediate conclusion:** authored-level import is currently a base-layout conversion, not a gameplay-complete import. Special mechanics must be added to a versioned document model and preserved as structured data before the editor can safely claim import/edit/export support.
+
+## 5. Confirmed parity gaps to close
+
+1. **Authored level data is split across modules.** The import path must gather the layout plus the correct level-specific puzzle and environment definitions without mutating the campaign source modules.
+2. **The data model is too narrow.** Add a versioned mechanic document (or equivalent typed sections) for puzzle graphs, fields, light networks, movable objects, water/breath/pressure systems, floes, routes, echo surfaces and boss encounter configuration.
+3. **References need stable IDs.** Device prerequisites, field source IDs, movable-object targets, receivers, routes and boss triggers must validate as references rather than remain untyped strings hidden in Python.
+4. **Runtime reconstruction needs an explicit contract.** Define how a custom document selects/constructs each mechanic system. Avoid hard-coded campaign-number branches for custom documents; use data-driven runtime factories/adapters and keep campaign behaviour unchanged.
+5. **Unknown data must survive import.** Retain raw source payloads for fields not yet editable; surface a visible “preserved but not editable” warning. A save/reopen cycle must not discard them.
+6. **Editor interaction needs mechanic-specific inspectors.** Generic text blobs are not sufficient for sequence ordering, vector/rectangle geometry, mirror normals, linked sources, object stops, timers, state transitions or graph dependencies.
+7. **Parity tests need source comparisons.** Add snapshots of all 21 source mechanic definitions and assert import → serialize → deserialize → reconstruct retains the authored values and references. Add representative runtime play-tests for every mechanic family.
+
+## 6. Next implementation sequence
+
+1. Complete a literal-level extraction pass for every level module and shared mechanic constructor: list each field, default, ID, reference, transition and runtime consumer.
+2. Define typed, versioned schema sections and a lossless raw-extension mechanism; document migration from v1.
+3. Implement import adapters for all campaign levels that preserve the full mechanic source data, even before every inspector is available.
+4. Add schema validation for IDs, references, ranges, ordered sequences and incomplete mechanic configurations.
+5. Add mechanic inspectors and visual overlays in small families (devices/graphs, light, movable objects/fields, breath/pressure/water, floes/routes, boss rules).
+6. Implement data-driven custom runtime reconstruction and add parity/play-test tests before declaring any family complete.
+
+## 7. Verification status
+
+This document was prepared from source inspection of the Pygame files listed above. No Python test suite, type check, compile check, interactive desktop run or gameplay parity test was executed as part of this inventory change. The table is an initial high-level inventory; detailed field-by-field extraction remains an explicit next step.
