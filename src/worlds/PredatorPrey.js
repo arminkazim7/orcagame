@@ -197,6 +197,7 @@ export function selectPreyTarget({
       if (!prey || prey.species_id !== relationship.prey_species || prey.id === predator.id ||
           !nonEmpty(prey.id) || !finite(prey.x) || !finite(prey.y) ||
           prey.active !== true || prey.protected === true || prey.huntable === false ||
+          (prey.lifecycleState != null && !['active', 'fleeing', 'returned'].includes(prey.lifecycleState)) ||
           claimed.has(prey.id)) continue;
       const dx = prey.x - predator.x, dy = prey.y - predator.y;
       const distanceSquared = dx * dx + dy * dy;
@@ -447,7 +448,9 @@ export function stepPredatorPreyFrame({
     const relationship = relationshipById.get(item.relationshipId);
     const predatorSpec = predator && speciesRegistry.get(predator.species_id);
     return predator?.active === true && prey?.active === true && prey.protected !== true &&
-      prey.huntable !== false && relationship?.enabled === true &&
+      prey.huntable !== false &&
+      (prey.lifecycleState == null || ['active', 'fleeing', 'returned'].includes(prey.lifecycleState)) &&
+      relationship?.enabled === true &&
       relationship.predator_species === predator.species_id &&
       relationship.prey_species === prey.species_id &&
       relationship.min_predator_count <= (predatorCounts.get(predator.species_id) ?? 0) &&
@@ -469,7 +472,7 @@ export function stepPredatorPreyFrame({
   }
   const candidates = [];
   for (const predator of predators) {
-    if (predator.active !== true) continue;
+    if (predator.active !== true || huntStates[predator.id]?.state === 'cooldown') continue;
     const current = capacityAssignments.find(item => item.predatorId === predator.id);
     const claimed = [];
     const activeCounts = Object.fromEntries(relationships.map(relationship => [
