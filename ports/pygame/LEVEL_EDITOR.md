@@ -25,9 +25,9 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - Ctrl+Z / Ctrl+Y undo and redo; Ctrl+C / Ctrl+X / Ctrl+V copy, cut and paste; Ctrl+D duplicate.
 - Ctrl+L opens level properties. Click a field in the right inspector or press P with an object selected to edit it using `field=value`. Level fields include objective, boss, background and theme hex colours.
 - Drag the lower-right selection handle to resize platforms, hazards and the exit rectangle.
-- Select multiple objects with Shift+click or Ctrl+A. Alt+Arrow aligns the selection to the corresponding edge; Ctrl+Shift+H / Ctrl+Shift+V distributes selected objects horizontally / vertically.
+- Select multiple objects with Shift+click or Ctrl+A. Ctrl+Alt+Arrow aligns the selection to the corresponding edge; Ctrl+Shift+H / Ctrl+Shift+V distributes selected objects horizontally / vertically.
 - Click the mini-map to move the viewport. Press / or click the palette search box to filter placeable elements; while searching, use Up/Down and Enter to arm a tool.
-- For keyboard-only placement, arm a tool with palette search, move the placement cursor with the arrow keys, and press Enter to place. Shift+Arrow moves by ten grid steps; Alt+Arrow moves one pixel.
+- For keyboard-only placement, arm a tool with palette search, move the placement cursor with the arrow keys, and press Enter to place. Shift+Arrow moves by ten grid steps; Alt+Arrow moves or nudges one pixel.
 - Drag on empty canvas space to marquee-select multiple objects; Shift-click adds/removes individual objects. Drag a selected object to move the selection.
 - Choose Platform, One-way platform, Slope, Spikes or Vent hazard and drag on the canvas to size it; a click without a drag creates a useful default size.
 - Selected platforms expose a bottom-right resize handle and a top rotation handle; resize/move respect grid snapping, while rotation follows the pointer.
