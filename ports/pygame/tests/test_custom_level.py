@@ -323,3 +323,19 @@ def test_editor_rectangle_tool_click_uses_safe_default_dimensions(tool, expected
     else:
         box = editor.doc["hazards"][-1]
     assert (box["w"], box["h"]) == expected_size
+
+
+def test_editor_box_selection_selects_intersecting_objects() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.message = ""
+    editor.select_box((0.0, 300.0), (800.0, 550.0))
+    assert editor.selected_items == {
+        ("platforms", 0), ("hazards", 0), ("decorations", 0),
+        ("enemies", 0), ("collectibles", 0), ("start", 0),
+    }
+    assert len(editor.selected_items) == 6
