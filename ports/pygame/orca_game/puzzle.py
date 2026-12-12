@@ -422,7 +422,14 @@ class LevelTwoPuzzle:
 
         # Scatter/reform moves individual members; the legacy route steers their centroid.
         if self.school_runtime.state in ("scattered", "reforming"):
-            self.school_runtime.update(dt, obstacles=collision_rects)
+            nearby_school_obstacles = tuple(sorted(
+                collision_rects,
+                key=lambda rect: math.hypot(
+                    rect[0] + rect[2] / 2 - self.school_x,
+                    rect[1] + rect[3] / 2 - self.school_y,
+                ),
+            )[:32])
+            self.school_runtime.update(dt, obstacles=nearby_school_obstacles)
             if self.school_runtime.members:
                 self.school_x = sum(member["x"] for member in self.school_runtime.members) / len(self.school_runtime.members)
                 self.school_y = sum(member["y"] for member in self.school_runtime.members) / len(self.school_runtime.members)
