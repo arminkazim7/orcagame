@@ -111,6 +111,7 @@ def test_selection_excludes_protected_inactive_unhuntable_claimed_and_occluded_p
         actor("inactive", "silver-minnow", 130, 100, active=False),
         actor("unhuntable", "silver-minnow", 140, 100, huntable=False),
         actor("blocked", "silver-minnow", 180, 100),
+        actor("far", "silver-minnow", 450, 100),
     )
     assert select_prey_target(
         hunter, prey, registry, links, occluders=((145, 80, 10, 40),),
