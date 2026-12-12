@@ -300,7 +300,15 @@ async def main(level_path: str | None = None) -> None:
                     game.select_character(("orca", "raccoon", "octopus", "fox")[event.key - pygame.K_1])
                     continue
 
-            replacement = presentation.handle_event(event, game)
+            if custom_mode:
+                if presentation.mode == "victory" and event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_RETURN):
+                    presentation.mode = "quit"
+                    if game is not None:
+                        game.stop()
+                    continue
+                replacement = None
+            else:
+                replacement = presentation.handle_event(event, game)
             if replacement is not None:
                 game = replacement
                 resume_snapshot = None
