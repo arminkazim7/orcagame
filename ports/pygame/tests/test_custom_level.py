@@ -336,3 +336,33 @@ def test_editor_level_inspector_edits_theme_and_collect_objective() -> None:
     editor._apply_level_property("objective=collect_n:3:badge")
     assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
     pygame.quit()
+
+
+
+def test_editor_canvas_box_selection_and_resize_handles() -> None:
+    pygame = pytest.importorskip("pygame")
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.selected = None
+    editor.selected_items = set()
+    editor.tool = "select"
+    editor.camera_x = editor.camera_y = 0.0
+    editor.zoom = 1.0
+
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (190, 462)}))
+    editor.handle(pygame.event.Event(pygame.MOUSEMOTION, {"pos": (950, 582), "rel": (760, 120), "buttons": (1, 0, 0)}))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": (950, 582)}))
+    assert ("platforms", 0) in editor.selected_items
+
+    editor.selected = ("platforms", 0)
+    assert editor.resize_handle_at((190, 522)) == "nw"
+    editor.resize_state = (("platforms", 0), "se", pygame.Rect(0, 480, 760, 80), (760, 560))
+    editor.resize_snapshotted = False
+    editor._apply_resize((860, 660))
+    assert (editor.doc["platforms"][0]["w"], editor.doc["platforms"][0]["h"]) == (860, 180)
+    pygame.quit()
