@@ -1,5 +1,5 @@
 import { createFieldSpec, evaluateFields, FIELD_RESPONSE_TAGS } from './EcosystemFields.js';
-import { planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
+import { createSpeciesRegistry, createHuntRelationships, stepPredatorPreyFrame, commitPredatorPreyFrame, planSchoolScatterDestinations, stepSchoolMemberMovement, stepSchoolScatterReform, resolveHuntOutcome, applyHuntOutcomeToRoster } from './PredatorPrey.js';
 
 const distance = (a, b) => Math.hypot((a.x + (a.w ?? 0) / 2) - b.x, (a.y + (a.h ?? 0) / 2) - b.y);
 const segmentIntersectsRect = (from, to, rect) => {
@@ -600,6 +600,7 @@ export class PuzzleSystem {
     this.objectPositions = new Map();
     this.schools = [];
     this.processedHuntEventIds = new Set();
+    this.predatorPreyRuntime = null;
     this.ecosystemFields = [];
     this.ecosystemObjectVelocities = new Map();
     this.companions = [];
@@ -657,6 +658,7 @@ export class PuzzleSystem {
   start(config = null) {
     this.config = config;
     this.processedHuntEventIds.clear();
+    this.predatorPreyRuntime = null;
     this.elapsedMs = 0;
     this.shootableTimers = new Map();
     this.growths = [];
@@ -808,6 +810,43 @@ export class PuzzleSystem {
       scatterState: 'schooling', scatterRemaining: 0, reformRemaining: 0,
       scatterDestinations: new Map()
     }));
+    const predatorPrey = config?.predatorPrey ?? null;
+    if (predatorPrey != null) {
+      if (!predatorPrey || typeof predatorPrey !== 'object' || Array.isArray(predatorPrey) ||
+          !Array.isArray(predatorPrey.species) || !Array.isArray(predatorPrey.relationships) ||
+          !Array.isArray(predatorPrey.roster) || predatorPrey.roster.length > 256 ||
+          !Array.isArray(predatorPrey.bounds) || predatorPrey.bounds.length !== 4 ||
+          !predatorPrey.bounds.every(Number.isFinite) ||
+          predatorPrey.bounds[2] < predatorPrey.bounds[0] || predatorPrey.bounds[3] < predatorPrey.bounds[1] ||
+          (predatorPrey.refuges != null && (!Array.isArray(predatorPrey.refuges) ||
+            predatorPrey.refuges.some(rect => !Array.isArray(rect) || rect.length !== 4 ||
+              !rect.every(Number.isFinite) || rect[2] < 0 || rect[3] < 0))) ||
+          (predatorPrey.occluders != null && (!Array.isArray(predatorPrey.occluders) ||
+            predatorPrey.occluders.some(rect => !Array.isArray(rect) || rect.length !== 4 ||
+              !rect.every(Number.isFinite) || rect[2] < 0 || rect[3] < 0))) ||
+          (predatorPrey.puzzleTags != null && (!Array.isArray(predatorPrey.puzzleTags) ||
+            predatorPrey.puzzleTags.some(id => typeof id !== 'string' || !this.deviceById.has(id))))) {
+        throw new TypeError('Invalid predator-prey runtime definition');
+      }
+      const speciesRegistry = createSpeciesRegistry(predatorPrey.species);
+      const relationships = createHuntRelationships(predatorPrey.relationships, speciesRegistry);
+      const roster = predatorPrey.roster.map(actor => ({ ...actor }));
+      if (roster.some(actor => !actor || typeof actor.id !== 'string' || !actor.id ||
+          typeof actor.species_id !== 'string' || !speciesRegistry.has(actor.species_id) ||
+          typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+          actor.x < predatorPrey.bounds[0] || actor.x > predatorPrey.bounds[2] ||
+          actor.y < predatorPrey.bounds[1] || actor.y > predatorPrey.bounds[3]) ||
+          new Set(roster.map(actor => actor.id)).size !== roster.length) {
+        throw new TypeError('Invalid predator-prey actor roster');
+      }
+      this.predatorPreyRuntime = {
+        speciesRegistry, relationships, roster, bounds: [...predatorPrey.bounds],
+        refuges: (predatorPrey.refuges ?? []).map(rect => [...rect]),
+        occluders: (predatorPrey.occluders ?? []).map(rect => [...rect]),
+        puzzleTags: [...(predatorPrey.puzzleTags ?? [])],
+        assignments: [], huntStates: {}, tickId: 0, eventPrefix: config.id
+      };
+    }
     const fieldDefinitions = config?.ecosystemFields ?? [];
     if (!Array.isArray(fieldDefinitions) || fieldDefinitions.length > 16) {
       throw new TypeError('Invalid ecosystem field definitions');
@@ -1417,6 +1456,7 @@ export class PuzzleSystem {
       if (next === 0) this.pressurePulseMs.delete(id); else this.pressurePulseMs.set(id, next);
     }
     this.#updateHarmonyGates(actors);
+    this.#updatePredatorPrey(dt, collisionRects);
     this.#updateSchools(dt, actors, collisionRects);
     this.#updateCompanions(dt, actors);
     this.#moveObjects(dt, actors);
@@ -2253,6 +2293,58 @@ export class PuzzleSystem {
       puzzleId: this.config.id, schoolId, memberIds: destinations.map(item => item.memberId)
     });
     return true;
+  }
+
+  #updatePredatorPrey(dt, collisionRects = []) {
+    const runtime = this.predatorPreyRuntime;
+    if (!runtime || dt <= 0) return;
+    const stepTime = Math.min(0.25, dt);
+    const predators = runtime.roster.filter(actor =>
+      actor.active && runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'predator');
+    if (!predators.length) return;
+    const creatures = runtime.roster.filter(actor =>
+      runtime.speciesRegistry.get(actor.species_id)?.ecosystem_role === 'prey');
+    const activePuzzleTags = runtime.puzzleTags.filter(id => this.states.get(id) === true);
+    const occluders = [
+      ...runtime.occluders,
+      ...(collisionRects ?? []).filter(rect => rect &&
+        [rect.x, rect.y, rect.w, rect.h].every(Number.isFinite) && rect.w > 0 && rect.h > 0)
+        .map(rect => [rect.x, rect.y, rect.w, rect.h])
+    ];
+    const frame = stepPredatorPreyFrame({
+      predators, creatures, speciesRegistry: runtime.speciesRegistry,
+      relationships: runtime.relationships, bounds: runtime.bounds, dt: stepTime,
+      existingAssignments: runtime.assignments, huntStates: runtime.huntStates,
+      occluders, refuges: runtime.refuges, activePuzzleTags
+    });
+    const committed = commitPredatorPreyFrame({
+      frame, roster: runtime.roster, relationships: runtime.relationships,
+      speciesRegistry: runtime.speciesRegistry, huntStates: runtime.huntStates,
+      processedEventIds: [...this.processedHuntEventIds],
+      eventPrefix: runtime.eventPrefix, tickId: runtime.tickId
+    });
+    const beforeById = new Map(runtime.roster.map(actor => [actor.id, actor]));
+    const afterById = new Map(committed.roster.map(actor => [actor.id, actor]));
+    for (const outcome of committed.outcomes) {
+      const preyId = outcome.preyTransition.id;
+      const encounter = frame.encounters.find(item => item.ownership.targetId === preyId);
+      const prey = beforeById.get(preyId);
+      const predator = encounter && afterById.get(encounter.ownership.predatorId);
+      const relationship = encounter && runtime.relationships.find(item =>
+        item.id === encounter.ownership.relationshipId);
+      if (relationship?.outcome === 'scatter' && prey?.group_id && predator) {
+        this.scatterSchool(prey.group_id, { x: predator.x, y: predator.y });
+      }
+      this.events?.emit?.('puzzle.predatorPreyOutcome', {
+        puzzleId: this.config.id, eventId: outcome.eventId, outcome: outcome.outcome,
+        predatorId: predator?.id, preyId
+      });
+    }
+    runtime.roster = committed.roster.map(actor => ({ ...actor }));
+    runtime.assignments = committed.assignments.map(item => ({ ...item }));
+    runtime.huntStates = { ...committed.huntStates };
+    runtime.tickId += 1;
+    this.processedHuntEventIds = new Set(committed.processedEventIds);
   }
 
   #updateSchoolMembers(school, dt, solids) {
@@ -3264,7 +3356,7 @@ export class PuzzleSystem {
 
   serialize() {
     if (!this.config) return null;
-    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true, ...(school.members ? { members: school.members.map(member => ({ ...member })), scatterState: school.scatterState, scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining, scatterDestinations: [...school.scatterDestinations.values()].map(item => ({ ...item })) } : {}) })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed, processedHuntEventIds: [...this.processedHuntEventIds] };
+    return { id: this.config.id, states: Object.fromEntries(this.states), objects: Object.fromEntries([...this.objectPositions].map(([id, position]) => [id, { ...position }])), iceFloeAngles: Object.fromEntries([...this.iceFloeMotion].map(([id, motion]) => [id, motion.angle])), waterLevels: Object.fromEntries(this.waterSurfaceLevels), kelpGrowth: Object.fromEntries(this.kelpFields.map(field => [field.id, field.growth])), shootableTimers: Object.fromEntries(this.shootableTimers), phases: Object.fromEntries(this.phaseTimes), plateHoldTimes: Object.fromEntries(this.plateHoldTimes), schools: this.schools.map(school => ({ id: school.id, x: school.x, y: school.y, lureSatisfied: school.lureSatisfied === true, ...(school.members ? { members: school.members.map(member => ({ ...member })), scatterState: school.scatterState, scatterRemaining: school.scatterRemaining, reformRemaining: school.reformRemaining, scatterDestinations: [...school.scatterDestinations.values()].map(item => ({ ...item })) } : {}) })), companions: Object.fromEntries(this.companions.map(companion => [companion.id, { x: companion.x, y: companion.y, mode: companion.mode, taskIndex: companion.taskIndex, ownerIndex: companion.ownerIndex ?? 0, waitX: companion.waitX ?? companion.x, waitY: companion.waitY ?? companion.y }])), sequenceProgress: this.sequenceProgress, completed: this.completed, processedHuntEventIds: [...this.processedHuntEventIds], ...(this.predatorPreyRuntime ? { predatorPrey: { roster: this.predatorPreyRuntime.roster.map(actor => ({ ...actor })), assignments: this.predatorPreyRuntime.assignments.map(item => ({ ...item })), huntStates: { ...this.predatorPreyRuntime.huntStates }, tickId: this.predatorPreyRuntime.tickId } } : {}) };
   }
 
   validateSnapshot(snapshot) {
