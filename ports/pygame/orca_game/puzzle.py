@@ -12,6 +12,7 @@ from .school_runtime import SchoolMemberRuntime
 from .predator_prey import (
     create_species_registry, create_hunt_relationships, step_predator_prey_frame,
     commit_predator_prey_frame, resolve_hunt_outcome, apply_hunt_outcome_to_roster,
+    step_prey_recovery, PREY_RECOVERY_DELAY_SECONDS,
 )
 
 
@@ -382,8 +383,29 @@ class LevelTwoPuzzle:
                      (actor["lifecycle_state"] not in {
                          "active", "fleeing", "in-refuge", "consumed", "scattered",
                          "displaced", "recovering", "returned",
-                     } or (actor["lifecycle_state"] == "consumed") != (actor["active"] is False))):
+                     } or (actor["lifecycle_state"] == "consumed") != (actor["active"] is False))) or
+                    (actor.get("recovery_policy") is not None and
+                     actor["recovery_policy"] not in {"respawn_at_origin", "return_to_school", "remain_absent"}) or
+                    (actor.get("origin_x") is not None and
+                     (type(actor["origin_x"]) not in (int, float) or not math.isfinite(actor["origin_x"]) or
+                      not bounds[0] <= actor["origin_x"] <= bounds[2])) or
+                    (actor.get("origin_y") is not None and
+                     (type(actor["origin_y"]) not in (int, float) or not math.isfinite(actor["origin_y"]) or
+                      not bounds[1] <= actor["origin_y"] <= bounds[3])) or
+                    ((actor.get("home_x") is None) != (actor.get("home_y") is None)) or
+                    (actor.get("home_x") is not None and
+                     (type(actor["home_x"]) not in (int, float) or not math.isfinite(actor["home_x"]) or
+                      type(actor["home_y"]) not in (int, float) or not math.isfinite(actor["home_y"]) or
+                      not bounds[0] <= actor["home_x"] <= bounds[2] or
+                      not bounds[1] <= actor["home_y"] <= bounds[3])) or
+                    (actor.get("recovery_remaining") is not None and
+                     (type(actor["recovery_remaining"]) not in (int, float) or
+                      not math.isfinite(actor["recovery_remaining"]) or
+                      not 0 <= actor["recovery_remaining"] <= PREY_RECOVERY_DELAY_SECONDS))):
                 raise ValueError("invalid predator-prey actor roster")
+            if species_registry[actor["species_id"]].ecosystem_role == "prey":
+                actor.setdefault("origin_x", actor["x"])
+                actor.setdefault("origin_y", actor["y"])
             ids.add(actor["id"])
         puzzle_tags = definition.get("puzzle_tags", ())
         if (not isinstance(puzzle_tags, (list, tuple)) or
@@ -402,12 +424,32 @@ class LevelTwoPuzzle:
         runtime = self.predator_prey_runtime
         if runtime is None or dt <= 0:
             return
+        step_time = min(0.25, float(dt))
         registry = runtime["species_registry"]
-        predators = [actor for actor in runtime["roster"]
+        working_roster = []
+        for actor in runtime["roster"]:
+            if registry[actor["species_id"]].ecosystem_role != "prey":
+                working_roster.append(dict(actor))
+                continue
+            if actor.get("home_x") is not None:
+                home = {"x": actor["home_x"], "y": actor["home_y"]}
+            elif actor.get("group_id") == self.school_runtime.school_id:
+                home = self.school_runtime.anchor
+            else:
+                home = None
+            working_roster.append(step_prey_recovery(
+                prey=actor, dt=step_time,
+                origin={"x": actor.get("origin_x", actor["x"]),
+                        "y": actor.get("origin_y", actor["y"])},
+                home=home,
+            ))
+        predators = [actor for actor in working_roster
                      if actor["active"] and registry[actor["species_id"]].ecosystem_role == "predator"]
         if not predators:
+            runtime["roster"] = working_roster
+            runtime["tick_id"] += 1
             return
-        creatures = [actor for actor in runtime["roster"]
+        creatures = [actor for actor in working_roster
                      if registry[actor["species_id"]].ecosystem_role == "prey"]
         active_tags = tuple(tag for tag in runtime["puzzle_tags"] if self.states.get(tag) is True)
         walls = list(runtime["occluders"])
@@ -415,18 +457,27 @@ class LevelTwoPuzzle:
         frame = step_predator_prey_frame(
             predators=predators, creatures=creatures, species_registry=registry,
             relationships=runtime["relationships"], bounds=runtime["bounds"],
-            dt=min(0.25, dt), existing_assignments=runtime["assignments"],
+            dt=step_time, existing_assignments=runtime["assignments"],
             hunt_states=runtime["hunt_states"], occluders=walls,
             refuges=runtime["refuges"], active_puzzle_tags=active_tags,
         )
         committed = commit_predator_prey_frame(
-            frame=frame, roster=runtime["roster"], relationships=runtime["relationships"],
+            frame=frame, roster=working_roster, relationships=runtime["relationships"],
             species_registry=registry, hunt_states=runtime["hunt_states"],
             processed_event_ids=runtime["processed_event_ids"],
             event_prefix="level-two", tick_id=runtime["tick_id"],
         )
-        before = {actor["id"]: actor for actor in runtime["roster"]}
-        after = {actor["id"]: actor for actor in committed["roster"]}
+        before = {actor["id"]: actor for actor in working_roster}
+        committed_roster = []
+        for actor in committed["roster"]:
+            outcome = next((item for item in committed["outcomes"]
+                            if item["prey_transition"]["id"] == actor["id"]), None)
+            next_actor = dict(actor)
+            if (outcome is not None and
+                    outcome["prey_transition"]["recovery_policy"] != "remain_absent"):
+                next_actor["recovery_remaining"] = PREY_RECOVERY_DELAY_SECONDS
+            committed_roster.append(next_actor)
+        after = {actor["id"]: actor for actor in committed_roster}
         for outcome in committed["outcomes"]:
             prey_id = outcome["prey_transition"]["id"]
             encounter = next((item for item in frame["encounters"]
@@ -442,7 +493,7 @@ class LevelTwoPuzzle:
                 )
                 if outcome["event_id"] not in self.school_runtime.processed_event_ids:
                     self.school_runtime.processed_event_ids.append(outcome["event_id"])
-        runtime["roster"] = [dict(actor) for actor in committed["roster"]]
+        runtime["roster"] = committed_roster
         runtime["assignments"] = tuple({
             "predator_id": item.predator_id,
             "relationship_id": item.relationship_id,
