@@ -461,6 +461,8 @@ class Editor:
             kind = tool.split(":", 1)[1]
             self.doc["decorations"].append({"kind": kind, "x": x, "y": y, "scale": 1.0})
             self.selected = ("decorations", len(self.doc["decorations"]) - 1)
+        if self.selected is not None:
+            self.selected_items = {self.selected}
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
@@ -547,22 +549,25 @@ class Editor:
             rect = screen_rect(p["x"], p["y"], p["w"], p["h"])
             colour = (185, 102, 91) if not p.get("one_way") else (237, 177, 108)
             pygame.draw.rect(self.screen, colour, rect, border_radius=4)
-            if self.selected == ("platforms", i):
+            if self.selected == ("platforms", i) or ("platforms", i) in self.selected_items:
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
         for i, h in enumerate(self.doc["hazards"]):
             rect = screen_rect(h["x"], h["y"], h["w"], h["h"])
             pygame.draw.rect(self.screen, (240, 91, 93), rect)
-            if self.selected == ("hazards", i): pygame.draw.rect(self.screen, (255,255,255), rect, 2)
+            if self.selected == ("hazards", i) or ("hazards", i) in self.selected_items: pygame.draw.rect(self.screen, (255,255,255), rect, 2)
         for i, e in enumerate(self.doc["enemies"]):
             rect = screen_rect(e["x"], e["y"], 32, 24)
             pygame.draw.ellipse(self.screen, (226, 124, 111), rect)
             self.screen.blit(self.small.render(e["type"][:3], True, (20, 25, 30)), rect.topleft)
+            if ("enemies", i) in self.selected_items or self.selected == ("enemies", i): pygame.draw.ellipse(self.screen, (255,255,255), rect, 2)
         for i, c in enumerate(self.doc["collectibles"]):
             pos = screen_rect(c["x"], c["y"], 24, 24)
             pygame.draw.circle(self.screen, (255, 218, 112), pos.center, max(5, pos.width//2))
-        for d in self.doc["decorations"]:
+            if ("collectibles", i) in self.selected_items or self.selected == ("collectibles", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(6, pos.width//2), 2)
+        for i, d in enumerate(self.doc["decorations"]):
             pos = screen_rect(d["x"], d["y"], 18, 24)
             pygame.draw.circle(self.screen, (82, 191, 157), pos.center, max(4, pos.width//2))
+            if ("decorations", i) in self.selected_items or self.selected == ("decorations", i): pygame.draw.circle(self.screen, (255,255,255), pos.center, max(5, pos.width//2), 2)
         start = screen_rect(self.doc["start"]["x"], self.doc["start"]["y"], 18, 26)
         pygame.draw.polygon(self.screen, (245, 245, 245), [start.topleft, (start.left+start.width, start.top+6), (start.left, start.bottom)])
         ex = self.doc["exit"]
@@ -720,6 +725,7 @@ class Editor:
                     self.cursor_world = world
                     if self.tool == "select":
                         target = self.hit_test(world)
+                        mods = pygame.key.get_mods()
                         if mods & pygame.KMOD_SHIFT and target:
                             if target in self.selected_items:
                                 self.selected_items.remove(target)
@@ -739,18 +745,18 @@ class Editor:
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button == 2: self.drag_start = None
             if event.button == 1 and self.drag_world and self.selected:
-                key, index = self.selected
                 now = self.world_pos(event.pos)
                 dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
-                if key in self.doc and isinstance(self.doc[key], list) and index < len(self.doc[key]):
-                    if dx or dy:
-                        self.snapshot()
-                        self.doc[key][index]["x"] += dx
-                        self.doc[key][index]["y"] += dy
-                elif key in ("start", "exit") and (dx or dy):
+                targets = set(self.selected_items) or {self.selected}
+                if dx or dy:
                     self.snapshot()
-                    self.doc[key]["x"] += dx
-                    self.doc[key]["y"] += dy
+                    for key, index in targets:
+                        if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
+                            self.doc[key][index]["x"] += dx
+                            self.doc[key][index]["y"] += dy
+                        elif key in ("start", "exit"):
+                            self.doc[key]["x"] += dx
+                            self.doc[key]["y"] += dy
                 self.drag_world = None
 
     def run(self) -> None:
