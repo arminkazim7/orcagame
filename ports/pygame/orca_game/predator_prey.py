@@ -755,8 +755,16 @@ def commit_predator_prey_frame(
     """Commit movement and capture lifecycle proposals to one copied roster."""
     if (not isinstance(frame, Mapping) or not isinstance(frame.get("assignments"), (list, tuple)) or
             not isinstance(frame.get("encounters"), (list, tuple)) or
-            not isinstance(roster, (list, tuple)) or not isinstance(relationships, (list, tuple)) or
-            not isinstance(species_registry, Mapping) or not _non_empty(event_prefix) or
+            not isinstance(roster, (list, tuple)) or len(roster) > 256 or
+            any(not isinstance(actor, Mapping) or not _non_empty(actor.get("id")) or
+                type(actor.get("active")) is not bool for actor in roster) or
+            len({actor["id"] for actor in roster}) != len(roster) or
+            not isinstance(relationships, (list, tuple)) or
+            len({item.id for item in relationships}) != len(relationships) or
+            not isinstance(species_registry, Mapping) or
+            not isinstance(processed_event_ids, (list, tuple)) or len(processed_event_ids) > 512 or
+            any(not _non_empty(event_id) for event_id in processed_event_ids) or
+            len(set(processed_event_ids)) != len(processed_event_ids) or not _non_empty(event_prefix) or
             not (isinstance(tick_id, str) or (type(tick_id) is int and tick_id >= 0))):
         raise ValueError("invalid predator-prey frame commit input")
     relationship_by_id = {item.id: item for item in relationships}
