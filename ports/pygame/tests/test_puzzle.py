@@ -209,3 +209,43 @@ def test_level_two_glowfish_school_uses_individual_runtime_members():
     assert any(after[key] != before[key] for key in before)
     assert len(after) == 5
 
+
+
+def test_level_two_authorized_scatter_capture_bridges_only_to_protected_school_identity():
+    from orca_game.puzzle import LevelTwoPuzzle
+
+    puzzle = LevelTwoPuzzle()
+    relationship = {
+        "id": "reef-hunt", "predator_species": "reef-shark",
+        "prey_species": "silver-fish", "enabled": True,
+        "outcome": "scatter", "prey_recovery": "return_to_school",
+    }
+    predator = {"id": "predator-1", "species_id": "reef-shark",
+                "active": True, "x": 400.0, "y": 320.0}
+    prey = {"id": "glowfish-0", "species_id": "silver-fish",
+            "group_id": "level-two-glowfish", "active": True,
+            "protected": False, "huntable": True}
+    ownership = {"predator_id": predator["id"],
+                 "relationship_id": relationship["id"], "target_id": prey["id"]}
+    args = {
+        "event_id": "capture-1", "relationship": relationship,
+        "predator": predator, "prey": prey, "ownership": ownership,
+        "hunt_state": "capture",
+    }
+
+    outcome = puzzle.apply_hunt_outcome_to_school(**args)
+    assert outcome["applied"] is True
+    assert puzzle.school_runtime.state == "scattered"
+    duplicate = puzzle.apply_hunt_outcome_to_school(
+        **args, processed_event_ids=("capture-1",)
+    )
+    assert duplicate["duplicate"] is True
+
+    unrelated = {**prey, "group_id": "another-school"}
+    assert puzzle.apply_hunt_outcome_to_school(
+        **{**args, "event_id": "capture-2", "prey": unrelated}
+    ) is None
+    protected = {**prey, "protected": True}
+    assert puzzle.apply_hunt_outcome_to_school(
+        **{**args, "event_id": "capture-3", "prey": protected}
+    ) is None
