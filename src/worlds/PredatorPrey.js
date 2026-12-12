@@ -320,7 +320,7 @@ export function stepHuntState({
   const states = new Set(['idle', 'alert', 'pursuit', 'capture', 'cooldown', 'recover']);
   if (!states.has(state) || !finite(dt) || dt <= 0 || dt > 0.25 ||
       typeof targetVisible !== 'boolean' || typeof targetReachable !== 'boolean' ||
-      (!finite(distance) && distance !== Infinity) || !finite(captureRadius) || captureRadius < 0 ||
+      (!finite(distance) && distance !== Infinity) || distance < 0 || !finite(captureRadius) || captureRadius < 0 ||
       ![telegraphRemaining, unreachableFor, cooldownRemaining, telegraphSeconds,
         unreachableGraceSeconds, cooldownSeconds].every(value => finite(value) && value >= 0)) {
     throw new TypeError('invalid hunt state input');
