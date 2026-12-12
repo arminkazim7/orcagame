@@ -252,3 +252,40 @@ def test_generic_movable_objects_receive_source_gated_ecosystem_field_accelerati
     assert inactive.x("field-shell") == 260
     assert active.x("field-shell") < 260
     assert active.x("field-shell") >= 40
+
+
+
+def test_numeric_polarity_and_cradle_condition_gate_shared_movable_object_fields():
+    from orca_game.movable_objects import MovableObjectSet, ObjectSpec
+
+    core = ObjectSpec(
+        "magnetic-core", 54, 42, (1750, 2350, 300, 420), ((2200, 350),),
+        field_response_tags=frozenset({"attractible", "repellible"}),
+    )
+    attract = FieldSpec.from_mapping({
+        "id": "west-attractor", "type": "attract", "center": (1800, 350),
+        "radius": 650, "strength": 900, "falloff": "linear",
+        "targets": ("attractible",), "source_id": "west-coil", "source_value": 1,
+        "when": {"deviceId": "west-cradle", "value": False},
+    })
+    repel = FieldSpec.from_mapping({
+        "id": "east-repeller", "type": "repel", "center": (1450, 350),
+        "radius": 1200, "strength": 900, "falloff": "linear",
+        "targets": ("repellible",), "source_id": "east-coil", "source_value": 2,
+        "when": {"deviceId": "west-cradle", "value": True},
+    })
+
+    attracted = MovableObjectSet((core,))
+    attracted.step(0.05, (), {}, ecosystem_fields=(attract,),
+                   source_states={"west-coil": 1, "west-cradle": False})
+    assert attracted.x("magnetic-core") < 2200
+
+    repelled = MovableObjectSet((core,))
+    repelled.step(0.05, (), {}, ecosystem_fields=(repel,),
+                  source_states={"east-coil": 2, "west-cradle": True})
+    assert repelled.x("magnetic-core") > 2200
+
+    inert = MovableObjectSet((core,))
+    inert.step(0.05, (), {}, ecosystem_fields=(repel,),
+               source_states={"east-coil": 1, "west-cradle": True})
+    assert inert.x("magnetic-core") == 2200

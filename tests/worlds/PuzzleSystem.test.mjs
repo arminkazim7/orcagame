@@ -3265,3 +3265,29 @@ test('PuzzleSystem rejects return-to-school prey without an authored recovery an
   };
   assert.throws(() => harness(config), /Invalid predator-prey recovery targets/);
 });
+
+
+test('Level 6 magnetic core uses shared attraction and repulsion fields', () => {
+  const config = PUZZLE_LEVELS[6];
+  assert.equal(config.magneticFields, undefined, 'legacy magnetic-field definitions are removed');
+  const core = config.devices.find(item => item.id === 'colossus-magnetic-core');
+  assert.deepEqual(core.fieldResponseTags, ['attractible', 'repellible']);
+  assert.deepEqual(config.ecosystemFields.map(field => field.type), ['attract', 'repel']);
+
+  const attracted = new PuzzleSystem();
+  attracted.start(config);
+  attracted.states.set('colossus-attractor', 1);
+  const startX = attracted.objectPositions.get('colossus-magnetic-core').x;
+  attracted.update(0.05, []);
+  assert.ok(attracted.objectPositions.get('colossus-magnetic-core').x < startX,
+    'the west coil pulls the core toward the western cradle');
+
+  const repelled = new PuzzleSystem();
+  repelled.start(config);
+  repelled.states.set('colossus-core-cradle-west', true);
+  repelled.states.set('colossus-repeller', 2);
+  const cradleX = repelled.objectPositions.get('colossus-magnetic-core').x;
+  repelled.update(0.05, []);
+  assert.ok(repelled.objectPositions.get('colossus-magnetic-core').x > cradleX,
+    'after the west latch, the east coil pushes the core toward the eastern cradle');
+});

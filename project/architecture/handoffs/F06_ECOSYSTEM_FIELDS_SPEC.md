@@ -21,6 +21,8 @@ Use a plain-data record with stable identifiers and explicit units:
 - `falloff: "linear" | "smoothstep" | "constant"` — radial attenuation.
 - `targets: string[]` — allowlisted actor/object tags; empty means no targets, never “all”.
 - `source_id?: string` — optional authored emitter/device that gates the field.
+- `source_value?: boolean | number` — expected source state; defaults to `true`. Numeric values support multi-state controls such as polarity (1 = attract, 2 = repel).
+- `when?: { deviceId: string, value: boolean | number }` — optional second authored state condition, evaluated against the same puzzle-state snapshot.
 - `enabled?: boolean` — defaults to true when omitted.
 - `max_acceleration?: number` — optional per-field clamp; otherwise use the shared runtime cap.
 - `occlusion?: "none" | "solid_geometry"` — defaults to none; solid geometry blocks light-based influence only when explicitly requested.

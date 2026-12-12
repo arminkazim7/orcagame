@@ -111,3 +111,20 @@ test('flee-light puzzle fixture covers switch gating, solid-wall occlusion, reco
   assert.equal(creatureCanLatch(430, 100, ['player']), false,
     'the player cannot substitute for the creature');
 });
+
+
+test('numeric controller values and secondary state conditions gate shared fields', () => {
+  const polarity = field('polarity-attractor', 'attract', {
+    source_id: 'coil', source_value: 1,
+    center: [0, 0], radius: 20, strength: 100,
+    when: { deviceId: 'west-cradle', value: false }
+  });
+  const object = target({ tags: ['attractible'], x: 10 });
+  const evaluate = (coil, cradle) => vector(evaluateFields(
+    [polarity], [object], { sourceStates: { coil, 'west-cradle': cradle } }
+  ));
+  assert.deepEqual(evaluate(0, false), [0, 0], 'off coil is inert');
+  assert.deepEqual(evaluate(2, false), [0, 0], 'repel polarity does not activate attraction');
+  assert.deepEqual(evaluate(1, true), [0, 0], 'the cradle latch disables the first-stage field');
+  assert.deepEqual(evaluate(1, false), [-50, 0], 'matching polarity and stage condition activate attraction');
+});

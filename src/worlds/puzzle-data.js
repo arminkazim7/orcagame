@@ -287,6 +287,7 @@ export const PUZZLE_LEVELS = Object.freeze({
       }),
       device('colossus-magnetic-core', 'move', 2200, 350, 'Move the magnetic core between the cradles', {
         positions: 3, target: 2, pushable: true, magnetic: true, optionalOnRestore: true,
+        fieldResponseTags: ['attractible', 'repellible'],
         w: 54, h: 42,
         bounds: { minX: 1750, maxX: 2350, minY: 300, maxY: 420 },
         stops: [{ x: 2200, y: 350 }, { x: 1800, y: 350 }, { x: 2350, y: 350 }]
@@ -298,18 +299,22 @@ export const PUZZLE_LEVELS = Object.freeze({
         w: 112, h: 62, linkedObject: 'colossus-magnetic-core', optionalOnRestore: true, latch: true
       })
     ],
-    magneticFields: [
+    ecosystemFields: [
       {
-        id: 'colossus-west-attractor', controllerDeviceId: 'colossus-attractor',
-        x: 1800, y: 350, radius: 650, strength: 200,
-        objectIds: ['colossus-magnetic-core'],
-        when: { deviceId: 'colossus-core-cradle-west', value: false }
+        id: 'colossus-west-attractor', type: 'attract', shape: 'circle',
+        center: [1800, 350], radius: 650, strength: 900,
+        falloff: 'linear', targets: ['attractible'],
+        source_id: 'colossus-attractor', source_value: 1,
+        when: { deviceId: 'colossus-core-cradle-west', value: false },
+        max_acceleration: 900
       },
       {
-        id: 'colossus-east-repeller', controllerDeviceId: 'colossus-repeller',
-        x: 1450, y: 350, radius: 1200, strength: 230,
-        objectIds: ['colossus-magnetic-core'],
-        when: { deviceId: 'colossus-core-cradle-west', value: true }
+        id: 'colossus-east-repeller', type: 'repel', shape: 'circle',
+        center: [1450, 350], radius: 1200, strength: 900,
+        falloff: 'linear', targets: ['repellible'],
+        source_id: 'colossus-repeller', source_value: 2,
+        when: { deviceId: 'colossus-core-cradle-west', value: true },
+        max_acceleration: 900
       }
     ],
     lightNetwork: {

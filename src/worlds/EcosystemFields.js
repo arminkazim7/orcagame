@@ -14,7 +14,7 @@ const TAGS = new Set(FIELD_RESPONSE_TAGS);
 const OCCLUSION = new Set(['none', 'solid_geometry']);
 const FIELD_KEYS = new Set([
   'id', 'type', 'shape', 'center', 'radius', 'strength', 'falloff',
-  'targets', 'source_id', 'enabled', 'max_acceleration', 'occlusion'
+  'targets', 'source_id', 'source_value', 'when', 'enabled', 'max_acceleration', 'occlusion'
 ]);
 
 const finite = value => typeof value === 'number' && Number.isFinite(value);
@@ -54,6 +54,15 @@ export function createFieldSpec(data) {
   if (new Set(targets).size !== targets.length) throw new TypeError('target response tags must be unique');
   const sourceId = data.source_id ?? null;
   if (sourceId !== null && !nonEmptyString(sourceId)) throw new TypeError('source_id must be a non-empty string');
+  const sourceValue = data.source_value ?? true;
+  if (typeof sourceValue !== 'boolean' && !finite(sourceValue)) throw new TypeError('source_value must be a boolean or finite number');
+  const when = data.when ?? null;
+  if (when !== null && (!when || typeof when !== 'object' || Array.isArray(when) ||
+      !nonEmptyString(when.deviceId) ||
+      (typeof when.value !== 'boolean' && !finite(when.value)) ||
+      Object.keys(when).some(key => !['deviceId', 'value'].includes(key)))) {
+    throw new TypeError('when must contain a deviceId and boolean or finite numeric value');
+  }
   const enabled = data.enabled ?? true;
   if (typeof enabled !== 'boolean') throw new TypeError('enabled must be a boolean');
   const maxAcceleration = data.max_acceleration ?? null;
@@ -66,7 +75,7 @@ export function createFieldSpec(data) {
   return Object.freeze({
     id: data.id, type: data.type, center: Object.freeze([...data.center]),
     radius: data.radius, strength: data.strength, falloff,
-    targets: Object.freeze([...targets].sort()), source_id: sourceId,
+    targets: Object.freeze([...targets].sort()), source_id: sourceId, source_value: sourceValue, when: when === null ? null : Object.freeze({ ...when }),
     enabled, max_acceleration: maxAcceleration, occlusion
   });
 }
@@ -91,7 +100,8 @@ function segmentIntersectsRect(a, b, rect) {
 function isEligible(field, target, sources, occluders) {
   if (!field.enabled || target.tags.has('field_immune') ||
       !field.targets.some(tag => target.tags.has(tag))) return false;
-  if (field.source_id !== null && sources.get(field.source_id) !== true) return false;
+  if (field.source_id !== null && sources.get(field.source_id) !== field.source_value) return false;
+  if (field.when !== null && sources.get(field.when.deviceId) !== field.when.value) return false;
   const requiredTag = {
     attract: 'attractible', repel: 'repellible',
     flee_light: 'flee_light', lure: 'lureable'
@@ -117,8 +127,9 @@ export function evaluateFields(fields, targets, {
     throw new TypeError('source states must be a mapping');
   }
   const sourceEntries = sourceStates instanceof Map ? [...sourceStates] : Object.entries(sourceStates);
-  if (sourceEntries.some(([id, value]) => !nonEmptyString(id) || typeof value !== 'boolean')) {
-    throw new TypeError('source states must map non-empty IDs to booleans');
+  if (sourceEntries.some(([id, value]) => !nonEmptyString(id) ||
+      (typeof value !== 'boolean' && !finite(value)))) {
+    throw new TypeError('source states must map non-empty IDs to booleans or finite numbers');
   }
   const sources = new Map(sourceEntries);
   const walls = occluders.map(validateRect);
