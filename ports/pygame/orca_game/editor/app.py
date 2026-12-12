@@ -776,6 +776,11 @@ class Editor:
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
             self.running = False
+        elif event.type in (pygame.VIDEORESIZE, pygame.WINDOWRESIZED):
+            width = max(960, int(getattr(event, "w", getattr(event, "x", WIDTH))))
+            height = max(540, int(getattr(event, "h", getattr(event, "y", HEIGHT))))
+            if (width, height) != self.screen.get_size():
+                self.screen = pygame.display.set_mode((width, height), pygame.RESIZABLE)
         elif self.dialog and event.type == pygame.KEYDOWN:
             if self.dialog == "new-confirm":
                 if event.key == pygame.K_s:
