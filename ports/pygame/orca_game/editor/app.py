@@ -154,6 +154,9 @@ class Editor:
         self._remove_recovery_file()
         self.dirty = False
         self.message = f"Saved {self.path.name}"
+        if self.pending_new:
+            self.pending_new = False
+            self._new_document()
 
     def open_dialog(self) -> None:
         directory = Path(__file__).resolve().parents[2] / "custom_levels"
@@ -213,6 +216,7 @@ class Editor:
                     self.message = f"Opened {path.name}"
         except (OSError, ValueError, TypeError, KeyError) as exc:
             self.message = str(exc)
+            self.pending_new = False
         self.dialog = ""
 
     def _apply_property(self, expression: str) -> None:
@@ -776,14 +780,18 @@ class Editor:
             if self.dialog == "new-confirm":
                 if event.key == pygame.K_s:
                     self.pending_new = True
-                    self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
+                    self.dialog = ""
+                    self.save()
                 elif event.key == pygame.K_d:
                     self._new_document()
                     self.dialog = ""
                 elif event.key in (pygame.K_ESCAPE, pygame.K_c):
                     self.dialog = ""
                 return
-            if event.key == pygame.K_ESCAPE: self.dialog = ""
+            if event.key == pygame.K_ESCAPE:
+                if self.pending_new:
+                    self.pending_new = False
+                self.dialog = ""
             elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
             elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
                 if self.browser_entries:
