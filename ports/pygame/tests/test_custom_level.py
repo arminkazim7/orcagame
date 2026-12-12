@@ -292,3 +292,34 @@ def test_editor_resize_west_and_north_handles_keep_opposite_edges_fixed() -> Non
     assert updated["y"] == 15
     assert updated["x"] + updated["w"] == 110
     assert updated["y"] + updated["h"] == 80
+
+
+@pytest.mark.parametrize(
+    ("tool", "expected_size"),
+    [
+        ("platform", (180.0, 20.0)),
+        ("vent", (70.0, 60.0)),
+        ("spikes", (70.0, 24.0)),
+        ("exit", (70.0, 90.0)),
+    ],
+)
+def test_editor_rectangle_tool_click_uses_safe_default_dimensions(tool, expected_size) -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.grid = 20
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor._finish_rectangle_placement((500.0, 300.0), (500.0, 300.0), tool)
+
+    if tool == "exit":
+        box = editor.doc["exit"]
+    elif tool in ("platform",):
+        box = editor.doc["platforms"][-1]
+    else:
+        box = editor.doc["hazards"][-1]
+    assert (box["w"], box["h"]) == expected_size
