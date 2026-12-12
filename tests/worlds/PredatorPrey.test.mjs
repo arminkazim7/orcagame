@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createSpeciesRegistry, createHuntRelationships, selectPreyTarget,
+} from '../../src/worlds/PredatorPrey.js';
+
+const species = () => createSpeciesRegistry([
+  {
+    species_id: 'reef-hunter', ecosystem_role: 'predator', behavior_tags: ['hunts'],
+    perception_radius: 300, cruise_speed: 70, pursuit_speed: 130, escape_speed: 0,
+    turn_rate: 2.4, capture_radius: 24, cooldown_seconds: 3,
+  },
+  {
+    species_id: 'silver-minnow', ecosystem_role: 'prey', behavior_tags: ['evades', 'schooling'],
+    perception_radius: 100, cruise_speed: 55, pursuit_speed: 0, escape_speed: 105,
+    turn_rate: 2.8, capture_radius: 8, cooldown_seconds: 1,
+  },
+  {
+    species_id: 'reef-grazer', ecosystem_role: 'neutral', behavior_tags: [],
+    perception_radius: 80, cruise_speed: 40, pursuit_speed: 0, escape_speed: 0,
+    turn_rate: 1, capture_radius: 0, cooldown_seconds: 0,
+  },
+]);
+const relationships = registry => createHuntRelationships([{
+  id: 'reef-hunter-minnow', predator_species: 'reef-hunter',
+  prey_species: 'silver-minnow', outcome: 'scatter',
+  prey_recovery: 'return_to_school', max_active_hunts: 1,
+}], registry);
+const actor = (id, species_id, x, y, extra = {}) => ({
+  id, species_id, x, y, active: true, protected: false, ...extra,
+});
+
+test('species records reject duplicate IDs, unknown tags and unbounded capture radii', () => {
+  const valid = {
+    species_id: 'minnow', ecosystem_role: 'prey', behavior_tags: ['evades'],
+    perception_radius: 100, cruise_speed: 40, pursuit_speed: 0, escape_speed: 80,
+    turn_rate: 2, capture_radius: 8, cooldown_seconds: 1,
+  };
+  assert.throws(() => createSpeciesRegistry([valid, valid]), /duplicate species_id/);
+  assert.throws(() => createSpeciesRegistry([{ ...valid, behavior_tags: ['hunts-anything'] }]), /known behavior tags/);
+  assert.throws(() => createSpeciesRegistry([{ ...valid, capture_radius: 129 }]), /configured maximum/);
+  assert.throws(() => createSpeciesRegistry([{ ...valid, pursuit_speed: Infinity }]), /finite and non-negative/);
+});
+
+test('relationships require explicit directed permission between compatible species', () => {
+  const registry = species();
+  assert.throws(() => createHuntRelationships([{
+    id: 'unknown', predator_species: 'missing', prey_species: 'silver-minnow',
+    outcome: 'scatter', prey_recovery: 'return_to_school',
+  }], registry), /unknown species/);
+  assert.throws(() => createHuntRelationships([{
+    id: 'self', predator_species: 'reef-hunter', prey_species: 'reef-hunter',
+    outcome: 'scatter', prey_recovery: 'return_to_school',
+  }], registry), /self-predation/);
+  assert.throws(() => createHuntRelationships([{
+    id: 'bad-outcome', predator_species: 'reef-hunter', prey_species: 'silver-minnow',
+    outcome: 'eat', prey_recovery: 'return_to_school',
+  }], registry), /valid outcome/);
+  assert.throws(() => createHuntRelationships([
+    { id: 'same', predator_species: 'reef-hunter', prey_species: 'silver-minnow', outcome: 'scatter', prey_recovery: 'return_to_school' },
+    { id: 'same', predator_species: 'reef-hunter', prey_species: 'silver-minnow', outcome: 'scatter', prey_recovery: 'return_to_school' },
+  ], registry), /duplicate relationship id/);
+  assert.equal(relationships(registry)[0].enabled, true);
+});
+
+test('selection requires an explicit relationship and chooses nearest prey deterministically', () => {
+  const registry = species();
+  const links = relationships(registry);
+  const hunter = actor('hunter-1', 'reef-hunter', 100, 100);
+  const near = actor('minnow-z', 'silver-minnow', 160, 100);
+  const tied = actor('minnow-a', 'silver-minnow', 100, 160);
+  const distant = actor('minnow-far', 'silver-minnow', 350, 100);
+  const result = selectPreyTarget({
+    predator: hunter, creatures: [near, distant, tied],
+    speciesRegistry: registry, relationships: links,
+  });
+  assert.deepEqual(result, {
+    relationshipId: 'reef-hunter-minnow', targetId: 'minnow-a', distanceSquared: 3600,
+  });
+  assert.equal(selectPreyTarget({
+    predator: hunter, creatures: [near], speciesRegistry: registry, relationships: [],
+  }), null);
+  assert.equal(selectPreyTarget({
+    predator: hunter, creatures: [actor('grazer', 'reef-grazer', 120, 100)],
+    speciesRegistry: registry, relationships: links,
+  }), null);
+});
+
+test('selection excludes protected, inactive, claimed, out-of-range and occluded prey', () => {
+  const registry = species();
+  const links = relationships(registry);
+  const hunter = actor('hunter-1', 'reef-hunter', 100, 100);
+  const protectedPrey = actor('protected', 'silver-minnow', 120, 100, { protected: true });
+  const inactive = actor('inactive', 'silver-minnow', 130, 100, { active: false });
+  const unhuntable = actor('unhuntable', 'silver-minnow', 140, 100, { huntable: false });
+  const blocked = actor('blocked', 'silver-minnow', 180, 100);
+  const candidate = [protectedPrey, inactive, unhuntable, blocked];
+  assert.equal(selectPreyTarget({
+    predator: hunter, creatures: candidate, speciesRegistry: registry, relationships: links,
+    occluders: [[145, 80, 10, 40]],
+  }), null);
+  assert.equal(selectPreyTarget({
+    predator: hunter, creatures: [blocked], speciesRegistry: registry, relationships: links,
+    claimedPreyIds: ['blocked'],
+  }), null);
+  assert.equal(selectPreyTarget({
+    predator: hunter, creatures: [blocked], speciesRegistry: registry, relationships: links,
+    activeHuntsByRelationship: { 'reef-hunter-minnow': 1 },
+  }), null);
+});
+
+test('group threshold and solid geometry gate target selection', () => {
+  const registry = species();
+  const links = createHuntRelationships([{
+    id: 'group-hunt', predator_species: 'reef-hunter', prey_species: 'silver-minnow',
+    min_predator_count: 2, outcome: 'drive_off', prey_recovery: 'respawn_at_origin',
+  }], registry);
+  const hunter = actor('hunter-1', 'reef-hunter', 100, 100);
+  const prey = actor('minnow-1', 'silver-minnow', 180, 100);
+  const args = { predator: hunter, creatures: [prey], speciesRegistry: registry, relationships: links };
+  assert.equal(selectPreyTarget(args), null);
+  assert.equal(selectPreyTarget({ ...args, predatorCount: 2 }).targetId, 'minnow-1');
+  assert.equal(selectPreyTarget({ ...args, predatorCount: 2, occluders: [[130, 80, 10, 40]] }), null);
+});
