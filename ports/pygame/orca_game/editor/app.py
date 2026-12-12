@@ -688,6 +688,10 @@ class Editor:
         exit_box = self.doc["exit"]
         if exit_box["x"] <= x <= exit_box["x"] + exit_box["w"] and exit_box["y"] <= y <= exit_box["y"] + exit_box["h"]:
             return "exit", 0
+        if self.doc.get("boss"):
+            arena = next((p for p in reversed(self.doc["platforms"]) if not p.get("one_way")), None)
+            if arena and abs(x - (arena["x"] + 20)) < 30 and abs(y - (arena["y"] - 35)) < 30:
+                return "boss", 0
         for i in range(len(self.doc["decorations"]) - 1, -1, -1):
             item = self.doc["decorations"][i]
             extent = 24 * item.get("scale", 1)
@@ -832,18 +836,47 @@ class Editor:
             marquee.height = self.box_current_screen[1] - self.box_start_screen[1]
             marquee.normalize()
             pygame.draw.rect(self.screen, (130, 220, 235), marquee, 1)
-        # Mini-map: full level extent and current viewport.
-        mini = pygame.Rect(canvas.right-154, canvas.top+12, 142, 52)
-        pygame.draw.rect(self.screen, (13, 27, 40), mini, border_radius=4)
-        scale = (mini.width-8) / max(1, self.doc["width"])
-        for platform in self.doc["platforms"]:
-            px = mini.x+4+round(platform["x"]*scale)
-            py = mini.y+4+round(platform["y"]/max(1,self.doc["height"])*(mini.height-8))
-            pygame.draw.rect(self.screen, (183, 126, 104), (px, py, max(1, round(platform["w"]*scale)), 3))
-        view_width = canvas.width / self.zoom
-        view = pygame.Rect(mini.x+4+round(self.camera_x*scale), mini.y+4,
-                           max(3, round(view_width*scale)), mini.height-8)
-        pygame.draw.rect(self.screen, (255, 230, 155), view, 1)
+        if self.show_minimap:
+            # Mini-map: full level extent and current viewport.
+            mini = pygame.Rect(canvas.right-154, canvas.top+12, 142, 52)
+            pygame.draw.rect(self.screen, (13, 27, 40), mini, border_radius=4)
+            scale = (mini.width-8) / max(1, self.doc["width"])
+            for platform in self.doc["platforms"]:
+                px = mini.x+4+round(platform["x"]*scale)
+                py = mini.y+4+round(platform["y"]/max(1,self.doc["height"])*(mini.height-8))
+                pygame.draw.rect(self.screen, (183, 126, 104), (px, py, max(1, round(platform["w"]*scale)), 3))
+            view_width = canvas.width / self.zoom
+            view_width_px = max(3, min(mini.width-8, round(view_width*scale)))
+            view_x = mini.x+4+round(self.camera_x*scale)
+            view_x = max(mini.x+4, min(mini.right-4-view_width_px, view_x))
+            view = pygame.Rect(view_x, mini.y+4, view_width_px, mini.height-8)
+            pygame.draw.rect(self.screen, (255, 230, 155), view, 1)
+        if self.doc.get("boss"):
+            arena = next((p for p in reversed(self.doc["platforms"]) if not p.get("one_way")), None)
+            if arena:
+                boss_pos = screen_rect(arena["x"] + 8, arena["y"] - 44, 28, 32)
+                pygame.draw.polygon(self.screen, (174, 126, 219),
+                                    [boss_pos.midtop, boss_pos.topright, boss_pos.bottomright,
+                                     boss_pos.midbottom, boss_pos.bottomleft, boss_pos.topleft])
+                self.screen.blit(self.small.render(self.doc["boss"]["id"][:12], True, (245, 239, 255)),
+                                 (boss_pos.right + 4, boss_pos.y + 8))
+        if self.show_guides:
+            for enemy in self.doc["enemies"]:
+                host = next((p for p in self.doc["platforms"] if p["id"] == enemy.get("platform")), None)
+                if host:
+                    left = round(canvas.left + (host["x"] - self.camera_x) * self.zoom)
+                    right = round(canvas.left + (host["x"] + host["w"] - self.camera_x) * self.zoom)
+                    sy = round(canvas.top + (host["y"] - 8) * self.zoom)
+                    pygame.draw.line(self.screen, (255, 190, 110), (left, sy), (right, sy), 1)
+            if self.doc.get("boss"):
+                arena = next((p for p in reversed(self.doc["platforms"]) if not p.get("one_way")), None)
+                if arena:
+                    pygame.draw.rect(self.screen, (194, 139, 235),
+                                     screen_rect(arena["x"], arena["y"] - 130, arena["w"], arena["h"] + 130), 2)
+            guide_x, guide_y = self.cursor_world
+            center = (round(canvas.left + (guide_x-self.camera_x)*self.zoom),
+                      round(canvas.top + guide_y*self.zoom))
+            pygame.draw.circle(self.screen, (117, 207, 220), center, round(180*self.zoom), 1)
 
     def _draw_inspector(self, sw: int, sh: int) -> None:
         x = sw - INSPECTOR + 14
@@ -902,6 +935,8 @@ class Editor:
             "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom",
             "Home Start   End Exit   Enter Place   F5 Play-test",
             "Shift+F5 Play-test from cursor/checkpoint   F6 Validation",
+            "/ Palette search   F7 Patrol/boss/jump guides   F8 Mini-map",
+            "Ctrl+Arrow resize   R / Shift+R rotate platform",
             "F1 or ? Close this help   Esc Clear selection / return from test",
         )
         panel = pygame.Rect(90, 110, min(900, sw - 180), min(430, sh - 150))
@@ -915,13 +950,14 @@ class Editor:
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
-        heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
+        heading = "Unsaved changes · S Save / D Discard / Esc Cancel" if self.dialog == "new-confirm" else (
+            "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
             "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
             "Save as · enter filename"
-        ))
+        )))
         self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
         if self.dialog == "open":
             for index, name in enumerate(self.browser_entries[:10]):
@@ -1084,7 +1120,7 @@ class Editor:
                     if 0 <= idx < len(entries): self.tool = entries[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     minimap = pygame.Rect(self.screen.get_width()-INSPECTOR-154, 54, 142, 52)
-                    if minimap.collidepoint(event.pos):
+                    if self.show_minimap and minimap.collidepoint(event.pos):
                         scale = (minimap.width-8) / max(1, self.doc["width"])
                         target_x = (event.pos[0]-minimap.x-4) / max(scale, 0.0001)
                         self.camera_x = max(0, min(self.doc["width"], target_x-((self.screen.get_width()-SIDEBAR-INSPECTOR)/self.zoom)/2))
