@@ -227,14 +227,23 @@ def test_level_two_authorized_scatter_capture_bridges_only_to_protected_school_i
             "protected": False, "huntable": True}
     ownership = {"predator_id": predator["id"],
                  "relationship_id": relationship["id"], "target_id": prey["id"]}
+    creature_roster = [
+        {"id": "predator-1", "active": True, "species_id": "reef-shark"},
+        {"id": "glowfish-0", "active": True, "species_id": "silver-fish"},
+    ]
     args = {
         "event_id": "capture-1", "relationship": relationship,
         "predator": predator, "prey": prey, "ownership": ownership,
-        "hunt_state": "capture",
+        "hunt_state": "capture", "creature_roster": creature_roster,
     }
 
     outcome = puzzle.apply_hunt_outcome_to_school(**args)
     assert outcome["applied"] is True
+    assert outcome["roster_transition"]["applied"] is True
+    updated = {actor["id"]: actor for actor in outcome["roster_transition"]["roster"]}
+    assert updated["glowfish-0"]["lifecycle_state"] == "scattered"
+    assert updated["predator-1"]["hunt_state"] == "cooldown"
+    assert all("lifecycle_state" not in actor and "hunt_state" not in actor for actor in creature_roster)
     assert puzzle.school_runtime.state == "scattered"
     duplicate = puzzle.apply_hunt_outcome_to_school(**args)
     assert duplicate["duplicate"] is True
