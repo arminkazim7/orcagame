@@ -139,6 +139,7 @@ class Editor:
         self.layer_rows: list[tuple[pygame.Rect, str, int]] = []
         self.layer_drag: tuple[str, int] | None = None
         self.layer_drop_index: int | None = None
+        self.layer_drop_target: tuple[str, int] | None = None
         self.layer_scroll = 0
         self.validation_visible = True
         self.boss_fix_rect: pygame.Rect | None = None
@@ -1781,6 +1782,8 @@ class Editor:
                 self.paste_selection()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_d:
                 self.duplicate_selection()
+            elif mods & pygame.KMOD_CTRL and event.key in (pygame.K_UP, pygame.K_DOWN) and self.selected:
+                self.reorder_draw_order(self.selected[0], self.selected[1], self.selected[1] + (-1 if event.key == pygame.K_UP else 1))
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
                 step = 1 if mods & pygame.KMOD_ALT else self.grid * (10 if mods & pygame.KMOD_SHIFT else 1)
                 dx = -step if event.key == pygame.K_LEFT else step if event.key == pygame.K_RIGHT else 0
@@ -1811,6 +1814,7 @@ class Editor:
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
             elif event.key == pygame.K_F7: self.show_overlays = not self.show_overlays
             elif event.key == pygame.K_F8: self.show_minimap = not self.show_minimap
+            elif event.key == pygame.K_F9: self.layer_panel_open = not self.layer_panel_open
             elif pygame.K_1 <= event.key <= pygame.K_8:
                 self.palette_group = event.key - pygame.K_1
                 self.palette_scroll = 0
@@ -1846,6 +1850,13 @@ class Editor:
                 self.camera_x = max(0, anchor_x - (mouse_x - SIDEBAR) / self.zoom)
                 self.camera_y = max(0, anchor_y - (mouse_y - 42) / self.zoom)
         elif event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1 and self.layer_panel_open:
+                for row_index, (row_rect,key,index) in enumerate(self.layer_rows):
+                    if row_rect.collidepoint(event.pos):
+                        self.layer_drag = (key,index)
+                        self.layer_drop_index = row_index
+                        self.layer_drop_target = (key,index)
+                        return
             if event.button == 1 and self.inspector_popup and self.inspector_popup_rect and not self.inspector_popup_rect.collidepoint(event.pos):
                 self.inspector_popup = None
                 self.inspector_popup_rect = None
@@ -1971,6 +1982,14 @@ class Editor:
                         self.place(world)
             elif event.button == 2:
                 self.drag_start = event.pos
+        elif event.type == pygame.MOUSEMOTION and self.layer_drag:
+            self.layer_drop_index = None
+            self.layer_drop_target = None
+            for row_index, (row_rect,key,index) in enumerate(self.layer_rows):
+                if row_rect.collidepoint(event.pos):
+                    self.layer_drop_index = row_index
+                    self.layer_drop_target = (key,index)
+                    break
         elif event.type == pygame.MOUSEMOTION and self.inspector_drag:
             field, start_x, original = self.inspector_drag
             delta = round((event.pos[0]-start_x)/5)
@@ -2007,6 +2026,13 @@ class Editor:
             self.hovered_tool = None
         elif event.type == pygame.MOUSEBUTTONUP:
             if event.button in (1, 2): self.drag_start = None
+            if event.button == 1 and self.layer_drag:
+                source_key, source_index = self.layer_drag
+                if self.layer_drop_target and self.layer_drop_target[0] == source_key:
+                    self.reorder_draw_order(source_key,source_index,self.layer_drop_target[1])
+                self.layer_drag = None
+                self.layer_drop_index = None
+                self.layer_drop_target = None
             if event.button == 1 and self.inspector_drag:
                 self.inspector_drag = None
                 self.inspector_drag_snapshotted = False
