@@ -272,7 +272,10 @@ def test_editor_align_distribute_and_resize_selection() -> None:
     editor = Editor.__new__(Editor)
     editor.doc = sample_level()
     editor.selected = ("platforms", 0)
-    editor.selected_items = {("platforms", 0), ("platforms", 1)}
+    editor.doc["platforms"][0]["y"] = 500
+    editor.doc["platforms"][1]["y"] = 400
+    editor.doc["platforms"].append({"id": "middle-floor", "x": 2100, "y": 450, "w": 160, "h": 20})
+    editor.selected_items = {("platforms", 0), ("platforms", 1), ("platforms", 2)}
     editor.undo = []
     editor.redo = []
     editor.dirty = False
@@ -280,7 +283,8 @@ def test_editor_align_distribute_and_resize_selection() -> None:
     editor.align_selection("top")
     assert editor.doc["platforms"][0]["y"] == editor.doc["platforms"][1]["y"]
     editor.distribute_selection("x")
-    assert editor.doc["platforms"][0]["x"] < editor.doc["platforms"][1]["x"]
+    xs = [editor.doc["platforms"][i]["x"] for i in range(3)]
+    assert xs[1] == pytest.approx((xs[0] + xs[2]) / 2)
 
     editor.selected_items = {("platforms", 0)}
     old_width = editor.doc["platforms"][0]["w"]
