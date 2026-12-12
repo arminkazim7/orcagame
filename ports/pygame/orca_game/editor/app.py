@@ -935,6 +935,9 @@ class Editor:
                                 self.drag_world = self.world_pos(event.pos, snap=False)
                                 self.drag_mode = "move"
                                 self.drag_object = self.selected
+                            else:
+                                self.box_select_start = world
+                                self.drag_mode = "box"
                     elif self.tool in ("platform", "one_way", "slope", "spikes", "vent", "exit"):
                         self.placement_start = world
                         self.placement_tool = self.tool
@@ -944,6 +947,11 @@ class Editor:
         elif event.type == pygame.MOUSEMOTION:
             if self.drag_start:
                 self.camera_x = max(0, self.camera_x - event.rel[0] / self.zoom)
+            elif self.drag_mode == "box" and self.box_select_start:
+                current = self.world_pos(event.pos, snap=False)
+                left, right = sorted((self.box_select_start[0], current[0]))
+                top, bottom = sorted((self.box_select_start[1], current[1]))
+                self.preview_rect = self._screen_rect({"x": left, "y": top, "w": right-left, "h": bottom-top})
             elif self.drag_mode == "place" and self.placement_start:
                 current = self.world_pos(event.pos)
                 x, y = min(self.placement_start[0], current[0]), min(self.placement_start[1], current[1])
@@ -987,11 +995,14 @@ class Editor:
             if event.button == 1:
                 if self.drag_mode == "place" and self.placement_start:
                     self._finish_rectangle_placement(self.placement_start, self.world_pos(event.pos), self.placement_tool)
+                elif self.drag_mode == "box" and self.box_select_start:
+                    self.select_box(self.box_select_start, self.world_pos(event.pos, snap=False))
                 self.drag_mode = ""
                 self.drag_object = None
                 self.drag_original = None
                 self.drag_world = None
                 self.placement_start = None
+                self.box_select_start = None
                 self.preview_rect = None
     def run(self) -> None:
         while self.running:
