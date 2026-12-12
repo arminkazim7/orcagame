@@ -393,20 +393,23 @@ class Editor:
             return
         self.snapshot()
         if tool in ("platform", "one_way", "slope"):
-            pid = f"platform-{len(self.doc['platforms']) + 1}"
+            pid = self._unique_id("platform")
             self.doc["platforms"].append({
                 "id": pid, "x": x, "y": y, "w": 180, "h": 20,
                 "one_way": tool != "platform", "angle": 0.18 if tool == "slope" else 0.0,
             })
             self.selected = ("platforms", len(self.doc["platforms"]) - 1)
         elif tool in ("spikes", "vent"):
-            self.doc["hazards"].append({"id": f"hazard-{len(self.doc['hazards'])+1}",
+            self.doc["hazards"].append({"id": self._unique_id("hazard"),
                 "kind": tool, "x": x, "y": y, "w": 70, "h": 24 if tool == "spikes" else 60})
             self.selected = ("hazards", len(self.doc["hazards"]) - 1)
         elif tool in ENEMY_TYPES:
             platforms = self.doc["platforms"]
+            if not platforms:
+                self.message = "Add a platform before placing an enemy"
+                return
             host = min(platforms, key=lambda p: abs((p["x"] + p["w"]/2) - x))
-            self.doc["enemies"].append({"id": f"enemy-{len(self.doc['enemies'])+1}",
+            self.doc["enemies"].append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc["enemies"]) - 1)
         elif tool.startswith("boss:"):
@@ -417,7 +420,7 @@ class Editor:
                               else {"x": x, "y": y, "w": 70, "h": 90})
             self.selected = (tool, 0)
         elif tool in ("sea-berry", "golden-krill", "bubble-shell", "double-shot"):
-            self.doc["collectibles"].append({"id": f"item-{len(self.doc['collectibles'])+1}",
+            self.doc["collectibles"].append({"id": self._unique_id("collectible"),
                 "kind": "powerup", "power_up": tool, "x": x, "y": y})
             self.selected = ("collectibles", len(self.doc["collectibles"]) - 1)
         elif tool in ("life", "checkpoint", "badge"):
@@ -440,6 +443,14 @@ class Editor:
                     return key, i
         if abs(x - self.doc["start"]["x"]) < 24 and abs(y - self.doc["start"]["y"]) < 24:
             return "start", 0
+        exit_box = self.doc["exit"]
+        if exit_box["x"] <= x <= exit_box["x"] + exit_box["w"] and exit_box["y"] <= y <= exit_box["y"] + exit_box["h"]:
+            return "exit", 0
+        for i in range(len(self.doc["decorations"]) - 1, -1, -1):
+            item = self.doc["decorations"][i]
+            extent = 24 * item.get("scale", 1)
+            if abs(x - item["x"]) < extent and abs(y - item["y"]) < extent:
+                return "decorations", i
         return None
 
     def draw(self) -> None:
@@ -672,13 +683,17 @@ class Editor:
             if event.button == 2: self.drag_start = None
             if event.button == 1 and self.drag_world and self.selected:
                 key, index = self.selected
+                now = self.world_pos(event.pos)
+                dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
                 if key in self.doc and isinstance(self.doc[key], list) and index < len(self.doc[key]):
-                    now = self.world_pos(event.pos)
-                    dx, dy = now[0]-self.drag_world[0], now[1]-self.drag_world[1]
                     if dx or dy:
                         self.snapshot()
                         self.doc[key][index]["x"] += dx
                         self.doc[key][index]["y"] += dy
+                elif key in ("start", "exit") and (dx or dy):
+                    self.snapshot()
+                    self.doc[key]["x"] += dx
+                    self.doc[key]["y"] += dy
                 self.drag_world = None
 
     def run(self) -> None:
