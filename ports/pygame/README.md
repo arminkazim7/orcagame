@@ -128,3 +128,7 @@ For gameplay controls and in-game menu instructions, use the [main README](../..
 3. Port systems in small, testable slices.
 4. Reuse original artwork and authored level data; convert assets only when required by the Python/browser runtime.
 5. Keep desktop and browser builds on the same Python simulation code.
+
+## Custom level editor
+
+The Pygame port includes a versioned `.orcalevel.json` level format and an editor. From this directory run `py -m orca_game.editor` (or `py main.py --editor`) to open the editor. See [LEVEL_EDITOR.md](LEVEL_EDITOR.md) for the format, controls, validation and current implementation scope. A starter file is available at [examples/tutorial_reef.orcalevel.json](examples/tutorial_reef.orcalevel.json).

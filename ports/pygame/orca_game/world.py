@@ -36,6 +36,7 @@ class EnemySpawnPoint:
     x: float
     y: float
     platform_index: int
+    enemy_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

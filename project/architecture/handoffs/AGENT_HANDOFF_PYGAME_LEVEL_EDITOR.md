@@ -1,0 +1,34 @@
+# Pygame Level Editor — Implementation Handoff
+
+- Branch: `feature/pygame-level-editor`.
+- Scope: first implementation slice of the GUI custom-level editor described in `ports/pygame/LEVEL_EDITOR_AGENT_BRIEF.md`. Changes are limited to the Pygame port, plus this required handoff.
+- Files changed:
+  - `ports/pygame/orca_game/custom_level.py`: version 1 JSON parsing/serialization, structural validation and gameplay warnings, `CampaignLevel` conversion in both directions, atomic saves and one backup.
+  - `ports/pygame/orca_game/world.py`: optional `EnemySpawnPoint.enemy_type`; existing call sites continue to use the default `None`.
+  - `ports/pygame/orca_game/custom_puzzle.py`: data-driven objective adapter for reach-exit, collect badges/count, defeat-boss and defeat-all-enemies.
+  - `ports/pygame/orca_game/enemies.py`: level number 0 uses one explicit enemy per authored spawn point; campaign spawn rolls remain on their existing path.
+  - `ports/pygame/orca_game/game.py`: optional custom-level construction path and custom objective adapter; boss can start for the defeat-boss objective on arena entry.
+  - `ports/pygame/orca_game/editor/`: Pygame editor window/canvas, palette, placement, selection/move, zoom, grid, validation display, basic undo/redo, and file open/save.
+  - `ports/pygame/main.py`: `--editor` launch switch; `py -m orca_game.editor` is also supported.
+  - `ports/pygame/examples/tutorial_reef.orcalevel.json`, `ports/pygame/tests/test_custom_level.py`, `ports/pygame/LEVEL_EDITOR.md`, `ports/pygame/README.md`, and `ports/pygame/pyproject.toml`.
+  - `ports/pygame/.gitignore`: ignore only custom-level autosaves.
+- Compatibility decisions:
+  - Authored campaign levels are not converted or edited. Existing enemy spawn points retain `enemy_type=None`, and only reserved custom level number 0 takes the explicit placement path.
+  - No JavaScript or shared/root game implementation files were changed.
+  - The custom file mapping retains unknown top-level JSON keys when round-tripped.
+- Verification:
+  - Added tests for JSON round-trip/unknown keys, platform ID conversion, explicit enemy type/position/count, custom Game construction, objective completion and readable malformed-file errors.
+  - Tests and compile checks have **not** been run in this execution environment. No claim is made that the existing suite passes. CI should run after this PR is opened.
+  - Desktop interaction, SVG sprite availability, screen resizing and actual gameplay play-test are not verified.
+- Not yet implemented from the full brief:
+  - Complete palette/icon coverage for all enemy, boss and decoration types; a searchable/tabbed palette and procedural icon cache.
+  - Full properties editing, multi-selection, resize/rotate handles, box selection, context menus, alignment/distribution and keyboard-only parity.
+  - In-app file browser, import of all 21 authored levels, autosave/recovery, UI scale, comprehensive help overlay and full play-test round-trip.
+  - Full custom-run progression/save isolation, command-line `--level` launch and campaign title/atlas entry.
+  - A full audit of all level-number branches and the complete objective/boss lifecycle regression suite.
+- Future work (out of v1 per the agent brief): currents, water volumes, pressure domes, surface/breath zones, light beams, movable objects, ice floes, puzzle devices/sequences, bespoke per-level boss rules, Echo/Convergence stages, co-op placement and multi-level packs.
+- Run locally from `ports/pygame/`:
+  - `py -m pip install -e ".[test]"`
+  - `py -m compileall -q orca_game`
+  - `py -m pytest`
+  - `py -m orca_game.editor` or `py main.py --editor`
