@@ -126,7 +126,7 @@ Predator reward/feeding effects (such as a short satiation timer or return to pa
 
 1. [x] Add validated species and directed relationship data records; test unknown IDs, invalid ranges, forbidden relationships, duplicate IDs and malformed outcomes/recovery policies in both runtimes.
 2. [x] Implement pure deterministic target eligibility and selection in JavaScript and Pygame. Tests cover perception boundaries, solid occlusion, stable tie-breaking, puzzle gates, predator-count thresholds, hunt caps and protected/inactive/claimed prey. Full navigation/pathfinding, target abandonment and pursuit-state hysteresis remain part of the next movement/state-machine slice.
-3. Add bounded predator pursuit and prey evasion states without capture/feeding; test collision, world bounds, refuge protection and no-player-target guarantees.
+3. [partial] Add a matching fixed-step steering primitive for already-authorized pursuit/evasion. It bounds turn rate and species speed, resolves movement against solid rectangles and world bounds, and holds prey inside explicitly authored refuge rectangles. Full state transitions, target abandonment/hysteresis, reachable refuge navigation and no-player-target integration remain outstanding.
 4. Add lifecycle transitions and non-graphic outcomes for the optional small-fish fixture; test idempotence, no duplicate consumption, cooldowns and roster accounting.
 5. Add school scatter/reform and recovery; verify protected puzzle-critical creatures remain available.
 6. Add save/resume validation for roster/lifecycle/hunt state and cross-runtime parity fixtures.
