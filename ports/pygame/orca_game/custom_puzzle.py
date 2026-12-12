@@ -1,7 +1,23 @@
 """Small data-driven objective adapter for v1 custom levels."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Mapping
+
+
+@dataclass(frozen=True, slots=True)
+class CustomPuzzleDevice:
+    id: str
+    label: str
+    x: float
+    y: float
+    initial_state: bool | int = False
+    required: bool = True
+    interaction_radius: float = 112.0
+    requires: tuple[dict[str, Any], ...] = ()
+    hidden: bool = False
+    shootable: bool = False
+
 
 
 class CustomLevelPuzzle:
@@ -19,11 +35,20 @@ class CustomLevelPuzzle:
         self.completed = self.kind == "reach_exit" or (self.kind == "defeat_all_enemies" and self.enemy_remaining == 0)
         self.last_hint = ""
         self.last_interaction_id = None
-        self.devices = tuple(dict(device) for device in devices)
-        self.states: dict[str, Any] = {
-            str(device["id"]): device.get("initial_state", False)
-            for device in self.devices
-        }
+        self.devices = tuple(CustomPuzzleDevice(
+            id=str(device["id"]), label=str(device.get("label", device["id"])),
+            x=float(device["x"]), y=float(device["y"]),
+            initial_state=device.get("initial_state", False),
+            required=bool(device.get("required", True)),
+            interaction_radius=float(device.get("interaction_radius", 112)),
+            requires=tuple(dict(item) for item in device.requires),
+            hidden=bool(device.get("hidden", False)),
+            shootable=bool(device.get("shootable", False)),
+        ) for device in devices)
+        self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        self.revealed: set[str] = set()
+        self.sonar_range = 800.0
+        self._nearest_device: CustomPuzzleDevice | None = None
         self.definition: dict[str, Any] = {"title": "Custom level objective"}
         self.light_obstacles: tuple[Any, ...] = ()
         self.beam_segments: tuple[Any, ...] = ()
