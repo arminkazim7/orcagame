@@ -321,3 +321,38 @@ def test_editor_property_dialog_applies_typed_values() -> None:
     editor._apply_property("one_way=true")
     assert editor.doc["platforms"][0]["w"] == 275
     assert editor.doc["platforms"][0]["one_way"] is True
+
+
+
+def test_editor_level_inspector_edits_theme_and_objective_fields() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_level_property("theme.terrain=#123456")
+    editor._apply_level_property("background.top=#abcdef")
+    editor._apply_level_property("objective.count=3")
+    editor._apply_level_property("objective.target=badge")
+    assert editor.doc["theme"]["terrain"] == "#123456"
+    assert editor.doc["background"]["top"] == "#abcdef"
+    assert editor.doc["objective"]["count"] == 3
+    assert editor.doc["objective"]["target"] == "badge"
+
+
+def test_palette_sprite_failures_fall_back_to_procedural_icons(monkeypatch) -> None:
+    import orca_game.editor.icons as icons
+
+    class FailedSprites:
+        def ready(self, _identifier: str) -> bool:
+            return False
+
+    monkeypatch.setattr(icons, "_enemy_sheets", FailedSprites())
+    monkeypatch.setattr(icons, "_boss_sheets", FailedSprites())
+    for tool in ("walker", "coral-warden"):
+        icon = icons.make_icon(tool, 24)
+        assert icon.get_size() == (24, 24)
+        assert icon.get_bounding_rect().width > 0
