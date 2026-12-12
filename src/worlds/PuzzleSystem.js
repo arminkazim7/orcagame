@@ -772,12 +772,38 @@ export class PuzzleSystem {
         (school.recovery != null && (!Number.isFinite(school.recovery.x) || !Number.isFinite(school.recovery.y) ||
           (school.bounds && (school.recovery.x < school.bounds.minX || school.recovery.x > school.bounds.maxX ||
             school.recovery.y < school.bounds.minY || school.recovery.y > school.bounds.maxY))));
-      if (!invalid) schoolIds.add(school.id);
-      return invalid;
+      const invalidMembers = (school.members != null && (!school.bounds ||
+        !Array.isArray(school.members) || school.members.length < 1 || school.members.length > 32 ||
+        school.members.some(member => !member || typeof member.id !== 'string' ||
+          !/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(member.id) ||
+          !Number.isFinite(member.x) || !Number.isFinite(member.y) ||
+          member.x < school.bounds.minX || member.x > school.bounds.maxX ||
+          member.y < school.bounds.minY || member.y > school.bounds.maxY) ||
+        new Set(school.members.map(member => member.id)).size !== school.members.length ||
+        !Array.isArray(school.scatterSafePoints) ||
+        school.scatterSafePoints.length < school.members.length || school.scatterSafePoints.length > 64 ||
+        school.scatterSafePoints.some(point => !point || typeof point.id !== 'string' ||
+          !/^[a-z0-9][a-z0-9._:-]{0,63}$/.test(point.id) ||
+          !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
+          point.x < school.bounds.minX || point.x > school.bounds.maxX ||
+          point.y < school.bounds.minY || point.y > school.bounds.maxY) ||
+        new Set(school.scatterSafePoints.map(point => point.id)).size !== school.scatterSafePoints.length)) ||
+        (school.members == null && school.scatterSafePoints != null) ||
+        !Number.isFinite(school.scatterSeconds ?? 1.5) || (school.scatterSeconds ?? 1.5) < 0.1 ||
+        (school.scatterSeconds ?? 1.5) > 10 ||
+        !Number.isFinite(school.reformSeconds ?? 1) || (school.reformSeconds ?? 1) < 0.1 ||
+        (school.reformSeconds ?? 1) > 10 ||
+        !Number.isFinite(school.memberSpeed ?? 90) || (school.memberSpeed ?? 90) < 1 ||
+        (school.memberSpeed ?? 90) > 260;
+      if (!invalid && !invalidMembers) schoolIds.add(school.id);
+      return invalid || invalidMembers;
     })) throw new TypeError('Invalid glowfish school definition');
     this.schools = schoolDefinitions.map(school => ({
       ...school, lureSatisfied: false, callFollowMs: 0, callOwnerIndex: null, followingCall: false,
-      recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y }
+      recovery: { x: school.recovery?.x ?? school.x, y: school.recovery?.y ?? school.y },
+      members: school.members?.map(member => ({ ...member })) ?? null,
+      scatterState: 'schooling', scatterRemaining: 0, reformRemaining: 0,
+      scatterDestinations: new Map()
     }));
     const fieldDefinitions = config?.ecosystemFields ?? [];
     if (!Array.isArray(fieldDefinitions) || fieldDefinitions.length > 16) {
