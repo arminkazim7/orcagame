@@ -1,0 +1,203 @@
+/** Pure, deterministic authored predator/prey data validation and target selection.
+ *
+ * This module does not move creatures, capture prey, mutate lifecycle state, or
+ * own puzzle progression. A hunt is possible only through an explicit directed
+ * relationship between registered species.
+ */
+export const ECOSYSTEM_ROLES = Object.freeze(['predator', 'prey', 'neutral', 'scavenger']);
+export const CREATURE_BEHAVIOR_TAGS = Object.freeze([
+  'hunts', 'evades', 'schooling', 'refuge_seeking', 'field_immune'
+]);
+export const HUNT_OUTCOMES = Object.freeze(['consume', 'scatter', 'drive_off']);
+export const PREY_RECOVERY_POLICIES = Object.freeze([
+  'respawn_at_origin', 'return_to_school', 'remain_absent'
+]);
+export const MAX_CAPTURE_RADIUS = 128;
+
+const ROLES = new Set(ECOSYSTEM_ROLES);
+const BEHAVIOR_TAGS = new Set(CREATURE_BEHAVIOR_TAGS);
+const OUTCOMES = new Set(HUNT_OUTCOMES);
+const RECOVERY = new Set(PREY_RECOVERY_POLICIES);
+const SPECIES_KEYS = new Set([
+  'species_id', 'ecosystem_role', 'behavior_tags', 'perception_radius',
+  'preferred_distance', 'cruise_speed', 'pursuit_speed', 'escape_speed',
+  'turn_rate', 'capture_radius', 'cooldown_seconds', 'group_id'
+]);
+const RELATIONSHIP_KEYS = new Set([
+  'id', 'predator_species', 'prey_species', 'enabled', 'min_predator_count',
+  'max_active_hunts', 'outcome', 'prey_recovery', 'cooldown_seconds', 'puzzle_tags'
+]);
+
+const finite = value => typeof value === 'number' && Number.isFinite(value);
+const nonEmpty = value => typeof value === 'string' && value.trim().length > 0;
+const compareIds = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+
+function validateTags(value, label) {
+  if (!Array.isArray(value) || value.some(tag => !nonEmpty(tag) || !BEHAVIOR_TAGS.has(tag))) {
+    throw new TypeError(`${label} must contain known behavior tags`);
+  }
+  if (new Set(value).size !== value.length) throw new TypeError(`${label} must be unique`);
+  return Object.freeze([...value].sort(compareIds));
+}
+
+/** Validate species records and return a Map keyed by stable species_id. */
+export function createSpeciesRegistry(records) {
+  if (!Array.isArray(records)) throw new TypeError('species records must be an array');
+  const registry = new Map();
+  for (const data of records) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new TypeError('species record must be an object');
+    }
+    const unknown = Object.keys(data).filter(key => !SPECIES_KEYS.has(key));
+    if (unknown.length) throw new TypeError(`unknown species properties: ${unknown.sort().join(', ')}`);
+    if (!nonEmpty(data.species_id)) throw new TypeError('species_id must be a non-empty string');
+    if (!ROLES.has(data.ecosystem_role)) throw new TypeError('unsupported ecosystem_role');
+    const behaviorTags = validateTags(data.behavior_tags, 'behavior_tags');
+    for (const key of ['perception_radius', 'cruise_speed', 'pursuit_speed', 'escape_speed', 'turn_rate', 'capture_radius', 'cooldown_seconds']) {
+      if (!finite(data[key]) || data[key] < 0) throw new TypeError(`${key} must be finite and non-negative`);
+    }
+    if (data.capture_radius > MAX_CAPTURE_RADIUS) throw new TypeError('capture_radius exceeds the configured maximum');
+    const preferredDistance = data.preferred_distance ?? null;
+    if (preferredDistance !== null && (!finite(preferredDistance) || preferredDistance < 0)) {
+      throw new TypeError('preferred_distance must be finite and non-negative');
+    }
+    const groupId = data.group_id ?? null;
+    if (groupId !== null && !nonEmpty(groupId)) throw new TypeError('group_id must be a non-empty string');
+    if (registry.has(data.species_id)) throw new TypeError(`duplicate species_id: ${data.species_id}`);
+    registry.set(data.species_id, Object.freeze({
+      species_id: data.species_id, ecosystem_role: data.ecosystem_role,
+      behavior_tags: behaviorTags, perception_radius: data.perception_radius,
+      preferred_distance: preferredDistance, cruise_speed: data.cruise_speed,
+      pursuit_speed: data.pursuit_speed, escape_speed: data.escape_speed,
+      turn_rate: data.turn_rate, capture_radius: data.capture_radius,
+      cooldown_seconds: data.cooldown_seconds, group_id: groupId
+    }));
+  }
+  return registry;
+}
+
+/** Validate directed predator->prey permissions against the species registry. */
+export function createHuntRelationships(records, speciesRegistry) {
+  if (!Array.isArray(records) || !(speciesRegistry instanceof Map)) {
+    throw new TypeError('relationships must be an array and speciesRegistry must be a Map');
+  }
+  const ids = new Set();
+  return Object.freeze(records.map(data => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new TypeError('hunt relationship must be an object');
+    }
+    const unknown = Object.keys(data).filter(key => !RELATIONSHIP_KEYS.has(key));
+    if (unknown.length) throw new TypeError(`unknown relationship properties: ${unknown.sort().join(', ')}`);
+    if (!nonEmpty(data.id) || !nonEmpty(data.predator_species) || !nonEmpty(data.prey_species)) {
+      throw new TypeError('relationship id and species IDs must be non-empty strings');
+    }
+    if (ids.has(data.id)) throw new TypeError(`duplicate relationship id: ${data.id}`);
+    ids.add(data.id);
+    if (data.predator_species === data.prey_species) throw new TypeError('self-predation is forbidden');
+    const predator = speciesRegistry.get(data.predator_species);
+    const prey = speciesRegistry.get(data.prey_species);
+    if (!predator || !prey) throw new TypeError('relationship references an unknown species');
+    if (predator.ecosystem_role !== 'predator' || !predator.behavior_tags.includes('hunts')) {
+      throw new TypeError('predator species must have predator role and hunts capability');
+    }
+    if (prey.ecosystem_role !== 'prey' || !prey.behavior_tags.includes('evades')) {
+      throw new TypeError('prey species must have prey role and evades capability');
+    }
+    const enabled = data.enabled ?? true;
+    if (typeof enabled !== 'boolean') throw new TypeError('enabled must be a boolean');
+    const minCount = data.min_predator_count ?? 1;
+    if (!Number.isInteger(minCount) || minCount < 1) throw new TypeError('min_predator_count must be a positive integer');
+    const maxHunts = data.max_active_hunts ?? null;
+    if (maxHunts !== null && (!Number.isInteger(maxHunts) || maxHunts < 1)) {
+      throw new TypeError('max_active_hunts must be a positive integer');
+    }
+    if (!OUTCOMES.has(data.outcome)) throw new TypeError('relationship requires a valid outcome');
+    if (!RECOVERY.has(data.prey_recovery)) throw new TypeError('relationship requires a valid prey_recovery policy');
+    const cooldown = data.cooldown_seconds ?? null;
+    if (cooldown !== null && (!finite(cooldown) || cooldown < 0)) {
+      throw new TypeError('relationship cooldown_seconds must be finite and non-negative');
+    }
+    const puzzleTags = data.puzzle_tags ?? [];
+    if (!Array.isArray(puzzleTags) || puzzleTags.some(tag => !nonEmpty(tag)) ||
+        new Set(puzzleTags).size !== puzzleTags.length) {
+      throw new TypeError('puzzle_tags must be unique non-empty strings');
+    }
+    if (data.prey_recovery === 'remain_absent' && !data.optional_encounter) {
+      // Permanent removal is deliberately not part of the initial schema.
+      throw new TypeError('remain_absent requires an explicitly optional encounter');
+    }
+    return Object.freeze({
+      id: data.id, predator_species: data.predator_species, prey_species: data.prey_species,
+      enabled, min_predator_count: minCount, max_active_hunts: maxHunts,
+      outcome: data.outcome, prey_recovery: data.prey_recovery,
+      cooldown_seconds: cooldown, puzzle_tags: Object.freeze([...puzzleTags].sort(compareIds))
+    });
+  }));
+}
+
+function validateRect(rect) {
+  if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(finite) || rect[2] < 0 || rect[3] < 0) {
+    throw new TypeError('occluders must be finite [x, y, width, height] rectangles');
+  }
+  return rect;
+}
+
+function segmentIntersectsRect(a, b, rect) {
+  const [x, y, width, height] = rect;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  let t0 = 0, t1 = 1;
+  for (const [p, q] of [
+    [-dx, a.x - x], [dx, x + width - a.x],
+    [-dy, a.y - y], [dy, y + height - a.y]
+  ]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/** Pick the nearest eligible prey; ties resolve by stable prey ID, then relationship ID.
+ * Straight-line reachability is conservative: solid occluders block perception and pursuit.
+ */
+export function selectPreyTarget({
+  predator, creatures, speciesRegistry, relationships, occluders = [],
+  predatorCount = 1, activeHuntsByRelationship = {}, claimedPreyIds = []
+}) {
+  if (!predator || !nonEmpty(predator.id) || !nonEmpty(predator.species_id) ||
+      !finite(predator.x) || !finite(predator.y) || predator.active !== true) {
+    throw new TypeError('predator must be an active actor with a stable ID and finite position');
+  }
+  if (!Array.isArray(creatures) || !(speciesRegistry instanceof Map) || !Array.isArray(relationships)) {
+    throw new TypeError('creatures, speciesRegistry and relationships have invalid shapes');
+  }
+  if (!Number.isInteger(predatorCount) || predatorCount < 1) throw new TypeError('predatorCount must be a positive integer');
+  const walls = occluders.map(validateRect);
+  const claimed = new Set(claimedPreyIds);
+  const predatorSpec = speciesRegistry.get(predator.species_id);
+  if (!predatorSpec || predatorSpec.ecosystem_role !== 'predator') return null;
+  const candidates = [];
+  for (const relationship of relationships) {
+    if (!relationship.enabled || relationship.predator_species !== predator.species_id ||
+        predatorCount < relationship.min_predator_count) continue;
+    const activeCount = activeHuntsByRelationship[relationship.id] ?? 0;
+    if (!Number.isInteger(activeCount) || activeCount < 0) throw new TypeError('active hunt counts must be non-negative integers');
+    if (relationship.max_active_hunts !== null && activeCount >= relationship.max_active_hunts) continue;
+    for (const prey of creatures) {
+      if (!prey || prey.species_id !== relationship.prey_species || prey.id === predator.id ||
+          !nonEmpty(prey.id) || !finite(prey.x) || !finite(prey.y) ||
+          prey.active !== true || prey.protected === true || prey.huntable === false ||
+          claimed.has(prey.id)) continue;
+      const dx = prey.x - predator.x, dy = prey.y - predator.y;
+      const distanceSquared = dx * dx + dy * dy;
+      if (distanceSquared > predatorSpec.perception_radius ** 2) continue;
+      if (walls.some(rect => segmentIntersectsRect(predator, prey, rect))) continue;
+      candidates.push({ relationshipId: relationship.id, targetId: prey.id, distanceSquared });
+    }
+  }
+  candidates.sort((a, b) => a.distanceSquared - b.distanceSquared ||
+    compareIds(a.targetId, b.targetId) || compareIds(a.relationshipId, b.relationshipId));
+  return candidates.length ? Object.freeze(candidates[0]) : null;
+}
