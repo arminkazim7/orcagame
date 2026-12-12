@@ -1213,7 +1213,10 @@ class Editor:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
             elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
-                max_scroll = max(0, 15*21 - (self.screen.get_height()-STATUS-300))
+                item = self._property_item() if self.selected else None
+                field_count = len([field for field in item if field != "id" or self.selected[0] == "boss"]) if isinstance(item, dict) else 15
+                visible_height = max(0, self.screen.get_height()-330-158)
+                max_scroll = max(0, field_count*21-visible_height)
                 self.inspector_scroll = max(0, min(max_scroll, self.inspector_scroll - event.y*30))
             elif pygame.key.get_mods() & pygame.KMOD_CTRL:
                 self.camera_x = max(0, self.camera_x - event.y * 80)
