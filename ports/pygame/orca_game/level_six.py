@@ -5,24 +5,29 @@ from __future__ import annotations
 import math
 
 from .models import Player
-from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec, inside_plate
+from .ecosystem_fields import FieldSpec
+from .movable_objects import MovableObjectSet, ObjectSpec, inside_plate
 from .puzzle import PuzzleDevice
 
 
 CORE_SPEC = ObjectSpec(
     "colossus-magnetic-core", 58, 48, (1800, 2350, 325, 405),
     ((2200, 350), (1800, 350), (2350, 350)), snap_radius=36,
+    field_response_tags=frozenset({"attractible", "repellible"}),
 )
-CORE_ATTRACTOR = MagneticFieldSpec(
-    "colossus-west-coil", "colossus-attractor", 1800, 350, 1200, 250,
-    ("colossus-magnetic-core",),
-)
-# Keep the repelling field west of the core's travel corridor. Its larger
-# radius maintains useful force all the way into the eastern cradle instead
-# of letting the core stall before it reaches the authored stop.
-CORE_REPELLER = MagneticFieldSpec(
-    "colossus-east-coil", "colossus-repeller", 1200, 350, 1600, 480,
-    ("colossus-magnetic-core",),
+CORE_FIELDS = (
+    FieldSpec.from_mapping({
+        "id": "colossus-west-attractor", "type": "attract",
+        "center": [1800, 350], "radius": 650, "strength": 200,
+        "falloff": "linear", "targets": ["attractible"],
+        "source_id": "colossus-attractor", "max_acceleration": 200,
+    }),
+    FieldSpec.from_mapping({
+        "id": "colossus-east-repeller", "type": "repel",
+        "center": [1450, 350], "radius": 1200, "strength": 230,
+        "falloff": "linear", "targets": ["repellible"],
+        "source_id": "colossus-repeller", "max_acceleration": 230,
+    }),
 )
 CORE_WEST_CRADLE = (1800.0, 350.0, 50.0, 50.0)
 CORE_EAST_CRADLE = (2350.0, 350.0, 50.0, 50.0)
@@ -68,7 +73,7 @@ class LevelSixPuzzle:
         self.last_hint = ""
         self.boss_window_seconds = 0.0
         self.beam_segments: list[dict[str, object]] = []
-        self.core_objects = MovableObjectSet((CORE_SPEC,), (CORE_ATTRACTOR, CORE_REPELLER))
+        self.core_objects = MovableObjectSet((CORE_SPEC,))
         self.core_positions = self.core_objects.positions
         self.update(0.0)
 
@@ -208,17 +213,19 @@ class LevelSixPuzzle:
         dt = max(0.0, float(delta_time))
         self.boss_window_seconds = max(0.0, self.boss_window_seconds - dt)
         self.core_objects.positions = self.core_positions
-        controls = {
-            "colossus-attractor": int(self.states["colossus-attractor"]),
-            "colossus-repeller": int(self.states["colossus-repeller"]),
+        source_states = {
+            "colossus-attractor": (
+                self.states["colossus-attractor"] == 1
+                and not self.states["colossus-core-cradle-west"]
+            ),
+            "colossus-repeller": (
+                self.states["colossus-repeller"] == 2
+                and self.states["colossus-core-cradle-west"]
+            ),
         }
         stops = self.core_objects.step(
-            dt, players, controls,
-            field_active=lambda field: (
-                not self.states["colossus-core-cradle-west"]
-                if field.controller_id == "colossus-attractor"
-                else bool(self.states["colossus-core-cradle-west"] and not self.states["colossus-core-cradle-east"])
-            ),
+            dt, players, {}, ecosystem_fields=CORE_FIELDS,
+            source_states=source_states,
         )
         self.states["colossus-magnetic-core"] = max(0, stops["colossus-magnetic-core"])
         # Cradle activation is a one-way progression latch. Recomputing the
