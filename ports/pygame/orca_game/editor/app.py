@@ -410,7 +410,7 @@ class Editor:
                 self._reset_recovery_for_document(None)
                 self.selected = None
                 self.selected_items.clear()
-                self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
+                self.message = f"Imported level {number}; mechanics source preserved (not yet editable or active in custom play)"
             elif mode == "rename":
                 if Path(value).name != value or "/" in value or "\\" in value: raise ValueError("Use a filename without folder paths.")
                 name = value if value.endswith(".orcalevel.json") else value + ".orcalevel.json"

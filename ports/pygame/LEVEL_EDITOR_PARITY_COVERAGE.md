@@ -111,3 +111,26 @@ Existing tests in `tests/test_custom_level.py` include `test_authored_campaign_l
 ### Runtime design implication
 
 The next implementation must replace the custom puzzle's inert defaults with a data-driven mechanic runtime contract. It must not route custom levels through campaign level-number branches. A custom document should explicitly carry its puzzle graph and mechanic configuration, and the runtime should construct the corresponding generic systems from that data. Campaign stages should continue using their existing authored puzzle classes unchanged.
+
+
+## 9. Implemented preservation bridge (PR: lossless campaign mechanic source)
+
+The next implementation slice adds a preservation envelope to campaign imports in `custom_level.py`:
+
+- `from_campaign_level()` now attaches a `campaign_mechanics` object for authored levels 1–21.
+- The envelope identifies the campaign level and schema version, and stores the level's puzzle-definition module plus shared mechanic modules as inert UTF-8 source strings with SHA-256 checksums.
+- Levels 1–4 preserve `puzzle.py`; levels 5–21 preserve their matching `level_five.py` … `level_twenty_one.py` module.
+- All snapshots also preserve the shared environment, light-beam, movable-object, ecosystem-field, school-runtime, predator-prey and surface modules.
+- Validation checks the envelope structure, unique safe module filenames and each source checksum. The source is never imported or executed by the custom-level loader.
+- Ordinary document JSON serialization retains the full envelope. The editor's import status now accurately says the mechanic source is preserved but is not yet editable or active in custom play.
+
+This is deliberately an intermediate safety measure, not a complete mechanic data model. The envelope contains source text, not typed device/field/route objects; it is not suitable for direct editing, visual previews, validation of internal puzzle references, or runtime reconstruction. The custom-level runtime still does not activate the campaign puzzle/environment systems. A subsequent phase must translate the source definitions into typed JSON mechanic records and add data-driven runtime adapters. Do not mark any campaign level gameplay-equivalent based on this preservation bridge alone.
+
+### Preservation bridge tests added
+
+The campaign import parameterized test now checks all 21 levels for a mechanic envelope, all eight expected source modules, checksum-valid structure, and equality after JSON dump/load. A separate test corrupts a preserved source string and asserts that validation detects the checksum mismatch.
+
+Test execution status for this PR must be taken from its actual GitHub Actions run; source edits alone are not evidence that the tests pass.
+
+
+The same implementation slice also adds a typed JSON `surface_profile` for the Arctic surface extension: waterline, uniquely identified openings, breach speed, air gravity, airtime, spyhop timing/offset and surface drag are now exported and reconstructed as `SurfaceProfile`. Validation checks opening IDs, dimensions, bounds on tuning values and the runtime's 16-opening limit. This profile is editable structured data rather than part of the inert source envelope.

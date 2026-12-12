@@ -5,6 +5,7 @@ unit tests without opening a display.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -17,6 +18,7 @@ from typing import Any, Mapping
 from .models import Platform
 from .bosses import BOSS_DEFINITIONS
 from .world import CampaignLevel, Collectible, Decoration, EnemySpawnPoint, Hazard
+from .surface import SurfaceProfile
 
 FORMAT = "orca-level"
 VERSION = 1
@@ -90,6 +92,115 @@ def _required_text(data: Mapping[str, Any], key: str, label: str | None = None) 
         raise LevelFileError(f"{label or key} must be a non-empty string")
     return value.strip()
 
+
+
+_CAMPAIGN_LEVEL_MODULES = (
+    "one", "two", "three", "four", "five", "six", "seven", "eight",
+    "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+    "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty_one",
+)
+_SHARED_MECHANIC_MODULES = (
+    "environment.py", "light_beams.py", "movable_objects.py",
+    "ecosystem_fields.py", "school_runtime.py", "predator_prey.py", "surface.py",
+)
+
+
+def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
+    """Capture authored mechanic source as inert, checksummed text.
+
+    The editor must never execute these strings. They are a lossless preservation
+    envelope until the mechanic definitions have typed, editable JSON adapters.
+    """
+    if not 1 <= level_number <= len(_CAMPAIGN_LEVEL_MODULES):
+        return {}
+    level_module = (
+        "puzzle.py" if level_number <= 4
+        else f"level_{_CAMPAIGN_LEVEL_MODULES[level_number - 1]}.py"
+    )
+    module_names = tuple(dict.fromkeys((level_module, *_SHARED_MECHANIC_MODULES)))
+    package_dir = Path(__file__).resolve().parent
+    modules = []
+    for module_name in module_names:
+        source_path = package_dir / module_name
+        if not source_path.is_file():
+            raise LevelFileError(
+                f"Cannot preserve campaign mechanics: source module {module_name!r} is missing"
+            )
+        source = source_path.read_text(encoding="utf-8")
+        modules.append({
+            "path": module_name,
+            "sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
+            "source": source,
+        })
+    return {
+        "schema_version": 1,
+        "source_kind": "inert-python-source-snapshot",
+        "campaign_level": level_number,
+        "editable": False,
+        "notice": (
+            "Preserved authored mechanic source. This payload is not executed by the "
+            "custom-level runtime and is not yet exposed as editable mechanic objects."
+        ),
+        "source_modules": modules,
+    }
+
+
+def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate the integrity envelope without importing or executing its source."""
+    raw = data.get("campaign_mechanics")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        mechanics = _mapping(raw, "campaign_mechanics")
+        if mechanics.get("schema_version") != 1:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics.schema_version must be 1", "campaign_mechanics"
+            ))
+        level_number = mechanics.get("campaign_level")
+        if type(level_number) is not int or not 1 <= level_number <= 21:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics.campaign_level must be between 1 and 21",
+                "campaign_mechanics",
+            ))
+        modules = _sequence(mechanics.get("source_modules"), "campaign_mechanics.source_modules")
+        seen: set[str] = set()
+        for index, raw_module in enumerate(modules):
+            module = _mapping(raw_module, f"campaign_mechanics.source_modules[{index}]")
+            module_path = _required_text(
+                module, "path", f"campaign_mechanics.source_modules[{index}].path"
+            )
+            if module_path in seen:
+                issues.append(ValidationIssue(
+                    "error", f"duplicate preserved source module {module_path!r}", module_path
+                ))
+            seen.add(module_path)
+            if Path(module_path).name != module_path or not module_path.endswith(".py"):
+                issues.append(ValidationIssue(
+                    "error", f"unsafe preserved source module path {module_path!r}", module_path
+                ))
+            source = module.get("source")
+            digest = module.get("sha256")
+            if not isinstance(source, str) or not isinstance(digest, str):
+                issues.append(ValidationIssue(
+                    "error", f"preserved source module {module_path!r} needs source and sha256",
+                    module_path,
+                ))
+                continue
+            actual = hashlib.sha256(source.encode("utf-8")).hexdigest()
+            if actual != digest:
+                issues.append(ValidationIssue(
+                    "error", f"preserved source checksum mismatch for {module_path!r}",
+                    module_path,
+                ))
+        if not modules:
+            issues.append(ValidationIssue(
+                "error", "campaign_mechanics must preserve at least one source module",
+                "campaign_mechanics",
+            ))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "campaign_mechanics"))
+    return issues
 
 def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Return structural errors and gameplay warnings without raising."""
@@ -247,6 +358,51 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             _hex(theme.get(key), f"theme.{key}")
         if theme.get("style") not in {"coral", "ruins", "trench", "kelp", "arctic", "hadal", "nordic"}:
             issues.append(ValidationIssue("warning", f"unknown theme style {theme.get('style')!r}"))
+        surface_data = data.get("surface_profile")
+        if surface_data is not None:
+            surface = _mapping(surface_data, "surface_profile")
+            _number(surface.get("waterline_y"), "surface_profile.waterline_y", minimum=0.01)
+            holes = _sequence(surface.get("holes"), "surface_profile.holes")
+            if len(holes) > 16:
+                issues.append(ValidationIssue(
+                    "error", "surface_profile supports at most 16 openings", "surface_profile"
+                ))
+            hole_ids: set[str] = set()
+            for index, raw_hole in enumerate(holes):
+                hole = _mapping(raw_hole, f"surface_profile.holes[{index}]")
+                hole_id = _required_text(
+                    hole, "id", f"surface_profile.holes[{index}].id"
+                )
+                if hole_id in hole_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"duplicate surface opening id {hole_id!r}", hole_id
+                    ))
+                hole_ids.add(hole_id)
+                for key in ("x", "y", "w", "h"):
+                    _number(hole.get(key), f"{hole_id}.{key}")
+                if _number(hole.get("w"), f"{hole_id}.w") <= 0 or _number(
+                    hole.get("h"), f"{hole_id}.h"
+                ) <= 0:
+                    issues.append(ValidationIssue(
+                        "error", f"surface opening {hole_id!r} must have positive dimensions",
+                        hole_id,
+                    ))
+            for key, default in (
+                ("breach_min_speed", 155.0), ("air_gravity", 620.0),
+                ("max_airtime", 1.15), ("spyhop_hold_seconds", 0.18),
+                ("spyhop_offset", 10.0), ("surface_drag", 0.985),
+            ):
+                value = _number(surface.get(key, default), f"surface_profile.{key}")
+                if key != "spyhop_offset" and value <= 0:
+                    issues.append(ValidationIssue(
+                        "error", f"surface_profile.{key} must be positive", "surface_profile"
+                    ))
+                if key == "surface_drag" and value > 1:
+                    issues.append(ValidationIssue(
+                        "error", "surface_profile.surface_drag must be at most 1",
+                        "surface_profile",
+                    ))
+        issues.extend(_validate_campaign_mechanics(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -277,6 +433,23 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         str(c["id"]), str(c["kind"]), float(c["x"]), float(c["y"]), c.get("power_up"),
     ) for c in data.get("collectibles", []) if c.get("kind") in COLLECTIBLE_KINDS)
     background, theme = data["background"], data["theme"]
+    surface_data = data.get("surface_profile")
+    surface_profile = None
+    if surface_data is not None:
+        surface_profile = SurfaceProfile(
+            waterline_y=float(surface_data["waterline_y"]),
+            holes=tuple(
+                (str(hole["id"]), float(hole["x"]), float(hole["y"]),
+                 float(hole["w"]), float(hole["h"]))
+                for hole in surface_data["holes"]
+            ),
+            breach_min_speed=float(surface_data.get("breach_min_speed", 155.0)),
+            air_gravity=float(surface_data.get("air_gravity", 620.0)),
+            max_airtime=float(surface_data.get("max_airtime", 1.15)),
+            spyhop_hold_seconds=float(surface_data.get("spyhop_hold_seconds", 0.18)),
+            spyhop_offset=float(surface_data.get("spyhop_offset", 10.0)),
+            surface_drag=float(surface_data.get("surface_drag", 0.985)),
+        )
     return CampaignLevel(
         number=0, id=str(data.get("id", "custom-level")), name=str(data.get("name", "Custom Level")),
         world_id=str(data.get("realm", "custom")), world_name=str(data.get("realm", "Custom")),
@@ -289,11 +462,16 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         platforms=platforms, hazards=hazards, decorations=decorations,
         enemy_spawn_points=enemies, collectibles=collectibles,
         boss_id=(str(data["boss"]["id"]) if data.get("boss") and data["boss"].get("id") in BOSS_IDS else None),
+        surface_profile=surface_profile,
     )
 
 
 def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
-    """Export the supported simple fields of an authored level as editable v1 data."""
+    """Export base fields and preserve authored mechanics as inert source snapshots.
+
+    The source snapshot prevents campaign mechanics from silently disappearing
+    during import/edit/save while typed editor/runtime adapters are being built.
+    """
     platforms = [{
         "id": p.id or f"platform-{i + 1}", "x": p.x, "y": p.y,
         "w": p.width, "h": p.height, "one_way": p.one_way, "angle": p.angle,
@@ -308,7 +486,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                 "x": spawn.x, "y": spawn.y, "platform": platform_ids[index],
             })
     theme = dict(level.theme)
-    return {
+    document = {
         "format": FORMAT, "version": VERSION, "name": level.name, "author": "",
         "description": "", "realm": level.world_id, "width": level.width, "height": level.height,
         "start": {"x": level.start[0], "y": level.start[1]},
@@ -329,6 +507,24 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
                           **({"power_up": c.power_up} if c.power_up else {})}
                          for c in level.collectibles],
     }
+    if level.surface_profile is not None:
+        profile = level.surface_profile
+        document["surface_profile"] = {
+            "waterline_y": profile.waterline_y,
+            "holes": [
+                {"id": hole_id, "x": x, "y": y, "w": width, "h": height}
+                for hole_id, x, y, width, height in profile.holes
+            ],
+            "breach_min_speed": profile.breach_min_speed,
+            "air_gravity": profile.air_gravity,
+            "max_airtime": profile.max_airtime,
+            "spyhop_hold_seconds": profile.spyhop_hold_seconds,
+            "spyhop_offset": profile.spyhop_offset,
+            "surface_drag": profile.surface_drag,
+        }
+    if 1 <= level.number <= 21:
+        document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
+    return document
 
 
 def loads_level(text: str) -> dict[str, Any]:
