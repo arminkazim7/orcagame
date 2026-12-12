@@ -158,6 +158,7 @@ class Editor:
                 self.doc = from_campaign_level(create_campaign_level(number))
                 self.path = None
                 self.selected = None
+                self.selected_items.clear()
                 self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
             else:
                 name = value
@@ -174,6 +175,7 @@ class Editor:
                     self.doc = load_level(path)
                     self.path = path
                     self.selected = None
+                    self.selected_items.clear()
                     self.dirty = False
                     self.message = f"Opened {path.name}"
         except (OSError, ValueError, TypeError, KeyError) as exc:
@@ -229,6 +231,7 @@ class Editor:
             first = errors[0]
             self.message = f"Play-test blocked: {first.message}"
             self.selected = self._selection_for_issue(first.object_id)
+            self.selected_items = {self.selected} if self.selected else set()
             return
         from ..config import WINDOW_HEIGHT, WINDOW_WIDTH, TARGET_FPS
         from ..game import Game
@@ -661,6 +664,7 @@ class Editor:
                 self.doc = new_document()
                 self.path = None
                 self.selected = None
+                self.selected_items.clear()
                 self.message = "New level"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
                 self.dialog, self.dialog_text = "level", "name=Untitled Reef"
@@ -707,7 +711,9 @@ class Editor:
             elif event.key == pygame.K_F1 or event.unicode == "?": self.help_open = not self.help_open
             elif event.key == pygame.K_F5: self.playtest(from_cursor=bool(mods & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_F6: self.validation_visible = not self.validation_visible
-            elif event.key == pygame.K_ESCAPE: self.selected = None
+            elif event.key == pygame.K_ESCAPE:
+                self.selected = None
+                self.selected_items.clear()
         elif event.type == pygame.MOUSEWHEEL:
             mouse_x, mouse_y = pygame.mouse.get_pos()
             if mouse_x < SIDEBAR:
