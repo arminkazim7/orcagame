@@ -21,7 +21,7 @@
   - The tests, compile check and desktop interaction have **not yet been run in this execution environment**. The follow-up PR must be checked by GitHub Actions; no passing result is claimed here.
   - Manual Windows/macOS/Linux play-test, SVG sprite failure paths, resizing, screen-reader output, and a complete keyboard-only acceptance pass remain unverified.
 - Still outstanding against the full brief:
-  - Full rectangle drag placement, resize/rotate handles, box/multi-selection, alignment/distribution and context menus.
+  - Full rectangle drag placement, resize/rotate handles, box selection, multi-selection alignment/distribution and context menus.
   - Palette search/tabs and real enemy/boss sprite previews; full per-element icon semantics and tooltips.
   - Complete numeric/dropdown/colour properties inspector, menu keyboard navigation, focus rings and UI scaling.
   - Full in-app file-browser rename/delete, named per-document autosaves/recovery choices, dirty Save/Discard/Cancel prompts and thumbnail previews.
