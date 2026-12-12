@@ -2341,9 +2341,13 @@ export class PuzzleSystem {
       }
       if (role !== 'prey') return { ...actor };
       const school = actor.group_id ? this.schools.find(item => item.id === actor.group_id) : null;
-      const home = Number.isFinite(actor.home_x) && Number.isFinite(actor.home_y)
-        ? { x: actor.home_x, y: actor.home_y }
-        : school ? (school.recovery ?? { x: school.x, y: school.y }) : null;
+      const schoolHome = school ? (school.recovery ?? { x: school.x, y: school.y }) : null;
+      const authoredHome = Number.isFinite(actor.home_x) && Number.isFinite(actor.home_y)
+        ? { x: actor.home_x, y: actor.home_y } : schoolHome;
+      const home = authoredHome &&
+        authoredHome.x >= runtime.bounds[0] && authoredHome.x <= runtime.bounds[2] &&
+        authoredHome.y >= runtime.bounds[1] && authoredHome.y <= runtime.bounds[3]
+        ? authoredHome : null;
       return stepPreyRecovery({
         prey: actor, dt: stepTime,
         origin: { x: actor.origin_x ?? actor.x, y: actor.origin_y ?? actor.y },
