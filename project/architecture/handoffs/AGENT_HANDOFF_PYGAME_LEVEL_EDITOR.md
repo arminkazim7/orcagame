@@ -31,8 +31,13 @@
   - `tests/test_custom_level.py`: tests native inspector typing, numeric scrubbing, enum popup keyboard selection and UI-scale persistence.
   - `LEVEL_EDITOR.md`: documents inspector controls and UI-scale shortcuts.
 - Verification status for this phase: no local test or compile run has been performed here. GitHub Actions must pass before the branch is considered green. Manual cross-platform acceptance and keyboard-only checks remain outstanding.
+- Latest follow-up branch: `feature/pygame-editor-draw-order-v2`.
+- New work in this follow-up:
+  - `ports/pygame/orca_game/editor/app.py`: PageUp/PageDown moves selected object(s) one step forward/backward in draw order; the right-click context menu adds Send to back, Move forward and Move backward alongside Duplicate/Delete/Bring to front/Properties. Multi-selection reorders as a stable block within each collection and updates selection indices.
+  - `ports/pygame/tests/test_custom_level.py`: headless regression tests cover forward/backward and front/back operations on multi-selection plus the context-menu action list.
+  - `ports/pygame/LEVEL_EDITOR.md`: documents the new shortcuts and context actions.
 - Still outstanding against the full brief:
-  - Drag-reorder draw order and richer context-menu actions.
+  - Drag-reorder draw order with the mouse (keyboard and context-menu ordering are now available).
   - Palette category tabs are now keyboard-grouped and searchable; full per-element icon semantics remain incomplete.
   - Complete keyboard-only coverage and focus rings across every widget; richer native colour/dropdown controls.
   - Recovery-copy cleanup/history management and additional overlay refinements.
