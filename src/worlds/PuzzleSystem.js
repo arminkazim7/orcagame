@@ -3534,19 +3534,14 @@ export class PuzzleSystem {
           typeof actor.active !== 'boolean' || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
           actor.x < this.predatorPreyRuntime.bounds[0] || actor.x > this.predatorPreyRuntime.bounds[2] ||
           actor.y < this.predatorPreyRuntime.bounds[1] || actor.y > this.predatorPreyRuntime.bounds[3] ||
+          actor.origin_x !== original.origin_x || actor.origin_y !== original.origin_y ||
+          actor.home_x !== original.home_x || actor.home_y !== original.home_y ||
           (actor.lifecycleState != null && !['active', 'fleeing', 'in-refuge', 'consumed',
             'scattered', 'recovering', 'returned', 'displaced'].includes(actor.lifecycleState)) ||
+          (actor.lifecycleState === 'consumed') !== (actor.active === false) ||
           (actor.recoveryPolicy != null && !['respawn_at_origin', 'return_to_school', 'remain_absent'].includes(actor.recoveryPolicy)) ||
-          (actor.origin_x != null && (!Number.isFinite(actor.origin_x) ||
-            actor.origin_x < this.predatorPreyRuntime.bounds[0] || actor.origin_x > this.predatorPreyRuntime.bounds[2])) ||
-          (actor.origin_y != null && (!Number.isFinite(actor.origin_y) ||
-            actor.origin_y < this.predatorPreyRuntime.bounds[1] || actor.origin_y > this.predatorPreyRuntime.bounds[3])) ||
-          ((actor.home_x == null) !== (actor.home_y == null)) ||
-          (actor.home_x != null && (!Number.isFinite(actor.home_x) || !Number.isFinite(actor.home_y) ||
-            actor.home_x < this.predatorPreyRuntime.bounds[0] || actor.home_x > this.predatorPreyRuntime.bounds[2] ||
-            actor.home_y < this.predatorPreyRuntime.bounds[1] || actor.home_y > this.predatorPreyRuntime.bounds[3])) ||
           (actor.recoveryRemaining != null && (!Number.isFinite(actor.recoveryRemaining) ||
-            actor.recoveryRemaining < 0 || actor.recoveryRemaining > 2)) ||
+            actor.recoveryRemaining < 0 || actor.recoveryRemaining > PREY_RECOVERY_DELAY_SECONDS)) ||
           (actor.lifecycleState === 'recovering' &&
             (!Number.isFinite(actor.recoveryRemaining) || actor.recoveryRemaining <= 0 ||
              actor.recoveryPolicy == null)) ||
