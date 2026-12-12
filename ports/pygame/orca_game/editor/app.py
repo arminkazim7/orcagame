@@ -108,6 +108,8 @@ class Editor:
         self.dirty = False
         self.dialog = ""
         self.dialog_text = ""
+        self.pending_action: tuple[str, str | None] | None = None
+        self.save_then_continue = False
         self.browser_entries: list[str] = []
         self.browser_index = 0
         self.message = "Ctrl+S save · Ctrl+O open · F1 help"
@@ -160,6 +162,60 @@ class Editor:
             y = round(y / self.grid) * self.grid
         return x, y
 
+    def _perform_pending_action(self) -> None:
+        if not self.pending_action: return
+        action, payload = self.pending_action
+        self.pending_action = None
+        if action == "new":
+            self.doc = new_document()
+            self.path = None
+            self.selected = None
+            self.selected_items.clear()
+            self.undo.clear()
+            self.redo.clear()
+            self.dirty = False
+            self.message = "New level"
+        elif action == "open" and payload:
+            self.doc = load_level(Path(payload))
+            self.path = Path(payload)
+            self.selected = None
+            self.selected_items.clear()
+            self.undo.clear()
+            self.redo.clear()
+            self.dirty = False
+            self.message = f"Opened {self.path.name}"
+        elif action == "quit":
+            self.running = False
+        self.dialog = ""
+
+    def _request_action(self, action: str, payload: str | None = None) -> None:
+        if self.dirty:
+            self.pending_action = (action, payload)
+            self.dialog = "unsaved"
+            self.dialog_text = "S Save · D Discard · C Cancel"
+        else:
+            self.pending_action = (action, payload)
+            self._perform_pending_action()
+
+    def _resolve_unsaved(self, choice: str) -> None:
+        if choice == "c":
+            self.pending_action = None
+            self.dialog = ""
+            return
+        if choice == "d":
+            self._perform_pending_action()
+            return
+        if choice == "s":
+            if self.path is None:
+                self.save_then_continue = True
+                self.dialog = "save"
+                self.dialog_text = "my-level.orcalevel.json"
+            else:
+                save_level(self.path, self.doc)
+                self.recovery_path.unlink(missing_ok=True)
+                self.dirty = False
+                self._perform_pending_action()
+
     def save(self) -> None:
         if self.path is None:
             self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
@@ -168,6 +224,9 @@ class Editor:
         self.recovery_path.unlink(missing_ok=True)
         self.dirty = False
         self.message = f"Saved {self.path.name}"
+        if self.pending_action and self.save_then_continue:
+            self.save_then_continue = False
+            self._perform_pending_action()
 
     def open_dialog(self) -> None:
         directory = Path(__file__).resolve().parents[2] / "custom_levels"
@@ -204,6 +263,26 @@ class Editor:
                 self.selected = None
                 self.selected_items.clear()
                 self.message = f"Imported campaign level {number}; bespoke mechanics were dropped"
+            elif mode == "rename":
+                if Path(value).name != value: raise ValueError("Use a filename without folder paths.")
+                name = value if value.endswith(".orcalevel.json") else value + ".orcalevel.json"
+                directory = Path(__file__).resolve().parents[2] / "custom_levels"
+                source = directory / self.browser_entries[self.browser_index]
+                destination = directory / name
+                if destination.exists() and destination != source: raise ValueError("That filename already exists.")
+                source.rename(destination)
+                self.browser_entries[self.browser_index] = name
+                if self.path == source: self.path = destination
+                self.message = f"Renamed to {name}"
+            elif mode == "delete_confirm":
+                if value.lower().startswith("y") and self.browser_entries:
+                    directory = Path(__file__).resolve().parents[2] / "custom_levels"
+                    target = directory / self.browser_entries[self.browser_index]
+                    target.unlink(missing_ok=True)
+                    if self.path == target: self.path = None
+                    self.browser_entries.pop(self.browser_index)
+                    self.browser_index = max(0, min(self.browser_index, len(self.browser_entries)-1))
+                    self.message = f"Deleted {target.name}"
             else:
                 name = value
                 if not name.endswith(".orcalevel.json"):
@@ -215,7 +294,15 @@ class Editor:
                     self.path = path
                     self.dirty = False
                     self.message = f"Saved {path.name}"
+                    if self.pending_action and self.save_then_continue:
+                        self.save_then_continue = False
+                        self._perform_pending_action()
                 elif mode == "open":
+                    if self.dirty:
+                        self.pending_action = ("open", str(path))
+                        self.dialog = "unsaved"
+                        self.dialog_text = "S Save · D Discard · C Cancel"
+                        return
                     self.doc = load_level(path)
                     self.path = path
                     self.selected = None
@@ -883,12 +970,15 @@ class Editor:
             self.screen.blit(self.font.render(line, True, (242, 247, 250)), (panel.x + 22, panel.y + 22 + index * 39))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 150
+        height = 360 if self.dialog == "open" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
         heading = "Recover autosave · Enter recover · Esc skip" if self.dialog == "recover" else (
             "Open custom level · ↑/↓ choose · Enter open · type a filename" if self.dialog == "open" else (
+            "Unsaved changes · S Save · D Discard · C Cancel" if self.dialog == "unsaved" else
+            "Rename selected level · Enter confirms" if self.dialog == "rename" else
+            "Delete selected level? Type yes and press Enter" if self.dialog == "delete_confirm" else
             "Import campaign level number (1–21)" if self.dialog == "import" else
             "Edit property as field=value" if self.dialog == "property" else
             "Edit level property as field=value" if self.dialog == "level" else
@@ -906,11 +996,27 @@ class Editor:
 
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.QUIT:
-            self.running = False
+            if self.dirty: self._request_action("quit")
+            else: self.running = False
         elif self.dialog and event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE: self.dialog = ""
+            if self.dialog == "unsaved":
+                if event.key == pygame.K_s: self._resolve_unsaved("s")
+                elif event.key == pygame.K_d: self._resolve_unsaved("d")
+                elif event.key in (pygame.K_c, pygame.K_ESCAPE): self._resolve_unsaved("c")
+                return
+            if self.dialog == "open" and event.key == pygame.K_F2 and self.browser_entries:
+                self.dialog = "rename"
+                self.dialog_text = self.browser_entries[self.browser_index]
+                return
+            if self.dialog == "open" and event.key == pygame.K_DELETE and self.browser_entries:
+                self.dialog = "delete_confirm"
+                self.dialog_text = "no"
+                return
+            if event.key == pygame.K_ESCAPE:
+                self.dialog = ""
+                if self.save_then_continue: self.save_then_continue = False; self.pending_action = None
             elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
-            elif self.dialog == "open" and not self.dialog_text and event.key in (pygame.K_UP, pygame.K_DOWN):
+            elif self.dialog == "open" and event.key in (pygame.K_UP, pygame.K_DOWN):
                 if self.browser_entries:
                     delta = -1 if event.key == pygame.K_UP else 1
                     self.browser_index = (self.browser_index + delta) % len(self.browser_entries)
@@ -936,12 +1042,7 @@ class Editor:
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
                 self.dialog, self.dialog_text = "import", "1"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
-                self.snapshot()
-                self.doc = new_document()
-                self.path = None
-                self.selected = None
-                self.selected_items.clear()
-                self.message = "New level"
+                self._request_action("new")
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
                 self.dialog, self.dialog_text = "level", "name=Untitled Reef"
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
