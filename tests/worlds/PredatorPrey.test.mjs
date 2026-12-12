@@ -143,6 +143,25 @@ test('perception boundary, authored puzzle tags and relationship hunt caps are f
   }), null, 'the relationship cap prevents another target assignment');
 });
 
+test('target selection retains a valid current target through a bounded release margin', () => {
+  const registry = species();
+  const links = relationships(registry);
+  const hunter = actor('hunter-1', 'reef-hunter', 100, 100);
+  const current = actor('current', 'silver-minnow', 410, 100);
+  const nearer = actor('nearer', 'silver-minnow', 150, 100);
+  const args = {
+    predator: hunter, creatures: [nearer, current],
+    speciesRegistry: registry, relationships: links, currentTargetId: 'current',
+  };
+  assert.equal(selectPreyTarget(args).targetId, 'current',
+    'the existing target is retained within the 1.25x release radius');
+  assert.equal(selectPreyTarget({
+    ...args, creatures: [nearer, actor('current', 'silver-minnow', 476, 100)],
+  }).targetId, 'nearer', 'the target is abandoned beyond the release radius');
+  assert.throws(() => selectPreyTarget({ ...args, targetReleaseMultiplier: 0.9 }),
+    /between 1 and 2/);
+});
+
 test('role labels alone do not authorize a hunt', () => {
   const predatorOnly = createSpeciesRegistry([{
     species_id: 'role-only-hunter', ecosystem_role: 'predator', behavior_tags: [],
