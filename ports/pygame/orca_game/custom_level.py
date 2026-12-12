@@ -183,6 +183,32 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         objective_type = objective.get("type", "reach_exit")
         if objective_type not in OBJECTIVE_TYPES:
             issues.append(ValidationIssue("error", f"unknown objective type {objective_type!r}"))
+        badge_count = sum(
+            isinstance(item, Mapping) and item.get("kind") == "badge"
+            for item in collectibles
+        )
+        powerup_count = sum(
+            isinstance(item, Mapping) and item.get("kind") == "powerup"
+            for item in collectibles
+        )
+        if objective_type == "collect_all_badges" and badge_count == 0:
+            issues.append(ValidationIssue("error", "collect_all_badges requires at least one badge", "collectibles"))
+        if objective_type == "collect_n":
+            count = objective.get("count", 1)
+            if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+                issues.append(ValidationIssue("error", "collect_n count must be a positive integer"))
+            else:
+                target_kind = objective.get("target", "powerup")
+                available = (
+                    badge_count + powerup_count if target_kind == "either"
+                    else badge_count if target_kind == "badge"
+                    else powerup_count if target_kind == "powerup"
+                    else 0
+                )
+                if target_kind not in {"badge", "powerup", "either"}:
+                    issues.append(ValidationIssue("error", "collect_n target must be badge, powerup or either"))
+                elif available < count:
+                    issues.append(ValidationIssue("error", f"collect_n requires {count} {target_kind} item(s), but only {available} are placed", "collectibles"))
         boss = data.get("boss")
         if boss is not None:
             boss_data = _mapping(boss, "boss")
