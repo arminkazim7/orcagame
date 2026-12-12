@@ -7,6 +7,7 @@ from orca_game.predator_prey import (
     create_species_registry, create_hunt_relationships, select_prey_target,
     step_predator_prey_steering, assign_hunt_ownership, step_owned_hunt,
     step_predator_prey_frame, commit_predator_prey_frame, step_prey_lifecycle_recovery,
+    step_prey_recovery_grace,
 )
 
 
@@ -830,3 +831,20 @@ def test_predators_in_cooldown_release_retained_prey_assignments():
     )
     assert frame["assignments"] == ()
     assert frame["encounters"] == ()
+
+def test_returned_prey_remains_unhuntable_for_bounded_recovery_grace():
+    returned = actor(
+        "minnow-1", "silver-minnow", 100, 100,
+        lifecycle_state="returned", huntable=False, recovery_grace_remaining=1.5,
+    )
+    first = step_prey_recovery_grace(actor=returned, dt=0.5)
+    assert first["huntable"] is False
+    assert first["recovery_grace_remaining"] == 1.0
+    assert returned["recovery_grace_remaining"] == 1.5
+    second = step_prey_recovery_grace(actor=first, dt=1.0)
+    assert second["huntable"] is True
+    assert "recovery_grace_remaining" not in second
+    with pytest.raises(ValueError, match="grace timer"):
+        step_prey_recovery_grace(
+            actor={**returned, "recovery_grace_remaining": 2.0}, dt=0.1,
+        )
