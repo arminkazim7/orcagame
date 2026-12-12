@@ -241,6 +241,17 @@ class Game:
             else "Restore the three fjord runes, open the World Root current, attract the root into its cradle, align the sanctum wheel and awaken the aurora seal. Use Q near the Frost Jötunn rune station to expose its heart. Optional co-op cache: Player 1 holds Dawn while Player 2 holds Dusk; the solo release works when only one diver is active." if level_number == 21
             else "Moor the western, middle and eastern ice floes in sequence, opening each crossing current."
         )
+        if self.is_custom:
+            objective_labels = {
+                "reach_exit": "Reach the exit",
+                "collect_all_badges": "Collect all badges",
+                "collect_n": f"Collect {self.custom_objective.get('count', 1)} items",
+                "defeat_boss": "Defeat the guardian",
+                "defeat_all_enemies": "Defeat all enemies",
+            }
+            self.status_message = objective_labels.get(
+                self.custom_objective.get("type", "reach_exit"), "Complete the objective"
+            )
         self.status_remaining = 0.0
         self.interact_was_held = False
         self.sonar_was_held = False
@@ -606,6 +617,8 @@ class Game:
         if self.partner is not None:
             self._check_void_fall(self.partner)
         self._collect_items()
+        if self.is_custom:
+            self.puzzle.set_enemies_remaining(len(self.walkers.enemies))
         self._check_exit()
 
     def _emit_audio_event(self, name: str, **details: object) -> None:
