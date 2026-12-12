@@ -223,6 +223,8 @@ def select_prey_target(
     active_hunts_by_relationship: Mapping[str, int] | None = None,
     claimed_prey_ids: Iterable[str] = (),
     active_puzzle_tags: Iterable[str] = (),
+    current_target_id: str | None = None,
+    target_release_multiplier: float = 1.25,
 ) -> PreyTargetSelection | None:
     """Select nearest eligible prey; ties use stable prey ID then relationship ID.
 
@@ -236,6 +238,11 @@ def select_prey_target(
         raise ValueError("predator must be an active actor with a stable ID and finite position")
     if type(predator_count) is not int or predator_count < 1:
         raise ValueError("predator_count must be a positive integer")
+    if current_target_id is not None and not _non_empty(current_target_id):
+        raise ValueError("current_target_id must be a non-empty string or None")
+    if (type(target_release_multiplier) not in (int, float) or
+            not math.isfinite(target_release_multiplier) or not 1 <= target_release_multiplier <= 2):
+        raise ValueError("target_release_multiplier must be finite and between 1 and 2")
     walls = tuple(tuple(rect) for rect in occluders)
     for rect in walls:
         if len(rect) != 4 or any(type(value) not in (int, float) or not math.isfinite(value) for value in rect) or rect[2] < 0 or rect[3] < 0:
@@ -269,14 +276,20 @@ def select_prey_target(
                 continue
             dx, dy = prey["x"] - predator["x"], prey["y"] - predator["y"]
             distance_squared = dx * dx + dy * dy
-            if distance_squared > predator_spec.perception_radius ** 2:
+            perception_limit = predator_spec.perception_radius * (
+                target_release_multiplier if prey["id"] == current_target_id else 1
+            )
+            if distance_squared > perception_limit ** 2:
                 continue
             if any(_segment_intersects_rect(predator, prey, rect) for rect in walls):
                 continue
             candidates.append(PreyTargetSelection(relationship.id, prey["id"], distance_squared))
     if not candidates:
         return None
-    return min(candidates, key=lambda item: (item.distance_squared, item.target_id, item.relationship_id))
+    return min(candidates, key=lambda item: (
+        item.target_id != current_target_id, item.distance_squared,
+        item.target_id, item.relationship_id,
+    ))
 
 
 def _point_in_rect(point: Mapping, rect: tuple[float, float, float, float]) -> bool:

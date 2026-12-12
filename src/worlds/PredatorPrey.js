@@ -160,7 +160,8 @@ function segmentIntersectsRect(a, b, rect) {
  */
 export function selectPreyTarget({
   predator, creatures, speciesRegistry, relationships, occluders = [],
-  predatorCount = 1, activeHuntsByRelationship = {}, claimedPreyIds = [], activePuzzleTags = []
+  predatorCount = 1, activeHuntsByRelationship = {}, claimedPreyIds = [], activePuzzleTags = [],
+  currentTargetId = null, targetReleaseMultiplier = 1.25
 }) {
   if (!predator || !nonEmpty(predator.id) || !nonEmpty(predator.species_id) ||
       !finite(predator.x) || !finite(predator.y) || predator.active !== true) {
@@ -170,6 +171,10 @@ export function selectPreyTarget({
     throw new TypeError('creatures, speciesRegistry and relationships have invalid shapes');
   }
   if (!Number.isInteger(predatorCount) || predatorCount < 1) throw new TypeError('predatorCount must be a positive integer');
+  if (currentTargetId !== null && !nonEmpty(currentTargetId)) throw new TypeError('currentTargetId must be a non-empty string or null');
+  if (!finite(targetReleaseMultiplier) || targetReleaseMultiplier < 1 || targetReleaseMultiplier > 2) {
+    throw new TypeError('targetReleaseMultiplier must be finite and between 1 and 2');
+  }
   const walls = occluders.map(validateRect);
   const claimed = new Set(claimedPreyIds);
   if (!Array.isArray(activePuzzleTags) || activePuzzleTags.some(tag => !nonEmpty(tag))) {
@@ -193,14 +198,19 @@ export function selectPreyTarget({
           claimed.has(prey.id)) continue;
       const dx = prey.x - predator.x, dy = prey.y - predator.y;
       const distanceSquared = dx * dx + dy * dy;
-      if (distanceSquared > predatorSpec.perception_radius ** 2) continue;
+      const perceptionLimit = predatorSpec.perception_radius *
+        (prey.id === currentTargetId ? targetReleaseMultiplier : 1);
+      if (distanceSquared > perceptionLimit ** 2) continue;
       if (walls.some(rect => segmentIntersectsRect(predator, prey, rect))) continue;
       candidates.push({ relationshipId: relationship.id, targetId: prey.id, distanceSquared });
     }
   }
-  candidates.sort((a, b) => a.distanceSquared - b.distanceSquared ||
-    compareIds(a.targetId, b.targetId) || compareIds(a.relationshipId, b.relationshipId));
-  return candidates.length ? Object.freeze(candidates[0]) : null;
+  candidates.sort((a, b) => Number(b.targetId === currentTargetId) - Number(a.targetId === currentTargetId) ||
+    a.distanceSquared - b.distanceSquared || compareIds(a.targetId, b.targetId) ||
+    compareIds(a.relationshipId, b.relationshipId));
+  if (!candidates.length) return null;
+  const { relationshipId, targetId, distanceSquared } = candidates[0];
+  return Object.freeze({ relationshipId, targetId, distanceSquared });
 }
 
 
