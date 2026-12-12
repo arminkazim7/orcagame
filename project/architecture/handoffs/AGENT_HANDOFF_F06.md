@@ -14,7 +14,6 @@
 - Known issues and limitations: School navigation follows its existing authored waypoint route; obstacle-aware navigation and richer species behaviours remain outside this slice. Browser playtesting must confirm route readability, recovery and solo/co-op behaviour.
 - Integration notes and initialization order: No initialization-order or save-schema changes. The creature plate uses existing puzzle snapshot handling. Gate and cache are optional and do not enter the required-device list.
 
-
 ## F-06 continuation: deterministic prey recovery
 
 - Added matching pure `stepPreyRecovery` / `step_prey_recovery` transitions for `respawn_at_origin`, `return_to_school`, and `remain_absent`.
