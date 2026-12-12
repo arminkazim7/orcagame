@@ -1574,7 +1574,7 @@ class Editor:
             "1–8 Palette groups   [ ] Cycle groups   Search box filters palette",
             "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
-            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map",
+            "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order",
             "Shift+A Align left   Shift+D Distribute horizontally   Inspector has more align actions",
             "Ctrl+Tab focuses inspector · Tab cycles fields · Arrows adjust · Space toggles · Enter selects",
             "F10 or Alt+letter opens menus · ↑/↓ navigate · Enter activate · Esc close",
@@ -1604,8 +1604,11 @@ class Editor:
             self.screen.blit(self.small.render(f"Preview unavailable: {str(error)[:28]}", True, (255,170,150)), (rect.x+8,rect.y+8))
             return
         surface = pygame.Surface(rect.size)
-        top = pygame.Color(doc.get("background", {}).get("top", "#0b7189"))
-        bottom = pygame.Color(doc.get("background", {}).get("bottom", "#43c6ac"))
+        try:
+            top = pygame.Color(doc.get("background", {}).get("top", "#0b7189"))
+            bottom = pygame.Color(doc.get("background", {}).get("bottom", "#43c6ac"))
+        except ValueError:
+            top, bottom = pygame.Color("#0b7189"), pygame.Color("#43c6ac")
         for y in range(rect.height):
             t = y/max(1,rect.height-1)
             colour = tuple(round(top[i]*(1-t)+bottom[i]*t) for i in range(3))
@@ -1616,7 +1619,8 @@ class Editor:
         ox, oy = (rect.width-world_w)/2, (rect.height-world_h)/2
         def box(x: float, y: float, w: float, h: float) -> pygame.Rect:
             return pygame.Rect(round(ox+x*scale),round(oy+y*scale),max(1,round(w*scale)),max(1,round(h*scale)))
-        terrain = pygame.Color(doc.get("theme",{}).get("terrain","#a94f54"))
+        try: terrain = pygame.Color(doc.get("theme",{}).get("terrain","#a94f54"))
+        except ValueError: terrain = pygame.Color("#a94f54")
         for platform in doc.get("platforms",[]): pygame.draw.rect(surface,terrain,box(platform["x"],platform["y"],platform["w"],platform["h"]))
         for hazard in doc.get("hazards",[]): pygame.draw.rect(surface,(235,100,100),box(hazard["x"],hazard["y"],hazard["w"],hazard["h"]))
         for enemy in doc.get("enemies",[]): pygame.draw.circle(surface,(235,145,120),box(enemy["x"],enemy["y"],24,24).center,max(2,round(5*scale)))
@@ -1632,7 +1636,7 @@ class Editor:
         self.screen.blit(self.small.render(doc.get("description","")[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 300 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
+        height = 360 if self.dialog == "open" else 340 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
@@ -1859,6 +1863,10 @@ class Editor:
             if mouse_x < SIDEBAR:
                 max_scroll = max(0, len(self.filtered_palette()) * 27 - (self.screen.get_height() - STATUS - 110))
                 self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
+            elif self.layer_panel_open and pygame.Rect(self.screen.get_width()-INSPECTOR-210,100,200,min(300,self.screen.get_height()-STATUS-120)).collidepoint((mouse_x,mouse_y)):
+                count = sum(len(self.doc.get(key,[])) for key in ("platforms","hazards","decorations","enemies","collectibles"))
+                visible = max(1,(min(300,self.screen.get_height()-STATUS-120)-40)//24)
+                self.layer_scroll = max(0,min(max(0,count-visible),self.layer_scroll-event.y))
             elif mouse_x >= self.screen.get_width()-INSPECTOR and mouse_y >= 150:
                 if self.inspector_popup and self.inspector_popup_rect and self.inspector_popup_rect.collidepoint((mouse_x,mouse_y)) and self.inspector_popup["kind"] == "enum":
                     visible = max(1, (self.inspector_popup_rect.height-8)//23)
