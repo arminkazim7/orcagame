@@ -557,7 +557,9 @@ def step_predator_prey_frame(
         prey = creature_by_id.get(item["target_id"])
         relationship = relationship_by_id.get(item["relationship_id"])
         predator_spec = species_registry.get(predator.get("species_id")) if predator else None
-        if (predator and prey and predator.get("active") is True and prey.get("active") is True and
+        if (predator and prey and predator.get("active") is True and
+                states.get(item["predator_id"], {}).get("state") != "cooldown" and
+                prey.get("active") is True and
                 all(type(predator.get(key)) in (int, float) and math.isfinite(predator[key]) for key in ("x", "y")) and
                 all(type(prey.get(key)) in (int, float) and math.isfinite(prey[key]) for key in ("x", "y")) and
                 prey.get("protected") is not True and prey.get("huntable") is not False and
