@@ -619,3 +619,30 @@ test('prey recovery returns actors to origin or school home and grants anti-repe
   assert.equal(absent.active, false);
   assert.equal(absent.lifecycleState, 'consumed');
 });
+
+
+test('frame acquisition drops recovering prey and releases assignments during predator cooldown', () => {
+  const registry = species();
+  const relationship = relationships(registry)[0];
+  const predator = actor('hunter-1', 'reef-hunter', 100, 100);
+  const ownership = { predatorId: predator.id, relationshipId: relationship.id, targetId: 'minnow-1' };
+  const recovering = actor('minnow-1', 'silver-minnow', 110, 100, {
+    lifecycleState: 'recovering', recoveryPolicy: 'respawn_at_origin',
+    recoveryRemaining: 1.2,
+  });
+  const recoveringFrame = stepPredatorPreyFrame({
+    predators: [predator], creatures: [recovering], speciesRegistry: registry,
+    relationships: [relationship], bounds: [0, 0, 500, 300], dt: 0.1,
+    existingAssignments: [ownership],
+  });
+  assert.equal(recoveringFrame.assignments.length, 0);
+
+  const activePrey = actor('minnow-1', 'silver-minnow', 110, 100);
+  const cooldownFrame = stepPredatorPreyFrame({
+    predators: [predator], creatures: [activePrey], speciesRegistry: registry,
+    relationships: [relationship], bounds: [0, 0, 500, 300], dt: 0.1,
+    existingAssignments: [ownership],
+    huntStates: { 'hunter-1': { state: 'cooldown', cooldownRemaining: 1 } },
+  });
+  assert.equal(cooldownFrame.assignments.length, 0);
+});
