@@ -28,7 +28,7 @@ The `--level` command starts the real game directly from a custom level. Custom 
 - F1 or ? opens the shortcut overlay; F5 play-tests; Shift+F5 starts at the cursor/checkpoint; F6 toggles validation; F7 overlays; F8 mini-map.
 - 1–8 switch palette groups; the search field filters the active group. F10 or Alt+letter opens keyboard-navigable menus; use arrows and Enter.
 - Shift-click adds/removes objects; drag empty canvas space to box-select. Drag platforms, hazards and the exit to size them; use the eight handles to resize and the platform rotation knob to rotate (5° snap, Shift for free rotation).
-- The palette includes Pan and Erase. Mouse wheel zooms around the cursor; Ctrl+wheel scrolls horizontally; Shift+wheel scrolls vertically.
+- The palette includes Pan and Erase. Mouse wheel zooms around the cursor; Ctrl+wheel scrolls horizontally; Shift+wheel scrolls vertically. Clicking the mini-map navigates to that world position.
 - The properties inspector edits selected-object and level fields. Multi-selection exposes align/distribute buttons; Shift+A aligns left and Shift+D distributes horizontally.
 - Right-click an object for Duplicate, Delete, Bring to front and Properties. F7 overlays show platform IDs, enemy patrol ranges, jump reach, camera viewport and the boss arena when present.
 - In the file browser, F2 renames the selected level and Delete starts its delete confirmation. New/Open/Quit prompt to Save, Discard or Cancel when the document is dirty.
