@@ -1,6 +1,6 @@
 # F-06 Predator/Prey — Authored Behavior Contract
 
-Status: JavaScript and Python now implement strict authored species/relationship validation and pure deterministic target selection. Pursuit, evasion, refuge navigation, capture/lifecycle outcomes, school scatter/reform, save/resume and gameplay integration remain outstanding; this contract remains authoritative.
+Status: JavaScript and Python implement strict authored species/relationship validation, pure deterministic target selection and a matching bounded pursuit/evasion steering primitive with world bounds, solid-rectangle blocking and refuge stopping. Full pursuit-state ownership/hysteresis, reachable refuge navigation, target abandonment, capture/lifecycle outcomes, school scatter/reform, save/resume and gameplay integration remain outstanding; this contract remains authoritative.
 
 ## Goal and scope
 
@@ -120,13 +120,13 @@ Predator reward/feeding effects (such as a short satiation timer or return to pa
 
 ## Current implementation slice
 
-`src/worlds/PredatorPrey.js` and `ports/pygame/orca_game/predator_prey.py` provide matching headless foundations. Both validate species roles/capabilities and directed relationships, reject unknown/self/duplicate relationships and malformed thresholds/outcomes/recovery policies, and select the nearest eligible prey by distance then stable actor/relationship ID. Selection requires an active predator and prey, explicit relationship permission, perception range, clear straight-line reachability through solid geometry, satisfied puzzle tags and predator-count gates, available relationship hunt capacity, and an unclaimed, unprotected, huntable prey actor. This layer returns a selection only; it does not start pursuit or mutate either actor. The Level 2 glowfish school is not registered as prey and has no hunt relationship.
+`src/worlds/PredatorPrey.js` and `ports/pygame/orca_game/predator_prey.py` provide matching headless foundations. Both validate species roles/capabilities and directed relationships, reject unknown/self/duplicate relationships and malformed thresholds/outcomes/recovery policies, and select the nearest eligible prey by distance then stable actor/relationship ID. Selection requires an active predator and prey, explicit relationship permission, perception range, clear straight-line reachability through solid geometry, satisfied puzzle tags and predator-count gates, available relationship hunt capacity, and an unclaimed, unprotected, huntable prey actor. The selection layer returns a target only; the matching `stepPredatorPreySteering` / `step_predator_prey_steering` primitives now provide bounded movement for an explicitly supplied focus. They do not own target assignment, state transitions, capture or lifecycle mutation. The Level 2 glowfish school is not registered as prey and has no hunt relationship.
 
 ## Implementation and acceptance sequence
 
 1. [x] Add validated species and directed relationship data records; test unknown IDs, invalid ranges, forbidden relationships, duplicate IDs and malformed outcomes/recovery policies in both runtimes.
 2. [x] Implement pure deterministic target eligibility and selection in JavaScript and Pygame. Tests cover perception boundaries, solid occlusion, stable tie-breaking, puzzle gates, predator-count thresholds, hunt caps and protected/inactive/claimed prey. Full navigation/pathfinding, target abandonment and pursuit-state hysteresis remain part of the next movement/state-machine slice.
-3. Add bounded predator pursuit and prey evasion states without capture/feeding; test collision, world bounds, refuge protection and no-player-target guarantees.
+3. [partial] Add bounded deterministic pursuit/evasion steering steps without capture/feeding; tests cover speed/turn bounds, world bounds, solid blocking, refuge stopping and invalid time steps. Still required: integrated state transitions, refuge pathfinding, target abandonment/hysteresis and explicit no-player-target integration.
 4. Add lifecycle transitions and non-graphic outcomes for the optional small-fish fixture; test idempotence, no duplicate consumption, cooldowns and roster accounting.
 5. Add school scatter/reform and recovery; verify protected puzzle-critical creatures remain available.
 6. Add save/resume validation for roster/lifecycle/hunt state and cross-runtime parity fixtures.
