@@ -470,6 +470,8 @@ class Editor:
             return "start", 0
         if object_id == "exit":
             return "exit", 0
+        if self.doc.get("boss") and object_id == self.doc["boss"].get("id"):
+            return "boss", 0
         return None
 
     def select_all(self) -> None:
@@ -484,11 +486,13 @@ class Editor:
         removable = [(key, index) for key, index in targets
                      if key in self.doc and isinstance(self.doc[key], list)
                      and 0 <= index < len(self.doc[key])]
-        if not removable:
+        remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
+        if not removable and not remove_boss:
             if self.selected:
-                self.message = "Start, exit and boss markers cannot be deleted; move or replace them"
+                self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
         self.snapshot()
+        if remove_boss: self.doc["boss"] = None
         removed_platforms = {self.doc[key][index].get("id") for key, index in removable if key == "platforms"}
         for key in {key for key, _ in removable}:
             for _, index in sorted((item for item in removable if item[0] == key), key=lambda item: item[1], reverse=True):
@@ -498,7 +502,7 @@ class Editor:
             for enemy in self.doc["enemies"]:
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable)} object(s)"
+        self.message = f"Deleted {len(removable) + int(remove_boss)} object(s)"
         self.selected = None
         self.selected_items.clear()
 
@@ -646,7 +650,7 @@ class Editor:
             "e": (right, (top+bottom)/2), "se": (right, bottom),
             "s": ((left+right)/2, bottom), "sw": (left, bottom), "w": (left, (top+bottom)/2),
         }
-        if key == "platforms" and self.doc["platforms"][index].get("angle", 0):
+        if key == "platforms":
             points["rotate"] = ((left+right)/2, top-20)
         return next((name for name, point in points.items()
                      if abs(pos[0]-point[0]) <= 7 and abs(pos[1]-point[1]) <= 7), None)
@@ -661,7 +665,10 @@ class Editor:
             self.resize_snapshotted = True
         item = self.doc[key][index] if key in self.doc and isinstance(self.doc[key], list) else self.doc[key]
         if handle == "rotate":
-            angle = math.atan2(world[1]-(original.y+original.height/2), world[0]-(original.x+original.width/2))
+            centre = (original.x+original.width/2, original.y+original.height/2)
+            start_angle = math.atan2(origin[1]-centre[1], origin[0]-centre[0])
+            current_angle = math.atan2(world[1]-centre[1], world[0]-centre[0])
+            angle = float(item.get("angle", 0.0)) + current_angle - start_angle
             if not (pygame.key.get_mods() & pygame.KMOD_SHIFT):
                 angle = round(angle / math.radians(5)) * math.radians(5)
             item["angle"] = angle
@@ -979,7 +986,7 @@ class Editor:
                 self.screen.blit(self.small.render(f"{field}: {str(value)[:22]}", True, (210, 221, 229)), (x+5, y+2))
         if self.validation_visible:
             issues = validate_level(self.doc)
-            y = max(380, sh - 270)
+            y = max(450, sh - 270)
             self.screen.blit(self.font.render("Validation", True, (240, 244, 247)), (x, y))
             for i, issue in enumerate(issues[:8]):
                 colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
@@ -1231,8 +1238,8 @@ class Editor:
                     if 0 <= index < len(actions):
                         action = actions[index]
                         self.distribute_selection(action[-1] if action.startswith("dist-") else "x") if action.startswith("dist-") else self.align_selection(action)
-                elif self.validation_visible and event.pos[1] >= max(380, self.screen.get_height()-270):
-                    issue_index = (event.pos[1] - max(380, self.screen.get_height()-270) - 25) // 18
+                elif self.validation_visible and event.pos[1] >= max(450, self.screen.get_height()-270):
+                    issue_index = (event.pos[1] - max(450, self.screen.get_height()-270) - 25) // 18
                     issues = validate_level(self.doc)
                     if 0 <= issue_index < min(8, len(issues)):
                         issue = issues[issue_index]
