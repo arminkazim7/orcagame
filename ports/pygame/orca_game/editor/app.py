@@ -992,9 +992,18 @@ class Editor:
             self.screen.blit(self.font.render(name, True, (235, 242, 247)), (x, 13))
         pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
-        pygame.draw.rect(self.screen, (10, 18, 29), (8, 48, SIDEBAR - 16, 25), border_radius=4)
-        search_label = self.palette_search if self.palette_search_focus else (self.palette_search or "Search palette…")
-        self.screen.blit(self.small.render(search_label[:24], True, (245, 248, 250)), (14, 54))
+        search_rect = pygame.Rect(8, 48, SIDEBAR - 16, 25)
+        pygame.draw.rect(self.screen, (10, 18, 29), search_rect, border_radius=4)
+        pygame.draw.rect(
+            self.screen, (255, 218, 92) if self.palette_search_focus else (76, 105, 126),
+            search_rect, 2 if self.palette_search_focus else 1, border_radius=4,
+        )
+        search_label = self.palette_search or ("Type to filter…" if self.palette_search_focus else "Search palette…")
+        search_surface = self.small.render(search_label[:24], True, (245, 248, 250))
+        self.screen.blit(search_surface, (14, 54))
+        if self.palette_search_focus:
+            caret_x = min(search_rect.right - 5, 16 + search_surface.get_width())
+            pygame.draw.line(self.screen, (255, 238, 170), (caret_x, 53), (caret_x, 68), 2)
         group_names = ("Select", "Terrain", "Hazards", "Enemies", "Items", "Decor", "Markers", "Boss")
         self.screen.blit(self.small.render(f"{self.palette_group + 1}/8 {group_names[self.palette_group]} · 1–8 groups", True, (160, 205, 220)), (10, 78))
         self.screen.set_clip(pygame.Rect(0, 100, SIDEBAR, sh - STATUS - 100))
