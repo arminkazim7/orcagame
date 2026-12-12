@@ -20,6 +20,8 @@ PREY_RECOVERY_POLICIES = frozenset({
     "respawn_at_origin", "return_to_school", "remain_absent",
 })
 MAX_CAPTURE_RADIUS = 128.0
+PREY_RECOVERY_DELAY_SECONDS = 2.0
+PREY_RECOVERY_GRACE_SECONDS = 1.5
 
 _SPECIES_KEYS = frozenset({
     "species_id", "ecosystem_role", "behavior_tags", "perception_radius",
@@ -1022,3 +1024,54 @@ def apply_hunt_outcome_to_roster(*, roster, outcome, processed_event_ids=()):
     })
     return {"applied": True, "duplicate": False, "roster": next_roster,
             "processed_event_ids": processed + (outcome["event_id"],)}
+
+
+
+def step_prey_recovery(*, prey, dt, origin, home=None):
+    """Advance a prey recovery timer and return a copied actor record.
+
+    Recovery returns prey to its authored origin or school home, followed by a
+    short hunt-immunity grace period to prevent immediate re-capture.
+    """
+    valid_point = lambda point: (
+        isinstance(point, Mapping) and
+        all(type(point.get(key)) in (int, float) and math.isfinite(point[key])
+            for key in ("x", "y"))
+    )
+    if (not isinstance(prey, Mapping) or type(prey.get("active")) is not bool or
+            type(dt) not in (int, float) or not math.isfinite(dt) or not 0 < dt <= 0.25 or
+            not valid_point(origin) or (home is not None and not valid_point(home))):
+        raise ValueError("invalid prey recovery input")
+    policy = prey.get("recovery_policy")
+    if prey.get("protected") is True or policy is None or policy == "remain_absent":
+        return dict(prey)
+    if policy not in PREY_RECOVERY_POLICIES:
+        raise ValueError("invalid prey recovery policy")
+    state = prey.get("lifecycle_state", "active")
+    if state == "returned" and prey.get("huntable") is False:
+        remaining = prey.get("recovery_remaining")
+        if (type(remaining) not in (int, float) or not math.isfinite(remaining) or
+                not 0 <= remaining <= PREY_RECOVERY_GRACE_SECONDS):
+            raise ValueError("invalid returned prey grace timer")
+        remaining = max(0.0, remaining - dt)
+        result = {**prey, "recovery_remaining": remaining}
+        if remaining == 0:
+            result["huntable"] = True
+        return result
+    if state not in ("consumed", "scattered", "displaced", "recovering"):
+        return dict(prey)
+    remaining = prey.get("recovery_remaining")
+    if ((state == "consumed") != (prey["active"] is False) or
+            type(remaining) not in (int, float) or not math.isfinite(remaining) or
+            not 0 < remaining <= PREY_RECOVERY_DELAY_SECONDS):
+        raise ValueError("invalid pending prey recovery state")
+    remaining = max(0.0, remaining - dt)
+    if remaining > 0:
+        return {**prey, "lifecycle_state": "recovering", "recovery_remaining": remaining}
+    destination = home if policy == "return_to_school" and home is not None else origin
+    return {
+        **prey, "x": destination["x"], "y": destination["y"],
+        "vx": 0.0, "vy": 0.0, "active": True,
+        "lifecycle_state": "returned", "huntable": False,
+        "recovery_remaining": PREY_RECOVERY_GRACE_SECONDS,
+    }
