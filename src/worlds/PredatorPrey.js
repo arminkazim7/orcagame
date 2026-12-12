@@ -361,6 +361,7 @@ export function stepOwnedHunt({
       relationship.prey_species !== prey.species_id ||
       predator.active !== true || prey.active !== true ||
       prey.protected === true || prey.huntable === false ||
+      (prey.lifecycleState != null && !['active', 'fleeing', 'returned'].includes(prey.lifecycleState)) ||
       !(speciesRegistry instanceof Map)) {
     throw new TypeError('owned hunt actors, relationship and ownership must match active eligible actors');
   }
@@ -875,7 +876,6 @@ export function applyHuntOutcomeToRoster({ roster, outcome, processedEventIds = 
     roster: Object.freeze(nextRoster.map(actor => Object.freeze(actor))),
     processedEventIds: Object.freeze([...processedEventIds, outcome.eventId]) });
 }
-
 
 /**
  * Advance one prey recovery timer without mutating the actor.
