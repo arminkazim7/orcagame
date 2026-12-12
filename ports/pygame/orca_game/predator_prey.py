@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import re
 from typing import Iterable, Mapping
 
 ECOSYSTEM_ROLES = frozenset({"predator", "prey", "neutral", "scavenger"})
@@ -614,7 +615,7 @@ def plan_school_scatter_destinations(*, members, safe_points, threat):
     """Assign authored safe points deterministically; this helper does not mutate members."""
     valid_id = lambda value: (
         isinstance(value, str) and len(value) <= 64 and
-        bool(__import__("re").fullmatch(r"[a-z0-9][a-z0-9._:-]{0,63}", value))
+        bool(re.fullmatch(r"[a-z0-9][a-z0-9._:-]{0,63}", value))
     )
     valid_point = lambda point: (
         isinstance(point, Mapping) and valid_id(point.get("id")) and
@@ -623,7 +624,7 @@ def plan_school_scatter_destinations(*, members, safe_points, threat):
     )
     if (not isinstance(members, (list, tuple)) or len(members) > 32 or
             not isinstance(safe_points, (list, tuple)) or len(safe_points) > 64 or
-            len(safe_points) < len(members) or not valid_point(threat) or
+            len(safe_points) < len(members) or not isinstance(threat, Mapping) or\n            type(threat.get("x")) not in (int, float) or not math.isfinite(threat["x"]) or\n            type(threat.get("y")) not in (int, float) or not math.isfinite(threat["y"]) or
             any(not valid_point(member) for member in members) or
             any(not valid_point(point) for point in safe_points) or
             len({member["id"] for member in members}) != len(members) or
