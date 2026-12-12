@@ -1435,35 +1435,47 @@ class Editor:
                 grouped.setdefault(key, set()).add(index)
         if not grouped or direction not in {"front", "back", "forward", "backward"}:
             return False
-        self.snapshot()
-        reordered: set[tuple[str, int]] = set()
+
+        changes: dict[str, tuple[list[dict], set[int]]] = {}
+        changed = False
         for key, indices in grouped.items():
             items = self.doc[key]
+            reordered_items = list(items)
+            selected_indices = set(indices)
             if direction in {"front", "back"}:
                 moving = [items[index] for index in sorted(indices)]
                 remaining = [item for index, item in enumerate(items) if index not in indices]
                 if direction == "front":
-                    items[:] = remaining + moving
-                    new_indices = range(len(remaining), len(items))
+                    reordered_items = remaining + moving
+                    new_indices = set(range(len(remaining), len(items)))
                 else:
-                    items[:] = moving + remaining
-                    new_indices = range(len(moving))
-            else:
-                selected_indices = set(indices)
-                if direction == "forward":
-                    for index in range(len(items)-2, -1, -1):
-                        if index in selected_indices and index+1 not in selected_indices:
-                            items[index], items[index+1] = items[index+1], items[index]
-                            selected_indices.remove(index)
-                            selected_indices.add(index+1)
-                else:
-                    for index in range(1, len(items)):
-                        if index in selected_indices and index-1 not in selected_indices:
-                            items[index], items[index-1] = items[index-1], items[index]
-                            selected_indices.remove(index)
-                            selected_indices.add(index-1)
+                    reordered_items = moving + remaining
+                    new_indices = set(range(len(moving)))
+            elif direction == "forward":
+                for index in range(len(reordered_items)-2, -1, -1):
+                    if index in selected_indices and index+1 not in selected_indices:
+                        reordered_items[index], reordered_items[index+1] = reordered_items[index+1], reordered_items[index]
+                        selected_indices.remove(index)
+                        selected_indices.add(index+1)
                 new_indices = selected_indices
-            reordered.update((key, index) for index in new_indices)
+            else:
+                for index in range(1, len(reordered_items)):
+                    if index in selected_indices and index-1 not in selected_indices:
+                        reordered_items[index], reordered_items[index-1] = reordered_items[index-1], reordered_items[index]
+                        selected_indices.remove(index)
+                        selected_indices.add(index-1)
+                new_indices = selected_indices
+
+            changed = changed or any(before is not after for before, after in zip(items, reordered_items))
+            changes[key] = (reordered_items, new_indices)
+
+        if not changed:
+            return False
+        self.snapshot()
+        reordered: set[tuple[str, int]] = set()
+        for key, (items, indices) in changes.items():
+            self.doc[key][:] = items
+            reordered.update((key, index) for index in indices)
         self.selected_items = reordered
         self.selected = min(reordered) if reordered else None
         self.message = {
