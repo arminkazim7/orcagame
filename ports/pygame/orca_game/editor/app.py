@@ -1680,6 +1680,7 @@ class Editor:
                     self.palette_search_focus = True
                     self.palette_scroll = 0
                 elif event.pos[0] < SIDEBAR and event.pos[1] >= 100:
+                    self.inspector_focus = False
                     self.palette_search_focus = False
                     self.hovered_tool = None
                     idx = (event.pos[1] - 104 + self.palette_scroll) // 27
