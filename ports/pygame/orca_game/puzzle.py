@@ -443,9 +443,28 @@ class LevelTwoPuzzle:
             lifecycle = actor.get("lifecycle_state")
             if (original is None or actor_id in seen or
                     actor.get("species_id") != original["species_id"] or
+                    actor.get("group_id") != original.get("group_id") or
+                    actor.get("protected") != original.get("protected") or
+                    actor.get("huntable") != original.get("huntable") or
                     type(actor.get("active")) is not bool or
                     any(type(actor.get(key)) not in (int, float) or not math.isfinite(actor[key])
                         for key in ("x", "y")) or
+                    any(key in actor and (type(actor[key]) not in (int, float) or
+                        not math.isfinite(actor[key]) or abs(actor[key]) > 400)
+                        for key in ("vx", "vy")) or
+                    ("heading" in actor and (type(actor["heading"]) not in (int, float) or
+                        not math.isfinite(actor["heading"])) ) or
+                    (actor.get("recovery_policy") is not None and
+                     (runtime["species_registry"][actor["species_id"]].ecosystem_role != "prey" or
+                      actor["recovery_policy"] not in {"return_to_school", "respawn_at_origin", "remain_absent"})) or
+                    (actor.get("cooldown_remaining") is not None and
+                     (runtime["species_registry"][actor["species_id"]].ecosystem_role != "predator" or
+                      type(actor["cooldown_remaining"]) not in (int, float) or
+                      not math.isfinite(actor["cooldown_remaining"]) or
+                      not 0 <= actor["cooldown_remaining"] <= 60)) or
+                    (actor.get("hunt_state") is not None and
+                     (runtime["species_registry"][actor["species_id"]].ecosystem_role != "predator" or
+                      actor["hunt_state"] != "cooldown")) or
                     not runtime["bounds"][0] <= actor["x"] <= runtime["bounds"][2] or
                     not runtime["bounds"][1] <= actor["y"] <= runtime["bounds"][3] or
                     (lifecycle is not None and lifecycle not in {
@@ -474,10 +493,17 @@ class LevelTwoPuzzle:
             if (predator is None or prey is None or relationship is None or
                     predator_id in assigned_predators or target_id in assigned_prey or
                     predator["active"] is not True or prey["active"] is not True or
+                    predator.get("hunt_state") == "cooldown" or
+                    predator.get("cooldown_remaining", 0) > 0 or
+                    prey.get("protected") is True or prey.get("huntable") is False or
+                    prey.get("lifecycle_state") not in {None, "active", "fleeing", "returned"} or
                     registry[predator["species_id"]].ecosystem_role != "predator" or
                     registry[prey["species_id"]].ecosystem_role != "prey" or
+                    relationship.enabled is not True or
                     relationship.predator_species != predator["species_id"] or
-                    relationship.prey_species != prey["species_id"]):
+                    relationship.prey_species != prey["species_id"] or
+                    sum(1 for actor in restored if actor["active"] and
+                        actor["species_id"] == predator["species_id"]) < relationship.min_predator_count):
                 raise ValueError("predator-prey snapshot assignment is inconsistent")
             assigned_predators.add(predator_id)
             assigned_prey.add(target_id)
@@ -486,6 +512,10 @@ class LevelTwoPuzzle:
                 "relationship_id": relationship.id,
                 "target_id": target_id,
             })
+            if relationship.max_active_hunts is not None and sum(
+                1 for assignment in assignments if assignment["relationship_id"] == relationship.id
+            ) > relationship.max_active_hunts:
+                raise ValueError("predator-prey snapshot exceeds relationship hunt capacity")
         allowed_states = {"idle", "alert", "pursuit", "capture", "cooldown", "recover"}
         hunt_states = {}
         for actor_id, state in snapshot["hunt_states"].items():
@@ -493,10 +523,14 @@ class LevelTwoPuzzle:
             if (actor is None or
                     registry[actor["species_id"]].ecosystem_role != "predator" or
                     not isinstance(state, dict) or state.get("state") not in allowed_states or
-                    any(value is not None and (
-                        type(value) not in (int, float) or not math.isfinite(value) or value < 0
-                    ) for key, value in state.items()
-                        if key in {"telegraph_remaining", "unreachable_for", "cooldown_remaining"})):
+                    set(state) - {"state", "telegraph", "capture_ready", "telegraph_remaining",
+                        "unreachable_for", "cooldown_remaining"} or
+                    any(key in state and type(state[key]) is not bool
+                        for key in ("telegraph", "capture_ready")) or
+                    any(key in state and (
+                        type(state[key]) not in (int, float) or not math.isfinite(state[key]) or
+                        not 0 <= state[key] <= (10 if key == "telegraph_remaining" else 60)
+                    ) for key in ("telegraph_remaining", "unreachable_for", "cooldown_remaining"))):
                 raise ValueError("predator-prey snapshot hunt state is inconsistent")
             hunt_states[actor_id] = dict(state)
         # All validation completes before this transaction replaces live state.
