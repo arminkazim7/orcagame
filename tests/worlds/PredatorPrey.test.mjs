@@ -122,3 +122,22 @@ test('group threshold and solid geometry gate target selection', () => {
   assert.equal(selectPreyTarget({ ...args, predatorCount: 2 }).targetId, 'minnow-1');
   assert.equal(selectPreyTarget({ ...args, predatorCount: 2, occluders: [[130, 80, 10, 40]] }), null);
 });
+
+test('perception boundary, authored puzzle tags and relationship hunt caps are fail-closed', () => {
+  const registry = species();
+  const links = createHuntRelationships([{
+    id: 'gated-hunt', predator_species: 'reef-hunter', prey_species: 'silver-minnow',
+    puzzle_tags: ['nursery-open'], max_active_hunts: 1,
+    outcome: 'drive_off', prey_recovery: 'return_to_school',
+  }], registry);
+  const hunter = actor('hunter-1', 'reef-hunter', 100, 100);
+  const edge = actor('edge', 'silver-minnow', 400, 100);
+  const outside = actor('outside', 'silver-minnow', 401, 100);
+  const args = { predator: hunter, creatures: [outside, edge], speciesRegistry: registry, relationships: links };
+  assert.equal(selectPreyTarget(args), null, 'a relationship with puzzle tags waits for its authored gate');
+  assert.equal(selectPreyTarget({ ...args, activePuzzleTags: ['nursery-open'] }).targetId, 'edge',
+    'the perception boundary is inclusive');
+  assert.equal(selectPreyTarget({
+    ...args, activePuzzleTags: ['nursery-open'], activeHuntsByRelationship: { 'gated-hunt': 1 },
+  }), null, 'the relationship cap prevents another target assignment');
+});
