@@ -223,6 +223,8 @@ def select_prey_target(
     active_hunts_by_relationship: Mapping[str, int] | None = None,
     claimed_prey_ids: Iterable[str] = (),
     active_puzzle_tags: Iterable[str] = (),
+    current_target_id: str | None = None,
+    target_release_multiplier: float = 1.25,
 ) -> PreyTargetSelection | None:
     """Select nearest eligible prey; ties use stable prey ID then relationship ID.
 
@@ -269,14 +271,20 @@ def select_prey_target(
                 continue
             dx, dy = prey["x"] - predator["x"], prey["y"] - predator["y"]
             distance_squared = dx * dx + dy * dy
-            if distance_squared > predator_spec.perception_radius ** 2:
+            perception_limit = predator_spec.perception_radius * (
+                target_release_multiplier if prey["id"] == current_target_id else 1
+            )
+            if distance_squared > perception_limit ** 2:
                 continue
             if any(_segment_intersects_rect(predator, prey, rect) for rect in walls):
                 continue
             candidates.append(PreyTargetSelection(relationship.id, prey["id"], distance_squared))
     if not candidates:
         return None
-    return min(candidates, key=lambda item: (item.distance_squared, item.target_id, item.relationship_id))
+    return min(candidates, key=lambda item: (
+        item.target_id != current_target_id, item.distance_squared,
+        item.target_id, item.relationship_id,
+    ))
 
 
 def _point_in_rect(point: Mapping, rect: tuple[float, float, float, float]) -> bool:
