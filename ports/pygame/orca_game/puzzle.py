@@ -407,6 +407,20 @@ class LevelTwoPuzzle:
                 actor.setdefault("origin_x", actor["x"])
                 actor.setdefault("origin_y", actor["y"])
             ids.add(actor["id"])
+        if any(
+            ((actor.get("origin_x") is None) != (actor.get("origin_y") is None)) or
+            (species_registry[actor["species_id"]].ecosystem_role != "prey" and
+             (actor.get("recovery_policy") is not None or actor.get("recovery_remaining") is not None)) or
+            (actor.get("lifecycle_state") == "recovering" and
+             (not actor.get("recovery_policy") or
+              type(actor.get("recovery_remaining")) not in (int, float) or
+              actor["recovery_remaining"] <= 0)) or
+            (actor.get("lifecycle_state") == "returned" and actor.get("huntable") is False and
+             (type(actor.get("recovery_remaining")) not in (int, float) or
+              actor["recovery_remaining"] <= 0))
+            for actor in roster
+        ):
+            raise ValueError("invalid predator-prey recovery state")
         puzzle_tags = definition.get("puzzle_tags", ())
         if (not isinstance(puzzle_tags, (list, tuple)) or
                 any(not isinstance(item, str) or item not in {device.id for device in LEVEL_TWO_DEVICES} for item in puzzle_tags) or
@@ -457,8 +471,9 @@ class LevelTwoPuzzle:
             current = hunt_states.get(predator["id"])
             if current and current.get("state") == "cooldown":
                 remaining = max(
-                    0.0, current.get("cooldown_remaining",
-                                    predator.get("cooldown_remaining", 0.0)) - step_time,
+                    0.0, (current["cooldown_remaining"] - step_time)
+                    if current.get("cooldown_remaining") is not None
+                    else predator.get("cooldown_remaining", 0.0),
                 )
                 if remaining > 0:
                     hunt_states[predator["id"]] = {
@@ -470,6 +485,7 @@ class LevelTwoPuzzle:
                      if actor["active"] and registry[actor["species_id"]].ecosystem_role == "predator"]
         if not predators:
             runtime["roster"] = working_roster
+            runtime["hunt_states"] = hunt_states
             runtime["tick_id"] += 1
             return
         creatures = [actor for actor in working_roster
