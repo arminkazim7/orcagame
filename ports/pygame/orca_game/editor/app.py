@@ -8,21 +8,36 @@ from pathlib import Path
 import pygame
 
 from ..custom_level import (
-    FORMAT, VERSION, dumps_level, load_level, save_level, validate_level,
+    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, load_level, save_level, validate_level,
 )
+from ..world import create_campaign_level
 
 WIDTH, HEIGHT = 1280, 720
 SIDEBAR, INSPECTOR, STATUS = 190, 250, 28
 GRID = 20
+def _decoration_kinds() -> list[str]:
+    kinds: set[str] = set()
+    for number in range(1, 22):
+        try:
+            kinds.update(item.kind for item in create_campaign_level(number).decorations)
+        except (NotImplementedError, ValueError):
+            continue
+    return sorted(kinds)
+
+
 PALETTE = [
-    ("Select", "select"), ("Platform", "platform"), ("One-way", "one_way"),
-    ("Slope", "slope"), ("Spikes", "spikes"), ("Vent", "vent"),
-    ("Walker", "walker"), ("Flyer", "flyer"), ("Shooter", "shooter"),
-    ("Lionfish", "lionfish"), ("Piranha", "piranha"), ("Start", "start"),
-    ("Exit", "exit"), ("Sea berry", "sea-berry"), ("Golden krill", "golden-krill"),
-    ("Bubble shell", "bubble-shell"), ("Double shot", "double-shot"),
-    ("Life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
-    ("Coral", "coral"), ("Kelp", "kelp"), ("Shell", "shell"),
+    ("Select / Move", "select"), ("Platform", "platform"),
+    ("One-way platform", "one_way"), ("Slope", "slope"),
+    ("Spikes", "spikes"), ("Vent hazard", "vent"),
+    *[(f"Enemy: {kind}", kind) for kind in sorted(ENEMY_TYPES)],
+    ("Power-up: Sea berry", "sea-berry"),
+    ("Power-up: Golden krill", "golden-krill"),
+    ("Power-up: Bubble shell", "bubble-shell"),
+    ("Power-up: Double shot", "double-shot"),
+    ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
+    ("Player start", "start"), ("Exit zone", "exit"),
+    *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
+    *[(f"Decoration: {kind}", kind) for kind in _decoration_kinds()],
 ]
 
 
@@ -55,6 +70,7 @@ class Editor:
         self.doc = load_level(path) if path else new_document()
         self.path = Path(path) if path else None
         self.tool = "select"
+        self.palette_scroll = 0
         self.camera_x = 0.0
         self.zoom = 1.0
         self.grid = GRID
@@ -145,6 +161,9 @@ class Editor:
             self.doc["enemies"].append({"id": f"enemy-{len(self.doc['enemies'])+1}",
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc["enemies"]) - 1)
+        elif tool.startswith("boss:"):
+            self.doc["boss"] = {"id": tool.split(":", 1)[1]}
+            self.selected = ("boss", 0)
         elif tool in ("start", "exit"):
             self.doc[tool] = ({"x": x, "y": y} if tool == "start"
                               else {"x": x, "y": y, "w": 70, "h": 90})
@@ -184,12 +203,17 @@ class Editor:
         self.screen.blit(title, (14, 13))
         pygame.draw.rect(self.screen, (27, 37, 52), (0, 42, SIDEBAR, sh - STATUS - 42))
         pygame.draw.rect(self.screen, (27, 37, 52), (sw - INSPECTOR, 42, INSPECTOR, sh - STATUS - 42))
+        self.screen.set_clip(pygame.Rect(0, 46, SIDEBAR, sh - STATUS - 46))
         for i, (label, tool) in enumerate(PALETTE):
-            y = 52 + i * 27
+            y = 52 + i * 27 - self.palette_scroll
+            if y < 46 or y > sh - STATUS - 24:
+                continue
             active = tool == self.tool
             rect = pygame.Rect(8, y, SIDEBAR - 16, 24)
             pygame.draw.rect(self.screen, (54, 105, 130) if active else (38, 55, 73), rect, border_radius=4)
-            self.screen.blit(self.small.render(label, True, (245, 248, 250)), (16, y + 5))
+            pygame.draw.circle(self.screen, (237, 187, 120) if active else (114, 163, 177), (20, y+12), 7)
+            self.screen.blit(self.small.render(label, True, (245, 248, 250)), (32, y + 5))
+        self.screen.set_clip(None)
         self._draw_world(canvas)
         self._draw_inspector(sw, sh)
         issues = validate_level(self.doc)
@@ -305,12 +329,18 @@ class Editor:
                 self.message = "Ctrl+S save · Ctrl+O open · Ctrl+Z/Y undo/redo · G grid · +/- zoom · Delete"
             elif event.key == pygame.K_ESCAPE: self.selected = None
         elif event.type == pygame.MOUSEWHEEL:
-            if pygame.key.get_mods() & pygame.KMOD_CTRL: self.camera_x = max(0, self.camera_x - event.y * 80)
-            else: self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            if mouse_x < SIDEBAR:
+                max_scroll = max(0, len(PALETTE) * 27 - (self.screen.get_height() - STATUS - 54))
+                self.palette_scroll = max(0, min(max_scroll, self.palette_scroll - event.y * 54))
+            elif pygame.key.get_mods() & pygame.KMOD_CTRL:
+                self.camera_x = max(0, self.camera_x - event.y * 80)
+            else:
+                self.zoom = max(.25, min(2.0, self.zoom * (1.12 if event.y > 0 else .89)))
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 if event.pos[0] < SIDEBAR and event.pos[1] >= 50:
-                    idx = (event.pos[1] - 52) // 27
+                    idx = (event.pos[1] - 52 + self.palette_scroll) // 27
                     if 0 <= idx < len(PALETTE): self.tool = PALETTE[idx][1]
                 elif SIDEBAR <= event.pos[0] < self.screen.get_width()-INSPECTOR and event.pos[1] >= 42:
                     world = self.world_pos(event.pos)
