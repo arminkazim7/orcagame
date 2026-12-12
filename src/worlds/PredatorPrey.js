@@ -393,6 +393,98 @@ export function stepOwnedHunt({
 }
 
 
+/**
+ * Acquire visible prey, arbitrate exclusive ownership and step each encounter once.
+ * Returns proposals only; callers commit movement and lifecycle outcomes atomically.
+ */
+export function stepPredatorPreyFrame({
+  predators, creatures, speciesRegistry, relationships, bounds, dt,
+  existingAssignments = [], huntStates = {}, occluders = [], refuges = [],
+  activePuzzleTags = [],
+}) {
+  if (!Array.isArray(predators) || !Array.isArray(creatures) ||
+      !(speciesRegistry instanceof Map) || !Array.isArray(relationships) ||
+      !Array.isArray(existingAssignments) || !Array.isArray(activePuzzleTags)) {
+    throw new TypeError('predators, creatures, registry, relationships and assignments have invalid shapes');
+  }
+  // Reuse the ownership validator before inspecting caller-provided assignments.
+  assignHuntOwnership({ candidates: [], existingAssignments });
+  const predatorById = new Map(), creatureById = new Map();
+  for (const predator of predators) {
+    if (!predator || !nonEmpty(predator.id) || predatorById.has(predator.id)) {
+      throw new TypeError('predator IDs must be non-empty and unique');
+    }
+    predatorById.set(predator.id, predator);
+  }
+  for (const creature of creatures) {
+    if (!creature || !nonEmpty(creature.id) || creatureById.has(creature.id)) {
+      throw new TypeError('creature IDs must be non-empty and unique');
+    }
+    creatureById.set(creature.id, creature);
+  }
+  const relationshipById = new Map(relationships.map(item => [item.id, item]));
+  const predatorCounts = new Map();
+  for (const predator of predators) {
+    if (predator.active === true) predatorCounts.set(predator.species_id,
+      (predatorCounts.get(predator.species_id) ?? 0) + 1);
+  }
+  const walls = occluders.map(validateRect);
+  const validExisting = existingAssignments.filter(item => {
+    const predator = predatorById.get(item.predatorId);
+    const prey = creatureById.get(item.targetId);
+    const relationship = relationshipById.get(item.relationshipId);
+    const predatorSpec = predator && speciesRegistry.get(predator.species_id);
+    return predator?.active === true && prey?.active === true && prey.protected !== true &&
+      prey.huntable !== false && relationship?.enabled === true &&
+      relationship.predator_species === predator.species_id &&
+      relationship.prey_species === prey.species_id &&
+      predatorSpec?.ecosystem_role === 'predator' &&
+      Math.hypot(prey.x - predator.x, prey.y - predator.y) <= predatorSpec.perception_radius &&
+      !walls.some(rect => segmentIntersectsRect(predator, prey, rect));
+  });
+  const candidates = [];
+  for (const predator of predators) {
+    if (predator.active !== true) continue;
+    const current = validExisting.find(item => item.predatorId === predator.id);
+    const claimed = [];
+    const activeCounts = Object.fromEntries(relationships.map(relationship => [
+      relationship.id,
+      validExisting.filter(item => item.relationshipId === relationship.id &&
+        item.predatorId !== predator.id).length
+    ]));
+    for (let attempt = 0; attempt < creatures.length; attempt += 1) {
+      const selection = selectPreyTarget({
+        predator, creatures, speciesRegistry, relationships, occluders,
+        predatorCount: predatorCounts.get(predator.species_id) ?? 1,
+        activeHuntsByRelationship: activeCounts, claimedPreyIds: claimed,
+        activePuzzleTags, currentTargetId: current?.targetId ?? null,
+      });
+      if (!selection) break;
+      candidates.push({
+        predatorId: predator.id, relationshipId: selection.relationshipId,
+        targetId: selection.targetId, distanceSquared: selection.distanceSquared,
+      });
+      claimed.push(selection.targetId);
+    }
+  }
+  const assignments = assignHuntOwnership({ candidates, existingAssignments: validExisting });
+  const encounters = assignments.map(ownership => {
+    const predator = predatorById.get(ownership.predatorId);
+    const prey = creatureById.get(ownership.targetId);
+    const relationship = relationshipById.get(ownership.relationshipId);
+    const hunt = huntStates[ownership.predatorId] ?? {};
+    return stepOwnedHunt({
+      predator, prey, relationship, ownership, speciesRegistry, bounds, dt,
+      hunt, occluders, refuges,
+    });
+  });
+  return Object.freeze({
+    assignments: Object.freeze(assignments),
+    encounters: Object.freeze(encounters),
+  });
+}
+
+
 /** Advance the deterministic hunt state machine; lifecycle effects remain caller-owned. */
 export function stepHuntState({
   state = 'idle', dt, targetVisible = false, targetReachable = false,
