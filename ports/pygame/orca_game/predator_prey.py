@@ -559,3 +559,47 @@ def resolve_hunt_outcome(
         },
         "processed_event_ids": processed + (event_id,),
     }
+
+
+def step_school_scatter_reform(
+    *,
+    state: str = "schooling",
+    dt: float,
+    threat_present: bool = False,
+    scatter_remaining: float = 0.0,
+    reform_remaining: float = 0.0,
+    scatter_seconds: float = 1.5,
+    reform_seconds: float = 1.0,
+) -> dict:
+    """Advance deterministic school scatter/reform intent timers, without moving actors."""
+    states = {"schooling", "scattered", "reforming"}
+    timers = (scatter_remaining, reform_remaining, scatter_seconds, reform_seconds)
+    if (state not in states or type(dt) not in (int, float) or not math.isfinite(dt) or
+            not 0 < dt <= 0.25 or type(threat_present) is not bool or
+            any(type(value) not in (int, float) or not math.isfinite(value) or
+                not 0 <= value <= 10 for value in timers)):
+        raise ValueError("invalid school scatter/reform input")
+
+    next_state = state
+    next_scatter, next_reform = scatter_remaining, reform_remaining
+    if state == "schooling":
+        if threat_present:
+            next_state, next_scatter, next_reform = "scattered", scatter_seconds, 0.0
+        else:
+            next_scatter = next_reform = 0.0
+    elif state == "scattered":
+        if threat_present:
+            next_scatter = max(scatter_remaining, scatter_seconds)
+            next_reform = 0.0
+        else:
+            next_scatter = max(0.0, scatter_remaining - dt)
+            if next_scatter == 0:
+                next_state, next_reform = "reforming", reform_seconds
+    elif threat_present:
+        next_state, next_scatter, next_reform = "scattered", scatter_seconds, 0.0
+    else:
+        next_reform = max(0.0, reform_remaining - dt)
+        if next_reform == 0:
+            next_state = "schooling"
+    return {"state": next_state, "scatter_remaining": next_scatter,
+            "reform_remaining": next_reform}
