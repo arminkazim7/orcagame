@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 
@@ -179,3 +181,30 @@ def test_boss_arena_validation_uses_selected_boss_width() -> None:
     data["platforms"][-1]["w"] = 100
     issues = validate_level(data)
     assert any("Hadal Sovereign" in issue.message and issue.severity == "error" for issue in issues)
+
+
+
+def test_bundled_custom_level_examples_are_structurally_valid() -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    for filename in (
+        "tutorial_reef.orcalevel.json",
+        "guardian_arena.orcalevel.json",
+        "enemy_showcase.orcalevel.json",
+    ):
+        data = loads_level((examples / filename).read_text(encoding="utf-8"))
+        assert not [issue for issue in validate_level(data) if issue.severity == "error"], filename
+
+
+def test_every_editor_palette_item_has_a_procedural_icon() -> None:
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+    import pygame
+    pygame.init()
+    from orca_game.editor.app import PALETTE
+    from orca_game.editor.icons import make_icon
+
+    for _, tool in PALETTE:
+        icon = make_icon(tool)
+        assert icon.get_size() == (40, 40)
+        assert icon.get_bounding_rect().width > 0
+    pygame.quit()
