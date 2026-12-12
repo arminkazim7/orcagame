@@ -69,7 +69,7 @@ The JavaScript `PuzzleSystem` accepts optional `members` and `scatterSafePoints`
 
 An eligible encounter caller may invoke `scatterSchool(schoolId, threatPosition)`. The runtime deterministically assigns each member to a safe point, moves members with bounded fixed-step movement and solid-rectangle collision, holds the scattered state for the authored duration, and then reforms the group around the school centroid. A renewed trigger restarts the scatter hold. Member positions, lifecycle state, timers, and assigned destinations are included in puzzle snapshots and validated before restore. Member bodies are rendered individually and count toward creature-only pressure-plate occupancy.
 
-This is an explicit runtime entry point, not yet an automatic predator integration: the live hunt resolver does not currently call it. The Pygame puzzle runtime also remains to be ported. Existing schools without member rosters and the protected Level 2 glowfish route are unchanged.
+This is an explicit runtime entry point, not yet an automatic predator integration: the live hunt resolver does not currently call it. The Pygame port now includes an opt-in `SchoolMemberRuntime` with matching deterministic destination assignment, bounded collision-aware movement, scatter/reform timers, stable member IDs, and snapshot validation/restore. It is not yet wired into the live Pygame puzzle renderer or creature-only plate occupancy, and predator events do not automatically invoke it. Existing schools without member rosters and the protected Level 2 glowfish route are unchanged.
 
 ## Capture and feeding outcome
 
