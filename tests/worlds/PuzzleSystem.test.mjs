@@ -3226,11 +3226,16 @@ test('PuzzleSystem restores consumed prey by policy and releases hunt immunity a
   };
   const h = harness(config);
   for (let index = 0; index < 8; index += 1) h.puzzles.update(0.1, []);
-  const saved = h.puzzles.serialize();
-  const captured = saved.predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  const captured = h.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
   assert.equal(captured.lifecycleState, 'consumed');
   assert.equal(captured.active, false);
   assert.equal(captured.recoveryRemaining, 2);
+  h.puzzles.update(0.1, []);
+  const saved = h.puzzles.serialize();
+  const recovering = saved.predatorPrey.roster.find(actor => actor.id === 'minnow-1');
+  assert.equal(recovering.lifecycleState, 'recovering');
+  assert.equal(recovering.active, false);
+  assert.equal(recovering.recoveryRemaining, 1.9);
   const invalidRecovery = {
     ...saved,
     predatorPrey: {
@@ -3244,7 +3249,7 @@ test('PuzzleSystem restores consumed prey by policy and releases hunt immunity a
 
   const restored = harness(config);
   assert.equal(restored.puzzles.restore(saved), true);
-  for (let index = 0; index < 20; index += 1) restored.puzzles.update(0.1, []);
+  for (let index = 0; index < 19; index += 1) restored.puzzles.update(0.1, []);
   let prey = restored.puzzles.serialize().predatorPrey.roster.find(actor => actor.id === 'minnow-1');
   assert.equal(prey.lifecycleState, 'returned');
   assert.equal(prey.active, true);
