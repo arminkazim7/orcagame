@@ -612,3 +612,72 @@ def test_editor_recovery_prompt_selects_between_multiple_documents(tmp_path, mon
 
     assert editor.recover_selected() is True
     assert editor.doc["name"] == "Second recovery"
+
+
+
+def test_native_inspector_supports_boolean_numeric_and_enum_values() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.selected = ("platforms", 0)
+    editor.selected_items = {editor.selected}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    specs = {field: kind for field, _, _, kind, _ in editor._inspector_specs()}
+    assert specs["one_way"] == "bool"
+    assert specs["angle"] == "number"
+    editor._apply_inspector_value("one_way", True)
+    editor._apply_inspector_value("angle", 0.5)
+    assert editor.doc["platforms"][0]["one_way"] is True
+    assert editor.doc["platforms"][0]["angle"] == pytest.approx(0.5)
+    editor.selected = None
+    editor._apply_inspector_value("objective", "collect_n")
+    editor._apply_inspector_value("objective.count", 3)
+    editor._apply_inspector_value("objective.target", "badge")
+    assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
+
+
+def test_editor_inspector_numeric_scrub_and_keyboard_enum_popup() -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor()
+    editor.doc = sample_level()
+    editor.draw()
+    width_row = next(row for row in editor.inspector_rows if row["field"] == "width")
+    old_width = editor.doc["width"]
+    editor._handle_inspector_click(width_row["control"].center)
+    editor.handle(pygame.event.Event(pygame.MOUSEMOTION, {
+        "pos": (width_row["control"].centerx+10, width_row["control"].centery),
+        "rel": (10, 0), "buttons": (1, 0, 0),
+    }))
+    editor.handle(pygame.event.Event(pygame.MOUSEBUTTONUP, {"button": 1, "pos": width_row["control"].center}))
+    assert editor.doc["width"] == old_width + 20
+
+    editor.draw()
+    objective_row = next(row for row in editor.inspector_rows if row["field"] == "objective")
+    editor._handle_inspector_click(objective_row["rect"].center)
+    assert editor.inspector_popup is not None
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_DOWN, "mod": 0, "unicode": ""}))
+    editor.handle(pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_RETURN, "mod": 0, "unicode": ""}))
+    assert editor.doc["objective"]["type"] == "collect_all_badges"
+    pygame.quit()
+
+
+def test_editor_ui_scale_is_persisted_and_clamped(tmp_path) -> None:
+    pygame = pytest.importorskip("pygame")
+    from orca_game.editor.app import Editor
+
+    pygame.init()
+    editor = Editor.__new__(Editor)
+    editor.settings_path = tmp_path / "settings.json"
+    editor.icon_cache = {}
+    editor.message = ""
+    editor.set_ui_scale(2.0)
+    assert editor.ui_scale == 1.25
+    assert json.loads(editor.settings_path.read_text(encoding="utf-8"))["ui_scale"] == 1.25
+    assert editor._load_ui_scale() == 1.25
+    pygame.quit()
