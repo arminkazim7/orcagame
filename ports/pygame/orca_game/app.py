@@ -47,6 +47,11 @@ ECHO_KEYS = {
 MENU_MODES = frozenset(("title", "atlas", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
 
 
+def progress_for_launch(save_store: SaveDataStore, custom_mode: bool) -> dict:
+    """Custom levels must not even read campaign saves (legacy loads may migrate)."""
+    return default_save() if custom_mode else save_store.load()
+
+
 async def main(level_path: str | None = None) -> None:
     pygame.init()
     try:
@@ -97,7 +102,7 @@ async def main(level_path: str | None = None) -> None:
         presentation.save_notice = "Resume unavailable: " + resume_store.last_error
     presentation.resume_available = resume_snapshot is not None
     resume_save_elapsed = 0.0
-    presentation.restore_progress(default_save() if custom_mode else save_store.load())
+    presentation.restore_progress(progress_for_launch(save_store, custom_mode))
     if custom_mode:
         game.profile_name = presentation.profile_name
         game.profile_title = presentation.profile_title
