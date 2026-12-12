@@ -36,12 +36,12 @@ class CustomLevelPuzzle:
         self.last_hint = ""
         self.last_interaction_id = None
         self.devices = tuple(CustomPuzzleDevice(
-            id=device.id, label=str(device.get("label", device["id"])),
+            id=str(device["id"]), label=str(device.get("label", device["id"])),
             x=float(device["x"]), y=float(device["y"]),
             initial_state=device.get("initial_state", False),
             required=bool(device.get("required", True)),
-            interaction_radius=device.interaction_radius,
-            requires=tuple(dict(item) for item in device.requires),
+            interaction_radius=float(device.get("interaction_radius", 112)),
+            requires=tuple(dict(item) for item in device.get("requires", [])),
             hidden=bool(device.get("hidden", False)),
             shootable=bool(device.get("shootable", False)),
         ) for device in devices)
@@ -107,12 +107,12 @@ class CustomLevelPuzzle:
             device for device in self.devices
             if (device.x - float(actor.x)) ** 2
             + (device.y - float(actor.y)) ** 2
-            <= float(device.get("interaction_radius", 112)) ** 2
+            <= device.interaction_radius ** 2
         ]
         self._nearest_device = min(
             candidates,
-            key=lambda device: (float(device["x"]) - float(actor.x)) ** 2
-            + (float(device["y"]) - float(actor.y)) ** 2,
+            key=lambda device: (device.x - float(actor.x)) ** 2
+            + (device.y - float(actor.y)) ** 2,
             default=None,
         )
         self.last_hint = (
@@ -133,7 +133,7 @@ class CustomLevelPuzzle:
         ]
         if unmet:
             return "This device is still locked by another puzzle mechanism."
-        device_id = str(device["id"])
+        device_id = device.id
         current = self.states.get(device_id, False)
         self.states[device_id] = not current if isinstance(current, bool) else int(current) + 1
         self.last_interaction_id = device_id
