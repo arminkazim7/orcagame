@@ -108,3 +108,65 @@ def test_editor_error_guard_logs_details_and_attempts_recovery(make_editor, tmp_
     assert editor.fatal_error == details
     assert (tmp_path / "editor-errors.log").read_text(encoding="utf-8").endswith(details + "\\n")
     assert recovery_attempts == [True]
+
+
+def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_path) -> None:
+    """Fixed-seed malformed and incomplete examples stay inside the validation UI."""
+    import copy
+    import random
+
+    import pygame
+
+    from orca_game.custom_level import load_level
+
+    root = Path(__file__).resolve().parents[1]
+    examples = sorted((root / "examples").glob("*.orcalevel.json"))
+    assert examples, "no example levels found"
+    editor = make_editor()
+    optional_keys = (
+        "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+        "current_zones", "echo_surfaces", "hazards", "decorations", "enemies",
+        "collectibles",
+    )
+    try:
+        for path in examples:
+            original = load_level(str(path))
+            for seed in (7, 23, 101):
+                rng = random.Random(seed)
+                document = copy.deepcopy(original)
+                removed_keys = []
+                if seed == 7:
+                    # Optional collections may be absent in older or hand-edited files.
+                    removed_keys = rng.sample(optional_keys, k=4)
+                    for key in removed_keys:
+                        document.pop(key, None)
+                elif seed == 23:
+                    # Invalid numeric data must be reported before canvas rendering.
+                    document["start"] = dict(document.get("start", {}))
+                    document["start"]["x"] = "not-a-number"
+                else:
+                    # Truncated required collections must produce validation feedback.
+                    document["platforms"] = []
+
+                fuzz_path = tmp_path / f"{path.stem}-{seed}.orcalevel.json"
+                fuzz_path.write_text(dumps_level(document), encoding="utf-8")
+                document = load_level(str(fuzz_path))
+                if seed == 7:
+                    assert all(document[key] == [] for key in removed_keys)
+
+                editor.doc = document
+                editor.draw()
+                editor.handle(pygame.event.Event(
+                    pygame.MOUSEBUTTONDOWN, {"pos": (320, 260), "button": 1}
+                ))
+                assert editor.hit_test((320, 260)) is None or not [
+                    issue for issue in validate_level(document)
+                    if issue.severity == "error"
+                ]
+                issues = validate_level(document)
+                errors = [issue for issue in issues if issue.severity == "error"]
+                assert all(issue.message.strip() for issue in errors)
+                if seed in (23, 101):
+                    assert errors, f"{path.name} seed {seed} should be rejected"
+    finally:
+        editor.running = False

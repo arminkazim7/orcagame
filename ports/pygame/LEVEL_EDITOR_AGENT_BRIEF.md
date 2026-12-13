@@ -428,6 +428,7 @@ Every package: run `cd ports/pygame && python -m compileall -q orca_game && pyth
 3. Wrap the main loop's `handle()`/`draw()` in a guard that catches unexpected exceptions, shows an error dialog with a "copy details" action, writes a recovery copy, and keeps the window alive. Never swallow silently; log the traceback to `custom_levels/editor-errors.log`.
 4. Fuzz test: for each example, randomly delete optional keys / corrupt numeric fields / truncate lists, then `load → draw → click → validate` must produce either a readable error list or a working editor, never a traceback.
 **Acceptance:** fuzz test passes with a fixed seed set; no uncaught exceptions in the smoke suite.
+**Implementation status (PR #321):** normalization and open/import/new wiring are in place; required editor fields now use _required_doc_value(), optional collections use .get(), validation converts malformed/truncated input into readable issues, invalid documents render a validation screen and ignore edit clicks, and the main-loop exception guard logs diagnostics and attempts recovery. Fixed-seed fuzz coverage now exercises every example. **Do not mark WP-1 complete until the Pygame workflow and full suite pass.**
 
 ### WP-2 — Missing authoring tools for the existing mechanic data
 1. **Movable object tool** (Mechanics palette group): place, resize bounds, add/remove/reorder authored stops by clicking, set start position, snap radius, field response tags. Remove the circular dependency where *Magnetic field* needs an existing movable object.
