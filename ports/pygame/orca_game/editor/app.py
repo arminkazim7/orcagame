@@ -76,6 +76,11 @@ class Editor:
         self.clock = pygame.time.Clock()
         self.font = pygame.font.Font(None, 22)
         self.small = pygame.font.Font(None, 17)
+        self.settings_path = self._recovery_directory() / ".editor-settings.json"
+        self.ui_scale = self._load_ui_scale()
+        if self.ui_scale != 1.0:
+            self.font = pygame.font.Font(None, round(22 * self.ui_scale))
+            self.small = pygame.font.Font(None, round(17 * self.ui_scale))
         self.doc = load_level(path) if path else new_document()
         self.path = Path(path) if path else None
         self.tool = "select"
@@ -970,7 +975,7 @@ class Editor:
                 max(1, round(float(item.get("w", 32)))),
                 max(1, round(float(item.get("h", 32)))),
             )
-        elif key in self.doc and isinstance(self.doc[key], list):
+        elif key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
         elif key in ("start", "exit"): item = self.doc[key]
         elif key == "boss" and self.doc.get("boss"):
             return pygame.Rect(max(0, self.doc["width"]-100), 400, 48, 48)
@@ -1065,8 +1070,9 @@ class Editor:
             if abs(x - float(device.get("x", 0))) <= 14 and abs(y - float(device.get("y", 0))) <= 14:
                 return "authored_puzzle_devices", i
         for key in ("puzzle_devices", "collectibles", "enemies", "hazards", "platforms"):
-            for i in range(len(self.doc[key]) - 1, -1, -1):
-                obj = self.doc[key][i]
+            items = self.doc.get(key, [])
+            for i in range(len(items) - 1, -1, -1):
+                obj = items[i]
                 ox, oy = obj["x"], obj["y"]
                 w, h = obj.get("w", 38), obj.get("h", 28)
                 if ox <= x <= ox + w and oy <= y <= oy + h:
