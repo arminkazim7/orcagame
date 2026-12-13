@@ -1007,6 +1007,11 @@ class LevelThreePuzzle:
         self.boss_weakness_label = "Coral Warden core"
 
     @property
+    def required(self) -> tuple[tuple[str, bool], ...]:
+        """Expose every heart as a required completion state for custom-level import."""
+        return tuple((device.id, True) for device in self.devices)
+
+    @property
     def completed(self) -> bool:
         return all(self.states[device.id] for device in self.devices)
 
