@@ -18,6 +18,8 @@ from orca_game.editor.app import Editor
 from orca_game.custom_level import (
     LevelFileError,
     dumps_level,
+    load_level,
+    normalize_document,
     from_campaign_level,
     loads_level,
     to_campaign_level,
@@ -1741,3 +1743,22 @@ def test_editor_exposes_imported_light_network_as_json_configuration() -> None:
     editor.message = ""
     editor._apply_inspector_value("light_network", json.dumps(edited))
     assert editor.doc["light_network"]["maxBounces"] == 1
+
+
+
+def test_load_level_normalizes_optional_collections_and_preserves_extensions(tmp_path) -> None:
+    document = sample_level()
+    document["future_extension"] = {"enabled": True}
+    source = tmp_path / "legacy.orcalevel.json"
+    source.write_text(dumps_level(document), encoding="utf-8")
+
+    loaded = load_level(source)
+    for key in (
+        "puzzle_devices", "movable_objects", "movable_fields", "ecosystem_fields",
+        "current_zones", "echo_surfaces", "hazards", "decorations", "enemies",
+        "collectibles",
+    ):
+        assert loaded[key] == []
+    assert loaded["future_extension"] == {"enabled": True}
+    assert "puzzle_devices" not in document
+    assert normalize_document(document)["future_extension"] == document["future_extension"]
