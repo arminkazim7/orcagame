@@ -148,7 +148,9 @@ def test_custom_run_save_guards_block_progress_and_resume_writes() -> None:
         "hazards": [], "decorations": [], "enemies": [], "collectibles": [],
     }
     game = Game(custom_level=to_campaign_level(loads_level(json.dumps(document))))
-    game.level_complete = True
+    game.player.x, game.player.y = 4692, 400
+    game._check_exit()
+    assert game.level_complete is True
     progress_store = RecordingStore()
     resume_store = RecordingStore()
 
