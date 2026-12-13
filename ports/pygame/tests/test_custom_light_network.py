@@ -150,3 +150,19 @@ def test_light_network_validation_accepts_prisms_and_rejects_bad_outputs() -> No
     network["prisms"][0]["outputs"] = [{"angle": 1, "color": "not-a-colour"}]
     messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
     assert any("2 to 4 light outputs" in message for message in messages)
+
+
+def test_custom_harmful_light_beam_uses_the_shared_hazard_damage_path() -> None:
+    network = base_network()
+    network["mirrors"] = []
+    network["receivers"] = []
+    network["sources"][0]["harmful"] = True
+    network["sources"][0]["hazardWidth"] = 20
+    data = light_level(network=network)
+    game = Game(custom_level=to_campaign_level(data), custom_objective={"type": "reach_exit"})
+    game.player.x = 200
+    game.player.y = 80
+    game.player.invulnerability_seconds = 0.0
+    before = game.lives
+    game._apply_light_hazards()
+    assert game.lives == before - 1
