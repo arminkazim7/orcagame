@@ -20,10 +20,20 @@ class CustomPuzzleDevice:
 
 
 
+@dataclass(frozen=True, slots=True)
+class CustomEchoSurface:
+    id: str
+    x: float
+    y: float
+    width: float
+    height: float
+    material: str
+
+
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=()) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -49,7 +59,13 @@ class CustomLevelPuzzle:
         self.movable_object_ids = frozenset(str(item) for item in movable_object_ids)
         self.movable_object_stops: dict[str, int] = {}
         self.revealed: set[str] = set()
-        self.sonar_range = 800.0
+        self.sonar_range = max(1.0, float(sonar_range))
+        self.echo_surfaces = tuple(CustomEchoSurface(
+            id=str(item["id"]), x=float(item["x"]), y=float(item["y"]),
+            width=float(item["w"]), height=float(item["h"]), material=str(item["material"]),
+        ) for item in echo_surfaces)
+        self.revealed_surfaces: set[str] = set()
+        self.last_echoes: tuple[tuple[str, str, float], ...] = ()
         self._nearest_device: CustomPuzzleDevice | None = None
         self.definition: dict[str, Any] = {"title": "Custom level objective"}
         self.light_obstacles: tuple[Any, ...] = ()
@@ -109,7 +125,34 @@ class CustomLevelPuzzle:
             self.completed = True
 
     def update(self, *args: Any, **kwargs: Any) -> None: return None
-    def sonar(self, *args: Any, **kwargs: Any) -> None: return None
+
+    def sonar(self, actor: Any, *args: Any, **kwargs: Any) -> tuple[str, ...]:
+        origin_x, origin_y = float(actor.center_x), float(actor.center_y)
+        newly_revealed = []
+        for device in self.devices:
+            if not device.hidden or device.id in self.revealed:
+                continue
+            if math.hypot(origin_x - device.x, origin_y - device.y) <= self.sonar_range:
+                self.revealed.add(device.id)
+                newly_revealed.append(device.id)
+        echoes = []
+        for surface in self.echo_surfaces:
+            centre_x = surface.x + surface.width / 2
+            centre_y = surface.y + surface.height / 2
+            distance = math.hypot(origin_x - centre_x, origin_y - centre_y)
+            if distance <= self.sonar_range:
+                self.revealed_surfaces.add(surface.id)
+                echoes.append((surface.id, surface.material, distance))
+        self.last_echoes = tuple(echoes)
+        if echoes:
+            self.last_hint = "Sonar returns: " + ", ".join(
+                f"{material} ({round(distance)}px)" for _, material, distance in echoes
+            ) + "."
+        elif newly_revealed:
+            self.last_hint = "Sonar reveals " + ", ".join(newly_revealed) + "."
+        else:
+            self.last_hint = "Sonar sweep complete. No echo surfaces in range."
+        return tuple(newly_revealed)
     def update_boss_station(self, *args: Any, **kwargs: Any) -> None: return None
     def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool: return True
     def emit_call(self, *args: Any, **kwargs: Any) -> None: return None
@@ -120,7 +163,8 @@ class CustomLevelPuzzle:
     def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
         candidates = [
             device for device in self.devices
-            if (device.x - float(actor.x)) ** 2
+            if (not device.hidden or device.id in self.revealed)
+            and (device.x - float(actor.x)) ** 2
             + (device.y - float(actor.y)) ** 2
             <= device.interaction_radius ** 2
         ]
