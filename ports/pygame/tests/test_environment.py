@@ -207,7 +207,7 @@ def test_environment_transition_moves_linked_water_breath_and_pressure_geometry_
 def test_environment_transition_validates_all_geometry_before_mutating_any_system():
     import pytest
 
-    game = Game(level_number=16)
+    game = Game(level_number=13)
     original_waterline = game.surface_system.surface_y
     original_breath_zone = game.breath_system.zone
     with pytest.raises(ValueError, match="Pressure zone"):
