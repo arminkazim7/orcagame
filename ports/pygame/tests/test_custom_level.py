@@ -1473,3 +1473,46 @@ def test_renderer_draws_custom_movable_objects_and_authored_routes() -> None:
     renderer._draw_custom_movable_objects(screen, game)
     centre_x, centre_y = game.camera.world_to_screen(420, 360)
     assert screen.get_at((round(centre_x), round(centre_y)))[:3] == (157, 145, 190)
+
+
+def test_level_six_ecosystem_fields_import_and_run_in_custom_runtime() -> None:
+    authored = create_campaign_level(6)
+    document = from_campaign_level(authored)
+    assert len(document["ecosystem_fields"]) == 2
+    assert {field["id"] for field in document["ecosystem_fields"]} == {
+        "colossus-west-attractor", "colossus-east-repeller",
+    }
+    west = next(field for field in document["ecosystem_fields"] if field["id"] == "colossus-west-attractor")
+    east = next(field for field in document["ecosystem_fields"] if field["id"] == "colossus-east-repeller")
+    assert (west["source_id"], west["source_value"]) == ("colossus-attractor", 1)
+    assert (east["source_id"], east["source_value"]) == ("colossus-repeller", 2)
+    core = next(item for item in document["movable_objects"] if item["id"] == "colossus-magnetic-core")
+    assert set(core["field_response_tags"]) == {"attractible", "repellible"}
+    restored = loads_level(dumps_level(document))
+    assert restored["ecosystem_fields"] == document["ecosystem_fields"]
+    imported = to_campaign_level(restored)
+    assert imported.ecosystem_fields == tuple(document["ecosystem_fields"])
+
+    game = Game(custom_level=imported, custom_objective={"type": "reach_exit"})
+    game.puzzle.states["colossus-attractor"] = 1
+    before = game.movable_objects.x("colossus-magnetic-core")
+    game._step_custom_movable_objects(0.05)
+    after = game.movable_objects.x("colossus-magnetic-core")
+    assert after < before
+
+
+def test_ecosystem_field_validation_rejects_unknown_response_tags() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["ecosystem_fields"][0]["targets"] = ["not-a-response-tag"]
+    issues = validate_level(document)
+    assert any(issue.severity == "error" and "ecosystem_fields" in (issue.object_id or "") for issue in issues)
+
+
+
+def test_ecosystem_field_validation_rejects_missing_sources_and_unmatched_targets() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["ecosystem_fields"][0]["source_id"] = "missing-coil"
+    document["ecosystem_fields"][1]["targets"] = ["lureable"]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("missing source device" in message for message in errors)
+    assert any("compatible response tags" in message for message in errors)

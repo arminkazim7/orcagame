@@ -33,6 +33,7 @@ from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
 from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
+from .ecosystem_fields import FieldSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
@@ -113,6 +114,7 @@ class Game:
         self.input = InputState()
         self.physics = SwimPhysics()
         self.movable_objects = self._create_custom_movable_objects()
+        self.ecosystem_fields = tuple(FieldSpec.from_mapping(item) for item in self.world.ecosystem_fields)
         self.movable_object_stops: dict[str, int] = {}
         self.puzzle = (
             CustomLevelPuzzle(
@@ -315,6 +317,8 @@ class Game:
                 self.puzzle.states.get(device_id) == expected
                 for device_id, expected in field.requires
             ),
+            ecosystem_fields=self.ecosystem_fields,
+            source_states=self.puzzle.states,
         )
         if isinstance(self.puzzle, CustomLevelPuzzle):
             self.puzzle.set_movable_object_stops(self.movable_object_stops)

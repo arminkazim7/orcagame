@@ -159,6 +159,8 @@ def _json_snapshot_value(value: Any, depth: int = 0) -> Any:
             item.name: _json_snapshot_value(getattr(value, item.name), depth + 1)
             for item in fields(value)
         }
+    if isinstance(value, (set, frozenset)):
+        return [_json_snapshot_value(item, depth + 1) for item in sorted(value)]
     if isinstance(value, (tuple, list)):
         return [_json_snapshot_value(item, depth + 1) for item in value]
     if isinstance(value, Mapping):
@@ -309,6 +311,33 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
                 "snap_radius": float(spec.snap_radius),
                 "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
             })
+    authored_ecosystem_fields = []
+    if level_number == 6:
+        from .ecosystem_fields import FieldSpec
+        from .movable_objects import ObjectSpec
+        for field in getattr(module, "CORE_FIELDS", ()):
+            if isinstance(field, FieldSpec):
+                record = _json_snapshot_value(field)
+                if field.source_id and field.type in {"attract", "repel"}:
+                    record["source_value"] = 1 if field.type == "attract" else 2
+                authored_ecosystem_fields.append(record)
+                if field.source_id:
+                    required_device_ids.add(field.source_id)
+        core_objects = getattr(puzzle, "core_objects", None)
+        core_specs = getattr(core_objects, "specs", {})
+        if isinstance(core_specs, Mapping):
+            for spec in core_specs.values():
+                if not isinstance(spec, ObjectSpec) or any(item["id"] == spec.id for item in authored_objects):
+                    continue
+                start_x, start_y = spec.start
+                authored_objects.append({
+                    "id": str(spec.id), "x": float(start_x), "y": float(start_y),
+                    "w": float(spec.w), "h": float(spec.h),
+                    "bounds": [float(value) for value in spec.bounds],
+                    "stops": [[float(x), float(y)] for x, y in spec.stops],
+                    "snap_radius": float(spec.snap_radius),
+                    "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
+                })
     field_devices = [
         {
             **device,
@@ -334,6 +363,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "module_constants": module_constants,
         "movable_objects": authored_objects,
         "movable_fields": authored_fields,
+        "ecosystem_fields": authored_ecosystem_fields,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
@@ -627,6 +657,53 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
     return issues
 
 
+def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Validate typed ecosystem-field definitions and their source-device links."""
+    raw = data.get("ecosystem_fields")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        from .ecosystem_fields import FieldSpec
+        fields = _sequence(raw, "ecosystem_fields")
+        if len(fields) > 128:
+            issues.append(ValidationIssue("error", "ecosystem_fields supports at most 128 fields"))
+        device_ids = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        seen: set[str] = set()
+        for index, raw_field in enumerate(fields):
+            item = _mapping(raw_field, f"ecosystem_fields[{index}]")
+            field_id = _required_text(item, "id", f"ecosystem_fields[{index}].id")
+            if field_id in seen:
+                issues.append(ValidationIssue("error", f"duplicate ecosystem field id {field_id!r}", f"ecosystem_fields.{field_id}"))
+            seen.add(field_id)
+            try:
+                field = FieldSpec.from_mapping(item)
+                if field.source_id and field.source_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing source device {field.source_id!r}", f"ecosystem_fields.{field_id}"))
+                if field.when and field.when[0] not in device_ids:
+                    issues.append(ValidationIssue("error", f"{field_id} references missing condition device {field.when[0]!r}", f"ecosystem_fields.{field_id}"))
+                required_tag = {
+                    "attract": "attractible", "repel": "repellible",
+                    "flee_light": "flee_light", "lure": "lureable",
+                }[field.type]
+                compatible_targets = [
+                    item for item in _sequence(data.get("movable_objects", []), "movable_objects")
+                    if isinstance(item, Mapping)
+                    and required_tag in item.get("field_response_tags", [])
+                    and bool(set(item.get("field_response_tags", [])) & set(field.targets))
+                ]
+                if not compatible_targets:
+                    issues.append(ValidationIssue("error", f"{field_id} has no movable object with compatible response tags", f"ecosystem_fields.{field_id}"))
+            except (TypeError, ValueError, KeyError) as exc:
+                issues.append(ValidationIssue("error", f"invalid ecosystem field: {exc}", f"ecosystem_fields.{field_id}"))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "ecosystem_fields"))
+    return issues
+
+
 def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Return structural errors and gameplay warnings without raising."""
     issues: list[ValidationIssue] = []
@@ -832,6 +909,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_puzzle_devices(data))
         issues.extend(_validate_movable_objects(data))
         issues.extend(_validate_movable_fields(data))
+        issues.extend(_validate_ecosystem_fields(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -895,6 +973,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         puzzle_devices=tuple(dict(device) for device in data.get("puzzle_devices", [])),
         movable_objects=tuple(dict(item) for item in data.get("movable_objects", [])),
         movable_fields=tuple(dict(item) for item in data.get("movable_fields", [])),
+        ecosystem_fields=tuple(dict(item) for item in data.get("ecosystem_fields", [])),
     )
 
 
@@ -941,6 +1020,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         "puzzle_devices": [dict(device) for device in level.puzzle_devices],
         "movable_objects": [dict(item) for item in level.movable_objects],
         "movable_fields": [dict(item) for item in level.movable_fields],
+        "ecosystem_fields": [dict(item) for item in level.ecosystem_fields],
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
@@ -961,9 +1041,10 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
-        if authored_puzzle.get("movable_fields"):
+        if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
+            document["ecosystem_fields"] = list(authored_puzzle.get("ecosystem_fields", []))
             existing_devices = {item["id"] for item in document["puzzle_devices"]}
             document["puzzle_devices"].extend(
                 dict(device) for device in authored_puzzle["field_devices"]
