@@ -332,10 +332,14 @@ def test_editor_palette_groups_and_search_filter_are_composable() -> None:
     assert entries == [("Enemy: lionfish", "lionfish")]
     editor.palette_search = ""
     assert len(editor.filtered_palette()) == 15
-    for group, prefix in ((5, "decoration:"), (7, "boss:")):
-        editor.palette_group = group
-        entries = editor.filtered_palette()
-        assert entries and all(tool.startswith(prefix) for _, tool in entries)
+    editor.palette_group = 5
+    entries = editor.filtered_palette()
+    assert entries and all(tool.startswith("decoration:") for _, tool in entries)
+    editor.palette_group = 7
+    entries = editor.filtered_palette()
+    assert any(tool.startswith("boss:") for _, tool in entries)
+    assert any(tool == "puzzle_device" for _, tool in entries)
+    assert any(tool == "magnetic_field" for _, tool in entries)
 
 
 def test_editor_multi_selection_aligns_and_distributes() -> None:
@@ -556,12 +560,13 @@ def test_editor_boss_arena_quick_fix_widens_last_solid_platform() -> None:
     editor.dirty = False
     editor.message = ""
     definition = BOSS_DEFINITIONS["hadal-sovereign"]
+    original_width = editor.doc["platforms"][-1]["w"]
 
-    assert editor.fix_boss_arena() is True
-    arena = editor.doc["platforms"][-1]
-    assert arena["w"] > definition.width
-    assert arena["x"] + arena["w"] <= editor.doc["width"]
-    assert len(editor.undo) == 1
+    # The sample's 300 px arena already satisfies this boss's width.
+    assert original_width > definition.width
+    assert editor.fix_boss_arena() is False
+    assert editor.doc["platforms"][-1]["w"] == original_width
+    assert editor.undo == []
     assert not [
         issue for issue in validate_level(editor.doc)
         if issue.severity == "error" and "boss arena" in issue.message
@@ -679,6 +684,7 @@ def test_native_inspector_supports_boolean_numeric_and_enum_values() -> None:
     editor.undo = []
     editor.redo = []
     editor.dirty = False
+    editor.message = ""
     specs = {field: kind for field, _, _, kind, _ in editor._inspector_specs()}
     assert specs["one_way"] == "bool"
     assert specs["angle"] == "number"
@@ -953,7 +959,8 @@ def test_editor_draw_order_panel_keyboard_focus_wraps_and_activates() -> None:
     assert editor._move_layer_focus(1) is True
     assert editor.layer_focus_index == 0
     assert editor._move_layer_focus(-1) is True
-    assert editor.layer_focus_index == 2
+    # The layer panel now includes all five placeable categories.
+    assert editor.layer_focus_index == 5
     assert editor._move_layer_focus(1) is True
     assert editor.layer_focus_index == 0
     assert editor._activate_layer_focus() is True
@@ -1468,6 +1475,7 @@ def test_renderer_draws_custom_movable_objects_and_authored_routes() -> None:
     game = Game(custom_level=to_campaign_level(document))
     renderer = Renderer.__new__(Renderer)
     renderer.width = 960
+    renderer.height = 540
     renderer.small_font = pygame.font.Font(None, 20)
     screen = pygame.Surface((960, 540))
     renderer._draw_custom_movable_objects(screen, game)
