@@ -1354,6 +1354,8 @@ class Editor:
                     kind = "enum"
                 elif field == "power_up": kind, options = "enum", enum_values["power_up"]
                 elif field == "platform": kind, options = "enum", tuple(p["id"] for p in self.doc["platforms"])
+                elif key == "movable_fields" and field == "controller_id":
+                    kind, options = "enum", tuple(device["id"] for device in self.doc.get("puzzle_devices", []))
                 elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
