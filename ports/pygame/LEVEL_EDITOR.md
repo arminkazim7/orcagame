@@ -73,3 +73,9 @@ This remains an incremental editor rather than full acceptance of `LEVEL_EDITOR_
 ## Keyboard-only acceptance walkthrough
 
 See [`LEVEL_EDITOR_KEYBOARD_ONLY.md`](LEVEL_EDITOR_KEYBOARD_ONLY.md) for the deterministic, mouse-free authoring sequence and the headless regression test that executes it. Space + left-drag pans the canvas; the I/J/K/L cursor makes placement possible without positioning a mouse. The editor reports selection, validation and play-test state in its persistent status line. No screen-reader speech backend is bundled; the optional spoken-output request therefore degrades to visible announcements without adding a mandatory TTS dependency.
+
+## Playing custom levels from the game
+
+The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition Atlas also opens the same catalog with `U` or its bottom-center **Customs** link. The catalog scans `ports/pygame/custom_levels/*.orcalevel.json`, displays each level's name, author and validation status, and keeps malformed or structurally invalid files visible as **Invalid** rather than crashing. Use Up/Down to select, Enter to play a valid level, and Esc to return to the title screen or atlas that opened the catalog. From a custom run, pause and choose Menu, or finish and press Enter/Esc, to return to the custom-level list.
+
+The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
