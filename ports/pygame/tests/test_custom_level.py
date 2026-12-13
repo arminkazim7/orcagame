@@ -1275,3 +1275,41 @@ def test_custom_movable_object_push_respects_solid_platforms() -> None:
     game.player.vx, game.player.vy = 100, 0
     game._step_custom_movable_objects(0.05)
     assert game.movable_objects.x("iron-relic") == 420
+
+
+def test_custom_magnetic_fields_validate_references_and_drive_movable_objects() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "north-polarity", "label": "North polarity", "x": 300,
+        "y": 200, "initial_state": 1,
+    }]
+    data["movable_objects"] = [{
+        "id": "iron-core", "x": 200, "y": 200, "w": 40, "h": 40,
+        "bounds": [100, 500, 100, 400], "stops": [[200, 200], [300, 200]],
+    }]
+    data["movable_fields"] = [{
+        "id": "north-magnet", "controller_id": "north-polarity",
+        "x": 400, "y": 200, "radius": 400, "strength": 120,
+        "object_ids": ["iron-core"],
+    }]
+    level = to_campaign_level(data)
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    before = game.movable_objects.x("iron-core")
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("iron-core") > before
+
+
+def test_custom_magnetic_field_rejects_missing_controller_and_object() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "iron-core", "x": 200, "y": 200, "w": 40, "h": 40,
+        "bounds": [100, 500, 100, 400],
+    }]
+    data["movable_fields"] = [{
+        "id": "north-magnet", "controller_id": "missing-switch",
+        "x": 400, "y": 200, "radius": 400, "strength": 120,
+        "object_ids": ["missing-core"],
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("missing controller" in message for message in messages)
+    assert any("missing movable object" in message for message in messages)
