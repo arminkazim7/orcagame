@@ -39,6 +39,18 @@ def create_custom_level_game(path: str | Path) -> Game:
     )
 
 
+def _commit_campaign_import_stores(
+    save_store, resume_store, progress, resume, *, clear_resume: bool, custom_mode: bool,
+) -> bool:
+    """Keep portable-save imports out of campaign stores during custom runs."""
+    if custom_mode:
+        return False
+    commit_import_stores(
+        save_store, resume_store, progress, resume, clear_resume=clear_resume,
+    )
+    return True
+
+
 def _save_campaign_progress(save_store, presentation: Presentation, custom_mode: bool) -> bool:
     """Never write profile/progression data while a user-authored level is active."""
     if custom_mode:
@@ -157,10 +169,12 @@ async def main(level_path: str | None = None) -> None:
                 restore_game(imported_game, imported_resume)
 
             clear_resume = source_kind == "Pygame transfer" and imported_resume is None
-            commit_import_stores(
+            if not _commit_campaign_import_stores(
                 save_store, resume_store, progress, imported_resume,
-                clear_resume=clear_resume,
-            )
+                clear_resume=clear_resume, custom_mode=custom_mode,
+            ):
+                presentation.save_notice = "Save import is unavailable during a custom level."
+                return
             presentation.restore_progress(progress)
             if clear_resume:
                 resume_snapshot = None
