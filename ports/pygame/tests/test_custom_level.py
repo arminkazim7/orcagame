@@ -2945,3 +2945,39 @@ def test_custom_coop_puzzle_reset_restores_shared_runtime_state() -> None:
     assert puzzle.revealed_surfaces == set()
     assert puzzle.last_echoes == ()
     assert puzzle.last_hint == ""
+
+
+def test_custom_coop_checkpoint_recovery_resets_shared_puzzle_and_companion() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+        "companion": {"enabled": True, "start": {"x": 180, "y": 220}},
+        "diver_plates": [{
+            "device_id": "companion-signal", "x": 80, "y": 80, "w": 60, "h": 60,
+            "active_state": True, "inactive_state": False,
+        }],
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    puzzle = game.puzzle
+    puzzle.states["companion-signal"] = True
+    puzzle.device_transition_timers[("companion-signal", 0)] = 2.0
+    puzzle.companion_x, puzzle.companion_y = 900.0, 700.0
+    puzzle.companion_mode = "wait"
+    puzzle.companion_wait_position = (900.0, 700.0)
+    puzzle.companion_owner = game.partner
+    puzzle.last_hint = "stale command"
+    game.player.x, game.player.y = 1200.0, 400.0
+    game.partner.x, game.partner.y = 1500.0, 400.0
+
+    game._recover_at_checkpoint()
+
+    assert puzzle.states["companion-signal"] is False
+    assert puzzle.device_transition_timers == {}
+    assert puzzle.companion_mode == "follow"
+    assert (puzzle.companion_x, puzzle.companion_y) == (180.0, 220.0)
+    assert puzzle.companion_wait_position == (180.0, 220.0)
+    assert puzzle.companion_owner is None
+    assert puzzle.last_hint == ""
+    assert game.player.x == game.checkpoint[0] if game.checkpoint else game.world.start[0]
+    assert game.partner.x == min(game.world.width - game.partner.width, (game.checkpoint or game.world.start)[0] + 82)
