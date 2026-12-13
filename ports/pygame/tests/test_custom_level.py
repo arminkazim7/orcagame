@@ -1894,3 +1894,19 @@ def test_checkpoint_collectibles_are_supported_by_custom_runtime() -> None:
     assert not any("checkpoint" in issue.message.lower() for issue in issues)
     level = to_campaign_level(loads_level(dumps_level(data)))
     assert [(item.id, item.kind) for item in level.collectibles] == [("checkpoint-a", "checkpoint")]
+
+
+
+def test_unknown_decoration_validation_issue_selects_decoration(make_editor) -> None:
+    data = sample_level()
+    data["decorations"] = [{
+        "kind": "not-a-supported-decoration", "x": 900, "y": 360, "scale": 1.0,
+    }]
+    editor = make_editor()
+    try:
+        editor.doc = data
+        issues = validate_level(data)
+        warning = next(issue for issue in issues if "unknown decoration kind" in issue.message)
+        assert editor._selection_for_issue(warning.object_id) == ("decorations", 0)
+    finally:
+        editor.running = False
