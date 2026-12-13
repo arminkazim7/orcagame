@@ -22,7 +22,7 @@
 | Editor | Starts, draws, accepts mouse/keyboard, plays a level (F5) and returns. Review fixes R-01…R-08 are in `main` (Part D). |
 | Palette | 97 tools incl. mechanic tools: puzzle device, magnetic field, movable object, movable stop, current zone, ecosystem field, surface profile, surface opening, light source, light mirror, light receiver. |
 | In-game access | "Custom Levels" catalog on the title screen/atlas (key `U`) plus `main.py --level file`. Covered by tests; not hand-verified on a desktop. |
-| Campaign import | All 21 levels import with **0 validation errors** and run 30 ticks in the custom runtime. 20 of 21 import with objective `complete_devices`; **Level 3 imports as `reach_exit`** although it has 4 authored devices. |
+| Campaign import | All 21 levels import with **0 validation errors** and run 30 ticks in the custom runtime. **All 21 import with objective `complete_devices`**, including Level 3's four authored hearts. |
 | Editor code | `editor/` has `model.py`, `commands.py`, `geometry.py`, `validation_panel.py`, `widgets.py`, `icons.py`; **`editor/app.py` is 3,642 lines** (still growing). |
 | Validation | 16 warning kinds (outside world, near start/exit, embedded collectible, density, unknown kinds, …), dependency-cycle detection, reference checks. |
 | Robustness | A one-off run of 120 seeded random mouse/keyboard sequences (up to 60 events each) against the real `Editor` with its error guard bypassed raised **no exceptions**. Not yet a permanent test (RW-9). |
@@ -31,8 +31,6 @@
 ## A2. Remaining work (ordered; each ends green with real test counts in the handoff)
 
 **RW-1 Green suite and CI.** Decide the failing test: after "Import authored puzzle completion requirements" Level 5 imports all 8 authored devices (incl. `archive-weight`, `archive-iron-relic`, `archive-cradle`, `archive-magnetic-cradle`, `reservoir-gate`), but the test asserts exactly `{archive-polarity-control, west-current-gate}`. If importing every completion-relevant device is intended, relax the assertion to a subset check and document it; otherwise fix the importer. Make the Pygame workflow a **required** status check (it would have caught the earlier breakage). Remove stray one-off scripts from the repo root (`patch_editor_review.py`, `patch_editor_final.py`) — they are not part of the product.
-
-**RW-2 Level 3 objective.** Level 3 imports as `reach_exit` with 4 authored devices. Check the campaign source: if the exit is gated by its puzzle, import `complete_devices` and add a parity test; otherwise record why in C4.
 
 **RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated, editable (inspector + canvas authoring), but **`custom_puzzle.py` and `game.py` contain no light-network execution**. Connect the bounded `trace_light_network` evaluator to custom puzzle state, movable obstacles, receiver states, rendering and harmful-beam collision; add the editor's missing ray preview and mirror-normal handles. Then extract Levels 13 and 19.
 
@@ -443,7 +441,7 @@ Measured on `e8c6c568` by importing all 21 levels with `from_campaign_level` and
 | Family | Imported for | Editor | Runtime | Missing |
 |---|---|---|---|---|
 | Base geometry, enemies, collectibles, boss id | 1–21 | yes | yes | — |
-| Completion rule `complete_devices` | 20 of 21 (not L3) | inspector (`objective=complete_devices:id=true,…`) | yes | Level 3 (RW-2) |
+| Completion rule `complete_devices` | 1–21 | inspector (`objective=complete_devices:id=true,…`) | yes | — |
 | Ordered sequences with deadline (`sequence_devices`) | not produced by import | inspector | yes (reset on wrong step/timeout) | importing authored sequences (L1, L2, L10–L12, L15, L19, L21 use ordered steps) |
 | Puzzle devices (`puzzle_devices`, timed transitions) | 1–21 (4–14 each) | tool + inspector | yes (generic switch model) | bespoke device types |
 | Movable objects + magnetic fields | L4, L5, L6 | tools (object, stop, field) | yes (push physics, stops, field gating) | cradles/anchors for L2, L20, L21 |
@@ -506,6 +504,7 @@ Top-level keys of the `orca-level` v1 document as implemented. Core: `format`, `
 | R-06 | `convert_authored_device()` missing. | Added with context-menu entry. |
 | R-07 | Any validation error replaced the editor with a repair screen and ignored input (including undo). | Only malformed documents (`Invalid level document:`) block; design errors go to the validation panel. |
 | R-08 | Timers compared floats with `== 0`. | Epsilon. |
+| RW-2 | Level 3 imported as `reach_exit` despite its four-heart puzzle gating completion. | `LevelThreePuzzle.required` explicitly exposes all four hearts as required true states; campaign-import regression test verifies the imported objective and custom-runtime completion. |
 
 ## D2. Rules for every agent
 
