@@ -21,9 +21,6 @@ from ..custom_level import (
 from ..world import create_campaign_level
 from .icons import make_icon
 from .commands import EditorHistory
-from .geometry import hit_test as geometry_hit_test, world_position
-from .model import new_document as model_new_document
-from .widgets import clamp_ui_scale
 from .model import EditorModel, new_document
 from .commands import EditorHistory
 from . import geometry
@@ -2298,9 +2295,9 @@ class Editor:
                 pygame.draw.rect(self.screen, (62, 112, 101), self.boss_fix_rect, border_radius=4)
                 self.screen.blit(self.small.render("Fix boss arena", True, (250, 250, 245)),
                                  (self.boss_fix_rect.x+6, self.boss_fix_rect.y+5))
-            for i, issue in enumerate(issues[:8]):
-                colour = (255, 150, 150) if issue.severity == "error" else (255, 220, 135)
-                self.screen.blit(self.small.render(f"{'!' if issue.severity == 'error' else '△'} {str(issue)[:29]}", True, colour), (x, y+25+i*18))
+            for i, issue in enumerate(visible_issues(issues)):
+                colour = (255, 150, 150) if issue_is_error(issue) else (255, 220, 135)
+                self.screen.blit(self.small.render(issue_label(issue), True, colour), (x, y+25+i*18))
         if self.inspector_popup and self.inspector_popup_rect:
             rect = self.inspector_popup_rect
             pygame.draw.rect(self.screen, (17, 29, 43), rect, border_radius=4)
@@ -3260,6 +3257,4 @@ def main(path: str | None = None) -> None:
 
 
 if __name__ == "__main__":
-    main()def new_document() -> dict:
-    """Compatibility wrapper around the window-independent document factory."""
-    return model_new_document()
+    main()
