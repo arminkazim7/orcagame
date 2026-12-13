@@ -674,16 +674,6 @@ class Editor:
         playing = True
         while playing and self.running and not game.level_complete:
             for event in pygame.event.get():
-                if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
-            self.space_pan_held = False
-            self.drag_start = None
-            return
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
-            mouse_x, mouse_y = pygame.mouse.get_pos()
-            on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
-            if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
-                self.space_pan_held = True
-                return
         if event.type == pygame.QUIT:
                     self.running = False
                     playing = False
@@ -2300,7 +2290,17 @@ class Editor:
     def handle(self, event: pygame.event.Event) -> None:
         errors = self._document_errors()
         if errors:
-            if event.type == pygame.QUIT:
+            if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
+            self.space_pan_held = False
+            self.drag_start = None
+            return
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            on_canvas = SIDEBAR <= mouse_x < self.screen.get_width() - INSPECTOR and mouse_y >= 42
+            if on_canvas and not self.palette_search_focus and self.inspector_focus_index is None:
+                self.space_pan_held = True
+                return
+        if event.type == pygame.QUIT:
                 self.running = False
             elif event.type == pygame.KEYDOWN and event.mod & pygame.KMOD_CTRL and event.key == pygame.K_o:
                 self.open_dialog()
