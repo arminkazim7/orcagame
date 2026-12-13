@@ -170,15 +170,18 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         ".puzzle" if level_number <= 4
         else f".level_{_CAMPAIGN_LEVEL_MODULES[level_number - 1]}"
     )
-    class_name = (
-        ("LevelOnePuzzle", "LevelTwoPuzzle", "LevelThreePuzzle", "LevelFourPuzzle")[level_number - 1]
-        if level_number <= 4 else f"Level{('' if level_number < 10 else '')}{{
-            5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine',
-            10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen',
-            14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen', 17: 'Seventeen',
-            18: 'Eighteen', 19: 'Nineteen', 20: 'Twenty', 21: 'TwentyOne',
-        }[level_number]}Puzzle"
-    )
+    class_names = {
+        1: "LevelOnePuzzle", 2: "LevelTwoPuzzle", 3: "LevelThreePuzzle",
+        4: "LevelFourPuzzle", 5: "LevelFivePuzzle", 6: "LevelSixPuzzle",
+        7: "LevelSevenPuzzle", 8: "LevelEightPuzzle", 9: "LevelNinePuzzle",
+        10: "LevelTenPuzzle", 11: "LevelElevenPuzzle", 12: "LevelTwelvePuzzle",
+        13: "LevelThirteenPuzzle", 14: "LevelFourteenPuzzle",
+        15: "LevelFifteenPuzzle", 16: "LevelSixteenPuzzle",
+        17: "LevelSeventeenPuzzle", 18: "LevelEighteenPuzzle",
+        19: "LevelNineteenPuzzle", 20: "LevelTwentyPuzzle",
+        21: "LevelTwentyOnePuzzle",
+    }
+    class_name = class_names[level_number]
     module = import_module(module_name, package=__package__)
     puzzle_type = getattr(module, class_name)
     puzzle = puzzle_type()
