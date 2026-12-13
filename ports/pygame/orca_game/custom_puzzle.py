@@ -79,6 +79,7 @@ class CustomLevelPuzzle:
         }
         self._transition_elapsed: dict[tuple[str, int], float] = {}
         self._transition_fired: set[tuple[str, int]] = set()
+        self._transition_armed: set[tuple[str, int]] = set()
         if self.kind == "complete_devices":
             self.completed = self._required_devices_complete()
         self.movable_object_ids = frozenset(str(item) for item in movable_object_ids)
@@ -146,22 +147,32 @@ class CustomLevelPuzzle:
         for device_id, transitions in self.timed_transitions.items():
             for index, transition in enumerate(transitions):
                 key = (device_id, index)
-                if key in self._transition_fired:
+                if key in self._transition_fired or key not in self._transition_armed:
                     continue
                 if self.states.get(device_id) != transition["from_state"]:
                     self._transition_elapsed.pop(key, None)
+                    self._transition_armed.discard(key)
                     continue
                 elapsed = self._transition_elapsed.get(key, 0.0) + dt
                 if elapsed + 1e-9 >= float(transition["after_seconds"]):
                     next_state = transition["to_state"]
                     self.states[device_id] = next_state
                     self._transition_fired.add(key)
+                    self._transition_armed.discard(key)
                     self._transition_elapsed.pop(key, None)
+                    self._arm_timed_transitions(device_id, next_state)
                     self._record_sequence_state(device_id, next_state)
                     self._refresh_completion()
                     self.last_hint = f"{device_id} changed state automatically."
                 else:
                     self._transition_elapsed[key] = elapsed
+
+    def _arm_timed_transitions(self, device_id: str, state: Any) -> None:
+        for index, transition in enumerate(self.timed_transitions.get(device_id, ())):
+            key = (device_id, index)
+            if key not in self._transition_fired and transition["from_state"] == state:
+                self._transition_armed.add(key)
+                self._transition_elapsed.pop(key, None)
 
     def _reset_sequence_devices(self) -> None:
         for device_id, _ in self.sequence_steps:
@@ -300,6 +311,7 @@ class CustomLevelPuzzle:
         current = self.states.get(device_id, False)
         next_state = not current if isinstance(current, bool) else int(current) + 1
         self.states[device_id] = next_state
+        self._arm_timed_transitions(device_id, next_state)
         if self.kind == "sequence_devices" and not self.completed:
             self._record_sequence_state(device_id, next_state)
         else:
