@@ -332,8 +332,10 @@ def test_level_two_ecosystem_field_can_move_school_at_a_route_waypoint():
 def test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated():
     authored = LevelTwoPuzzle()
     baseline = LevelTwoPuzzle(ecosystem_fields=())
-    assert len(authored.ecosystem_fields) == 1
-    assert authored.ecosystem_fields[0].source_id == "shell-plate"
+    assert len(authored.ecosystem_fields) == 2
+    assert {field.source_id for field in authored.ecosystem_fields} == {
+        "shell-plate", "garden-flee-lamp",
+    }
     authored.school_x = baseline.school_x = 3300.0
     authored.school_y = baseline.school_y = 390.0
     for puzzle in (authored, baseline):
