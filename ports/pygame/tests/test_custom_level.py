@@ -1825,3 +1825,72 @@ def test_validation_quick_fixes_place_start_and_attach_enemy(make_editor) -> Non
         }
     finally:
         editor.running = False
+
+
+
+def test_validation_warns_for_unknown_decoration_kind() -> None:
+    data = sample_level()
+    data["decorations"] = [{
+        "id": "mystery-prop", "kind": "not-a-supported-decoration",
+        "x": 900, "y": 360, "scale": 1.0,
+    }]
+    issues = validate_level(data)
+    warning = next(
+        issue for issue in issues
+        if issue.severity == "warning" and issue.object_id == "mystery-prop"
+    )
+    assert "unknown decoration kind" in warning.message
+
+
+def test_validation_bounds_warnings_cover_mechanic_and_surface_objects() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "off-map-switch", "label": "Off map", "x": 4900, "y": 300,
+        "initial_state": False, "required": True, "interaction_radius": 100,
+        "requires": [],
+    }]
+    data["current_zones"] = [{
+        "id": "off-map-current", "x": 4700, "y": 300, "w": 200, "h": 80,
+        "flow_x": 20, "flow_y": 0, "requires": [],
+    }]
+    data["movable_fields"] = [{
+        "id": "off-map-field", "controller_id": "off-map-switch",
+        "x": 4790, "y": 300, "radius": 100, "strength": 20,
+        "object_ids": ["crate"], "requires": [],
+    }]
+    data["movable_objects"] = [{
+        "id": "crate", "x": 200, "y": 300, "w": 32, "h": 32,
+        "bounds": [100, 300, 200, 400], "stops": [], "snap_radius": 24,
+        "field_response_tags": ["attractible"],
+    }]
+    data["ecosystem_fields"] = [{
+        "id": "off-map-ecosystem", "center": [4800, 300], "radius": 100,
+        "strength": 1, "targets": ["attractible"],
+    }]
+    data["echo_surfaces"] = [{
+        "id": "off-map-echo", "x": 4700, "y": 300, "w": 200, "h": 40,
+        "material": "stone",
+    }]
+    data["surface_profile"] = {
+        "waterline_y": 300,
+        "holes": [{
+            "id": "off-map-opening", "x": 4700, "y": 300, "w": 200, "h": 40,
+        }],
+    }
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "warning"]
+    for object_id in (
+        "off-map-switch", "off-map-current", "off-map-field",
+        "off-map-ecosystem", "off-map-echo", "off-map-opening",
+    ):
+        assert any(object_id in message and "outside the world" in message for message in messages), (object_id, messages)
+
+
+def test_checkpoint_collectibles_are_supported_by_custom_runtime() -> None:
+    data = sample_level()
+    data["collectibles"] = [{
+        "id": "checkpoint-a", "kind": "checkpoint", "x": 300, "y": 400,
+    }]
+    issues = validate_level(data)
+    assert not any("checkpoint" in issue.message.lower() for issue in issues)
+    level = to_campaign_level(loads_level(dumps_level(data)))
+    assert [(item.id, item.kind) for item in level.collectibles] == [("checkpoint-a", "checkpoint")]
