@@ -697,6 +697,15 @@ class Editor:
         elif field == "boss":
             self.snapshot()
             self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
+        elif field == "boss.station":
+            boss_data = self.doc.get("boss")
+            if not isinstance(boss_data, dict):
+                raise ValueError("Add a supported boss before configuring its station.")
+            value = json.loads(raw)
+            if not isinstance(value, dict):
+                raise ValueError("boss.station must be a JSON object.")
+            self.snapshot()
+            boss_data["station"] = value
         elif field.startswith("authored_puzzle.settings.") or field.startswith("authored_puzzle.module_constants."):
             _, section, name = field.split(".", 2)
             authored = self.doc.get("authored_puzzle", {})
@@ -757,9 +766,11 @@ class Editor:
 
         try:
             world = to_campaign_level(self.doc)
+            boss_data = self.doc.get("boss") or {}
             game = Game(
                 custom_level=world,
                 custom_objective=self.doc.get("objective", {"type": "reach_exit"}),
+                custom_boss_station=boss_data.get("station"),
             )
         except (ValueError, TypeError, KeyError) as error:
             self.message = f"Play-test could not start: {error}"
