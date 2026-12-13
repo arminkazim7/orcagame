@@ -114,7 +114,7 @@ def test_malformed_numeric_types_target_tags_and_occluders_are_rejected():
             "radius": 10, "strength": 1, "targets": ["attractible"], "enabled": 1
         })
     with pytest.raises(ValueError):
-        evaluate_fields([field()], [target(tags=frozenset({"field_immune", "attractible"}))])
+        evaluate_fields([field()], [target(tags=frozenset({"not-a-response-tag"}))])
     with pytest.raises(ValueError):
         evaluate_fields([field()], [target()], occluders=[(0, 0, float("inf"), 2)])
 
