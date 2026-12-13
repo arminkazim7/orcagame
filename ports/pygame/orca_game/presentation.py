@@ -776,12 +776,12 @@ class Presentation:
                 self.options_return_mode = "pause"
                 self.mode = "options"
             elif y > 390:
-                self.mode = "title"
+                self.mode = "custom_levels" if self.custom_run_active else "title"
             elif y > 320:
                 self.mode = "playing"
         elif self.mode == "recovery":
             if y > 390:
-                self.mode = "title"
+                self.mode = "custom_levels" if self.custom_run_active else "title"
             elif y > 320:
                 self.mode = "playing"
         return None
