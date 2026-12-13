@@ -8,17 +8,14 @@ See the [main README](../../README.md) for the player guide, campaign and level 
 
 Audited against `orca_game/` on 2026-12-10. This table lists only features with known implementation gaps. Features whose implementation is present and only need automated-test execution or manual playtest/acceptance are listed under **User trying out** below.
 
-The latest recorded full-suite report is from 2026-12-11, against main commit
+The latest recorded full-suite report is a **historical** run from 2026-12-11, against main commit
 `7bf6e7aa7dd9fc9dbf09e8d6e2e25e4d0db45c21` (merge of [PR #159](https://github.com/testuserforme123777-byte/orcagame/pull/159)):
-**814 tests executed, 814 passed, 0 failed, 0 errors and 0 skipped**. See
-[`test-reports/REPORT.md`](test-reports/REPORT.md) and the accompanying JUnit
-and JSON reports. “No related failure reported” means only that the relevant
-tests did not report a failure in the cited run; it does not establish complete
-gameplay or platform acceptance.
+**814 tests executed, 814 passed, 0 failed, 0 errors and 0 skipped**. This report predates the subsequent custom-level editor and its expanded test coverage; it is **not a current baseline** and must not be used to claim that the current Pygame suite passes. A fresh full-suite result is pending. See
+[`test-reports/REPORT.md`](test-reports/REPORT.md) for the historical report and
+[`LEVEL_EDITOR_AGENT_BRIEF.md`](LEVEL_EDITOR_AGENT_BRIEF.md) §17–§20 for the current editor verification checklist. “No related failure reported” means only that the relevant tests did not report a failure in the cited run; it does not establish complete gameplay or platform acceptance.
 
 | Area / feature | Pygame implementation / port status | Automated verification recorded | Playtests / acceptance still needed | Implementation gaps |
 |---|---|---|---|---|
-| Save portability and JavaScript live-save import | Pygame progression migration, JavaScript profile/progression import, strict partial active-run importer, portable JSON transfer and campaign resume snapshots. Only explicitly solo, pristine puzzle/encounter snapshots are eligible; unsupported or ambiguous states fall back to profile/progression import while preserving the existing Pygame resume. | Profile/progression migration, browser-storage adapters, portable JSON transfer and Pygame campaign/guardian resume have test coverage in the reported suite. | Test supported imports, invalid/ambiguous snapshots, fallback to profile/progression import, and preservation of an existing Pygame resume. Verify that unsupported states fail safely and that documented fallback behaviour is clear. | The active-run importer is incomplete. Implement and validate adapters for puzzle state, campaign encounter/boss state, Echo/Convergence guardian state and co-op partner state. Add migration tests for each newly supported snapshot type. Document JavaScript runtime states that remain unsupported. |
 
 
 ## User trying out
