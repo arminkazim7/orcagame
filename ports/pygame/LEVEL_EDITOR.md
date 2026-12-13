@@ -107,3 +107,12 @@ These files are format examples; their inclusion does not assert runtime, deskto
 The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
 
 This supports required-state completion only. Ordered puzzle sequences, timed transitions, campaign-specific puzzle side effects, boss stations/weakness windows and full mechanic-family parity are still in progress; see `LEVEL_EDITOR_PARITY_COVERAGE.md` and §15 of `LEVEL_EDITOR_AGENT_BRIEF.md`.
+
+
+### Light-network inspector
+
+Imported optical networks expose their bounce and segment limits as native numeric
+inspector controls. Sources, mirrors, receivers and light-blocking obstacle
+references are separated into their own JSON-array fields, so a designer can
+update one collection without replacing the entire network. Canvas placement
+and visual editing of optical components are not yet implemented.
