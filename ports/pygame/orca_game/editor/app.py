@@ -1079,11 +1079,14 @@ class Editor:
                     ]
         network = self.doc.get("light_network")
         if isinstance(network, dict):
-            for section in ("sources", "mirrors", "receivers"):
-                network[section] = [
-                    item for item in network.get(section, [])
-                    if not isinstance(item, dict) or item.get("deviceId") not in target_ids
-                ]
+            network["mirrors"] = [
+                item for item in network.get("mirrors", [])
+                if not isinstance(item, dict) or item.get("deviceId") not in target_ids
+            ]
+            network["receivers"] = [
+                item for item in network.get("receivers", [])
+                if not isinstance(item, dict) or item.get("id") not in target_ids
+            ]
             network["obstacles"] = [
                 item for item in network.get("obstacles", [])
                 if not isinstance(item, dict) or item.get("object_id") not in target_ids
