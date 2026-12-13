@@ -1611,3 +1611,33 @@ def test_puzzle_device_validation_rejects_out_of_range_movable_stop_index() -> N
         issue.severity == "error" and "outside movable object" in issue.message
         for issue in validate_level(data)
     )
+
+def test_current_zone_validation_rejects_non_device_state_types() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["current_zones"][0]["requires"][0]["state"] = "true"
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "required state must be boolean or integer" in issue.message
+        for issue in issues
+    )
+
+
+def test_current_zone_validation_rejects_duplicate_requirements() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    requirement = {"id": "engine-valve-a", "state": True}
+    document["current_zones"][0]["requires"] = [requirement, dict(requirement)]
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "repeats activation dependency" in issue.message
+        for issue in issues
+    )
+
+
+def test_ecosystem_field_validation_rejects_float_device_state_references() -> None:
+    document = from_campaign_level(create_campaign_level(6))
+    document["ecosystem_fields"][0]["source_value"] = 1.5
+    issues = validate_level(document)
+    assert any(
+        issue.severity == "error" and "source_value must match" in issue.message
+        for issue in issues
+    )
