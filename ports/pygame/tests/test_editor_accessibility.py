@@ -134,6 +134,8 @@ def test_keyboard_cursor_and_space_pan_paths_are_available(make_editor) -> None:
         assert editor.cursor_world[0] == before[0] + editor.grid
         _key(editor, pygame.K_i)
         assert editor.cursor_world[1] == before[1] - editor.grid
+        editor.camera_x = editor.camera_y = 100.0
+        pygame.mouse.set_pos((500, 300))
         _key(editor, pygame.K_SPACE)
         assert editor.space_pan_held
         editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
@@ -143,7 +145,8 @@ def test_keyboard_cursor_and_space_pan_paths_are_available(make_editor) -> None:
         editor.handle(pygame.event.Event(pygame.MOUSEMOTION, {
             "pos": (520, 315), "rel": (20, 15), "buttons": (1, 0, 0),
         }))
-        assert editor.camera_x < 0 or editor.camera_y < 0 or editor.drag_start == (500, 300)
-        _key(editor, pygame.K_SPACE)
+        assert editor.camera_x < 100 and editor.camera_y < 100
+        editor.handle(pygame.event.Event(pygame.KEYUP, {"key": pygame.K_SPACE}))
+        assert not editor.space_pan_held
     finally:
         editor.running = False
