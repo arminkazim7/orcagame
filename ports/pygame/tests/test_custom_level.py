@@ -1790,6 +1790,49 @@ def test_custom_light_network_updates_receivers_and_respects_movable_obstacles()
     assert puzzle.beam_segments[-1]["hit_type"] == "obstacle"
 
 
+def test_game_executes_custom_light_network_against_live_movable_objects() -> None:
+    document = sample_level()
+    document["objective"] = {
+        "type": "complete_devices",
+        "required_states": [{"id": "test-receiver", "state": True}],
+    }
+    document["puzzle_devices"] = [{
+        "id": "test-receiver", "label": "Test receiver",
+        "x": 200.0, "y": 50.0, "initial_state": False,
+    }]
+    document["movable_objects"] = [{
+        "id": "movable-shield", "x": 150.0, "y": 50.0,
+        "w": 20.0, "h": 30.0, "bounds": [150.0, 300.0, 50.0, 50.0],
+        "stops": [[150.0, 50.0], [300.0, 50.0]], "snap_radius": 18.0,
+    }]
+    document["light_network"] = {
+        "maxBounces": 2, "maxSegments": 16,
+        "sources": [{
+            "id": "test-lantern", "x": 20.0, "y": 50.0,
+            "direction": [1.0, 0.0], "maxDistance": 300.0,
+            "color": "#9feaff", "harmful": True, "hazardWidth": 14.0,
+        }],
+        "mirrors": [],
+        "receivers": [{"id": "test-receiver", "x": 200.0, "y": 50.0, "radius": 12.0}],
+        "obstacles": [{"object_id": "movable-shield", "blocksLight": True}],
+    }
+    game = Game(
+        custom_level=to_campaign_level(document),
+        custom_objective=document["objective"],
+        custom_puzzle_devices=tuple(document["puzzle_devices"]),
+    )
+
+    game._update_custom_light_network()
+    assert game.puzzle.states["test-receiver"] is False
+    assert game.puzzle.beam_segments[-1]["hit_type"] == "obstacle"
+
+    game.movable_objects.positions["movable-shield"]["x"] = 300.0
+    game._update_custom_light_network()
+    assert game.puzzle.states["test-receiver"] is True
+    assert game.puzzle.completed is True
+    assert any(segment["harmful"] for segment in game.puzzle.beam_segments)
+
+
 def test_light_network_validation_rejects_broken_device_and_object_references() -> None:
     document = from_campaign_level(create_campaign_level(4))
     document["light_network"]["mirrors"][0]["deviceId"] = "missing-mirror"
