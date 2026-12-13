@@ -198,17 +198,29 @@ def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> N
     if number == 13:
         assert game.breath_system is not None
         assert len(game.breath_system.pockets) == 5
+        game.player.x, game.player.y = 100.0, 100.0
+        air_before = game.breath_system.state_for(0).air
+        game.breath_system.update(game.player, 1.0, 0)
+        assert game.breath_system.state_for(0).air < air_before
+        game.player.x, game.player.y = 400.0, 100.0
+        game.breath_system.update(game.player, 1.0, 0)
+        assert game.breath_system.state_for(0).air == pytest.approx(100.0)
     elif number == 16:
         assert len(game.custom_pressure_fields) == 1
         assert game.pressure_depth is None
+        game.puzzle.states["hidden-sponge-receiver"] = True
+        game.player.x, game.player.y = 1900.0, 280.0
+        game._apply_custom_pressure_fields(0.05)
+        assert game.player.vx > 0.0
     else:
         assert game.pressure_depth is not None
         assert len(game.custom_pressure_fields) == 2
         assert len(game.custom_pressure_networks) == 1
         game.puzzle.states["pressure-coil"] = True
-        game.player.x, game.player.y = 2980.0, 330.0
+        game.player.x, game.player.y = 2980.0, 260.0
         game._apply_custom_pressure_fields(0.05)
         assert game.player.vy < 0.0
+        assert game.player.vx > 0.0
 
 
 def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> None:
