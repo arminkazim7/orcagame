@@ -387,3 +387,10 @@ receiver state, rendering and harmful-beam collision. Level Four's
 campaign-specific progression and magnetic relic sequencing also remain
 distinct from generic custom puzzle behavior. Tests were added but have not
 been executed locally in this environment.
+
+
+## 6. WP-8 implementation progress — completion-rule foundation
+
+The first WP-8 slice adds a data-driven `complete_devices` objective. Campaign import promotes the authored puzzle snapshot's extracted `required_states` into that objective instead of unconditionally assigning `reach_exit`. The custom runtime tracks the required ID/state pairs, exposes solved/total progress, and completes only when every required state matches. Validation rejects empty requirements, missing device references, duplicate IDs and unsupported state value types. This keeps campaign puzzle classes out of the custom runtime.
+
+This is deliberately a foundation, not a claim of full completion-rule parity. Ordered puzzle sequences, timed transitions, movable-object prerequisites, boss-station/weakness rules and the editor's complete create/edit/undo/save/reload workflow remain outstanding. Campaign levels whose snapshots do not expose a usable required-state list still import with the legacy `reach_exit` objective. The source snapshot remains preserved as a fallback.
