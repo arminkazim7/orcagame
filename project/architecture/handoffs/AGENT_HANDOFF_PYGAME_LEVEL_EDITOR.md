@@ -70,3 +70,14 @@
   - `ports/pygame/tests/test_custom_level.py`: covers focus wraparound, activation/selection and empty-list handling.
   - `ports/pygame/LEVEL_EDITOR.md`: documents the keyboard workflow.
   - Verification: tests, compile check and desktop interaction have not been run for this phase; no passing result is claimed.
+
+
+## WP-5 — In-game custom-level discovery and launch
+
+- Added `orca_game/custom_level_catalog.py` to scan `custom_levels/*.orcalevel.json` in stable filename order, validate each file, and retain malformed/invalid entries as visible catalog rows. Autosave, recovery and backup artifacts are excluded.
+- Added a title-screen **Custom Levels** entry and U shortcut, plus U and a footer target on the Expedition Atlas. The catalog shows level name, author, validation status and a validation detail. Up/Down selects, Enter requests a valid level, and Esc returns to the opening title/atlas.
+- The game app now loads selected catalog entries into the custom runtime. Custom runs return to the catalog from the pause Menu action or custom victory screen. The existing `--level` command-line launch remains supported.
+- Campaign progress and resume persistence now pass through custom-mode guards. Added recording-store tests to verify that those persistence helpers make no writes during custom play.
+- Added `tests/test_custom_level_catalog.py` and `tests/test_custom_level_presentation.py` for catalog scanning, invalid-file handling, launch validation, title/atlas navigation, selection, return, screen drawing and save isolation.
+- Updated `LEVEL_EDITOR.md` and the Pygame README with the in-game workflow.
+- Verification: automated tests, compile check and desktop run have **not** been executed in this environment; no passing result is claimed. CI and manual desktop acceptance remain required.
