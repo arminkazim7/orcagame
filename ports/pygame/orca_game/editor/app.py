@@ -976,12 +976,8 @@ class Editor:
 
     def _selected_reference_ids(self, targets: set[tuple[str, int]]) -> set[str]:
         ids: set[str] = set()
-        network = self.doc.get("light_network", {})
         for key, index in targets:
             if key in {"light_sources", "light_mirrors", "light_receivers"}:
-                section = {"light_sources": "sources", "light_mirrors": "mirrors",
-                           "light_receivers": "receivers"}[key]
-                items = network.get(section, [])
                 continue
             items = self.doc.get(key)
             if isinstance(items, list) and 0 <= index < len(items):
