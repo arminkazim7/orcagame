@@ -13,6 +13,7 @@ from orca_game.editor.app import Editor
 def test_space_left_drag_pans_canvas_and_releases_cleanly() -> None:
     pygame.init()
     editor = Editor()
+    editor.dialog = ""
     try:
         editor.space_pan_held = True
         editor.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, {
