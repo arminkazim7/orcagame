@@ -1366,6 +1366,10 @@ class Editor:
                 kind, options = "text", ()
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
+                elif key == "ecosystem_fields" and field == "type":
+                    kind, options = "enum", ("attract", "repel", "flee_light", "lure")
+                elif key == "ecosystem_fields" and field == "falloff":
+                    kind, options = "enum", ("linear", "smoothstep", "constant")
                 elif field == "type": kind, options = "enum", enum_values["type"]
                 elif field == "kind":
                     options = (("spikes", "vent") if key == "hazards" else
