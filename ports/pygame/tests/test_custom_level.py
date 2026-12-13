@@ -2153,3 +2153,70 @@ def test_editor_can_author_ordered_sequence_and_timeout() -> None:
         ],
         "timeout_seconds": 12.0,
     }
+
+
+def test_custom_puzzle_complete_sequence_requires_ordered_device_states() -> None:
+    devices = [
+        {"id": "red", "label": "Red", "x": 100, "y": 100},
+        {"id": "blue", "label": "Blue", "x": 200, "y": 100},
+    ]
+    puzzle = CustomLevelPuzzle({
+        "type": "complete_sequence",
+        "steps": [{"id": "red", "state": True}, {"id": "blue", "state": True}],
+    }, devices=devices)
+    puzzle.nearest(type("Actor", (), {"x": 100, "y": 100})())
+    puzzle.interact()
+    assert puzzle.progress == (1, 2)
+    assert puzzle.completed is False
+    puzzle.nearest(type("Actor", (), {"x": 200, "y": 100})())
+    puzzle.interact()
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_custom_puzzle_sequence_wrong_order_resets_progress() -> None:
+    devices = [
+        {"id": "red", "label": "Red", "x": 100, "y": 100},
+        {"id": "blue", "label": "Blue", "x": 200, "y": 100},
+    ]
+    puzzle = CustomLevelPuzzle({
+        "type": "complete_sequence",
+        "steps": [{"id": "red", "state": True}, {"id": "blue", "state": True}],
+    }, devices=devices)
+    puzzle.nearest(type("Actor", (), {"x": 200, "y": 100})())
+    puzzle.interact()
+    assert puzzle.progress == (0, 2)
+    assert "reset" in puzzle.last_hint.lower()
+
+
+def test_custom_puzzle_sequence_timeout_resets_progress() -> None:
+    devices = [
+        {"id": "red", "label": "Red", "x": 100, "y": 100},
+        {"id": "blue", "label": "Blue", "x": 200, "y": 100},
+    ]
+    puzzle = CustomLevelPuzzle({
+        "type": "complete_sequence",
+        "steps": [{"id": "red", "state": True}, {"id": "blue", "state": True}],
+        "timeout_seconds": 2.0,
+    }, devices=devices)
+    puzzle.nearest(type("Actor", (), {"x": 100, "y": 100})())
+    puzzle.interact()
+    puzzle.update(2.1)
+    assert puzzle.progress == (0, 2)
+    assert "timed out" in puzzle.last_hint.lower()
+
+
+def test_complete_sequence_validation_checks_devices_and_timeout() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "red", "x": 100, "y": 100},
+        {"id": "blue", "x": 200, "y": 100},
+    ]
+    data["objective"] = {
+        "type": "complete_sequence",
+        "steps": [{"id": "red", "state": True}, {"id": "missing", "state": True}],
+        "timeout_seconds": -1,
+    }
+    issues = validate_level(data)
+    assert any("missing puzzle device" in issue.message for issue in issues)
+    assert any("timeout_seconds" in issue.message for issue in issues)
