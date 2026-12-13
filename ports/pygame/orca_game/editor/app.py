@@ -2758,7 +2758,7 @@ class Editor:
                     self.recovery_index = (self.recovery_index + delta) % len(self.recovery_candidates)
             elif event.key == pygame.K_RETURN: self.finish_dialog()
             elif event.key == pygame.K_BACKSPACE: self.dialog_text = self.dialog_text[:-1]
-            elif event.unicode and event.unicode.isprintable():
+            elif event.unicode and event.unicode.isprintable() and self.dialog not in {"property_text", "level_text"}:
                 self.dialog_text += event.unicode
                 self.dialog_cursor = len(self.dialog_text)
             return
