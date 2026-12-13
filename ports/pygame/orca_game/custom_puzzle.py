@@ -185,7 +185,7 @@ class CustomLevelPuzzle:
 
     def update(self, dt: float = 0.0, *args: Any, **kwargs: Any) -> None:
         """Advance timed custom-objective state using the game delta."""
-        if self.completed or self.kind != "complete_sequence" or self.sequence_index == 0:
+        if self.completed or self.kind not in {"complete_sequence", "sequence_devices"} or self.sequence_index == 0:
             return
         if self.sequence_timeout_seconds <= 0:
             return
@@ -196,7 +196,7 @@ class CustomLevelPuzzle:
             self.last_hint = "Sequence timed out. Start again from the first device."
 
     def _record_sequence_interaction(self, device_id: str) -> None:
-        if self.kind != "complete_sequence" or self.completed or not self.sequence_steps:
+        if self.kind not in {"complete_sequence", "sequence_devices"} or self.completed or not self.sequence_steps:
             return
         expected_id, expected_state = self.sequence_steps[self.sequence_index]
         if device_id == expected_id and self.states.get(device_id) == expected_state:
