@@ -2969,6 +2969,7 @@ def test_custom_coop_checkpoint_recovery_resets_shared_puzzle_and_companion() ->
     puzzle.last_hint = "stale command"
     game.player.x, game.player.y = 1200.0, 400.0
     game.partner.x, game.partner.y = 1500.0, 400.0
+    destination = game.checkpoint or game.world.start
 
     game._recover_at_checkpoint()
 
@@ -2979,5 +2980,5 @@ def test_custom_coop_checkpoint_recovery_resets_shared_puzzle_and_companion() ->
     assert puzzle.companion_wait_position == (180.0, 220.0)
     assert puzzle.companion_owner is None
     assert puzzle.last_hint == ""
-    assert game.player.x == game.checkpoint[0] if game.checkpoint else game.world.start[0]
-    assert game.partner.x == min(game.world.width - game.partner.width, (game.checkpoint or game.world.start)[0] + 82)
+    assert game.player.x == min(game.world.width - game.player.width, destination[0])
+    assert game.partner.x == min(game.world.width - game.partner.width, destination[0] + 82)
