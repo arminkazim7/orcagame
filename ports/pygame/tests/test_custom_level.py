@@ -1793,9 +1793,13 @@ def test_validation_warning_click_selects_the_referenced_object(make_editor) -> 
         editor.doc = data
         editor.draw()
         panel_y = max(450, editor.screen.get_height() - 270)
+        issue_index = next(
+            index for index, issue in enumerate(validate_level(data)[:8])
+            if issue.object_id == "e1" and issue.severity == "warning"
+        )
         editor.handle(pygame.event.Event(
             pygame.MOUSEBUTTONDOWN,
-            {"pos": (editor.screen.get_width() - INSPECTOR + 20, panel_y + 25), "button": 1},
+            {"pos": (editor.screen.get_width() - INSPECTOR + 20, panel_y + 25 + issue_index * 18), "button": 1},
         ))
         assert editor.selected == ("enemies", 0)
     finally:
