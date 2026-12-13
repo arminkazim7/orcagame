@@ -1031,7 +1031,7 @@ ROSTER_LIFECYCLE_STATES = frozenset({
 def step_prey_recovery_grace(*, actor, dt, duration=1.5):
     """Advance the short hunt-immunity window after prey reaches its recovery target."""
     if (not isinstance(actor, Mapping) or type(dt) not in (int, float) or
-            not math.isfinite(dt) or not 0 <= dt <= 0.5 or
+            not math.isfinite(dt) or not 0 <= dt <= 5 or
             type(duration) not in (int, float) or not math.isfinite(duration) or
             not 0 < duration <= 5):
         raise ValueError("invalid prey recovery grace input")
