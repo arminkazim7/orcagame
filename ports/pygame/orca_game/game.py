@@ -190,7 +190,7 @@ class Game:
                 vx=float(item["vx"]), vy=float(item["vy"]),
                 strength=float(item.get("strength", 1.0)),
                 device_id=(str(item["device_id"]) if item.get("device_id") is not None else None),
-                device_value=item.get("device_value"),
+                device_value=(item.get("device_value", True) if item.get("device_id") is not None else None),
             ) for item in pressure_profile.get("fields", ()))
         else:
             self.pressure_depth = PressureDepthSystem() if level_number == 18 else None
