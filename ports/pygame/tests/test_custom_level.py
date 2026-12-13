@@ -2220,3 +2220,91 @@ def test_complete_sequence_validation_checks_devices_and_timeout() -> None:
     issues = validate_level(data)
     assert any("missing puzzle device" in issue.message for issue in issues)
     assert any("timeout_seconds" in issue.message for issue in issues)
+
+
+def test_custom_device_timed_transition_starts_on_interaction_and_fires_once() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "relay", "state": False}]},
+        devices=[{
+            "id": "relay", "x": 100, "y": 100, "initial_state": False,
+            "timed_transitions": [{"from_state": True, "after_seconds": 0.5, "to_state": False}],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.update(1.0)
+    assert puzzle.states["relay"] is False
+    puzzle.nearest(actor)
+    puzzle.interact(actor)
+    assert puzzle.states["relay"] is True
+    puzzle.update(0.49)
+    assert puzzle.states["relay"] is True
+    puzzle.update(0.01)
+    assert puzzle.states["relay"] is False
+    puzzle.update(1.0)
+    assert puzzle.states["relay"] is False
+
+
+def test_custom_device_timed_transitions_can_chain_and_update_sequence_progress() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "relay", "state": 1},
+            {"id": "relay", "state": 2},
+        ]},
+        devices=[{
+            "id": "relay", "x": 100, "y": 100, "initial_state": 0,
+            "timed_transitions": [
+                {"from_state": 1, "after_seconds": 0.2, "to_state": 2},
+                {"from_state": 0, "after_seconds": 0.2, "to_state": 1},
+            ],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.nearest(actor)
+    puzzle.interact(actor)
+    assert puzzle.states["relay"] == 1
+    puzzle.update(0.2)
+    assert puzzle.states["relay"] == 2
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_timed_device_transition_validation_rejects_bad_states_delays_and_duplicates() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "relay", "label": "Relay", "x": 300, "y": 350,
+        "initial_state": False,
+        "timed_transitions": [
+            {"from_state": [], "after_seconds": 0, "to_state": "on"},
+            {"from_state": False, "after_seconds": 1, "to_state": True},
+            {"from_state": False, "after_seconds": 2, "to_state": True},
+        ],
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("states must be boolean or integer" in message for message in messages)
+    assert any("after_seconds" in message for message in messages)
+    assert any("ambiguous timed transitions" in message for message in messages)
+
+
+def test_timed_device_transitions_round_trip_and_editor_json_edit() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "relay", "label": "Relay", "x": 300, "y": 350,
+        "initial_state": False,
+        "timed_transitions": [{"from_state": True, "after_seconds": 1.25, "to_state": False}],
+    }]
+    loaded = loads_level(dumps_level(data))
+    assert loaded["puzzle_devices"] == data["puzzle_devices"]
+    level = to_campaign_level(loaded)
+    game = Game(custom_level=level, custom_objective={"type": "reach_exit"})
+    assert game.puzzle.timed_transitions["relay"][0]["after_seconds"] == 1.25
+
+    editor = Editor.__new__(Editor)
+    editor.doc = loaded
+    editor.selected = ("puzzle_devices", 0)
+    editor.selected_items = {editor.selected}
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_inspector_value("timed_transitions", '[{"from_state":true,"after_seconds":2,"to_state":false}]')
+    assert editor.doc["puzzle_devices"][0]["timed_transitions"][0]["after_seconds"] == 2
