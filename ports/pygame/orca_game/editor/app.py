@@ -833,6 +833,7 @@ class Editor:
 
     def _reference_dependents(self, target_ids: set[str]) -> list[str]:
         references: list[str] = []
+        reference_ids = target_ids | {f"object:{item}" for item in target_ids}
         scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId"}
         list_reference_keys = {"object_ids"}
         dependency_keys = {"requires"}
@@ -841,15 +842,15 @@ class Editor:
             if isinstance(value, dict):
                 for key, child in value.items():
                     child_path = f"{path}.{key}" if path else key
-                    if key in scalar_reference_keys and isinstance(child, str) and child in target_ids:
+                    if key in scalar_reference_keys and isinstance(child, str) and child in reference_ids:
                         references.append(child_path)
                     elif key in list_reference_keys and isinstance(child, list):
                         for index, entry in enumerate(child):
-                            if isinstance(entry, str) and entry in target_ids:
+                            if isinstance(entry, str) and entry in reference_ids:
                                 references.append(f"{child_path}[{index}]")
                     elif key in dependency_keys and isinstance(child, list):
                         for index, entry in enumerate(child):
-                            if isinstance(entry, dict) and entry.get("id") in target_ids:
+                            if isinstance(entry, dict) and entry.get("id") in reference_ids:
                                 references.append(f"{child_path}[{index}].id")
                     visit(child, child_path, key)
             elif isinstance(value, list):
@@ -874,20 +875,39 @@ class Editor:
         for enemy in self.doc.get("enemies", []):
             if enemy.get("platform") in target_ids:
                 enemy["platform"] = fallback
-        for collection in ("movable_fields", "current_zones", "puzzle_devices", "ecosystem_fields"):
+        remaining_devices = [
+            item.get("id") for item in self.doc.get("puzzle_devices", [])
+            if isinstance(item, dict) and item.get("id") not in target_ids
+        ]
+        retained_fields = []
+        for item in self.doc.get("movable_fields", []):
+            if not isinstance(item, dict):
+                continue
+            if item.get("controller_id") in target_ids:
+                if not remaining_devices:
+                    continue
+                item["controller_id"] = remaining_devices[0]
+            if isinstance(item.get("object_ids"), list):
+                item["object_ids"] = [value for value in item["object_ids"] if value not in target_ids]
+                if not item["object_ids"]:
+                    continue
+            if isinstance(item.get("requires"), list):
+                item["requires"] = [
+                    requirement for requirement in item["requires"]
+                    if not isinstance(requirement, dict) or requirement.get("id") not in reference_ids
+                ]
+            retained_fields.append(item)
+        self.doc["movable_fields"] = retained_fields
+        for collection in ("current_zones", "puzzle_devices", "ecosystem_fields"):
             for item in self.doc.get(collection, []):
                 if not isinstance(item, dict):
                     continue
-                if item.get("controller_id") in target_ids:
-                    item["controller_id"] = ""
                 if item.get("source_id") in target_ids:
                     item["source_id"] = None
-                if isinstance(item.get("object_ids"), list):
-                    item["object_ids"] = [value for value in item["object_ids"] if value not in target_ids]
                 if isinstance(item.get("requires"), list):
                     item["requires"] = [
                         requirement for requirement in item["requires"]
-                        if not isinstance(requirement, dict) or requirement.get("id") not in target_ids
+                        if not isinstance(requirement, dict) or requirement.get("id") not in reference_ids
                     ]
         network = self.doc.get("light_network")
         if isinstance(network, dict):
