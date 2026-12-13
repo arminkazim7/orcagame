@@ -1993,9 +1993,11 @@ class Editor:
             self.validation_fix_action = None
             start_problem = any(issue.severity == "error" and issue.object_id == "start"
                                 and "supports the start position" in issue.message for issue in issues)
+            selected_enemies = self.doc.get("enemies", [])
             enemy_problem = (
-                self.selected and self.selected[0] == "enemies"
-                and any(issue.severity == "error" and issue.object_id == self.doc.get("enemies", [])[self.selected[1]].get("id")
+                self.selected is not None and self.selected[0] == "enemies"
+                and 0 <= self.selected[1] < len(selected_enemies)
+                and any(issue.severity == "error" and issue.object_id == selected_enemies[self.selected[1]].get("id")
                         and "references missing platform" in issue.message for issue in issues)
             )
             if start_problem or enemy_problem:
