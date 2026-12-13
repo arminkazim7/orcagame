@@ -1275,3 +1275,55 @@ def test_custom_movable_object_push_respects_solid_platforms() -> None:
     game.player.vx, game.player.vy = 100, 0
     game._step_custom_movable_objects(0.05)
     assert game.movable_objects.x("iron-relic") == 420
+
+
+def test_custom_puzzle_device_can_require_a_movable_object_stop() -> None:
+    from types import SimpleNamespace
+
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+    }]
+    document["puzzle_devices"] = [{
+        "id": "relic-gate", "label": "Relic gate", "x": 700, "y": 360,
+        "requires": [{"id": "object:iron-relic", "state": 1}],
+    }]
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    level = to_campaign_level(document)
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit"}, devices=level.puzzle_devices,
+        movable_object_ids=[item["id"] for item in level.movable_objects],
+    )
+    actor = SimpleNamespace(x=700.0, y=360.0)
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "This device is still locked by another puzzle mechanism."
+
+    puzzle.set_movable_object_stops({"iron-relic": 1})
+    puzzle.nearest(actor)
+    assert puzzle.interact(actor) == "Relic gate activated"
+
+
+def test_custom_puzzle_validation_rejects_missing_movable_object_dependency() -> None:
+    document = sample_level()
+    document["puzzle_devices"] = [{
+        "id": "relic-gate", "label": "Relic gate", "x": 700, "y": 360,
+        "requires": [{"id": "object:missing-relic", "state": 0}],
+    }]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("references missing movable object" in message for message in errors)
+
+
+def test_renderer_draws_custom_movable_objects_and_authored_routes() -> None:
+    import pygame
+    from orca_game.renderer import Renderer
+
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    renderer = Renderer(960, 540)
+    screen = pygame.Surface((960, 540))
+    renderer._draw_custom_movable_objects(screen, game)
