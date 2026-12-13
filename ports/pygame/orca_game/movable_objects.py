@@ -55,6 +55,7 @@ class MagneticFieldSpec:
     strength: float
     object_ids: tuple[str, ...]
     stop_radius: float = 18.0
+    requires: tuple[tuple[str, bool | int], ...] = ()
 
 
 # (x, y, w, h, one_way)
