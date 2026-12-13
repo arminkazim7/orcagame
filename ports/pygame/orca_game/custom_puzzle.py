@@ -49,7 +49,7 @@ class CustomLevelPuzzle:
         )
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
-        ) or (self.kind == "complete_devices" and self._required_devices_complete())
+        )
         self.last_hint = ""
         self.last_interaction_id = None
         self.devices = tuple(CustomPuzzleDevice(
@@ -63,6 +63,8 @@ class CustomLevelPuzzle:
             shootable=bool(device.get("shootable", False)),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        if self.kind == "complete_devices":
+            self.completed = self._required_devices_complete()
         self.movable_object_ids = frozenset(str(item) for item in movable_object_ids)
         self.movable_object_stops: dict[str, int] = {}
         self.revealed: set[str] = set()
