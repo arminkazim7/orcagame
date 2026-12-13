@@ -531,6 +531,31 @@ class Editor:
         elif field == "boss":
             self.snapshot()
             self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
+        elif field.startswith("authored_puzzle.settings.") or field.startswith("authored_puzzle.module_constants."):
+            _, _, section, name = field.split(".", 3)
+            authored = self.doc.get("authored_puzzle", {})
+            values = authored.get(section, {})
+            if not isinstance(values, dict) or name not in values:
+                raise ValueError(f"{field!r} is not present in the imported mechanic data.")
+            original = values[name]
+            if isinstance(original, bool):
+                if raw.lower() not in {"true", "false"}:
+                    raise ValueError("Boolean mechanic settings accept true or false.")
+                value = raw.lower() == "true"
+            elif isinstance(original, int) and not isinstance(original, bool):
+                value = int(raw)
+            elif isinstance(original, float):
+                value = float(raw)
+            elif isinstance(original, (dict, list)):
+                value = json.loads(raw)
+                if isinstance(original, dict) and not isinstance(value, dict):
+                    raise ValueError("This mechanic setting must remain a JSON object.")
+                if isinstance(original, list) and not isinstance(value, list):
+                    raise ValueError("This mechanic setting must remain a JSON array.")
+            else:
+                value = raw
+            self.snapshot()
+            values[name] = value
         elif field.startswith("background.") and field.split(".", 1)[1] in {"top", "bottom"}:
             colour = raw.strip()
             if not colour.startswith("#") or len(colour) not in {4, 7}: raise ValueError("Use a hex colour such as #0b7189.")
@@ -1293,6 +1318,28 @@ class Editor:
                 name = f"{group}.{field}"
                 specs.append((name, name.replace(".", " ").title(), self.doc[group].get(field, ""), "color", ()))
         specs.append(("theme.style", "Theme style", self.doc["theme"].get("style", "coral"), "enum", enum_values["theme.style"]))
+        authored = self.doc.get("authored_puzzle")
+        if isinstance(authored, dict):
+            for section in ("settings", "module_constants"):
+                values = authored.get(section, {})
+                if not isinstance(values, dict):
+                    continue
+                for setting_name, setting_value in sorted(values.items()):
+                    field = f"authored_puzzle.{section}.{setting_name}"
+                    label = f"{section[:-1].title()}: {setting_name}"
+                    if isinstance(setting_value, bool):
+                        kind = "bool"
+                        display_value = setting_value
+                    elif isinstance(setting_value, (int, float)):
+                        kind = "number"
+                        display_value = setting_value
+                    elif isinstance(setting_value, (dict, list)):
+                        kind = "text"
+                        display_value = json.dumps(setting_value, separators=(",", ":"), sort_keys=True)
+                    else:
+                        kind = "text"
+                        display_value = setting_value
+                    specs.append((field, label, display_value, kind, ()))
         return specs
 
     def _set_inspector_value(self, field: str, value: object) -> None:
@@ -1313,7 +1360,11 @@ class Editor:
                 else:
                     item[field] = value
             return
-        if field.startswith("background.") or field.startswith("theme."):
+        if field.startswith("authored_puzzle.settings.") or field.startswith("authored_puzzle.module_constants."):
+            _, _, section, name = field.split(".", 3)
+            authored = self.doc.setdefault("authored_puzzle", {})
+            authored.setdefault(section, {})[name] = value
+        elif field.startswith("background.") or field.startswith("theme."):
             group, name = field.split(".", 1)
             self.doc[group][name] = value
         elif field == "objective":
