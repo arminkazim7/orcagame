@@ -105,14 +105,22 @@ def test_deleting_referenced_movable_object_detaches_mechanic_dependencies(make_
     editor = make_editor()
     try:
         editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [
+            {"id": "device-a", "label": "Controller", "x": 300, "y": 300,
+             "initial_state": True, "required": False, "interaction_radius": 100,
+             "requires": []},
+        ]
         editor.doc["movable_objects"] = [
             {"id": "crate-a", "x": 300, "y": 300, "w": 40, "h": 40,
+             "bounds": [200, 400, 200, 400], "stops": [], "snap_radius": 30,
+             "field_response_tags": ["attractible"]},
+            {"id": "crate-b", "x": 360, "y": 300, "w": 40, "h": 40,
              "bounds": [200, 400, 200, 400], "stops": [], "snap_radius": 30,
              "field_response_tags": ["attractible"]},
         ]
         editor.doc["movable_fields"] = [
             {"id": "field-a", "controller_id": "device-a", "x": 300, "y": 300,
-             "radius": 120, "strength": 80, "object_ids": ["crate-a"], "stop_radius": 18,
+             "radius": 120, "strength": 80, "object_ids": ["crate-a", "crate-b"], "stop_radius": 18,
              "requires": []},
         ]
         editor.selected = ("movable_objects", 0)
@@ -122,6 +130,6 @@ def test_deleting_referenced_movable_object_detaches_mechanic_dependencies(make_
         assert editor.dialog == "delete_references"
         editor._delete_selection_now(editor.pending_delete_targets, detach=True)
         assert editor.doc["movable_objects"] == []
-        assert editor.doc["movable_fields"][0]["object_ids"] == []
+        assert editor.doc["movable_fields"][0]["object_ids"] == ["crate-b"]
     finally:
         editor.running = False
