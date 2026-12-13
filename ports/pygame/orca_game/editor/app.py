@@ -693,6 +693,17 @@ class Editor:
                     value["timeout_seconds"] = float(parts[2])
             self.snapshot()
             self.doc[field] = value
+        elif field == "puzzle_devices":
+            value = json.loads(raw)
+            if not isinstance(value, list):
+                raise ValueError("puzzle_devices must be a JSON array.")
+            candidate = dict(self.doc)
+            candidate["puzzle_devices"] = value
+            errors = [issue for issue in validate_level(candidate) if issue.severity == "error"]
+            if errors:
+                raise ValueError(errors[0].message)
+            self.snapshot()
+            self.doc["puzzle_devices"] = value
         elif field == "boss":
             self.snapshot()
             self.doc["boss"] = None if raw.lower() in {"", "none"} else {"id": raw}
@@ -737,7 +748,7 @@ class Editor:
             self.snapshot()
             self._required_doc_value("theme")[subfield] = raw
         else:
-            raise ValueError("Editable fields: name, author, description, realm, width, height, objective, boss, background.top/bottom, theme.terrain/trim/accent/detail/style.")
+            raise ValueError("Editable fields: name, author, description, realm, width, height, objective, puzzle_devices (JSON), boss, background.top/bottom, theme.terrain/trim/accent/detail/style.")
         self.message = f"Updated level {field}"
 
     def playtest(self, *, from_cursor: bool = False) -> None:

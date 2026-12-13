@@ -761,6 +761,26 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
             required = device.get("required", True)
             if type(required) is not bool:
                 issues.append(ValidationIssue("error", f"{device_id}.required must be a boolean", device_id))
+            transitions = _sequence(device.get("transitions", []), f"{device_id}.transitions")
+            if len(transitions) > 16:
+                issues.append(ValidationIssue("error", f"{device_id} supports at most 16 timed transitions", device_id))
+            seen_transition_states: set[tuple[str, Any]] = set()
+            for transition_index, raw_transition in enumerate(transitions):
+                transition = _mapping(raw_transition, f"{device_id}.transitions[{transition_index}]")
+                from_state = transition.get("from_state")
+                to_state = transition.get("to_state")
+                if type(from_state) not in (bool, int) or type(to_state) not in (bool, int):
+                    issues.append(ValidationIssue("error", f"{device_id} transition states must be boolean or integer", device_id))
+                if type(from_state) in (bool, int) and type(to_state) in (bool, int) and type(from_state) is type(to_state) and from_state == to_state:
+                    issues.append(ValidationIssue("error", f"{device_id} transition must change state", device_id))
+                if type(from_state) in (bool, int):
+                    state_key = (type(from_state).__name__, from_state)
+                    if state_key in seen_transition_states:
+                        issues.append(ValidationIssue("error", f"{device_id} has multiple transitions from the same state", device_id))
+                    seen_transition_states.add(state_key)
+                delay = _number(transition.get("after_seconds"), f"{device_id}.transitions[{transition_index}].after_seconds", minimum=0.1)
+                if delay > 600:
+                    issues.append(ValidationIssue("error", f"{device_id} transition delay cannot exceed 600 seconds", device_id))
             dependencies = _sequence(device.get("requires", []), f"{device_id}.requires")
             if len(dependencies) > 32:
                 issues.append(ValidationIssue("error", f"{device_id} has more than 32 dependencies", device_id))

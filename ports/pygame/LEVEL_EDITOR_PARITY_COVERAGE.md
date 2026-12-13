@@ -419,3 +419,20 @@ Timed per-device transitions, campaign boss-station rules, bespoke light
 network execution, and remaining editor/runtime parity adapters are still
 separate work. Tests have been added but their execution must be verified by
 CI.
+
+
+## 24. WP-8 per-device timed state transitions
+
+Puzzle-device records may declare up to 16 timed transitions. Each edge
+specifies `from_state`, `to_state`, and `after_seconds` (0.1–600 seconds).
+Entering the source state arms its timer; expiry changes the device state and
+can arm a subsequent edge, supporting temporary switches and chained timed
+cycles. Transitions use the same simulation delta as the puzzle runtime, and
+completion/dependency state is refreshed after automatic changes.
+
+The editor's `puzzle_devices=<JSON array>` level property provides a validated
+authoring path for device definitions and timed edges. Validation rejects
+invalid state types, no-op edges, ambiguous duplicate source states, excessive
+edge counts and out-of-range delays. Tests cover delayed completion, chained
+transitions, invalid definitions and editor authoring. Execution remains
+subject to CI verification.
