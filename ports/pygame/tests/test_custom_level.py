@@ -2408,9 +2408,9 @@ def test_custom_shade_plate_occupancy_uses_only_playback_actors() -> None:
     assert puzzle.states["plate"] is False
 
 
-def test_editor_places_selects_moves_and_deletes_light_sources(make_editor) -> None:
-    editor = make_editor()
-    editor.doc = normalize_document(new_document())
+def test_editor_places_selects_moves_and_deletes_light_sources() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
     editor.tool = "light_source"
     editor.place((240, 180))
     sources = editor.doc["light_network"]["sources"]
@@ -2424,5 +2424,5 @@ def test_editor_places_selects_moves_and_deletes_light_sources(make_editor) -> N
     editor.nudge_selection(20, -10)
     assert (source["x"], source["y"]) == (260, 170)
     editor.selected_items = {("light_sources", 0)}
-    editor._delete_selection_now({("light_sources", 0)})
+    editor.delete_selection()
     assert editor.doc["light_network"]["sources"] == []
