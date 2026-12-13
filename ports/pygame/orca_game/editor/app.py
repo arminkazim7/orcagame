@@ -1849,7 +1849,7 @@ class Editor:
 
     def _inspector_specs(self) -> list[tuple[str, str, object, str, tuple[str, ...]]]:
         enum_values = {
-            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices"),
+            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices", "complete_sequence"),
             "objective.target": ("badge", "powerup", "either"),
             "boss": ("none", *sorted(BOSS_IDS)),
             "id": tuple(sorted(BOSS_IDS)),
@@ -1926,7 +1926,7 @@ class Editor:
                 ("objective.count", "Objective count", objective.get("count", 1), "number", ()),
                 ("objective.target", "Objective target", objective.get("target", "either"), "enum", enum_values["objective.target"]),
             ])
-        if objective.get("type") == "sequence_devices":
+        if objective.get("type") in {"sequence_devices", "complete_sequence"}:
             specs.extend([
                 ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
                 ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
