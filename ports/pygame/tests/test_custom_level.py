@@ -2982,3 +2982,26 @@ def test_custom_coop_checkpoint_recovery_resets_shared_puzzle_and_companion() ->
     assert puzzle.last_hint == ""
     assert game.player.x == min(game.world.width - game.player.width, destination[0])
     assert game.partner.x == min(game.world.width - game.partner.width, destination[0] + 82)
+
+
+def test_custom_coop_checkpoint_recovery_resets_movable_objects() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+        "field_response_tags": ["magnetic"],
+    }]
+    data["objective"] = {"type": "reach_exit"}
+    game = Game(custom_level=to_campaign_level(data), custom_objective=data["objective"], coop=True)
+    assert game.partner is not None
+    assert game.movable_objects is not None
+    game.movable_objects.positions["iron-relic"]["x"] = 560.0
+    game.movable_objects.positions["iron-relic"]["y"] = 390.0
+    game.movable_objects.ecosystem_velocities["iron-relic"] = [125.0, -45.0]
+    game.movable_object_stops["iron-relic"] = 1
+
+    game._recover_at_checkpoint()
+
+    assert game.movable_objects.positions["iron-relic"] == {"x": 420.0, "y": 360.0}
+    assert game.movable_objects.ecosystem_velocities == {}
+    assert game.movable_object_stops == {}
