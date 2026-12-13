@@ -205,3 +205,12 @@ completion logic still need typed configuration and matching custom-runtime
 adapters. The snapshot also cannot infer every required state when a campaign
 class expresses completion through custom logic rather than a declarative
 required-state tuple. Do not treat inventory extraction as gameplay parity.
+
+
+## 12. Typed authored puzzle export (first extraction slice)
+
+Campaign import now produces an additional `authored_puzzle` record for each of the 21 stages. The exporter instantiates the matching Pygame puzzle class and captures its authored device records, initial state map, serializable class-level tuning, and serializable uppercase module constants (including required-state tuples, ordered sequences, field specifications and other literal configuration). Dataclass-backed device/spec records are converted to JSON data; runtime services and unsupported objects are deliberately excluded.
+
+This is a structured source extraction layer, not a finished custom-level mechanic runtime. The original source snapshot remains preserved alongside it. The custom-level runtime does not yet execute the exported class-specific transitions, update hooks, light/pressure systems, moving-object simulations, timed windows, shade replay or co-op role logic. Editor inspector controls for these structured mechanic families and lossless edit/re-import support are still outstanding. The new validation checks schema version, campaign/class identity, device record shape, duplicate device IDs and required object maps.
+
+The parameterized import test now checks structured puzzle data round-trips for all 21 authored stages. Tests have been added but are not claimed as executed in this environment.
