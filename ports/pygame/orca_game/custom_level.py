@@ -617,9 +617,17 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
         return []
     issues: list[ValidationIssue] = []
     try:
+        movable_objects = _sequence(data.get("movable_objects", []), "movable_objects")
         movable_ids = {
-            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            str(item.get("id")) for item in movable_objects
             if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        movable_stop_counts = {
+            str(item.get("id")): len(item.get("stops", []))
+            for item in movable_objects
+            if isinstance(item, Mapping)
+            and isinstance(item.get("id"), str)
+            and isinstance(item.get("stops", []), list)
         }
         devices = _sequence(raw_devices, "puzzle_devices")
         if len(devices) > 256:
@@ -669,6 +677,12 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                         issues.append(ValidationIssue("error", f"{device_id} has an empty movable-object dependency ID", device_id))
                     elif object_id not in movable_ids:
                         issues.append(ValidationIssue("error", f"{device_id} references missing movable object {object_id!r}", device_id))
+                    elif type(expected) is int and expected >= movable_stop_counts.get(object_id, 0):
+                        issues.append(ValidationIssue(
+                            "error",
+                            f"{device_id} references stop index {expected} outside movable object {object_id!r}",
+                            device_id,
+                        ))
                 elif dependency_id not in ids:
                     issues.append(ValidationIssue("error", f"{device_id} references missing puzzle device {dependency_id!r}", device_id))
                 else:
