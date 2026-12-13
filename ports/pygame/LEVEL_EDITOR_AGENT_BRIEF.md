@@ -472,6 +472,8 @@ Do this incrementally; behaviour must not change.
 3. Remove the 1-line `if …: …; return` compound statements in new/changed code; keep functions short enough to review.
 **Acceptance:** `editor/app.py` < 1,200 lines or clearly justified; headless unit tests for geometry/commands with no `pygame.display`.
 
+**WP-6 implementation note (2026-12-13):** Extracted document/selection/id generation to `editor/model.py`, bounded 250-step snapshot history to `editor/commands.py`, hit-testing/snapping/handles/bounds to `editor/geometry.py`, validation presentation helpers to `editor/validation_panel.py`, and scale/layout helpers to `editor/widgets.py`. `Editor` now has `_init_state()` and `_init_window()`; `Editor(create_window=False)` creates a real headless editor instance. Five focused headless architecture tests were added. `editor/app.py` remains about 3,265 lines: the remaining code is the integrated Pygame presentation, pointer/keyboard event routing, and editor workflows, which still share screen geometry and interaction state; this WP intentionally extracts pure logic without a broad UI rewrite that could alter behaviour. Tests could not be executed in the current environment because the GitHub repository could not be cloned, so runtime verification remains outstanding.
+
 ### WP-7 — Engine hardening and regression guarantees (§5, §10)
 1. **Golden spawn snapshot:** record `WalkerSystem` spawn lists (types, x, y, patrol) for levels 1–21 on both difficulties from the *pre-editor* commit and assert they are unchanged now.
 2. **Level-number branch audit:** list every `number ==`/`level_number ==` site that a custom level (`number == 0`) could reach, state why it is safe, and add a test that fails if a new branch is added without handling `0`.
