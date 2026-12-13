@@ -170,3 +170,79 @@ def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_pat
                     assert errors, f"{path.name} seed {seed} should be rejected"
     finally:
         editor.running = False
+
+
+def test_mechanics_authoring_tools_from_empty_document(make_editor, tmp_path) -> None:
+    """Create each WP-2 mechanic using palette actions and round-trip the result."""
+    from orca_game.editor.app import new_document
+    from orca_game.custom_level import load_level
+
+    editor = make_editor()
+    editor.doc = new_document()
+    try:
+        editor.tool = "movable_object"
+        editor.place((420, 350))
+        object_selection = editor.selected
+        assert object_selection and object_selection[0] == "movable_objects"
+        movable = editor.doc["movable_objects"][object_selection[1]]
+        assert movable["bounds"][0] <= movable["x"] <= movable["bounds"][1]
+
+        editor.tool = "movable_stop"
+        editor.place((500, 350))
+        editor.place((560, 390))
+        assert len(movable["stops"]) == 2
+
+        editor.tool = "magnetic_field"
+        editor.place((480, 350))
+        assert editor.doc["movable_fields"][0]["object_ids"] == [movable["id"]]
+
+        editor.tool = "current_zone"
+        editor.place((700, 360))
+        zone = editor.doc["current_zones"][0]
+        assert zone["w"] > 0 and zone["h"] > 0
+        assert "flow_x" in zone and "flow_y" in zone
+
+        editor.tool = "ecosystem_field"
+        editor.place((900, 350))
+        field = editor.doc["ecosystem_fields"][0]
+        assert field["center"] == [900, 350]
+        assert field["targets"] == ["attractible"]
+
+        editor.tool = "surface_profile"
+        editor.place((0, 280))
+        editor.tool = "surface_opening"
+        editor.place((1100, 280))
+        assert editor.doc["surface_profile"]["waterline_y"] == 280
+        assert len(editor.doc["surface_profile"]["holes"]) == 1
+
+        output = tmp_path / "wp2-mechanics.orcalevel.json"
+        editor.path = output
+        editor.save()
+        restored = load_level(str(output))
+        assert restored == editor.doc
+        errors = [issue.message for issue in validate_level(restored) if issue.severity == "error"]
+        assert not errors, errors
+        game = Game(custom_level=to_campaign_level(restored), custom_objective=restored["objective"])
+        for _ in range(10):
+            game.update(1 / 60)
+    finally:
+        editor.running = False
+
+
+def test_authored_device_conversion_keeps_original(make_editor) -> None:
+    editor = make_editor()
+    editor.doc = {
+        **__import__("orca_game.editor.app", fromlist=["new_document"]).new_document(),
+        "authored_puzzle": {"devices": [{
+            "id": "legacy-switch", "label": "Legacy switch", "x": 240, "y": 300,
+            "initial_state": False, "required": True, "interaction_radius": 90,
+        }]},
+    }
+    try:
+        editor.selected = ("authored_puzzle_devices", 0)
+        assert editor.convert_authored_device()
+        assert editor.doc["authored_puzzle"]["devices"][0]["id"] == "legacy-switch"
+        assert editor.doc["puzzle_devices"][0]["label"] == "Legacy switch"
+        assert editor.selected[0] == "puzzle_devices"
+    finally:
+        editor.running = False
