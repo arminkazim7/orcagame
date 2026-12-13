@@ -480,6 +480,10 @@ Do this incrementally; behaviour must not change.
 3. **Isolation test** with instrumented stores: run and complete a custom level through `Game`, `App`, and the editor play-test with every save/journal/resume/badge store replaced by a recording fake; assert zero writes.
 4. Document the boss trigger rule for custom levels and test all five objectives incl. boss + collect combinations.
 
+
+
+**WP-7 implementation note (2026-12-13):** Added a regression comparison that runs the pre-editor `c7e7712` source in an isolated Git worktree and compares every campaign spawn (enemy type, position and patrol bounds) for levels 1–21 on easy and hard. The Pygame CI checkout now fetches full history so the baseline commit is available. Added an exact inventory test for all `level_number ==` and `self.world.number ==` branches in `game.py`; custom runs use number `0`, so each enumerated campaign-only equality is false. Added recording-store coverage for the custom progress/resume write guards and parametrized boss-trigger/completion coverage for all five objectives, including collect objectives with a boss. The remaining save-isolation acceptance across every App/editor play-test persistence surface and execution results must be confirmed by CI before this package is considered verified.
+
 ### WP-8 — Campaign parity, one mechanic family at a time (§15)
 Order by value: (1) **completion rules and puzzle sequences/prerequisites**, because today every imported level finishes by walking to the exit; (2) **currents**; (3) **movable objects/cradles/anchors**; (4) **breath, pressure and surface**; (5) **light beams**; (6) **echo surfaces and sonar reveals**; (7) **ecosystem/school/predator**; (8) **boss stations and weakness windows**; (9) **floes**; (10) **Norn's Shade, companion, gravity fields**.
 For each family follow the five-point definition of done in §15 and add the first parity test on the lowest-numbered level that uses it. Update the status table in §15 and `LEVEL_EDITOR_PARITY_COVERAGE.md` in the same PR. Keep the `campaign_mechanics` source snapshot until a family reaches parity, then keep it only as an "original source" attachment.
