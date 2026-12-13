@@ -654,7 +654,7 @@ class Editor:
             self.doc[field] = value
         elif field == "objective":
             parts = raw.split(":")
-            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices"}:
+            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices"}:
                 raise ValueError("Unknown objective type.")
             value = {"type": parts[0]}
             if parts[0] == "collect_n":
@@ -676,6 +676,21 @@ class Editor:
                         expected = int(raw_state)
                     required_states.append({"id": device_id, "state": expected})
                 value["required_states"] = required_states
+            elif parts[0] == "sequence_devices":
+                if len(parts) not in (2, 3) or not parts[1]:
+                    raise ValueError("Use sequence_devices:device-a=true,device-b=2[:TIMEOUT_SECONDS]")
+                steps = []
+                for entry in parts[1].split(","):
+                    if "=" not in entry:
+                        raise ValueError("Each sequence step must be id=true|false|INTEGER")
+                    device_id, raw_state = (part.strip() for part in entry.split("=", 1))
+                    if not device_id or not raw_state:
+                        raise ValueError("Sequence device IDs and states cannot be empty")
+                    expected = raw_state.lower() == "true" if raw_state.lower() in {"true", "false"} else int(raw_state)
+                    steps.append({"id": device_id, "state": expected})
+                value["steps"] = steps
+                if len(parts) == 3:
+                    value["timeout_seconds"] = float(parts[2])
             self.snapshot()
             self.doc[field] = value
         elif field == "boss":
