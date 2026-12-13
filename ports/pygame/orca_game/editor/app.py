@@ -824,6 +824,9 @@ class Editor:
         if tool in ENEMY_TYPES and not self.doc["platforms"]:
             self.message = "Add a platform before placing an enemy"
             return
+        if tool == "magnetic_field" and (not self.doc.get("puzzle_devices") or not self.doc.get("movable_objects")):
+            self.message = "Add a puzzle device and movable object before placing a magnetic field"
+            return
         if tool == "select":
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
@@ -849,9 +852,6 @@ class Editor:
         elif tool == "magnetic_field":
             devices = self.doc.setdefault("puzzle_devices", [])
             objects = self.doc.setdefault("movable_objects", [])
-            if not devices or not objects:
-                self.message = "Add a puzzle device and movable object before placing a magnetic field"
-                return
             self.doc.setdefault("movable_fields", []).append({
                 "id": self._unique_id("field"), "controller_id": devices[0]["id"],
                 "x": x, "y": y, "radius": 180, "strength": 120,
