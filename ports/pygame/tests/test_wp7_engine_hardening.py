@@ -235,3 +235,25 @@ def test_editor_playtest_runs_custom_game_without_campaign_persistence(monkeypat
     finally:
         editor.running = False
         pygame.quit()
+
+
+def test_custom_mode_blocks_portable_import_from_writing_campaign_stores():
+    from orca_game.app import _commit_campaign_import_stores
+
+    class RecordingStore:
+        def __init__(self):
+            self.writes = []
+
+        def __getattr__(self, name):
+            def record(*args, **kwargs):
+                self.writes.append((name, args, kwargs))
+            return record
+
+    progress_store = RecordingStore()
+    resume_store = RecordingStore()
+    assert _commit_campaign_import_stores(
+        progress_store, resume_store, {"progress": True}, {"level": 1},
+        clear_resume=False, custom_mode=True,
+    ) is False
+    assert progress_store.writes == []
+    assert resume_store.writes == []
