@@ -156,3 +156,59 @@ def test_bioluminescence_has_authored_landmarks_across_all_campaign_worlds():
         assert len(game.bioluminescence.sources) <= 64
         assert all(source.radius > 0 and 0 < source.intensity <= 1
                    for source in game.bioluminescence.sources)
+
+
+
+def test_environment_transition_moves_linked_water_breath_and_pressure_geometry_without_resetting_state():
+    game = Game(level_number=13, coop=True)
+    game.pressure_depth = PressureDepthSystem(
+        (0, 0, 1000, 500), (PressureDome("old-dome", 10, 10, 100, 100),)
+    )
+    game.pressure_depth_partner = PressureDepthSystem(
+        (0, 0, 1000, 500), (PressureDome("old-dome", 10, 10, 100, 100),)
+    )
+
+    breath_one = game.breath_system.state_for(0)
+    breath_two = game.breath_system.state_for(1)
+    breath_one.air, breath_one.grace_remaining = 23.0, 1.5
+    breath_two.air, breath_two.damage_remaining = 61.0, 0.75
+    pressure_one = game.pressure_depth
+    pressure_two = game.pressure_depth_partner
+    pressure_one.exposure, pressure_one.grace_remaining = 72.0, 2.0
+    pressure_two.exposure, pressure_two.damage_cooldown = 84.0, 1.25
+    game.surface_system.state_for(0).airtime = 0.4
+
+    new_domes = (PressureDome("new-dome", 200, 30, 120, 100, "gate", True),)
+    game.transition_environment(
+        waterline_y=90.0,
+        pressure_zone=(0, 30, 1000, 450),
+        pressure_domes=new_domes,
+    )
+
+    assert game.surface_system.surface_y == 90.0
+    assert game.surface_system.profile.holes[0][2] == 90.0
+    assert game.breath_system.zone == (0.0, 90.0, float(game.world.width), float(game.world.height - 90.0))
+    assert game.breath_system.pockets[0].y == 90.0
+    assert (breath_one.air, breath_one.grace_remaining) == (23.0, 1.5)
+    assert (breath_two.air, breath_two.damage_remaining) == (61.0, 0.75)
+    assert game.surface_system.state_for(0).airtime == 0.4
+    for system in (pressure_one, pressure_two):
+        assert system.zone == (0.0, 30.0, 1000.0, 450.0)
+        assert system.domes == new_domes
+    assert (pressure_one.exposure, pressure_one.grace_remaining) == (72.0, 2.0)
+    assert (pressure_two.exposure, pressure_two.damage_cooldown) == (84.0, 1.25)
+
+
+def test_environment_transition_validates_all_geometry_before_mutating_any_system():
+    import pytest
+
+    game = Game(level_number=13)
+    original_waterline = game.surface_system.surface_y
+    original_breath_zone = game.breath_system.zone
+    with pytest.raises(ValueError, match="Pressure zone"):
+        game.transition_environment(
+            waterline_y=95.0,
+            pressure_zone=(0, 0, float("nan"), 100),
+        )
+    assert game.surface_system.surface_y == original_waterline
+    assert game.breath_system.zone == original_breath_zone
