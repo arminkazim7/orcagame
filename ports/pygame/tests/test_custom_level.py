@@ -1989,3 +1989,32 @@ def test_complete_devices_objective_completes_after_interaction() -> None:
     puzzle.interact()
     assert puzzle.completed is True
     assert puzzle.progress == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "tutorial_reef.orcalevel.json",
+        "guardian_arena.orcalevel.json",
+        "ruin_colossus_arena.orcalevel.json",
+        "enemy_showcase.orcalevel.json",
+        "switchgate_reef.orcalevel.json",
+    ],
+)
+def test_documented_example_levels_load_validate_and_convert(filename: str) -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    document = load_level(examples / filename)
+    errors = [issue for issue in validate_level(document) if issue.severity == "error"]
+    assert errors == []
+    campaign_level = to_campaign_level(document)
+    assert campaign_level.number == 0
+
+
+def test_switchgate_example_starts_with_incomplete_required_device_objective() -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    document = load_level(examples / "switchgate_reef.orcalevel.json")
+    level = to_campaign_level(document)
+    game = Game(custom_level=level, custom_objective=document["objective"])
+    assert game.puzzle.kind == "complete_devices"
+    assert game.puzzle.completed is False
+    assert game.puzzle.progress == (0, 1)
