@@ -1180,7 +1180,12 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         for index, item in enumerate(_sequence(data.get("movable_objects", []), "movable_objects")):
             if isinstance(item, Mapping):
                 object_id = str(item.get("id", f"movable-{index}"))
-                warn_rect_bounds(object_id, item, object_id)
+                cx, cy = _number(item.get("x"), f"{object_id}.x"), _number(item.get("y"), f"{object_id}.y")
+                object_width = _number(item.get("w"), f"{object_id}.w")
+                object_height = _number(item.get("h"), f"{object_id}.h")
+                if (cx-object_width/2 < 0 or cy-object_height/2 < 0
+                        or cx+object_width/2 > width or cy+object_height/2 > height):
+                    issues.append(ValidationIssue("warning", f"{object_id} extends outside the world", object_id))
 
         for index, item in enumerate(_sequence(data.get("movable_fields", []), "movable_fields")):
             if isinstance(item, Mapping):
