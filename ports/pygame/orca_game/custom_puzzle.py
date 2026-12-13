@@ -130,6 +130,44 @@ class CustomLevelPuzzle:
         self.gate_blocked = False
         self.floe_transform = None
 
+    def reset_runtime(self) -> None:
+        """Restore custom puzzle state after a co-op restart.
+
+        This resets shared puzzle mechanics, not the Game's diver positions or
+        world simulation. Occupancy plates return to their authored inactive
+        state and are recomputed from live actors on the next game step.
+        """
+        self.states = dict(self.initial_states)
+        for plate in (*self.diver_plates, *self.shade_plates):
+            device_id = str(plate.get("device_id", ""))
+            if device_id in self.states:
+                self.states[device_id] = plate.get("inactive_state", False)
+        self.device_transition_timers.clear()
+        self.progress_count = 0
+        self.enemy_remaining = self.initial_enemy_count
+        self.sequence_index = 0
+        self.sequence_remaining = 0.0
+        self.sequence_failed = False
+        self.boss_vulnerability_remaining = 0.0
+        self.boss_station_cooldown_remaining = 0.0
+        self.completed = self.kind == "reach_exit" or (
+            self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
+        )
+        if self.kind == "complete_devices":
+            self.completed = self._required_devices_complete()
+        self.companion_x = float(self.companion_config.get("start", {}).get("x", 320.0))
+        self.companion_y = float(self.companion_config.get("start", {}).get("y", 245.0))
+        self.companion_mode = "follow"
+        self.companion_wait_position = (self.companion_x, self.companion_y)
+        self.companion_owner = None
+        self.movable_object_stops.clear()
+        self.revealed.clear()
+        self.revealed_surfaces.clear()
+        self.last_echoes = ()
+        self._nearest_device = None
+        self.last_hint = ""
+        self.last_interaction_id = None
+
     @property
     def progress(self) -> tuple[int, int]:
         if self.kind == "collect_all_badges":
