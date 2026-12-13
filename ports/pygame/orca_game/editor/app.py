@@ -2448,8 +2448,16 @@ class Editor:
         elif action == "save-as": self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
         elif action == "import": self.import_index = 0; self.dialog, self.dialog_text = "import", ""
         elif action == "quit": self._request_action("quit")
-        elif action == "undo" and self.undo: self.doc = self.history.undo_document(self.doc); self.dirty = True
-        elif action == "redo" and self.redo: self.doc = self.history.redo_document(self.doc); self.dirty = True
+        elif action == "undo":
+            restored = self.history.undo_document(self.doc)
+            if restored is not None:
+                self.doc = restored
+                self.dirty = True
+        elif action == "redo":
+            restored = self.history.redo_document(self.doc)
+            if restored is not None:
+                self.doc = restored
+                self.dirty = True
         elif action == "copy": self.copy_selection()
         elif action == "cut": self.copy_selection(); self.delete_selection()
         elif action == "paste": self.paste_selection()
@@ -2806,11 +2814,17 @@ class Editor:
                 self.palette_search_focus = True
                 self.inspector_focus_index = None
                 pygame.key.start_text_input()
-            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
-                self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
+            elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z:
+                restored = self.history.undo_document(self.doc)
+                if restored is not None:
+                    self.doc = restored
+                    self.dirty = True
             elif (mods & pygame.KMOD_CTRL and event.key == pygame.K_y or
-                  mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_z) and self.redo:
-                self.undo.append(copy.deepcopy(self.doc)); self.doc = self.redo.pop(); self.dirty = True
+                  mods & pygame.KMOD_CTRL and mods & pygame.KMOD_SHIFT and event.key == pygame.K_z):
+                restored = self.history.redo_document(self.doc)
+                if restored is not None:
+                    self.doc = restored
+                    self.dirty = True
             elif event.key == pygame.K_DELETE or event.key == pygame.K_BACKSPACE:
                 self.delete_selection()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_a:
