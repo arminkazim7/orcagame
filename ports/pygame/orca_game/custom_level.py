@@ -259,6 +259,64 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         snapshot = _json_snapshot_value(value)
         if snapshot is not None:
             module_constants[name] = snapshot
+
+    # Only the legacy radial MagneticFieldSpec model is adapted into the
+    # generic custom runtime. Ecosystem FieldSpec networks (for example the
+    # Colossus Sanctuary) remain preserved in module_constants/source snapshots.
+    from .movable_objects import MagneticFieldSpec
+    movable_set = getattr(puzzle, "objects", None)
+    object_specs = getattr(movable_set, "specs", {})
+    authored_fields = []
+    authored_objects = []
+    required_device_ids: set[str] = set()
+    activation_requirements = {
+        # The archive relic field is gated by the west-current sluice in its
+        # campaign update loop, in addition to its polarity controller.
+        5: {"archive-relic-field": [{"id": "west-current-gate", "state": True}]},
+    }.get(level_number, {})
+    for field in getattr(movable_set, "fields", ()):
+        if not isinstance(field, MagneticFieldSpec):
+            continue
+        requirements = activation_requirements.get(field.id, [])
+        required_device_ids.add(field.controller_id)
+        required_device_ids.update(
+            str(entry["id"]) for entry in requirements if isinstance(entry, Mapping) and "id" in entry
+        )
+        authored_fields.append({
+            "id": field.id,
+            "controller_id": field.controller_id,
+            "x": float(field.x),
+            "y": float(field.y),
+            "radius": float(field.radius),
+            "strength": float(field.strength),
+            "object_ids": list(field.object_ids),
+            "stop_radius": float(field.stop_radius),
+            "requires": _json_snapshot_value(requirements) or [],
+        })
+        for object_id in field.object_ids:
+            spec = object_specs.get(object_id) if isinstance(object_specs, Mapping) else None
+            if spec is None or any(item["id"] == object_id for item in authored_objects):
+                continue
+            start_x, start_y = spec.start
+            authored_objects.append({
+                "id": str(spec.id),
+                "x": float(start_x),
+                "y": float(start_y),
+                "w": float(spec.w),
+                "h": float(spec.h),
+                "bounds": [float(value) for value in spec.bounds],
+                "stops": [[float(x), float(y)] for x, y in spec.stops],
+                "snap_radius": float(spec.snap_radius),
+                "field_response_tags": sorted(str(tag) for tag in spec.field_response_tags),
+            })
+    field_devices = [
+        {
+            **device,
+            "required": False,
+            "interaction_radius": float(getattr(puzzle, "interaction_radius", 112.0)),
+        }
+        for device in devices if device["id"] in required_device_ids
+    ]
     return {
         "schema_version": 1,
         "campaign_level": level_number,
@@ -274,9 +332,14 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "required_states": required_states,
         "settings": settings,
         "module_constants": module_constants,
+        "movable_objects": authored_objects,
+        "movable_fields": authored_fields,
+        "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
-            "inventory, not a complete editable or executable mechanic graph."
+            "inventory, not a complete editable or executable mechanic graph. "
+            "Supported radial magnetic fields and their target object geometry are "
+            "also exported as editable custom-level data; bespoke campaign logic remains inert."
         ),
     }
 
@@ -421,6 +484,29 @@ def _validate_movable_fields(data: Mapping[str, Any]) -> list[ValidationIssue]:
             for target in targets:
                 if not isinstance(target, str) or target not in object_ids:
                     issues.append(ValidationIssue("error", f"{field_id} references missing movable object {target!r}", field_id))
+            requirements = _sequence(item.get("requires", []), f"{field_id}.requires")
+            if len(requirements) > 32:
+                issues.append(ValidationIssue("error", f"{field_id} has more than 32 activation dependencies", field_id))
+            seen_requirements: set[str] = set()
+            for requirement_index, raw_requirement in enumerate(requirements):
+                requirement = _mapping(raw_requirement, f"{field_id}.requires[{requirement_index}]")
+                dependency_id = _required_text(
+                    requirement, "id", f"{field_id}.requires[{requirement_index}].id"
+                )
+                expected = requirement.get("state", True)
+                if dependency_id not in device_ids:
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} activation dependency references missing device {dependency_id!r}", field_id
+                    ))
+                if type(expected) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} activation dependency state must be boolean or integer", field_id
+                    ))
+                if dependency_id in seen_requirements:
+                    issues.append(ValidationIssue(
+                        "error", f"{field_id} repeats activation dependency {dependency_id!r}", field_id
+                    ))
+                seen_requirements.add(dependency_id)
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "movable_fields"))
     return issues
@@ -873,7 +959,16 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         }
     if 1 <= level.number <= 21:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
-        document["authored_puzzle"] = _campaign_puzzle_snapshot(level.number)
+        authored_puzzle = _campaign_puzzle_snapshot(level.number)
+        document["authored_puzzle"] = authored_puzzle
+        if authored_puzzle.get("movable_fields"):
+            document["movable_objects"] = list(authored_puzzle["movable_objects"])
+            document["movable_fields"] = list(authored_puzzle["movable_fields"])
+            existing_devices = {item["id"] for item in document["puzzle_devices"]}
+            document["puzzle_devices"].extend(
+                dict(device) for device in authored_puzzle["field_devices"]
+                if device["id"] not in existing_devices
+            )
     return document
 
 
