@@ -163,7 +163,45 @@ state, finds devices within their interaction radius, and blocks interactions
 until declared state dependencies are satisfied. This is a generic switch-like
 interaction model; it does not yet reproduce each campaign mechanic's bespoke
 device type, timing, light/pressure/current behavior, or puzzle completion
-logic. Authored campaign devices are not automatically extracted yet.
+logic. Authored campaign device inventories are now extracted into a separate read-only authored_puzzle snapshot; they are not yet exposed as editable or active custom-runtime devices.
 
 Tests were added for device placement/inspection, runtime interaction, dependency
 gating, and document conversion. They have not been executed in this environment.
+
+## 12. Authored campaign puzzle inventory extraction
+
+Campaign imports now instantiate the matching Pygame puzzle class for each of
+the 21 authored levels and capture a data-only authored_puzzle inventory.
+The snapshot records the concrete puzzle class, device IDs and labels, world
+positions, initial states, hidden/shootable/external flags, declared device
+dependencies, the puzzle's initial state map, discoverable completion-state
+requirements, and public scalar/tuple/dictionary settings defined on the class.
+This includes dynamic device positions at the class's initial state, such as
+movable-object puzzle devices.
+
+The inventory is kept separate from puzzle_devices: the latter is the
+editable generic switch adapter, while authored_puzzle is a read-only
+campaign-derived reference. This avoids silently turning a pressure core,
+light receiver, movable object, timed valve, or other bespoke device into a
+simple toggle merely because it has an interactable marker.
+
+The extraction runs only during campaign-to-document export. It does not run
+campaign puzzle code in the custom-level runtime, and its output is JSON data,
+not executable source. Existing inert source snapshots remain in place as a
+lossless fallback. Validation checks inventory structure, unique device IDs,
+positions, state types, and required-state references.
+
+A parameterized test has been added for all 21 levels to verify that each
+campaign class produces a non-empty inventory, device IDs are unique, expected
+fields are present, JSON round-tripping preserves the inventory, and document
+validation reports no errors. These tests have been added but were not executed
+in this environment.
+
+**Parity status remains incomplete.** The inventory is not yet a full editable
+mechanic graph. Device-specific interaction rules, moving-object physics,
+pressure and current fields, light networks, school/ecosystem behavior, hidden
+reveal conditions, timed phases, companion/shade/floe behavior, and campaign
+completion logic still need typed configuration and matching custom-runtime
+adapters. The snapshot also cannot infer every required state when a campaign
+class expresses completion through custom logic rather than a declarative
+required-state tuple. Do not treat inventory extraction as gameplay parity.
