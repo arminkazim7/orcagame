@@ -206,14 +206,15 @@ def test_custom_boss_trigger_and_completion_for_every_objective(objective):
     game.player.x = 0
     kind = objective["type"]
 
-    if kind == "collect_all_badges":
+    if kind in {"collect_all_badges", "collect_n", "defeat_all_enemies"}:
         assert not game.puzzle.completed
+        game._start_boss_if_ready()
+        assert game.boss_started is False
+    if kind == "collect_all_badges":
         game.puzzle.collect(game.world.collectibles[0])
     elif kind == "collect_n":
-        assert not game.puzzle.completed
         game.puzzle.collect(game.world.collectibles[1])
     elif kind == "defeat_all_enemies":
-        assert not game.puzzle.completed
         game.puzzle.set_enemies_remaining(0)
     elif kind == "defeat_boss":
         assert not game.puzzle.completed
