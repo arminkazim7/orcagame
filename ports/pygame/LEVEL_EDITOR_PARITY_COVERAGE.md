@@ -306,3 +306,29 @@ This links the generic movable-object runtime to one reusable puzzle-progression
 path. It does not yet add magnetic-field authoring or campaign-specific physics
 and bespoke puzzle behaviors. Tests cover stop-dependent interactions,
 invalid references and the renderer draw path; execution is not claimed.
+
+
+## 18. Extract authored campaign radial magnetic fields
+
+Campaign imports now extract the legacy `MagneticFieldSpec` definitions from
+the instantiated Level 4 and Level 5 puzzle objects into the editable
+`movable_fields` and `movable_objects` document sections. Target object
+geometry (spawn position, dimensions, bounds, stops and snap radius), field
+centre/radius/strength/stop radius, controller IDs and target IDs are copied
+from the authored specs rather than recreated by hand. Only target objects are
+promoted into the generic custom runtime, avoiding unrelated campaign objects
+whose lock/push rules are not represented by this adapter.
+
+The Level 5 archive field also retains its campaign activation gate
+(`west-current-gate == true`) in a field-level `requires` array. The runtime
+checks those dependencies before applying the field, while its controller
+continues to provide polarity (1 attract, 2 repel). The editor exposes this
+dependency array as JSON for further editing.
+
+This extraction is intentionally limited to the simple radial
+`MagneticFieldSpec` family. Level 6's `FieldSpec` ecosystem-field network,
+directional pressure fields, currents, light networks and bespoke puzzle
+sequencing are different mechanic families and are not converted into radial
+magnetic fields. Their authored definitions remain in the existing source and
+puzzle snapshots. Tests were added for source-value fidelity, JSON round-trip,
+activation gating and invalid references; execution is not claimed.
