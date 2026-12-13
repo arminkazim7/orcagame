@@ -419,3 +419,23 @@ Timed per-device transitions, campaign boss-station rules, bespoke light
 network execution, and remaining editor/runtime parity adapters are still
 separate work. Tests have been added but their execution must be verified by
 CI.
+
+
+## 24. WP-8 timed puzzle-device transitions
+
+Generic puzzle devices now support `auto_reset_seconds`. When activated, a
+device with a positive duration returns to its authored `initial_state` after
+that many simulation seconds; zero or an omitted value leaves the device
+latched. The timer advances through the normal game update delta. Timed device
+fields are editable through the selected-device property editor and validated
+to the range 0–3600 seconds.
+
+The same runtime update advances `sequence_devices` deadlines. An expired
+sequence resets its participating devices and progress. This also fixes the
+previous duplicate update-method definition that shadowed the sequence timer
+implementation.
+
+This is a reusable timer/transition primitive, not a claim that every
+campaign-specific timed phase, boss station, optical network, or environment
+adapter is complete. Focused regression tests are included; execution must
+be confirmed by CI.
