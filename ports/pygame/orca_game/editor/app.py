@@ -127,6 +127,8 @@ class Editor:
         self.inspector_focus_index: int | None = None
         self.inspector_popup: dict | None = None
         self.inspector_popup_rect: pygame.Rect | None = None
+        self.pending_delete_targets: set[tuple[str, int]] = set()
+        self.pending_delete_dependents: list[str] = []
         self.inspector_drag: tuple[str, int, float] | None = None
         self.inspector_drag_snapshotted = False
         self.undo: list[dict] = []
@@ -816,6 +818,146 @@ class Editor:
         self.selected = candidates[0] if candidates else None
         self.message = f"Selected {len(candidates)} objects"
 
+    def _selected_reference_ids(self, targets: set[tuple[str, int]]) -> set[str]:
+        ids: set[str] = set()
+        for key, index in targets:
+            items = self.doc.get(key)
+            if isinstance(items, list) and 0 <= index < len(items):
+                object_id = items[index].get("id") if isinstance(items[index], dict) else None
+                if isinstance(object_id, str):
+                    ids.add(object_id)
+            elif key == "boss" and self.doc.get("boss"):
+                boss_id = self.doc["boss"].get("id")
+                if isinstance(boss_id, str):
+                    ids.add(boss_id)
+        return ids
+
+    def _reference_dependents(self, target_ids: set[str]) -> list[str]:
+        references: list[str] = []
+        reference_ids = target_ids | {f"object:{item}" for item in target_ids}
+        scalar_reference_keys = {"platform", "controller_id", "source_id", "object_id", "deviceId"}
+        list_reference_keys = {"object_ids"}
+        dependency_keys = {"requires"}
+
+        def visit(value: object, path: str = "", parent_key: str = "") -> None:
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    child_path = f"{path}.{key}" if path else key
+                    if key in scalar_reference_keys and isinstance(child, str) and child in reference_ids:
+                        references.append(child_path)
+                    elif key in list_reference_keys and isinstance(child, list):
+                        for index, entry in enumerate(child):
+                            if isinstance(entry, str) and entry in reference_ids:
+                                references.append(f"{child_path}[{index}]")
+                    elif key in dependency_keys and isinstance(child, list):
+                        for index, entry in enumerate(child):
+                            if isinstance(entry, dict) and entry.get("id") in reference_ids:
+                                references.append(f"{child_path}[{index}].id")
+                    visit(child, child_path, key)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    visit(child, f"{path}[{index}]", parent_key)
+
+        for key, value in self.doc.items():
+            if key not in {"platforms", "hazards", "enemies", "collectibles", "decorations",
+                           "puzzle_devices", "movable_objects", "movable_fields", "current_zones",
+                           "ecosystem_fields", "light_network"}:
+                continue
+            visit(value, key)
+        return sorted(set(references))
+
+    def _detach_references(self, target_ids: set[str]) -> None:
+        platforms = self.doc.get("platforms", [])
+        fallback = next((item.get("id") for item in platforms
+                         if isinstance(item, dict) and item.get("id") not in target_ids), "")
+        reference_ids = target_ids | {f"object:{item}" for item in target_ids}
+        for enemy in self.doc.get("enemies", []):
+            if isinstance(enemy, dict) and enemy.get("platform") in target_ids:
+                if fallback:
+                    enemy["platform"] = fallback
+                else:
+                    enemy["__detach_for_delete__"] = True
+        self.doc["enemies"] = [
+            enemy for enemy in self.doc.get("enemies", [])
+            if not enemy.pop("__detach_for_delete__", False)
+        ]
+        remaining_devices = [
+            item.get("id") for item in self.doc.get("puzzle_devices", [])
+            if isinstance(item, dict) and item.get("id") not in target_ids
+        ]
+        retained_fields = []
+        for item in self.doc.get("movable_fields", []):
+            if not isinstance(item, dict):
+                continue
+            if item.get("controller_id") in target_ids:
+                if not remaining_devices:
+                    continue
+                item["controller_id"] = remaining_devices[0]
+            if isinstance(item.get("object_ids"), list):
+                item["object_ids"] = [value for value in item["object_ids"] if value not in target_ids]
+                if not item["object_ids"]:
+                    continue
+            if isinstance(item.get("requires"), list):
+                item["requires"] = [
+                    requirement for requirement in item["requires"]
+                    if not isinstance(requirement, dict) or requirement.get("id") not in reference_ids
+                ]
+            retained_fields.append(item)
+        self.doc["movable_fields"] = retained_fields
+        for collection in ("current_zones", "puzzle_devices", "ecosystem_fields"):
+            for item in self.doc.get(collection, []):
+                if not isinstance(item, dict):
+                    continue
+                if item.get("source_id") in target_ids:
+                    item["source_id"] = None
+                if isinstance(item.get("requires"), list):
+                    item["requires"] = [
+                        requirement for requirement in item["requires"]
+                        if not isinstance(requirement, dict) or requirement.get("id") not in reference_ids
+                    ]
+        network = self.doc.get("light_network")
+        if isinstance(network, dict):
+            for section in ("sources", "mirrors", "receivers"):
+                network[section] = [
+                    item for item in network.get(section, [])
+                    if not isinstance(item, dict) or item.get("deviceId") not in target_ids
+                ]
+            network["obstacles"] = [
+                item for item in network.get("obstacles", [])
+                if not isinstance(item, dict) or item.get("object_id") not in target_ids
+            ]
+
+    def _delete_selection_now(self, targets: set[tuple[str, int]], *, detach: bool = False) -> None:
+        removable = [(key, index) for key, index in targets
+                     if isinstance(self.doc.get(key), list)
+                     and 0 <= index < len(self.doc.get(key, []))]
+        remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
+        if not removable and not remove_boss:
+            return
+        target_ids = self._selected_reference_ids(targets)
+        self.snapshot()
+        if detach:
+            self._detach_references(target_ids)
+        if remove_boss:
+            self.doc["boss"] = None
+        removed_platforms = {self.doc.get(key, [])[index].get("id")
+                             for key, index in removable if key == "platforms"}
+        for key in {key for key, _ in removable}:
+            for _, index in sorted((item for item in removable if item[0] == key),
+                                   key=lambda item: item[1], reverse=True):
+                self.doc.get(key, []).pop(index)
+        if removed_platforms and not detach:
+            fallback = self._required_doc_value("platforms")[0]["id"] if self._required_doc_value("platforms") else ""
+            for enemy in self.doc.get("enemies", []):
+                if enemy.get("platform") in removed_platforms:
+                    enemy["platform"] = fallback
+        self.message = f"Deleted {len(removable) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
+        self.selected = None
+        self.selected_items.clear()
+        self.pending_delete_targets.clear()
+        self.pending_delete_dependents.clear()
+        self.dialog = ""
+
     def delete_selection(self) -> None:
         targets = set(self.selected_items) or ({self.selected} if self.selected else set())
         removable = [(key, index) for key, index in targets
@@ -826,20 +968,16 @@ class Editor:
             if self.selected:
                 self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
-        self.snapshot()
-        if remove_boss: self.doc["boss"] = None
-        removed_platforms = {self.doc.get(key, [])[index].get("id") for key, index in removable if key == "platforms"}
-        for key in {key for key, _ in removable}:
-            for _, index in sorted((item for item in removable if item[0] == key), key=lambda item: item[1], reverse=True):
-                self.doc.get(key, []).pop(index)
-        if removed_platforms:
-            fallback = self._required_doc_value("platforms")[0]["id"] if self._required_doc_value("platforms") else ""
-            for enemy in self.doc.get("enemies", []):
-                if enemy.get("platform") in removed_platforms:
-                    enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + int(remove_boss)} object(s)"
-        self.selected = None
-        self.selected_items.clear()
+        target_ids = self._selected_reference_ids(targets)
+        dependents = self._reference_dependents(target_ids)
+        if dependents:
+            self.pending_delete_targets = targets
+            self.pending_delete_dependents = dependents
+            self.dialog = "delete_references"
+            self.dialog_text = "D detach references and delete · C cancel"
+            self.message = "Referenced by: " + ", ".join(dependents[:6])
+            return
+        self._delete_selection_now(targets)
 
     def copy_selection(self) -> None:
         self.clipboard = []
@@ -1528,6 +1666,55 @@ class Editor:
             return self.doc.get(key, [])[index] if index < len(self.doc.get(key, [])) else None
         return self.doc.get(key)
 
+    def _reference_options(self, key: str, field: str) -> tuple[str, ...]:
+        platforms = tuple(str(item.get("id")) for item in self.doc.get("platforms", [])
+                          if isinstance(item, dict) and item.get("id"))
+        devices = tuple(str(item.get("id")) for item in self.doc.get("puzzle_devices", [])
+                        if isinstance(item, dict) and item.get("id"))
+        objects = tuple(str(item.get("id")) for item in self.doc.get("movable_objects", [])
+                        if isinstance(item, dict) and item.get("id"))
+        if key == "enemies" and field == "platform":
+            return platforms
+        if key == "movable_fields" and field == "controller_id":
+            return devices
+        if key == "ecosystem_fields" and field == "source_id":
+            return ("none", *devices)
+        if key == "movable_fields" and field == "object_ids":
+            return objects
+        if key in {"movable_fields", "current_zones"} and field == "requires":
+            return devices
+        if key == "puzzle_devices" and field == "requires":
+            return (*(item for item in devices if not self.selected or item != self._property_item().get("id")), *(f"object:{item}" for item in objects))
+        return ()
+
+    def _toggle_reference_option(self, field: str, option: str) -> None:
+        if not self.selected:
+            return
+        key, _ = self.selected
+        item = self._property_item()
+        if not isinstance(item, dict):
+            return
+        current = item.get(field, [])
+        if not isinstance(current, list):
+            current = []
+        if field == "object_ids":
+            updated = [value for value in current if isinstance(value, str)]
+            if option in updated:
+                updated.remove(option)
+            else:
+                updated.append(option)
+        else:
+            updated = [dict(value) for value in current if isinstance(value, dict)]
+            existing = next((entry for entry in updated if entry.get("id") == option), None)
+            if existing is not None:
+                updated.remove(existing)
+            else:
+                state: object = 1 if option.startswith("object:") else True
+                updated.append({"id": option, "state": state})
+        self.snapshot()
+        item[field] = updated
+        self.message = f"Updated {field} references"
+
     def _inspector_specs(self) -> list[tuple[str, str, object, str, tuple[str, ...]]]:
         enum_values = {
             "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"),
@@ -1546,6 +1733,9 @@ class Editor:
             for field, value in item.items():
                 if field == "id" and key != "boss": continue
                 kind, options = "text", ()
+                reference_options = self._reference_options(key, field)
+                if reference_options and field in {"object_ids", "requires"}:
+                    kind, options = "refs", reference_options
                 if isinstance(value, bool): kind = "bool"
                 elif isinstance(value, (int, float)): kind = "number"
                 elif key == "echo_surfaces" and field == "material":
@@ -1784,7 +1974,10 @@ class Editor:
         if not self.inspector_popup: return
         options = self.inspector_popup["options"]
         if 0 <= index < len(options):
-            self._apply_inspector_value(self.inspector_popup["field"], options[index])
+            if self.inspector_popup["kind"] == "refs":
+                self._toggle_reference_option(self.inspector_popup["field"], options[index])
+            else:
+                self._apply_inspector_value(self.inspector_popup["field"], options[index])
         self.inspector_popup = None
         self.inspector_popup_rect = None
 
@@ -1809,6 +2002,8 @@ class Editor:
                     self._apply_inspector_value(field, not bool(row["value"]))
                 elif kind == "enum":
                     self._open_inspector_popup(field, row["options"], kind)
+                elif kind == "refs":
+                    self._open_inspector_popup(field, row["options"], kind)
                 elif kind == "color":
                     self._open_inspector_popup(field, ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8"), "color")
                 elif kind == "number":
@@ -1827,8 +2022,8 @@ class Editor:
         row = next((item for item in self.inspector_rows if item["index"] == self.inspector_focus_index), None)
         if row is None: return
         if row["kind"] == "bool": self._apply_inspector_value(row["field"], not bool(row["value"]))
-        elif row["kind"] in {"enum", "color"}:
-            options = row["options"] if row["kind"] == "enum" else ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8")
+        elif row["kind"] in {"enum", "color", "refs"}:
+            options = row["options"] if row["kind"] in {"enum", "refs"} else ("#0b7189", "#43c6ac", "#a94f54", "#ffb36b", "#ff6f91", "#ffe0a8", "#ffffff", "#202b3c", "#4d7894", "#70b59a", "#c77d5d", "#8c75b8")
             self._open_inspector_popup(row["field"], options, row["kind"])
         elif row["kind"] == "number":
             self.dialog = "property" if self.selected else "level"
@@ -2037,11 +2232,21 @@ class Editor:
                 options = self.inspector_popup["options"]
                 visible = max(1, (rect.height-8)//23)
                 scroll = self.inspector_popup.get("scroll", 0)
+                selected_refs: set[str] = set()
+                if self.inspector_popup["kind"] == "refs" and self.selected:
+                    current_item = self._property_item()
+                    current_values = current_item.get(self.inspector_popup["field"], []) if isinstance(current_item, dict) else []
+                    if self.inspector_popup["field"] == "object_ids":
+                        selected_refs = {str(value) for value in current_values if isinstance(value, str)}
+                    else:
+                        selected_refs = {str(value.get("id")) for value in current_values
+                                         if isinstance(value, dict) and value.get("id")}
                 for i, option in enumerate(options[scroll:scroll+visible]):
                     row_y = rect.y+4+i*23
                     if scroll+i == self.inspector_popup["index"]:
                         pygame.draw.rect(self.screen, (54,105,130), (rect.x+3,row_y,rect.width-6,22), border_radius=3)
-                    self.screen.blit(self.small.render(str(option)[:20], True, (242,247,250)), (rect.x+8,row_y+4))
+                    prefix = "✓ " if option in selected_refs else "  "
+                    self.screen.blit(self.small.render((prefix + str(option))[:20], True, (242,247,250)), (rect.x+8,row_y+4))
 
     def reorder_selection(self, direction: str) -> bool:
         """Reorder selected objects within their own draw-order collections."""
@@ -2254,7 +2459,7 @@ class Editor:
         self.screen.blit(self.small.render(doc.get("description","")[:38],True,(195,210,220)),(rect.x,rect.bottom+23))
 
     def _draw_dialog(self, sw: int, sh: int) -> None:
-        height = 360 if self.dialog == "open" else 340 if self.dialog == "recover" else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
+        height = 360 if self.dialog == "open" else 340 if self.dialog in {"recover", "delete_references"} else 180 if self.dialog in {"unsaved", "rename", "delete_confirm"} else 150
         rect = pygame.Rect(sw//2-250, sh//2-height//2, 500, height)
         pygame.draw.rect(self.screen, (23, 35, 51), rect, border_radius=8)
         pygame.draw.rect(self.screen, (128, 191, 205), rect, 2, border_radius=8)
@@ -2263,6 +2468,7 @@ class Editor:
             "Unsaved changes · S Save · D Discard · C Cancel" if self.dialog == "unsaved" else
             "Rename selected level · Enter confirms" if self.dialog == "rename" else
             "Delete selected level? Type yes and press Enter" if self.dialog == "delete_confirm" else
+            "Referenced objects · D detach and delete · C cancel" if self.dialog == "delete_references" else
             "Delete this recovery copy? Type yes and press Enter" if self.dialog == "recovery_delete_confirm" else
             "Remove recovery copies older than 30 days? Type yes" if self.dialog == "recovery_cleanup_confirm" else
             "Import campaign level number (1–21)" if self.dialog == "import" else
@@ -2280,6 +2486,10 @@ class Editor:
                 self._draw_level_thumbnail(self.browser_entries[self.browser_index], pygame.Rect(rect.x+270,rect.y+52,210,145))
             if not self.browser_entries:
                 self.screen.blit(self.small.render("No saved levels yet. Type a new filename below to open by name.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
+        elif self.dialog == "delete_references":
+            for index, dependent in enumerate(self.pending_delete_dependents[:8]):
+                self.screen.blit(self.small.render(dependent[:62], True, (255, 210, 145)),
+                                 (rect.x+22, rect.y+52+index*22))
         elif self.dialog == "recover":
             for index, candidate in enumerate(self.recovery_candidates[:8]):
                 colour = (255, 220, 135) if index == self.recovery_index else (210, 221, 229)
@@ -2313,6 +2523,14 @@ class Editor:
             if self.dirty: self._request_action("quit")
             else: self.running = False
         elif self.dialog and event.type == pygame.KEYDOWN:
+            if self.dialog == "delete_references":
+                if event.key == pygame.K_d:
+                    self._delete_selection_now(self.pending_delete_targets, detach=True)
+                elif event.key in (pygame.K_c, pygame.K_ESCAPE):
+                    self.pending_delete_targets.clear()
+                    self.pending_delete_dependents.clear()
+                    self.dialog = ""
+                return
             if self.dialog == "unsaved":
                 if event.key == pygame.K_s: self._resolve_unsaved("s")
                 elif event.key == pygame.K_d: self._resolve_unsaved("d")
@@ -2361,7 +2579,7 @@ class Editor:
                 elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT):
                     delta = -1 if event.key in (pygame.K_UP, pygame.K_LEFT) else 1
                     self.inspector_popup["index"] = (self.inspector_popup["index"]+delta) % max(1,len(options))
-                    if self.inspector_popup["kind"] == "enum":
+                    if self.inspector_popup["kind"] in {"enum", "refs"}:
                         visible = max(1,(self.inspector_popup_rect.height-8)//23)
                         index = self.inspector_popup["index"]
                         scroll = self.inspector_popup.get("scroll",0)
