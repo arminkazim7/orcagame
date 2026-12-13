@@ -129,6 +129,7 @@ class Game:
                 movable_object_ids=tuple(item["id"] for item in self.world.movable_objects),
                 echo_surfaces=self.world.echo_surfaces,
                 sonar_range=self.world.sonar_range,
+                light_network=self.world.light_network,
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
@@ -489,6 +490,28 @@ class Game:
         ) for item in self.world.movable_fields)
         return MovableObjectSet(specs, fields)
 
+    def _update_custom_light_network(self) -> None:
+        """Trace custom light rays against current movable-object positions."""
+        if not isinstance(self.puzzle, CustomLevelPuzzle) or self.world.light_network is None:
+            return
+        obstacles = []
+        for obstacle in self.world.light_network.get("obstacles", ()):
+            object_id = str(obstacle.get("object_id", ""))
+            if self.movable_objects is not None and object_id in self.movable_objects.specs:
+                spec = self.movable_objects.specs[object_id]
+                position = self.movable_objects.positions[object_id]
+                obstacles.append({
+                    "id": object_id,
+                    "x": float(position["x"]) - spec.w / 2,
+                    "y": float(position["y"]) - spec.h / 2,
+                    "w": spec.w,
+                    "h": spec.h,
+                    "blocksLight": obstacle.get("blocksLight", True),
+                })
+            elif all(key in obstacle for key in ("x", "y", "w", "h")):
+                obstacles.append(dict(obstacle))
+        self.puzzle.update_light_network(obstacles)
+
     def _apply_custom_pressure_fields(self, dt: float) -> None:
         """Apply state-gated pressure currents to all active custom-level divers."""
         if not self.custom_pressure_fields:
@@ -775,6 +798,7 @@ class Game:
             if self.partner is not None:
                 self.partner.vx = self.partner.vy = 0.0
         self._step_custom_movable_objects(dt)
+        self._update_custom_light_network()
         if self.partner is not None:
             partner_ceiling = 0.0 if self.surface_system is not None else 48.0
             self.partner.y = max(partner_ceiling, self.partner.y)
