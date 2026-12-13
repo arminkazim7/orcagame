@@ -159,7 +159,9 @@ def _json_snapshot_value(value: Any, depth: int = 0) -> Any:
             item.name: _json_snapshot_value(getattr(value, item.name), depth + 1)
             for item in fields(value)
         }
-    if isinstance(value, (tuple, list, set, frozenset)):
+    if isinstance(value, (set, frozenset)):
+        return [_json_snapshot_value(item, depth + 1) for item in sorted(value)]
+    if isinstance(value, (tuple, list)):
         return [_json_snapshot_value(item, depth + 1) for item in value]
     if isinstance(value, Mapping):
         return {
@@ -683,6 +685,18 @@ def _validate_ecosystem_fields(data: Mapping[str, Any]) -> list[ValidationIssue]
                     issues.append(ValidationIssue("error", f"{field_id} references missing source device {field.source_id!r}", f"ecosystem_fields.{field_id}"))
                 if field.when and field.when[0] not in device_ids:
                     issues.append(ValidationIssue("error", f"{field_id} references missing condition device {field.when[0]!r}", f"ecosystem_fields.{field_id}"))
+                required_tag = {
+                    "attract": "attractible", "repel": "repellible",
+                    "flee_light": "flee_light", "lure": "lureable",
+                }[field.type]
+                compatible_targets = [
+                    item for item in _sequence(data.get("movable_objects", []), "movable_objects")
+                    if isinstance(item, Mapping)
+                    and required_tag in item.get("field_response_tags", [])
+                    and bool(set(item.get("field_response_tags", [])) & set(field.targets))
+                ]
+                if not compatible_targets:
+                    issues.append(ValidationIssue("error", f"{field_id} has no movable object with compatible response tags", f"ecosystem_fields.{field_id}"))
             except (TypeError, ValueError, KeyError) as exc:
                 issues.append(ValidationIssue("error", f"invalid ecosystem field: {exc}", f"ecosystem_fields.{field_id}"))
     except (LevelFileError, TypeError, KeyError) as exc:
