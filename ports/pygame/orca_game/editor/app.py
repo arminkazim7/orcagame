@@ -745,7 +745,11 @@ class Editor:
     def _selection_for_issue(self, object_id: str | None) -> tuple[str, int] | None:
         if not object_id:
             return None
-        for key in ("platforms", "hazards", "enemies", "collectibles", "puzzle_devices"):
+        for key in (
+            "platforms", "hazards", "enemies", "collectibles", "puzzle_devices",
+            "movable_objects", "movable_fields", "ecosystem_fields", "current_zones",
+            "echo_surfaces", "decorations",
+        ):
             for index, item in enumerate(self.doc.get(key, [])):
                 if item.get("id") == object_id:
                     return key, index
