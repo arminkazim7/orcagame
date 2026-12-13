@@ -1,3 +1,5 @@
+import pytest
+
 from orca_game.game import Game
 from orca_game.models import Projectile
 from orca_game.puzzle import LevelTwoPuzzle
