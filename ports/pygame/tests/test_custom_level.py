@@ -2426,3 +2426,39 @@ def test_editor_places_selects_moves_and_deletes_light_sources() -> None:
     editor.selected_items = {("light_sources", 0)}
     editor.delete_selection()
     assert editor.doc["light_network"]["sources"] == []
+
+
+def test_editor_places_moves_and_deletes_light_mirrors_and_receivers() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = normalize_document(sample_level())
+    editor.tool = "light_mirror"
+    editor.place((320, 220))
+    mirror = editor.doc["light_network"]["mirrors"][0]
+    mirror_device_id = mirror["deviceId"]
+    assert mirror["normals"] == [[1.0, 0.0]]
+    assert any(device["id"] == mirror_device_id for device in editor.doc["puzzle_devices"])
+    assert editor.selected == ("light_mirrors", 0)
+    assert editor.hit_test((320, 220)) == ("light_mirrors", 0)
+    editor.nudge_selection(20, -10)
+    assert (mirror["x"], mirror["y"]) == (340, 210)
+    mirror_device = next(device for device in editor.doc["puzzle_devices"] if device["id"] == mirror_device_id)
+    assert (mirror_device["x"], mirror_device["y"]) == (340, 210)
+
+    editor.tool = "light_receiver"
+    editor.place((520, 260))
+    receiver = editor.doc["light_network"]["receivers"][0]
+    receiver_device_id = receiver["id"]
+    assert editor.selected == ("light_receivers", 0)
+    assert editor.hit_test((520, 260)) == ("light_receivers", 0)
+    assert not [issue for issue in validate_level(editor.doc) if issue.severity == "error"]
+
+    editor.selected = ("light_receivers", 0)
+    editor.selected_items = {editor.selected}
+    editor.delete_selection()
+    assert editor.doc["light_network"]["receivers"] == []
+    assert all(device["id"] != receiver_device_id for device in editor.doc["puzzle_devices"])
+    editor.selected = ("light_mirrors", 0)
+    editor.selected_items = {editor.selected}
+    editor.delete_selection()
+    assert editor.doc["light_network"]["mirrors"] == []
+    assert all(device["id"] != mirror_device_id for device in editor.doc["puzzle_devices"])

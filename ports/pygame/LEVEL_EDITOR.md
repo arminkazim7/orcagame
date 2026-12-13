@@ -114,8 +114,14 @@ This supports required-state completion only. Ordered puzzle sequences, timed tr
 Imported optical networks expose their bounce and segment limits as native numeric
 inspector controls. Sources, mirrors, receivers and light-blocking obstacle
 references are separated into their own JSON-array fields, so a designer can
-update one collection without replacing the entire network. Canvas placement
-and visual editing of optical components are not yet implemented.
+update one collection without replacing the entire network. Canvas authoring is
+available for light sources, mirrors and receivers; ray-tracing preview and
+mirror-normal manipulation are still outstanding.
+
+
+### Canvas optical-component authoring
+
+The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. This is placement/editing support; mirror-normal manipulation handles and optical ray-tracing preview remain future work.
 
 
 ### Canvas light-source authoring
