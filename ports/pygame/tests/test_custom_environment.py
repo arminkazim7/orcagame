@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from orca_game.custom_level import from_campaign_level, to_campaign_level, validate_level
 from orca_game.game import Game
 from orca_game.editor.app import Editor
@@ -209,9 +211,6 @@ def test_custom_breath_environment_keeps_coop_air_recovery_and_damage_independen
     assert first["air"] == 100
     assert first["grace_remaining"] == 3
     assert second["air"] == 90
-
-
-import pytest
 
 
 @pytest.mark.parametrize("falling_index", [0, 1])
