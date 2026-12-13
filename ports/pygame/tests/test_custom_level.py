@@ -2889,3 +2889,59 @@ def test_custom_diver_plate_configuration_validation() -> None:
     assert any("diver plate x must be a finite number" in message for message in messages)
     assert any("diver plate width and height must be positive" in message for message in messages)
     assert any("diver plate active_state must be boolean or integer" in message for message in messages)
+
+
+
+def test_custom_coop_puzzle_reset_restores_shared_runtime_state() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "gate", "state": True}],
+        "companion": {"enabled": True, "start": {"x": 210, "y": 260}},
+        "diver_plates": [{
+            "device_id": "plate", "x": 100, "y": 100, "w": 60, "h": 40,
+            "active_state": True, "inactive_state": False,
+        }],
+    }
+    devices = (
+        {"id": "gate", "x": 300, "y": 200, "initial_state": False,
+         "transitions": [{"from_state": True, "to_state": False, "after_seconds": 4}]},
+        {"id": "plate", "x": 130, "y": 120, "initial_state": False},
+    )
+    puzzle = CustomLevelPuzzle(objective, devices=devices, enemy_count=2)
+    puzzle.states["gate"] = True
+    puzzle.states["plate"] = True
+    puzzle._schedule_device_transitions("gate", True)
+    puzzle.progress_count = 3
+    puzzle.enemy_remaining = 0
+    puzzle.sequence_index = 1
+    puzzle.sequence_remaining = 2.5
+    puzzle.sequence_failed = True
+    puzzle.boss_vulnerability_remaining = 2.0
+    puzzle.boss_station_cooldown_remaining = 5.0
+    puzzle.companion_x, puzzle.companion_y = 900, 700
+    puzzle.companion_mode = "wait"
+    puzzle.companion_wait_position = (900, 700)
+    puzzle.companion_owner = object()
+    puzzle.revealed.add("hidden")
+    puzzle.revealed_surfaces.add("echo")
+    puzzle.last_echoes = (("echo", "stone", 12.0),)
+    puzzle.last_hint = "stale"
+    puzzle.completed = True
+
+    puzzle.reset_runtime()
+
+    assert puzzle.states == {"gate": False, "plate": False}
+    assert puzzle.device_transition_timers == {}
+    assert puzzle.progress_count == 0
+    assert puzzle.enemy_remaining == 2
+    assert (puzzle.sequence_index, puzzle.sequence_remaining, puzzle.sequence_failed) == (0, 0.0, False)
+    assert (puzzle.boss_vulnerability_remaining, puzzle.boss_station_cooldown_remaining) == (0.0, 0.0)
+    assert puzzle.completed is False
+    assert (puzzle.companion_x, puzzle.companion_y) == (210.0, 260.0)
+    assert puzzle.companion_mode == "follow"
+    assert puzzle.companion_wait_position == (210.0, 260.0)
+    assert puzzle.companion_owner is None
+    assert puzzle.revealed == set()
+    assert puzzle.revealed_surfaces == set()
+    assert puzzle.last_echoes == ()
+    assert puzzle.last_hint == ""
