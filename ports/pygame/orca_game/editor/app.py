@@ -613,9 +613,10 @@ class Editor:
         field, raw = (part.strip() for part in expression.split("=", 1))
         key, index = self.selected
         item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key)
-        if not isinstance(item, dict) or field not in item:
+        addable_device_fields = {"auto_reset_seconds"} if key == "puzzle_devices" else set()
+        if not isinstance(item, dict) or (field not in item and field not in addable_device_fields):
             raise ValueError(f"{field!r} is not editable on this selection.")
-        original = item[field]
+        original = item.get(field, 0.0) if field in addable_device_fields else item[field]
         if key == "current_zones" and field == "requires":
             value = json.loads(raw)
             if not isinstance(value, list):
