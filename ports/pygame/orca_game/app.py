@@ -73,7 +73,7 @@ ECHO_KEYS = {
 }
 
 # Menus draw on a plain backdrop so the live level and its HUD never bleed through the text.
-MENU_MODES = frozenset(("title", "atlas", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
+MENU_MODES = frozenset(("title", "atlas", "custom_levels", "briefing", "worlds", "stages", "tides", "character", "options", "controls", "touch_layout", "journal"))
 
 
 async def main(level_path: str | None = None) -> None:
