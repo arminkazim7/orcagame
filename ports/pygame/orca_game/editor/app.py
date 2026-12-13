@@ -400,7 +400,8 @@ class Editor:
             return
         if choice == "s":
             if self.path is None:
-                self.save_then_continue = True                self.dialog = "save"
+                self.save_then_continue = True
+                self.dialog = "save"
                 self.dialog_text = "my-level.orcalevel.json"
             else:
                 try:
