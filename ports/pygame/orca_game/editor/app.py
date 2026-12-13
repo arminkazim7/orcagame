@@ -45,6 +45,9 @@ PALETTE = [
     ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
     ("Player start", "start"), ("Exit zone", "exit"), ("Puzzle device", "puzzle_device"),
     ("Magnetic field", "magnetic_field"),
+    ("Movable object", "movable_object"), ("Movable stop", "movable_stop"),
+    ("Current zone", "current_zone"), ("Ecosystem field", "ecosystem_field"),
+    ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
 ]
@@ -299,7 +302,8 @@ class Editor:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in {"puzzle_device", "magnetic_field"}]
+            mechanics = {"puzzle_device", "magnetic_field", "movable_object", "movable_stop", "current_zone", "ecosystem_field", "surface_profile", "surface_opening"}
+            entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in mechanics]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
         query = self.palette_search.casefold().strip()
@@ -873,9 +877,6 @@ class Editor:
         if tool in ENEMY_TYPES and not self._required_doc_value("platforms"):
             self.message = "Add a platform before placing an enemy"
             return
-        if tool == "magnetic_field" and (not self.doc.get("puzzle_devices") or not self.doc.get("movable_objects")):
-            self.message = "Add a puzzle device and movable object before placing a magnetic field"
-            return
         if tool == "select":
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
@@ -901,12 +902,48 @@ class Editor:
         elif tool == "magnetic_field":
             devices = self.doc.setdefault("puzzle_devices", [])
             objects = self.doc.setdefault("movable_objects", [])
-            self.doc.setdefault("movable_fields", []).append({
-                "id": self._unique_id("field"), "controller_id": devices[0]["id"],
-                "x": x, "y": y, "radius": 180, "strength": 120,
-                "object_ids": [objects[0]["id"]], "stop_radius": 18, "requires": [],
-            })
+            if not devices:
+                devices.append({"id": self._unique_id("device"), "label": "Magnetic controller", "x": x, "y": y, "initial_state": True, "required": False, "interaction_radius": 112, "requires": []})
+            if not objects:
+                oid = self._unique_id("movable")
+                objects.append({"id": oid, "x": x, "y": y, "w": 48, "h": 48, "bounds": [max(0, x-160), x+160, max(0, y-80), y+80], "stops": [], "snap_radius": 34, "field_response_tags": ["attractible", "repellible"]})
+            self.doc.setdefault("movable_fields", []).append({"id": self._unique_id("field"), "controller_id": devices[0]["id"], "x": x, "y": y, "radius": 180, "strength": 120, "object_ids": [objects[0]["id"]], "stop_radius": 18, "requires": []})
             self.selected = ("movable_fields", len(self.doc.get("movable_fields", [])) - 1)
+        elif tool == "movable_object":
+            oid = self._unique_id("movable")
+            self.doc.setdefault("movable_objects", []).append({"id": oid, "x": x, "y": y, "w": 48, "h": 48, "bounds": [max(0, x-160), x+160, max(0, y-80), y+80], "stops": [], "snap_radius": 34, "field_response_tags": ["attractible", "repellible"]})
+            self.selected = ("movable_objects", len(self.doc.get("movable_objects", []))-1)
+        elif tool == "movable_stop":
+            if not self.selected or self.selected[0] != "movable_objects":
+                self.message = "Select a movable object, then click to add a stop"
+                return
+            obj = self.doc.get("movable_objects", [])[self.selected[1]]
+            stops = obj.setdefault("stops", [])
+            nearby = next((index for index, stop in enumerate(stops)
+                           if len(stop) == 2 and math.hypot(float(stop[0])-x, float(stop[1])-y) <= 14), None)
+            if nearby is not None:
+                stop = stops.pop(nearby)
+                if pygame.key.get_mods() & pygame.KMOD_SHIFT:
+                    stops.insert(0, stop)
+                    self.message = f"Moved stop {nearby+1} to the start of the route"
+                else:
+                    self.message = f"Removed stop {nearby+1}"
+            else:
+                stops.append([float(x), float(y)])
+                self.message = f"Added stop {len(stops)} to {obj['id']}"
+        elif tool == "current_zone":
+            self.doc.setdefault("current_zones", []).append({"id": self._unique_id("current"), "x": x-90, "y": y-50, "w": 180, "h": 100, "flow_x": 80.0, "flow_y": 0.0, "requires": []})
+            self.selected = ("current_zones", len(self.doc.get("current_zones", []))-1)
+        elif tool == "ecosystem_field":
+            self.doc.setdefault("ecosystem_fields", []).append({"id": self._unique_id("eco-field"), "type": "attract", "center": [x, y], "radius": 160.0, "strength": 100.0, "falloff": "linear", "targets": ["attractible"], "enabled": True})
+            self.selected = ("ecosystem_fields", len(self.doc.get("ecosystem_fields", []))-1)
+        elif tool == "surface_profile":
+            self.doc["surface_profile"] = {"waterline_y": y, "holes": []}
+            self.selected = ("surface_profile", 0)
+        elif tool == "surface_opening":
+            profile = self.doc.setdefault("surface_profile", {"waterline_y": y, "holes": []})
+            profile.setdefault("holes", []).append({"id": self._unique_id("opening"), "x": x-24, "y": y-8, "w": 48, "h": 16})
+            self.selected = ("surface_profile", 0)
         elif tool == "puzzle_device":
             self.doc.setdefault("puzzle_devices", []).append({
                 "id": self._unique_id("device"), "label": "Puzzle device",
@@ -1319,6 +1356,15 @@ class Editor:
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 3, border_radius=4)
             if self.show_overlays:
                 self.screen.blit(self.small.render(str(zone.get("id", "current"))[:18], True, (170, 220, 255)), (rect.x + 3, rect.y + 3))
+        profile = self.doc.get("surface_profile")
+        if isinstance(profile, dict):
+            waterline = screen_rect(0, float(profile.get("waterline_y", 0)), float(self._required_doc_value("width")), 2)
+            pygame.draw.line(self.screen, (95, 220, 235), waterline.topleft, waterline.topright, 2)
+            for hole in profile.get("holes", []):
+                opening = screen_rect(float(hole.get("x", 0)), float(hole.get("y", 0)), float(hole.get("w", 0)), float(hole.get("h", 0)))
+                pygame.draw.rect(self.screen, (255, 220, 130), opening, 2)
+                if self.show_overlays:
+                    self.screen.blit(self.small.render(str(hole.get("id", "opening")), True, (255, 220, 130)), opening.topleft)
         for i, surface in enumerate(self.doc.get("echo_surfaces", [])):
             rect = screen_rect(float(surface["x"]), float(surface["y"]), float(surface["w"]), float(surface["h"]))
             pygame.draw.rect(self.screen, (180, 155, 225), rect, 2)
@@ -1424,6 +1470,8 @@ class Editor:
         if key == "authored_puzzle_devices":
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             return devices[index] if index < len(devices) else None
+        if key == "surface_profile":
+            return self.doc.get("surface_profile")
         if isinstance(self.doc.get(key), list):
             return self.doc.get(key, [])[index] if index < len(self.doc.get(key, [])) else None
         return self.doc.get(key)
@@ -1464,6 +1512,8 @@ class Editor:
                 elif field == "platform": kind, options = "enum", tuple(p["id"] for p in self._required_doc_value("platforms"))
                 elif key == "movable_fields" and field == "controller_id":
                     kind, options = "enum", tuple(device["id"] for device in self.doc.get("puzzle_devices", []))
+                elif key == "ecosystem_fields" and field == "source_id":
+                    kind, options = "enum", ("none", *(device["id"] for device in self.doc.get("puzzle_devices", [])))
                 elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
@@ -1475,6 +1525,8 @@ class Editor:
                 if key == "current_zones" and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "surface_profile" and field == "holes":
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
@@ -1535,7 +1587,9 @@ class Editor:
             key, _ = self.selected
             item = self._property_item()
             if isinstance(item, dict):
-                if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
+                if key == "ecosystem_fields" and field == "source_id" and value == "none":
+                    item[field] = None
+                elif key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     try:
                         parsed = value if isinstance(value, list) else json.loads(str(value))
                     except (TypeError, json.JSONDecodeError):
@@ -1585,6 +1639,19 @@ class Editor:
                 return
             if not isinstance(parsed, dict):
                 self.message = "Light network must be a JSON object"
+                return
+            value = parsed
+        if self.selected and self.selected[0] == "authored_puzzle_devices":
+            self.message = "Authored puzzle devices are preserved read-only; use Convert to editable device."
+            return
+        if self.selected and self.selected[0] == "surface_profile" and field == "holes":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Surface openings must be valid JSON"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(hole, dict) for hole in parsed):
+                self.message = "Surface openings must be an array of opening objects"
                 return
             value = parsed
         if self.selected and self.selected[0] == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
@@ -1804,6 +1871,9 @@ class Editor:
         self.screen.blit(self.font.render("Properties", True, (240, 244, 247)), (x, 56))
         self.screen.blit(self.small.render(self.doc.get("name", "Untitled"), True, (191, 213, 226)), (x, 84))
         self.screen.blit(self.small.render(f"World: {self._required_doc_value("width")} × {self._required_doc_value("height")}", True, (191, 213, 226)), (x, 104))
+        if self.selected and self.selected[0] == "authored_puzzle_devices":
+            badge = self.small.render("PRESERVED · READ ONLY  |  Ctrl+E: convert simple device", True, (255, 205, 125))
+            self.screen.blit(badge, (x, 132))
         if len(self.selected_items) > 1:
             self.screen.blit(self.small.render(f"{len(self.selected_items)} objects selected", True, (255, 220, 135)), (x, 132))
             actions = (("Align L", "left"), ("Align R", "right"), ("Align T", "top"),
