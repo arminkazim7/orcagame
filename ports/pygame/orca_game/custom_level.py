@@ -6,12 +6,13 @@ unit tests without opening a display.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import math
 import os
 import re
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -103,6 +104,115 @@ _SHARED_MECHANIC_MODULES = (
     "environment.py", "light_beams.py", "movable_objects.py",
     "ecosystem_fields.py", "school_runtime.py", "predator_prey.py", "surface.py",
 )
+
+
+
+
+_AUTHORED_PUZZLE_CLASSES = (
+    ("puzzle", "LevelOnePuzzle"), ("puzzle", "LevelTwoPuzzle"),
+    ("puzzle", "LevelThreePuzzle"), ("puzzle", "LevelFourPuzzle"),
+    ("level_five", "LevelFivePuzzle"), ("level_six", "LevelSixPuzzle"),
+    ("level_seven", "LevelSevenPuzzle"), ("level_eight", "LevelEightPuzzle"),
+    ("level_nine", "LevelNinePuzzle"), ("level_ten", "LevelTenPuzzle"),
+    ("level_eleven", "LevelElevenPuzzle"), ("level_twelve", "LevelTwelvePuzzle"),
+    ("level_thirteen", "LevelThirteenPuzzle"), ("level_fourteen", "LevelFourteenPuzzle"),
+    ("level_fifteen", "LevelFifteenPuzzle"), ("level_sixteen", "LevelSixteenPuzzle"),
+    ("level_seventeen", "LevelSeventeenPuzzle"), ("level_eighteen", "LevelEighteenPuzzle"),
+    ("level_nineteen", "LevelNineteenPuzzle"), ("level_twenty", "LevelTwentyPuzzle"),
+    ("level_twenty_one", "LevelTwentyOnePuzzle"),
+)
+
+
+def _authored_json_value(value: Any, depth: int = 0) -> Any:
+    """Convert authored data objects to JSON without serializing runtime services."""
+    if depth > 12:
+        raise LevelFileError("Authored puzzle data exceeds the supported nesting depth")
+    if value is None or type(value) in (str, bool, int):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise LevelFileError("Authored puzzle data contains a non-finite number")
+        return value
+    if is_dataclass(value) and not isinstance(value, type):
+        return {item.name: _authored_json_value(getattr(value, item.name), depth + 1) for item in fields(value)}
+    if isinstance(value, Mapping):
+        if not all(isinstance(key, str) for key in value):
+            raise LevelFileError("Authored puzzle data contains a non-string mapping key")
+        return {key: _authored_json_value(item, depth + 1) for key, item in value.items()}
+    if isinstance(value, (tuple, list, set, frozenset)):
+        return [_authored_json_value(item, depth + 1) for item in value]
+    raise TypeError(f"unsupported authored value: {type(value).__name__}")
+
+
+def _authored_puzzle_snapshot(level_number: int) -> dict[str, Any]:
+    """Export typed puzzle definitions and initial configuration for an authored stage."""
+    if not 1 <= level_number <= len(_AUTHORED_PUZZLE_CLASSES):
+        return {}
+    module_name, class_name = _AUTHORED_PUZZLE_CLASSES[level_number - 1]
+    module = importlib.import_module(f".{module_name}", package=__package__)
+    puzzle_class = getattr(module, class_name)
+    puzzle = puzzle_class()
+    try:
+        devices = _authored_json_value(getattr(puzzle, "devices", ()))
+    except (AttributeError, TypeError):
+        devices = []
+    try:
+        states = _authored_json_value(getattr(puzzle, "states", {}))
+    except (AttributeError, TypeError):
+        states = {}
+    class_config: dict[str, Any] = {}
+    for key, value in vars(puzzle_class).items():
+        if key.startswith("_") or callable(value) or isinstance(value, (classmethod, staticmethod, property)):
+            continue
+        try:
+            class_config[key] = _authored_json_value(value)
+        except (TypeError, LevelFileError):
+            continue
+    module_constants: dict[str, Any] = {}
+    for key, value in vars(module).items():
+        if not key.isupper():
+            continue
+        try:
+            module_constants[key] = _authored_json_value(value)
+        except (TypeError, LevelFileError):
+            continue
+    return {
+        "schema_version": 1, "source_kind": "typed-authored-puzzle-data",
+        "campaign_level": level_number, "puzzle_class": class_name,
+        "devices": devices, "initial_states": states,
+        "class_config": class_config, "module_constants": module_constants,
+        "behaviour_status": "authored source preserved separately; custom runtime adapter incomplete",
+    }
+
+
+def _validate_authored_puzzle(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    raw = data.get("authored_puzzle")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        puzzle = _mapping(raw, "authored_puzzle")
+        if puzzle.get("schema_version") != 1:
+            issues.append(ValidationIssue("error", "authored_puzzle.schema_version must be 1"))
+        level_number = puzzle.get("campaign_level")
+        if type(level_number) is not int or not 1 <= level_number <= 21:
+            issues.append(ValidationIssue("error", "authored_puzzle.campaign_level must be between 1 and 21"))
+        _required_text(puzzle, "puzzle_class", "authored_puzzle.puzzle_class")
+        devices = _sequence(puzzle.get("devices"), "authored_puzzle.devices")
+        if len(devices) > 512:
+            issues.append(ValidationIssue("error", "authored_puzzle supports at most 512 authored devices"))
+        device_ids: set[str] = set()
+        for index, raw_device in enumerate(devices):
+            device = _mapping(raw_device, f"authored_puzzle.devices[{index}]")
+            device_id = _required_text(device, "id", f"authored_puzzle.devices[{index}].id")
+            if device_id in device_ids:
+                issues.append(ValidationIssue("error", f"duplicate authored puzzle device id {device_id!r}", device_id))
+            device_ids.add(device_id)
+        for key in ("initial_states", "class_config", "module_constants"):
+            _mapping(puzzle.get(key), f"authored_puzzle.{key}")
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "authored_puzzle"))
+    return issues
 
 
 def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
@@ -609,6 +719,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                     ))
         issues.extend(_validate_campaign_mechanics(data))
         issues.extend(_validate_authored_puzzle(data))
+        issues.extend(_validate_authored_puzzle(data))
         issues.extend(_validate_puzzle_devices(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
@@ -733,6 +844,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         }
     if 1 <= level.number <= 21:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
+        document["authored_puzzle"] = _authored_puzzle_snapshot(level.number)
         document["authored_puzzle"] = _campaign_puzzle_snapshot(level.number)
     return document
 
