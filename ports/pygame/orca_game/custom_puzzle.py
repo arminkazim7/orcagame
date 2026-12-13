@@ -43,7 +43,13 @@ class CustomLevelPuzzle:
         self.progress_count = 0
         self.enemy_remaining = max(0, int(enemy_count))
         self.initial_enemy_count = self.enemy_remaining
-        self.completed = self.kind == "reach_exit" or (self.kind == "defeat_all_enemies" and self.enemy_remaining == 0)
+        self.required_states = tuple(
+            (str(item["id"]), item.get("state", True))
+            for item in self.objective.get("required_states", ())
+        )
+        self.completed = self.kind == "reach_exit" or (
+            self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
+        ) or (self.kind == "complete_devices" and self._required_devices_complete())
         self.last_hint = ""
         self.last_interaction_id = None
         self.devices = tuple(CustomPuzzleDevice(
@@ -84,7 +90,24 @@ class CustomLevelPuzzle:
             return min(self.progress_count, self.target), self.target
         if self.kind == "defeat_all_enemies":
             return max(0, self.initial_enemy_count - self.enemy_remaining), self.initial_enemy_count
+        if self.kind == "complete_devices":
+            total = len(self.required_states)
+            solved = sum(
+                self.states.get(device_id) == expected
+                for device_id, expected in self.required_states
+            )
+            return solved, total
         return (1, 1) if self.completed else (0, 1)
+
+    def _required_devices_complete(self) -> bool:
+        return bool(self.required_states) and all(
+            self.states.get(device_id) == expected
+            for device_id, expected in self.required_states
+        )
+
+    def _refresh_completion(self) -> None:
+        if self.kind == "complete_devices":
+            self.completed = self._required_devices_complete()
 
     def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
         """Publish current nearest authored stop indices for dependency checks."""
@@ -196,6 +219,7 @@ class CustomLevelPuzzle:
         device_id = device.id
         current = self.states.get(device_id, False)
         self.states[device_id] = not current if isinstance(current, bool) else int(current) + 1
+        self._refresh_completion()
         self.last_interaction_id = device_id
         self.last_hint = f"{device.label} activated"
         return self.last_hint
