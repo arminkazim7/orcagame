@@ -73,6 +73,8 @@ class CampaignLevel:
     movable_fields: tuple[dict, ...] = ()
     ecosystem_fields: tuple[dict, ...] = ()
     current_zones: tuple[dict, ...] = ()
+    echo_surfaces: tuple[dict, ...] = ()
+    sonar_range: float = 800.0
 
 
 def _checkpoint_position(
