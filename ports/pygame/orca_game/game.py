@@ -681,6 +681,9 @@ class Game:
             self._try_calls(self.partner, self.partner_input, actor_index=1)
             self._try_interact(self.partner, self.partner_input, self.partner_interact_was_held)
             self.partner_interact_was_held = self.partner_input.is_down("interact")
+        # Re-trace after interactions so mirror/receiver changes affect this
+        # frame's hazards and boss checks rather than waiting one simulation step.
+        self._update_custom_light_network()
         if self.shades:
             self.shades[0].record(dt, self.player)
             if self.partner is not None:
