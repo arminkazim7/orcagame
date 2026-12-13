@@ -346,10 +346,9 @@ class Editor:
         if not self.pending_action: return
         action, payload = self.pending_action
         self.pending_action = None
-        if action in {"new", "open", "quit"}:
+        if action == "new":
             try: self.recovery_path.unlink(missing_ok=True)
             except OSError: pass
-        if action == "new":
             self.doc = normalize_document(new_document())
             self.path = None
             self._reset_recovery_for_document(None)
@@ -365,6 +364,8 @@ class Editor:
             except (OSError, ValueError, TypeError, KeyError) as error:
                 self.message = f"Could not open level: {error}"
             else:
+                try: self.recovery_path.unlink(missing_ok=True)
+                except OSError: pass
                 self.doc = loaded
                 self.path = Path(payload)
                 self._reset_recovery_for_document(self.path)
@@ -375,6 +376,8 @@ class Editor:
                 self.dirty = False
                 self.message = f"Opened {self.path.name}"
         elif action == "quit":
+            try: self.recovery_path.unlink(missing_ok=True)
+            except OSError: pass
             self.running = False
         self.dialog = ""
 
@@ -797,8 +800,7 @@ class Editor:
         ):
             for index, item in enumerate(self.doc.get(key, [])):
                 if item.get("id") == object_id:
-                    return key, index
-        if object_id == "start":
+                    return key, index        if object_id == "start":
             return "start", 0
         if object_id == "exit":
             return "exit", 0
@@ -1197,8 +1199,7 @@ class Editor:
                 return "ecosystem_fields", i
         movable_objects = self.doc.get("movable_objects", [])
         for i in range(len(movable_objects) - 1, -1, -1):
-            item = movable_objects[i]
-            if abs(x - float(item.get("x", 0))) <= max(16, float(item.get("w", 32)) / 2) and abs(y - float(item.get("y", 0))) <= max(16, float(item.get("h", 32)) / 2):
+            item = movable_objects[i]            if abs(x - float(item.get("x", 0))) <= max(16, float(item.get("w", 32)) / 2) and abs(y - float(item.get("y", 0))) <= max(16, float(item.get("h", 32)) / 2):
                 return "movable_objects", i
         authored_devices = self.doc.get("authored_puzzle", {}).get("devices", [])
         for i in range(len(authored_devices) - 1, -1, -1):
@@ -1597,8 +1598,7 @@ class Editor:
                 json.dumps(self.doc.get("light_network", {}), separators=(",", ":")), "text", (),
             ))
         if objective.get("type") == "collect_n":
-            specs.extend([
-                ("objective.count", "Objective count", objective.get("count", 1), "number", ()),
+            specs.extend([                ("objective.count", "Objective count", objective.get("count", 1), "number", ()),
                 ("objective.target", "Objective target", objective.get("target", "either"), "enum", enum_values["objective.target"]),
             ])
         specs.append(("boss", "Boss", (self.doc.get("boss") or {}).get("id", "none"), "enum", enum_values["boss"]))
@@ -1997,8 +1997,7 @@ class Editor:
             selected_enemies = self.doc.get("enemies", [])
             enemy_problem = (
                 self.selected is not None and self.selected[0] == "enemies"
-                and 0 <= self.selected[1] < len(selected_enemies)
-                and any(issue.severity == "error" and issue.object_id == selected_enemies[self.selected[1]].get("id")
+                and 0 <= self.selected[1] < len(selected_enemies)                and any(issue.severity == "error" and issue.object_id == selected_enemies[self.selected[1]].get("id")
                         and "references missing platform" in issue.message for issue in issues)
             )
             if start_problem or enemy_problem:
@@ -2397,8 +2396,7 @@ class Editor:
                 elif event.key == pygame.K_RETURN: self._activate_menu_item(items[self.menu_index][1])
                 return
             if self.layer_panel_open:
-                if event.key == pygame.K_ESCAPE:
-                    self.layer_panel_open = False
+                if event.key == pygame.K_ESCAPE:                    self.layer_panel_open = False
                     self.layer_focus_index = None
                     return
                 if event.key in (pygame.K_UP, pygame.K_DOWN):
@@ -2797,8 +2795,7 @@ class Editor:
 
     def _capture_editor_error(self, details: str) -> None:
         """Persist diagnostics and show a recoverable error screen instead of exiting."""
-        self.fatal_error = details
-        directory = self._recovery_directory()
+        self.fatal_error = details        directory = self._recovery_directory()
         try:
             directory.mkdir(parents=True, exist_ok=True)
             with (directory / "editor-errors.log").open("a", encoding="utf-8") as log:
