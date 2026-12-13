@@ -617,9 +617,17 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
         return []
     issues: list[ValidationIssue] = []
     try:
+        movable_objects = _sequence(data.get("movable_objects", []), "movable_objects")
         movable_ids = {
-            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            str(item.get("id")) for item in movable_objects
             if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        movable_stop_counts = {
+            str(item.get("id")): len(item.get("stops", []))
+            for item in movable_objects
+            if isinstance(item, Mapping)
+            and isinstance(item.get("id"), str)
+            and isinstance(item.get("stops", []), list)
         }
         devices = _sequence(raw_devices, "puzzle_devices")
         if len(devices) > 256:
@@ -646,6 +654,7 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
             if len(dependencies) > 32:
                 issues.append(ValidationIssue("error", f"{device_id} has more than 32 dependencies", device_id))
             normalized.append((device_id, state, dependencies))
+        dependency_graph: dict[str, set[str]] = {device_id: set() for device_id in ids}
         for device_id, _, dependencies in normalized:
             seen_dependencies: set[str] = set()
             for index, raw_dependency in enumerate(dependencies):
@@ -653,8 +662,8 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 dependency_id = _required_text(dependency, "id", f"{device_id}.requires[{index}].id")
                 expected = dependency.get("state", True)
                 if dependency_id.startswith("object:"):
-                    if type(expected) is not int:
-                        issues.append(ValidationIssue("error", f"{device_id} movable-object dependency state must be an integer stop index", device_id))
+                    if type(expected) is not int or expected < 0:
+                        issues.append(ValidationIssue("error", f"{device_id} movable-object dependency state must be a non-negative integer stop index", device_id))
                 elif type(expected) not in (bool, int):
                     issues.append(ValidationIssue("error", f"{device_id} dependency state must be a boolean or integer", device_id))
                 if dependency_id == device_id:
@@ -664,10 +673,42 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 seen_dependencies.add(dependency_id)
                 if dependency_id.startswith("object:"):
                     object_id = dependency_id.removeprefix("object:")
-                    if object_id not in movable_ids:
+                    if not object_id:
+                        issues.append(ValidationIssue("error", f"{device_id} has an empty movable-object dependency ID", device_id))
+                    elif object_id not in movable_ids:
                         issues.append(ValidationIssue("error", f"{device_id} references missing movable object {object_id!r}", device_id))
+                    elif type(expected) is int and expected >= movable_stop_counts.get(object_id, 0):
+                        issues.append(ValidationIssue(
+                            "error",
+                            f"{device_id} references stop index {expected} outside movable object {object_id!r}",
+                            device_id,
+                        ))
                 elif dependency_id not in ids:
                     issues.append(ValidationIssue("error", f"{device_id} references missing puzzle device {dependency_id!r}", device_id))
+                else:
+                    dependency_graph[device_id].add(dependency_id)
+
+        # Dependencies are evaluated as a prerequisite graph. A cycle means
+        # no device in that loop can become interactable from a valid initial state.
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(device_id: str) -> None:
+            if device_id in visited:
+                return
+            if device_id in visiting:
+                issues.append(ValidationIssue(
+                    "error", f"puzzle device dependency cycle includes {device_id!r}", device_id
+                ))
+                return
+            visiting.add(device_id)
+            for dependency_id in dependency_graph.get(device_id, ()):
+                visit(dependency_id)
+            visiting.remove(device_id)
+            visited.add(device_id)
+
+        for device_id in dependency_graph:
+            visit(device_id)
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "puzzle_devices"))
     return issues
