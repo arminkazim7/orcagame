@@ -1585,6 +1585,50 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                                 issues.append(ValidationIssue("error", f"companion plate {state_key} must be boolean or integer", f"objective.companion.plates[{index}]"))
             except LevelFileError as exc:
                 issues.append(ValidationIssue("error", str(exc), "objective.companion"))
+        diver_plates = objective.get("diver_plates", [])
+        if not isinstance(diver_plates, list) or len(diver_plates) > 32:
+            issues.append(ValidationIssue(
+                "error", "diver_plates must be a list of at most 32 entries", "objective.diver_plates"
+            ))
+        else:
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            for index, raw_plate in enumerate(diver_plates):
+                try:
+                    plate = _mapping(raw_plate, f"objective.diver_plates[{index}]")
+                    plate_device = _required_text(
+                        plate, "device_id", f"objective.diver_plates[{index}].device_id"
+                    )
+                    if plate_device not in device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"diver plate references missing puzzle device {plate_device!r}", plate_device
+                        ))
+                    for key in ("x", "y", "w", "h"):
+                        value = plate.get(key)
+                        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                                or not math.isfinite(float(value))):
+                            issues.append(ValidationIssue(
+                                "error", f"diver plate {key} must be a finite number",
+                                f"objective.diver_plates[{index}]"
+                            ))
+                    if all(isinstance(plate.get(key), (int, float)) and not isinstance(plate.get(key), bool)
+                           and math.isfinite(float(plate[key])) for key in ("w", "h")) and (
+                               plate["w"] <= 0 or plate["h"] <= 0
+                           ):
+                        issues.append(ValidationIssue(
+                            "error", "diver plate width and height must be positive",
+                            f"objective.diver_plates[{index}]"
+                        ))
+                    for state_key in ("active_state", "inactive_state"):
+                        if state_key in plate and type(plate[state_key]) not in (bool, int):
+                            issues.append(ValidationIssue(
+                                "error", f"diver plate {state_key} must be boolean or integer",
+                                f"objective.diver_plates[{index}]"
+                            ))
+                except LevelFileError as exc:
+                    issues.append(ValidationIssue("error", str(exc), f"objective.diver_plates[{index}]"))
         boss_station = objective.get("boss_station")
         if boss_station is not None:
             try:

@@ -2813,3 +2813,79 @@ def test_coop_game_loop_recovers_companion_beside_partner_owner() -> None:
     game._step(1 / 60)
 
     assert game.puzzle.companion_x > 2500.0
+
+
+def test_custom_diver_plates_use_either_live_diver_and_release_when_empty() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "p1-plate", "state": True}, {"id": "p2-plate", "state": True}],
+         "diver_plates": [
+             {"device_id": "p1-plate", "x": 80, "y": 80, "w": 60, "h": 60},
+             {"device_id": "p2-plate", "x": 380, "y": 80, "w": 60, "h": 60},
+         ]},
+        devices=[
+            {"id": "p1-plate", "x": 110, "y": 110},
+            {"id": "p2-plate", "x": 410, "y": 110},
+        ],
+    )
+    player_one = type("Actor", (), {"x": 100.0, "y": 100.0, "width": 36.0, "height": 28.0})()
+    partner = type("Actor", (), {"x": 400.0, "y": 100.0, "width": 36.0, "height": 28.0})()
+
+    puzzle.update_diver_occupancy((player_one, partner))
+    assert puzzle.states == {"p1-plate": True, "p2-plate": True}
+    assert puzzle.completed is True
+
+    player_one.x = 700.0
+    puzzle.update_diver_occupancy((player_one, partner))
+    assert puzzle.states["p1-plate"] is False
+    assert puzzle.states["p2-plate"] is True
+    assert puzzle.completed is False
+
+
+def test_custom_coop_game_loop_updates_live_diver_occupancy_plates() -> None:
+    objective = {
+        "type": "complete_devices",
+        "required_states": [{"id": "companion-signal", "state": True}],
+        "diver_plates": [{
+            "device_id": "companion-signal", "x": 80, "y": 80, "w": 60, "h": 60,
+        }],
+    }
+    game = _custom_companion_game(objective, coop=True)
+    assert game.partner is not None
+    game.player.x = 700.0
+    game.partner.x = 100.0
+    game.partner.y = 100.0
+
+    game._step(1 / 60)
+
+    assert game.puzzle.states["companion-signal"] is True
+    assert game.puzzle.completed is True
+
+    game.partner.x = 700.0
+    game._step(1 / 60)
+    assert game.puzzle.states["companion-signal"] is False
+    assert game.puzzle.completed is False
+
+
+def test_custom_diver_plate_configuration_validation() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{"id": "co-op-plate", "label": "Co-op plate", "x": 100, "y": 100}]
+    data["objective"] = {
+        "type": "complete_devices",
+        "required_states": [{"id": "co-op-plate", "state": True}],
+        "diver_plates": [{
+            "device_id": "co-op-plate", "x": 80, "y": 80, "w": 60, "h": 60,
+            "active_state": True, "inactive_state": False,
+        }],
+    }
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+
+    data["objective"]["diver_plates"] = [{
+        "device_id": "missing", "x": float("inf"), "y": 0, "w": -1, "h": 20,
+        "active_state": "occupied",
+    }]
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("diver plate references missing puzzle device" in message for message in messages)
+    assert any("diver plate x must be a finite number" in message for message in messages)
+    assert any("diver plate width and height must be positive" in message for message in messages)
+    assert any("diver plate active_state must be boolean or integer" in message for message in messages)
