@@ -65,6 +65,8 @@ class CustomLevelPuzzle:
         self.last_hint = ""
         self.last_interaction_id = None
         shade_config = self.objective.get("shade") or {}
+        if not isinstance(shade_config, Mapping):
+            shade_config = {}
         self.shade_interactions = frozenset(
             str(item) for item in shade_config.get("interactions", ())
             if isinstance(item, str)
