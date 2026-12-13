@@ -55,6 +55,9 @@ class CustomLevelPuzzle:
         self.sequence_timeout = max(0.0, float(self.objective.get("timeout_seconds", 0.0)))
         self.sequence_remaining = 0.0
         self.sequence_failed = False
+        self.boss_station = dict(self.objective.get("boss_station", {}))
+        self.boss_vulnerability_remaining = 0.0
+        self.boss_station_cooldown_remaining = 0.0
         self.completed = self.kind == "reach_exit" or (
             self.kind == "defeat_all_enemies" and self.enemy_remaining == 0
         )
@@ -268,8 +271,13 @@ class CustomLevelPuzzle:
         else:
             self.last_hint = "Sonar sweep complete. No echo surfaces in range."
         return tuple(newly_revealed)
-    def update_boss_station(self, *args: Any, **kwargs: Any) -> None: return None
-    def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool: return True
+    def update_boss_station(self, dt: float = 0.0, boss: Any = None) -> None:
+        elapsed = max(0.0, float(dt))
+        self.boss_vulnerability_remaining = max(0.0, self.boss_vulnerability_remaining - elapsed)
+        self.boss_station_cooldown_remaining = max(0.0, self.boss_station_cooldown_remaining - elapsed)
+
+    def is_boss_vulnerable(self, *args: Any, **kwargs: Any) -> bool:
+        return not self.boss_station or self.boss_vulnerability_remaining > 0.0
     def emit_call(self, *args: Any, **kwargs: Any) -> None: return None
     def update_environment(self, *args: Any, **kwargs: Any) -> None: return None
     def update_entities_current(self, *args: Any, **kwargs: Any) -> None: return None
@@ -312,6 +320,18 @@ class CustomLevelPuzzle:
         next_state = not current if isinstance(current, bool) else int(current) + 1
         self.states[device_id] = next_state
         self._arm_timed_transitions(device_id, next_state)
+        if (
+            self.boss_station
+            and device_id == self.boss_station.get("device_id")
+            and next_state == self.boss_station.get("active_state", True)
+            and self.boss_station_cooldown_remaining <= 0.0
+        ):
+            self.boss_vulnerability_remaining = float(self.boss_station.get("window_seconds", 3.0))
+            self.boss_station_cooldown_remaining = (
+                self.boss_vulnerability_remaining
+                + float(self.boss_station.get("cooldown_seconds", 2.0))
+            )
+            self.last_hint = "Boss exposed! Strike during the recovery window."
         if self.kind == "sequence_devices" and not self.completed:
             self._record_sequence_state(device_id, next_state)
         else:
