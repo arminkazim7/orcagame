@@ -141,3 +141,33 @@ def test_editor_inspector_authors_custom_breath_and_pressure_profiles() -> None:
     editor._apply_inspector_value("pressure_profile", json.dumps(pressure))
     assert editor.doc["breath_profile"]["drain_per_second"] == 12
     assert editor.doc["pressure_profile"]["exposure_per_second"] == 24
+
+
+
+def test_custom_pressure_environment_tracks_both_coop_divers_independently() -> None:
+    data = environment_level()
+    level = to_campaign_level(data)
+    game = Game(custom_level=level, custom_objective=data["objective"], coop=True)
+    partner = game.partner
+    assert partner is not None
+    assert game.pressure_depth_partner is not None
+    assert game.pressure_depth_partner is not game.pressure_depth
+
+    game.player.x, game.player.y = 250, 250
+    partner.x, partner.y = 260, 260
+    game.player.vx = partner.vx = 0
+    game._apply_custom_pressure_fields(0.05)
+    assert game.player.vx == partner.vx == 5
+
+    # Pressure exposure is stored per diver: only Player 1 is in the authored zone.
+    partner.x, partner.y = 700, 700
+    first = game.pressure_depth.update(game.player, 1.0, game.puzzle.states)
+    second = game.pressure_depth_partner.update(partner, 1.0, game.puzzle.states)
+    assert first["exposure"] == 20
+    assert second["exposure"] == 0
+
+    # Moving Player 2 into danger must not overwrite Player 1's accumulated exposure.
+    partner.x, partner.y = 300, 300
+    second = game.pressure_depth_partner.update(partner, 1.0, game.puzzle.states)
+    assert second["exposure"] == 20
+    assert game.pressure_depth.exposure == 20
