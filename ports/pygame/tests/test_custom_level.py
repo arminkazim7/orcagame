@@ -2158,7 +2158,7 @@ def test_editor_can_author_ordered_sequence_and_timeout() -> None:
 
 def test_puzzle_device_timed_transition_changes_state_after_delay() -> None:
     puzzle = CustomLevelPuzzle(
-        {"type": "complete_devices", "required_states": [{"id": "gate", "state": False}]},
+        {"type": "complete_devices", "required_states": [{"id": "gate", "state": True}]},
         devices=[{
             "id": "gate", "label": "Gate", "x": 100, "y": 100,
             "transitions": [{"from_state": True, "to_state": False, "after_seconds": 2.0}],
@@ -2168,12 +2168,12 @@ def test_puzzle_device_timed_transition_changes_state_after_delay() -> None:
     puzzle.nearest(actor)
     puzzle.interact(actor)
     assert puzzle.states["gate"] is True
-    assert puzzle.completed is False
+    assert puzzle.completed is True
     puzzle.update(1.9)
     assert puzzle.states["gate"] is True
     puzzle.update(0.1)
     assert puzzle.states["gate"] is False
-    assert puzzle.completed is True
+    assert puzzle.completed is False
 
 
 def test_puzzle_device_timed_transition_can_chain_and_rearm() -> None:
