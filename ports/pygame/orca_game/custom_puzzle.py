@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import math
 from typing import Any, Mapping
 
+from .light_beams import trace_light_network
+
 
 @dataclass(frozen=True, slots=True)
 class CustomPuzzleDevice:
@@ -35,7 +37,7 @@ class CustomEchoSurface:
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=(), echo_surfaces=(), sonar_range: float = 800.0, light_network: Mapping[str, Any] | None = None) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -123,6 +125,7 @@ class CustomLevelPuzzle:
         self.last_echoes: tuple[tuple[str, str, float], ...] = ()
         self._nearest_device: CustomPuzzleDevice | None = None
         self.definition: dict[str, Any] = {"title": "Custom level objective"}
+        self.light_network = dict(light_network) if isinstance(light_network, Mapping) else None
         self.light_obstacles: tuple[Any, ...] = ()
         self.beam_segments: tuple[Any, ...] = ()
         self.thermal_warning = False
@@ -164,6 +167,8 @@ class CustomLevelPuzzle:
         self.revealed.clear()
         self.revealed_surfaces.clear()
         self.last_echoes = ()
+        self.light_obstacles = ()
+        self.beam_segments = ()
         self._nearest_device = None
         self.last_hint = ""
         self.last_interaction_id = None
@@ -285,6 +290,31 @@ class CustomLevelPuzzle:
             for object_id, stop_index in stops.items()
             if str(object_id) in self.movable_object_ids
         }
+
+    def update_light_network(self, obstacles: tuple[dict[str, Any], ...] | list[dict[str, Any]] = ()) -> None:
+        """Trace the authored light graph and publish its receiver states.
+
+        Obstacle rectangles are supplied by Game so movable blockers are sampled
+        at their current world positions on every simulation step.
+        """
+        if self.light_network is None:
+            self.beam_segments = ()
+            self.light_obstacles = ()
+            return
+        self.light_obstacles = tuple(dict(item) for item in obstacles)
+        result = trace_light_network(self.light_network, self.states, self.light_obstacles)
+        self.beam_segments = tuple(result["segments"])
+        active_receivers = {
+            str(receiver["id"]): bool(receiver.get("active", False))
+            for receiver in result["receivers"]
+        }
+        changed = False
+        for receiver_id, active in active_receivers.items():
+            if receiver_id in self.states and self.states[receiver_id] is not active:
+                self.states[receiver_id] = active
+                changed = True
+        if changed:
+            self._refresh_completion()
 
     def _dependency_state(self, dependency_id: str) -> Any:
         if dependency_id.startswith("object:"):

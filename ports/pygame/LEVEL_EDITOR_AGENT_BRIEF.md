@@ -32,7 +32,7 @@
 
 **RW-1 Green suite and CI.** Decide the failing test: after "Import authored puzzle completion requirements" Level 5 imports all 8 authored devices (incl. `archive-weight`, `archive-iron-relic`, `archive-cradle`, `archive-magnetic-cradle`, `reservoir-gate`), but the test asserts exactly `{archive-polarity-control, west-current-gate}`. If importing every completion-relevant device is intended, relax the assertion to a subset check and document it; otherwise fix the importer. Make the Pygame workflow a **required** status check (it would have caught the earlier breakage). Remove stray one-off scripts from the repo root (`patch_editor_review.py`, `patch_editor_final.py`) — they are not part of the product.
 
-**RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated, editable (inspector + canvas authoring), but **`custom_puzzle.py` and `game.py` contain no light-network execution**. Connect the bounded `trace_light_network` evaluator to custom puzzle state, movable obstacles, receiver states, rendering and harmful-beam collision; add the editor's missing ray preview and mirror-normal handles. Then extract Levels 13 and 19.
+**RW-3 Light networks in the custom runtime.** Level 4's optical network is typed (`light_network`: sources, mirrors with state-indexed normals, receivers, blocker references), validated and editable (inspector + canvas authoring). The bounded `trace_light_network` evaluator is now connected to custom puzzle state, live movable-object blockers and receiver states; existing beam rendering and harmful-beam collision consume the resulting segments. Regression tests cover receiver activation and a movable shield blocking/releasing a ray. Remaining RW-3 work: add the editor's missing ray preview and mirror-normal handles, then extract Levels 13 and 19.
 
 **RW-4 Breath/pressure import.** `breath_profile` and `pressure_profile` exist as authored, validated, runtime-backed primitives (shared `BreathSystem` / `PressureDepthSystem`), but **the campaign importer fills neither for Levels 13–18**. Extract the authored zones/pockets/domes/fields, including Level 18's emitter/relay pressure network, and add parity tests.
 
@@ -448,7 +448,7 @@ Measured on `e8c6c568` by importing all 21 levels with `from_campaign_level` and
 | Ecosystem fields | L6 (2) | inspector | yes | L2, L10, L11, L12; school and predator/prey behaviour |
 | Current zones | L6 (2), L8 (3) | tool + inspector | yes | L1, L2, L3, L10–L12, L14, L19–L21 |
 | Echo surfaces / sonar reveal | L7 (5), L8 (3) | inspector | yes (reveals surfaces and hidden devices) | L3, L9, L19; timed acoustic memory (L7) |
-| Light network | L4 (5 sources, 4 mirrors, 4 receivers) | inspector + canvas source/mirror/receiver | **no** | execution, ray preview, normal handles, L13, L19 (RW-3) |
+| Light network | L4 (5 sources, 4 mirrors, 4 receivers) | inspector + canvas source/mirror/receiver | yes (custom runtime) | ray preview, normal handles, L13, L19 (RW-3) |
 | Surface profile | L13, L14, L15 | **no tool** | unverified | RW-6 |
 | Breath / pressure profiles | **none** | JSON inspector | yes (primitives) | importing L13–L18; Level 18 emitter/relay (RW-4) |
 | Boss station (`boss_station`) | none | JSON inspector | yes | importing authored stations (L1, L3, L21 …) |
