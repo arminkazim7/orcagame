@@ -58,3 +58,39 @@ def test_real_editor_and_custom_runtime_smoke(make_editor, source_kind: str) -> 
                 game.update(1 / 60)
     finally:
         editor.running = False
+
+
+
+def test_every_palette_tool_can_be_placed_and_saved(make_editor, tmp_path) -> None:
+    """Exercise every palette entry, then verify the resulting document survives save/load."""
+    from orca_game.editor.app import PALETTE, new_document
+    from orca_game.custom_level import load_level
+
+    editor = make_editor()
+    document = new_document()
+    # Magnetic fields require both references to exist before the tool is used.
+    document["puzzle_devices"].append({
+        "id": "test-device", "label": "Test device", "x": 200, "y": 300,
+        "initial_state": False, "required": True, "interaction_radius": 112,
+        "requires": [],
+    })
+    document["movable_objects"] = [{
+        "id": "test-object", "x": 260, "y": 300, "w": 32, "h": 32,
+    }]
+    editor.doc = document
+
+    no_op_tools = {"pan", "erase", "select"}
+    for index, (_, tool) in enumerate(PALETTE):
+        before = dumps_level(editor.doc)
+        editor.tool = tool
+        editor.place((300 + index * 3, 320))
+        after = dumps_level(editor.doc)
+        if tool in no_op_tools:
+            assert after == before, f"{tool} unexpectedly changed the document"
+        else:
+            assert after != before, f"{tool} did not add or update an authored item"
+
+    save_path = tmp_path / "palette-smoke.orcalevel.json"
+    editor.path = save_path
+    editor.save()
+    assert load_level(str(save_path)) == editor.doc
