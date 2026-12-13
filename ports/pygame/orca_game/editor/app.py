@@ -1360,7 +1360,7 @@ class Editor:
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
                     value = json.dumps(value, separators=(",", ":"))
-                if key == "movable_fields" and field == "object_ids":
+                if key == "movable_fields" and field in {"object_ids", "requires"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
@@ -1474,14 +1474,23 @@ class Editor:
                 self.message = "Field response tags must be an array of non-empty strings"
                 return
             value = parsed
-        if self.selected and self.selected[0] == "movable_fields" and field == "object_ids":
+        if self.selected and self.selected[0] == "movable_fields" and field in {"object_ids", "requires"}:
             try:
                 parsed = json.loads(str(value))
             except (TypeError, json.JSONDecodeError):
-                self.message = "Object IDs must be a valid JSON array"
+                self.message = f"{'Object IDs' if field == 'object_ids' else 'Field activation dependencies'} must be a valid JSON array"
                 return
-            if not isinstance(parsed, list) or any(not isinstance(item, str) or not item.strip() for item in parsed):
-                self.message = "Object IDs must be an array of non-empty strings"
+            if field == "object_ids":
+                if not isinstance(parsed, list) or any(not isinstance(item, str) or not item.strip() for item in parsed):
+                    self.message = "Object IDs must be an array of non-empty strings"
+                    return
+            elif not isinstance(parsed, list) or any(
+                not isinstance(item, dict)
+                or not isinstance(item.get("id"), str) or not item["id"].strip()
+                or type(item.get("state", True)) not in (bool, int)
+                for item in parsed
+            ):
+                self.message = 'Field activation dependencies must be an array of {"id","state"} objects'
                 return
             value = parsed
         if self.selected and self.selected[0] in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
