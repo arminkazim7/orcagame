@@ -114,8 +114,9 @@ This supports required-state completion only. Ordered puzzle sequences, timed tr
 Imported optical networks expose their bounce and segment limits as native numeric
 inspector controls. Sources, mirrors, receivers and light-blocking obstacle
 references are separated into their own JSON-array fields, so a designer can
-update one collection without replacing the entire network. Canvas placement
-and visual editing of optical components are not yet implemented.
+update one collection without replacing the entire network. Canvas authoring is
+available for light sources, mirrors and receivers; ray-tracing preview and
+mirror-normal manipulation are still outstanding.
 
 
 ### Canvas optical-component authoring
