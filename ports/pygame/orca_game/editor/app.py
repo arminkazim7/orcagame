@@ -189,7 +189,12 @@ class Editor:
 
     @doc.setter
     def doc(self, value: dict) -> None:
-        self.model.document = value
+        # Tests and editor integrations sometimes construct a lightweight Editor
+        # with __new__; keep the public document property safe in that case.
+        if not hasattr(self, "model"):
+            self.model = EditorModel(normalize_document(value))
+        else:
+            self.model.document = value
 
     @property
     def selected(self):
@@ -272,6 +277,12 @@ class Editor:
         recovery["__editor_recovery__"] = {
             "source": str(self.path.resolve()) if self.path is not None else "",
             "saved_at": int(time.time()),
+            "present_optional_keys": sorted(
+                key for key in ("puzzle_devices", "movable_objects", "movable_fields",
+                                "ecosystem_fields", "current_zones", "echo_surfaces",
+                                "hazards", "decorations", "enemies", "collectibles")
+                if key in recovery
+            ),
         }
         save_level(self.recovery_path, recovery)
 
@@ -299,6 +310,14 @@ class Editor:
         candidate = candidates[self.recovery_index]
         recovered = load_level(candidate)
         metadata = recovered.pop("__editor_recovery__", {})
+        if isinstance(metadata, dict):
+            present = metadata.get("present_optional_keys")
+            if isinstance(present, list):
+                for key in ("puzzle_devices", "movable_objects", "movable_fields",
+                            "ecosystem_fields", "current_zones", "echo_surfaces",
+                            "hazards", "decorations", "enemies", "collectibles"):
+                    if key not in present:
+                        recovered.pop(key, None)
         source = metadata.get("source", "") if isinstance(metadata, dict) else ""
         source_path = Path(source) if source else None
         self.path = (
@@ -1296,6 +1315,11 @@ class Editor:
         if tool in ENEMY_TYPES and not self._required_doc_value("platforms"):
             self.message = "Add a platform before placing an enemy"
             return
+        if tool == "magnetic_field" and (
+            not self.doc.get("puzzle_devices") or not self.doc.get("movable_objects")
+        ):
+            self.message = "Add a puzzle controller and movable object before placing a magnetic field"
+            return
         if tool == "select":
             self.selected = self.hit_test(world)
             self.selected_items = {self.selected} if self.selected else set()
@@ -1321,11 +1345,6 @@ class Editor:
         elif tool == "magnetic_field":
             devices = self.doc.setdefault("puzzle_devices", [])
             objects = self.doc.setdefault("movable_objects", [])
-            if not devices:
-                devices.append({"id": self._unique_id("device"), "label": "Magnetic controller", "x": x, "y": y, "initial_state": True, "required": False, "interaction_radius": 112, "requires": []})
-            if not objects:
-                oid = self._unique_id("movable")
-                objects.append({"id": oid, "x": x, "y": y, "w": 48, "h": 48, "bounds": [max(0, x-160), x+160, max(0, y-80), y+80], "stops": [], "snap_radius": 34, "field_response_tags": ["attractible", "repellible"]})
             self.doc.setdefault("movable_fields", []).append({"id": self._unique_id("field"), "controller_id": devices[0]["id"], "x": x, "y": y, "radius": 180, "strength": 120, "object_ids": [objects[0]["id"]], "stop_radius": 18, "requires": []})
             self.selected = ("movable_fields", len(self.doc.get("movable_fields", [])) - 1)
         elif tool == "movable_object":
@@ -2074,9 +2093,8 @@ class Editor:
                 self.message = "Boss station configuration must be a JSON object"
                 return
             value = parsed
-        if self.selected and self.selected[0] == "authored_puzzle_devices":
-            self.message = "Authored puzzle devices are preserved read-only; use Convert to editable device."
-            return
+        # Imported authored devices are editable in place. The raw campaign
+        # mechanics snapshot remains preserved independently for provenance.
         if self.selected and self.selected[0] == "surface_profile" and field == "holes":
             try:
                 parsed = json.loads(str(value))
