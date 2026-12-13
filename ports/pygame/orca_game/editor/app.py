@@ -1123,8 +1123,10 @@ class Editor:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
+        removable_light = [index for key, index in targets if key == "light_sources"
+                           and 0 <= index < len(self.doc.get("light_network", {}).get("sources", []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not remove_boss:
+        if not removable and not removable_light and not remove_boss:
             if self.selected:
                 self.message = "Start and exit markers cannot be deleted; move or replace them"
             return
