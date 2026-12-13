@@ -674,7 +674,7 @@ class Editor:
         playing = True
         while playing and self.running and not game.level_complete:
             for event in pygame.event.get():
-        if event.type == pygame.QUIT:
+                if event.type == pygame.QUIT:
                     self.running = False
                     playing = False
                 elif event.type == pygame.KEYDOWN:
