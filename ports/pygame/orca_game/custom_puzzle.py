@@ -112,7 +112,7 @@ class CustomLevelPuzzle:
             return min(self.progress_count, self.target), self.target
         if self.kind == "defeat_all_enemies":
             return max(0, self.initial_enemy_count - self.enemy_remaining), self.initial_enemy_count
-        if self.kind == "complete_sequence":
+        if self.kind in {"complete_sequence", "sequence_devices"}:
             return self.sequence_index, len(self.sequence_steps)
         if self.kind == "complete_devices":
             total = len(self.required_states)
@@ -134,13 +134,13 @@ class CustomLevelPuzzle:
     def _refresh_completion(self) -> None:
         if self.kind == "complete_devices":
             self.completed = self._required_devices_complete()
-        elif self.kind == "sequence_devices":
+        elif self.kind in {"complete_sequence", "sequence_devices"}:
             self.completed = bool(self.sequence_steps) and self.sequence_index >= len(self.sequence_steps)
 
     def update(self, delta_time: float = 0.0, *args: Any, **kwargs: Any) -> None:
         """Advance sequence deadlines and timed device transitions."""
         dt = max(0.0, float(delta_time))
-        if self.kind == "sequence_devices" and not self.completed and self.sequence_timeout > 0 and self.sequence_remaining > 0:
+        if self.kind in {"complete_sequence", "sequence_devices"} and not self.completed and self.sequence_timeout > 0 and self.sequence_remaining > 0:
             self.sequence_remaining = max(0.0, self.sequence_remaining - dt)
             if self.sequence_remaining == 0:
                 self.sequence_index = 0
@@ -183,7 +183,7 @@ class CustomLevelPuzzle:
                 self.states[device_id] = self.initial_states[device_id]
 
     def _record_sequence_state(self, device_id: str, next_state: Any) -> None:
-        if self.kind != "sequence_devices" or self.completed or not self.sequence_steps:
+        if self.kind not in {"complete_sequence", "sequence_devices"} or self.completed or not self.sequence_steps:
             return
         expected_id, expected_state = self.sequence_steps[self.sequence_index]
         if device_id == expected_id and next_state == expected_state:
@@ -203,7 +203,7 @@ class CustomLevelPuzzle:
             if self.sequence_index == 1:
                 self.states[first_id] = first_state
             self.sequence_failed = True
-            self.last_hint = "Wrong sequence step. Sequence restarted."
+            self.last_hint = "Wrong sequence step. Sequence reset and restarted."
 
     def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
         """Publish current nearest authored stop indices for dependency checks."""
@@ -332,7 +332,7 @@ class CustomLevelPuzzle:
                 + float(self.boss_station.get("cooldown_seconds", 2.0))
             )
             self.last_hint = "Boss exposed! Strike during the recovery window."
-        if self.kind == "sequence_devices" and not self.completed:
+        if self.kind in {"complete_sequence", "sequence_devices"} and not self.completed:
             self._record_sequence_state(device_id, next_state)
         else:
             self._refresh_completion()
