@@ -740,13 +740,26 @@ def _validate_current_zones(data: Mapping[str, Any]) -> list[ValidationIssue]:
             for key in ("w", "h"):
                 if _number(zone.get(key), f"{zone_id}.{key}", minimum=0) <= 0:
                     issues.append(ValidationIssue("error", f"{zone_id}.{key} must be positive", zone_id))
-            for requirement in _sequence(zone.get("requires", []), f"{zone_id}.requires"):
-                dependency = _mapping(requirement, f"{zone_id}.requires[]")
-                dependency_id = _required_text(dependency, "id", f"{zone_id}.requires[].id")
+            seen_requirements: set[str] = set()
+            requirements = _sequence(zone.get("requires", []), f"{zone_id}.requires")
+            if len(requirements) > 32:
+                issues.append(ValidationIssue("error", f"{zone_id} has more than 32 activation dependencies", zone_id))
+            for requirement_index, raw_requirement in enumerate(requirements):
+                dependency = _mapping(raw_requirement, f"{zone_id}.requires[{requirement_index}]")
+                dependency_id = _required_text(
+                    dependency, "id", f"{zone_id}.requires[{requirement_index}].id"
+                )
                 if dependency_id not in device_ids:
                     issues.append(ValidationIssue("error", f"{zone_id} references missing puzzle device {dependency_id!r}", zone_id))
-                if "state" in dependency and not isinstance(dependency["state"], (bool, int, float, str)):
-                    issues.append(ValidationIssue("error", f"{zone_id} has an invalid required state", zone_id))
+                if type(dependency.get("state", True)) not in (bool, int):
+                    issues.append(ValidationIssue(
+                        "error", f"{zone_id} required state must be boolean or integer", zone_id
+                    ))
+                if dependency_id in seen_requirements:
+                    issues.append(ValidationIssue(
+                        "error", f"{zone_id} repeats activation dependency {dependency_id!r}", zone_id
+                    ))
+                seen_requirements.add(dependency_id)
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "current_zones"))
     return issues
