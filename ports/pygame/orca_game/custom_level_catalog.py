@@ -45,7 +45,7 @@ def scan_custom_levels(directory: str | Path) -> list[dict[str, Any]]:
                 entry["valid"] = True
                 entry["status"] = f"Ready · {len(warnings)} warning(s)" if warnings else "Ready"
                 entry["detail"] = warnings[0] if warnings else "Validated and ready to play"
-        except (OSError, LevelFileError, ValueError, TypeError, KeyError) as error:
+        except (OSError, LevelFileError, ValueError, TypeError, KeyError, RecursionError) as error:
             entry["detail"] = str(error) or error.__class__.__name__
         entries.append(entry)
     return entries
