@@ -1943,3 +1943,37 @@ def test_campaign_import_uses_required_puzzle_states_as_completion_rule() -> Non
         assert document["objective"]["type"] == "complete_devices"
         assert document["objective"]["required_states"] == required
         assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+
+
+def test_complete_devices_objective_rejects_missing_or_duplicate_references() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 100, "y": 100},
+    ]
+    data["objective"] = {
+        "type": "complete_devices",
+        "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "missing-switch", "state": True},
+            {"id": "switch-a", "state": False},
+        ],
+    }
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("references missing puzzle device" in message for message in messages)
+    assert any("duplicate required puzzle device" in message for message in messages)
+
+
+def test_complete_devices_objective_completes_after_interaction() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "switch-a", "state": True}]},
+        devices=[{"id": "switch-a", "label": "Switch A", "x": 100, "y": 100}],
+    )
+    assert puzzle.completed is False
+    puzzle.nearest(SimpleNamespace(x=100.0, y=100.0))
+    puzzle.interact()
+    assert puzzle.completed is True
+    assert puzzle.progress == (1, 1)
