@@ -2589,3 +2589,53 @@ def test_custom_companion_follows_the_diver_who_issued_the_command() -> None:
     assert puzzle.companion_owner is partner
     assert puzzle.companion_x == pytest.approx(202.0)
     assert puzzle.companion_y == pytest.approx(82.0)
+
+
+
+def test_custom_companion_occupancy_plate_activates_and_releases() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices",
+         "required_states": [{"id": "companion-plate", "state": True}],
+         "companion": {
+             "enabled": True, "start": {"x": 100, "y": 100},
+             "bounds": [0, 500, 0, 300],
+             "plates": [{
+                 "device_id": "companion-plate",
+                 "x": 80, "y": 85, "w": 40, "h": 30,
+                 "active_state": True, "inactive_state": False,
+             }],
+         }},
+        devices=[{"id": "companion-plate", "x": 100, "y": 100}],
+    )
+    diver = type("Actor", (), {
+        "x": 400.0, "y": 200.0, "center_x": 410.0, "center_y": 210.0,
+        "facing": 1,
+    })()
+    puzzle.companion_mode = "wait"
+    puzzle.companion_wait_position = (100.0, 100.0)
+
+    puzzle.update_companion(0.1, diver)
+
+    assert puzzle.states["companion-plate"] is True
+    assert puzzle.completed is True
+
+    puzzle.companion_wait_position = (300.0, 200.0)
+    puzzle.update_companion(0.1, diver)
+
+    assert puzzle.states["companion-plate"] is False
+    assert puzzle.completed is False
+
+
+def test_custom_companion_occupancy_plate_ignores_unknown_devices() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "reach_exit", "companion": {
+            "enabled": True, "start": {"x": 100, "y": 100},
+            "plates": [{"device_id": "missing", "x": 80, "y": 80, "w": 40, "h": 40}],
+        }},
+    )
+    diver = type("Actor", (), {
+        "x": 100.0, "y": 100.0, "center_x": 110.0, "center_y": 110.0,
+        "facing": 1,
+    })()
+    puzzle.update_companion(0.1, diver)
+    assert puzzle.states == {}
