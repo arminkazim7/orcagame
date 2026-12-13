@@ -70,7 +70,7 @@ def test_field_immunity_empty_targets_and_disabled_sources_are_inert():
 
 def test_multiple_fields_sum_deterministically_and_clamp_total():
     left = field("a", strength=100)
-    right = field("b", center=[10, 0], strength=100)
+    right = field("b", center=[10, 5], strength=100)
     a = evaluate_fields([left, right], [target()], max_total_acceleration=30)
     b = evaluate_fields([right, left], [target()], max_total_acceleration=30)
     assert a == b
