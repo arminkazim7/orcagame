@@ -676,7 +676,7 @@ class Editor:
                         expected = int(raw_state)
                     required_states.append({"id": device_id, "state": expected})
                 value["required_states"] = required_states
-            elif parts[0] == "sequence_devices":
+            elif parts[0] in {"sequence_devices", "complete_sequence"}:
                 if len(parts) not in (2, 3) or not parts[1]:
                     raise ValueError("Use sequence_devices:device-a=true,device-b=2[:TIMEOUT_SECONDS]")
                 steps = []
@@ -1842,7 +1842,7 @@ class Editor:
 
     def _inspector_specs(self) -> list[tuple[str, str, object, str, tuple[str, ...]]]:
         enum_values = {
-            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"),
+            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices", "complete_sequence"),
             "objective.target": ("badge", "powerup", "either"),
             "boss": ("none", *sorted(BOSS_IDS)),
             "id": tuple(sorted(BOSS_IDS)),
@@ -1895,7 +1895,7 @@ class Editor:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "surface_profile" and field == "holes":
                     value = json.dumps(value, separators=(",", ":"))
-                if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
+                if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
             return specs
@@ -1913,6 +1913,16 @@ class Editor:
             specs.append((
                 "light_network", "Light Network (JSON)",
                 json.dumps(self.doc.get("light_network", {}), separators=(",", ":")), "text", (),
+            ))
+        if objective.get("type") in {"sequence_devices", "complete_sequence"}:
+            specs.extend([
+                ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
+                ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
+            ])
+        if objective.get("type") == "defeat_boss":
+            specs.append((
+                "objective.boss_station", "Boss station (JSON)",
+                json.dumps(objective.get("boss_station", {}), separators=(",", ":")), "text", (),
             ))
         if objective.get("type") == "collect_n":
             specs.extend([
@@ -1956,14 +1966,14 @@ class Editor:
             if isinstance(item, dict):
                 if key == "ecosystem_fields" and field == "source_id" and value == "none":
                     item[field] = None
-                elif key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
+                elif key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "transitions"}:
                     try:
                         parsed = value if isinstance(value, list) else json.loads(str(value))
                     except (TypeError, json.JSONDecodeError):
-                        self.message = "Dependencies must be a valid JSON array"
+                        self.message = f"{field.replace('_', ' ').title()} must be a valid JSON array"
                         return
                     if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
-                        self.message = "Dependencies must be a JSON array of objects"
+                        self.message = f"{field.replace('_', ' ').title()} must be a JSON array of objects"
                         return
                     item[field] = parsed
                 else:
@@ -1985,6 +1995,12 @@ class Editor:
             self.doc.setdefault("objective", {})["count"] = int(value)
         elif field == "objective.target":
             self.doc.setdefault("objective", {})["target"] = value
+        elif field == "objective.steps":
+            self.doc.setdefault("objective", {})["steps"] = value
+        elif field == "objective.timeout_seconds":
+            self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
+        elif field == "objective.boss_station":
+            self.doc.setdefault("objective", {})["boss_station"] = value
         elif field == "boss":
             self.doc["boss"] = None if value == "none" else {"id": value}
         else:
@@ -2006,6 +2022,26 @@ class Editor:
                 return
             if not isinstance(parsed, dict):
                 self.message = "Light network must be a JSON object"
+                return
+            value = parsed
+        if not self.selected and field == "objective.steps":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Sequence steps must be valid JSON"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(step, dict) for step in parsed):
+                self.message = "Sequence steps must be a JSON array of objects"
+                return
+            value = parsed
+        if not self.selected and field == "objective.boss_station":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Boss station configuration must be valid JSON"
+                return
+            if not isinstance(parsed, dict):
+                self.message = "Boss station configuration must be a JSON object"
                 return
             value = parsed
         if self.selected and self.selected[0] == "authored_puzzle_devices":
