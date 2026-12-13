@@ -71,6 +71,7 @@ class CustomLevelPuzzle:
             shootable=bool(device.get("shootable", False)),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        self.initial_states: dict[str, Any] = dict(self.states)
         if self.kind == "complete_devices":
             self.completed = self._required_devices_complete()
         self.movable_object_ids = frozenset(str(item) for item in movable_object_ids)
@@ -132,8 +133,14 @@ class CustomLevelPuzzle:
         self.sequence_remaining = max(0.0, self.sequence_remaining - max(0.0, float(delta_time)))
         if self.sequence_remaining == 0:
             self.sequence_index = 0
+            self._reset_sequence_devices()
             self.sequence_failed = True
             self.last_hint = "Puzzle sequence timed out. Start the sequence again."
+
+    def _reset_sequence_devices(self) -> None:
+        for device_id, _ in self.sequence_steps:
+            if device_id in self.initial_states:
+                self.states[device_id] = self.initial_states[device_id]
 
     def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
         """Publish current nearest authored stop indices for dependency checks."""
@@ -261,6 +268,7 @@ class CustomLevelPuzzle:
                 first_id, first_state = self.sequence_steps[0]
                 self.sequence_index = 1 if device_id == first_id and next_state == first_state else 0
                 self.sequence_remaining = self.sequence_timeout if self.sequence_index and self.sequence_timeout > 0 else 0.0
+                self._reset_sequence_devices()
                 self.sequence_failed = True
                 self.last_hint = "Wrong sequence step. Sequence restarted."
         else:
