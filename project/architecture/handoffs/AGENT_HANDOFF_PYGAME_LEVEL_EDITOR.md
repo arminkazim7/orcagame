@@ -116,3 +116,12 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Build and play-test Pygbag/web.
 - Verify keyboard navigation and any available screen-reader/assistive-technology integration.
 - Add example levels for each additional mechanic family as its typed schema, editor workflow, validation and runtime support are delivered. The new Switchgate example covers only WP-8's required-device objective.
+
+## WP-7 — Engine hardening and regression guarantees
+
+- Added `tests/test_wp7_engine_hardening.py` to compare WalkerSystem spawn records against the pre-editor commit `c7e7712` for all 21 campaign levels on easy and hard. The comparison includes type, x/y and patrol bounds; CI fetches full Git history so the baseline worktree can be created.
+- Pinned the complete level-number equality inventory across `orca_game/` and the exact `game.py` branch counts. The only zero-number comparison is the intentional custom-enemy placement branch in `enemies.py`; campaign equality branches compare against authored level numbers 1–21 and therefore do not match custom level number 0. A new matching comparison fails the inventory test until explicitly audited.
+- Custom-mode persistence guards are covered at three layers: direct progress/resume/import helper tests, an App-loop integration test using recording progress and resume stores (including attempted Ctrl+I/Ctrl+E), and the editor F5 play-test smoke test. The campaign progress store may be read to initialize preferences, but no progress, badge, journal, import or resume writes are permitted during custom play.
+- Boss trigger contract: for `reach_exit`, the boss appears when the player reaches the left edge of the boss arena; for `defeat_boss`, the same arena-entry condition applies without a prior objective prerequisite; for `collect_all_badges`, `collect_n`, and `defeat_all_enemies`, all objective prerequisites must be met before arena entry can spawn the boss. A boss level cannot complete until the boss is defeated and its objective is complete.
+- Added a trigger-boundary regression for `reach_exit` and `defeat_boss`, alongside parametrized boss-completion coverage for all five objectives.
+- Verification in this handoff: source changes and tests were committed to the WP-7 branch, but this editing environment cannot execute the Pygame checkout or pytest. Local executed/passed/failed counts are therefore 0/0/0. The GitHub Actions run on the WP-7 pull request is the required runtime verification; no passing result is claimed here.
