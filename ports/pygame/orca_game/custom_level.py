@@ -406,6 +406,48 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         ]
         required_device_ids.update({"engine-valve-a", "engine-valve-b"})
     authored_light_network = None
+    if level_number == 13:
+        # Three authored lantern routes: shore refraction, blue cavern mirror,
+        # and the aurora mirror. The split is represented as a bounded prism.
+        authored_light_network = {
+            "maxBounces": 4,
+            "maxSegments": 24,
+            "sources": [
+                {"id": "shore-lantern", "x": 180.0, "y": 225.0,
+                 "direction": [520.0, 115.0], "maxDistance": 2300.0, "color": "#e8fbff"},
+                {"id": "blue-lantern", "x": 1500.0, "y": 225.0,
+                 "direction": [630.0, 110.0], "maxDistance": 1900.0, "color": "#d8f6ff"},
+                {"id": "aurora-lantern", "x": 3000.0, "y": 225.0,
+                 "direction": [980.0, 110.0], "maxDistance": 1900.0, "color": "#e8fbff"},
+            ],
+            "mirrors": [
+                {"deviceId": "shore-mirror", "x": 700.0, "y": 340.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [-0.107, 0.994]]},
+                {"deviceId": "blue-mirror", "x": 2130.0, "y": 335.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [1.0, 0.0], [1.0, 0.0], [-0.085, 0.996]]},
+                {"deviceId": "aurora-mirror", "x": 3980.0, "y": 335.0, "radius": 28.0,
+                 "normals": [[1.0, 0.0], [1.0, 0.0], [-0.056, 0.998]]},
+            ],
+            "prisms": [
+                {"id": "shore-splitter", "x": 1450.0, "y": 340.0, "radius": 22.0,
+                 "outputs": [
+                     {"angle": -0.18, "color": "#62e7ff", "intensity": 0.5},
+                     {"angle": 0.18, "color": "#ffb45e", "intensity": 0.5},
+                 ]},
+            ],
+            "receivers": [
+                {"id": "shore-prism", "x": 2100.0, "y": 220.0, "radius": 28.0, "color": "#62e7ff"},
+                {"id": "shore-ice-prism", "x": 2100.0, "y": 460.0, "radius": 28.0, "color": "#ffb45e"},
+                {"id": "frost-prism", "x": 2920.0, "y": 335.0, "radius": 28.0},
+                {"id": "aurora-prism", "x": 4500.0, "y": 335.0, "radius": 28.0},
+            ],
+        }
+        required_device_ids.update({"shore-mirror", "blue-mirror", "aurora-mirror",
+                                    "shore-prism", "shore-ice-prism", "frost-prism", "aurora-prism"})
+    if level_number == 19:
+        from .level_nineteen import LEVEL_NINETEEN_LIGHT_NETWORK
+        authored_light_network = _json_snapshot_value(LEVEL_NINETEEN_LIGHT_NETWORK)
+        required_device_ids.update({"fjord-gate", "fjord-prism"})
     if level_number == 4:
         authored_light_network = {
             "maxBounces": int(getattr(puzzle_type, "max_bounces", 2)),
