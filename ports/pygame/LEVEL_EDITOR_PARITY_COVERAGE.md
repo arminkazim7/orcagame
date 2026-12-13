@@ -231,3 +231,21 @@ visual controls, semantic validation of each settings schema, and custom
 runtime reconstruction remain outstanding. A focused test covers scalar,
 boolean, object, and module-constant edits; execution status must be taken from
 CI rather than inferred from the presence of the test.
+
+
+## 15. Typed movable-object geometry foundation
+
+Custom-level JSON now supports a `movable_objects` array with stable IDs,
+initial centre positions, dimensions, movement bounds, authored stop positions,
+snap radius, and ecosystem-field response tags. The same records are retained
+on the `CampaignLevel` model and survive JSON serialization and
+`to_campaign_level()` conversion. Validation rejects duplicate IDs, invalid
+dimensions, inverted bounds, start positions or stops outside bounds, malformed
+stop coordinates, and invalid response tags.
+
+This is a typed data-model milestone only. It does not yet instantiate
+`MovableObjectSet`, draw or manipulate these objects in the editor, apply
+magnetic/ecosystem fields, or reproduce campaign-specific movable-object
+puzzles. Those runtime and editor adapters remain the next work items. Tests
+were added for conversion/round-trip and invalid geometry; execution is not
+claimed.
