@@ -803,6 +803,15 @@ class Editor:
             for index, item in enumerate(self.doc.get(key, [])):
                 if item.get("id") == object_id:
                     return key, index
+        # Decorations historically have no persisted IDs; validation uses a
+        # stable one-based synthetic ID so their warnings remain actionable.
+        if object_id.startswith("decoration-"):
+            try:
+                index = int(object_id.removeprefix("decoration-")) - 1
+            except ValueError:
+                index = -1
+            if 0 <= index < len(self.doc.get("decorations", [])):
+                return "decorations", index
         if object_id == "start":
             return "start", 0
         if object_id == "exit":
