@@ -7,6 +7,7 @@ import json
 import math
 import sys
 import time
+import traceback
 import uuid
 from pathlib import Path
 
@@ -159,6 +160,7 @@ class Editor:
         self.recovery_index = 0
         if self.recovery_candidates:
             self.dialog = "recover"
+        self.fatal_error: str | None = None
         self.running = True
 
     def _recovery_directory(self) -> Path:
@@ -2592,23 +2594,70 @@ class Editor:
                             self.doc[key]["y"] += dy
                 self.drag_world = None
 
+    def _capture_editor_error(self, details: str) -> None:
+        """Persist diagnostics and show a recoverable error screen instead of exiting."""
+        self.fatal_error = details
+        directory = self._recovery_directory()
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            with (directory / "editor-errors.log").open("a", encoding="utf-8") as log:
+                log.write("\n" + "=" * 72 + "\n" + details + "\n")
+        except OSError:
+            pass
+        try:
+            self._write_recovery_copy()
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def _draw_error_screen(self) -> None:
+        self.screen.fill((24, 30, 42))
+        title = self.font.render("The editor encountered an unexpected error", True, (255, 190, 130))
+        self.screen.blit(title, (32, 32))
+        lines = [
+            "Your window is still open. A recovery copy was attempted.",
+            "Press C to copy diagnostic details, or Q / close to exit.",
+            *self.fatal_error.splitlines()[-18:],
+        ]
+        for index, line in enumerate(lines):
+            surface = self.small.render(line[:150], True, (220, 226, 236))
+            self.screen.blit(surface, (32, 78 + index * 22))
+        pygame.display.flip()
+
     def run(self) -> None:
         while self.running:
-            dt = self.clock.tick(60) / 1000.0
-            self.autosave_elapsed += dt
-            if self.autosave_elapsed >= 60.0 and self.dirty:
-                try:
-                    self._write_recovery_copy()
-                    self.message = f"Autosaved recovery for {self.doc.get('name', 'Untitled')}"
-                except (OSError, ValueError) as error:
-                    self.message = f"Autosave failed: {error}"
-                self.autosave_elapsed = 0.0
-            for event in pygame.event.get(): self.handle(event)
-            if self.dirty:
-                pygame.display.set_caption("Orca Adventure — Level Editor *")
-            else:
-                pygame.display.set_caption("Orca Adventure — Level Editor")
-            self.draw()
+            try:
+                dt = self.clock.tick(60) / 1000.0
+                if self.fatal_error is not None:
+                    for event in pygame.event.get():
+                        if event.type == pygame.QUIT or (
+                            event.type == pygame.KEYDOWN and event.key in (pygame.K_q, pygame.K_ESCAPE)
+                        ):
+                            self.running = False
+                        elif event.type == pygame.KEYDOWN and event.key == pygame.K_c:
+                            try:
+                                pygame.scrap.init()
+                                pygame.scrap.put(pygame.SCRAP_TEXT, self.fatal_error.encode("utf-8"))
+                            except pygame.error:
+                                pass
+                    self._draw_error_screen()
+                    continue
+                self.autosave_elapsed += dt
+                if self.autosave_elapsed >= 60.0 and self.dirty:
+                    try:
+                        self._write_recovery_copy()
+                        self.message = f"Autosaved recovery for {self.doc.get('name', 'Untitled')}"
+                    except (OSError, ValueError) as error:
+                        self.message = f"Autosave failed: {error}"
+                    self.autosave_elapsed = 0.0
+                for event in pygame.event.get():
+                    self.handle(event)
+                if self.dirty:
+                    pygame.display.set_caption("Orca Adventure — Level Editor *")
+                else:
+                    pygame.display.set_caption("Orca Adventure — Level Editor")
+                self.draw()
+            except Exception:
+                self._capture_editor_error(traceback.format_exc())
         pygame.quit()
 
 
