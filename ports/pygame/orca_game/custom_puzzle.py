@@ -99,6 +99,10 @@ class CustomLevelPuzzle:
             transitions=tuple(dict(item) for item in device.get("transitions", [])),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        self.companion_plates = tuple(
+            dict(item) for item in self.companion_config.get("plates", ())
+            if isinstance(item, Mapping)
+        )
         self.device_transition_timers: dict[tuple[str, int], float] = {}
         self.initial_states: dict[str, Any] = dict(self.states)
         if self.kind == "complete_devices":
@@ -383,6 +387,29 @@ class CustomLevelPuzzle:
                             self._refresh_completion()
                         self.last_hint = str(self.companion_task.get("hint", "Your companion completes its assigned task."))
                 self.companion_mode = "follow"
+        self._update_companion_plates()
+
+    def _update_companion_plates(self) -> None:
+        """Set authored occupancy devices from the companion's current footprint."""
+        if not self.companion_plates:
+            return
+        left, top = self.companion_x - 18.0, self.companion_y - 14.0
+        right, bottom = left + 36.0, top + 28.0
+        changed = False
+        for plate in self.companion_plates:
+            device_id = str(plate.get("device_id", ""))
+            if device_id not in self.states:
+                continue
+            x, y = float(plate.get("x", 0.0)), float(plate.get("y", 0.0))
+            width = max(0.0, float(plate.get("w", 0.0)))
+            height = max(0.0, float(plate.get("h", 0.0)))
+            occupied = left < x + width and right > x and top < y + height and bottom > y
+            state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
+            if self.states[device_id] != state:
+                self.states[device_id] = state
+                changed = True
+        if changed:
+            self._refresh_completion()
 
     def update_anchor(self, *args: Any, **kwargs: Any) -> bool: return False
     def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
