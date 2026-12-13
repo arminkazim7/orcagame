@@ -436,7 +436,7 @@ edge counts and out-of-range delays. Tests cover delayed completion, chained
 transitions, invalid definitions and editor authoring. Execution remains
 subject to CI verification.
 
-## 25. WP-8 custom breath and pressure environments
+## 26. WP-8 custom breath and pressure environments
 
 Custom level documents may now define a `breath_profile` with a world-space
 zone, refill pockets, air capacity/drain/refill rates, warning threshold,
