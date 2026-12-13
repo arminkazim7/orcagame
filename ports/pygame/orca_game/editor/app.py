@@ -928,7 +928,17 @@ class Editor:
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             if index >= len(devices): return None
             item = devices[index]
-        elif key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
+        elif key == "movable_objects":
+            objects = self.doc.get("movable_objects", [])
+            if index >= len(objects): return None
+            item = objects[index]
+            return pygame.Rect(
+                round(float(item["x"]) - float(item.get("w", 32)) / 2),
+                round(float(item["y"]) - float(item.get("h", 32)) / 2),
+                max(1, round(float(item.get("w", 32)))),
+                max(1, round(float(item.get("h", 32)))),
+            )
+        elif key in self.doc and isinstance(self.doc[key], list):
         elif key in ("start", "exit"): item = self.doc[key]
         elif key == "boss" and self.doc.get("boss"):
             return pygame.Rect(max(0, self.doc["width"]-100), 400, 48, 48)
@@ -995,6 +1005,11 @@ class Editor:
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
+        movable_objects = self.doc.get("movable_objects", [])
+        for i in range(len(movable_objects) - 1, -1, -1):
+            item = movable_objects[i]
+            if abs(x - float(item.get("x", 0))) <= max(16, float(item.get("w", 32)) / 2) and abs(y - float(item.get("y", 0))) <= max(16, float(item.get("h", 32)) / 2):
+                return "movable_objects", i
         authored_devices = self.doc.get("authored_puzzle", {}).get("devices", [])
         for i in range(len(authored_devices) - 1, -1, -1):
             device = authored_devices[i]
@@ -1166,6 +1181,21 @@ class Editor:
                 if host:
                     y_line = rect.centery
                     pygame.draw.line(self.screen, (255, 235, 155), (round(canvas.left+(host["x"]-self.camera_x)*self.zoom), y_line), (round(canvas.left+(host["x"]+host["w"]-self.camera_x)*self.zoom), y_line), 1)
+        for i, item in enumerate(self.doc.get("movable_objects", [])):
+            pos = screen_rect(float(item["x"]) - float(item.get("w", 32)) / 2,
+                              float(item["y"]) - float(item.get("h", 32)) / 2,
+                              float(item.get("w", 32)), float(item.get("h", 32)))
+            pygame.draw.rect(self.screen, (183, 142, 235), pos, border_radius=5)
+            pygame.draw.rect(self.screen, (238, 224, 255), pos, 2, border_radius=5)
+            for stop in item.get("stops", []):
+                if len(stop) == 2:
+                    stop_pos = screen_rect(float(stop[0]) - 4, float(stop[1]) - 4, 8, 8)
+                    pygame.draw.circle(self.screen, (226, 190, 255), stop_pos.center, max(3, stop_pos.width // 2), 1)
+                    pygame.draw.line(self.screen, (161, 130, 205), pos.center, stop_pos.center, 1)
+            if ("movable_objects", i) in self.selected_items or self.selected == ("movable_objects", i):
+                pygame.draw.rect(self.screen, (255, 255, 255), pos.inflate(8, 8), 2, border_radius=6)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(item.get("id", "movable"))[:18], True, (230, 210, 255)), (pos.right + 3, pos.top))
         for i, device in enumerate(self.doc.get("puzzle_devices", [])):
             pos = screen_rect(device["x"] - 10, device["y"] - 10, 20, 20)
             pygame.draw.circle(self.screen, (104, 221, 235), pos.center, max(6, pos.width // 2), 3)
@@ -1293,6 +1323,8 @@ class Editor:
                 elif field == "platform": kind, options = "enum", tuple(p["id"] for p in self.doc["platforms"])
                 elif field == "id" and key == "boss": kind, options = "enum", enum_values["id"]
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
+                if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
+                    value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
@@ -1389,6 +1421,22 @@ class Editor:
 
     def _apply_inspector_value(self, field: str, value: object) -> None:
         previous_message = self.message
+        if self.selected and self.selected[0] == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = f"{field} must be valid JSON"
+                return
+            if field == "bounds" and (not isinstance(parsed, list) or len(parsed) != 4):
+                self.message = "Bounds must be [min_x,max_x,min_y,max_y]"
+                return
+            if field == "stops" and (not isinstance(parsed, list) or any(not isinstance(stop, list) or len(stop) != 2 for stop in parsed)):
+                self.message = "Stops must be an array of [x,y] pairs"
+                return
+            if field == "field_response_tags" and (not isinstance(parsed, list) or any(not isinstance(tag, str) or not tag.strip() for tag in parsed)):
+                self.message = "Field response tags must be an array of non-empty strings"
+                return
+            value = parsed
         if self.selected and self.selected[0] in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
             try:
                 parsed = json.loads(str(value))
@@ -2385,8 +2433,15 @@ class Editor:
                     self.snapshot()
                     for key, index in targets:
                         if key in self.doc and isinstance(self.doc[key], list) and 0 <= index < len(self.doc[key]):
-                            self.doc[key][index]["x"] += dx
-                            self.doc[key][index]["y"] += dy
+                            item = self.doc[key][index]
+                            item["x"] += dx
+                            item["y"] += dy
+                            if key == "movable_objects":
+                                item["bounds"] = [
+                                    float(item["bounds"][0]) + dx, float(item["bounds"][1]) + dx,
+                                    float(item["bounds"][2]) + dy, float(item["bounds"][3]) + dy,
+                                ]
+                                item["stops"] = [[float(stop[0]) + dx, float(stop[1]) + dy] for stop in item.get("stops", [])]
                         elif key in ("start", "exit"):
                             self.doc[key]["x"] += dx
                             self.doc[key]["y"] += dy
