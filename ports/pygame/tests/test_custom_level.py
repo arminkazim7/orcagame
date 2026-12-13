@@ -1734,6 +1734,34 @@ def test_echo_surface_validation_rejects_unknown_material_and_duplicate_ids() ->
     assert any("unsupported echo material" in message for message in errors)
     assert any("duplicate echo surface id" in message for message in errors)
 
+def test_editor_exposes_draggable_state_indexed_mirror_normal_handle() -> None:
+    editor = Editor(create_window=False)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{
+        "id": "test-mirror", "label": "Mirror", "x": 200.0, "y": 100.0,
+        "initial_state": 1,
+    }]
+    editor.doc["light_network"] = {
+        "sources": [], "receivers": [], "obstacles": [], "prisms": [],
+        "mirrors": [{
+            "deviceId": "test-mirror", "x": 200.0, "y": 100.0,
+            "radius": 26.0, "normals": [[1.0, 0.0], [1.0, 0.0]],
+        }],
+    }
+    editor.selected = ("light_mirrors", 0)
+    editor.zoom = 1.0
+    editor.camera_x = editor.camera_y = 0.0
+    editor.snap = False
+
+    handle = (190 + 200 + 47, 42 + 100)
+    assert editor.light_normal_handle_at(handle) == (0, 1)
+    editor.light_normal_drag = (0, 1)
+    editor._apply_light_normal_drag((190 + 200, 42 + 150))
+    assert editor.doc["light_network"]["mirrors"][0]["normals"][1] == pytest.approx(
+        [0.0, 1.0], abs=0.02,
+    )
+
+
 def test_levels_thirteen_and_nineteen_extract_authored_light_networks() -> None:
     from orca_game.world import create_campaign_level
 
