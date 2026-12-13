@@ -2852,13 +2852,16 @@ class Editor:
                     self.menu_index = 0
                     return
             if self.palette_search_focus:
-                if event.key == pygame.K_ESCAPE: self.palette_search_focus = False
+                if event.key == pygame.K_ESCAPE:
+                    self.palette_search_focus = False
+                    pygame.key.stop_text_input()
                 elif event.key == pygame.K_RETURN:
                     entries = self.filtered_palette()
                     if entries:
                         self.tool = entries[0][1]
                         self.palette_focus_tool = self.tool
                     self.palette_search_focus = False
+                    pygame.key.stop_text_input()
                 elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.palette_search = ""
                 elif event.key == pygame.K_BACKSPACE: self.palette_search = self.palette_search[:-1]
                 return
@@ -2881,6 +2884,7 @@ class Editor:
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_k:
                 self.palette_search_focus = True
                 self.inspector_focus_index = None
+                pygame.key.start_text_input()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_z and self.undo:
                 self.redo.append(copy.deepcopy(self.doc)); self.doc = self.undo.pop(); self.dirty = True
             elif (mods & pygame.KMOD_CTRL and event.key == pygame.K_y or
@@ -3017,6 +3021,8 @@ class Editor:
                 self.inspector_popup = None
                 self.inspector_popup_rect = None
             if event.button == 1 and not (event.pos[0] < SIDEBAR and 48 <= event.pos[1] <= 73):
+                if self.palette_search_focus:
+                    pygame.key.stop_text_input()
                 self.palette_search_focus = False
             if event.button == 1 and self.context_open:
                 x, y = self.context_pos
