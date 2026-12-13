@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+
+from orca_game.enemies import WalkerSystem
+from orca_game.world import create_campaign_level
+
+
+PRE_EDITOR_COMMIT = "c7e7712"
+
+
+def _spawn_snapshot() -> dict[str, list[dict[str, object]]]:
+    snapshot = {}
+    for difficulty in ("easy", "hard"):
+        for number in range(1, 22):
+            walkers = WalkerSystem(
+                create_campaign_level(number), difficulty=difficulty
+            )
+            snapshot[f"{number}:{difficulty}"] = [
+                {
+                    "type": enemy.type,
+                    "x": round(enemy.x, 6),
+                    "y": round(enemy.y, 6),
+                    "patrol_min": round(enemy.patrol_min, 6),
+                    "patrol_max": round(enemy.patrol_max, 6),
+                }
+                for enemy in walkers.enemies
+            ]
+    return snapshot
+
+
+def test_campaign_spawn_snapshot_matches_pre_editor_commit() -> None:
+    """Compare every campaign spawn against the pre-editor engine, not a hand-copied fixture."""
+    root = Path(__file__).resolve().parents[3]
+    env = os.environ.copy()
+    env.setdefault("SDL_VIDEODRIVER", "dummy")
+    env.setdefault("SDL_AUDIODRIVER", "dummy")
+    script = r"""
+import json
+from orca_game.enemies import WalkerSystem
+from orca_game.world import create_campaign_level
+result = {}
+for difficulty in ("easy", "hard"):
+    for number in range(1, 22):
+        system = WalkerSystem(create_campaign_level(number), difficulty=difficulty)
+        result[f"{number}:{difficulty}"] = [
+            {
+                "type": enemy.type,
+                "x": round(enemy.x, 6),
+                "y": round(enemy.y, 6),
+                "patrol_min": round(enemy.patrol_min, 6),
+                "patrol_max": round(enemy.patrol_max, 6),
+            }
+            for enemy in system.enemies
+        ]
+print(json.dumps(result, sort_keys=True, separators=(",", ":")))
+"""
+    with tempfile.TemporaryDirectory(prefix="orca-pre-editor-") as directory:
+        baseline = Path(directory) / "baseline"
+        subprocess.run(
+            ["git", "worktree", "add", "--detach", str(baseline), PRE_EDITOR_COMMIT],
+            cwd=root, check=True, capture_output=True, text=True,
+        )
+        try:
+            completed = subprocess.run(
+                [sys.executable, "-c", script],
+                cwd=baseline / "ports" / "pygame",
+                env=env, check=True, capture_output=True, text=True,
+            )
+        finally:
+            subprocess.run(
+                ["git", "worktree", "remove", "--force", str(baseline)],
+                cwd=root, check=False, capture_output=True, text=True,
+            )
+    assert json.loads(completed.stdout) == _spawn_snapshot()
+
+
+def test_game_level_number_branches_are_fully_audited() -> None:
+    """Pin the complete set of number comparisons; a new branch requires an explicit audit."""
+    game_source = (Path(__file__).resolve().parents[1] / "orca_game" / "game.py").read_text()
+    actual = {}
+    for owner, number in re.findall(
+        r"\b(level_number|self\.world\.number)\s*==\s*(\d+)", game_source
+    ):
+        key = f"{owner}=={number}"
+        actual[key] = actual.get(key, 0) + 1
+    expected = {
+        "level_number==1": 2, "level_number==2": 2, "level_number==3": 2,
+        "level_number==4": 2, "level_number==5": 2, "level_number==6": 2,
+        "level_number==7": 1, "level_number==8": 2, "level_number==9": 2,
+        "level_number==10": 2, "level_number==11": 2, "level_number==12": 2,
+        "level_number==13": 2, "level_number==14": 2, "level_number==15": 2,
+        "level_number==16": 2, "level_number==17": 2, "level_number==18": 4,
+        "level_number==19": 4, "level_number==20": 2, "level_number==21": 2,
+        "self.world.number==1": 1, "self.world.number==2": 2,
+        "self.world.number==3": 1, "self.world.number==4": 2,
+        "self.world.number==5": 2, "self.world.number==6": 2,
+        "self.world.number==8": 1, "self.world.number==9": 2,
+        "self.world.number==10": 3, "self.world.number==11": 3,
+        "self.world.number==12": 2, "self.world.number==13": 1,
+        "self.world.number==14": 3, "self.world.number==15": 1,
+        "self.world.number==16": 2, "self.world.number==17": 3,
+        "self.world.number==18": 3, "self.world.number==19": 2,
+        "self.world.number==20": 1, "self.world.number==21": 1,
+    }
+    assert actual == expected
+
+
+def test_custom_run_save_guards_block_progress_and_resume_writes() -> None:
+    from orca_game.app import _save_campaign_progress, _save_campaign_resume
+    from orca_game.custom_level import to_campaign_level
+    from orca_game.game import Game
+
+    class RecordingStore:
+        def __init__(self):
+            self.writes = []
+
+        def save_if_changed(self, value):
+            self.writes.append(value)
+            return True
+
+    class ForbiddenProgress:
+        def export_progress(self):
+            raise AssertionError("custom runs must not export campaign progress")
+
+    from orca_game.custom_level import loads_level
+    document = {
+        "format": "orca-level", "version": 1, "name": "Isolation",
+        "realm": "coral-coast", "width": 4800, "height": 840,
+        "start": {"x": 80, "y": 432},
+        "exit": {"x": 4690, "y": 390, "w": 70, "h": 90},
+        "background": {"top": "#0b7189", "bottom": "#43c6ac"},
+        "theme": {"terrain": "#a94f54", "trim": "#ffb36b", "accent": "#ff6f91",
+                  "detail": "#ffe0a8", "style": "coral"},
+        "objective": {"type": "reach_exit"}, "boss": None,
+        "platforms": [{"id": "floor", "x": 0, "y": 480, "w": 4800, "h": 80}],
+        "hazards": [], "decorations": [], "enemies": [], "collectibles": [],
+    }
+    game = Game(custom_level=to_campaign_level(loads_level(json.dumps(document))))
+    game.level_complete = True
+    progress_store = RecordingStore()
+    resume_store = RecordingStore()
+
+    assert _save_campaign_progress(progress_store, ForbiddenProgress(), True) is False
+    assert _save_campaign_resume(resume_store, game, True) is False
+    assert progress_store.writes == []
+    assert resume_store.writes == []
