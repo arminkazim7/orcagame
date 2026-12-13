@@ -2155,7 +2155,7 @@ def test_editor_can_author_ordered_sequence_and_timeout() -> None:
     }
 
 
-def test_custom_puzzle_complete_sequence_requires_ordered_device_states() -> None:
+def test_custom_puzzle_sequence_requires_ordered_device_states() -> None:
     devices = [
         {"id": "red", "label": "Red", "x": 100, "y": 100},
         {"id": "blue", "label": "Blue", "x": 200, "y": 100},
@@ -2186,7 +2186,7 @@ def test_custom_puzzle_sequence_wrong_order_resets_progress() -> None:
     puzzle.nearest(type("Actor", (), {"x": 200, "y": 100})())
     puzzle.interact()
     assert puzzle.progress == (0, 2)
-    assert "reset" in puzzle.last_hint.lower()
+    assert "wrong sequence step" in puzzle.last_hint.lower()
 
 
 def test_custom_puzzle_sequence_timeout_resets_progress() -> None:
@@ -2206,7 +2206,7 @@ def test_custom_puzzle_sequence_timeout_resets_progress() -> None:
     assert "timed out" in puzzle.last_hint.lower()
 
 
-def test_complete_sequence_validation_checks_devices_and_timeout() -> None:
+def test_sequence_validation_checks_devices_and_timeout() -> None:
     data = sample_level()
     data["puzzle_devices"] = [
         {"id": "red", "x": 100, "y": 100},
