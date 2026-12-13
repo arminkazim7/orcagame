@@ -1549,6 +1549,11 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
+        existing_device_ids = {item["id"] for item in document["puzzle_devices"]}
+        document["puzzle_devices"].extend(
+            dict(device) for device in authored_puzzle.get("devices", [])
+            if device["id"] not in existing_device_ids
+        )
         required_states = authored_puzzle.get("required_states", [])
         if required_states:
             document["objective"] = {
