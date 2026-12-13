@@ -701,7 +701,7 @@ def step_hunt_state(
     target_reachable: bool = False, distance: float = math.inf,
     capture_radius: float, telegraph_remaining: float = 0.0,
     unreachable_for: float = 0.0, cooldown_remaining: float = 0.0,
-    telegraph_seconds: float = 0.1, unreachable_grace_seconds: float = 1.5,
+    telegraph_seconds: float = 0.6, unreachable_grace_seconds: float = 1.5,
     cooldown_seconds: float = 3.0,
 ) -> dict:
     """Advance hunt intent/timing without mutating prey lifecycle or applying capture."""
