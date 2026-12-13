@@ -264,6 +264,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "campaign_level": level_number,
         "source_kind": "instantiated-authored-puzzle-inventory",
         "editable": False,
+        "editor_editable": True,
+        "runtime_executable": False,
         "puzzle_class": class_name,
         "interaction_radius": float(getattr(puzzle, "interaction_radius", 112.0)),
         "sonar_range": _json_snapshot_value(getattr(puzzle, "sonar_range", None)),
