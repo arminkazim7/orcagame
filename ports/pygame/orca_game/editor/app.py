@@ -1029,7 +1029,7 @@ class Editor:
         movable_fields = self.doc.get("movable_fields", [])
         for i in range(len(movable_fields) - 1, -1, -1):
             item = movable_fields[i]
-            if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= max(14, float(item.get("radius", 0))):
+            if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
                 return "movable_fields", i
         movable_objects = self.doc.get("movable_objects", [])
         for i in range(len(movable_objects) - 1, -1, -1):
