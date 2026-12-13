@@ -316,7 +316,7 @@ In the handoff file state honestly what was and was not run (as the existing han
 | Boss trigger | Boss spawns when the objective prerequisites are met; for `reach_exit`/`defeat_boss` it spawns when the player enters the arena's left edge |
 | Max level width | 20 000 px (camera and world assumptions: verify nothing breaks above the authored 4 800) |
 | Where custom levels live | `ports/pygame/custom_levels/` (gitignored autosaves, committed examples allowed) |
-| Include 2–3 example levels | Yes: `examples/tutorial_reef.orcalevel.json`, one with a boss, one enemy showcase (used by tests too) |
+| Include example levels | Yes: `examples/tutorial_reef.orcalevel.json`, `examples/guardian_arena.orcalevel.json`, `examples/ruin_colossus_arena.orcalevel.json` (second boss), `examples/enemy_showcase.orcalevel.json`, and `examples/switchgate_reef.orcalevel.json` (WP-8 required-device objective). Add further per-family examples alongside each family’s schema/editor/runtime support; examples alone do not establish parity. |
 
 ## 14. File map for quick orientation
 
@@ -491,6 +491,8 @@ Order by value: (1) **completion rules and puzzle sequences/prerequisites**, bec
 For each family follow the five-point definition of done in §15 and add the first parity test on the lowest-numbered level that uses it. Update the status table in §15 and `LEVEL_EDITOR_PARITY_COVERAGE.md` in the same PR. Keep the `campaign_mechanics` source snapshot until a family reaches parity, then keep it only as an "original source" attachment.
 
 **WP-8 implementation note (2026-12-13, first slice):** Added a `complete_devices` objective backed by explicit required device ID/state pairs. Authored campaign import promotes the extracted `authored_puzzle.required_states` inventory into the custom objective where available; the custom puzzle adapter reports required-state progress and gates completion on all declared values. Validation checks non-empty requirements, unique IDs, supported bool/int states and device references. Regression tests cover state progression, completion after interaction, malformed references and campaign import. This is not yet full parity: ordered sequences, bespoke campaign transitions, boss stations/weakness windows and full editor authoring workflow remain outstanding. Levels whose snapshots expose no required-state list still use `reach_exit`. The inert `campaign_mechanics` source snapshot remains preserved. Tests have not been run in this environment; exact runtime results remain unverified.
+
+**WP-9 implementation note (2026-12-13):** Updated `LEVEL_EDITOR.md` to replace the old limitations list with a pointer to this brief's §16 audit, state per-platform verification status without implying unrun checks, and link the example levels. Added a second boss example (`ruin_colossus_arena.orcalevel.json`) and a WP-8 required-device mechanics example (`switchgate_reef.orcalevel.json`). The keyboard-only walkthrough already existed; its wording now distinguishes an existing test from a test that has actually been run. This WP-9 handoff did not execute compile, pytest, desktop, Pygbag/web or screen-reader checks. Further mechanic-family examples remain due as those families become supported; no unsupported family is represented as complete.
 
 ### WP-9 — Docs and handoff truthfulness
 1. `LEVEL_EDITOR.md`: remove claims you did not run; add a "verified on" line per platform; replace "Current limitations" with a pointer to this brief's §16.
