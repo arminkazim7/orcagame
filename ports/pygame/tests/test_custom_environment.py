@@ -171,3 +171,41 @@ def test_custom_pressure_environment_tracks_both_coop_divers_independently() -> 
     second = game.pressure_depth_partner.update(partner, 1.0, game.puzzle.states)
     assert second["exposure"] == 20
     assert game.pressure_depth.exposure == 20
+
+
+def test_custom_breath_environment_keeps_coop_air_recovery_and_damage_independent() -> None:
+    data = environment_level()
+    level = to_campaign_level(data)
+    game = Game(custom_level=level, custom_objective=data["objective"], coop=True)
+    partner = game.partner
+    assert partner is not None
+    assert game.breath_system is not None
+
+    # Player 1 drains in the hazardous zone while Player 2 refills in a pocket.
+    game.player.x, game.player.y = 250, 250
+    partner.x, partner.y = 100, 100
+    first = game.breath_system.update(game.player, 10.0, 0)
+    second = game.breath_system.update(partner, 10.0, 1)
+    assert first["air"] == 0
+    assert first["grace_remaining"] == 3
+    assert second["air"] == 100
+    assert second["pocket_id"] == "air-pocket"
+
+    # Player 1's grace and damage timers advance without affecting Player 2.
+    first = game.breath_system.update(game.player, 3.0, 0)
+    assert first["grace_remaining"] == 0
+    assert first["damage"] is False
+    first = game.breath_system.update(game.player, 2.0, 0)
+    assert first["damage"] is True
+    second = game.breath_system.update(partner, 2.0, 1)
+    assert second["damage"] is False
+    assert second["air"] == 100
+
+    # Leaving the zone restores only the diver who exits; the other keeps draining.
+    game.player.x, game.player.y = 700, 700
+    partner.x, partner.y = 250, 250
+    first = game.breath_system.update(game.player, 0.1, 0)
+    second = game.breath_system.update(partner, 1.0, 1)
+    assert first["air"] == 100
+    assert first["grace_remaining"] == 3
+    assert second["air"] == 90
