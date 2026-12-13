@@ -1361,7 +1361,7 @@ class Editor:
                     item[field] = value
             return
         if field.startswith("authored_puzzle.settings.") or field.startswith("authored_puzzle.module_constants."):
-            _, _, section, name = field.split(".", 3)
+            _, section, name = field.split(".", 2)
             authored = self.doc.setdefault("authored_puzzle", {})
             authored.setdefault(section, {})[name] = value
         elif field.startswith("background.") or field.startswith("theme."):
