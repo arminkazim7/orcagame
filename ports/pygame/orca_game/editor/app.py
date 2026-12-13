@@ -8,6 +8,7 @@ import math
 import sys
 import time
 import traceback
+from functools import lru_cache
 import uuid
 from pathlib import Path
 
@@ -440,6 +441,7 @@ class Editor:
         self.browser_scroll = 0
         self.dialog, self.dialog_text = "open", ""
 
+    @lru_cache(maxsize=1)
     def _campaign_import_summaries(self) -> list[dict[str, str]]:
         """Describe all importable campaign levels and mechanic handling."""
         summaries = []
@@ -464,7 +466,7 @@ class Editor:
         value = self.dialog_text.strip()
         if not value and mode == "open" and self.browser_entries:
             value = self.browser_entries[self.browser_index]
-        if not value and mode not in {"recover", "property_text", "level_text"}:
+        if not value and mode not in {"recover", "property_text", "level_text", "import"}:
             self.dialog = ""
             return
         try:
@@ -2842,7 +2844,6 @@ class Editor:
                     self.palette_search_focus = False
                 elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.palette_search = ""
                 elif event.key == pygame.K_BACKSPACE: self.palette_search = self.palette_search[:-1]
-                elif event.unicode and event.unicode.isprintable(): self.palette_search += event.unicode
                 return
             if mods & pygame.KMOD_CTRL and event.key == pygame.K_s and mods & pygame.KMOD_SHIFT:
                 self.dialog, self.dialog_text = "save", "my-level.orcalevel.json"
