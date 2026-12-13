@@ -1849,7 +1849,7 @@ class Editor:
 
     def _inspector_specs(self) -> list[tuple[str, str, object, str, tuple[str, ...]]]:
         enum_values = {
-            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies"),
+            "objective": ("reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices"),
             "objective.target": ("badge", "powerup", "either"),
             "boss": ("none", *sorted(BOSS_IDS)),
             "id": tuple(sorted(BOSS_IDS)),
@@ -1902,7 +1902,7 @@ class Editor:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "surface_profile" and field == "holes":
                     value = json.dumps(value, separators=(",", ":"))
-                if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
+                if key in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "timed_transitions"}:
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
             return specs
@@ -1925,6 +1925,11 @@ class Editor:
             specs.extend([
                 ("objective.count", "Objective count", objective.get("count", 1), "number", ()),
                 ("objective.target", "Objective target", objective.get("target", "either"), "enum", enum_values["objective.target"]),
+            ])
+        if objective.get("type") == "sequence_devices":
+            specs.extend([
+                ("objective.steps", "Sequence steps (JSON)", json.dumps(objective.get("steps", []), separators=(",", ":")), "text", ()),
+                ("objective.timeout_seconds", "Sequence timeout (seconds)", objective.get("timeout_seconds", 0), "number", ()),
             ])
         specs.append(("boss", "Boss", (self.doc.get("boss") or {}).get("id", "none"), "enum", enum_values["boss"]))
         for group, fields in (("background", ("top", "bottom")), ("theme", ("terrain", "trim", "accent", "detail"))):
@@ -1992,6 +1997,10 @@ class Editor:
             self.doc.setdefault("objective", {})["count"] = int(value)
         elif field == "objective.target":
             self.doc.setdefault("objective", {})["target"] = value
+        elif field == "objective.steps":
+            self.doc.setdefault("objective", {})["steps"] = value
+        elif field == "objective.timeout_seconds":
+            self.doc.setdefault("objective", {})["timeout_seconds"] = float(value)
         elif field == "boss":
             self.doc["boss"] = None if value == "none" else {"id": value}
         else:
@@ -2063,14 +2072,24 @@ class Editor:
                 self.message = 'Field activation dependencies must be an array of {"id","state"} objects'
                 return
             value = parsed
-        if self.selected and self.selected[0] in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
+        if self.selected and self.selected[0] in {"puzzle_devices", "authored_puzzle_devices"} and field in {"requires", "timed_transitions"}:
             try:
                 parsed = json.loads(str(value))
             except (TypeError, json.JSONDecodeError):
-                self.message = "Dependencies must be a valid JSON array"
+                self.message = f"{field.replace('_', ' ').title()} must be a valid JSON array"
                 return
             if not isinstance(parsed, list) or any(not isinstance(entry, dict) for entry in parsed):
-                self.message = "Dependencies must be a JSON array of objects"
+                self.message = f"{field.replace('_', ' ').title()} must be a JSON array of objects"
+                return
+            value = parsed
+        if not self.selected and field == "objective.steps":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Sequence steps must be valid JSON"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(step, dict) for step in parsed):
+                self.message = "Sequence steps must be a JSON array of objects"
                 return
             value = parsed
         self.snapshot()
