@@ -302,3 +302,133 @@ def test_custom_mode_blocks_portable_import_from_writing_campaign_stores():
     ) is False
     assert progress_store.writes == []
     assert resume_store.writes == []
+
+
+@pytest.mark.asyncio
+async def test_custom_app_loop_never_writes_campaign_progress_badges_journal_or_resume(
+    monkeypatch, tmp_path,
+):
+    """Exercise the real App loop with recording persistence stores in custom mode."""
+    import asyncio
+    import pygame
+    import orca_game.app as app_module
+
+    example = Path(__file__).resolve().parents[1] / "examples" / "tutorial_reef.orcalevel.json"
+
+    class RecordingStore:
+        instances = []
+
+        def __init__(self):
+            self.writes = []
+            self.reads = 0
+            self.last_error = None
+            self.__class__.instances.append(self)
+
+        def load(self):
+            self.reads += 1
+            return {}
+
+        def save_if_changed(self, value):
+            self.writes.append(("save_if_changed", value))
+            return True
+
+        def clear(self):
+            self.writes.append(("clear", None))
+
+    class FakePresentation:
+        def __init__(self):
+            self.mode = "title"
+            self.options = {
+                "music_enabled": False, "sound_enabled": False,
+                "screen_reader": False,
+            }
+            self.control_bindings = {"player1": {}, "player2": {}}
+            self.profile_name = "Test"
+            self.profile_title = "Ocean Explorer"
+            self.profile_palette = "classic"
+            self.trail_style = "none"
+            self.victory_effect = "bubbles"
+            self.palette = "ocean"
+            self.custom_run_active = False
+            self.save_notice = ""
+            self.resume_available = False
+
+        def set_custom_level_entries(self, entries):
+            self.entries = entries
+
+        def restore_progress(self, progress):
+            self.restored = progress
+
+        def draw(self, screen, game):
+            pass
+
+    class FakeAudio:
+        def __init__(self, **kwargs):
+            pass
+        def start_stage(self, game): pass
+        def stop_music(self): pass
+        def set_music_enabled(self, enabled): pass
+        def set_sound_enabled(self, enabled): pass
+        def set_paused(self, paused): pass
+        def update(self, dt, game): pass
+        def dispose(self): pass
+
+    class FakeNarrator:
+        available = False
+        def __init__(self, enabled): pass
+        def set_enabled(self, enabled): pass
+        def close(self): pass
+
+    class FakeRenderer:
+        def __init__(self): pass
+        def draw(self, screen, game): pass
+
+    RecordingStore.instances.clear()
+    monkeypatch.setattr(app_module, "SaveDataStore", RecordingStore)
+    monkeypatch.setattr(app_module, "ResumeDataStore", RecordingStore)
+    monkeypatch.setattr(app_module, "Presentation", FakePresentation)
+    monkeypatch.setattr(app_module, "AudioManager", FakeAudio)
+    monkeypatch.setattr(app_module, "Narrator", FakeNarrator)
+    monkeypatch.setattr(app_module, "Renderer", FakeRenderer)
+
+    pygame.init()
+    events = [
+        pygame.event.Event(
+            pygame.KEYDOWN, {"key": pygame.K_i, "mod": pygame.KMOD_CTRL}
+        ),
+        pygame.event.Event(
+            pygame.KEYDOWN, {"key": pygame.K_e, "mod": pygame.KMOD_CTRL}
+        ),
+        pygame.event.Event(pygame.QUIT),
+    ]
+    monkeypatch.setattr(pygame.event, "get", lambda: events)
+    try:
+        await app_module.main(level_path=str(example))
+    finally:
+        pygame.quit()
+
+    assert len(RecordingStore.instances) == 2
+    assert all(store.writes == [] for store in RecordingStore.instances)
+    assert all(store.reads == 1 for store in RecordingStore.instances[:1])
+
+
+def test_custom_boss_waits_for_arena_entry_for_reach_exit_and_defeat_boss():
+    from orca_game.custom_level import to_campaign_level
+    from orca_game.game import Game
+
+    for objective in ({"type": "reach_exit"}, {"type": "defeat_boss"}):
+        document = _custom_boss_document(objective)
+        document["platforms"] = [{
+            "id": "boss-floor", "x": 1200, "y": 480, "w": 3600, "h": 80,
+            "one_way": False, "angle": 0,
+        }]
+        game = Game(
+            custom_level=to_campaign_level(document),
+            custom_objective=objective,
+        )
+        game.player.x = 80
+        game._start_boss_if_ready()
+        assert game.boss_started is False
+        game.player.x = game.boss_arena[0]
+        game._start_boss_if_ready()
+        assert game.boss_started is True
