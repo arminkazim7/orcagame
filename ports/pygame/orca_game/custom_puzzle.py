@@ -101,7 +101,7 @@ class CustomLevelPuzzle:
             return min(self.progress_count, self.target), self.target
         if self.kind == "defeat_all_enemies":
             return max(0, self.initial_enemy_count - self.enemy_remaining), self.initial_enemy_count
-        if self.kind == "complete_sequence":
+        if self.kind in {"complete_sequence", "sequence_devices"}:
             return self.sequence_index, len(self.sequence_steps)
         if self.kind == "complete_devices":
             total = len(self.required_states)
