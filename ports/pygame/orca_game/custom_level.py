@@ -1143,10 +1143,15 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         # speed, 420 px is about 1.7 seconds of uninterrupted horizontal travel.
         recommended_platform_gap = MAX_RECOMMENDED_PLATFORM_GAP
         solid_rects = [
-            (str(item.get("id", f"platform-{index}")), *rect)
+            (
+                str(item.get("id", f"platform-{index}")),
+                _number(item.get("x"), f"platforms[{index}].x"),
+                _number(item.get("y"), f"platforms[{index}].y"),
+                _number(item.get("w"), f"platforms[{index}].w"),
+                _number(item.get("h"), f"platforms[{index}].h"),
+            )
             for index, item in enumerate(platforms)
             if isinstance(item, Mapping) and not item.get("one_way", False)
-            for rect in [warn_rect_bounds(str(item.get("id", f"platform-{index}")), item, str(item.get("id", f"platform-{index}")))]
         ]
         for index, (left_id, lx, ly, lw, lh) in enumerate(solid_rects):
             for right_id, rx, ry, rw, rh in solid_rects[index + 1:]:
@@ -1194,6 +1199,16 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                     radius = _number(item.get("radius"), f"{object_id}.radius", minimum=0)
                     if cx-radius < 0 or cy-radius < 0 or cx+radius > width or cy+radius > height:
                         issues.append(ValidationIssue("warning", f"{object_id} influence radius extends outside the world", object_id))
+
+        surface_profile = data.get("surface_profile")
+        if isinstance(surface_profile, Mapping):
+            waterline_y = _number(surface_profile.get("waterline_y"), "surface_profile.waterline_y")
+            if not 0 <= waterline_y <= height:
+                issues.append(ValidationIssue("warning", "surface waterline is outside the world", "surface_profile"))
+            for index, opening in enumerate(_sequence(surface_profile.get("holes", []), "surface_profile.holes")):
+                if isinstance(opening, Mapping):
+                    opening_id = str(opening.get("id", f"surface-opening-{index}"))
+                    warn_rect_bounds(opening_id, opening, opening_id)
 
         # Keep dangerous spawn placements visible to authors without rejecting them.
         for collection_key in ("enemies", "hazards"):
