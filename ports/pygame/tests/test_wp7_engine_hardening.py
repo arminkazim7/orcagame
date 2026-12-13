@@ -156,3 +156,66 @@ def test_custom_run_save_guards_block_progress_and_resume_writes() -> None:
     assert _save_campaign_resume(resume_store, game, True) is False
     assert progress_store.writes == []
     assert resume_store.writes == []
+
+
+def _custom_boss_document(objective):
+    return {
+        "format": "orca-level", "version": 1, "name": "Boss objective",
+        "realm": "coral-coast", "width": 4800, "height": 840,
+        "start": {"x": 80, "y": 432},
+        "exit": {"x": 4690, "y": 390, "w": 70, "h": 90},
+        "background": {"top": "#0b7189", "bottom": "#43c6ac"},
+        "theme": {"terrain": "#a94f54", "trim": "#ffb36b", "accent": "#ff6f91",
+                  "detail": "#ffe0a8", "style": "coral"},
+        "objective": objective, "boss": {"id": "coral-warden"},
+        "platforms": [{"id": "floor", "x": 0, "y": 480, "w": 4800, "h": 80,
+                       "one_way": False, "angle": 0}],
+        "hazards": [], "decorations": [],
+        "enemies": [{"id": "enemy-a", "type": "walker", "x": 300, "y": 452,
+                     "platform": "floor"}],
+        "collectibles": [
+            {"id": "badge-a", "kind": "badge", "x": 500, "y": 400},
+            {"id": "power-a", "kind": "powerup", "power_up": "sea-berry",
+             "x": 600, "y": 400},
+        ],
+    }
+
+
+@pytest.mark.parametrize("objective", [
+    {"type": "reach_exit"},
+    {"type": "collect_all_badges"},
+    {"type": "collect_n", "count": 1, "target": "powerup"},
+    {"type": "defeat_boss"},
+    {"type": "defeat_all_enemies"},
+])
+def test_custom_boss_trigger_and_completion_for_every_objective(objective):
+    from orca_game.custom_level import to_campaign_level
+    from orca_game.game import Game
+
+    game = Game(
+        custom_level=to_campaign_level(_custom_boss_document(objective)),
+        custom_objective=objective,
+    )
+    game.player.x = 0
+    kind = objective["type"]
+
+    if kind == "collect_all_badges":
+        assert not game.puzzle.completed
+        game.puzzle.collect(game.world.collectibles[0])
+    elif kind == "collect_n":
+        assert not game.puzzle.completed
+        game.puzzle.collect(game.world.collectibles[1])
+    elif kind == "defeat_all_enemies":
+        assert not game.puzzle.completed
+        game.puzzle.set_enemies_remaining(0)
+    elif kind == "defeat_boss":
+        assert not game.puzzle.completed
+
+    game._start_boss_if_ready()
+    assert game.boss_started is True
+    assert game.bosses.boss is not None
+
+    if kind == "defeat_boss":
+        assert not game.puzzle.completed
+        game.puzzle.boss_defeated()
+    assert game.puzzle.completed is True
