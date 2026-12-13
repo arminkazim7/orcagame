@@ -156,3 +156,14 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added a regression test covering both placements, schema validation, selection, movement, linked coordinates and deletion. Updated the editor guide.
 - Remaining optical authoring gaps: mirror-normal manipulation handles, ray-tracing preview, and broader layer/clipboard integration.
 - Tests actually executed: none. This environment has GitHub source editing but no local Pygame checkout/test runner. CI and desktop acceptance must be checked on the PR head; no passing result is claimed.
+
+
+## 2026-12-13 — RW-4 breath and pressure profile import
+
+- Branch: `phase-2/rw4-breath-pressure-import`
+- Extracted Level 13 underwater breath zone, five authored air pockets and air-budget tuning into `breath_profile`.
+- Extracted Level 16's state-gated sponge-gallery pressure field into a fields-only `pressure_profile` (no fabricated crush-depth zone).
+- Extracted Level 18's authored pressure zone, four conditional domes, two directional fields, and pressure-coil emitter / crossflow relay network.
+- Extended profile validation for fields-only profiles and bounded emitter/relay records; custom runtime now instantiates and executes these systems.
+- Added campaign-import, validation, JSON round-trip and runtime regression coverage.
+- Tests have not been run in this environment; do not treat this handoff as a passing test report.
