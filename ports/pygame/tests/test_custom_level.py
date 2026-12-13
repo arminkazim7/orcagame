@@ -402,6 +402,18 @@ def test_editor_level_inspector_edits_theme_and_collect_objective() -> None:
     assert editor.doc["theme"]["accent"] == "#123456"
     editor._apply_level_property("objective=collect_n:3:badge")
     assert editor.doc["objective"] == {"type": "collect_n", "count": 3, "target": "badge"}
+    editor.doc["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 100, "y": 100},
+        {"id": "switch-b", "label": "Switch B", "x": 200, "y": 100},
+    ]
+    editor._apply_level_property("objective=complete_devices:switch-a=true,switch-b=2")
+    assert editor.doc["objective"] == {
+        "type": "complete_devices",
+        "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ],
+    }
     pygame.quit()
 
 
@@ -1910,3 +1922,70 @@ def test_unknown_decoration_validation_issue_selects_decoration(make_editor) -> 
         assert editor._selection_for_issue(warning.object_id) == ("decorations", 0)
     finally:
         editor.running = False
+
+
+
+def test_custom_puzzle_complete_devices_requires_every_declared_state() -> None:
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": 2},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100, "initial_state": 1},
+        ],
+    )
+    assert puzzle.completed is False
+    assert puzzle.progress == (0, 2)
+    puzzle.states["switch-a"] = True
+    assert puzzle.progress == (1, 2)
+    puzzle.states["switch-b"] = 2
+    puzzle._refresh_completion()
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_campaign_import_uses_required_puzzle_states_as_completion_rule() -> None:
+    document = from_campaign_level(create_campaign_level(1))
+    required = document["authored_puzzle"]["required_states"]
+    if required:
+        assert document["objective"]["type"] == "complete_devices"
+        assert document["objective"]["required_states"] == required
+        assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+
+
+
+def test_complete_devices_objective_rejects_missing_or_duplicate_references() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [
+        {"id": "switch-a", "label": "Switch A", "x": 100, "y": 100},
+    ]
+    data["objective"] = {
+        "type": "complete_devices",
+        "required_states": [
+            {"id": "switch-a", "state": True},
+            {"id": "missing-switch", "state": True},
+            {"id": "switch-a", "state": False},
+        ],
+    }
+    messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
+    assert any("references missing puzzle device" in message for message in messages)
+    assert any("duplicate required puzzle device" in message for message in messages)
+
+
+def test_complete_devices_objective_completes_after_interaction() -> None:
+    from types import SimpleNamespace
+    from orca_game.custom_puzzle import CustomLevelPuzzle
+
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "switch-a", "state": True}]},
+        devices=[{"id": "switch-a", "label": "Switch A", "x": 100, "y": 100}],
+    )
+    assert puzzle.completed is False
+    puzzle.nearest(SimpleNamespace(x=100.0, y=100.0))
+    puzzle.interact()
+    assert puzzle.completed is True
+    assert puzzle.progress == (1, 1)

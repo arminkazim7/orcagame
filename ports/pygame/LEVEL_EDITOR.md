@@ -79,3 +79,10 @@ See [`LEVEL_EDITOR_KEYBOARD_ONLY.md`](LEVEL_EDITOR_KEYBOARD_ONLY.md) for the det
 The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition Atlas also opens the same catalog with `U` or its bottom-center **Customs** link. The catalog scans `ports/pygame/custom_levels/*.orcalevel.json`, displays each level's name, author and validation status, and keeps malformed or structurally invalid files visible as **Invalid** rather than crashing. Use Up/Down to select, Enter to play a valid level, and Esc to return to the title screen or atlas that opened the catalog. From a custom run, pause and choose Menu, or finish and press Enter/Esc, to return to the custom-level list.
 
 The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
+
+
+## Device-based completion requirements (WP-8 foundation)
+
+The level inspector's advanced property editor accepts `objective=complete_devices:device-id=true,other-id=2`. Each entry names a puzzle device and the exact boolean or integer state required before the exit is enabled. The referenced IDs must exist in the level's puzzle-device collection. Imported campaign levels use this rule when the authored puzzle snapshot exposes required device states; those device records are imported alongside the rule. The original `authored_puzzle` and `campaign_mechanics` snapshots remain preserved.
+
+This supports required-state completion only. Ordered puzzle sequences, timed transitions, campaign-specific puzzle side effects, boss stations/weakness windows and full mechanic-family parity are still in progress; see `LEVEL_EDITOR_PARITY_COVERAGE.md` and §15 of `LEVEL_EDITOR_AGENT_BRIEF.md`.

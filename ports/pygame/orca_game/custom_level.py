@@ -41,7 +41,7 @@ COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge"})
 HAZARD_KINDS = frozenset({"spikes", "vent"})
 OBJECTIVE_TYPES = frozenset({
     "reach_exit", "collect_all_badges", "collect_n", "defeat_boss",
-    "defeat_all_enemies",
+    "defeat_all_enemies", "complete_devices",
 })
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Pygame levels use swimming rather than a ballistic jump arc. Warn about
@@ -1273,6 +1273,40 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             isinstance(item, Mapping) and item.get("kind") == "powerup"
             for item in collectibles
         )
+        if objective_type == "complete_devices":
+            required_states = objective.get("required_states")
+            device_ids = {
+                str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                if isinstance(item, Mapping)
+            }
+            if not isinstance(required_states, list) or not required_states:
+                issues.append(ValidationIssue(
+                    "error", "complete_devices requires a non-empty required_states list", "objective"
+                ))
+            else:
+                seen_required: set[str] = set()
+                for index, raw_required in enumerate(required_states):
+                    try:
+                        requirement = _mapping(raw_required, f"objective.required_states[{index}]")
+                        device_id = _required_text(
+                            requirement, "id", f"objective.required_states[{index}].id"
+                        )
+                        expected = requirement.get("state", True)
+                        if device_id not in device_ids:
+                            issues.append(ValidationIssue(
+                                "error", f"objective references missing puzzle device {device_id!r}", device_id
+                            ))
+                        if device_id in seen_required:
+                            issues.append(ValidationIssue(
+                                "error", f"duplicate required puzzle device {device_id!r}", device_id
+                            ))
+                        if type(expected) not in (bool, int):
+                            issues.append(ValidationIssue(
+                                "error", f"required state for {device_id!r} must be bool or int", device_id
+                            ))
+                        seen_required.add(device_id)
+                    except LevelFileError as exc:
+                        issues.append(ValidationIssue("error", str(exc), "objective"))
         if objective_type == "collect_all_badges" and badge_count == 0:
             issues.append(ValidationIssue("error", "collect_all_badges requires at least one badge", "collectibles"))
         if objective_type == "collect_n":
@@ -1515,6 +1549,17 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
+        existing_device_ids = {item["id"] for item in document["puzzle_devices"]}
+        document["puzzle_devices"].extend(
+            dict(device) for device in authored_puzzle.get("devices", [])
+            if device["id"] not in existing_device_ids
+        )
+        required_states = authored_puzzle.get("required_states", [])
+        if required_states:
+            document["objective"] = {
+                "type": "complete_devices",
+                "required_states": [dict(item) for item in required_states],
+            }
         if authored_puzzle.get("light_network"):
             document["light_network"] = dict(authored_puzzle["light_network"])
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
