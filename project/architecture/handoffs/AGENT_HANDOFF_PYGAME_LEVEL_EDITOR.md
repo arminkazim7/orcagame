@@ -125,3 +125,14 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Boss trigger contract: for `reach_exit`, the boss appears when the player reaches the left edge of the boss arena; for `defeat_boss`, the same arena-entry condition applies without a prior objective prerequisite; for `collect_all_badges`, `collect_n`, and `defeat_all_enemies`, all objective prerequisites must be met before arena entry can spawn the boss. A boss level cannot complete until the boss is defeated and its objective is complete.
 - Added a trigger-boundary regression for `reach_exit` and `defeat_boss`, alongside parametrized boss-completion coverage for all five objectives.
 - Verification in this handoff: source changes and tests were committed to the WP-7 branch, but this editing environment cannot execute the Pygame checkout or pytest. Local executed/passed/failed counts are therefore 0/0/0. The GitHub Actions run on the WP-7 pull request is the required runtime verification; no passing result is claimed here.
+
+
+## Light-network inspector controls (2026-12-13)
+
+- Replaced the single whole-network JSON inspector row with native numeric controls for `maxBounces` and `maxSegments`, enforcing the same documented bounds as the level validator (0–32 and 1–128).
+- Split the optical component arrays into independent source, mirror, receiver and obstacle JSON-array fields. Each field validates that it contains an array of objects before mutating the document, so editing one component family no longer requires replacing the entire network.
+- Updated `ports/pygame/tests/test_custom_level.py` to cover native control types, numeric bounds, successful collection updates and malformed collection rejection.
+- Updated `ports/pygame/LEVEL_EDITOR.md` to describe the controls and explicitly state that canvas placement/visual optical editing remain future work.
+- Files changed: `ports/pygame/orca_game/editor/app.py`, `ports/pygame/tests/test_custom_level.py`, `ports/pygame/LEVEL_EDITOR.md`, and this handoff. No public runtime API or save-format version change.
+- Tests actually executed: none. This environment has GitHub source editing but no local Pygame checkout/test runner; compileall, focused pytest, full pytest, headless smoke and desktop acceptance are not run. CI status must be checked on the PR head before merge.
+- Status: implemented, untested. The array members remain JSON-text edited and optical elements are not yet placeable/movable on the canvas.
