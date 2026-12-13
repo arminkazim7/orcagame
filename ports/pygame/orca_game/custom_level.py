@@ -1399,6 +1399,35 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
             boss_data = _mapping(boss, "boss")
             boss_id = boss_data.get("id")
             definition = BOSS_DEFINITIONS.get(boss_id)
+            station_raw = boss_data.get("station")
+            if station_raw is not None:
+                station = _mapping(station_raw, "boss.station")
+                for key in ("x", "y"):
+                    _number(station.get(key), f"boss.station.{key}")
+                _number(station.get("radius"), "boss.station.radius", minimum=1.0)
+                _number(station.get("window_seconds"), "boss.station.window_seconds", minimum=0.01)
+                _number(station.get("cooldown_seconds"), "boss.station.cooldown_seconds", minimum=0.0)
+                station_requirements = _sequence(station.get("requires", []), "boss.station.requires")
+                if len(station_requirements) > 32:
+                    issues.append(ValidationIssue("error", "boss.station supports at most 32 device requirements", "boss"))
+                known_device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+                }
+                for requirement_index, raw_requirement in enumerate(station_requirements):
+                    requirement = _mapping(raw_requirement, f"boss.station.requires[{requirement_index}]")
+                    required_id = _required_text(
+                        requirement, "id", f"boss.station.requires[{requirement_index}].id"
+                    )
+                    expected = requirement.get("state", True)
+                    if required_id not in known_device_ids:
+                        issues.append(ValidationIssue(
+                            "error", f"boss.station references missing puzzle device {required_id!r}", "boss"
+                        ))
+                    if type(expected) not in (bool, int):
+                        issues.append(ValidationIssue(
+                            "error", f"boss.station requirement {required_id!r} state must be boolean or integer", "boss"
+                        ))
             if boss_id not in BOSS_IDS:
                 issues.append(ValidationIssue("warning", f"unknown boss id {boss_id!r}", "boss"))
                 if objective_type == "defeat_boss":
