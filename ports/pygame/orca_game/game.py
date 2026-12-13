@@ -1419,8 +1419,29 @@ class Game:
         destination = self.checkpoint or self.world.start
         self._respawn(destination, invulnerability=1.5, freeze=0.75)
         if self.partner is not None:
-            self.partner.x = min(self.world.width - self.partner.width, destination[0] + 82)
-            self.partner.y = destination[1]
+            partner_x = min(self.world.width - self.partner.width, destination[0] + 82)
+            partner_feet = destination[1] + self.partner.height - 2
+            partner_supports = [
+                platform for platform in self.world.platforms
+                if partner_x + self.partner.width > platform.x
+                and partner_x < platform.x + platform.width
+                and platform.y >= partner_feet
+            ]
+            partner_support = min(
+                partner_supports, key=lambda platform: platform.y, default=None
+            )
+            if partner_support is None:
+                partner_support = next((
+                    platform for platform in self.world.platforms
+                    if not platform.one_way
+                    and partner_x + self.partner.width > platform.x
+                    and partner_x < platform.x + platform.width
+                ), None)
+            self.partner.x = partner_x
+            self.partner.y = (
+                partner_support.y - self.partner.height if partner_support else destination[1]
+            )
+            self.partner.grounded = partner_support is not None
             self.partner.vx = self.partner.vy = 0.0
             self.partner.invulnerability_seconds = 1.5
             self.partner.protection_hits = 0
