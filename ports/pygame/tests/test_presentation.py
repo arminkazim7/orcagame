@@ -381,6 +381,7 @@ def test_title_menu_buttons_respond_to_clicks_arrows_and_hotkeys():
     assert ui.mode == "tides"
     ui.mode = "title"
     ui.handle_event(key(pygame.K_DOWN))
+    ui.handle_event(key(pygame.K_DOWN))
     ui.handle_event(key(pygame.K_RETURN))
     assert ui.mode == "journal"
     ui.mode = "title"
