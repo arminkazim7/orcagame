@@ -674,6 +674,9 @@ class Game:
                 if shade.actor is not None:
                     shade_actors.append(shade.actor)
             self.puzzle.update_shade_occupancy(shade_actors)
+        if hasattr(self.puzzle, "update_diver_occupancy"):
+            active_players = (self.player, self.partner) if self.partner is not None else (self.player,)
+            self.puzzle.update_diver_occupancy(active_players)
         if self.breath_system is not None:
             actors = (self.player, self.partner) if self.partner is not None else (self.player,)
             for player_index, actor in enumerate(actors):
