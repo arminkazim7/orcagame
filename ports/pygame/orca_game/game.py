@@ -293,6 +293,10 @@ class Game:
             radius=float(item["radius"]), strength=float(item["strength"]),
             object_ids=tuple(str(object_id) for object_id in item["object_ids"]),
             stop_radius=float(item.get("stop_radius", 18.0)),
+            requires=tuple(
+                (str(requirement["id"]), requirement.get("state", True))
+                for requirement in item.get("requires", ())
+            ),
         ) for item in self.world.movable_fields)
         return MovableObjectSet(specs, fields)
 
@@ -307,6 +311,10 @@ class Game:
         )
         self.movable_object_stops = self.movable_objects.step(
             dt, actors, self.puzzle.states, solids=solids,
+            field_active=lambda field: all(
+                self.puzzle.states.get(device_id) == expected
+                for device_id, expected in field.requires
+            ),
         )
         if isinstance(self.puzzle, CustomLevelPuzzle):
             self.puzzle.set_movable_object_stops(self.movable_object_stops)
