@@ -118,6 +118,11 @@ update one collection without replacing the entire network. Canvas placement
 and visual editing of optical components are not yet implemented.
 
 
+### Canvas optical-component authoring
+
+The Light mirror and Light receiver tools create canvas objects together with their required puzzle-device records. Mirrors use the schema's `deviceId` reference and a default horizontal normal; receivers use their puzzle-device ID. Both render distinct selection markers, can be selected, dragged or nudged, and delete their linked puzzle-device record with the optical component. Their geometry and device coordinates stay synchronized during editor movement. This is placement/editing support; mirror-normal manipulation handles and optical ray-tracing preview remain future work.
+
+
 ### Canvas light-source authoring
 
 The palette now includes a Light source tool. Clicking the canvas places a light emitter with a default rightward direction, range and color. Emitters render a direction/range guide, can be selected and moved/nudged, and can be deleted. This overlay is an authoring guide rather than a full optical ray-tracing preview.
