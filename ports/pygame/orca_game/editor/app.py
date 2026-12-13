@@ -899,7 +899,11 @@ class Editor:
         item.update({"x": left, "y": top, "w": width, "h": height})
 
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
-        if key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
+        if key == "authored_puzzle_devices":
+            devices = self.doc.get("authored_puzzle", {}).get("devices", [])
+            if index >= len(devices): return None
+            item = devices[index]
+        elif key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
         elif key in ("start", "exit"): item = self.doc[key]
         elif key == "boss" and self.doc.get("boss"):
             return pygame.Rect(max(0, self.doc["width"]-100), 400, 48, 48)
