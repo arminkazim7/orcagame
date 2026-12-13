@@ -2578,7 +2578,7 @@ def test_custom_companion_follows_the_diver_who_issued_the_command() -> None:
     })()
     partner = type("Actor", (), {
         "x": 290.0, "y": 90.0, "center_x": 300.0, "center_y": 100.0,
-        "facing": -1,
+        "facing": 1,
     })()
 
     puzzle.interact(partner)  # wait
