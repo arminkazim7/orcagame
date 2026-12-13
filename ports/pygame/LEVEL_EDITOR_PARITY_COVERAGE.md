@@ -414,8 +414,36 @@ with a twelve-second deadline. Regression tests cover ordered completion,
 wrong-step reset, timeout/retry, invalid references and states, size limits,
 and editor authoring.
 
-This is a reusable progression primitive, not complete WP-8 campaign parity.
-Timed per-device transitions, campaign boss-station rules, bespoke light
-network execution, and remaining editor/runtime parity adapters are still
-separate work. Tests have been added but their execution must be verified by
-CI.
+This is a reusable progression primitive. Its timeout is advanced by the
+same fixed-step simulation clock as gameplay, and the editor exposes the
+ordered steps and deadline as editable inspector properties.
+
+
+## 24. Timed device transitions and boss recovery stations
+
+Puzzle devices may now declare a bounded `timed_transitions` array. Each
+transition specifies a boolean/integer `from_state`, a positive
+`after_seconds` delay, and a boolean/integer `to_state`. A transition is
+armed only when gameplay changes the device into its source state; it does not
+fire merely because the level starts in that state. It fires once, can chain
+into another transition, and uses the fixed-step simulation clock. Validation
+rejects invalid states, non-positive or excessive delays, ambiguous transitions
+from the same state, and oversized transition lists. The editor exposes this
+configuration as JSON on the selected puzzle device.
+
+Custom `defeat_boss` objectives may additionally define a `boss_station`
+object with a referenced puzzle device, its active state, a vulnerability
+window, and a cooldown. Activating the station exposes the boss only for the
+authored window; the cooldown prevents immediate reactivation. The editor
+exposes this configuration as JSON on the objective inspector. The custom
+game loop now advances the station timers, and the shared boss simulation
+consumes the puzzle's vulnerability result.
+
+The custom runtime now has reusable completion-rule primitives for required
+device states, ordered sequences with optional deadlines, timed device state
+changes, movable-object stop prerequisites, and timed boss vulnerability
+stations. These are generic adapters, not proof that every bespoke campaign
+puzzle has been reconstructed. Campaign-specific light-network execution,
+bespoke actor/environment transitions, and full campaign-by-campaign parity
+remain tracked separately in this audit. Regression tests were added; their
+execution status must be established by CI.
