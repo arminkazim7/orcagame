@@ -145,3 +145,14 @@ These are exact counts for this handoff's execution environment, not claims abou
 - Added regression coverage for placement, selection, bounds, nudging and deletion.
 - Updated `ports/pygame/LEVEL_EDITOR.md`. This remains a source-only authoring slice: mirror/receiver placement, source direction handles, beam tracing preview, multi-select transforms, layer panel integration and clipboard duplication remain future work.
 - Tests actually executed: none; this environment does not provide a local Pygame checkout/test runner. CI and desktop acceptance are required before merge.
+
+
+## Canvas light-mirror and receiver authoring (2026-12-13)
+
+- Added Light mirror and Light receiver palette tools to the mechanics group. Placement creates the matching optical-network record and a linked editable puzzle-device record, satisfying the validator's required device reference.
+- Mirrors use `deviceId`, a default radius and a non-zero horizontal normal; receivers use their linked device ID and a default radius.
+- Added distinct canvas glyphs, hit testing, selection bounds, drag movement and keyboard nudging. Moving an optical component keeps its linked puzzle-device coordinates synchronized.
+- Deleting a mirror or receiver removes its linked puzzle-device record; deleting a referenced puzzle device recognizes mirror and receiver references and offers the existing detach workflow.
+- Added a regression test covering both placements, schema validation, selection, movement, linked coordinates and deletion. Updated the editor guide.
+- Remaining optical authoring gaps: mirror-normal manipulation handles, ray-tracing preview, and broader layer/clipboard integration.
+- Tests actually executed: none. This environment has GitHub source editing but no local Pygame checkout/test runner. CI and desktop acceptance must be checked on the PR head; no passing result is claimed.
