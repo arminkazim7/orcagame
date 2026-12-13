@@ -1094,6 +1094,8 @@ def test_campaign_import_extracts_authored_puzzle_inventory(number: int) -> None
     assert inventory["source_kind"] == "instantiated-authored-puzzle-inventory"
     assert inventory["puzzle_class"].endswith("Puzzle")
     assert inventory["devices"]
+    assert inventory["module_constants"]
+    assert isinstance(inventory["settings"], dict)
     assert len({device["id"] for device in inventory["devices"]}) == len(inventory["devices"])
     assert all(
         {"id", "label", "x", "y", "initial_state", "hidden", "shootable", "requires"} <= device.keys()
