@@ -116,3 +116,8 @@ inspector controls. Sources, mirrors, receivers and light-blocking obstacle
 references are separated into their own JSON-array fields, so a designer can
 update one collection without replacing the entire network. Canvas placement
 and visual editing of optical components are not yet implemented.
+
+
+### Canvas light-source authoring
+
+The palette now includes a Light source tool. Clicking the canvas places a light emitter with a default rightward direction, range and color. Emitters render a direction/range guide, can be selected and moved/nudged, and can be deleted. This overlay is an authoring guide rather than a full optical ray-tracing preview.
