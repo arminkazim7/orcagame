@@ -52,7 +52,7 @@ PALETTE = [
     ("Power-up: Double shot", "double-shot"),
     ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
     ("Player start", "start"), ("Exit zone", "exit"), ("Puzzle device", "puzzle_device"),
-    ("Magnetic field", "magnetic_field"),
+    ("Magnetic field", "magnetic_field"), ("Light source", "light_source"),
     ("Movable object", "movable_object"), ("Movable stop", "movable_stop"),
     ("Current zone", "current_zone"), ("Ecosystem field", "ecosystem_field"),
     ("Surface profile", "surface_profile"), ("Surface opening", "surface_opening"),
@@ -1086,8 +1086,10 @@ class Editor:
         removable = [(key, index) for key, index in targets
                      if isinstance(self.doc.get(key), list)
                      and 0 <= index < len(self.doc.get(key, []))]
+        removable_light = [index for key, index in targets if key == "light_sources"
+                           and 0 <= index < len(self.doc.get("light_network", {}).get("sources", []))]
         remove_boss = ("boss", 0) in targets and self.doc.get("boss") is not None
-        if not removable and not remove_boss:
+        if not removable and not removable_light and not remove_boss:
             return
         target_ids = self._selected_reference_ids(targets)
         self.snapshot()
@@ -1101,12 +1103,15 @@ class Editor:
             for _, index in sorted((item for item in removable if item[0] == key),
                                    key=lambda item: item[1], reverse=True):
                 self.doc.get(key, []).pop(index)
+        network = self.doc.get("light_network", {})
+        for index in sorted(removable_light, reverse=True):
+            network.get("sources", []).pop(index)
         if removed_platforms and not detach:
             fallback = self._required_doc_value("platforms")[0]["id"] if self._required_doc_value("platforms") else ""
             for enemy in self.doc.get("enemies", []):
                 if enemy.get("platform") in removed_platforms:
                     enemy["platform"] = fallback
-        self.message = f"Deleted {len(removable) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
+        self.message = f"Deleted {len(removable) + len(removable_light) + int(remove_boss)} object(s)" + (" and detached references" if detach else "")
         self.selected = None
         self.selected_items.clear()
         self.pending_delete_targets.clear()
@@ -1176,7 +1181,12 @@ class Editor:
             return
         self.snapshot()
         for key, index in targets:
-            if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+            if key == "light_sources":
+                sources = self.doc.get("light_network", {}).get("sources", [])
+                if 0 <= index < len(sources):
+                    sources[index]["x"] = float(sources[index].get("x", 0)) + dx
+                    sources[index]["y"] = float(sources[index].get("y", 0)) + dy
+            elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                 item = self.doc.get(key, [])[index]
                 item["x"] = float(item.get("x", 0)) + dx
                 item["y"] = float(item.get("y", 0)) + dy
@@ -1346,6 +1356,17 @@ class Editor:
             self.doc.get("enemies", []).append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc.get("enemies", [])) - 1)
+        elif tool == "light_source":
+            network = self.doc.setdefault("light_network", {
+                "maxBounces": 0, "maxSegments": 64,
+                "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+            })
+            network.setdefault("sources", []).append({
+                "id": self._unique_id("light-source"), "x": x, "y": y,
+                "direction": [1.0, 0.0], "maxDistance": 520.0,
+                "color": "#ffe28a", "harmful": False, "hazardWidth": 18.0,
+            })
+            self.selected = ("light_sources", len(network["sources"]) - 1)
         elif tool == "magnetic_field":
             devices = self.doc.setdefault("puzzle_devices", [])
             objects = self.doc.setdefault("movable_objects", [])
@@ -1460,6 +1481,12 @@ class Editor:
         item.update({"x": left, "y": top, "w": width, "h": height})
 
     def object_bounds(self, key: str, index: int) -> pygame.Rect | None:
+        if key == "light_sources":
+            sources = self.doc.get("light_network", {}).get("sources", [])
+            if not 0 <= index < len(sources):
+                return None
+            source = sources[index]
+            return pygame.Rect(round(float(source["x"]) - 10), round(float(source["y"]) - 10), 20, 20)
         return geometry.object_bounds(self.doc, key, index)
 
     def align_selection(self, mode: str) -> None:
@@ -1520,6 +1547,11 @@ class Editor:
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         if self._document_errors():
             return None
+        sources = self.doc.get("light_network", {}).get("sources", [])
+        for index in range(len(sources) - 1, -1, -1):
+            source = sources[index]
+            if math.hypot(point[0] - float(source.get("x", 0)), point[1] - float(source.get("y", 0))) <= 14:
+                return "light_sources", index
         return geometry.hit_test(self.doc, point)
 
     def draw(self) -> None:
@@ -1720,6 +1752,27 @@ class Editor:
             pygame.draw.rect(self.screen, (180, 155, 225), rect, 2)
             if ("echo_surfaces", i) in self.selected_items or self.selected == ("echo_surfaces", i):
                 pygame.draw.rect(self.screen, (255, 255, 255), rect, 2)
+        network = self.doc.get("light_network", {})
+        for i, source in enumerate(network.get("sources", [])):
+            origin = screen_rect(float(source.get("x", 0)) - 5, float(source.get("y", 0)) - 5, 10, 10).center
+            direction = source.get("direction", [1.0, 0.0])
+            try:
+                dx, dy = float(direction[0]), float(direction[1])
+                magnitude = math.hypot(dx, dy) or 1.0
+                distance = min(float(source.get("maxDistance", 520)), 520.0)
+                endpoint = screen_rect(
+                    float(source.get("x", 0)) + dx / magnitude * distance - 1,
+                    float(source.get("y", 0)) + dy / magnitude * distance - 1, 2, 2,
+                ).center
+                colour = pygame.Color(str(source.get("color", "#ffe28a")))
+            except (TypeError, ValueError, IndexError):
+                endpoint, colour = origin, pygame.Color("#ffe28a")
+            pygame.draw.line(self.screen, colour, origin, endpoint, max(1, round(2 * self.zoom)))
+            pygame.draw.circle(self.screen, colour, origin, max(5, round(7 * self.zoom)))
+            if ("light_sources", i) in self.selected_items or self.selected == ("light_sources", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), origin, max(9, round(11 * self.zoom)), 2)
+            if self.show_overlays:
+                self.screen.blit(self.small.render(str(source.get("id", "light"))[:18], True, (255, 230, 160)), (origin[0] + 8, origin[1] - 14))
         for i, field in enumerate(self.doc.get("ecosystem_fields", [])):
             centre = screen_rect(float(field["center"][0]) - 4, float(field["center"][1]) - 4, 8, 8).center
             radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
@@ -1822,6 +1875,9 @@ class Editor:
             return devices[index] if index < len(devices) else None
         if key == "surface_profile":
             return self.doc.get("surface_profile")
+        if key == "light_sources":
+            sources = self.doc.get("light_network", {}).get("sources", [])
+            return sources[index] if 0 <= index < len(sources) else None
         if isinstance(self.doc.get(key), list):
             return self.doc.get(key, [])[index] if index < len(self.doc.get(key, [])) else None
         return self.doc.get(key)
@@ -3390,7 +3446,12 @@ class Editor:
                 if dx or dy:
                     self.snapshot()
                     for key, index in targets:
-                        if isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
+                        if key == "light_sources":
+                            sources = self.doc.get("light_network", {}).get("sources", [])
+                            if 0 <= index < len(sources):
+                                sources[index]["x"] = float(sources[index].get("x", 0)) + dx
+                                sources[index]["y"] = float(sources[index].get("y", 0)) + dy
+                        elif isinstance(self.doc.get(key), list) and 0 <= index < len(self.doc.get(key, [])):
                             item = self.doc.get(key, [])[index]
                             item["x"] += dx
                             item["y"] += dy
