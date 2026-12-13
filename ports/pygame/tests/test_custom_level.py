@@ -1594,3 +1594,20 @@ def test_puzzle_device_validation_rejects_negative_movable_stop_index() -> None:
         issue.severity == "error" and "non-negative integer stop index" in issue.message
         for issue in validate_level(data)
     )
+
+def test_puzzle_device_validation_rejects_out_of_range_movable_stop_index() -> None:
+    data = sample_level()
+    data["movable_objects"] = [{
+        "id": "relic", "x": 500, "y": 350, "w": 40, "h": 40,
+        "bounds": [400, 700, 300, 500], "stops": [[450, 350], [650, 350]],
+        "snap_radius": 30, "field_response_tags": [],
+    }]
+    data["puzzle_devices"] = [{
+        "id": "gate", "label": "Gate", "x": 900, "y": 350,
+        "initial_state": False,
+        "requires": [{"id": "object:relic", "state": 2}],
+    }]
+    assert any(
+        issue.severity == "error" and "outside movable object" in issue.message
+        for issue in validate_level(data)
+    )
