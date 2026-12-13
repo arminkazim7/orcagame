@@ -62,17 +62,28 @@ The pure-Python conversion and IO functions live in `orca_game.custom_level`: `l
 ## Examples
 
 - `examples/tutorial_reef.orcalevel.json`: compact platforming tutorial.
-- `examples/guardian_arena.orcalevel.json`: boss arena with a valid wide final platform.
-- `examples/enemy_showcase.orcalevel.json`: all 15 regular enemy types and the collectible/hazard set.
+- `examples/guardian_arena.orcalevel.json`: Coral Warden boss arena.
+- `examples/ruin_colossus_arena.orcalevel.json`: second boss arena using the Ruin Colossus.
+- `examples/enemy_showcase.orcalevel.json`: all 15 regular enemy types and representative collectibles/hazards.
+- `examples/switchgate_reef.orcalevel.json`: WP-8 required-device completion objective with an interactive switch.
 
-## Current limitations
+These are example documents, not evidence of runtime or platform acceptance. The switch example demonstrates the WP-8 `complete_devices` objective only; it does not imply that the other mechanic families in §15 are complete or have representative examples yet.
 
-This remains an incremental editor rather than full acceptance of `LEVEL_EDITOR_AGENT_BRIEF.md`. Validation reports structural errors and advisory playability warnings for long platform gaps, spawn proximity, embedded collectibles, high enemy density, unsupported enemy/hazard/collectible/decoration kinds, and authored objects outside world bounds. Checkpoint collectibles are supported by the custom runtime. Validation rows can select and centre the referenced object; safe quick fixes are available for the player start and enemy-platform references. Keyboard-only placement, native metadata/string editing and the authored-level import picker are implemented and covered by headless tests; see `LEVEL_EDITOR_KEYBOARD_ONLY.md`. Numeric/complex properties retain the advanced `field=value` editor. Remaining acceptance work is full-suite and manual desktop testing, screen-reader verification (no speech backend is bundled), recovery-history management and richer colour/dropdown widgets. Draw-order drag reordering remains limited to objects within the same category.
+## Verification status
 
+This document is an implementation and control reference, not a platform acceptance report. A feature being documented here does not mean it has been run or manually accepted.
+
+- **Windows desktop — Verified on:** Not verified; no manual Windows desktop session recorded.
+- **macOS desktop — Verified on:** Not verified; no manual macOS desktop session recorded.
+- **Linux desktop/headless — Verified on:** Not verified for this handoff; automated tests and headless smoke were not run in this environment.
+- **Pygbag/web — Verified on:** Not verified; no browser build or browser play-test recorded.
+- **Screen reader — Verified on:** Not verified; no speech backend is bundled and no assistive-technology session was run.
+
+For the authoritative implementation audit, remaining gaps and verification requirements, see [§16 of the agent brief](LEVEL_EDITOR_AGENT_BRIEF.md#16-audit-of-the-current-implementation-vs-this-brief-2026-12-13). Do not treat the historical test counts in §20 as a current passing baseline.
 
 ## Keyboard-only acceptance walkthrough
 
-See [`LEVEL_EDITOR_KEYBOARD_ONLY.md`](LEVEL_EDITOR_KEYBOARD_ONLY.md) for the deterministic, mouse-free authoring sequence and the headless regression test that executes it. Space + left-drag pans the canvas; the I/J/K/L cursor makes placement possible without positioning a mouse. The editor reports selection, validation and play-test state in its persistent status line. No screen-reader speech backend is bundled; the optional spoken-output request therefore degrades to visible announcements without adding a mandatory TTS dependency.
+See [`LEVEL_EDITOR_KEYBOARD_ONLY.md`](LEVEL_EDITOR_KEYBOARD_ONLY.md) for the documented mouse-free authoring sequence and the corresponding regression-test name. That test was not run for this handoff. The documented controls include Space + left-drag panning and I/J/K/L cursor placement; neither desktop operation nor assistive-technology behaviour is claimed as manually verified. No screen-reader speech backend is bundled.
 
 ## Playing custom levels from the game
 
@@ -80,6 +91,16 @@ The title screen has a **Custom Levels** entry (shortcut `U`); the Expedition At
 
 The catalog excludes autosave/recovery artifacts and backup files. Custom runs do not update campaign badges, completion records, journal discoveries or the campaign resume snapshot. The direct launch option remains available: `py main.py --level custom_levels/my-level.orcalevel.json`.
 
+
+## Example levels
+
+- [Tutorial Reef](examples/tutorial_reef.orcalevel.json) — compact starter layout.
+- [Guardian Arena](examples/guardian_arena.orcalevel.json) — Coral Warden boss encounter.
+- [Ruin Colossus Arena](examples/ruin_colossus_arena.orcalevel.json) — second boss-arena example.
+- [Enemy Showcase](examples/enemy_showcase.orcalevel.json) — all 15 regular enemy types and representative pickups/hazards.
+- [Switchgate Reef](examples/switchgate_reef.orcalevel.json) — WP-8 required-device completion objective.
+
+These files are format examples; their inclusion does not assert runtime, desktop, browser or screen-reader acceptance. Examples for additional mechanic families should be added alongside their typed schema/editor/runtime support rather than implying unsupported mechanics are ready.
 
 ## Device-based completion requirements (WP-8 foundation)
 

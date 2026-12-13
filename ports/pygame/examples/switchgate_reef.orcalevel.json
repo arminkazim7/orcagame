@@ -1,0 +1,47 @@
+{
+  "format": "orca-level",
+  "version": 1,
+  "name": "Switchgate Reef",
+  "author": "Orca Adventure",
+  "description": "A compact required-device objective: activate the reef switch to unlock the exit.",
+  "realm": "coral-coast",
+  "width": 2400,
+  "height": 840,
+  "start": {"x": 80, "y": 432},
+  "exit": {"x": 2240, "y": 390, "w": 70, "h": 90},
+  "background": {"top": "#0b7189", "bottom": "#43c6ac"},
+  "theme": {
+    "terrain": "#a94f54",
+    "trim": "#ffb36b",
+    "accent": "#ff6f91",
+    "detail": "#ffe0a8",
+    "style": "coral"
+  },
+  "objective": {
+    "type": "complete_devices",
+    "required_states": [{"id": "reef-switch", "state": true}]
+  },
+  "boss": null,
+  "platforms": [
+    {"id": "switchgate-floor", "x": 0, "y": 480, "w": 2400, "h": 80, "one_way": false, "angle": 0}
+  ],
+  "hazards": [],
+  "decorations": [
+    {"kind": "coral", "x": 420, "y": 470, "scale": 1.1},
+    {"kind": "shell", "x": 1880, "y": 460, "scale": 1}
+  ],
+  "enemies": [],
+  "collectibles": [],
+  "puzzle_devices": [
+    {
+      "id": "reef-switch",
+      "label": "Reef Switch",
+      "x": 920,
+      "y": 430,
+      "initial_state": false,
+      "required": true,
+      "interaction_radius": 112,
+      "requires": []
+    }
+  ]
+}
