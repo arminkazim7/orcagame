@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from orca_game.custom_level import from_campaign_level, to_campaign_level, validate_level
 from orca_game.game import Game
 from orca_game.editor.app import Editor
@@ -209,3 +211,64 @@ def test_custom_breath_environment_keeps_coop_air_recovery_and_damage_independen
     assert first["air"] == 100
     assert first["grace_remaining"] == 3
     assert second["air"] == 90
+
+
+@pytest.mark.parametrize("falling_index", [0, 1])
+def test_custom_coop_respawn_resets_only_fallen_divers_environment_state(falling_index: int) -> None:
+    data = environment_level()
+    level = to_campaign_level(data)
+    game = Game(custom_level=level, custom_objective=data["objective"], coop=True)
+    partner = game.partner
+    assert partner is not None
+    assert game.breath_system is not None
+    assert game.pressure_depth is not None
+    assert game.pressure_depth_partner is not None
+
+    actors = (game.player, partner)
+    for index, actor in enumerate(actors):
+        game.breath_system.update(actor, 1.0, index)
+    game.pressure_depth.update(game.player, 1.0, game.puzzle.states)
+    game.pressure_depth_partner.update(partner, 1.0, game.puzzle.states)
+    assert game.breath_system.states.keys() == {0, 1}
+    assert game.pressure_depth.exposure > 0
+    assert game.pressure_depth_partner.exposure > 0
+
+    fallen = actors[falling_index]
+    fallen.y = 700
+    game._check_void_fall(fallen)
+
+    surviving_index = 1 - falling_index
+    assert falling_index not in game.breath_system.states
+    assert surviving_index in game.breath_system.states
+    if falling_index == 0:
+        assert game.pressure_depth.exposure == 0
+        assert game.pressure_depth_partner.exposure > 0
+    else:
+        assert game.pressure_depth_partner.exposure == 0
+        assert game.pressure_depth.exposure > 0
+
+
+def test_custom_coop_checkpoint_recovery_resets_both_divers_environment_state() -> None:
+    data = environment_level()
+    level = to_campaign_level(data)
+    game = Game(custom_level=level, custom_objective=data["objective"], coop=True)
+    partner = game.partner
+    assert partner is not None
+    assert game.breath_system is not None
+    assert game.pressure_depth is not None
+    assert game.pressure_depth_partner is not None
+
+    game.breath_system.update(game.player, 1.0, 0)
+    game.breath_system.update(partner, 1.0, 1)
+    game.pressure_depth.update(game.player, 1.0, game.puzzle.states)
+    game.pressure_depth_partner.update(partner, 1.0, game.puzzle.states)
+    game.lives = 1
+    game.player.y = 700
+
+    game._check_void_fall(game.player)
+
+    assert game.deaths == 1
+    assert game.lives == 3
+    assert game.breath_system.states == {}
+    assert game.pressure_depth.exposure == 0
+    assert game.pressure_depth_partner.exposure == 0
