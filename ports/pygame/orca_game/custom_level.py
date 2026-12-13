@@ -41,7 +41,7 @@ COLLECTIBLE_KINDS = frozenset({"powerup", "life", "checkpoint", "badge"})
 HAZARD_KINDS = frozenset({"spikes", "vent"})
 OBJECTIVE_TYPES = frozenset({
     "reach_exit", "collect_all_badges", "collect_n", "defeat_boss",
-    "defeat_all_enemies", "complete_devices", "sequence_devices",
+    "defeat_all_enemies", "complete_devices", "sequence_devices", "complete_sequence",
 })
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Pygame levels use swimming rather than a ballistic jump arc. Warn about
@@ -1388,6 +1388,29 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                 issues.append(ValidationIssue(
                     "error", "complete_sequence timeout_seconds must be at least 0.1 seconds", "objective"
                 ))
+        boss_station = objective.get("boss_station")
+        if boss_station is not None:
+            try:
+                station = _mapping(boss_station, "objective.boss_station")
+                station_device_id = _required_text(station, "device_id", "objective.boss_station.device_id")
+                device_ids = {
+                    str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+                    if isinstance(item, Mapping)
+                }
+                if station_device_id not in device_ids:
+                    issues.append(ValidationIssue("error", f"boss station references missing puzzle device {station_device_id!r}", station_device_id))
+                if type(station.get("active_state", True)) not in (bool, int):
+                    issues.append(ValidationIssue("error", "boss station active_state must be boolean or integer", station_device_id))
+                window = station.get("window_seconds", 3.0)
+                if isinstance(window, bool) or not isinstance(window, (int, float)) or not math.isfinite(float(window)) or not 0.1 <= float(window) <= 60:
+                    issues.append(ValidationIssue("error", "boss station window_seconds must be between 0.1 and 60", station_device_id))
+                cooldown = station.get("cooldown_seconds", 2.0)
+                if isinstance(cooldown, bool) or not isinstance(cooldown, (int, float)) or not math.isfinite(float(cooldown)) or not 0 <= float(cooldown) <= 600:
+                    issues.append(ValidationIssue("error", "boss station cooldown_seconds must be between 0 and 600", station_device_id))
+                if objective_type != "defeat_boss":
+                    issues.append(ValidationIssue("error", "boss_station can only be used with defeat_boss", station_device_id))
+            except LevelFileError as exc:
+                issues.append(ValidationIssue("error", str(exc), "objective.boss_station"))
         if objective_type == "collect_all_badges" and badge_count == 0:
             issues.append(ValidationIssue("error", "collect_all_badges requires at least one badge", "collectibles"))
         if objective_type == "collect_n":
