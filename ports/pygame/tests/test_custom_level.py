@@ -1547,3 +1547,41 @@ def test_current_zone_validation_rejects_missing_valve_device() -> None:
     document["current_zones"][0]["requires"][0]["id"] = "missing-valve"
     issues = validate_level(document)
     assert any(issue.severity == "error" and "missing puzzle device" in issue.message for issue in issues)
+
+def test_level_seven_echo_surfaces_import_and_custom_sonar_reveal() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    assert len(document["echo_surfaces"]) == 5
+    assert document["sonar_range"] == 760.0
+    assert {surface["material"] for surface in document["echo_surfaces"]} == {"stone", "hollow", "absorbing"}
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    game = Game(custom_level=level)
+    game.player.x, game.player.y = 2100, 250
+    game.puzzle.sonar(game.player)
+    assert "memory-west-stone" in game.puzzle.revealed_surfaces
+    assert any(device.id in game.puzzle.revealed for device in game.puzzle.devices if device.hidden)
+
+
+def test_level_eight_echo_surfaces_and_current_corridors_import() -> None:
+    document = from_campaign_level(create_campaign_level(8))
+    assert len(document["echo_surfaces"]) == 3
+    assert document["sonar_range"] == 820.0
+    assert len(document["current_zones"]) == 3
+    assert document["current_zones"][0]["requires"] == [{"id": "basalt-baffle-a", "state": 1}]
+    level = to_campaign_level(loads_level(dumps_level(document)))
+    game = Game(custom_level=level)
+    game.player.x, game.player.y = 600, 300
+    game.puzzle.states["basalt-baffle-a"] = 0
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (0.0, 0.0)
+    game.puzzle.states["basalt-baffle-a"] = 1
+    game._update_custom_currents(game.player)
+    assert (game.player.current_flow_x, game.player.current_flow_y) == (110.0, 0.0)
+
+
+def test_echo_surface_validation_rejects_unknown_material_and_duplicate_ids() -> None:
+    document = from_campaign_level(create_campaign_level(7))
+    document["echo_surfaces"][0]["material"] = "metal"
+    document["echo_surfaces"][1]["id"] = document["echo_surfaces"][0]["id"]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("unsupported echo material" in message for message in errors)
+    assert any("duplicate echo surface id" in message for message in errors)
