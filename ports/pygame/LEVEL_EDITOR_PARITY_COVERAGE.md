@@ -414,11 +414,10 @@ with a twelve-second deadline. Regression tests cover ordered completion,
 wrong-step reset, timeout/retry, invalid references and states, size limits,
 and editor authoring.
 
-This is a reusable progression primitive, not complete WP-8 campaign parity.
-Timed per-device transitions, campaign boss-station rules, bespoke light
-network execution, and remaining editor/runtime parity adapters are still
-separate work. Tests have been added but their execution must be verified by
-CI.
+This is a reusable progression primitive, not complete campaign parity.
+Bespoke light-network execution and the remaining campaign-specific
+environment/actor adapters are still separate work. Tests have been added but
+their execution must be verified by CI.
 
 
 ## 24. WP-8 per-device timed state transitions
@@ -436,3 +435,29 @@ invalid state types, no-op edges, ambiguous duplicate source states, excessive
 edge counts and out-of-range delays. Tests cover delayed completion, chained
 transitions, invalid definitions and editor authoring. Execution remains
 subject to CI verification.
+
+## 25. WP-8 custom boss recovery station and editor completion
+
+A custom `defeat_boss` objective may define a `boss_station` object containing
+the controlling puzzle-device ID, active state, vulnerability-window duration
+and cooldown. Interacting with the station in its active state opens the
+vulnerability window. The custom game loop advances the window and cooldown,
+and the existing boss simulation consumes `is_boss_vulnerable()`; without a
+configured station, legacy custom-boss behavior remains unchanged.
+
+Validation checks that the station references an existing puzzle device, its
+active state is boolean/integer, the vulnerability window is 0.1–60 seconds,
+and the cooldown is 0–600 seconds. The editor objective inspector exposes the
+station configuration as JSON. The device inspector also exposes timed
+transition edges as JSON, while sequence objectives expose ordered steps and
+their optional deadline. Both `sequence_devices` and the compatibility alias
+`complete_sequence` use the same runtime completion path.
+
+WP-8's generic completion-rule runtime now covers required device states,
+ordered sequences with deadlines, timed device transitions, movable-object
+stop prerequisites and timed boss vulnerability stations. This closes the
+generic progression/runtime/editor slice; it does not claim that every
+campaign-specific light, environment, companion, shade, co-op or actor mechanic
+has been reconstructed. Full 21-level parity remains governed by the coverage
+matrix and its source-comparison/play-test requirements. Regression tests
+were added for the new behaviors; actual test status must be read from CI.

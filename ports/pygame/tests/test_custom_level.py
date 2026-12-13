@@ -2234,3 +2234,113 @@ def test_editor_can_edit_and_validate_timed_puzzle_devices_json() -> None:
                 "transitions": [{"from_state": True, "to_state": False, "after_seconds": 999}],
             }])
         )
+
+
+def test_complete_sequence_alias_uses_ordered_states_and_deadline() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_sequence", "timeout_seconds": 0.5, "steps": [
+            {"id": "first", "state": True}, {"id": "second", "state": True},
+        ]},
+        devices=[
+            {"id": "first", "x": 100, "y": 100},
+            {"id": "second", "x": 200, "y": 100},
+        ],
+    )
+    first = type("Actor", (), {"x": 100, "y": 100})()
+    second = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(first)
+    puzzle.interact()
+    assert puzzle.progress == (1, 2)
+    puzzle.update(0.6)
+    assert puzzle.progress == (0, 2)
+    assert "timed out" in puzzle.last_hint.lower()
+    puzzle.nearest(first)
+    puzzle.interact()
+    puzzle.nearest(second)
+    puzzle.interact()
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_timed_device_transition_can_complete_the_next_sequence_step() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_sequence", "steps": [
+            {"id": "gate", "state": True}, {"id": "gate", "state": False},
+        ]},
+        devices=[{
+            "id": "gate", "x": 100, "y": 100, "initial_state": False,
+            "transitions": [{"from_state": True, "to_state": False, "after_seconds": 0.5}],
+        }],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    puzzle.nearest(actor)
+    puzzle.interact()
+    assert puzzle.progress == (1, 2)
+    puzzle.update(0.5)
+    assert puzzle.states["gate"] is False
+    assert puzzle.completed is True
+    assert puzzle.progress == (2, 2)
+
+
+def test_custom_boss_station_limits_vulnerability_to_window_and_cooldown() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "defeat_boss", "boss_station": {
+            "device_id": "station", "active_state": True,
+            "window_seconds": 2.0, "cooldown_seconds": 3.0,
+        }},
+        devices=[{"id": "station", "x": 100, "y": 100}],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    assert puzzle.is_boss_vulnerable() is False
+    puzzle.nearest(actor)
+    puzzle.interact()
+    assert puzzle.is_boss_vulnerable() is True
+    puzzle.update_boss_station(2.0)
+    assert puzzle.is_boss_vulnerable() is False
+    assert puzzle.boss_station_cooldown_remaining == pytest.approx(3.0)
+    puzzle.nearest(actor)
+    puzzle.interact()  # deactivate while cooling down
+    puzzle.update_boss_station(3.0)
+    puzzle.nearest(actor)
+    puzzle.interact()  # reactivate after cooldown
+    assert puzzle.is_boss_vulnerable() is True
+
+
+def test_boss_station_validation_and_editor_inspector_round_trip() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "coral-warden"}
+    data["objective"] = {"type": "defeat_boss", "boss_station": {
+        "device_id": "station", "active_state": True,
+        "window_seconds": 4.0, "cooldown_seconds": 5.0,
+    }}
+    data["puzzle_devices"] = [{
+        "id": "station", "label": "Boss station", "x": 4200, "y": 350,
+        "transitions": [{"from_state": True, "to_state": False, "after_seconds": 2.0}],
+    }]
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+    data["objective"]["boss_station"]["device_id"] = "missing"
+    assert any("boss station references missing puzzle device" in issue.message
+               for issue in validate_level(data))
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["objective"] = {"type": "defeat_boss"}
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    assert any(row[0] == "objective.boss_station" for row in editor._inspector_specs())
+    editor._apply_inspector_value(
+        "objective.boss_station",
+        '{"device_id":"station","active_state":true,"window_seconds":4,"cooldown_seconds":5}',
+    )
+    assert editor.doc["objective"]["boss_station"]["device_id"] == "station"
+
+    editor.doc["puzzle_devices"] = [{
+        "id": "station", "label": "Boss station", "x": 4200, "y": 350,
+        "transitions": [],
+    }]
+    editor.selected = ("puzzle_devices", 0)
+    editor._apply_inspector_value("transitions", '[{"from_state":true,"to_state":false,"after_seconds":2}]')
+    assert editor.doc["puzzle_devices"][0]["transitions"][0]["after_seconds"] == 2
