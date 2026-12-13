@@ -53,10 +53,16 @@ def environment_level() -> dict:
                 "id": "safe-dome", "x": 90, "y": 90, "w": 80, "h": 80,
                 "device_id": "dome-switch", "device_value": True,
             }],
-            "fields": [{
-                "id": "cross-current", "x": 0, "y": 0, "w": 500, "h": 500,
-                "vx": 100, "vy": 0, "strength": 1,
-            }],
+            "fields": [
+                {
+                    "id": "cross-current", "x": 0, "y": 0, "w": 500, "h": 500,
+                    "vx": 100, "vy": 0, "strength": 1,
+                },
+                {
+                    "id": "dome-jet", "x": 0, "y": 0, "w": 500, "h": 500,
+                    "vx": 0, "vy": 100, "strength": 1, "device_id": "dome-switch",
+                },
+            ],
             "max_exposure": 100,
             "exposure_per_second": 20,
             "recovery_per_second": 40,
@@ -92,6 +98,11 @@ def test_custom_pressure_profile_reuses_depth_protection_and_gated_fields() -> N
     game.player.vx = 0
     game._apply_custom_pressure_fields(0.05)
     assert game.player.vx > 0
+    assert game.player.vy == 0
+    game.puzzle.states["dome-switch"] = True
+    game.player.vy = 0
+    game._apply_custom_pressure_fields(0.05)
+    assert game.player.vy > 0
 
     result = game.pressure_depth.update(game.player, 1.0, game.puzzle.states)
     assert result["exposure"] == 20
