@@ -119,6 +119,7 @@ class Game:
                 self.custom_objective, self.world.collectibles,
                 enemy_count=len(self.world.enemy_spawn_points),
                 devices=custom_puzzle_devices or self.world.puzzle_devices,
+                movable_object_ids=tuple(item["id"] for item in self.world.movable_objects),
             ) if self.is_custom
             else EchoPuzzle(bonus_stage) if self.is_bonus
             else LevelOnePuzzle() if level_number == 1
@@ -307,6 +308,8 @@ class Game:
         self.movable_object_stops = self.movable_objects.step(
             dt, actors, self.puzzle.states, solids=solids,
         )
+        if isinstance(self.puzzle, CustomLevelPuzzle):
+            self.puzzle.set_movable_object_stops(self.movable_object_stops)
 
     def toggle_shade_recording(self, player_index: int = 0) -> bool:
         """Start or stop the selected player's independent Level 19 shade trace."""
