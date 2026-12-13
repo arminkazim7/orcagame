@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from types import SimpleNamespace
 
 from orca_game.environment import (
@@ -9,6 +11,9 @@ from orca_game.environment import (
     LightPropagationSystem,
     PressureDepthSystem,
     PressureDome,
+    PressureEmitter,
+    PressureRelay,
+    PressureNetwork,
 )
 from orca_game.models import Player
 from orca_game.game import Game
@@ -212,3 +217,65 @@ def test_environment_transition_validates_all_geometry_before_mutating_any_syste
         )
     assert game.surface_system.surface_y == original_waterline
     assert game.breath_system.zone == original_breath_zone
+
+
+def test_shared_pressure_network_fires_connected_relay_for_multiple_divers():
+    network = PressureNetwork(
+        PressureEmitter(
+            "coil", 0.0, 100.0, (0.0, -1.0), 300.0, 0.6, 190.0, 1.4
+        ),
+        (PressureRelay(
+            "crossflow", 0.0, 40.0, (1.0, 0.0), 300.0, 0.8, 0.82
+        ),),
+    )
+    player = Player(x=100.0, y=0.0)
+    partner = Player(x=150.0, y=0.0)
+
+    bursts = network.fire((player, partner))
+
+    assert len(bursts) == 2
+    assert bursts[0]["emitter_id"] == "coil"
+    assert bursts[0]["relay_id"] is None
+    assert bursts[0]["affected_players"] == 0
+    assert bursts[1]["relay_id"] == "crossflow"
+    assert bursts[1]["strength"] == 190.0 * 0.82
+    assert bursts[1]["affected_players"] == 2
+    assert player.vx == pytest.approx(190.0 * 0.82)
+    assert partner.vx == pytest.approx(190.0 * 0.82)
+
+
+def test_shared_pressure_network_only_fires_relays_inside_primary_cone():
+    network = PressureNetwork(
+        PressureEmitter("coil", 0.0, 100.0, (0.0, -1.0), 300.0, 0.4, 100.0),
+        (
+            PressureRelay("connected", 0.0, 50.0, (1.0, 0.0), 200.0, 0.8, 0.5),
+            PressureRelay("off-axis", 200.0, 100.0, (1.0, 0.0), 200.0, 0.8, 0.5),
+        ),
+    )
+    actor = Player(x=100.0, y=40.0)
+
+    bursts = network.fire((actor,))
+
+    assert [burst["relay_id"] for burst in bursts] == [None, "connected"]
+
+
+def test_shared_pressure_network_validates_source_geometry_and_caps_impulses():
+    with pytest.raises(ValueError, match="direction"):
+        PressureNetwork(PressureEmitter("bad", 0, 0, (0.0, 0.0), 10, 0.5, 10))
+    with pytest.raises(ValueError, match="unique"):
+        PressureNetwork(
+            PressureEmitter("coil", 0, 0, (0.0, -1.0), 10, 0.5, 10),
+            (
+                PressureRelay("same", 0, -1, (1.0, 0.0), 10, 0.5),
+                PressureRelay("same", 0, -2, (1.0, 0.0), 10, 0.5),
+            ),
+        )
+
+    network = PressureNetwork(
+        PressureEmitter("coil", 0, 100, (0.0, -1.0), 300, 0.5, 500)
+    )
+    actor = Player(x=0, y=0)
+    actor.vx, actor.vy = 350.0, -290.0
+    network.fire((actor,))
+    assert actor.vx == 350.0
+    assert actor.vy == -300.0
