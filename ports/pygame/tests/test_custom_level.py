@@ -14,6 +14,7 @@ from orca_game.game import Game
 from orca_game.world import create_campaign_level
 from orca_game.custom_puzzle import CustomLevelPuzzle
 from orca_game.save_data import default_save
+from orca_game.editor.app import Editor
 from orca_game.custom_level import (
     LevelFileError,
     dumps_level,
@@ -1313,3 +1314,42 @@ def test_custom_magnetic_field_rejects_missing_controller_and_object() -> None:
     messages = [issue.message for issue in validate_level(data) if issue.severity == "error"]
     assert any("missing controller" in message for message in messages)
     assert any("missing movable object" in message for message in messages)
+
+
+def test_editor_places_selects_and_edits_magnetic_fields() -> None:
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = [{"id": "switch-a", "label": "Switch", "x": 100, "y": 100, "initial_state": 1}]
+    editor.doc["movable_objects"] = [{"id": "core-a", "x": 200, "y": 100, "w": 30, "h": 30, "bounds": [100, 400, 50, 300]}]
+    editor.doc["movable_fields"] = []
+    editor.undo, editor.redo = [], []
+    editor.dirty, editor.message = False, ""
+    editor.selected = None
+    editor.selected_items = set()
+    editor.tool = "magnetic_field"
+    editor.place((250, 120))
+    assert editor.selected == ("movable_fields", 0)
+    field = editor.doc["movable_fields"][0]
+    assert field["controller_id"] == "switch-a"
+    assert field["object_ids"] == ["core-a"]
+    assert editor.hit_test((field["x"], field["y"])) == ("movable_fields", 0)
+    assert editor.hit_test((200, 100)) == ("movable_objects", 0)
+    specs = {spec[0]: spec for spec in editor._inspector_specs()}
+    assert specs["controller_id"][3] == "enum"
+    assert specs["controller_id"][4] == ("switch-a",)
+    assert specs["object_ids"][2] == '["core-a"]'
+    editor._apply_inspector_value("object_ids", '["core-a"]')
+    assert field["object_ids"] == ["core-a"]
+
+
+def test_editor_requires_controller_and_object_before_field_placement() -> None:
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["puzzle_devices"] = []
+    editor.doc["movable_objects"] = []
+    editor.doc["movable_fields"] = []
+    editor.tool = "magnetic_field"
+    editor.message = ""
+    editor.place((250, 120))
+    assert editor.doc["movable_fields"] == []
+    assert "Add a puzzle device" in editor.message
