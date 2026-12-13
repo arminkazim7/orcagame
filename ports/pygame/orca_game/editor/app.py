@@ -14,7 +14,7 @@ import pygame
 
 from ..bosses import BOSS_DEFINITIONS
 from ..custom_level import (
-    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, from_campaign_level, load_level, save_level, to_campaign_level, validate_level,
+    BOSS_IDS, ENEMY_TYPES, FORMAT, VERSION, from_campaign_level, load_level, normalize_document, save_level, to_campaign_level, validate_level,
 )
 from ..world import create_campaign_level
 from .icons import make_icon
@@ -81,7 +81,7 @@ class Editor:
         if self.ui_scale != 1.0:
             self.font = pygame.font.Font(None, round(22 * self.ui_scale))
             self.small = pygame.font.Font(None, round(17 * self.ui_scale))
-        self.doc = load_level(path) if path else new_document()
+        self.doc = normalize_document(load_level(path) if path else new_document())
         self.path = Path(path) if path else None
         self.tool = "select"
         self.palette_scroll = 0
@@ -311,7 +311,7 @@ class Editor:
             try: self.recovery_path.unlink(missing_ok=True)
             except OSError: pass
         if action == "new":
-            self.doc = new_document()
+            self.doc = normalize_document(new_document())
             self.path = None
             self._reset_recovery_for_document(None)
             self.selected = None
@@ -412,7 +412,7 @@ class Editor:
                 if number not in range(1, 22):
                     raise ValueError("Choose an authored campaign level from 1 to 21.")
                 self.snapshot()
-                self.doc = from_campaign_level(create_campaign_level(number))
+                self.doc = normalize_document(from_campaign_level(create_campaign_level(number)))
                 self.path = None
                 self._reset_recovery_for_document(None)
                 self.selected = None
