@@ -3005,3 +3005,47 @@ def test_custom_coop_checkpoint_recovery_resets_movable_objects() -> None:
     assert game.movable_objects.positions["iron-relic"] == {"x": 420.0, "y": 360.0}
     assert game.movable_objects.ecosystem_velocities == {}
     assert game.movable_object_stops == {}
+
+def test_coop_checkpoint_recovery_resets_independent_environment_state_and_partner_grounding() -> None:
+    surface_game = Game(13, coop=True)
+    assert surface_game.partner is not None
+    assert surface_game.breath_system is not None
+    assert surface_game.surface_system is not None
+    p1_air = surface_game.breath_system.state_for(0)
+    p2_air = surface_game.breath_system.state_for(1)
+    p1_air.air = p2_air.air = 0.0
+    p1_air.grace_remaining = p2_air.grace_remaining = 0.0
+    p1_surface = surface_game.surface_system.state_for(0)
+    p2_surface = surface_game.surface_system.state_for(1)
+    p1_surface.airborne = p2_surface.airborne = True
+    p1_surface.airtime = p2_surface.airtime = 0.5
+    surface_game.checkpoint = surface_game.world.start
+    surface_game.partner.grounded = False
+
+    surface_game._recover_at_checkpoint()
+
+    assert surface_game.breath_system.states == {}
+    assert surface_game.surface_system.states == {}
+    assert surface_game.partner.grounded is True
+    assert surface_game.partner.vx == surface_game.partner.vy == 0.0
+
+    pressure_game = Game(18, coop=True)
+    assert pressure_game.partner is not None
+    assert pressure_game.pressure_depth is not None
+    assert pressure_game.pressure_depth_partner is not None
+    pressure_game.pressure_depth.exposure = 100.0
+    pressure_game.pressure_depth.grace_remaining = 2.0
+    pressure_game.pressure_depth.damage_cooldown = 1.0
+    pressure_game.pressure_depth_partner.exposure = 100.0
+    pressure_game.pressure_depth_partner.grace_remaining = 2.0
+    pressure_game.pressure_depth_partner.damage_cooldown = 1.0
+
+    pressure_game._recover_at_checkpoint()
+
+    for system in (pressure_game.pressure_depth, pressure_game.pressure_depth_partner):
+        assert system.exposure == 0.0
+        assert system.grace_remaining == 0.0
+        assert system.damage_cooldown == 0.0
+        assert system.warning is False
+        assert system.dome_id is None
+
