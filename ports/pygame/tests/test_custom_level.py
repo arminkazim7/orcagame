@@ -1318,6 +1318,7 @@ def test_renderer_draws_custom_movable_objects_and_authored_routes() -> None:
     import pygame
     from orca_game.renderer import Renderer
 
+    pygame.font.init()
     document = sample_level()
     document["movable_objects"] = [{
         "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
