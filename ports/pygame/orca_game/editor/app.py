@@ -451,8 +451,13 @@ class Editor:
             devices = authored.get("devices", []) if isinstance(authored, dict) else []
             source = document.get("campaign_mechanics", {})
             source_modules = source.get("source_modules", []) if isinstance(source, dict) else []
-            preserved = f"{len(devices)} puzzle devices; {len(source_modules)} mechanic source modules"
-            editable = f"{len(document.get('platforms', []))} platforms, {len(document.get('enemies', []))} enemies, {len(document.get('hazards', []))} hazards"
+            preserved = f"{len(devices)} authored puzzle devices; {len(source_modules)} inert source modules (not executed)"
+            editable = (
+                f"{len(document.get('platforms', []))} platforms, "
+                f"{len(document.get('enemies', []))} enemies, "
+                f"{len(document.get('hazards', []))} hazards, "
+                f"{len(document.get('collectibles', []))} collectibles"
+            )
             summaries.append({
                 "name": str(document.get("name", f"Level {number}")),
                 "realm": str(document.get("realm", "unknown")),
