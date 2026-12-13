@@ -286,3 +286,23 @@ A focused test covers controller/object validation and an active attraction movi
 ## 15. Magnetic-field authoring in the Pygame editor
 
 The palette's Boss group now includes a Magnetic field tool. Placement requires at least one puzzle device and one movable object; the initial field binds to the first of each, and its controller, centre, radius, strength, stop radius and target object IDs are editable in the inspector. The canvas draws the field's influence radius, supports selection/hit-testing, and the normal document undo/save/JSON paths preserve the data. Object ID arrays are edited as JSON and checked for array-of-string shape before applying. Full campaign mechanic extraction, automatic controller/target assignment UI, and other mechanic families remain future work.
+
+
+## 17. Custom movable-object presentation and puzzle dependencies
+
+The gameplay renderer now draws custom movable bodies, their authored route
+segments, stop markers and IDs. A body changes its visual state when its
+current position is within the authored snap radius of a stop.
+
+Puzzle-device `requires` entries may now reference a movable object's discrete
+stop state with an ID of `object:<movable-object-id>` and an integer `state`
+matching the authored stop index. For example, a gate can require
+`{"id":"object:iron-relic","state":1}`; the dependency is satisfied only while
+the relic is resting within the snap radius of stop 1. Validation checks that
+the referenced movable object exists. Existing puzzle-device dependencies
+continue to reference device IDs as before.
+
+This links the generic movable-object runtime to one reusable puzzle-progression
+path. It does not yet add magnetic-field authoring or campaign-specific physics
+and bespoke puzzle behaviors. Tests cover stop-dependent interactions,
+invalid references and the renderer draw path; execution is not claimed.
