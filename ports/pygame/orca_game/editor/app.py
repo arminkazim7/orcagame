@@ -654,7 +654,7 @@ class Editor:
             self.doc[field] = value
         elif field == "objective":
             parts = raw.split(":")
-            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices"}:
+            if parts[0] not in {"reach_exit", "collect_all_badges", "collect_n", "defeat_boss", "defeat_all_enemies", "complete_devices", "sequence_devices", "complete_sequence"}:
                 raise ValueError("Unknown objective type.")
             value = {"type": parts[0]}
             if parts[0] == "collect_n":
