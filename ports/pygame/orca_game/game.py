@@ -228,7 +228,20 @@ class Game:
         if self.is_tide_trial:
             self.breath_system = None
         self.bioluminescence = BioluminescenceSystem.from_decorations(self.world.decorations)
-        self.shades = [NornsShadeSystem(), NornsShadeSystem()] if level_number == 19 else []
+        custom_shade = self.custom_objective.get("shade") if self.is_custom else None
+        if level_number == 19:
+            self.shades = [NornsShadeSystem(), NornsShadeSystem()]
+        elif isinstance(custom_shade, dict) and custom_shade.get("interactions"):
+            allowed_shade_devices = tuple(
+                str(item) for item in custom_shade.get("interactions", ())
+                if isinstance(item, str)
+            )
+            self.shades = [
+                NornsShadeSystem(allowed_shade_devices)
+                for _ in range(2 if self.partner is not None else 1)
+            ]
+        else:
+            self.shades = []
         # Keep the original P1 attribute for callers that only need the first trace.
         self.shade = self.shades[0] if self.shades else None
         # One shared encounter system owns all fifteen regular enemy types.
