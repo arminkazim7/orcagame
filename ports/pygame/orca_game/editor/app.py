@@ -136,6 +136,10 @@ class Editor:
         self.dirty = False
         self.dialog = ""
         self.dialog_text = ""
+        self.dialog_cursor = 0
+        self.dialog_anchor: int | None = None
+        self.dialog_field = ""
+        self.import_index = 0
         self.pending_action: tuple[str, str | None] | None = None
         self.save_then_continue = False
         self.browser_entries: list[str] = []
@@ -436,6 +440,25 @@ class Editor:
         self.browser_scroll = 0
         self.dialog, self.dialog_text = "open", ""
 
+    def _campaign_import_summaries(self) -> list[dict[str, str]]:
+        """Describe all importable campaign levels and mechanic handling."""
+        summaries = []
+        for number in range(1, 22):
+            document = from_campaign_level(create_campaign_level(number))
+            authored = document.get("authored_puzzle", {})
+            devices = authored.get("devices", []) if isinstance(authored, dict) else []
+            source = document.get("campaign_mechanics", {})
+            source_modules = source.get("modules", []) if isinstance(source, dict) else []
+            preserved = f"{len(devices)} puzzle devices; {len(source_modules)} mechanic source modules"
+            editable = f"{len(document.get('platforms', []))} platforms, {len(document.get('enemies', []))} enemies, {len(document.get('hazards', []))} hazards"
+            summaries.append({
+                "name": str(document.get("name", f"Level {number}")),
+                "realm": str(document.get("realm", "unknown")),
+                "preserved": preserved,
+                "editable": editable,
+            })
+        return summaries
+
     def finish_dialog(self) -> None:
         mode = self.dialog
         value = self.dialog_text.strip()
@@ -449,19 +472,33 @@ class Editor:
                 self.recover_selected()
             elif mode == "property":
                 self._apply_property(value)
+            elif mode == "property_text":
+                if not self.selected or not self.dialog_field:
+                    raise ValueError("Select an object before editing a text property.")
+                key, index = self.selected
+                item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key)
+                if not isinstance(item, dict) or not isinstance(item.get(self.dialog_field), str):
+                    raise ValueError("The selected text property is no longer available.")
+                self.snapshot()
+                item[self.dialog_field] = value
+                self.message = f"Updated {self.dialog_field}"
             elif mode == "level":
                 self._apply_level_property(value)
+            elif mode == "level_text":
+                if self.dialog_field not in {"name", "author", "description", "realm"}:
+                    raise ValueError("Unknown level text field.")
+                self.snapshot()
+                self.doc[self.dialog_field] = value
+                self.message = f"Updated level {self.dialog_field}"
             elif mode == "import":
-                number = int(value)
-                if number not in range(1, 22):
-                    raise ValueError("Choose an authored campaign level from 1 to 21.")
+                number = self.import_index + 1
                 self.snapshot()
                 self.doc = normalize_document(from_campaign_level(create_campaign_level(number)))
                 self.path = None
                 self._reset_recovery_for_document(None)
                 self.selected = None
                 self.selected_items.clear()
-                self.message = f"Imported level {number}; mechanics source preserved (not yet editable or active in custom play)"
+                self.message = f"Imported level {number}; original mechanics source preserved"
             elif mode == "rename":
                 if Path(value).name != value or "/" in value or "\\" in value: raise ValueError("Use a filename without folder paths.")
                 name = value if value.endswith(".orcalevel.json") else value + ".orcalevel.json"
@@ -533,6 +570,9 @@ class Editor:
         except (OSError, ValueError, TypeError, KeyError) as exc:
             self.message = str(exc)
         self.dialog = ""
+        self.dialog_field = ""
+        self.dialog_anchor = None
+        pygame.key.stop_text_input()
 
     def _apply_property(self, expression: str) -> None:
         if not self.selected or "=" not in expression:
@@ -1057,6 +1097,97 @@ class Editor:
         self.selected = objects[current][:2]
         self.selected_items = {self.selected}
 
+    def _begin_text_dialog(self, mode: str, value: str, field: str = "") -> None:
+        self.dialog = mode
+        self.dialog_text = value
+        self.dialog_field = field
+        self.dialog_cursor = len(value)
+        self.dialog_anchor = None
+        pygame.key.start_text_input()
+
+    def _dialog_selection(self) -> tuple[int, int]:
+        if self.dialog_anchor is None:
+            return self.dialog_cursor, self.dialog_cursor
+        return min(self.dialog_cursor, self.dialog_anchor), max(self.dialog_cursor, self.dialog_anchor)
+
+    def _dialog_insert_text(self, value: str) -> None:
+        if not value:
+            return
+        start, end = self._dialog_selection()
+        self.dialog_text = self.dialog_text[:start] + value + self.dialog_text[end:]
+        self.dialog_cursor = start + len(value)
+        self.dialog_anchor = None
+
+    def _dialog_delete_selection(self) -> bool:
+        start, end = self._dialog_selection()
+        if start == end:
+            return False
+        self.dialog_text = self.dialog_text[:start] + self.dialog_text[end:]
+        self.dialog_cursor = start
+        self.dialog_anchor = None
+        return True
+
+    def _dialog_clipboard(self, *, write: bool = False) -> str:
+        try:
+            if not pygame.scrap.get_init():
+                pygame.scrap.init()
+            if write:
+                start, end = self._dialog_selection()
+                value = self.dialog_text[start:end]
+                pygame.scrap.put(pygame.SCRAP_TEXT, value.encode("utf-8") + b"\\0")
+                return value
+            raw = pygame.scrap.get(pygame.SCRAP_TEXT)
+            if isinstance(raw, bytes):
+                return raw.split(b"\\0", 1)[0].decode("utf-8", errors="replace")
+        except (pygame.error, AttributeError, OSError):
+            return ""
+        return ""
+
+    def _dialog_key(self, event: pygame.event.Event) -> bool:
+        mods = event.mod
+        shift = bool(mods & pygame.KMOD_SHIFT)
+        control = bool(mods & pygame.KMOD_CTRL)
+        if control and event.key == pygame.K_a:
+            self.dialog_anchor = 0
+            self.dialog_cursor = len(self.dialog_text)
+        elif control and event.key == pygame.K_c:
+            self._dialog_clipboard(write=True)
+        elif control and event.key == pygame.K_x:
+            self._dialog_clipboard(write=True)
+            self._dialog_delete_selection()
+        elif control and event.key == pygame.K_v:
+            self._dialog_insert_text(self._dialog_clipboard())
+        elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_HOME, pygame.K_END):
+            if self.dialog_anchor is None and shift:
+                self.dialog_anchor = self.dialog_cursor
+            if event.key == pygame.K_LEFT:
+                self.dialog_cursor = max(0, self.dialog_cursor - (1 if shift or self.dialog_cursor == 0 else 1))
+            elif event.key == pygame.K_RIGHT:
+                self.dialog_cursor = min(len(self.dialog_text), self.dialog_cursor + 1)
+            elif event.key == pygame.K_HOME:
+                self.dialog_cursor = 0
+            else:
+                self.dialog_cursor = len(self.dialog_text)
+            if not shift:
+                self.dialog_anchor = None
+        elif event.key == pygame.K_BACKSPACE:
+            if not self._dialog_delete_selection() and self.dialog_cursor:
+                self.dialog_text = self.dialog_text[:self.dialog_cursor-1] + self.dialog_text[self.dialog_cursor:]
+                self.dialog_cursor -= 1
+        elif event.key == pygame.K_DELETE:
+            if not self._dialog_delete_selection() and self.dialog_cursor < len(self.dialog_text):
+                self.dialog_text = self.dialog_text[:self.dialog_cursor] + self.dialog_text[self.dialog_cursor+1:]
+        elif event.key == pygame.K_TAB and self.dialog in {"level_text"}:
+            fields = ("name", "author", "description", "realm")
+            index = (fields.index(self.dialog_field) + (-1 if shift else 1)) % len(fields)
+            self.dialog_field = fields[index]
+            self.dialog_text = str(self.doc.get(self.dialog_field, ""))
+            self.dialog_cursor = len(self.dialog_text)
+            self.dialog_anchor = None
+        else:
+            return False
+        return True
+
     def open_property_dialog(self) -> None:
         key, index = self.selected
         item = self.doc.get(key, [])[index] if isinstance(self.doc.get(key), list) else self.doc.get(key, {})
@@ -1065,8 +1196,11 @@ class Editor:
         field = "id" if key == "boss" else next((name for name in ("x", "y", "w", "h", "angle", "scale", "kind", "type", "one_way")
                       if name in item), None)
         if field:
-            self.dialog = "property"
-            self.dialog_text = f"{field}="
+            if isinstance(item.get(field), str):
+                self._begin_text_dialog("property_text", str(item[field]), field)
+            else:
+                self.dialog = "property"
+                self.dialog_text = f"{field}="
 
     def place(self, world: tuple[float, float]) -> None:
         x, y = world
@@ -2486,7 +2620,19 @@ class Editor:
             "Save as · enter filename"
         ))
         self.screen.blit(self.font.render(heading, True, (245,245,245)), (rect.x+18, rect.y+16))
-        if self.dialog == "open":
+        if self.dialog == "import":
+            summaries = self._campaign_import_summaries()
+            visible_start = max(0, min(self.import_index - 8, 20))
+            for row, index in enumerate(range(visible_start, min(21, visible_start + 16))):
+                item = summaries[index]
+                colour = (255, 225, 145) if index == self.import_index else (210, 225, 235)
+                marker = "› " if index == self.import_index else "  "
+                line = f"{marker}{index + 1:02d}. {item['realm']} · {item['name']}"
+                self.screen.blit(self.small.render(line[:62], True, colour), (rect.x+22, rect.y+48+row*16))
+            selected = summaries[self.import_index]
+            self.screen.blit(self.small.render(f"Preserved: {selected['preserved'][:62]}", True, (255, 205, 130)), (rect.x+22, rect.bottom-74))
+            self.screen.blit(self.small.render(f"Editable now: {selected['editable'][:62]}", True, (155, 225, 195)), (rect.x+22, rect.bottom-56))
+        elif self.dialog == "open":
             for visible_index, name in enumerate(self.browser_entries[self.browser_scroll:self.browser_scroll+10]):
                 index = self.browser_scroll+visible_index
                 colour = (255, 220, 135) if index == self.browser_index else (210, 221, 229)
@@ -2506,8 +2652,26 @@ class Editor:
             if not self.recovery_candidates:
                 self.screen.blit(self.small.render("No recovery files were found.", True, (190, 205, 215)), (rect.x+22, rect.y+56))
             self.screen.blit(self.small.render("Delete removes one · C cleans copies older than 30 days",True,(190,205,215)),(rect.x+22,rect.y+265))
-        pygame.draw.rect(self.screen, (10, 18, 29), (rect.x+18, rect.bottom-54, rect.width-36, 36))
-        self.screen.blit(self.font.render(self.dialog_text, True, (255,255,255)), (rect.x+26, rect.bottom-46))
+        input_modes = {"save", "open", "rename", "delete_confirm", "recovery_delete_confirm", "recovery_cleanup_confirm", "property", "level", "property_text", "level_text"}
+        if self.dialog in input_modes:
+            input_rect = pygame.Rect(rect.x+18, rect.bottom-54, rect.width-36, 36)
+            pygame.draw.rect(self.screen, (10, 18, 29), input_rect, border_radius=4)
+            pygame.draw.rect(self.screen, (255, 218, 92), input_rect, 2, border_radius=4)
+            label = f"{self.dialog_field}: " if self.dialog in {"property_text", "level_text"} else ""
+            prefix = self.font.render(label, True, (180, 205, 220))
+            self.screen.blit(prefix, (rect.x+26, rect.bottom-46))
+            start, end = self._dialog_selection()
+            text_surface = self.font.render(self.dialog_text, True, (255,255,255))
+            if end > start:
+                left = self.font.size(self.dialog_text[:start])[0]
+                width = max(2, self.font.size(self.dialog_text[start:end])[0])
+                pygame.draw.rect(self.screen, (55, 105, 145), (rect.x+26+prefix.get_width()+left, rect.bottom-46, width, 22))
+            self.screen.blit(text_surface, (rect.x+26+prefix.get_width(), rect.bottom-46))
+            caret_x = rect.x+26+prefix.get_width()+self.font.size(self.dialog_text[:self.dialog_cursor])[0]
+            pygame.draw.line(self.screen, (255, 238, 170), (caret_x, rect.bottom-48), (caret_x, rect.bottom-28), 2)
+        if self.dialog in {"property_text", "level_text"}:
+            hint = "Ctrl+A select · Ctrl+C/X/V copy/cut/paste · Shift+arrows select · Tab changes level field"
+            self.screen.blit(self.small.render(hint, True, (175, 205, 220)), (rect.x+20, rect.bottom-78))
 
     def handle(self, event: pygame.event.Event) -> None:
         errors = self._document_errors()
@@ -2561,8 +2725,16 @@ class Editor:
                 self.dialog = "recovery_cleanup_confirm"
                 self.dialog_text = "no"
                 return
-            if event.key == pygame.K_ESCAPE:
+            if self.dialog == "import" and event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT):
+                delta = -1 if event.key in (pygame.K_UP, pygame.K_LEFT) else 1
+                self.import_index = (self.import_index + delta) % 21
+            elif self.dialog in {"property_text", "level_text"} and self._dialog_key(event):
+                return
+            elif event.key == pygame.K_ESCAPE:
                 self.dialog = ""
+                self.dialog_field = ""
+                self.dialog_anchor = None
+                pygame.key.stop_text_input()
                 if self.save_then_continue: self.save_then_continue = False; self.pending_action = None
             elif event.mod & pygame.KMOD_CTRL and event.key == pygame.K_a: self.dialog_text = ""
             elif self.dialog == "open" and event.key in (pygame.K_UP, pygame.K_DOWN):
@@ -2577,7 +2749,12 @@ class Editor:
                     self.recovery_index = (self.recovery_index + delta) % len(self.recovery_candidates)
             elif event.key == pygame.K_RETURN: self.finish_dialog()
             elif event.key == pygame.K_BACKSPACE: self.dialog_text = self.dialog_text[:-1]
-            elif event.unicode and event.unicode.isprintable(): self.dialog_text += event.unicode
+            elif event.unicode and event.unicode.isprintable():
+                self.dialog_text += event.unicode
+                self.dialog_cursor = len(self.dialog_text)
+            return
+        elif event.type == pygame.TEXTINPUT and self.dialog in {"property_text", "level_text"}:
+            self._dialog_insert_text(event.text)
             return
         elif event.type == pygame.KEYDOWN:
             mods = pygame.key.get_mods()
@@ -2667,11 +2844,14 @@ class Editor:
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_s: self.save()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_o: self.open_dialog()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_i:
-                self.dialog, self.dialog_text = "import", "1"
+                self.import_index = 0
+                self.dialog = "import"
+                self.dialog_text = ""
+                pygame.key.stop_text_input()
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_n:
                 self._request_action("new")
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_l:
-                self.dialog, self.dialog_text = "level", "name=Untitled Reef"
+                self._begin_text_dialog("level_text", str(self.doc.get("name", "")), "name")
             elif mods & pygame.KMOD_CTRL and event.key == pygame.K_k:
                 self.palette_search_focus = True
                 self.inspector_focus_index = None
