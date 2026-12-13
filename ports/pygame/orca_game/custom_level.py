@@ -773,10 +773,11 @@ def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
                     issues.append(ValidationIssue("error", f"{device_id} timed transition states must be boolean or integer", device_id))
                 elif from_state == to_state and type(from_state) is type(to_state):
                     issues.append(ValidationIssue("error", f"{device_id} timed transition must change state", device_id))
-                state_key = (type(from_state), from_state)
-                if state_key in seen_transition_states:
-                    issues.append(ValidationIssue("error", f"{device_id} has ambiguous timed transitions from the same state", device_id))
-                seen_transition_states.add(state_key)
+                if type(from_state) in (bool, int):
+                    state_key = (type(from_state), from_state)
+                    if state_key in seen_transition_states:
+                        issues.append(ValidationIssue("error", f"{device_id} has ambiguous timed transitions from the same state", device_id))
+                    seen_transition_states.add(state_key)
                 delay = transition.get("after_seconds")
                 if isinstance(delay, bool) or not isinstance(delay, (int, float)) or not math.isfinite(float(delay)) or not 0 < float(delay) <= 600:
                     issues.append(ValidationIssue("error", f"{device_id} timed transition after_seconds must be greater than 0 and at most 600", device_id))
