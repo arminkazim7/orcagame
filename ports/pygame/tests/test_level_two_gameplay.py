@@ -99,7 +99,7 @@ def test_level_two_update_runs_and_commits_an_authored_predator_prey_frame():
         "bounds": (0, 0, 500, 300),
     }
     puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
-    for _ in range(8):
+    for _ in range(10):
         puzzle.update(0.1)
     runtime = puzzle.predator_prey_runtime
     minnow = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
@@ -332,8 +332,10 @@ def test_level_two_ecosystem_field_can_move_school_at_a_route_waypoint():
 def test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated():
     authored = LevelTwoPuzzle()
     baseline = LevelTwoPuzzle(ecosystem_fields=())
-    assert len(authored.ecosystem_fields) == 1
-    assert authored.ecosystem_fields[0].source_id == "shell-plate"
+    assert len(authored.ecosystem_fields) == 2
+    assert {field.source_id for field in authored.ecosystem_fields} == {
+        "shell-plate", "garden-flee-lamp",
+    }
     authored.school_x = baseline.school_x = 3300.0
     authored.school_y = baseline.school_y = 390.0
     for puzzle in (authored, baseline):

@@ -428,9 +428,11 @@ class Game:
             if system is not None
         )
         if pressure_zone is not None:
+            # Validate caller geometry before checking whether this level has a
+            # pressure system, preserving the transition's atomic error contract.
+            next_pressure_zone = valid_rect(pressure_zone, "Pressure zone")
             if not pressure_systems:
                 raise ValueError("This level has no pressure-depth system")
-            next_pressure_zone = valid_rect(pressure_zone, "Pressure zone")
         if pressure_domes is not None:
             if not pressure_systems:
                 raise ValueError("This level has no pressure-depth system")

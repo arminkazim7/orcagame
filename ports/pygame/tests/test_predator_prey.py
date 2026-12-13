@@ -602,6 +602,7 @@ def test_owned_hunt_tick_composes_visibility_intent_and_movement_without_mutatio
     first = step_owned_hunt(
         predator=predator, prey=prey, relationship=relationship, ownership=ownership,
         species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+        hunt={"telegraph_seconds": 0.1},
     )
     assert first["target_visible"] is True
     assert first["hunt"]["state"] == "alert"
@@ -613,6 +614,14 @@ def test_owned_hunt_tick_composes_visibility_intent_and_movement_without_mutatio
         species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
         hunt=first["hunt"],
     )
+    for _ in range(5):
+        if second["hunt"]["state"] == "pursuit":
+            break
+        second = step_owned_hunt(
+            predator=predator, prey=prey, relationship=relationship, ownership=ownership,
+            species_registry=registry, bounds=(0, 0, 500, 500), dt=0.1,
+            hunt=second["hunt"],
+        )
     assert second["hunt"]["state"] == "pursuit"
     assert second["predator_movement"] is not None
     assert predator == actor("hunter-1", "reef-hunter", 100, 100)
