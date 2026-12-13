@@ -134,9 +134,11 @@ def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_pat
             for seed in (7, 23, 101):
                 rng = random.Random(seed)
                 document = copy.deepcopy(original)
+                removed_keys = []
                 if seed == 7:
                     # Optional collections may be absent in older or hand-edited files.
-                    for key in rng.sample(optional_keys, k=4):
+                    removed_keys = rng.sample(optional_keys, k=4)
+                    for key in removed_keys:
                         document.pop(key, None)
                 elif seed == 23:
                     # Invalid numeric data must be reported before canvas rendering.
@@ -150,7 +152,7 @@ def test_editor_document_fuzz_is_readable_and_never_crashes(make_editor, tmp_pat
                 fuzz_path.write_text(dumps_level(document), encoding="utf-8")
                 document = load_level(str(fuzz_path))
                 if seed == 7:
-                    assert all(document[key] == [] for key in optional_keys)
+                    assert all(document[key] == [] for key in removed_keys)
 
                 editor.doc = document
                 editor.draw()
