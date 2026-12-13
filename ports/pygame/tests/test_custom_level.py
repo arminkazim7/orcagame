@@ -1096,6 +1096,44 @@ def test_editor_selects_and_edits_imported_authored_puzzle_devices() -> None:
     assert device["requires"] == [{"id": "reef-gate", "state": True}]
 
 
+def test_editor_exposes_and_edits_imported_authored_mechanic_settings() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["authored_puzzle"] = {
+        "settings": {
+            "interaction_radius": 128.0,
+            "phase_period_seconds": 4.2,
+            "enabled": True,
+            "water_volume": {"x": 20, "y": 30, "w": 400, "h": 120},
+        },
+        "module_constants": {"MAX_BOUNCES": 3},
+    }
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    specs = {field: (value, kind) for field, _, value, kind, _ in editor._inspector_specs()}
+    assert specs["authored_puzzle.settings.interaction_radius"] == (128.0, "number")
+    assert specs["authored_puzzle.settings.enabled"] == (True, "bool")
+    assert specs["authored_puzzle.settings.water_volume"][1] == "text"
+    assert specs["authored_puzzle.module_constants.MAX_BOUNCES"] == (3, "number")
+
+    editor._apply_inspector_value("authored_puzzle.settings.interaction_radius", 144.0)
+    assert editor.doc["authored_puzzle"]["settings"]["interaction_radius"] == 144.0
+    editor._apply_level_property(
+        'authored_puzzle.settings.water_volume={"x":25,"y":35,"w":420,"h":130}'
+    )
+    assert editor.doc["authored_puzzle"]["settings"]["water_volume"] == {
+        "x": 25, "y": 35, "w": 420, "h": 130,
+    }
+    editor._apply_level_property("authored_puzzle.settings.enabled=false")
+    assert editor.doc["authored_puzzle"]["settings"]["enabled"] is False
+
+
 def test_editor_places_and_inspects_puzzle_device_records() -> None:
     from orca_game.editor.app import Editor
 
