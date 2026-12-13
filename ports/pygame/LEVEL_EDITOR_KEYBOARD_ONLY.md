@@ -1,6 +1,6 @@
 # Pygame editor keyboard-only walkthrough
 
-This walkthrough builds a playable custom level using keyboard events only. It is also exercised by `tests/test_editor_accessibility.py::test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics`.
+This walkthrough describes a keyboard-only authoring sequence. A corresponding regression test exists at `tests/test_editor_accessibility.py::test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics`; that test was not run for this WP-9 handoff, so the sequence is not being reported as verified.
 
 ## Start and place
 
@@ -33,4 +33,4 @@ This walkthrough builds a playable custom level using keyboard events only. It i
 - Focused palette entries, inspector fields, menu items, import rows and text inputs use a high-contrast outline.
 - UI scale is intentionally clamped to 0.75–1.25 (75–125%) so the current fixed side panels remain usable; it does not claim 100–200% support.
 - Selection, validation and play-test changes appear in the editor status line. There is no bundled speech/screen-reader backend, so spoken output is not claimed.
-- The automated walkthrough drives only keyboard events and validates, saves/reloads and constructs the playable runtime. It does not replace manual desktop testing on Windows, macOS and Linux or screen-reader verification.
+- The regression test is intended to drive keyboard events, validate, save/reload and construct the playable runtime. It was not executed for this handoff. Manual desktop testing on Windows, macOS and Linux and screen-reader verification also remain outstanding.
