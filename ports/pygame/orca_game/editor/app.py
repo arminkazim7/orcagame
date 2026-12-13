@@ -2784,7 +2784,7 @@ class Editor:
             self.palette_focus_tool = entries[0][1] if entries else None
             return
         elif event.type == pygame.KEYDOWN:
-            mods = pygame.key.get_mods()
+            mods = getattr(event, "mod", pygame.key.get_mods())
             if self.inspector_popup:
                 options = self.inspector_popup["options"]
                 if event.key == pygame.K_ESCAPE:
