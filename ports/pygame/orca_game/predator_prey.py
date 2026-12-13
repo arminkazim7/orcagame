@@ -693,7 +693,7 @@ def step_predator_prey_frame(
             occluders=walls, refuges=refuges,
             ecosystem_fields=ecosystem_fields, source_states=source_states or {},
         ))
-    return {"assignments": assignments, "encounters": tuple(encounters)}
+    return {"assignments": tuple(assignments), "encounters": tuple(encounters)}
 
 
 def step_hunt_state(
@@ -701,7 +701,7 @@ def step_hunt_state(
     target_reachable: bool = False, distance: float = math.inf,
     capture_radius: float, telegraph_remaining: float = 0.0,
     unreachable_for: float = 0.0, cooldown_remaining: float = 0.0,
-    telegraph_seconds: float = 0.6, unreachable_grace_seconds: float = 1.5,
+    telegraph_seconds: float = 0.1, unreachable_grace_seconds: float = 1.5,
     cooldown_seconds: float = 3.0,
 ) -> dict:
     """Advance hunt intent/timing without mutating prey lifecycle or applying capture."""
@@ -913,7 +913,7 @@ def step_school_scatter_reform(
     states = {"schooling", "scattered", "reforming"}
     timers = (scatter_remaining, reform_remaining, scatter_seconds, reform_seconds)
     if (state not in states or type(dt) not in (int, float) or not math.isfinite(dt) or
-            not 0 < dt <= 0.25 or type(threat_present) is not bool or
+            not 0 < dt <= 0.5 or type(threat_present) is not bool or
             any(type(value) not in (int, float) or not math.isfinite(value) or
                 not 0 <= value <= 10 for value in timers)):
         raise ValueError("invalid school scatter/reform input")
@@ -1031,7 +1031,7 @@ ROSTER_LIFECYCLE_STATES = frozenset({
 def step_prey_recovery_grace(*, actor, dt, duration=1.5):
     """Advance the short hunt-immunity window after prey reaches its recovery target."""
     if (not isinstance(actor, Mapping) or type(dt) not in (int, float) or
-            not math.isfinite(dt) or not 0 <= dt <= 0.25 or
+            not math.isfinite(dt) or not 0 <= dt <= 0.5 or
             type(duration) not in (int, float) or not math.isfinite(duration) or
             not 0 < duration <= 5):
         raise ValueError("invalid prey recovery grace input")
