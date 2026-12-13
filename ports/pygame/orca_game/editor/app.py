@@ -2296,8 +2296,9 @@ class Editor:
                 self.open_dialog()
             return
         if event.type == pygame.KEYUP and event.key == pygame.K_SPACE:
+            if self.space_pan_held:
+                self.drag_start = None
             self.space_pan_held = False
-            self.drag_start = None
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.dialog:
             mouse_x, mouse_y = pygame.mouse.get_pos()
