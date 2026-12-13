@@ -11,7 +11,7 @@ import math
 import os
 import re
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -105,6 +105,7 @@ _SHARED_MECHANIC_MODULES = (
 )
 
 
+
 def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
     """Capture authored mechanic source as inert, checksummed text.
 
@@ -142,6 +143,139 @@ def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
             "custom-level runtime and is not yet exposed as editable mechanic objects."
         ),
         "source_modules": modules,
+    }
+
+
+def _json_snapshot_value(value: Any, depth: int = 0) -> Any:
+    """Return a bounded JSON-safe copy of authored puzzle configuration values."""
+    if depth > 12:
+        return None
+    if value is None or type(value) in (str, bool, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if is_dataclass(value) and not isinstance(value, type):
+        return {
+            item.name: _json_snapshot_value(getattr(value, item.name), depth + 1)
+            for item in fields(value)
+        }
+    if isinstance(value, (tuple, list)):
+        return [_json_snapshot_value(item, depth + 1) for item in value]
+    if isinstance(value, Mapping):
+        return {
+            str(key): _json_snapshot_value(item, depth + 1)
+            for key, item in value.items()
+        }
+    return None
+
+
+def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
+    """Instantiate the authored puzzle adapter and capture its declarative inventory.
+
+    This is data extraction only: the resulting JSON never contains executable
+    code and the custom runtime does not run the campaign puzzle class.
+    """
+    if not 1 <= level_number <= 21:
+        return {}
+    from importlib import import_module
+
+    module_name = (
+        ".puzzle" if level_number <= 4
+        else f".level_{_CAMPAIGN_LEVEL_MODULES[level_number - 1]}"
+    )
+    class_names = {
+        1: "LevelOnePuzzle", 2: "LevelTwoPuzzle", 3: "LevelThreePuzzle",
+        4: "LevelFourPuzzle", 5: "LevelFivePuzzle", 6: "LevelSixPuzzle",
+        7: "LevelSevenPuzzle", 8: "LevelEightPuzzle", 9: "LevelNinePuzzle",
+        10: "LevelTenPuzzle", 11: "LevelElevenPuzzle", 12: "LevelTwelvePuzzle",
+        13: "LevelThirteenPuzzle", 14: "LevelFourteenPuzzle",
+        15: "LevelFifteenPuzzle", 16: "LevelSixteenPuzzle",
+        17: "LevelSeventeenPuzzle", 18: "LevelEighteenPuzzle",
+        19: "LevelNineteenPuzzle", 20: "LevelTwentyPuzzle",
+        21: "LevelTwentyOnePuzzle",
+    }
+    class_name = class_names[level_number]
+    module = import_module(module_name, package=__package__)
+    puzzle_type = getattr(module, class_name)
+    puzzle = puzzle_type()
+    states = getattr(puzzle, "states", {})
+    if not isinstance(states, Mapping):
+        states = {}
+    devices = []
+    for device in getattr(puzzle, "devices", ()):
+        device_id = getattr(device, "id", None)
+        if not isinstance(device_id, str):
+            continue
+        record = {
+            "id": device_id,
+            "label": str(getattr(device, "label", device_id)),
+            "x": float(getattr(device, "x", 0.0)),
+            "y": float(getattr(device, "y", 0.0)),
+            "initial_state": _json_snapshot_value(states.get(device_id, False)),
+            "hidden": bool(getattr(device, "hidden", False)),
+            "shootable": bool(getattr(device, "shootable", False)),
+            "external": bool(getattr(device, "external", False)),
+            "requires": _json_snapshot_value(getattr(device, "requires", ())) or [],
+        }
+        devices.append(record)
+
+    required_states = []
+    candidates = [getattr(puzzle, "required", None)]
+    candidates.extend(
+        value for name, value in vars(module).items()
+        if name.endswith("_REQUIRED") or name.startswith("REQUIRED_")
+    )
+    for candidate in candidates:
+        if not isinstance(candidate, (tuple, list)) or not candidate:
+            continue
+        normalized = []
+        valid = True
+        for item in candidate:
+            if isinstance(item, str):
+                key, expected = item, True
+            elif isinstance(item, (tuple, list)) and len(item) == 2:
+                key, expected = item
+            else:
+                valid = False
+                break
+            if key not in states or type(expected) not in (bool, int):
+                valid = False
+                break
+            normalized.append({"id": key, "state": expected})
+        if valid and len(normalized) > len(required_states):
+            required_states = normalized
+
+    settings = {}
+    for name, value in vars(puzzle_type).items():
+        if name.startswith("_") or callable(value) or isinstance(value, (classmethod, staticmethod, property)):
+            continue
+        snapshot = _json_snapshot_value(value)
+        if snapshot is not None:
+            settings[name] = snapshot
+    module_constants = {}
+    for name, value in vars(module).items():
+        if not name.isupper():
+            continue
+        snapshot = _json_snapshot_value(value)
+        if snapshot is not None:
+            module_constants[name] = snapshot
+    return {
+        "schema_version": 1,
+        "campaign_level": level_number,
+        "source_kind": "instantiated-authored-puzzle-inventory",
+        "editable": False,
+        "puzzle_class": class_name,
+        "interaction_radius": float(getattr(puzzle, "interaction_radius", 112.0)),
+        "sonar_range": _json_snapshot_value(getattr(puzzle, "sonar_range", None)),
+        "devices": devices,
+        "initial_states": _json_snapshot_value(dict(states)),
+        "required_states": required_states,
+        "settings": settings,
+        "module_constants": module_constants,
+        "notice": (
+            "Extracted from the Pygame campaign puzzle class. This is an authored-data "
+            "inventory, not a complete editable or executable mechanic graph."
+        ),
     }
 
 
@@ -201,6 +335,48 @@ def _validate_campaign_mechanics(data: Mapping[str, Any]) -> list[ValidationIssu
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc), "campaign_mechanics"))
     return issues
+
+def _validate_authored_puzzle(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    """Check the data-only authored puzzle inventory and its references."""
+    raw = data.get("authored_puzzle")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        snapshot = _mapping(raw, "authored_puzzle")
+        if snapshot.get("schema_version") != 1:
+            issues.append(ValidationIssue("error", "authored_puzzle.schema_version must be 1"))
+        level = snapshot.get("campaign_level")
+        if type(level) is not int or not 1 <= level <= 21:
+            issues.append(ValidationIssue("error", "authored_puzzle.campaign_level must be 1–21"))
+        devices = _sequence(snapshot.get("devices"), "authored_puzzle.devices")
+        ids: set[str] = set()
+        for index, raw_device in enumerate(devices):
+            device = _mapping(raw_device, f"authored_puzzle.devices[{index}]")
+            device_id = _required_text(device, "id", f"authored_puzzle.devices[{index}].id")
+            if device_id in ids:
+                issues.append(ValidationIssue("error", f"duplicate authored device id {device_id!r}", device_id))
+            ids.add(device_id)
+            _required_text(device, "label", f"{device_id}.label")
+            _number(device.get("x"), f"{device_id}.x")
+            _number(device.get("y"), f"{device_id}.y")
+            if type(device.get("hidden", False)) is not bool or type(device.get("shootable", False)) is not bool:
+                issues.append(ValidationIssue("error", f"{device_id} visibility and shootable flags must be boolean", device_id))
+        states = _mapping(snapshot.get("initial_states"), "authored_puzzle.initial_states")
+        _mapping(snapshot.get("settings"), "authored_puzzle.settings")
+        _mapping(snapshot.get("module_constants"), "authored_puzzle.module_constants")
+        for device_id, state in states.items():
+            if not isinstance(device_id, str) or type(state) not in (bool, int):
+                issues.append(ValidationIssue("error", "authored_puzzle.initial_states must map IDs to boolean/integer states"))
+        for index, requirement in enumerate(_sequence(snapshot.get("required_states", []), "authored_puzzle.required_states")):
+            item = _mapping(requirement, f"authored_puzzle.required_states[{index}]")
+            required_id = _required_text(item, "id", f"authored_puzzle.required_states[{index}].id")
+            if required_id not in states or type(item.get("state")) not in (bool, int):
+                issues.append(ValidationIssue("error", f"invalid authored required state for {required_id!r}", required_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "authored_puzzle"))
+    return issues
+
 
 def _validate_puzzle_devices(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Validate editable, data-only puzzle devices and their state dependencies."""
@@ -455,6 +631,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
                         "surface_profile",
                     ))
         issues.extend(_validate_campaign_mechanics(data))
+        issues.extend(_validate_authored_puzzle(data))
         issues.extend(_validate_puzzle_devices(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
@@ -579,6 +756,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         }
     if 1 <= level.number <= 21:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
+        document["authored_puzzle"] = _campaign_puzzle_snapshot(level.number)
     return document
 
 
