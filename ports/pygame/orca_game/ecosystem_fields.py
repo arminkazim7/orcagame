@@ -165,10 +165,14 @@ def _eligible(field: FieldSpec, target: FieldTarget, sources: Mapping[str, bool 
               occluders: tuple[tuple[float, float, float, float], ...]) -> bool:
     if not field.enabled or "field_immune" in target.tags or not (field.targets & target.tags):
         return False
-    if field.source_id is not None and sources.get(field.source_id, False) != field.source_value:
-        return False
-    if field.when is not None and sources.get(field.when[0]) != field.when[1]:
-        return False
+    if field.source_id is not None:
+        value = sources.get(field.source_id, False)
+        if type(value) is not type(field.source_value) or value != field.source_value:
+            return False
+    if field.when is not None:
+        value = sources.get(field.when[0])
+        if type(value) is not type(field.when[1]) or value != field.when[1]:
+            return False
     required = {
         "attract": "attractible", "repel": "repellible",
         "flee_light": "flee_light", "lure": "lureable",
@@ -216,10 +220,18 @@ def evaluate_fields(fields: Iterable[FieldSpec], targets: Iterable[FieldTarget],
             any(not isinstance(tag, str) or tag not in RESPONSE_TAGS for tag in target.tags) or
             not isinstance(target.lure_active, bool)):
             raise ValueError("targets require an ID, finite position and known response tags")
-        if "field_immune" in target.tags and len(target.tags) > 1:
-            raise ValueError("field_immune cannot be combined with other response tags")
     if len({t.id for t in targets}) != len(targets):
         raise ValueError("target IDs must be unique")
+    for field in fields:
+        expected_sources = []
+        if field.source_id is not None:
+            expected_sources.append((field.source_id, field.source_value))
+        if field.when is not None:
+            expected_sources.append((field.when[0], field.when[1]))
+        for device_id, expected in expected_sources:
+            actual = source_states.get(device_id)
+            if actual is not None and type(actual) is not type(expected):
+                raise ValueError("source state type must match its authored expected value")
     walls_list = []
     for rect in occluders:
         if (not isinstance(rect, (tuple, list)) or len(rect) != 4 or
