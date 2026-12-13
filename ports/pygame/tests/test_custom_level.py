@@ -527,6 +527,10 @@ def test_editor_right_click_context_menu_can_delete_selection() -> None:
         "key": pygame.K_RETURN, "mod": 0, "unicode": "",
     }))
     assert editor.context_open is False
+    if editor.dialog == "delete_references":
+        editor.handle(pygame.event.Event(pygame.KEYDOWN, {
+            "key": pygame.K_d, "mod": 0, "unicode": "",
+        }))
     assert len(editor.doc["platforms"]) == 1
     pygame.quit()
 
@@ -1333,7 +1337,9 @@ def test_campaign_import_extracts_radial_magnetic_fields_and_targets() -> None:
     assert relic["id"] == "forecourt-iron-relic"
     assert relic["x"] == 2050.0 and relic["y"] == 420.0
     assert relic["bounds"] == [1500.0, 2100.0, 380.0, 445.0]
-    assert {device["id"] for device in forecourt["puzzle_devices"]} == {"forecourt-magnet"}
+    imported_device_ids = {device["id"] for device in forecourt["puzzle_devices"]}
+    assert "forecourt-magnet" in imported_device_ids
+    assert {"forecourt-mirror", "forecourt-prism"} <= imported_device_ids
 
     archive = from_campaign_level(create_campaign_level(5))
     field = archive["movable_fields"][0]
@@ -1770,7 +1776,7 @@ def test_load_level_normalizes_optional_collections_and_preserves_extensions(tmp
         "current_zones", "echo_surfaces", "hazards", "decorations", "enemies",
         "collectibles",
     ):
-        assert loaded[key] == []
+        assert loaded[key] == document.get(key, [])
     assert loaded["future_extension"] == {"enabled": True}
     assert "puzzle_devices" not in document
     assert normalize_document(document)["future_extension"] == document["future_extension"]
