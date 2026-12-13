@@ -1257,3 +1257,21 @@ def test_custom_movable_objects_are_absent_when_level_has_none() -> None:
     assert game.movable_objects is None
     game._step_custom_movable_objects(1.0 / 60.0)
     assert game.movable_object_stops == {}
+
+
+def test_custom_movable_object_push_respects_solid_platforms() -> None:
+    document = sample_level()
+    document["platforms"].append({
+        "id": "relic-blocker", "x": 460, "y": 300, "w": 40, "h": 120,
+        "one_way": False, "angle": 0.0,
+    })
+    document["movable_objects"] = [{
+        "id": "iron-relic", "x": 420, "y": 360, "w": 64, "h": 52,
+        "bounds": [300, 620, 300, 430], "stops": [[420, 360], [560, 360]],
+        "snap_radius": 28,
+    }]
+    game = Game(custom_level=to_campaign_level(document))
+    game.player.x, game.player.y = 400, 340
+    game.player.vx, game.player.vy = 100, 0
+    game._step_custom_movable_objects(0.05)
+    assert game.movable_objects.x("iron-relic") == 420
