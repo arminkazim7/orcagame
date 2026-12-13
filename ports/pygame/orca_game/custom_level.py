@@ -353,6 +353,46 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
             },
         ]
         required_device_ids.update({"engine-valve-a", "engine-valve-b"})
+    authored_light_network = None
+    if level_number == 4:
+        authored_light_network = {
+            "maxBounces": int(getattr(puzzle_type, "max_bounces", 2)),
+            "maxSegments": 64,
+            "sources": [
+                {
+                    "id": str(source[0]), "x": float(source[1]), "y": float(source[2]),
+                    "direction": [float(source[3]), float(source[4])],
+                    "maxDistance": float(source[5]), "color": str(source[6]),
+                    "harmful": bool(source[7]), "hazardWidth": float(source[8]),
+                }
+                for source in getattr(puzzle_type, "_SOURCES", ())
+            ],
+            "mirrors": [
+                {
+                    "deviceId": str(device_id), "x": float(definition[0]),
+                    "y": float(definition[1]), "radius": 26.0,
+                    "normals": [[float(vector[0]), float(vector[1])] for vector in definition[2]],
+                }
+                for device_id, definition in getattr(puzzle_type, "_MIRRORS", {}).items()
+            ],
+            "receivers": [
+                {"id": str(device_id), "x": float(definition[0]),
+                 "y": float(definition[1]), "radius": float(definition[2])}
+                for device_id, definition in getattr(puzzle_type, "_RECEIVERS", {}).items()
+            ],
+            "obstacles": [{"object_id": "sentinel-shield", "blocksLight": True}],
+        }
+        shield_spec = object_specs.get("sentinel-shield") if isinstance(object_specs, Mapping) else None
+        if shield_spec is not None and not any(item["id"] == "sentinel-shield" for item in authored_objects):
+            start_x, start_y = shield_spec.start
+            authored_objects.append({
+                "id": str(shield_spec.id), "x": float(start_x), "y": float(start_y),
+                "w": float(shield_spec.w), "h": float(shield_spec.h),
+                "bounds": [float(value) for value in shield_spec.bounds],
+                "stops": [[float(x), float(y)] for x, y in shield_spec.stops],
+                "snap_radius": float(shield_spec.snap_radius),
+                "field_response_tags": sorted(str(tag) for tag in shield_spec.field_response_tags),
+            })
     authored_echo_surfaces = []
     if level_number == 7:
         for surface_id, x, y, width, height, material in getattr(module, "ECHO_SURFACES", ()):
@@ -408,6 +448,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "ecosystem_fields": authored_ecosystem_fields,
         "current_zones": authored_current_zones,
         "echo_surfaces": authored_echo_surfaces,
+        "light_network": authored_light_network,
         "field_devices": field_devices,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
@@ -872,6 +913,84 @@ def _validate_echo_surfaces(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.append(ValidationIssue("error", str(exc), "echo_surfaces"))
     return issues
 
+def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
+    raw = data.get("light_network")
+    if raw is None:
+        return []
+    issues: list[ValidationIssue] = []
+    try:
+        network = _mapping(raw, "light_network")
+        devices = {
+            str(item.get("id")) for item in _sequence(data.get("puzzle_devices", []), "puzzle_devices")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        objects = {
+            str(item.get("id")) for item in _sequence(data.get("movable_objects", []), "movable_objects")
+            if isinstance(item, Mapping) and isinstance(item.get("id"), str)
+        }
+        if type(network.get("maxBounces", 0)) is not int or not 0 <= network.get("maxBounces", 0) <= 32:
+            issues.append(ValidationIssue("error", "light_network.maxBounces must be an integer from 0 to 32"))
+        for key in ("sources", "mirrors", "receivers", "obstacles"):
+            if key not in network:
+                issues.append(ValidationIssue("error", f"light_network.{key} must be an array"))
+        sources = _sequence(network.get("sources", []), "light_network.sources")
+        mirrors = _sequence(network.get("mirrors", []), "light_network.mirrors")
+        receivers = _sequence(network.get("receivers", []), "light_network.receivers")
+        obstacles = _sequence(network.get("obstacles", []), "light_network.obstacles")
+        if len(sources) > 32 or len(mirrors) > 64 or len(receivers) > 64 or len(obstacles) > 64:
+            issues.append(ValidationIssue("error", "light_network exceeds supported source, mirror, receiver or obstacle limits"))
+        source_ids: set[str] = set()
+        for index, raw_source in enumerate(sources):
+            source = _mapping(raw_source, f"light_network.sources[{index}]")
+            source_id = _required_text(source, "id", f"light_network.sources[{index}].id")
+            if source_id in source_ids:
+                issues.append(ValidationIssue("error", f"duplicate light source id {source_id!r}", source_id))
+            source_ids.add(source_id)
+            for key in ("x", "y"):
+                _number(source.get(key), f"{source_id}.{key}")
+            direction = _sequence(source.get("direction"), f"{source_id}.direction")
+            if len(direction) != 2 or math.hypot(*(_number(value, f"{source_id}.direction") for value in direction)) <= 1e-6:
+                issues.append(ValidationIssue("error", f"{source_id} direction must be a non-zero [x,y] vector", source_id))
+            _number(source.get("maxDistance"), f"{source_id}.maxDistance", minimum=1)
+            _hex(source.get("color"), f"{source_id}.color")
+            if type(source.get("harmful", False)) is not bool:
+                issues.append(ValidationIssue("error", f"{source_id}.harmful must be boolean", source_id))
+            _number(source.get("hazardWidth", 18.0), f"{source_id}.hazardWidth", minimum=1)
+        for index, raw_mirror in enumerate(mirrors):
+            mirror = _mapping(raw_mirror, f"light_network.mirrors[{index}]")
+            mirror_id = _required_text(mirror, "deviceId", f"light_network.mirrors[{index}].deviceId")
+            if mirror_id not in devices:
+                issues.append(ValidationIssue("error", f"light mirror references missing puzzle device {mirror_id!r}", mirror_id))
+            for key in ("x", "y"):
+                _number(mirror.get(key), f"{mirror_id}.{key}")
+            _number(mirror.get("radius"), f"{mirror_id}.radius", minimum=1)
+            normals = _sequence(mirror.get("normals"), f"{mirror_id}.normals")
+            if not normals or len(normals) > 8:
+                issues.append(ValidationIssue("error", f"{mirror_id} must have 1 to 8 mirror normals", mirror_id))
+            for normal in normals:
+                vector = _sequence(normal, f"{mirror_id}.normal")
+                if len(vector) != 2 or math.hypot(*(_number(value, f"{mirror_id}.normal") for value in vector)) <= 1e-6:
+                    issues.append(ValidationIssue("error", f"{mirror_id} normals must be non-zero [x,y] vectors", mirror_id))
+        for index, raw_receiver in enumerate(receivers):
+            receiver = _mapping(raw_receiver, f"light_network.receivers[{index}]")
+            receiver_id = _required_text(receiver, "id", f"light_network.receivers[{index}].id")
+            if receiver_id not in devices:
+                issues.append(ValidationIssue("error", f"light receiver references missing puzzle device {receiver_id!r}", receiver_id))
+            for key in ("x", "y"):
+                _number(receiver.get(key), f"{receiver_id}.{key}")
+            _number(receiver.get("radius"), f"{receiver_id}.radius", minimum=1)
+        for index, raw_obstacle in enumerate(obstacles):
+            obstacle = _mapping(raw_obstacle, f"light_network.obstacles[{index}]")
+            object_id = _required_text(obstacle, "object_id", f"light_network.obstacles[{index}].object_id")
+            if object_id not in objects:
+                issues.append(ValidationIssue("error", f"light obstacle references missing movable object {object_id!r}", object_id))
+            if type(obstacle.get("blocksLight", True)) is not bool:
+                issues.append(ValidationIssue("error", f"{object_id}.blocksLight must be boolean", object_id))
+    except (LevelFileError, TypeError, KeyError) as exc:
+        issues.append(ValidationIssue("error", str(exc), "light_network"))
+    return issues
+
+
 def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
     """Return structural errors and gameplay warnings without raising."""
     issues: list[ValidationIssue] = []
@@ -1083,6 +1202,7 @@ def validate_level(data: Mapping[str, Any]) -> list[ValidationIssue]:
         issues.extend(_validate_ecosystem_fields(data))
         issues.extend(_validate_current_zones(data))
         issues.extend(_validate_echo_surfaces(data))
+        issues.extend(_validate_light_network(data))
     except (LevelFileError, TypeError, KeyError) as exc:
         issues.append(ValidationIssue("error", str(exc)))
     return issues
@@ -1150,6 +1270,7 @@ def to_campaign_level(data: Mapping[str, Any]) -> CampaignLevel:
         current_zones=tuple(dict(item) for item in data.get("current_zones", [])),
         echo_surfaces=tuple(dict(item) for item in data.get("echo_surfaces", [])),
         sonar_range=float(data.get("sonar_range", 800.0)),
+        light_network=(dict(data["light_network"]) if isinstance(data.get("light_network"), Mapping) else None),
     )
 
 
@@ -1200,6 +1321,7 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         "current_zones": [dict(item) for item in level.current_zones],
         "echo_surfaces": [dict(item) for item in level.echo_surfaces],
         "sonar_range": float(level.sonar_range),
+        **({"light_network": dict(level.light_network)} if level.light_network is not None else {}),
     }
     if level.surface_profile is not None:
         profile = level.surface_profile
@@ -1220,6 +1342,8 @@ def from_campaign_level(level: CampaignLevel) -> dict[str, Any]:
         document["campaign_mechanics"] = _campaign_mechanics_snapshot(level.number)
         authored_puzzle = _campaign_puzzle_snapshot(level.number)
         document["authored_puzzle"] = authored_puzzle
+        if authored_puzzle.get("light_network"):
+            document["light_network"] = dict(authored_puzzle["light_network"])
         if authored_puzzle.get("movable_fields") or authored_puzzle.get("ecosystem_fields") or authored_puzzle.get("current_zones") or authored_puzzle.get("echo_surfaces"):
             document["movable_objects"] = list(authored_puzzle["movable_objects"])
             document["movable_fields"] = list(authored_puzzle["movable_fields"])
