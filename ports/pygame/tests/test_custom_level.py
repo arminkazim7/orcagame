@@ -1185,3 +1185,37 @@ def test_campaign_import_extracts_authored_puzzle_inventory(number: int) -> None
         issue for issue in validate_level(restored)
         if issue.severity == "error"
     ]
+
+
+
+def test_custom_movable_object_schema_round_trips_into_level_model() -> None:
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "iron-relic",
+        "x": 420.0,
+        "y": 360.0,
+        "w": 64.0,
+        "h": 52.0,
+        "bounds": [300.0, 620.0, 300.0, 430.0],
+        "stops": [[420.0, 360.0], [560.0, 360.0]],
+        "snap_radius": 28.0,
+        "field_response_tags": ["magnetic", "pushable"],
+    }]
+
+    assert not [issue for issue in validate_level(document) if issue.severity == "error"]
+    level = to_campaign_level(document)
+    assert level.movable_objects == tuple(document["movable_objects"])
+    restored = loads_level(dumps_level(document))
+    assert restored["movable_objects"] == document["movable_objects"]
+
+
+def test_custom_movable_object_schema_rejects_invalid_bounds_and_stops() -> None:
+    document = sample_level()
+    document["movable_objects"] = [{
+        "id": "relic", "x": 500, "y": 360, "w": 40, "h": 40,
+        "bounds": [600, 400, 300, 420],
+        "stops": [[900, 360]],
+    }]
+    errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
+    assert any("minimums must not exceed maximums" in message for message in errors)
+    assert any("outside object bounds" in message for message in errors)
