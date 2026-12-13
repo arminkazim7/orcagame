@@ -2153,3 +2153,64 @@ def test_editor_can_author_ordered_sequence_and_timeout() -> None:
         ],
         "timeout_seconds": 12.0,
     }
+
+
+def test_custom_puzzle_device_auto_resets_to_its_initial_state() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "complete_devices", "required_states": [{"id": "gate", "state": True}]},
+        devices=[{
+            "id": "gate", "label": "Gate", "x": 100, "y": 100,
+            "initial_state": False, "auto_reset_seconds": 1.5,
+        }],
+    )
+    puzzle.nearest(type("Actor", (), {"x": 100, "y": 100})())
+    puzzle.interact()
+    assert puzzle.states["gate"] is True
+    assert puzzle.completed is True
+    puzzle.update(1.0)
+    assert puzzle.states["gate"] is True
+    puzzle.update(0.5)
+    assert puzzle.states["gate"] is False
+    assert puzzle.device_transition_remaining == {}
+
+
+def test_sequence_device_timeout_uses_simulation_delta_and_resets_devices() -> None:
+    puzzle = CustomLevelPuzzle(
+        {
+            "type": "sequence_devices",
+            "steps": [{"id": "first", "state": True}, {"id": "second", "state": True}],
+            "timeout_seconds": 2.0,
+        },
+        devices=[
+            {"id": "first", "label": "First", "x": 100, "y": 100},
+            {"id": "second", "label": "Second", "x": 200, "y": 100},
+        ],
+    )
+    puzzle.nearest(type("Actor", (), {"x": 100, "y": 100})())
+    puzzle.interact()
+    assert puzzle.progress == (1, 2)
+    puzzle.update(2.0)
+    assert puzzle.progress == (0, 2)
+    assert puzzle.states["first"] is False
+    assert puzzle.sequence_failed is True
+
+
+def test_puzzle_device_auto_reset_validation_and_editor_authoring() -> None:
+    data = sample_level()
+    data["puzzle_devices"] = [{
+        "id": "timed-gate", "label": "Timed gate", "x": 100, "y": 100,
+        "auto_reset_seconds": -0.5,
+    }]
+    assert any("auto_reset_seconds" in issue.message for issue in validate_level(data))
+
+    data["puzzle_devices"][0]["auto_reset_seconds"] = 2.5
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+    editor = Editor.__new__(Editor)
+    editor.doc = data
+    editor.selected = ("puzzle_devices", 0)
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    editor._apply_property("auto_reset_seconds=3.25")
+    assert editor.doc["puzzle_devices"][0]["auto_reset_seconds"] == 3.25
