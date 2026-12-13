@@ -116,6 +116,11 @@ def test_game_level_number_branches_are_fully_audited() -> None:
     }
     assert actual == expected
 
+    enemy_source = (Path(__file__).resolve().parents[1] / "orca_game" / "enemies.py").read_text()
+    assert re.findall(r"\\bself\\.level\\.number\\s*==\\s*0", enemy_source) == [
+        "self.level.number == 0"
+    ]
+
 
 def test_custom_run_save_guards_block_progress_and_resume_writes() -> None:
     from orca_game.app import _save_campaign_progress, _save_campaign_resume
@@ -219,20 +224,45 @@ def test_custom_boss_trigger_and_completion_for_every_objective(objective):
 
     if kind == "defeat_boss":
         assert not game.puzzle.completed
-        game.puzzle.boss_defeated()
+
+    # The objective alone is not enough to leave a boss level.
+    exit_x, exit_y, _, _ = game.world.exit_bounds
+    game.player.x = exit_x
+    game.player.y = exit_y
+    game._check_exit()
+    assert game.level_complete is False
+
+    game.bosses.boss.defeated = True
+    game.bosses.boss.defeat_event_sent = True
+    if kind == "defeat_all_enemies":
+        game.walkers.enemies.clear()
+    game._check_exit()
+
     assert game.puzzle.completed is True
+    assert game.level_complete is True
 
 
 def test_editor_playtest_runs_custom_game_without_campaign_persistence(monkeypatch):
     import pygame
     from orca_game.editor.app import Editor
+    import orca_game.game as game_module
 
     example = Path(__file__).resolve().parents[1] / "examples" / "tutorial_reef.orcalevel.json"
-    editor = Editor(str(example))
+    real_game = game_module.Game
+    constructed = []
+
+    def recording_game(*args, **kwargs):
+        constructed.append(kwargs)
+        return real_game(*args, **kwargs)
+
+    monkeypatch.setattr(game_module, "Game", recording_game)
     quit_event = pygame.event.Event(pygame.QUIT)
     monkeypatch.setattr(pygame.event, "get", lambda: [quit_event])
+    editor = Editor(str(example))
     try:
         editor.playtest()
+        assert constructed
+        assert constructed[0]["custom_level"].number == 0
         assert "Returned from play-test" in editor.message
     finally:
         editor.running = False
