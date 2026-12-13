@@ -23,7 +23,7 @@ class CustomPuzzleDevice:
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=()) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=(), movable_object_ids=()) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -46,6 +46,8 @@ class CustomLevelPuzzle:
             shootable=bool(device.get("shootable", False)),
         ) for device in devices)
         self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        self.movable_object_ids = frozenset(str(item) for item in movable_object_ids)
+        self.movable_object_stops: dict[str, int] = {}
         self.revealed: set[str] = set()
         self.sonar_range = 800.0
         self._nearest_device: CustomPuzzleDevice | None = None
@@ -66,6 +68,19 @@ class CustomLevelPuzzle:
         if self.kind == "defeat_all_enemies":
             return max(0, self.initial_enemy_count - self.enemy_remaining), self.initial_enemy_count
         return (1, 1) if self.completed else (0, 1)
+
+    def set_movable_object_stops(self, stops: Mapping[str, int]) -> None:
+        """Publish current nearest authored stop indices for dependency checks."""
+        self.movable_object_stops = {
+            str(object_id): int(stop_index)
+            for object_id, stop_index in stops.items()
+            if str(object_id) in self.movable_object_ids
+        }
+
+    def _dependency_state(self, dependency_id: str) -> Any:
+        if dependency_id.startswith("object:"):
+            return self.movable_object_stops.get(dependency_id.removeprefix("object:"), -1)
+        return self.states.get(dependency_id)
 
     def collect(self, collectible: Any) -> None:
         if self.completed:
@@ -129,7 +144,7 @@ class CustomLevelPuzzle:
             return "There is no puzzle device within reach."
         unmet = [
             dependency for dependency in device.requires
-            if self.states.get(dependency["id"]) != dependency.get("state", True)
+            if self._dependency_state(str(dependency["id"])) != dependency.get("state", True)
         ]
         if unmet:
             return "This device is still locked by another puzzle mechanism."
