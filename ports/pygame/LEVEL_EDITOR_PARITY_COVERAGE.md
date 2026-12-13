@@ -212,3 +212,22 @@ required-state tuple. Do not treat inventory extraction as gameplay parity.
 The editor now draws imported campaign puzzle devices with a distinct amber marker, supports canvas hit-testing and selection for those records, and exposes their inventory fields in the existing property inspector. Device IDs/labels, coordinates, initial state, hidden/shootable/external flags, and dependency JSON can be edited and saved as part of the level document. This path edits the authored inventory only; it does not convert an authored device into a generic switch or claim that its campaign-specific behavior executes in custom levels. The snapshot explicitly distinguishes editor editability from runtime executability.
 
 The feature is covered by a focused test for hit-testing, inspector field exposure, and edits to label/hidden/dependency values. Full mechanic-family inspectors (pressure/current/light/physics/timers/shade/companion/co-op) and their custom runtime adapters remain outstanding. Tests are added but have not been executed in this environment.
+
+## 14. Imported mechanic configuration inspector
+
+The level-properties inspector now includes top-level entries from an imported
+`authored_puzzle.settings` and `authored_puzzle.module_constants` map when
+campaign mechanics have been extracted. Boolean and numeric values use the
+existing typed controls; strings and structured JSON values can be edited
+through the property editor. Structured values must remain the same broad JSON
+container type (object or array), and the edit is stored back into the imported
+mechanic snapshot so ordinary save/reopen preserves it.
+
+This is an editor-side configuration editing step, not a runtime adapter:
+changing a setting does not cause a custom level to execute the campaign
+puzzle's bespoke behavior. The current inspector exposes top-level settings
+entries; nested object members are edited together as JSON. Mechanic-specific
+visual controls, semantic validation of each settings schema, and custom
+runtime reconstruction remain outstanding. A focused test covers scalar,
+boolean, object, and module-constant edits; execution status must be taken from
+CI rather than inferred from the presence of the test.
