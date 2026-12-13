@@ -2068,6 +2068,30 @@ def test_custom_sequence_wrong_step_restarts_and_timeout_resets_progress() -> No
     assert puzzle.completed is True
 
 
+def test_custom_sequence_can_restart_from_first_step_after_wrong_order() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "sequence_devices", "steps": [
+            {"id": "switch-a", "state": True},
+            {"id": "switch-b", "state": True},
+        ]},
+        devices=[
+            {"id": "switch-a", "x": 100, "y": 100},
+            {"id": "switch-b", "x": 200, "y": 100},
+        ],
+    )
+    actor_a = type("Actor", (), {"x": 100, "y": 100})()
+    actor_b = type("Actor", (), {"x": 200, "y": 100})()
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)  # second interaction is out of order
+    assert puzzle.progress == (0, 2)
+    puzzle.nearest(actor_a)
+    puzzle.interact(actor_a)
+    assert puzzle.progress == (1, 2)
+    assert puzzle.states["switch-a"] is True
+
+
 def test_custom_sequence_wrong_device_resets_all_sequence_states() -> None:
     puzzle = CustomLevelPuzzle(
         {"type": "sequence_devices", "steps": [
