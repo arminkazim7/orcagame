@@ -2535,7 +2535,7 @@ class Editor:
         elif action == "overlays": self.show_overlays = not self.show_overlays
         elif action == "minimap": self.show_minimap = not self.show_minimap
         elif action == "validation": self.validation_visible = not self.validation_visible
-        elif action == "properties": self.dialog, self.dialog_text = "level", f"name={self.doc.get('name', '')}"
+        elif action == "properties": self._begin_text_dialog("level_text", str(self.doc.get("name", "")), "name")
         elif action == "home": self.camera_x = max(0, self._required_doc_value("start")["x"]-200); self.camera_y = max(0, self._required_doc_value("start")["y"]-150)
         elif action == "end": self.camera_x = max(0, self._required_doc_value("exit")["x"]-200); self.camera_y = max(0, self._required_doc_value("exit")["y"]-150)
         elif action == "play": self.playtest()
@@ -2549,8 +2549,8 @@ class Editor:
             "Ctrl+I Import   Ctrl+Z/Y Undo/Redo   Ctrl+C/X/V Copy/Cut/Paste   Ctrl+D Duplicate",
             "Ctrl+A Select all   Delete Remove   Arrows Nudge · Shift=10× · Alt=1px",
             "G Grid   Shift+G Grid size   S Snap   +/-/0 Zoom   Wheel zooms to cursor",
-            "Home Start   End Exit   Enter Place   Tab/Shift+Tab Cycle objects",
-            "1–8 Palette groups   [ ] Cycle items   Ctrl+K Search palette",
+            "Home Start   End Exit   I/J/K/L Cursor   Enter Place   Tab/Shift+Tab Cycle objects",
+            "1–8 Palette groups   [ ] Cycle items   Ctrl+K Search palette   P Edit string property",
             "Shift-click multi-select   Drag empty canvas box-selects   Drag handles resizes",
             "Drag platforms/hazards/exit to size   Drag rotate knob (Shift = free angle)",
             "F5 Play-test   Shift+F5 cursor/checkpoint   F6 Validation   F7 Overlays   F8 Mini-map   F9 Draw order (↑/↓, Enter, Esc)",
