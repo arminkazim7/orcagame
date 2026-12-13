@@ -68,6 +68,7 @@ class CampaignLevel:
     collectibles: tuple[Collectible, ...]
     boss_id: str | None = None
     surface_profile: SurfaceProfile | None = None
+    puzzle_devices: tuple[dict, ...] = ()
 
 
 def _checkpoint_position(

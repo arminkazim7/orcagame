@@ -1,13 +1,29 @@
 """Small data-driven objective adapter for v1 custom levels."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Mapping
+
+
+@dataclass(frozen=True, slots=True)
+class CustomPuzzleDevice:
+    id: str
+    label: str
+    x: float
+    y: float
+    initial_state: bool | int = False
+    required: bool = True
+    interaction_radius: float = 112.0
+    requires: tuple[dict[str, Any], ...] = ()
+    hidden: bool = False
+    shootable: bool = False
+
 
 
 class CustomLevelPuzzle:
     """Implements the puzzle surface consumed by Game without campaign mechanics."""
 
-    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0) -> None:
+    def __init__(self, objective: Mapping[str, Any], collectibles=(), enemy_count: int = 0, devices=()) -> None:
         self.objective = dict(objective)
         self.kind = str(self.objective.get("type", "reach_exit"))
         self.target = max(1, int(self.objective.get("count", 1)))
@@ -19,9 +35,21 @@ class CustomLevelPuzzle:
         self.completed = self.kind == "reach_exit" or (self.kind == "defeat_all_enemies" and self.enemy_remaining == 0)
         self.last_hint = ""
         self.last_interaction_id = None
-        self.states: dict[str, Any] = {}
+        self.devices = tuple(CustomPuzzleDevice(
+            id=str(device["id"]), label=str(device.get("label", device["id"])),
+            x=float(device["x"]), y=float(device["y"]),
+            initial_state=device.get("initial_state", False),
+            required=bool(device.get("required", True)),
+            interaction_radius=float(device.get("interaction_radius", 112)),
+            requires=tuple(dict(item) for item in device.get("requires", [])),
+            hidden=bool(device.get("hidden", False)),
+            shootable=bool(device.get("shootable", False)),
+        ) for device in devices)
+        self.states: dict[str, Any] = {device.id: device.initial_state for device in self.devices}
+        self.revealed: set[str] = set()
+        self.sonar_range = 800.0
+        self._nearest_device: CustomPuzzleDevice | None = None
         self.definition: dict[str, Any] = {"title": "Custom level objective"}
-        self.devices: tuple[Any, ...] = ()
         self.light_obstacles: tuple[Any, ...] = ()
         self.beam_segments: tuple[Any, ...] = ()
         self.thermal_warning = False
@@ -74,9 +102,43 @@ class CustomLevelPuzzle:
     def update_entities_current(self, *args: Any, **kwargs: Any) -> None: return None
     def update_companion(self, *args: Any, **kwargs: Any) -> None: return None
     def update_anchor(self, *args: Any, **kwargs: Any) -> bool: return False
-    def nearest(self, *args: Any, **kwargs: Any) -> None: return None
-    def interact(self, *args: Any, **kwargs: Any) -> str:
-        return "There are no puzzle devices in this custom level."
+    def nearest(self, actor: Any, *args: Any, **kwargs: Any) -> None:
+        candidates = [
+            device for device in self.devices
+            if (device.x - float(actor.x)) ** 2
+            + (device.y - float(actor.y)) ** 2
+            <= device.interaction_radius ** 2
+        ]
+        self._nearest_device = min(
+            candidates,
+            key=lambda device: (device.x - float(actor.x)) ** 2
+            + (device.y - float(actor.y)) ** 2,
+            default=None,
+        )
+        self.last_hint = (
+            f"Interact: {self._nearest_device.label}"
+            if self._nearest_device else ""
+        )
+
+    def interact(self, actor: Any = None, *args: Any, **kwargs: Any) -> str:
+        device = getattr(self, "_nearest_device", None)
+        if device is None and actor is not None:
+            self.nearest(actor)
+            device = getattr(self, "_nearest_device", None)
+        if device is None:
+            return "There is no puzzle device within reach."
+        unmet = [
+            dependency for dependency in device.requires
+            if self.states.get(dependency["id"]) != dependency.get("state", True)
+        ]
+        if unmet:
+            return "This device is still locked by another puzzle mechanism."
+        device_id = device.id
+        current = self.states.get(device_id, False)
+        self.states[device_id] = not current if isinstance(current, bool) else int(current) + 1
+        self.last_interaction_id = device_id
+        self.last_hint = f"{device.label} activated"
+        return self.last_hint
     def interact_from_shade(self, *args: Any, **kwargs: Any) -> str: return self.interact(*args, **kwargs)
     def update_shade_occupancy(self, *args: Any, **kwargs: Any) -> None: return None
     def update_floes(self, *args: Any, **kwargs: Any) -> None: return None
