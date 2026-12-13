@@ -278,7 +278,7 @@ and empty custom levels; execution is not claimed.
 
 ## 14. Custom movable-object magnetic-field runtime adapter
 
-The custom-level JSON format now supports a typed `movable_fields` array. Each field names a puzzle-device controller, world position, radius, strength, stop radius, and explicit movable-object IDs. Validation rejects duplicate field IDs, missing controllers, missing object references, empty target lists, invalid numeric ranges, and duplicate targets. The Pygame custom runtime builds the existing `MagneticFieldSpec` / `MovableObjectSet` simulation from this data and uses the controller device state as polarity (1 attracts, 2 repels; other states are inert). Field movement therefore uses the same bounded step, collision, and object bounds behavior as the existing shared simulation. This is a generic adapter milestone, not complete campaign parity: field placement/authoring UI, ecosystem-field coupling, campaign-specific sequences, and other mechanic families remain outstanding.
+The custom-level JSON format now supports a typed `movable_fields` array. Each field names a puzzle-device controller, world position, radius, strength, stop radius, and explicit movable-object IDs. Validation rejects duplicate field IDs, missing controllers, missing object references, empty target lists, invalid numeric ranges, and duplicate targets. The Pygame custom runtime builds the existing `MagneticFieldSpec` / `MovableObjectSet` simulation from this data and uses the controller device state as polarity (1 attracts, 2 repels; other states are inert). Field movement therefore uses the same bounded step, collision, and object bounds behavior as the existing shared simulation. This is a generic adapter milestone, not complete campaign parity: authored campaign extraction, ecosystem-field coupling, campaign-specific sequences, and other mechanic families remain outstanding.
 
 A focused test covers controller/object validation and an active attraction moving a custom movable object. Tests have not been executed in this environment.
 
@@ -303,7 +303,7 @@ the referenced movable object exists. Existing puzzle-device dependencies
 continue to reference device IDs as before.
 
 This links the generic movable-object runtime to one reusable puzzle-progression
-path. It does not yet add magnetic-field authoring or campaign-specific physics
+path. It does not yet reproduce campaign-specific physics
 and bespoke puzzle behaviors. Tests cover stop-dependent interactions,
 invalid references and the renderer draw path; execution is not claimed.
 
