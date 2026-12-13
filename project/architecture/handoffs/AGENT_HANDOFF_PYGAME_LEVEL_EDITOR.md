@@ -81,3 +81,38 @@
 - Added `tests/test_custom_level_catalog.py` and `tests/test_custom_level_presentation.py` for catalog scanning, invalid-file handling, launch validation, title/atlas navigation, selection, return, screen drawing and save isolation.
 - Updated `LEVEL_EDITOR.md` and the Pygame README with the in-game workflow.
 - Verification: automated tests, compile check and desktop run have **not** been executed in this environment; no passing result is claimed. CI and manual desktop acceptance remain required.
+
+
+## WP-9 — Documentation, examples and handoff (2026-12-13)
+
+- WP-8 was merged to `main` via [PR #334](https://github.com/arminkazim7/orcagame/pull/334) before this work began.
+- `ports/pygame/LEVEL_EDITOR.md` now labels itself as an implementation/control reference rather than a platform acceptance report; records explicit verification status for Windows, macOS, Linux/headless, Pygbag/web and screen readers; replaces the former "Current limitations" list with a pointer to §16 of `LEVEL_EDITOR_AGENT_BRIEF.md`; and links the example files.
+- Added `ports/pygame/examples/ruin_colossus_arena.orcalevel.json`, a second boss example using the Ruin Colossus.
+- Added `ports/pygame/examples/switchgate_reef.orcalevel.json`, an example of the WP-8 `complete_devices` objective and interactive puzzle switch.
+- Updated `LEVEL_EDITOR_KEYBOARD_ONLY.md` to say the corresponding automated regression test exists but was not run for this handoff. This preserves the walkthrough while avoiding an unsupported pass claim.
+- Updated §13 and the WP-9 note in `LEVEL_EDITOR_AGENT_BRIEF.md` with the current example inventory and the rule that additional mechanic-family examples accompany actual schema/editor/runtime support.
+
+### Exact verification counts for this WP-9 handoff
+
+| Check | Executed | Passed | Failed | Status |
+|---|---:|---:|---:|---|
+| Python compileall | 0 files | 0 | 0 | Not run |
+| `tests/test_custom_level.py` | 0 tests | 0 | 0 | Not run |
+| Remaining Pygame pytest suite | 0 tests | 0 | 0 | Not run |
+| Keyboard-only walkthrough test | 0 tests | 0 | 0 | Not run |
+| Headless editor/game smoke | 0 runs | 0 | 0 | Not run |
+| 21-level campaign import/runtime smoke | 0 levels | 0 | 0 | Not run |
+| Windows/macOS/Linux desktop manual checks | 0 sessions | 0 | 0 | Not run |
+| Pygbag/web browser checks | 0 sessions | 0 | 0 | Not run |
+| Screen-reader checks | 0 sessions | 0 | 0 | Not run |
+
+These are exact counts for this handoff's execution environment, not claims about the repository's overall test inventory. The brief's §20 figures (122 editor/custom tests and 888 other tests, with 5 and 12 failures respectively) are historical results from an earlier commit and are not a current baseline. No passing result is claimed here.
+
+### Remaining unverified
+
+- Install/build and run the complete Pygame test suite; publish actual counts from the resulting JUnit report.
+- Run compile/import and the §20 headless smoke scripts, including all 21 campaign imports.
+- Manually test desktop interactions on Windows, macOS and Linux.
+- Build and play-test Pygbag/web.
+- Verify keyboard navigation and any available screen-reader/assistive-technology integration.
+- Add example levels for each additional mechanic family as its typed schema, editor workflow, validation and runtime support are delivered. The new Switchgate example covers only WP-8's required-device objective.
