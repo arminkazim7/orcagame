@@ -1747,20 +1747,25 @@ def test_light_network_validation_rejects_broken_device_and_object_references() 
     )
 
 
-def test_editor_exposes_imported_light_network_as_json_configuration() -> None:
+def test_editor_exposes_light_network_controls_without_json_object_editing() -> None:
     document = from_campaign_level(create_campaign_level(4))
     editor = Editor(create_window=False)
     editor.doc = document
     editor.selected = None
-    specs = editor._inspector_specs()
-    row = next(item for item in specs if item[0] == "light_network")
-    assert row[3] == "text"
-    edited = dict(document["light_network"])
-    edited["maxBounces"] = 1
-    editor.snapshot = lambda: None
-    editor.message = ""
-    editor._apply_inspector_value("light_network", json.dumps(edited))
+    specs = {item[0]: item for item in editor._inspector_specs()}
+    assert specs["light_network.maxBounces"][3] == "number"
+    assert specs["light_network.maxSegments"][3] == "number"
+    for section in ("sources", "mirrors", "receivers", "obstacles"):
+        assert specs[f"light_network.{section}"][3] == "text"
+    editor._apply_inspector_value("light_network.maxBounces", 1)
     assert editor.doc["light_network"]["maxBounces"] == 1
+    editor._apply_inspector_value("light_network.maxSegments", 129)
+    assert editor.doc["light_network"]["maxSegments"] == 64
+    assert "from 1 to 128" in editor.message
+    editor._apply_inspector_value("light_network.sources", "[]")
+    assert editor.doc["light_network"]["sources"] == []
+    editor._apply_inspector_value("light_network.receivers", "{}")
+    assert "JSON array of objects" in editor.message
 
 
 

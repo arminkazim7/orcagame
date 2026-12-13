@@ -1944,11 +1944,17 @@ class Editor:
             ("realm", "Realm", self.doc.get("realm", ""), "text", ()),
             ("objective", "Objective", objective.get("type", "reach_exit"), "enum", enum_values["objective"]),
         ])
-        if self.doc.get("light_network") is not None:
-            specs.append((
-                "light_network", "Light Network (JSON)",
-                json.dumps(self.doc.get("light_network", {}), separators=(",", ":")), "text", (),
-            ))
+        light_network = self.doc.get("light_network")
+        if isinstance(light_network, dict):
+            specs.extend([
+                ("light_network.maxBounces", "Light max bounces", light_network.get("maxBounces", 0), "number", ()),
+                ("light_network.maxSegments", "Light max segments", light_network.get("maxSegments", 64), "number", ()),
+            ])
+            for section in ("sources", "mirrors", "receivers", "obstacles"):
+                specs.append((
+                    f"light_network.{section}", f"Light {section}",
+                    json.dumps(light_network.get(section, []), separators=(",", ":")), "text", (),
+                ))
         for profile_key, label in (
             ("breath_profile", "Breath Profile (JSON)"),
             ("pressure_profile", "Pressure Profile (JSON)"),
@@ -2038,6 +2044,16 @@ class Editor:
             self.doc.setdefault("objective", {})["count"] = int(value)
         elif field == "objective.target":
             self.doc.setdefault("objective", {})["target"] = value
+        elif field.startswith("light_network."):
+            network = self.doc.setdefault("light_network", {
+                "maxBounces": 0, "maxSegments": 64,
+                "sources": [], "mirrors": [], "receivers": [], "obstacles": [],
+            })
+            name = field.split(".", 1)[1]
+            if name in {"maxBounces", "maxSegments"}:
+                network[name] = int(value)
+            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+                network[name] = value
         elif field == "objective.steps":
             self.doc.setdefault("objective", {})["steps"] = value
         elif field == "objective.timeout_seconds":
@@ -2057,16 +2073,32 @@ class Editor:
 
     def _apply_inspector_value(self, field: str, value: object) -> None:
         previous_message = self.message
-        if not self.selected and field == "light_network":
-            try:
-                parsed = json.loads(str(value))
-            except (TypeError, json.JSONDecodeError):
-                self.message = "Light network must be valid JSON"
+        if not self.selected and field.startswith("light_network."):
+            name = field.split(".", 1)[1]
+            if name in {"maxBounces", "maxSegments"}:
+                try:
+                    value = int(value)
+                except (TypeError, ValueError):
+                    self.message = f"Light {name} must be an integer"
+                    return
+                limits = {"maxBounces": (0, 32), "maxSegments": (1, 128)}
+                minimum, maximum = limits[name]
+                if not minimum <= value <= maximum:
+                    self.message = f"Light {name} must be from {minimum} to {maximum}"
+                    return
+            elif name in {"sources", "mirrors", "receivers", "obstacles"}:
+                try:
+                    parsed = value if isinstance(value, list) else json.loads(str(value))
+                except (TypeError, json.JSONDecodeError):
+                    self.message = f"Light {name} must be valid JSON"
+                    return
+                if not isinstance(parsed, list) or any(not isinstance(item, dict) for item in parsed):
+                    self.message = f"Light {name} must be a JSON array of objects"
+                    return
+                value = parsed
+            else:
+                self.message = f"Unknown light network property: {name}"
                 return
-            if not isinstance(parsed, dict):
-                self.message = "Light network must be a JSON object"
-                return
-            value = parsed
         if not self.selected and field in {"breath_profile", "pressure_profile"}:
             try:
                 parsed = json.loads(str(value))
