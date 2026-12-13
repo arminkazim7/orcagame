@@ -2226,11 +2226,21 @@ class Editor:
                 options = self.inspector_popup["options"]
                 visible = max(1, (rect.height-8)//23)
                 scroll = self.inspector_popup.get("scroll", 0)
+                selected_refs: set[str] = set()
+                if self.inspector_popup["kind"] == "refs" and self.selected:
+                    current_item = self._property_item()
+                    current_values = current_item.get(self.inspector_popup["field"], []) if isinstance(current_item, dict) else []
+                    if self.inspector_popup["field"] == "object_ids":
+                        selected_refs = {str(value) for value in current_values if isinstance(value, str)}
+                    else:
+                        selected_refs = {str(value.get("id")) for value in current_values
+                                         if isinstance(value, dict) and value.get("id")}
                 for i, option in enumerate(options[scroll:scroll+visible]):
                     row_y = rect.y+4+i*23
                     if scroll+i == self.inspector_popup["index"]:
                         pygame.draw.rect(self.screen, (54,105,130), (rect.x+3,row_y,rect.width-6,22), border_radius=3)
-                    self.screen.blit(self.small.render(str(option)[:20], True, (242,247,250)), (rect.x+8,row_y+4))
+                    prefix = "✓ " if option in selected_refs else "  "
+                    self.screen.blit(self.small.render((prefix + str(option))[:20], True, (242,247,250)), (rect.x+8,row_y+4))
 
     def reorder_selection(self, direction: str) -> bool:
         """Reorder selected objects within their own draw-order collections."""
@@ -2563,7 +2573,7 @@ class Editor:
                 elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT):
                     delta = -1 if event.key in (pygame.K_UP, pygame.K_LEFT) else 1
                     self.inspector_popup["index"] = (self.inspector_popup["index"]+delta) % max(1,len(options))
-                    if self.inspector_popup["kind"] == "enum":
+                    if self.inspector_popup["kind"] in {"enum", "refs"}:
                         visible = max(1,(self.inspector_popup_rect.height-8)//23)
                         index = self.inspector_popup["index"]
                         scroll = self.inspector_popup.get("scroll",0)
