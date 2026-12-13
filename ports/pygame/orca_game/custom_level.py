@@ -262,9 +262,8 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         if snapshot is not None:
             module_constants[name] = snapshot
 
-    # Only the legacy radial MagneticFieldSpec model is adapted into the
-    # generic custom runtime. Ecosystem FieldSpec networks (for example the
-    # Colossus Sanctuary) remain preserved in module_constants/source snapshots.
+    # Adapt legacy radial magnetic fields here; Level Six ecosystem fields
+    # and Level Four optical networks are adapted separately below.
     from .movable_objects import MagneticFieldSpec
     movable_set = getattr(puzzle, "objects", None)
     object_specs = getattr(movable_set, "specs", {})
@@ -455,8 +454,9 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
             "inventory, not a complete editable or executable mechanic graph. "
-            "Supported radial magnetic fields, Level Six ecosystem fields and selected "
-            "Level Seven/Eight sonar-current data are exported as editable custom-level data; bespoke campaign logic remains inert."
+            "Supported radial magnetic fields, Level Four optical configuration, Level Six "
+            "ecosystem/current data and selected Level Seven/Eight sonar-current data are "
+            "exported as editable custom-level data; bespoke campaign logic remains inert."
         ),
     }
 
@@ -932,6 +932,8 @@ def _validate_light_network(data: Mapping[str, Any]) -> list[ValidationIssue]:
         }
         if type(network.get("maxBounces", 0)) is not int or not 0 <= network.get("maxBounces", 0) <= 32:
             issues.append(ValidationIssue("error", "light_network.maxBounces must be an integer from 0 to 32"))
+        if type(network.get("maxSegments", 64)) is not int or not 1 <= network.get("maxSegments", 64) <= 128:
+            issues.append(ValidationIssue("error", "light_network.maxSegments must be an integer from 1 to 128"))
         for key in ("sources", "mirrors", "receivers", "obstacles"):
             if key not in network:
                 issues.append(ValidationIssue("error", f"light_network.{key} must be an array"))
