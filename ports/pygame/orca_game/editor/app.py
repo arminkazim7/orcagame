@@ -43,6 +43,7 @@ PALETTE = [
     ("Power-up: Double shot", "double-shot"),
     ("Extra life", "life"), ("Checkpoint", "checkpoint"), ("Badge", "badge"),
     ("Player start", "start"), ("Exit zone", "exit"), ("Puzzle device", "puzzle_device"),
+    ("Magnetic field", "magnetic_field"),
     *[(f"Boss: {boss}", f"boss:{boss}") for boss in sorted(BOSS_IDS)],
     *[(f"Decoration: {kind}", f"decoration:{kind}") for kind in _decoration_kinds()],
 ]
@@ -63,6 +64,7 @@ def new_document() -> dict:
                       {"id": "platform-2", "x": 4500, "y": 480, "w": 300, "h": 80,
                        "one_way": False, "angle": 0.0}],
         "hazards": [], "decorations": [], "enemies": [], "collectibles": [], "puzzle_devices": [],
+        "movable_objects": [], "movable_fields": [],
     }
 
 
@@ -258,7 +260,7 @@ class Editor:
         if self.palette_group == 5:
             entries = [entry for entry in PALETTE if entry[1].startswith("decoration:")]
         elif self.palette_group == 7:
-            entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] == "puzzle_device"]
+            entries = [entry for entry in PALETTE if entry[1].startswith("boss:") or entry[1] in {"puzzle_device", "magnetic_field"}]
         else:
             entries = [entry for entry in PALETTE if entry[1] in group]
         query = self.palette_search.casefold().strip()
@@ -768,7 +770,7 @@ class Editor:
         self.paste_selection()
 
     def _unique_id(self, prefix: str) -> str:
-        used = {str(item.get("id")) for key in ("platforms", "hazards", "enemies", "collectibles")
+        used = {str(item.get("id")) for key in ("platforms", "hazards", "enemies", "collectibles", "puzzle_devices", "movable_objects", "movable_fields")
                 for item in self.doc.get(key, [])}
         index = 1
         while f"{prefix}-{index}" in used:
@@ -844,6 +846,18 @@ class Editor:
             self.doc["enemies"].append({"id": self._unique_id("enemy"),
                 "type": tool, "x": x, "y": y, "platform": host["id"]})
             self.selected = ("enemies", len(self.doc["enemies"]) - 1)
+        elif tool == "magnetic_field":
+            devices = self.doc.setdefault("puzzle_devices", [])
+            objects = self.doc.setdefault("movable_objects", [])
+            if not devices or not objects:
+                self.message = "Add a puzzle device and movable object before placing a magnetic field"
+                return
+            self.doc.setdefault("movable_fields", []).append({
+                "id": self._unique_id("field"), "controller_id": devices[0]["id"],
+                "x": x, "y": y, "radius": 180, "strength": 120,
+                "object_ids": [objects[0]["id"]], "stop_radius": 18,
+            })
+            self.selected = ("movable_fields", len(self.doc["movable_fields"]) - 1)
         elif tool == "puzzle_device":
             self.doc.setdefault("puzzle_devices", []).append({
                 "id": self._unique_id("device"), "label": "Puzzle device",
@@ -928,6 +942,13 @@ class Editor:
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             if index >= len(devices): return None
             item = devices[index]
+        elif key == "movable_fields":
+            fields = self.doc.get("movable_fields", [])
+            if index >= len(fields): return None
+            item = fields[index]
+            radius = float(item.get("radius", 0))
+            return pygame.Rect(round(float(item["x"]) - radius), round(float(item["y"]) - radius),
+                               max(1, round(radius * 2)), max(1, round(radius * 2)))
         elif key == "movable_objects":
             objects = self.doc.get("movable_objects", [])
             if index >= len(objects): return None
@@ -1005,6 +1026,11 @@ class Editor:
 
     def hit_test(self, point: tuple[float, float]) -> tuple[str, int] | None:
         x, y = point
+        movable_fields = self.doc.get("movable_fields", [])
+        for i in range(len(movable_fields) - 1, -1, -1):
+            item = movable_fields[i]
+            if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= max(14, float(item.get("radius", 0))):
+                return "movable_fields", i
         movable_objects = self.doc.get("movable_objects", [])
         for i in range(len(movable_objects) - 1, -1, -1):
             item = movable_objects[i]
@@ -1196,6 +1222,13 @@ class Editor:
                 pygame.draw.rect(self.screen, (255, 255, 255), pos.inflate(8, 8), 2, border_radius=6)
             if self.show_overlays:
                 self.screen.blit(self.small.render(str(item.get("id", "movable"))[:18], True, (230, 210, 255)), (pos.right + 3, pos.top))
+        for i, field in enumerate(self.doc.get("movable_fields", [])):
+            centre = screen_rect(float(field["x"]) - 4, float(field["y"]) - 4, 8, 8).center
+            radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
+            pygame.draw.circle(self.screen, (183, 132, 255), centre, radius, 1)
+            pygame.draw.circle(self.screen, (225, 203, 255), centre, max(4, round(5 * self.zoom)), 2)
+            if ("movable_fields", i) in self.selected_items or self.selected == ("movable_fields", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, max(8, round(9 * self.zoom)), 2)
         for i, device in enumerate(self.doc.get("puzzle_devices", [])):
             pos = screen_rect(device["x"] - 10, device["y"] - 10, 20, 20)
             pygame.draw.circle(self.screen, (104, 221, 235), pos.center, max(6, pos.width // 2), 3)
@@ -1325,6 +1358,8 @@ class Editor:
                 elif field in {"terrain", "trim", "accent", "detail"}: kind = "color"
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
                     value = json.dumps(value, separators=(",", ":"))
+                if key == "movable_fields" and field == "object_ids":
+                    value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
                 specs.append((field, field.replace("_", " ").title(), value, kind, options))
@@ -1435,6 +1470,16 @@ class Editor:
                 return
             if field == "field_response_tags" and (not isinstance(parsed, list) or any(not isinstance(tag, str) or not tag.strip() for tag in parsed)):
                 self.message = "Field response tags must be an array of non-empty strings"
+                return
+            value = parsed
+        if self.selected and self.selected[0] == "movable_fields" and field == "object_ids":
+            try:
+                parsed = json.loads(str(value))
+            except (TypeError, json.JSONDecodeError):
+                self.message = "Object IDs must be a valid JSON array"
+                return
+            if not isinstance(parsed, list) or any(not isinstance(item, str) or not item.strip() for item in parsed):
+                self.message = "Object IDs must be an array of non-empty strings"
                 return
             value = parsed
         if self.selected and self.selected[0] in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
