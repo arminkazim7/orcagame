@@ -250,3 +250,27 @@ puzzles. Those runtime and editor adapters remain the next work items. Tests
 were added for conversion/round-trip and invalid geometry; execution is not
 claimed.
 
+
+
+## 16. Custom movable-object gameplay runtime slice
+
+Custom levels with `movable_objects` now construct the shared `MovableObjectSet`
+simulation in `Game`. Each record supplies its initial centre position,
+dimensions, movement bounds, authored stops, snap radius and field-response
+tags. The fixed-step game loop advances the objects after player movement;
+either local diver can push an object by swimming into it. Movement is clamped
+to the authored bounds, and the runtime publishes the nearest authored stop
+index (or `-1` between stops) in `Game.movable_object_stops`.
+
+The shared `ObjectSpec` now supports an explicit initial position separate from
+the authored stop list, so custom data does not silently treat the first stop
+as the object's spawn position. Campaign movable-object definitions retain
+their existing stop-based initialization.
+
+This slice does not yet draw custom runtime objects in the gameplay renderer,
+expose their stop state to puzzle-device dependencies, configure custom
+magnetic fields or ecosystem-field source networks, or implement campaign-
+specific object interactions and completion rules. Those are separate runtime
+and presentation adapters; this PR does not claim full movable-mechanic parity.
+Tests were added for push movement, initial-position handling, stop tracking,
+and empty custom levels; execution is not claimed.
