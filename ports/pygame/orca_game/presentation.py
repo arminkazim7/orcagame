@@ -1049,7 +1049,7 @@ class Presentation:
         items = [item for item in TITLE_ITEMS if item[0] != "resume" or self.resume_available]
         large = bool(self.options["large_text"])
         height = 40 if large else 34
-        gap = 0 if large else 3
+        gap = 1 if large else 3
         top = 152 if large else 160
         width = 460
         left = (WINDOW_WIDTH - width) // 2
