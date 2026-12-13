@@ -166,3 +166,38 @@ def test_prerequisite_pickers_expose_only_valid_non_self_references(make_editor)
         assert device_specs["requires"] == ("refs", ("relay-b", "object:crate-a"))
     finally:
         editor.running = False
+
+
+
+def test_deleting_controller_rebinds_magnetic_field_to_remaining_device(make_editor) -> None:
+    editor = make_editor()
+    try:
+        editor.doc = new_document()
+        editor.doc["puzzle_devices"] = [
+            {"id": "controller-a", "label": "Controller A", "x": 200, "y": 300,
+             "initial_state": True, "required": False, "interaction_radius": 100,
+             "requires": []},
+            {"id": "controller-b", "label": "Controller B", "x": 400, "y": 300,
+             "initial_state": True, "required": False, "interaction_radius": 100,
+             "requires": []},
+        ]
+        editor.doc["movable_objects"] = [
+            {"id": "crate-a", "x": 300, "y": 300, "w": 40, "h": 40,
+             "bounds": [200, 400, 200, 400], "stops": [], "snap_radius": 30,
+             "field_response_tags": ["attractible"]},
+        ]
+        editor.doc["movable_fields"] = [
+            {"id": "field-a", "controller_id": "controller-a", "x": 300, "y": 300,
+             "radius": 120, "strength": 80, "object_ids": ["crate-a"], "stop_radius": 18,
+             "requires": []},
+        ]
+        editor.selected = ("puzzle_devices", 0)
+        editor.selected_items = {editor.selected}
+
+        editor.delete_selection()
+        assert editor.dialog == "delete_references"
+        editor._delete_selection_now(editor.pending_delete_targets, detach=True)
+        assert [item["id"] for item in editor.doc["puzzle_devices"]] == ["controller-b"]
+        assert editor.doc["movable_fields"][0]["controller_id"] == "controller-b"
+    finally:
+        editor.running = False
