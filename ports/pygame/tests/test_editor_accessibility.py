@@ -115,7 +115,7 @@ def test_keyboard_only_walkthrough_builds_saves_and_runs_mechanics(make_editor, 
         assert not errors, errors
         path = tmp_path / "keyboard-only.orcalevel.json"
         editor.path = path
-        editor.save()
+        _key(editor, pygame.K_s, pygame.KMOD_CTRL)
         restored = load_level(str(path))
         assert restored == editor.doc
         game = Game(custom_level=to_campaign_level(restored), custom_objective=restored["objective"])
