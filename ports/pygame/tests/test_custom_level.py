@@ -217,7 +217,7 @@ def test_campaign_import_extracts_breath_and_pressure_profiles(number: int) -> N
         assert len(game.custom_pressure_fields) == 2
         assert len(game.custom_pressure_networks) == 1
         game.puzzle.states["pressure-coil"] = True
-        game.player.x, game.player.y = 2980.0, 260.0
+        game.player.x, game.player.y = 3005.0, 262.0
         game._apply_custom_pressure_fields(0.05)
         assert game.player.vy < 0.0
         assert game.player.vx > 0.0
@@ -246,9 +246,10 @@ def test_custom_pressure_profile_executes_gated_fields_and_emitter_relay() -> No
         }],
     }
     game = Game(custom_level=to_campaign_level(document))
-    game.player.x, game.player.y = 100.0, 180.0
+    game.player.x, game.player.y = 220.0, 210.0
     game._apply_custom_pressure_fields(0.05)
     assert game.player.vx > 0.0
+    assert game.player.vy > 0.0
     assert game.custom_pressure_networks[0][2] == pytest.approx(1.0)
     assert not [issue for issue in validate_level(document) if issue.severity == "error"]
 
