@@ -2620,7 +2620,8 @@ def test_custom_companion_occupancy_plate_activates_and_releases() -> None:
     assert puzzle.completed is True
 
     puzzle.companion_wait_position = (300.0, 200.0)
-    puzzle.update_companion(0.1, diver)
+    for _ in range(30):  # the companion walks at a bounded speed
+        puzzle.update_companion(0.1, diver)
 
     assert puzzle.states["companion-plate"] is False
     assert puzzle.completed is False
@@ -2708,6 +2709,7 @@ def test_custom_companion_configuration_validation_rejects_non_object_and_oversi
 def _custom_companion_game(objective: dict, *, coop: bool = False) -> Game:
     data = sample_level()
     data["start"] = {"x": 100, "y": 100}
+    data["platforms"].append({"id": "start-support", "x": 40, "y": 150, "w": 160, "h": 30, "one_way": False, "angle": 0.0})
     data["puzzle_devices"] = [{
         "id": "companion-signal", "label": "Companion signal",
         "x": 100, "y": 100, "initial_state": False,

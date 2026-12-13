@@ -353,7 +353,7 @@ def test_level_two_authored_school_attractor_is_optional_and_shell_plate_gated()
     # Move the pearl shell onto its real authored stop; update derives the
     # source state from occupancy rather than trusting a synthetic latch.
     for puzzle in (authored, baseline):
-        puzzle.shell_positions["garden-shell-weight"] = (3070.0, 430.0)
+        puzzle.shell_positions["garden-shell-weight"] = {"x": 3070.0, "y": 430.0}
     authored.update(0.1)
     baseline.update(0.1)
     assert authored.school_x > baseline.school_x

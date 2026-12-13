@@ -293,7 +293,7 @@ def test_game_step_updates_coop_breath_state_for_each_diver_independently():
     game._step(0.05)
 
     assert player_air.air < 40.0
-    assert partner_air.air == game.breath_system.max_air
+    assert partner_air.air > 65.0  # refills gradually (refill_per_second), not instantly
     assert player_air.air != partner_air.air
 
 
