@@ -84,7 +84,7 @@ class Editor:
         if self.ui_scale != 1.0:
             self.font = pygame.font.Font(None, round(22 * self.ui_scale))
             self.small = pygame.font.Font(None, round(17 * self.ui_scale))
-        self.model = EditorModel(normalize_document(load_level(path) if path else new_document()))
+        self.model = EditorModel(normalize_document(load_level(path) if path else model_new_document()))
         self.path = Path(path) if path else None
         self.tool = "select"
         self.palette_scroll = 0
