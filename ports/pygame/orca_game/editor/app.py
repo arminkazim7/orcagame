@@ -20,6 +20,11 @@ from ..custom_level import (
 )
 from ..world import create_campaign_level
 from .icons import make_icon
+from .model import EditorModel, new_document
+from .commands import EditorHistory
+from . import geometry
+from .validation_panel import visible_issues, issue_is_error, issue_label
+from .widgets import clamp_ui_scale
 
 WIDTH, HEIGHT = 1280, 720
 SIDEBAR, INSPECTOR, STATUS = 190, 250, 28
@@ -54,31 +59,19 @@ PALETTE = [
 ]
 
 
-def new_document() -> dict:
-    return {
-        "format": FORMAT, "version": VERSION, "name": "Untitled Reef",
-        "author": "", "description": "", "realm": "coral-coast",
-        "width": 4800, "height": 840, "start": {"x": 80, "y": 432},
-        "exit": {"x": 4690, "y": 390, "w": 70, "h": 90},
-        "background": {"top": "#0b7189", "bottom": "#43c6ac"},
-        "theme": {"terrain": "#a94f54", "trim": "#ffb36b",
-                  "accent": "#ff6f91", "detail": "#ffe0a8", "style": "coral"},
-        "objective": {"type": "reach_exit"}, "boss": None,
-        "platforms": [{"id": "platform-1", "x": 0, "y": 480, "w": 760, "h": 80,
-                       "one_way": False, "angle": 0.0},
-                      {"id": "platform-2", "x": 4500, "y": 480, "w": 300, "h": 80,
-                       "one_way": False, "angle": 0.0}],
-        "hazards": [], "decorations": [], "enemies": [], "collectibles": [], "puzzle_devices": [],
-        "movable_objects": [], "movable_fields": [],
-    }
-
-
 class Editor:
-    def __init__(self, path: str | None = None) -> None:
-        pygame.init()
-        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
-        pygame.display.set_caption("Orca Adventure — Level Editor")
-        self.clock = pygame.time.Clock()
+    def __init__(self, path: str | None = None, *, create_window: bool = True) -> None:
+        """Create editor state; create_window=False keeps construction headless."""
+        self._init_state(path)
+        if create_window:
+            self._init_window()
+
+    def _init_state(self, path: str | None = None) -> None:
+        """Initialise document and interaction state without opening a display."""
+        if not pygame.font.get_init():
+            pygame.font.init()
+        self.screen = None
+        self.clock = None
         self.font = pygame.font.Font(None, 22)
         self.small = pygame.font.Font(None, 17)
         self.settings_path = self._recovery_directory() / ".editor-settings.json"
@@ -86,7 +79,7 @@ class Editor:
         if self.ui_scale != 1.0:
             self.font = pygame.font.Font(None, round(22 * self.ui_scale))
             self.small = pygame.font.Font(None, round(17 * self.ui_scale))
-        self.doc = normalize_document(load_level(path) if path else new_document())
+        self.model = EditorModel(normalize_document(load_level(path) if path else new_document()))
         self.path = Path(path) if path else None
         self.tool = "select"
         self.palette_scroll = 0
@@ -132,8 +125,9 @@ class Editor:
         self.pending_delete_dependents: list[str] = []
         self.inspector_drag: tuple[str, int, float] | None = None
         self.inspector_drag_snapshotted = False
-        self.undo: list[dict] = []
-        self.redo: list[dict] = []
+        self.history = EditorHistory(limit=250)
+        self.undo = self.history.undo
+        self.redo = self.history.redo
         self.dirty = False
         self.dialog = ""
         self.dialog_text = ""
@@ -174,6 +168,37 @@ class Editor:
         self.fatal_error: str | None = None
         self.running = True
 
+
+    def _init_window(self) -> None:
+        """Create the interactive Pygame window and frame clock."""
+        pygame.init()
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.RESIZABLE)
+        pygame.display.set_caption("Orca Adventure — Level Editor")
+        self.clock = pygame.time.Clock()
+
+    @property
+    def doc(self) -> dict:
+        return self.model.document
+
+    @doc.setter
+    def doc(self, value: dict) -> None:
+        self.model.document = value
+
+    @property
+    def selected(self):
+        return self.model.selected
+
+    @selected.setter
+    def selected(self, value) -> None:
+        self.model.selected = value
+
+    @property
+    def selected_items(self) -> set[tuple[str, int]]:
+        return self.model.selected_items
+
+    @selected_items.setter
+    def selected_items(self, value: set[tuple[str, int]]) -> None:
+        self.model.selected_items = value
     def _required_doc_value(self, key: str):
         """Return a required editor document field or raise a readable file error.
 
@@ -279,10 +304,7 @@ class Editor:
         self.recovery_index = 0
 
     def snapshot(self) -> None:
-        self.undo.append(copy.deepcopy(self.doc))
-        if len(self.undo) > 250:
-            self.undo.pop(0)
-        self.redo.clear()
+        self.history.push(self.doc)
         self.dirty = True
 
     def palette_icon(self, tool: str) -> pygame.Surface:
@@ -340,15 +362,15 @@ class Editor:
         return True
 
     def world_pos(self, pos: tuple[int, int]) -> tuple[float, float]:
-        x = (pos[0] - SIDEBAR) / self.zoom + self.camera_x
-        y = (pos[1] - 42) / self.zoom + self.camera_y
         mods = pygame.key.get_mods()
-        free_rotate = bool(self.resize_state and self.resize_state[1] == "rotate" and mods & pygame.KMOD_SHIFT)
-        if self.snap and not (mods & pygame.KMOD_ALT) and not free_rotate:
-            x = round(x / self.grid) * self.grid
-            y = round(y / self.grid) * self.grid
-        return x, y
-
+        bypass_snap = bool(mods & pygame.KMOD_ALT)
+        if self.resize_state and self.resize_state[1] == "rotate" and mods & pygame.KMOD_SHIFT:
+            bypass_snap = True
+        return geometry.world_position(
+            pos, zoom=self.zoom, camera_x=self.camera_x, camera_y=self.camera_y,
+            sidebar=SIDEBAR, topbar=42, grid=self.grid, snap=self.snap,
+            bypass_snap=bypass_snap,
+        )
     def _perform_pending_action(self) -> None:
         if not self.pending_action: return
         action, payload = self.pending_action
@@ -1069,12 +1091,7 @@ class Editor:
         self.paste_selection()
 
     def _unique_id(self, prefix: str) -> str:
-        used = {str(item.get("id")) for key in ("platforms", "hazards", "enemies", "collectibles", "puzzle_devices", "movable_objects", "movable_fields")
-                for item in self.doc.get(key, [])}
-        index = 1
-        while f"{prefix}-{index}" in used:
-            index += 1
-        return f"{prefix}-{index}"
+        return self.model.unique_id(prefix)
 
     def nudge_selection(self, dx: float, dy: float) -> None:
         targets = set(self.selected_items) or ({self.selected} if self.selected else set())
