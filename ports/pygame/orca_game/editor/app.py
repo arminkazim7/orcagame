@@ -494,7 +494,13 @@ class Editor:
         if not isinstance(item, dict) or field not in item:
             raise ValueError(f"{field!r} is not editable on this selection.")
         original = item[field]
-        if isinstance(original, bool):
+        if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
+            value = json.loads(raw)
+            if field == "center" and (not isinstance(value, list) or len(value) != 2):
+                raise ValueError("Field center must be a JSON pair [x, y].")
+            if field == "targets" and not isinstance(value, list):
+                raise ValueError("Field targets must be a JSON array.")
+        elif isinstance(original, bool):
             if raw.lower() not in {"true", "false"}:
                 raise ValueError("Boolean properties accept true or false.")
             value = raw.lower() == "true"
@@ -942,12 +948,13 @@ class Editor:
             devices = self.doc.get("authored_puzzle", {}).get("devices", [])
             if index >= len(devices): return None
             item = devices[index]
-        elif key == "movable_fields":
-            fields = self.doc.get("movable_fields", [])
+        elif key in {"movable_fields", "ecosystem_fields"}:
+            fields = self.doc.get(key, [])
             if index >= len(fields): return None
             item = fields[index]
             radius = float(item.get("radius", 0))
-            return pygame.Rect(round(float(item["x"]) - radius), round(float(item["y"]) - radius),
+            cx, cy = item.get("center", (item.get("x", 0), item.get("y", 0)))
+            return pygame.Rect(round(float(cx) - radius), round(float(cy) - radius),
                                max(1, round(radius * 2)), max(1, round(radius * 2)))
         elif key == "movable_objects":
             objects = self.doc.get("movable_objects", [])
@@ -1031,6 +1038,12 @@ class Editor:
             item = movable_fields[i]
             if math.hypot(x - float(item.get("x", 0)), y - float(item.get("y", 0))) <= 14:
                 return "movable_fields", i
+        ecosystem_fields = self.doc.get("ecosystem_fields", [])
+        for i in range(len(ecosystem_fields) - 1, -1, -1):
+            item = ecosystem_fields[i]
+            centre = item.get("center", (0, 0))
+            if math.hypot(x - float(centre[0]), y - float(centre[1])) <= 14:
+                return "ecosystem_fields", i
         movable_objects = self.doc.get("movable_objects", [])
         for i in range(len(movable_objects) - 1, -1, -1):
             item = movable_objects[i]
@@ -1229,6 +1242,13 @@ class Editor:
             pygame.draw.circle(self.screen, (225, 203, 255), centre, max(4, round(5 * self.zoom)), 2)
             if ("movable_fields", i) in self.selected_items or self.selected == ("movable_fields", i):
                 pygame.draw.circle(self.screen, (255, 255, 255), centre, max(8, round(9 * self.zoom)), 2)
+        for i, field in enumerate(self.doc.get("ecosystem_fields", [])):
+            centre = screen_rect(float(field["center"][0]) - 4, float(field["center"][1]) - 4, 8, 8).center
+            radius = max(2, round(float(field.get("radius", 0)) * self.zoom))
+            pygame.draw.circle(self.screen, (95, 220, 195), centre, radius, 1)
+            pygame.draw.circle(self.screen, (180, 255, 232), centre, max(4, round(5 * self.zoom)), 2)
+            if ("ecosystem_fields", i) in self.selected_items or self.selected == ("ecosystem_fields", i):
+                pygame.draw.circle(self.screen, (255, 255, 255), centre, max(8, round(9 * self.zoom)), 2)
         for i, device in enumerate(self.doc.get("puzzle_devices", [])):
             pos = screen_rect(device["x"] - 10, device["y"] - 10, 20, 20)
             pygame.draw.circle(self.screen, (104, 221, 235), pos.center, max(6, pos.width // 2), 3)
@@ -1361,6 +1381,8 @@ class Editor:
                 if key == "movable_objects" and field in {"bounds", "stops", "field_response_tags"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key == "movable_fields" and field in {"object_ids", "requires"}:
+                    value = json.dumps(value, separators=(",", ":"))
+                if key == "ecosystem_fields" and field in {"center", "targets", "when"}:
                     value = json.dumps(value, separators=(",", ":"))
                 if key in {"puzzle_devices", "authored_puzzle_devices"} and field == "requires":
                     value = json.dumps(value, separators=(",", ":"))
