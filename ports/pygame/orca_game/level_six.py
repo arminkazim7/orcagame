@@ -178,6 +178,11 @@ class LevelSixPuzzle:
                 self.last_hint = "Attract the magnetic core into the western cradle first."
                 return self.last_hint
             self.states[key] = (int(self.states[key]) + 1) % 3
+            if self.states[key] == 2:
+                # The repeller is a new force source, not a continuation of
+                # the westward attractor's stored momentum. Start its response
+                # cleanly so the core immediately begins travelling east.
+                self.core_objects.ecosystem_velocities["colossus-magnetic-core"] = [0.0, 0.0]
             label = ("neutral", "attract", "repel")[int(self.states[key])]
             self.last_hint = f"Eastern magnetic coil set to {label} ({self.states[key]}/2)."
         elif key == "observatory-mirror":
