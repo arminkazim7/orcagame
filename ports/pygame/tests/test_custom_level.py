@@ -1746,12 +1746,18 @@ def test_levels_thirteen_and_nineteen_extract_authored_light_networks() -> None:
         "shore-prism", "shore-ice-prism", "frost-prism", "aurora-prism",
     }
     assert len(network_thirteen["prisms"]) == 1
+    assert network_thirteen["obstacles"] == []
+    assert network_thirteen["sources"][0]["direction"] == [520.0, 115.0]
+    assert not [issue for issue in validate_level(level_thirteen) if issue.severity == "error"]
 
     level_nineteen = from_campaign_level(create_campaign_level(19))
     network_nineteen = level_nineteen["light_network"]
     assert network_nineteen["sources"][0]["id"] == "fjord-lantern"
     assert network_nineteen["mirrors"][0]["deviceId"] == "fjord-gate"
     assert network_nineteen["receivers"][0]["id"] == "fjord-prism"
+    assert network_nineteen["sources"][0]["direction"] == [600.0, 125.0]
+    assert network_nineteen["obstacles"] == []
+    assert not [issue for issue in validate_level(level_nineteen) if issue.severity == "error"]
 
 
 def test_level_four_light_network_is_extracted_as_editable_typed_data() -> None:
