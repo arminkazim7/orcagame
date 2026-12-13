@@ -981,7 +981,7 @@ class Editor:
                 max(1, round(float(item.get("w", 32)))),
                 max(1, round(float(item.get("h", 32)))),
             )
-        elif key in self.doc and isinstance(self.doc[key], list): item = self.doc[key][index]
+        elif key in self.doc and isinstance(self.doc[key], list):
             if index >= len(self.doc[key]): return None
             item = self.doc[key][index]
         elif key in ("start", "exit"): item = self.doc[key]
