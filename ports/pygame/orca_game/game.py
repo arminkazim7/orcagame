@@ -32,7 +32,7 @@ from .level_twenty import LevelTwentyPuzzle
 from .level_twenty_one import LevelTwentyOnePuzzle
 from .world import CampaignLevel, create_campaign_level
 from .custom_puzzle import CustomLevelPuzzle
-from .movable_objects import MovableObjectSet, ObjectSpec
+from .movable_objects import MagneticFieldSpec, MovableObjectSet, ObjectSpec
 from .sprite_manifest import SUPPORTED_CHARACTERS
 from .bonus_runtime import EchoEncounter, EchoPuzzle, create_echo_world
 from .environment import BreathPocket, BreathSystem, BioluminescenceSystem
@@ -286,7 +286,14 @@ class Game:
                 field_response_tags=frozenset(str(tag) for tag in item.get("field_response_tags", ())),
                 initial_position=(float(item["x"]), float(item["y"])),
             ))
-        return MovableObjectSet(specs)
+        fields = tuple(MagneticFieldSpec(
+            id=str(item["id"]), controller_id=str(item["controller_id"]),
+            x=float(item["x"]), y=float(item["y"]),
+            radius=float(item["radius"]), strength=float(item["strength"]),
+            object_ids=tuple(str(object_id) for object_id in item["object_ids"]),
+            stop_radius=float(item.get("stop_radius", 18.0)),
+        ) for item in self.world.movable_fields)
+        return MovableObjectSet(specs, fields)
 
     def _step_custom_movable_objects(self, dt: float) -> None:
         """Advance custom pushable objects and refresh their authored stop indices."""
@@ -298,7 +305,7 @@ class Game:
             for platform in self.active_platforms
         )
         self.movable_object_stops = self.movable_objects.step(
-            dt, actors, {}, solids=solids,
+            dt, actors, self.puzzle.states, solids=solids,
         )
 
     def toggle_shade_recording(self, player_index: int = 0) -> bool:

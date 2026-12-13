@@ -70,6 +70,7 @@ class CampaignLevel:
     surface_profile: SurfaceProfile | None = None
     puzzle_devices: tuple[dict, ...] = ()
     movable_objects: tuple[dict, ...] = ()
+    movable_fields: tuple[dict, ...] = ()
 
 
 def _checkpoint_position(

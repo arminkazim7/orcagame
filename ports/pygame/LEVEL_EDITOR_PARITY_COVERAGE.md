@@ -274,3 +274,10 @@ specific object interactions and completion rules. Those are separate runtime
 and presentation adapters; this PR does not claim full movable-mechanic parity.
 Tests were added for push movement, initial-position handling, stop tracking,
 and empty custom levels; execution is not claimed.
+
+
+## 14. Custom movable-object magnetic-field runtime adapter
+
+The custom-level JSON format now supports a typed `movable_fields` array. Each field names a puzzle-device controller, world position, radius, strength, stop radius, and explicit movable-object IDs. Validation rejects duplicate field IDs, missing controllers, missing object references, empty target lists, invalid numeric ranges, and duplicate targets. The Pygame custom runtime builds the existing `MagneticFieldSpec` / `MovableObjectSet` simulation from this data and uses the controller device state as polarity (1 attracts, 2 repels; other states are inert). Field movement therefore uses the same bounded step, collision, and object bounds behavior as the existing shared simulation. This is a generic adapter milestone, not complete campaign parity: field placement/authoring UI, ecosystem-field coupling, campaign-specific sequences, and other mechanic families remain outstanding.
+
+A focused test covers controller/object validation and an active attraction moving a custom movable object. Tests have not been executed in this environment.
