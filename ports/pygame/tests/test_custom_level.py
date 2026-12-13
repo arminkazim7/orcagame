@@ -2308,3 +2308,58 @@ def test_timed_device_transitions_round_trip_and_editor_json_edit() -> None:
     editor.message = ""
     editor._apply_inspector_value("timed_transitions", '[{"from_state":true,"after_seconds":2,"to_state":false}]')
     assert editor.doc["puzzle_devices"][0]["timed_transitions"][0]["after_seconds"] == 2
+
+
+def test_custom_boss_station_opens_a_timed_vulnerability_window_with_cooldown() -> None:
+    puzzle = CustomLevelPuzzle(
+        {"type": "defeat_boss", "boss_station": {
+            "device_id": "throne-console", "active_state": True,
+            "window_seconds": 2.0, "cooldown_seconds": 3.0,
+        }},
+        devices=[{"id": "throne-console", "x": 100, "y": 100}],
+    )
+    actor = type("Actor", (), {"x": 100, "y": 100})()
+    assert puzzle.is_boss_vulnerable() is False
+    puzzle.nearest(actor)
+    puzzle.interact(actor)
+    assert puzzle.is_boss_vulnerable() is True
+    puzzle.update_boss_station(2.0)
+    assert puzzle.is_boss_vulnerable() is False
+    assert puzzle.boss_station_cooldown_remaining == pytest.approx(3.0)
+    puzzle.nearest(actor)
+    puzzle.interact(actor)  # turn station off while it is cooling down
+    puzzle.update_boss_station(3.0)
+    puzzle.nearest(actor)
+    puzzle.interact(actor)  # turn station on after cooldown
+    assert puzzle.is_boss_vulnerable() is True
+
+
+def test_boss_station_validation_and_editor_configuration() -> None:
+    data = sample_level()
+    data["boss"] = {"id": "coral-warden"}
+    data["objective"] = {"type": "defeat_boss", "boss_station": {
+        "device_id": "throne-console", "active_state": True,
+        "window_seconds": 4.0, "cooldown_seconds": 5.0,
+    }}
+    data["puzzle_devices"] = [{
+        "id": "throne-console", "label": "Throne console", "x": 4200, "y": 350,
+    }]
+    assert not [issue for issue in validate_level(data) if issue.severity == "error"]
+    data["objective"]["boss_station"]["device_id"] = "missing-console"
+    assert any("boss station references missing puzzle device" in issue.message
+               for issue in validate_level(data))
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["objective"] = {"type": "defeat_boss"}
+    editor.selected = None
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+    assert any(row[0] == "objective.boss_station" for row in editor._inspector_specs())
+    editor._apply_inspector_value(
+        "objective.boss_station",
+        '{"device_id":"console","active_state":true,"window_seconds":4,"cooldown_seconds":5}',
+    )
+    assert editor.doc["objective"]["boss_station"]["device_id"] == "console"
