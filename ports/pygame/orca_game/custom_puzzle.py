@@ -103,6 +103,10 @@ class CustomLevelPuzzle:
             dict(item) for item in self.companion_config.get("plates", ())
             if isinstance(item, Mapping)
         )
+        self.diver_plates = tuple(
+            dict(item) for item in self.objective.get("diver_plates", ())
+            if isinstance(item, Mapping)
+        )
         self.device_transition_timers: dict[tuple[str, int], float] = {}
         self.initial_states: dict[str, Any] = dict(self.states)
         if self.kind == "complete_devices":
@@ -409,6 +413,35 @@ class CustomLevelPuzzle:
             width = max(0.0, float(plate.get("w", 0.0)))
             height = max(0.0, float(plate.get("h", 0.0)))
             occupied = left < x + width and right > x and top < y + height and bottom > y
+            state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
+            if self.states[device_id] != state:
+                self.states[device_id] = state
+                changed = True
+        if changed:
+            self._refresh_completion()
+
+    def update_diver_occupancy(self, actors: Any = None) -> None:
+        """Drive authored plate states from either live local diver's footprint."""
+        if not self.diver_plates:
+            return
+        candidates = (
+            (actors,) if actors is not None and not isinstance(actors, (tuple, list))
+            else tuple(item for item in (actors or ()) if item is not None)
+        )
+        changed = False
+        for plate in self.diver_plates:
+            device_id = str(plate.get("device_id", ""))
+            if device_id not in self.states:
+                continue
+            x, y = float(plate.get("x", 0.0)), float(plate.get("y", 0.0))
+            width, height = float(plate.get("w", 0.0)), float(plate.get("h", 0.0))
+            occupied = any(
+                float(getattr(actor, "x", 0.0)) < x + width
+                and float(getattr(actor, "x", 0.0)) + float(getattr(actor, "width", 36.0)) > x
+                and float(getattr(actor, "y", 0.0)) < y + height
+                and float(getattr(actor, "y", 0.0)) + float(getattr(actor, "height", 28.0)) > y
+                for actor in candidates
+            )
             state = plate.get("active_state", True) if occupied else plate.get("inactive_state", False)
             if self.states[device_id] != state:
                 self.states[device_id] = state
