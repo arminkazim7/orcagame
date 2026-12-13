@@ -333,6 +333,117 @@ class Game:
         self._ice_floe_platforms = {floe.id: Platform(floe.start_x - floe.width / 2, floe.y + floe.height / 2, floe.width, 16, True, "platform-" + floe.id) for floe in FLOES} if level_number == 14 else {}
         self._sync_puzzle_geometry()
 
+    def transition_environment(
+        self,
+        *,
+        waterline_y: float | None = None,
+        breath_zone: tuple[float, float, float, float] | None = None,
+        breath_pockets: tuple[BreathPocket, ...] | None = None,
+        pressure_zone: tuple[float, float, float, float] | None = None,
+        pressure_domes: tuple[PressureDome, ...] | None = None,
+    ) -> None:
+        """Atomically move authored environmental boundaries without resetting divers.
+
+        Campaign triggers can use this when a sluice, floodgate or water-level
+        objective changes the playable environment. Geometry is validated before
+        any system is mutated. Existing per-diver air, exposure, grace and damage
+        timers are deliberately retained.
+        """
+        def valid_rect(rect: tuple[float, float, float, float], label: str) -> tuple[float, float, float, float]:
+            if len(rect) != 4 or any(
+                type(value) not in (int, float) or not math.isfinite(value) for value in rect
+            ):
+                raise ValueError(f"{label} must contain four finite numbers")
+            normalized = tuple(float(value) for value in rect)
+            if normalized[2] <= 0 or normalized[3] <= 0:
+                raise ValueError(f"{label} must have positive dimensions")
+            return normalized
+
+        next_surface_profile = None
+        next_breath_zone = None
+        next_breath_pockets = None
+        next_pressure_zone = None
+        next_pressure_domes = None
+
+        if waterline_y is not None:
+            if type(waterline_y) not in (int, float) or not math.isfinite(waterline_y):
+                raise ValueError("Waterline must be a finite number")
+            if self.surface_system is None:
+                raise ValueError("This level has no authored water surface")
+            if not 0 < waterline_y < self.world.height:
+                raise ValueError("Waterline must be inside the world bounds")
+            old_y = self.surface_system.surface_y
+            delta_y = float(waterline_y) - old_y
+            next_surface_profile = replace(
+                self.surface_system.profile,
+                waterline_y=float(waterline_y),
+                holes=tuple(
+                    (hole_id, x, y + delta_y, width, height)
+                    for hole_id, x, y, width, height in self.surface_system.profile.holes
+                ),
+            )
+            # The campaign Arctic breath zone and its air shafts are authored
+            # directly from the surface profile. Keep those linked by default.
+            if self.breath_system is not None and breath_zone is None and breath_pockets is None:
+                expected_zone = (0.0, old_y, float(self.world.width),
+                                 float(self.world.height - old_y))
+                if all(abs(a - b) <= 1e-6 for a, b in zip(self.breath_system.zone, expected_zone)):
+                    next_breath_zone = (0.0, float(waterline_y), float(self.world.width),
+                                        float(self.world.height - float(waterline_y)))
+                    next_breath_pockets = tuple(
+                        BreathPocket(item.id, item.x, item.y + delta_y, item.width, item.height)
+                        for item in self.breath_system.pockets
+                    )
+
+        if breath_zone is not None:
+            if self.breath_system is None:
+                raise ValueError("This level has no breath system")
+            next_breath_zone = valid_rect(breath_zone, "Breath zone")
+        if breath_pockets is not None:
+            if self.breath_system is None:
+                raise ValueError("This level has no breath system")
+            if len({item.id for item in breath_pockets}) != len(breath_pockets):
+                raise ValueError("Breath pocket IDs must be unique")
+            for item in breath_pockets:
+                valid_rect((item.x, item.y, item.width, item.height), "Breath pocket")
+                if not item.id:
+                    raise ValueError("Breath pocket IDs must not be empty")
+            next_breath_pockets = tuple(breath_pockets)
+
+        pressure_systems = tuple(
+            system for system in (self.pressure_depth, self.pressure_depth_partner)
+            if system is not None
+        )
+        if pressure_zone is not None:
+            if not pressure_systems:
+                raise ValueError("This level has no pressure-depth system")
+            next_pressure_zone = valid_rect(pressure_zone, "Pressure zone")
+        if pressure_domes is not None:
+            if not pressure_systems:
+                raise ValueError("This level has no pressure-depth system")
+            if len({item.id for item in pressure_domes}) != len(pressure_domes):
+                raise ValueError("Pressure dome IDs must be unique")
+            for item in pressure_domes:
+                valid_rect((item.x, item.y, item.width, item.height), "Pressure dome")
+                if not item.id:
+                    raise ValueError("Pressure dome IDs must not be empty")
+            next_pressure_domes = tuple(pressure_domes)
+
+        # Commit only after every requested geometry change has validated.
+        if next_surface_profile is not None:
+            self.surface_system.profile = next_surface_profile
+            self.surface_system.surface_y = next_surface_profile.waterline_y
+        if self.breath_system is not None:
+            if next_breath_zone is not None:
+                self.breath_system.zone = next_breath_zone
+            if next_breath_pockets is not None:
+                self.breath_system.pockets = next_breath_pockets
+        for system in pressure_systems:
+            if next_pressure_zone is not None:
+                system.zone = next_pressure_zone
+            if next_pressure_domes is not None:
+                system.domes = next_pressure_domes
+
     def _create_custom_movable_objects(self) -> MovableObjectSet | None:
         """Build the generic pushable-object simulation for custom-level data."""
         if not self.is_custom or not self.world.movable_objects:
