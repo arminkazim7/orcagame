@@ -219,3 +219,19 @@ def test_custom_boss_trigger_and_completion_for_every_objective(objective):
         assert not game.puzzle.completed
         game.puzzle.boss_defeated()
     assert game.puzzle.completed is True
+
+
+def test_editor_playtest_runs_custom_game_without_campaign_persistence(monkeypatch):
+    import pygame
+    from orca_game.editor.app import Editor
+
+    example = Path(__file__).resolve().parents[1] / "examples" / "tutorial_reef.orcalevel.json"
+    editor = Editor(str(example))
+    quit_event = pygame.event.Event(pygame.QUIT)
+    monkeypatch.setattr(pygame.event, "get", lambda: [quit_event])
+    try:
+        editor.playtest()
+        assert "Returned from play-test" in editor.message
+    finally:
+        editor.running = False
+        pygame.quit()
