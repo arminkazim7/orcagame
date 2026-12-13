@@ -1219,3 +1219,42 @@ def test_custom_movable_object_schema_rejects_invalid_bounds_and_stops() -> None
     errors = [issue.message for issue in validate_level(document) if issue.severity == "error"]
     assert any("minimums must not exceed maximums" in message for message in errors)
     assert any("outside object bounds" in message for message in errors)
+
+
+
+def test_editor_selects_and_edits_custom_movable_objects() -> None:
+    from orca_game.editor.app import Editor
+
+    editor = Editor.__new__(Editor)
+    editor.doc = sample_level()
+    editor.doc["movable_objects"] = [{
+        "id": "iron-relic", "x": 420.0, "y": 360.0, "w": 64.0, "h": 52.0,
+        "bounds": [300.0, 620.0, 300.0, 430.0],
+        "stops": [[420.0, 360.0], [560.0, 360.0]],
+        "snap_radius": 28.0,
+        "field_response_tags": ["magnetic", "pushable"],
+    }]
+    editor.selected = None
+    editor.selected_items = set()
+    editor.undo = []
+    editor.redo = []
+    editor.dirty = False
+    editor.message = ""
+
+    assert editor.hit_test((420.0, 360.0)) == ("movable_objects", 0)
+    editor.selected = ("movable_objects", 0)
+    editor.selected_items = {editor.selected}
+    specs = {field: value for field, _, value, _, _ in editor._inspector_specs()}
+    assert specs["bounds"] == "[300.0,620.0,300.0,430.0]"
+    assert specs["stops"] == "[[420.0,360.0],[560.0,360.0]]"
+    assert specs["snap_radius"] == 28.0
+
+    editor._apply_inspector_value("w", 72.0)
+    editor._apply_inspector_value("bounds", "[280,640,280,440]")
+    editor._apply_inspector_value("stops", "[[420,360],[590,380]]")
+    editor._apply_inspector_value("field_response_tags", '["magnetic","buoyant"]')
+    item = editor.doc["movable_objects"][0]
+    assert item["w"] == 72.0
+    assert item["bounds"] == [280, 640, 280, 440]
+    assert item["stops"] == [[420, 360], [590, 380]]
+    assert item["field_response_tags"] == ["magnetic", "buoyant"]
