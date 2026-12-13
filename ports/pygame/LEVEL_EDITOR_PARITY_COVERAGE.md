@@ -346,3 +346,14 @@ This slice covers only Level Six's two circular attract/repel fields and its mag
 The Pygame importer now extracts Level Six's upper and lower pressure-current rectangles as editable `current_zones`. Each zone retains its authored flow vector and the valve state that gates it. The custom runtime applies those currents to each player before swimming physics, clearing stale flow outside an active zone. The editor draws the zone bounds, supports canvas selection, and exposes the flow and requirement properties in the inspector.
 
 This slice adapts the two rectangular player-current zones only. It does not implement the complete Colossus pressure simulation, moving water volumes, light beam solution, or campaign-specific objective transitions.
+
+## 21. Mechanic reference validation hardening
+
+The custom-level validator now treats current-zone activation requirements as
+puzzle-device state references: required values must be boolean or integer,
+duplicate dependencies are rejected, and the dependency list is bounded. The
+ecosystem-field validator likewise rejects source/condition values that cannot
+match the custom puzzle runtime's boolean/integer device-state model. This
+prevents otherwise well-formed JSON from silently creating fields or currents
+that can never activate. These checks are validation hardening only; they do
+not add new campaign mechanic behavior.
