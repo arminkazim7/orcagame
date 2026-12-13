@@ -11,7 +11,7 @@ import math
 import os
 import re
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -146,14 +146,26 @@ def _campaign_mechanics_snapshot(level_number: int) -> dict[str, Any]:
     }
 
 
-def _json_snapshot_value(value: Any) -> Any:
-    """Return a JSON-safe copy of authored puzzle configuration values."""
-    if value is None or type(value) in (str, bool, int, float):
+def _json_snapshot_value(value: Any, depth: int = 0) -> Any:
+    """Return a bounded JSON-safe copy of authored puzzle configuration values."""
+    if depth > 12:
+        return None
+    if value is None or type(value) in (str, bool, int):
         return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if is_dataclass(value) and not isinstance(value, type):
+        return {
+            item.name: _json_snapshot_value(getattr(value, item.name), depth + 1)
+            for item in fields(value)
+        }
     if isinstance(value, (tuple, list)):
-        return [_json_snapshot_value(item) for item in value]
+        return [_json_snapshot_value(item, depth + 1) for item in value]
     if isinstance(value, Mapping):
-        return {str(key): _json_snapshot_value(item) for key, item in value.items()}
+        return {
+            str(key): _json_snapshot_value(item, depth + 1)
+            for key, item in value.items()
+        }
     return None
 
 
@@ -240,6 +252,13 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         snapshot = _json_snapshot_value(value)
         if snapshot is not None:
             settings[name] = snapshot
+    module_constants = {}
+    for name, value in vars(module).items():
+        if not name.isupper():
+            continue
+        snapshot = _json_snapshot_value(value)
+        if snapshot is not None:
+            module_constants[name] = snapshot
     return {
         "schema_version": 1,
         "campaign_level": level_number,
@@ -252,6 +271,7 @@ def _campaign_puzzle_snapshot(level_number: int) -> dict[str, Any]:
         "initial_states": _json_snapshot_value(dict(states)),
         "required_states": required_states,
         "settings": settings,
+        "module_constants": module_constants,
         "notice": (
             "Extracted from the Pygame campaign puzzle class. This is an authored-data "
             "inventory, not a complete editable or executable mechanic graph."
@@ -343,6 +363,8 @@ def _validate_authored_puzzle(data: Mapping[str, Any]) -> list[ValidationIssue]:
             if type(device.get("hidden", False)) is not bool or type(device.get("shootable", False)) is not bool:
                 issues.append(ValidationIssue("error", f"{device_id} visibility and shootable flags must be boolean", device_id))
         states = _mapping(snapshot.get("initial_states"), "authored_puzzle.initial_states")
+        _mapping(snapshot.get("settings"), "authored_puzzle.settings")
+        _mapping(snapshot.get("module_constants"), "authored_puzzle.module_constants")
         for device_id, state in states.items():
             if not isinstance(device_id, str) or type(state) not in (bool, int):
                 issues.append(ValidationIssue("error", "authored_puzzle.initial_states must map IDs to boolean/integer states"))
