@@ -1072,3 +1072,28 @@ def test_editor_places_and_inspects_puzzle_device_records() -> None:
     editor._apply_inspector_value("requires", '[{"id":"switch-1","state":true}]')
     assert device["label"] == "Open reef gate"
     assert device["requires"] == [{"id": "switch-1", "state": True}]
+
+
+@pytest.mark.parametrize("number", range(1, 22))
+def test_campaign_import_extracts_authored_puzzle_inventory(number: int) -> None:
+    authored = create_campaign_level(number)
+    document = from_campaign_level(authored)
+    inventory = document["authored_puzzle"]
+
+    assert inventory["campaign_level"] == number
+    assert inventory["schema_version"] == 1
+    assert inventory["editable"] is False
+    assert inventory["source_kind"] == "instantiated-authored-puzzle-inventory"
+    assert inventory["puzzle_class"].endswith("Puzzle")
+    assert inventory["devices"]
+    assert len({device["id"] for device in inventory["devices"]}) == len(inventory["devices"])
+    assert all(
+        {"id", "label", "x", "y", "initial_state", "hidden", "shootable", "requires"} <= device.keys()
+        for device in inventory["devices"]
+    )
+    restored = loads_level(dumps_level(document))
+    assert restored["authored_puzzle"] == inventory
+    assert not [
+        issue for issue in validate_level(restored)
+        if issue.severity == "error"
+    ]
