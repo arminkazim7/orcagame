@@ -1,0 +1,69 @@
+"""Window-independent editor document and selection model."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from ..custom_level import FORMAT, VERSION
+
+
+def new_document() -> dict[str, Any]:
+    """Return a fresh version-1 level document."""
+    return {
+        "format": FORMAT, "version": VERSION, "name": "Untitled Reef",
+        "author": "", "description": "", "realm": "coral-coast",
+        "width": 4800, "height": 840, "start": {"x": 80, "y": 432},
+        "exit": {"x": 4690, "y": 390, "w": 70, "h": 90},
+        "background": {"top": "#0b7189", "bottom": "#43c6ac"},
+        "theme": {"terrain": "#a94f54", "trim": "#ffb36b",
+                  "accent": "#ff6f91", "detail": "#ffe0a8", "style": "coral"},
+        "objective": {"type": "reach_exit"}, "boss": None,
+        "platforms": [{"id": "platform-1", "x": 0, "y": 480, "w": 760, "h": 80,
+                       "one_way": False, "angle": 0.0},
+                      {"id": "platform-2", "x": 4500, "y": 480, "w": 300, "h": 80,
+                       "one_way": False, "angle": 0.0}],
+        "hazards": [], "decorations": [], "enemies": [], "collectibles": [], "puzzle_devices": [],
+        "movable_objects": [], "movable_fields": [],
+    }
+
+
+def next_object_id(document: dict[str, Any], prefix: str) -> str:
+    """Generate the first unused stable collection id for a document."""
+    used = {
+        str(item.get("id"))
+        for key in ("platforms", "hazards", "enemies", "collectibles",
+                    "puzzle_devices", "movable_objects", "movable_fields")
+        for item in document.get(key, [])
+    }
+    index = 1
+    while f"{prefix}-{index}" in used:
+        index += 1
+    return f"{prefix}-{index}"
+
+
+@dataclass
+class EditorModel:
+    """Document and selection state, deliberately independent of a display."""
+
+    document: dict[str, Any]
+    selected: tuple[str, int] | None = None
+    selected_items: set[tuple[str, int]] = field(default_factory=set)
+
+    def select(self, target: tuple[str, int] | None, *, additive: bool = False) -> None:
+        if not additive:
+            self.selected_items.clear()
+        if target is not None:
+            if additive and target in self.selected_items:
+                self.selected_items.remove(target)
+            else:
+                self.selected_items.add(target)
+        self.selected = target if target in self.selected_items else (
+            next(iter(self.selected_items), None)
+        )
+
+    def clear_selection(self) -> None:
+        self.selected = None
+        self.selected_items.clear()
+
+    def unique_id(self, prefix: str) -> str:
+        return next_object_id(self.document, prefix)
