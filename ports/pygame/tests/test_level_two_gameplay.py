@@ -99,7 +99,7 @@ def test_level_two_update_runs_and_commits_an_authored_predator_prey_frame():
         "bounds": (0, 0, 500, 300),
     }
     puzzle = LevelTwoPuzzle(predator_prey=predator_prey)
-    for _ in range(8):
+    for _ in range(10):
         puzzle.update(0.1)
     runtime = puzzle.predator_prey_runtime
     minnow = next(actor for actor in runtime["roster"] if actor["id"] == "minnow-1")
